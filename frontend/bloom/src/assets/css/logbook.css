@@ -677,6 +677,10 @@
     gap: 0.55rem;
     margin: -0.15rem -0.35rem;
     padding: 0.15rem 0.35rem;
+    /* "Rate" alone (no rating yet) is shorter than the 24px hit box WCAG 2.5.8 asks for. */
+    min-height: 1.5rem;
+    min-width: 1.5rem;
+    box-sizing: border-box;
     border: none;
     border-radius: var(--radius-sm);
     background: none;
