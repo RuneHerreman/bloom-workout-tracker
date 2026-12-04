@@ -106,7 +106,7 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                             })}
                         </div>
                     )}
-                    <NavLink to="/profile#gear" className="gear-menu-manage" onClick={() => setMenu(null)}>
+                    <NavLink to="/profile/training" className="gear-menu-manage" onClick={() => setMenu(null)}>
                         <Settings2 size={12} /> Manage gear
                     </NavLink>
                 </div>,

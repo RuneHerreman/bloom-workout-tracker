@@ -51,7 +51,7 @@ function App() {
                     <Route path="/logbook" element={<LogbookPage/>}/>
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
-                    <Route path="/profile" element={<ProfilePage/>}/>
+                    <Route path="/profile/:section?" element={<ProfilePage/>}/>
                     <Route path="/insights" element={<InsightsPage/>}/>
                     <Route path="/leaderboard" element={<LeaderboardPage/>}/>
                     <Route path="/docs/import" element={<ImportDocsPage/>}/>

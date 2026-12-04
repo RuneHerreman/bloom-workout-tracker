@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Footprints, Dumbbell, Database, Rows3, ToggleRight, MessageSquareText } from "lucide-react";
+import { Navigate, NavLink, useLocation, useParams } from "react-router-dom";
+import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Database, Rows3, ToggleRight, MessageSquareText } from "lucide-react";
 import { readOpenReadOnly, writeOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
 import type { Sex } from "../../assets/js/data/apiTypes.ts";
@@ -18,22 +19,23 @@ import Skeleton from "../../components/general/Skeleton.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
 import "../../assets/css/profile.css";
 
-/** The page's sections, in order: the rail's nav and the scroll-spy both read this. */
+/**
+ * The settings screens, in order. Each is its own address (/profile/<id>; Account is /profile itself) and shows only
+ * its own sections, so the page never turns into one long scroll. The rail (a chip row on phones) links between them.
+ */
 const SECTIONS = [
     { id: "account", label: "Account", icon: UserRound },
     { id: "body", label: "Body", icon: Scale },
-    { id: "password", label: "Password", icon: KeyRound },
     { id: "apps", label: "Connected apps", icon: Link2 },
     { id: "features", label: "Features", icon: ToggleRight },
-    { id: "feedback", label: "Feedback", icon: MessageSquareText },
+    { id: "feedback", label: "Feedback & prompts", icon: MessageSquareText },
     { id: "privacy", label: "Privacy", icon: ShieldCheck },
-    { id: "logbook", label: "Logbook", icon: Rows3 },
-    { id: "gear", label: "Gear", icon: Footprints },
-    { id: "exercises", label: "My exercises", icon: Dumbbell },
+    { id: "training", label: "Logbook & gear", icon: Rows3 },
     { id: "data", label: "Your data", icon: Database },
-    { id: "danger", label: "Delete account", icon: Trash2 },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
+
+const sectionPath = (id: SectionId) => id === "account" ? "/profile" : `/profile/${id}`;
 
 const SEXES: { value: Sex | ""; label: string }[] = [
     { value: "Male", label: "Male" },
@@ -42,49 +44,13 @@ const SEXES: { value: Sex | ""; label: string }[] = [
 ];
 const ACTIVE_DAYS = [0, 1, 2, 3, 4, 5, 6, 7];
 
-/**
- * The section nearest the top of the screen, for the rail's nav. A section you
- * jump to wins while the page scrolls there, and keeps winning if it sits too
- * low to reach the top (the last few cards on a tall screen).
- */
-function useActiveSection(ready: boolean): [SectionId, (id: SectionId) => void] {
-    const [active, setActive] = useState<SectionId>("account");
-    const pinnedUntil = useRef(0);
-    useEffect(() => {
-        if (!ready) return;
-        // The current section is the last one whose top has passed a line 30% down
-        // the screen, read from positions once a frame while anything scrolls, so
-        // the tail of the section above never wins over the one you're reading.
-        let frame = 0;
-        const pick = () => {
-            frame = 0;
-            if (Date.now() < pinnedUntil.current) return;
-            const line = window.innerHeight * 0.3;
-            let current: SectionId = SECTIONS[0].id;
-            for (const s of SECTIONS) {
-                const el = document.getElementById(s.id);
-                if (el && el.getBoundingClientRect().top <= line) current = s.id;
-            }
-            setActive(current);
-        };
-        const onScroll = () => { if (!frame) frame = requestAnimationFrame(pick); };
-        // Capture: the page scrolls inside the app's main column, not the window.
-        document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-        pick();
-        return () => {
-            document.removeEventListener("scroll", onScroll, { capture: true });
-            if (frame) cancelAnimationFrame(frame);
-        };
-    }, [ready]);
-    function jumpTo(id: SectionId) {
-        pinnedUntil.current = Date.now() + 1000;
-        setActive(id);
-    }
-    return [active, jumpTo];
-}
-
 function ProfilePage() {
     const { logout } = useAuth();
+    const params = useParams<{ section?: string }>();
+    const location = useLocation();
+    // The Strava OAuth redirect comes back to /profile?strava=…: show the connection it was about.
+    const requested = params.section ?? (new URLSearchParams(location.search).has("strava") ? "apps" : "account");
+    const section = SECTIONS.find(s => s.id === requested)?.id;
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -120,8 +86,8 @@ function ProfilePage() {
     const [exportOpen, setExportOpen] = useState(false);
     const [openReadOnly, setOpenReadOnly] = useState(readOpenReadOnly);
 
-    const [activeSection, markActive] = useActiveSection(!loading);
     const navRef = useRef<HTMLElement>(null);
+    const pageRef = useRef<HTMLDivElement>(null);
 
     // On phones the nav is a sideways row of chips: keep the current one in view.
     useEffect(() => {
@@ -130,7 +96,14 @@ function ProfilePage() {
         if (!nav || !item || nav.scrollWidth <= nav.clientWidth) return;
         const left = item.offsetLeft - (nav.clientWidth - item.offsetWidth) / 2;
         nav.scrollTo({ left: Math.max(0, left) });
-    }, [activeSection]);
+    }, [section, loading]);
+
+    // A new screen starts at its top (the page scrolls inside the app's main column, not the window).
+    const firstScreen = useRef(true);
+    useEffect(() => {
+        if (firstScreen.current) { firstScreen.current = false; return; }
+        pageRef.current?.scrollIntoView({ block: "start" });
+    }, [section]);
 
     function fillForm(u: User) {
         setFirstName(u.firstName);
@@ -274,12 +247,9 @@ function ProfilePage() {
         }
     }
 
-    function goTo(id: SectionId) {
-        markActive(id);
-        document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-
     useShortcut("s", handleSave, true);
+
+    if (!section) return <Navigate to="/profile" replace />;
 
     if (loading) {
         return (
@@ -315,7 +285,7 @@ function ProfilePage() {
     const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
 
     return (
-        <div className="profile-page">
+        <div className="profile-page" ref={pageRef}>
             <header className="page-header">
                 <div className="page-header-titles">
                     <h1>Profile</h1>
@@ -335,16 +305,18 @@ function ProfilePage() {
                     </div>
                     <nav className="profile-nav" aria-label="Profile sections" ref={navRef}>
                         {SECTIONS.map(s => (
-                            <a
+                            <NavLink
                                 key={s.id}
-                                href={`#${s.id}`}
-                                className={`profile-nav-item${activeSection === s.id ? " active" : ""}${s.id === "danger" ? " danger" : ""}`}
-                                aria-current={activeSection === s.id ? "location" : undefined}
-                                onClick={e => { e.preventDefault(); goTo(s.id); }}
+                                to={sectionPath(s.id)}
+                                end
+                                replace
+                                // Active by section, not URL: /profile?strava=… shows Connected apps.
+                                className={() => `profile-nav-item${section === s.id ? " active" : ""}`}
+                                aria-current={section === s.id ? "page" : undefined}
                             >
                                 <s.icon size={18} aria-hidden />
                                 {s.label}
-                            </a>
+                            </NavLink>
                         ))}
                     </nav>
                 </aside>
@@ -352,6 +324,7 @@ function ProfilePage() {
                 <div className="profile-main">
                     {error && <div className="error-banner">{error}</div>}
 
+                    {section === "account" && <>
                     <section className="profile-section" id="account">
                         <div className="profile-section-head">
                             <h2 className="profile-section-title">Account</h2>
@@ -377,6 +350,67 @@ function ProfilePage() {
                         </div>
                     </section>
 
+                    <section className="profile-section" id="password">
+                        <div className="profile-section-head">
+                            <h2 className="profile-section-title">Password</h2>
+                            <p className="profile-section-desc">At least 8 characters.</p>
+                        </div>
+
+                        <form onSubmit={handleSavePassword} className="profile-fields">
+                            {pwError && <div className="error-banner">{pwError}</div>}
+                            {pwSuccess && <div className="profile-success-banner">Password changed successfully.</div>}
+
+                            <div className="profile-grid profile-grid-3">
+                                <div className="profile-field">
+                                    <label htmlFor="oldPassword">Current password</label>
+                                    <div className="profile-pw-wrap">
+                                        <input type={showOldPw ? "text" : "password"} id="oldPassword" value={oldPassword} required autoComplete="current-password" onChange={e => setOldPassword(e.target.value)} />
+                                        <button type="button" className="profile-pw-toggle" aria-label={showOldPw ? "Hide password" : "Show password"} onClick={() => setShowOldPw(v => !v)}>
+                                            {showOldPw ? <EyeOff size={14} /> : <Eye size={14} />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="profile-field">
+                                    <label htmlFor="newPassword">New password</label>
+                                    <div className="profile-pw-wrap">
+                                        <input type={showNewPw ? "text" : "password"} id="newPassword" value={newPassword} minLength={8} required autoComplete="new-password" onChange={e => setNewPassword(e.target.value)} />
+                                        <button type="button" className="profile-pw-toggle" aria-label={showNewPw ? "Hide password" : "Show password"} onClick={() => setShowNewPw(v => !v)}>
+                                            {showNewPw ? <EyeOff size={14} /> : <Eye size={14} />}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="profile-field">
+                                    <label htmlFor="confirmPassword">Confirm new password</label>
+                                    <div className="profile-pw-wrap">
+                                        <input type={showNewPw ? "text" : "password"} id="confirmPassword" value={confirmPassword} required autoComplete="new-password" onChange={e => setConfirmPassword(e.target.value)} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="profile-section-actions">
+                                <button type="submit" className="button-component white" disabled={savingPw || !oldPassword || !newPassword || !confirmPassword}>
+                                    <KeyRound size={14} />
+                                    Change password
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <section className="profile-section profile-danger-section" id="danger">
+                        <div className="profile-danger-row">
+                            <div className="profile-section-head">
+                                <h2 className="profile-section-title profile-danger-title">Delete account</h2>
+                                <p className="profile-danger-desc">Permanently delete your account and all its data. This cannot be undone.</p>
+                            </div>
+                            <button type="button" className="button-component red" onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); }}>
+                                <Trash2 size={14} />
+                                Delete account
+                            </button>
+                        </div>
+                    </section>
+                    </>}
+
+                    {section === "body" && <>
                     <section className="profile-section" id="body">
                         <div className="profile-section-head">
                             <h2 className="profile-section-title">Body</h2>
@@ -430,53 +464,9 @@ function ProfilePage() {
                             </div>
                         </div>
                     </section>
+                    </>}
 
-                    <section className="profile-section" id="password">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Password</h2>
-                            <p className="profile-section-desc">At least 8 characters.</p>
-                        </div>
-
-                        <form onSubmit={handleSavePassword} className="profile-fields">
-                            {pwError && <div className="error-banner">{pwError}</div>}
-                            {pwSuccess && <div className="profile-success-banner">Password changed successfully.</div>}
-
-                            <div className="profile-grid profile-grid-3">
-                                <div className="profile-field">
-                                    <label htmlFor="oldPassword">Current password</label>
-                                    <div className="profile-pw-wrap">
-                                        <input type={showOldPw ? "text" : "password"} id="oldPassword" value={oldPassword} required autoComplete="current-password" onChange={e => setOldPassword(e.target.value)} />
-                                        <button type="button" className="profile-pw-toggle" aria-label={showOldPw ? "Hide password" : "Show password"} onClick={() => setShowOldPw(v => !v)}>
-                                            {showOldPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="profile-field">
-                                    <label htmlFor="newPassword">New password</label>
-                                    <div className="profile-pw-wrap">
-                                        <input type={showNewPw ? "text" : "password"} id="newPassword" value={newPassword} minLength={8} required autoComplete="new-password" onChange={e => setNewPassword(e.target.value)} />
-                                        <button type="button" className="profile-pw-toggle" aria-label={showNewPw ? "Hide password" : "Show password"} onClick={() => setShowNewPw(v => !v)}>
-                                            {showNewPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="profile-field">
-                                    <label htmlFor="confirmPassword">Confirm new password</label>
-                                    <div className="profile-pw-wrap">
-                                        <input type={showNewPw ? "text" : "password"} id="confirmPassword" value={confirmPassword} required autoComplete="new-password" onChange={e => setConfirmPassword(e.target.value)} />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="profile-section-actions">
-                                <button type="submit" className="button-component white" disabled={savingPw || !oldPassword || !newPassword || !confirmPassword}>
-                                    <KeyRound size={14} />
-                                    Change password
-                                </button>
-                            </div>
-                        </form>
-                    </section>
-
+                    {section === "apps" && <>
                     <section className="profile-section" id="apps">
                         <div className="profile-section-head">
                             <h2 className="profile-section-title">Connected apps</h2>
@@ -525,11 +515,18 @@ function ProfilePage() {
                             </p>
                         )}
                     </section>
+                    </>}
 
-                    <SettingsSection group="modules" id="features" />
-                    <SettingsSection group="feedback" id="feedback" />
-                    <SettingsSection group="privacy" id="privacy" />
+                    {section === "features" && <SettingsSection group="modules" id="features" />}
+                    {section === "feedback" && <>
+                        <SettingsSection group="feedback" id="feedback" />
+                        <SettingsSection group="prompts" id="prompts" />
+                        <SettingsSection group="loggingAids" id="logging-aids" />
+                        <SettingsSection group="notifications" id="notifications" />
+                    </>}
+                    {section === "privacy" && <SettingsSection group="privacy" id="privacy" />}
 
+                    {section === "training" && <>
                     <section className="profile-section" id="logbook">
                         <div className="profile-section-head">
                             <h2 className="profile-section-title">Logbook</h2>
@@ -554,7 +551,9 @@ function ProfilePage() {
 
                     <GearSection initialGear={user?.gear ?? []} initialIcons={user?.gearIcons ?? {}} />
                     <CustomExercisesSection />
+                    </>}
 
+                    {section === "data" && <>
                     <section className="profile-section" id="data">
                         <div className="profile-section-head">
                             <h2 className="profile-section-title">Your data</h2>
@@ -567,19 +566,7 @@ function ProfilePage() {
                             <Button text="Import data" style="white" icon={<Upload size={14} />} target="/import" />
                         </div>
                     </section>
-
-                    <section className="profile-section profile-danger-section" id="danger">
-                        <div className="profile-danger-row">
-                            <div className="profile-section-head">
-                                <h2 className="profile-section-title profile-danger-title">Delete account</h2>
-                                <p className="profile-danger-desc">Permanently delete your account and all its data. This cannot be undone.</p>
-                            </div>
-                            <button type="button" className="button-component red" onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); }}>
-                                <Trash2 size={14} />
-                                Delete account
-                            </button>
-                        </div>
-                    </section>
+                    </>}
 
                     {isDirty && (
                         <div className="profile-save-bar" role="region" aria-label="Unsaved changes">

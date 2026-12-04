@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import type { LoggedExercise, LoggedWorkout } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import { resolveHints } from "../logbookUtils.ts";
@@ -19,6 +20,8 @@ interface LogSummaryProps {
     exerciseInfo: Record<string, Exercise>;
     /** Every other log, for "vs last time" and records. */
     history: LoggedWorkout[];
+    /** One more tile at the end of the stats (a `div` with its own `dt`/`dd`), e.g. the session's effort rating. */
+    extraStat?: ReactNode;
 }
 
 /** Muscles listed before "Show all". */
@@ -34,7 +37,7 @@ const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 
  * with last time, and which muscles took the work. Follows the edits as you type
  * (empty fields count as last time's numbers, as they save).
  */
-function LogSummary({ name, loggedAt, exercises, exerciseInfo, history }: LogSummaryProps) {
+function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat }: LogSummaryProps) {
     const [active, setActive] = useState<string | null>(null);
     const [showAll, setShowAll] = useState(false);
     // Narrow screens show one of the two; wide ones show both and ignore this.
@@ -120,6 +123,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history }: LogSum
                         </dd>
                     </div>
                 )}
+                {extraStat}
             </dl>
 
             {s.muscles.length > 0 && (

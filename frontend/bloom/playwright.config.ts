@@ -9,7 +9,8 @@ import { defineConfig, devices } from "@playwright/test";
  * One project per viewport band of src/utils/breakpoints.ts, so every media query is exercised.
  */
 const CI = !!process.env.CI;
-export const API_URL = process.env.E2E_API_URL ?? "http://localhost:5080";
+// Not 5080: that is where a local Docker stack of Bloom listens, and the suite reuses a running server.
+export const API_URL = process.env.E2E_API_URL ?? "http://localhost:5180";
 export const APP_URL = process.env.E2E_APP_URL ?? "http://localhost:5174";
 const DB = process.env.E2E_DB_CONNECTION
     ?? "Host=localhost;Port=5433;Database=bloom_e2e;Username={username};Password={password}";

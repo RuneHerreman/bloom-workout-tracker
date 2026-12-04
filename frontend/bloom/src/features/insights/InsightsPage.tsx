@@ -297,7 +297,7 @@ function InsightsPage() {
                 {!loading && !error && tab === "gear" && (
                     gear.length === 0 ? (
                         <p className="viz-empty viz-empty-page">
-                            No gear yet. Add shoes, a bike or a belt in your <Link to="/profile#gear">profile</Link>, then pick it on exercises in your logbook.
+                            No gear yet. Add shoes, a bike or a belt in your <Link to="/profile/training">profile</Link>, then pick it on exercises in your logbook.
                         </p>
                     ) : (
                         <>

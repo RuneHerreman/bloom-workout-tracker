@@ -143,7 +143,7 @@ function LeaderboardContent() {
                         <EyeOff size={16} aria-hidden />
                         <p>
                             <b>You're hidden from the leaderboard.</b> Other users can't see you; your standing below is only visible to you.{" "}
-                            <Link to="/profile">Change in Profile</Link>
+                            <Link to="/profile/privacy">Change in Profile</Link>
                         </p>
                     </div>
                 )}

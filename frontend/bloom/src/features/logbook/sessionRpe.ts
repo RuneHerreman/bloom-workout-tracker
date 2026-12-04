@@ -38,5 +38,5 @@ export function describeSessionRpe(value: number): string {
         : "";
 }
 
-/** The anchors as one line, shown until a number is picked. */
-export const SESSION_RPE_LEGEND = Object.entries(SESSION_RPE_ANCHORS).map(([n, label]) => `${n} ${label}`).join(" · ");
+/** The anchors labelled under the scale; the others are named on hover/focus, to keep the row uncrowded. */
+export const SESSION_RPE_TICKS: readonly number[] = [0, 3, 5, 7, 10];

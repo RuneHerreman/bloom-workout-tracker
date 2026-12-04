@@ -10,7 +10,7 @@ import { useExerciseDnd } from "../../templates/hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
 import LogExerciseCard from "./LogExerciseCard.tsx";
 import LogSummary from "./LogSummary.tsx";
-import SessionRpeSection from "./SessionRpeSection.tsx";
+import SessionEffortStat from "./SessionEffortStat.tsx";
 import { isSessionRpeEnabled } from "../sessionRpe.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import LogReadView from "./LogReadView.tsx";
@@ -385,16 +385,15 @@ function LogDetail({
                 </div>
             </div>
 
-            <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} />
-
-            {rpeEnabled && (
-                <SessionRpeSection
-                    value={sessionRpe}
-                    prompt={promptSessionRpe && sessionRpe === null}
-                    onRate={handleRate}
-                    onDone={() => onSessionRpePromptDone?.()}
-                />
-            )}
+            <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history}
+                extraStat={rpeEnabled ? (
+                    <SessionEffortStat
+                        value={sessionRpe}
+                        prompt={promptSessionRpe && sessionRpe === null}
+                        onRate={handleRate}
+                        onDone={() => onSessionRpePromptDone?.()}
+                    />
+                ) : undefined} />
 
             {readOnly ? (
                 <>

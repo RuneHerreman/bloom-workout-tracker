@@ -316,7 +316,7 @@ function MacroPage() {
                             {staleWeight
                                 ? <>Your weight is from an old weigh-in; log a new one so the target fits. </>
                                 : trendWeight ? <>Weight is your body log trend{weightSeries.length === 0 ? " (or profile weight)" : ""}. </> : null}
-                            {age !== null ? <>The rest is from your <Link to="/profile">profile</Link>.</> : <>Add your date of birth in your <Link to="/profile">profile</Link>.</>}
+                            {age !== null ? <>The rest is from your <Link to="/profile/body">profile</Link>.</> : <>Add your date of birth in your <Link to="/profile/body">profile</Link>.</>}
                         </p>
                     </div>
 

@@ -10,7 +10,7 @@ function ModuleOffPage({ title }: { title: string }) {
             <div className="module-off">
                 <ToggleRight size={28} aria-hidden />
                 <p className="module-off-text">{title} is turned off. Your data is still there.</p>
-                <Link to="/profile#features" className="module-off-link">Turn it on in settings</Link>
+                <Link to="/profile/features" className="module-off-link">Turn it on in settings</Link>
             </div>
         </div>
     );

@@ -49,11 +49,11 @@ public static class StravaCallbackController
         // Strava lets the user untick activity access on its consent screen; without it every
         // activity call comes back 403, so don't store a connection that can't import anything.
         if (!HasActivityScope(request.Scope))
-            return TypedResults.Redirect($"{frontendUrl}/profile?strava=missing-scope");
+            return TypedResults.Redirect($"{frontendUrl}/profile/apps?strava=missing-scope");
 
         await request.UseCase.Execute(new ConnectStravaInput(request.Code), ct);
 
-        return TypedResults.Redirect($"{frontendUrl}/profile?strava=connected");
+        return TypedResults.Redirect($"{frontendUrl}/profile/apps?strava=connected");
     }
 
     private static bool HasActivityScope(string? scope) =>
