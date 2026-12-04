@@ -14,7 +14,7 @@ public sealed record RenameUserGearRequest(
 
 public sealed record RenameUserGearBody(
     [Required] string From,
-    [Required] [MaxLength(100)] string To
+    [Required][MaxLength(100)] string To
 );
 
 public sealed record RenameUserGearResponse(int Workouts, int Templates);

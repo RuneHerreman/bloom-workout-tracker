@@ -10,15 +10,15 @@ public class BodyMeasurementRepository(DomainDbContext context)
 {
     public async Task<IReadOnlyList<BodyMeasurement>> ForUser(UserId userId, DateOnly? from = null, DateOnly? to = null, CancellationToken ct = default)
     {
-        var q = _context.BodyMeasurements.Where(m => m.UserId == userId);
+        var q = Context.BodyMeasurements.Where(m => m.UserId == userId);
         if (from is { } f) q = q.Where(m => m.Date >= f);
         if (to is { } t) q = q.Where(m => m.Date <= t);
         return await q.OrderBy(m => m.Date).ToListAsync(ct);
     }
 
     public Task<BodyMeasurement?> OnDate(UserId userId, DateOnly date, CancellationToken ct = default) =>
-        _context.BodyMeasurements.FirstOrDefaultAsync(m => m.UserId == userId && m.Date == date, ct);
+        Context.BodyMeasurements.FirstOrDefaultAsync(m => m.UserId == userId && m.Date == date, ct);
 
     public Task<BodyMeasurement?> Latest(UserId userId, CancellationToken ct = default) =>
-        _context.BodyMeasurements.Where(m => m.UserId == userId).OrderByDescending(m => m.Date).FirstOrDefaultAsync(ct);
+        Context.BodyMeasurements.Where(m => m.UserId == userId).OrderByDescending(m => m.Date).FirstOrDefaultAsync(ct);
 }

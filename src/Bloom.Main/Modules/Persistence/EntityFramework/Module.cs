@@ -1,4 +1,4 @@
-﻿namespace Bloom.Main.Modules.Persistence.EntityFramework;
+namespace Bloom.Main.Modules.Persistence.EntityFramework;
 
 public static class Module
 {

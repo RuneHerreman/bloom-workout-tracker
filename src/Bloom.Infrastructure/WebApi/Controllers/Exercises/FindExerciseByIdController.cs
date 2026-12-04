@@ -1,4 +1,4 @@
-﻿using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
 using Bloom.Infrastructure.WebApi.Controllers.Responses;
 using Microsoft.AspNetCore.Http;

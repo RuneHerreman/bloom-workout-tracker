@@ -2,9 +2,9 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.WorkoutTemplates.ValueObjects;
 
-public record WorkoutTemplateName: ValueObject
+public record WorkoutTemplateName : ValueObject
 {
-    public string Value { get; }
+    public string Value { get; } = string.Empty;
 
     private WorkoutTemplateName() { }
 

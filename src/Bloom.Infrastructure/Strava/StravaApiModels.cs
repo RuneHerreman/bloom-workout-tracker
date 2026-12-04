@@ -33,11 +33,11 @@ public record StravaActivity(
 );
 
 public record StravaStreams(
-    [property: JsonPropertyName("latlng")] StravaStream<List<double>>? LatLng,
-    [property: JsonPropertyName("altitude")] StravaStream<double>? Altitude,
-    [property: JsonPropertyName("time")] StravaStream<int>? Time
+    [property: JsonPropertyName("latlng")] StravaStreamData<List<double>>? LatLng,
+    [property: JsonPropertyName("altitude")] StravaStreamData<double>? Altitude,
+    [property: JsonPropertyName("time")] StravaStreamData<int>? Time
 );
 
-public record StravaStream<T>(
+public record StravaStreamData<T>(
     [property: JsonPropertyName("data")] List<T> Data
 );

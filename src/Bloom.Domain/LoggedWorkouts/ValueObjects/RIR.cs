@@ -2,7 +2,7 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.LoggedWorkouts.ValueObjects;
 
-public record RIR: ValueObject
+public record RIR : ValueObject
 {
     public int Value { get; init; }
 

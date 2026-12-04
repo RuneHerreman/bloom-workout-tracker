@@ -27,10 +27,10 @@ public static class EntityIdConverter
 public class EntityIdConverter<TId> : ValueConverter<TId, Guid>
     where TId : struct, IEntityId
 {
-    public EntityIdConverter() 
+    public EntityIdConverter()
         : base(
-            id => id.Value,                    
-            value => EntityId.New<TId>(value)    
+            id => id.Value,
+            value => EntityId.New<TId>(value)
         )
     {
     }

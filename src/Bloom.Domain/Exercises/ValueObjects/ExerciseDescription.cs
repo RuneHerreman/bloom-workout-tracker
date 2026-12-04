@@ -3,23 +3,23 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.Exercises.ValueObjects;
 
-public record ExerciseDescription: ValueObject
+public record ExerciseDescription : ValueObject
 {
-    public string Value { get; }
-    
-    private ExerciseDescription() {}
+    public string Value { get; } = string.Empty;
+
+    private ExerciseDescription() { }
 
     private ExerciseDescription(string description)
     {
         Value = description;
     }
-    
+
     public static ExerciseDescription Create(string description)
     {
         var exerciseDescription = new ExerciseDescription(description);
-        
+
         exerciseDescription.Validate();
-        
+
         return exerciseDescription;
     }
 

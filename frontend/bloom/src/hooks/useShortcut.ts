@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 export function useShortcut(key: string, handler: () => void, ctrl = false, alt = false) {
     const handlerRef = useRef(handler);
-    handlerRef.current = handler;
+    // Keep the latest handler without re-subscribing; refs are written after render, not during it.
+    useLayoutEffect(() => { handlerRef.current = handler; });
 
     useEffect(() => {
         function onKeyDown(e: KeyboardEvent) {

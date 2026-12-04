@@ -1,10 +1,10 @@
 using Bloom.Domain.Body;
+using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Domain.WorkoutTemplates;
-using Bloom.Domain.Exercises.Enums;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 using Microsoft.EntityFrameworkCore;
 

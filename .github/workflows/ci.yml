@@ -6,8 +6,12 @@ on:
   pull_request:
     branches: [ main ]
 
+# Job names are the required status checks on main (branch protection). Renaming one means updating
+# the protection rule too. `node scripts/verify.mjs` runs the same gates locally.
+
 jobs:
   backend-tests:
+    name: Backend (format, build, tests)
     runs-on: ubuntu-latest
 
     steps:
@@ -21,6 +25,10 @@ jobs:
 
       - name: Restore dependencies
         run: dotnet restore
+
+      # .editorconfig is the source of truth; run `dotnet format` locally to fix.
+      - name: Check formatting
+        run: dotnet format BloomWorkoutTracker.slnx --verify-no-changes --no-restore
 
       # Unit, architecture and integration tests. Integration tests start Postgres with
       # Testcontainers (Docker is available on ubuntu runners; CI=true makes them fail
@@ -37,6 +45,7 @@ jobs:
           '/p:Include="[Bloom.Application]*,[Bloom.Domain]*"'
 
   frontend-build:
+    name: Frontend (lint, tests, dead code, API types, build)
     runs-on: ubuntu-latest
 
     defaults:
@@ -57,8 +66,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
       - name: Unit tests
         run: npm test
+
+      # Fails only on findings that aren't in knip-baseline.json.
+      - name: Dead code (knip)
+        run: npm run knip
+
+      # openapi.json is checked against the real API by the backend's OpenApiContractTests; this checks the
+      # TypeScript generated from it (and the contract with the handwritten types) is committed and current.
+      - name: Generated API types are current
+        run: |
+          npm run api:types
+          git diff --exit-code -- openapi.json src/assets/js/data/api.gen.ts src/assets/js/data/apiTypes.contract.ts             || { echo "::error::Generated API types are stale. Run 'npm run api:types' in frontend/bloom and commit."; exit 1; }
 
       - name: Type-check and build
         run: npm run build
@@ -124,6 +147,7 @@ jobs:
           retention-days: 14
 
   migration-test:
+    name: Migrations apply to Postgres
     runs-on: ubuntu-latest
 
     services:
@@ -167,3 +191,19 @@ jobs:
           Jwt__Audience: bloom-client
           Jwt__Key: "ci-only-key-not-used-in-prod-must-be-32chars!"
           Jwt__ExpiryMinutes: "60"
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Scans the commits of the push / pull request. Allowances live in .gitleaks.toml.
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

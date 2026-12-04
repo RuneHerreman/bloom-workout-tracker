@@ -1,4 +1,4 @@
-﻿using Bloom.Domain.Exercises.ValueObjects;
+using Bloom.Domain.Exercises.ValueObjects;
 
 namespace Bloom.Application.Contracts;
 

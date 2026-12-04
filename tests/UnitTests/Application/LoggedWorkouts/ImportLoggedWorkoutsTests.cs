@@ -198,7 +198,10 @@ public sealed class ImportLoggedWorkoutsTests : ApplicationTestBase
         // A workout logged by hand after the import uses "Sled drag".
         var later = new LoggedWorkoutData
         {
-            Id = Guid.NewGuid(), UserId = userId.Value, Name = "Legs", LoggedAt = Monday.AddDays(7),
+            Id = Guid.NewGuid(),
+            UserId = userId.Value,
+            Name = "Legs",
+            LoggedAt = Monday.AddDays(7),
             LoggedExercises = [new LoggedExerciseData { ExerciseId = usedLater.Id.Value }],
         };
         var undo = new UndoImportBatch(UnitOfWork, StubCurrentUser.With(userId),

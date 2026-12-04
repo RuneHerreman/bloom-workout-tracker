@@ -1,5 +1,5 @@
-using Bloom.Domain.Body;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Body;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Shared.Exceptions;

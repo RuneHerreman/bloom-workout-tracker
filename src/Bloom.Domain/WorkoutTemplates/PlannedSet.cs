@@ -9,7 +9,7 @@ public readonly record struct PlannedSetId(Guid Value) : IEntityId;
 public class PlannedSet : Entity<PlannedSetId>
 {
     public ExerciseType Type { get; private set; }
-    public int Order { get; private set; } 
+    public int Order { get; private set; }
     // Cardio
     public PlannedDuration? Duration { get; private set; }
     public PlannedDistance? Distance { get; private set; }
@@ -23,7 +23,7 @@ public class PlannedSet : Entity<PlannedSetId>
     {
         Type = type;
         Order = order;
-    } 
+    }
 
     public static PlannedSet CreateCardio(int order, TimeSpan duration, decimal distance, PlannedDistanceUnit unit)
     {

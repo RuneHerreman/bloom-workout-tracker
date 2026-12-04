@@ -1,4 +1,4 @@
-﻿using Bloom.Main.Modules.Application;
+using Bloom.Main.Modules.Application;
 using Bloom.Main.Modules.Auth;
 using Bloom.Main.Modules.Persistence.EntityFramework;
 using Bloom.Main.Modules.Strava;

@@ -1,10 +1,10 @@
-using Bloom.Domain.Body;
-using Bloom.Domain.Users;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Shared;
+using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;

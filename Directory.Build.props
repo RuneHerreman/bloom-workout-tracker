@@ -1,0 +1,14 @@
+<!-- Settings for every .NET project in the repo. A warning fails the build, so problems surface
+     in the agent's/IDE's build loop instead of piling up. Code style comes from .editorconfig. -->
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Low/moderate vulnerability advisories stay warnings: a new advisory for a transitive package
+         shouldn't break every build. High/critical (NU1903/NU1904) still fail it. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>

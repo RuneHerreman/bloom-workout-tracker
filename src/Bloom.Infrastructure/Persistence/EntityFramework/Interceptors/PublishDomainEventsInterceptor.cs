@@ -1,20 +1,18 @@
-﻿using Bloom.Domain.Shared;
+using Bloom.Domain.Shared;
 using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Logging;
 
 namespace Bloom.Infrastructure.Persistence.EntityFramework.Interceptors;
 
 public sealed class PublishDomainEventsInterceptor(
-    IDomainEventPublisher domainEventPublisher,
-    ILogger<PublishDomainEventsInterceptor> logger
-) 
+    IDomainEventPublisher domainEventPublisher
+)
     : SaveChangesInterceptor
 {
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-        DbContextEventData eventData, 
-        InterceptionResult<int> result, 
+        DbContextEventData eventData,
+        InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {
         var context = eventData.Context;
@@ -23,7 +21,7 @@ public sealed class PublishDomainEventsInterceptor(
         var events = context.ChangeTracker.Entries<IAggregateRoot>()
             .Select(x => x.Entity)
             .Where(x => x.DomainEvents.Count != 0)
-            .SelectMany(x => 
+            .SelectMany(x =>
             {
                 var domainEvents = x.DomainEvents.ToList();
                 x.ClearDomainEvents();
@@ -38,15 +36,15 @@ public sealed class PublishDomainEventsInterceptor(
     }
 
     public override async ValueTask<int> SavedChangesAsync(
-        SaveChangesCompletedEventData eventData, 
-        int result, 
+        SaveChangesCompletedEventData eventData,
+        int result,
         CancellationToken cancellationToken = default)
     {
-        
+
         if (eventData.Context is DomainDbContext domainContext)
         {
             IReadOnlyCollection<IDomainEvent> eventsToPublish = domainContext.GetQueuedDomainEvents();
-            
+
             foreach (var domainEvent in eventsToPublish)
                 await domainEventPublisher.Publish(domainEvent);
 

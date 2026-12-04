@@ -12,18 +12,18 @@ public static class Asserts
         if (string.IsNullOrWhiteSpace(value))
             throw new ArgumentException("Value cannot be empty.", paramName);
     }
-    
+
     public static void EnsureNotEmpty(
-        object value,
+        object? value,
         [CallerArgumentExpression(nameof(value))] string? paramName = ""
     )
     {
         if (value == null)
             throw new ArgumentException("Value cannot be empty.", paramName);
     }
-    
+
     public static void EnsureNotEmpty<T>(
-        IReadOnlyList<T>? value, 
+        IReadOnlyList<T>? value,
         [CallerArgumentExpression(nameof(value))] string? paramName = ""
     )
     {
@@ -32,7 +32,7 @@ public static class Asserts
             throw new ArgumentException("Collection cannot be null or empty.", paramName);
         }
     }
-    
+
 
     public static void EnsureGreaterThan(
         int value,
@@ -43,7 +43,7 @@ public static class Asserts
         if (value <= threshold)
             throw new ArgumentException($"Value must be greater than {threshold}.", paramName);
     }
-    
+
     public static void EnsureGreaterThan(
         decimal value,
         decimal threshold,
@@ -53,11 +53,11 @@ public static class Asserts
         if (value <= threshold)
             throw new ArgumentException($"Value must be greater than {threshold}.", paramName);
     }
-    
+
     public static void EnsureGreaterThan(
-        TimeSpan value, 
+        TimeSpan value,
         TimeSpan threshold
-    ) 
+    )
     {
         if (value <= threshold)
             throw new ArgumentException($"Value must be greater than {threshold}.", nameof(value));
@@ -80,7 +80,7 @@ public static class Asserts
         if (value < 0m)
             throw new ArgumentException("Value cannot be negative.", paramName);
     }
-    
+
     public static void EnsureLessThan(
         int value,
         int threshold,

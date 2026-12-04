@@ -1,0 +1,27 @@
+{
+  // Everything Bloom needs to build, test and run the e2e suite, with no local installs:
+  // .NET 10 SDK, Node 22, Docker (for Testcontainers and the e2e database), gitleaks and the git hooks.
+  "name": "Bloom",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "forwardPorts": [5173, 8080],
+  "portsAttributes": {
+    "5173": { "label": "Vite" },
+    "8080": { "label": "API" }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "dbaeumer.vscode-eslint",
+        "EditorConfig.EditorConfig",
+        "ms-playwright.playwright"
+      ]
+    }
+  }
+}

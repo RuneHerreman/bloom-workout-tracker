@@ -29,6 +29,10 @@ the domain doesn't know where data came from.
 ## Commands
 
 ```sh
+node scripts/verify.mjs                              # THE definition-of-done check: what CI runs, in order
+node scripts/verify.mjs --quick                      # format, lint, architecture + unit tests (~1 min)
+node scripts/verify.mjs --e2e                        # plus the layout/a11y suite, for UI changes
+
 dotnet build BloomWorkoutTracker.slnx
 dotnet test BloomWorkoutTracker.slnx                 # unit + architecture + integration (integration skips without Docker)
 dotnet test tests/ArchitectureTests                  # fast, run after any backend structural change
@@ -41,11 +45,36 @@ npm run e2e:db                                       # once: throwaway Postgres 
 npm run e2e                                          # starts API + Vite itself, runs layout/a11y suite
 npm run e2e -- --project=phone                       # one viewport
 npm run e2e:report                                   # open the HTML report (screenshots per page × viewport)
+npm run knip                                         # dead code, fails only on findings not in knip-baseline.json
+npm run api:types                                    # regenerate API types from openapi.json
 ```
 
 New EF migration:
 `dotnet ef migrations add <Name> --project src/Bloom.Infrastructure --startup-project src/Bloom.Main --context PostgresDomainDbContext`
 (the integration suite fails if the model changed without one **(tested)**).
+
+## Guardrails
+
+- **Warnings are errors** (`Directory.Build.props`: nullable, .NET analyzers at `latest-recommended`, code style).
+  Rules that don't fit are switched off in `.editorconfig` with a reason; prefer fixing over suppressing.
+- **Formatting**: `.editorconfig` is the source of truth (LF line endings, pinned in `.gitattributes`).
+  `dotnet format` fixes C#; CI runs `dotnet format --verify-no-changes`.
+- **Git hooks** (`lefthook.yml`, installed by `npm install` in `frontend/bloom`): pre-commit formats staged C#,
+  lints staged TS and scans for secrets (gitleaks, if installed); pre-push runs architecture, unit and frontend tests,
+  lint and knip. CI runs everything again, so don't skip hooks to "save time".
+- **API contract** **(tested)**: `frontend/bloom/openapi.json` must match what the API serves (`OpenApiContractTests`).
+  The TypeScript in `api.gen.ts` is generated from it, and `apiTypes.contract.ts` makes `npm run build` fail when a
+  handwritten type in `apiTypes.ts` no longer matches its schema. After an API change:
+  `UPDATE_OPENAPI=1 dotnet test tests/IntegrationTests --filter OpenApiContractTests`, then `npm run api:types`.
+- **Request validation** **(tested: `ApiValidationTests`)**: DataAnnotations on requests are enforced. `AddValidation()`
+  is called from Infrastructure (`WebApi/RequestValidation.cs`) because the generator only sees endpoints in its own
+  project. On `[AsParameters]` records put validation attributes on the property (`[property: Range(1, 12)]`).
+- **Dead code**: knip with a baseline; new unused files/exports/dependencies fail CI. Shrink the baseline when you
+  delete dead code (`npm run knip:baseline`).
+- **Secrets**: gitleaks in CI on every push; allowances in `.gitleaks.toml`.
+- **Issues and PRs** use the templates in `.github/`: description, acceptance criteria (Given/When/Then), out of scope,
+  and the definition of done below. Build what the acceptance criteria say; leave out-of-scope items alone.
+- **Devcontainer** (`.devcontainer/`): .NET 10, Node 22, Docker-in-Docker, gitleaks and the hooks, ready to go.
 
 ## Backend architecture
 
@@ -117,9 +146,11 @@ idempotent imports via `ExternalId`, tokens encrypted at rest (see `StravaConnec
 Add it to `App.tsx` **and** `e2e/routes.ts` so the layout suite covers it at every viewport.
 
 ## Definition of done
-1. `dotnet test BloomWorkoutTracker.slnx` green (with Docker running, so integration tests actually run).
-2. `npm test`, `npm run lint` and `npm run build` green in `frontend/bloom`.
-3. UI changed → `npm run e2e` green and you looked at the report screenshots for phone, tablet and desktop.
+1. `node scripts/verify.mjs` green, with Docker running so the integration tests actually run. It covers formatting,
+   the warnings-as-errors build, all .NET tests (incl. the OpenAPI contract), lint, unit tests, knip, generated API
+   types and the frontend build.
+2. UI changed → `node scripts/verify.mjs --e2e` green and you looked at the report screenshots for phone, tablet and desktop.
+3. The issue's acceptance criteria are each covered by a test; nothing from "out of scope" slipped in.
 4. New rule worth keeping? Encode it as a test (architecture/breakpoint/e2e) and mention it here.
 
 ## Reviewer agents

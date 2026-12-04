@@ -2,7 +2,7 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.WorkoutTemplates.ValueObjects;
 
-public record PlannedDuration: ValueObject
+public record PlannedDuration : ValueObject
 {
     public TimeSpan Value { get; }
 

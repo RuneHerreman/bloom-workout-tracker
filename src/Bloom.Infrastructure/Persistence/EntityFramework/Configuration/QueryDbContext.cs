@@ -1,16 +1,16 @@
-﻿using Bloom.Application.Contracts;
+using Bloom.Application.Contracts;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 
-public class QueryDbContext: DbContext
+public class QueryDbContext : DbContext
 {
-    public DbSet<ExerciseData> Exercises { get; set; }
-    public DbSet<WorkoutTemplateData> WorkoutTemplates { get; set; }
-    public DbSet<LoggedWorkoutData> LoggedWorkouts { get; set; }
-    public DbSet<UserData> Users { get; set; }
+    public DbSet<ExerciseData> Exercises { get; set; } = null!;
+    public DbSet<WorkoutTemplateData> WorkoutTemplates { get; set; } = null!;
+    public DbSet<LoggedWorkoutData> LoggedWorkouts { get; set; } = null!;
+    public DbSet<UserData> Users { get; set; } = null!;
 
 
     protected QueryDbContext()

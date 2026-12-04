@@ -16,14 +16,14 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionProvider = null) : DbContext
 {
     private readonly Queue<IDomainEvent> _queuedDomainEvents = new();
-    public DbSet<Exercise> Exercises { get; set; }
-    public DbSet<LoggedWorkout> LoggedWorkouts { get; set; }
-    public DbSet<User> Users { get; set; }
-    public DbSet<WorkoutTemplate> WorkoutTemplates { get; set; }
-    public DbSet<StravaConnection> StravaConnections { get; set; }
-    public DbSet<ImportBatch> ImportBatches { get; set; }
-    public DbSet<BodyMeasurement> BodyMeasurements { get; set; }
-    
+    public DbSet<Exercise> Exercises { get; set; } = null!;
+    public DbSet<LoggedWorkout> LoggedWorkouts { get; set; } = null!;
+    public DbSet<User> Users { get; set; } = null!;
+    public DbSet<WorkoutTemplate> WorkoutTemplates { get; set; } = null!;
+    public DbSet<StravaConnection> StravaConnections { get; set; } = null!;
+    public DbSet<ImportBatch> ImportBatches { get; set; } = null!;
+    public DbSet<BodyMeasurement> BodyMeasurements { get; set; } = null!;
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -43,7 +43,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new BodyMeasurementConfiguration())
             .ApplyConfiguration(new StravaConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("Strava.Tokens")));
-        
+
         base.OnModelCreating(modelBuilder);
     }
 

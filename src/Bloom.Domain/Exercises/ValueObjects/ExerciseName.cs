@@ -2,12 +2,12 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.Exercises.ValueObjects;
 
-public record ExerciseName: ValueObject
+public record ExerciseName : ValueObject
 {
-    public string Value { get; }
-    
-    private ExerciseName() {}
-    
+    public string Value { get; } = string.Empty;
+
+    private ExerciseName() { }
+
     private ExerciseName(string name)
     {
         Value = name;

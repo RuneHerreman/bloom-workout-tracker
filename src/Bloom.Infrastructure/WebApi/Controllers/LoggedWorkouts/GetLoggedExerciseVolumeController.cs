@@ -8,13 +8,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
 
 public sealed record GetLoggedExerciseVolumeRequest(
-    [FromQuery, MaxLength(200)] string? Name,
+    [FromQuery][property: MaxLength(200)] string? Name,
     [FromQuery] string[]? TargetMuscleGroups,
     [FromQuery] string[]? ExerciseTypes,
-    [FromQuery, Range(1900, 2200)] int? FromYear,
-    [FromQuery, Range(1, 12)] int? FromMonth,
-    [FromQuery, Range(1900, 2200)] int? ToYear,
-    [FromQuery, Range(1, 12)] int? ToMonth,
+    [FromQuery][property: Range(1900, 2200)] int? FromYear,
+    [FromQuery][property: Range(1, 12)] int? FromMonth,
+    [FromQuery][property: Range(1900, 2200)] int? ToYear,
+    [FromQuery][property: Range(1, 12)] int? ToMonth,
     [FromServices] IUseCase<GetLoggedExerciseVolumeInput, GetLoggedExerciseVolumeOutput> UseCase
 );
 

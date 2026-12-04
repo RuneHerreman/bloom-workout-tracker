@@ -1,11 +1,11 @@
-﻿using Bloom.Domain.Users;
+using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Domain;
 
-public class WorkoutTemplateConfiguration: IEntityTypeConfiguration<WorkoutTemplate>
+public class WorkoutTemplateConfiguration : IEntityTypeConfiguration<WorkoutTemplate>
 {
     public void Configure(EntityTypeBuilder<WorkoutTemplate> builder)
     {

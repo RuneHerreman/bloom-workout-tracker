@@ -7,12 +7,12 @@ namespace Bloom.Domain.WorkoutTemplates;
 
 public readonly record struct WorkoutTemplateId(Guid Value) : IEntityId;
 
-public class WorkoutTemplate: AggregateRoot<WorkoutTemplateId>
+public class WorkoutTemplate : AggregateRoot<WorkoutTemplateId>
 {
     private readonly List<TemplateExercise> _templateExercises = [];
 
     public UserId UserId { get; private set; }
-    public WorkoutTemplateName Name { get; private set; }
+    public WorkoutTemplateName Name { get; private set; } = null!; // set by EF or the factory
     public IReadOnlyList<TemplateExercise> TemplateExercises => _templateExercises.AsReadOnly();
 
     private WorkoutTemplate() { }

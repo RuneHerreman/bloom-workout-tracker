@@ -54,7 +54,7 @@ internal static class TemplateExerciseInputExtensions
                 input.Order,
                 input.Reps ?? throw new ArgumentException("Reps required for Strength/Plyometric set")
             ),
-            _ => throw new ArgumentOutOfRangeException(nameof(input.Type), input.Type, "Unsupported exercise type")
+            _ => throw new ArgumentOutOfRangeException(nameof(input), input.Type, "Unsupported exercise type")
         };
     }
 }

@@ -1,4 +1,4 @@
-﻿namespace Bloom.Domain.Users.DomainEvents;
+namespace Bloom.Domain.Users.DomainEvents;
 
 public class UserRegistered(
     UserId userId

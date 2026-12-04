@@ -11,6 +11,7 @@ import { useShortcut } from "../../../hooks/useShortcut.ts";
 import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import { Save, Trash2, Play, Download } from "lucide-react";
+import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 interface TemplateDetailProps {
     template: WorkoutTemplate;
@@ -40,11 +41,11 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     const actionsRef = useRef<HTMLDivElement>(null);
     const titleInputRef = useRef<HTMLInputElement>(null);
 
-    useEffect(() => {
+    useMountEffect(() => {
         if (!autoFocusTitle) return;
         titleInputRef.current?.focus();
         titleInputRef.current?.select();
-    }, []);
+    });
 
     const { activeExercise, isDragging, onDragStart, onDragEnd, onDragCancel, dndProps, overlayModifiers } = useExerciseDnd(
         templateExercises,
@@ -63,6 +64,8 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         ]);
         setLastAddedId(pendingExerciseId);
         onExerciseAdded?.();
+        // Reacts only to a newly picked exercise; the catalogue and callback are read at that moment.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pendingExerciseId]);
 
     function handleDeleteExercise(exerciseId: string) {

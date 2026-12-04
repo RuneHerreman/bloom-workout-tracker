@@ -1,5 +1,5 @@
 import { newId } from "../../../utils/id.ts";
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from "@dnd-kit/sortable";
@@ -15,6 +15,7 @@ import InfoHint from "../../../components/general/InfoHint.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import { PlusIcon, GripVertical, X, MapPin, StickyNote } from "lucide-react";
+import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 interface LogExerciseCardProps {
     id: string;
@@ -69,13 +70,13 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const cardRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    useEffect(() => {
+    useMountEffect(() => {
         if (!autoFocus) return;
         const firstInput = cardRef.current?.querySelector<HTMLInputElement>('section input');
         firstInput?.focus();
         firstInput?.select();
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, []);
+    });
     const [gpxStats, setGpxStats] = useState<GpxStats | null>(() =>
         exercise.gpxData ? parseGpx(exercise.gpxData) : null
     );

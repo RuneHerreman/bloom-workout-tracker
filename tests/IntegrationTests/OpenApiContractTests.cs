@@ -1,0 +1,51 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace IntegrationTests;
+
+/// <summary>
+/// The frontend's API types are generated from <c>frontend/bloom/openapi.json</c> (openapi-typescript).
+/// This boots the real API and checks that file still matches what the backend serves, so a backend
+/// change that alters the contract cannot land without regenerating the frontend types.
+///
+/// After an intended API change: run this test with UPDATE_OPENAPI=1, then <c>npm run api:types</c>
+/// in frontend/bloom, and commit both files.
+/// </summary>
+[Collection(PostgresCollection.Name)]
+public class OpenApiContractTests(PostgresFixture db)
+{
+    [SkippableFact]
+    public async Task Committed_openapi_document_matches_the_api()
+    {
+        db.SkipIfUnavailable();
+
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        var served = Normalize(await client.GetStringAsync("/openapi/v1.json"));
+
+        var path = Path.Combine(RepoRoot(), "frontend", "bloom", "openapi.json");
+        if (Environment.GetEnvironmentVariable("UPDATE_OPENAPI") == "1")
+        {
+            await File.WriteAllTextAsync(path, served);
+            return;
+        }
+
+        var committed = File.Exists(path) ? Normalize(await File.ReadAllTextAsync(path)) : "";
+        Assert.True(committed == served,
+            "frontend/bloom/openapi.json is out of date with the API. Regenerate it: run this test with " +
+            "UPDATE_OPENAPI=1, then `npm run api:types` in frontend/bloom, and commit both files.");
+    }
+
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, IndentSize = 2 };
+
+    /// <summary>Stable formatting: two-space indent, LF line endings, trailing newline.</summary>
+    private static string Normalize(string json) =>
+        JsonNode.Parse(json)!.ToJsonString(Indented).ReplaceLineEndings("\n") + "\n";
+
+    private static string RepoRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "BloomWorkoutTracker.slnx"))) return dir.FullName;
+        throw new InvalidOperationException("Could not find the repository root (BloomWorkoutTracker.slnx).");
+    }
+}

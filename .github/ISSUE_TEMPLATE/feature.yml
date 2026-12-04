@@ -1,0 +1,73 @@
+name: Feature
+description: A user-facing feature or a new health data source, written as a user story.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write it so someone (or an agent) can build it without asking you anything: what and why,
+        how we'll know it works, and what is deliberately *not* part of it.
+
+  - type: textarea
+    id: story
+    attributes:
+      label: Description
+      description: The user story, plus the context needed to build it (screens, data, links, sketches).
+      value: |
+        **As a** person tracking my training,
+        **I want** ...
+        **so that** ...
+
+        Context:
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: >
+        Observable behaviour, one scenario per bullet: the happy path first, then edge cases
+        (empty data, errors, a phone at 320 px, dark mode). Each one should become a test.
+      value: |
+        - [ ] **Given** ... **when** ... **then** ...
+        - [ ] **Given** ... **when** ... **then** ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this issue does not do, so the change stays small. Link follow-up issues.
+      placeholder: |
+        - Editing imported Garmin activities (follow-up)
+        - Sync more often than once a day
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Backend (domain / use cases)
+        - Backend (new data source adapter)
+        - Frontend (UI)
+        - Infrastructure / CI
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of done
+      description: The same checklist as the pull request; see AGENTS.md.
+      options:
+        - label: Acceptance criteria above are covered by tests (unit, integration or e2e)
+        - label: "`node scripts/verify.mjs` passes (add `--e2e` when the UI changed)"
+        - label: UI changed → looked at the e2e report screenshots for phone, tablet and desktop
+        - label: API changed → `openapi.json` and the generated frontend types are regenerated and committed
+        - label: New rule worth keeping → encoded as a test and mentioned in AGENTS.md

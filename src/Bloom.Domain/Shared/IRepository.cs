@@ -3,7 +3,7 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.Shared;
 
-public interface IRepository {}
+public interface IRepository { }
 
 public interface IRepository<TAggregateRoot, TId> : IRepository
     where TAggregateRoot : AggregateRoot<TId>

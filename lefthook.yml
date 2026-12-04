@@ -1,0 +1,45 @@
+# Git hooks (https://lefthook.dev). Installed by `npm install` in frontend/bloom (lefthook is a dev
+# dependency there), or by hand with `npx lefthook install`. Fast checks only; CI runs everything.
+# Skip once in an emergency: LEFTHOOK=0 git commit ...
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: dotnet-format
+      glob: "*.cs"
+      # Whitespace/indent/final newline straight from .editorconfig, no build needed; fixes and re-stages.
+      run: dotnet format whitespace --folder --include {staged_files}
+      stage_fixed: true
+
+    - name: eslint
+      root: "frontend/bloom/"
+      glob: "*.{ts,tsx,js,mjs}"
+      run: npx eslint --max-warnings=0 {staged_files}
+
+    - name: secrets
+      # Secret scan of what's about to be committed. CI scans every push too.
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks git --pre-commit --staged --redact --no-banner
+        else
+          echo "gitleaks not installed; skipping local secret scan (CI still runs it)."
+          echo "Install: winget install Gitleaks.Gitleaks | brew install gitleaks"
+        fi
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: architecture-and-unit-tests
+      run: dotnet test tests/ArchitectureTests && dotnet test tests/UnitTests
+
+    - name: frontend-unit-tests
+      root: "frontend/bloom/"
+      run: npm test
+
+    - name: frontend-lint
+      root: "frontend/bloom/"
+      run: npm run lint
+
+    - name: dead-code
+      root: "frontend/bloom/"
+      run: npm run knip

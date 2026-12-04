@@ -16,6 +16,7 @@ import Button from "../../../components/general/ButtonComponent.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import ExerciseLibrary from "../../templates/components/ExerciseLibrary.tsx";
 import { Save, Trash2, Plus, MoreHorizontal, BookmarkPlus, Pencil, Rows3 } from "lucide-react";
+import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 const NO_LOGS: LoggedWorkout[] = [];
 
@@ -86,11 +87,11 @@ function LogDetail({
     const menuRef = useRef<HTMLDivElement>(null);
     const titleInputRef = useRef<HTMLInputElement>(null);
 
-    useEffect(() => {
+    useMountEffect(() => {
         if (!autoFocusTitle) return;
         titleInputRef.current?.focus();
         titleInputRef.current?.select();
-    }, []);
+    });
 
     const { activeExercise, isDragging, onDragStart, onDragEnd, onDragCancel, dndProps, overlayModifiers } = useExerciseDnd(
         logExercises,

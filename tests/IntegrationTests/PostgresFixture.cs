@@ -23,11 +23,14 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public string? SkipReason { get; private set; }
 
+    /// <summary>Connection string of the container's default database.</summary>
+    public string ConnectionString => _container?.GetConnectionString() ?? throw new InvalidOperationException("Postgres is not running.");
+
     public async Task InitializeAsync()
     {
         try
         {
-            _container = new PostgreSqlBuilder().WithImage("postgres:16").Build();
+            _container = new PostgreSqlBuilder("postgres:16").Build();
             await _container.StartAsync();
         }
         catch (Exception ex) when (!IsCi)
