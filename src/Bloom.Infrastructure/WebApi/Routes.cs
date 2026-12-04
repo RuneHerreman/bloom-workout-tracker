@@ -4,7 +4,9 @@ using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
+using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
 using Bloom.Infrastructure.WebApi.Controllers.WorkoutTemplates;
+using Bloom.Infrastructure.Webhooks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,7 +28,34 @@ public static class Routes
         webApi.MapLeaderboardRoutes();
         webApi.MapBodyRoutes();
 
+        app.MapWebhookRoutes();
+
         return app;
+    }
+
+    /// <summary>
+    /// Third-party callbacks. This is the only part of the app meant to be reachable from the internet, so it lives
+    /// beside /api rather than under it: the ingress (Tailscale Funnel or nginx) exposes /webhooks/* and nothing else.
+    /// Anonymous by design (providers can't log in), therefore rate limited, and kept out of the OpenAPI document
+    /// because the frontend never calls it.
+    /// </summary>
+    private static RouteGroupBuilder MapWebhookRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder webhooks = app.MapGroup(WebhookOptions.PathPrefix)
+            .AllowAnonymous()
+            .RequireRateLimiting(WebhookRateLimit.PolicyName)
+            .ExcludeFromDescription();
+
+        webhooks.MapGet("/health", WebhookHealthController.Invoke)
+            .WithName(nameof(WebhookHealthController));
+
+        webhooks.MapGet("/strava", StravaWebhookValidationController.Invoke)
+            .WithName(nameof(StravaWebhookValidationController));
+
+        webhooks.MapPost("/strava", StravaWebhookEventController.Invoke)
+            .WithName(nameof(StravaWebhookEventController));
+
+        return webhooks;
     }
 
     private static RouteGroupBuilder MapUserRoutes(this IEndpointRouteBuilder app)
@@ -94,6 +123,16 @@ public static class Routes
         userGroup.MapPut("/me/sex", UpdateUserSexController.Invoke)
             .WithName(nameof(UpdateUserSexController))
             .WithDescription("Set or clear the authenticated user's sex (Male/Female), used for resting-energy estimates.")
+            .RequireAuthorization();
+
+        userGroup.MapGet("/me/preferences", GetUserPreferencesController.Invoke)
+            .WithName(nameof(GetUserPreferencesController))
+            .WithDescription("Every setting of the authenticated user: modules, feedback, prompts, logging aids, notifications and privacy.")
+            .RequireAuthorization();
+
+        userGroup.MapPatch("/me/preferences", UpdateUserPreferencesController.Invoke)
+            .WithName(nameof(UpdateUserPreferencesController))
+            .WithDescription("Change some settings; the ones left out stay as they are. Unknown settings are rejected. Turning something off never deletes data.")
             .RequireAuthorization();
 
         userGroup.MapPut("/me/leaderboard-visibility", UpdateLeaderboardVisibilityController.Invoke)
@@ -196,6 +235,10 @@ public static class Routes
         logGroup.MapPut("/{LoggedWorkoutId:guid}", UpdateLoggedWorkoutController.Invoke)
             .WithName(nameof(UpdateLoggedWorkoutController))
             .WithDescription("Update an existing workout log by id (full overwrite).");
+
+        logGroup.MapPut("/{LoggedWorkoutId:guid}/session-rpe", RateLoggedWorkoutSessionController.Invoke)
+            .WithName(nameof(RateLoggedWorkoutSessionController))
+            .WithDescription("Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating.");
 
         logGroup.MapDelete("/{LoggedWorkoutId:guid}", DeleteLoggedWorkoutController.Invoke)
             .WithName(nameof(DeleteLoggedWorkoutController))

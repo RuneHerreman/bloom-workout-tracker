@@ -1,0 +1,49 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Users;
+using Bloom.Domain.Users;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.Users;
+
+public sealed record UpdateUserPreferencesRequest(
+    [FromBody] UpdatePreferencesBody Body,
+    [FromServices] IUseCase<UpdateUserPreferencesInput, UpdateUserPreferencesOutput> UseCase);
+
+public static class UpdateUserPreferencesController
+{
+    public static async Task<Ok<PreferencesResponse>> Invoke([AsParameters] UpdateUserPreferencesRequest request, CancellationToken ct)
+    {
+        var b = request.Body;
+        var changes = new PreferenceChanges
+        {
+            CardioModule = b.Modules?.Cardio,
+            HealthDataModule = b.Modules?.HealthData,
+            NutritionModule = b.Modules?.Nutrition,
+            TrainingScienceModule = b.Modules?.TrainingScience,
+            GoalsModule = b.Modules?.Goals,
+            ProgressPhotosModule = b.Modules?.ProgressPhotos,
+            LeaderboardModule = b.Modules?.Leaderboard,
+            Insights = b.Feedback?.Insights,
+            MutedInsightTopics = b.Feedback?.MutedInsightTopics,
+            Predictions = b.Feedback?.Predictions,
+            PrCelebrations = b.Feedback?.PrCelebrations,
+            ReadinessCard = b.Feedback?.ReadinessCard,
+            LastSessionPlaceholders = b.Feedback?.LastSessionPlaceholders,
+            AdjustedWeightSuggestions = b.Feedback?.AdjustedWeightSuggestions,
+            SessionRpePrompt = b.Prompts?.SessionRpe,
+            ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
+            QuickLog = b.LoggingAids?.QuickLog,
+            VoiceLogging = b.LoggingAids?.VoiceLogging,
+            WeeklyRecapEmail = b.Notifications?.WeeklyRecapEmail,
+            MonthlyRecapEmail = b.Notifications?.MonthlyRecapEmail,
+            YearInReviewEmail = b.Notifications?.YearInReviewEmail,
+            GoalReachedNotification = b.Notifications?.GoalReached,
+            ConnectionProblemNotification = b.Notifications?.ConnectionProblems,
+            HideSensitiveNumbers = b.Privacy?.HideSensitiveNumbers,
+        };
+        var output = await request.UseCase.Execute(new UpdateUserPreferencesInput(changes, b.Privacy?.ShowOnLeaderboard), ct);
+        return TypedResults.Ok(PreferencesMapping.ToResponse(output.Preferences, output.ShowOnLeaderboard));
+    }
+}

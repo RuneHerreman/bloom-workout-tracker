@@ -9,13 +9,18 @@ import { appRoutes, publicRoutes } from "./routes.ts";
  *   2. no serious/critical WCAG 2.2 AA violations (axe-core)
  *   3. a full-page screenshot is attached to the HTML report, for eyeballing the flow per band
  */
-async function checkPage(page: Page, path: string, testInfo: TestInfo) {
+async function checkPage(page: Page, path: string, testInfo: TestInfo, interact?: (page: Page) => Promise<void>) {
     const errors: string[] = [];
     page.on("pageerror", e => errors.push(e.message));
 
     await page.goto(path);
     await settle(page);
     expect(new URL(page.url()).pathname, "page redirected; is the seed user logged in?").toBe(path);
+
+    if (interact) {
+        await interact(page);
+        await settle(page);
+    }
 
     await testInfo.attach("full-page", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
@@ -42,4 +47,16 @@ test.describe("public pages", () => {
 
 test.describe("app pages", () => {
     for (const path of appRoutes) test(path, async ({ page }, info) => checkPage(page, path, info));
+});
+
+// The session-effort picker (Foster CR-10) only shows once a saved log is open.
+test.describe("logbook with a session open", () => {
+    test("/logbook (RPE picker)", async ({ page }, info) => {
+        // The all-off user has no history and the session-effort prompt is set to never.
+        test.skip(info.project.name.endsWith("-all-off"), "needs a saved log and the RPE prompt on");
+        await checkPage(page, "/logbook", info, async p => {
+            await p.locator(".sidebar-card:not(.draft)").first().click();
+            await p.getByRole("radiogroup", { name: "Session effort (RPE)" }).waitFor();
+        });
+    });
 });

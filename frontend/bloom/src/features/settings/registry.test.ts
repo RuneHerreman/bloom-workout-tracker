@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { applyPatch } from "./api.ts";
+import { DEFAULT_PREFERENCES } from "./defaults.ts";
+import { SETTINGS, SETTING_GROUPS, patchFor, readSetting } from "./registry.ts";
+
+const allKeys = Object.entries(DEFAULT_PREFERENCES)
+    .flatMap(([group, values]) => Object.keys(values).map(key => `${group}.${key}`))
+    // Muted topics are changed from an insight's "dismiss", not from a switch.
+    .filter(k => k !== "feedback.mutedInsightTopics");
+
+describe("settings registry", () => {
+    it("has exactly one entry for every setting", () => {
+        const registered = SETTINGS.map(s => `${s.group}.${s.key}`);
+        expect(new Set(registered).size).toBe(registered.length);
+        expect([...registered].sort()).toEqual([...allKeys].sort());
+    });
+
+    it("puts every setting in a known group", () => {
+        const groups = new Set(SETTING_GROUPS.map(g => g.group));
+        expect(SETTINGS.every(s => groups.has(s.group))).toBe(true);
+    });
+
+    it("defaults: everything on except recap emails, the check-in and adjusted suggestions", () => {
+        const optIn = ["notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail",
+            "prompts.readinessCheckIn", "feedback.adjustedWeightSuggestions", "privacy.hideSensitiveNumbers"];
+        for (const def of SETTINGS) {
+            const value = readSetting(DEFAULT_PREFERENCES, def);
+            const on = def.kind === "switch" ? value === true : value !== "Never";
+            expect(on, `${def.group}.${def.key}`).toBe(!optIn.includes(`${def.group}.${def.key}`));
+        }
+    });
+
+    it("patches one setting without touching the others", () => {
+        const def = SETTINGS.find(s => s.key === "cardio")!;
+        const next = applyPatch(DEFAULT_PREFERENCES, patchFor(def, false));
+        expect(next.modules.cardio).toBe(false);
+        expect(next.modules.leaderboard).toBe(true);
+        expect(DEFAULT_PREFERENCES.modules.cardio).toBe(true);
+    });
+});

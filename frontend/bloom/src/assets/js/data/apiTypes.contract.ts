@@ -68,4 +68,8 @@ export type ApiContract = [
     Assert<Fits<Wire<S["UpdateUserInfoResponse"]>, Loose<T.UpdateUserInfoResponse>>>,
     Assert<Fits<T.ChangeUserPasswordBody, Wire<S["ChangeUserPasswordBody"]>>>,
     Assert<Fits<T.UpdateTechnicalPointsBody, Wire<S["UpdateTechnicalPointsBody"]>>>,
+    Assert<Fits<Wire<S["PromptFrequency"]>, Loose<T.PromptFrequency>>>,
+    Assert<Fits<Wire<S["InsightTopic"]>, Loose<T.InsightTopic>>>,
+    Assert<Fits<Wire<S["PreferencesResponse"]>, Loose<T.PreferencesResponse>>>,
+    Assert<Fits<T.UpdatePreferencesBody, Wire<S["UpdatePreferencesBody"]>>>,
 ];

@@ -1,7 +1,9 @@
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using UnitTests.Application.Mocks;
@@ -17,10 +19,15 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryWorkoutTemplateRepository WorkoutTemplateRepository;
     protected readonly InMemoryImportBatchRepository ImportBatchRepository;
     protected readonly InMemoryBodyMeasurementRepository BodyMeasurementRepository;
+    protected readonly InMemoryDailyActivityRepository DailyActivityRepository;
+    protected readonly InMemorySleepSessionRepository SleepSessionRepository;
+    protected readonly InMemoryHeartMetricsRepository HeartMetricsRepository;
+    protected readonly InMemoryStravaConnectionRepository StravaConnectionRepository;
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
     {
+        StravaConnectionRepository = new InMemoryStravaConnectionRepository();
         DomainEventPublisher = new TestDomainEventPublisher();
         UserRepository = new InMemoryUserRepository();
         ExerciseRepository = new InMemoryExerciseRepository();
@@ -28,14 +35,21 @@ public abstract class ApplicationTestBase
         WorkoutTemplateRepository = new InMemoryWorkoutTemplateRepository();
         ImportBatchRepository = new InMemoryImportBatchRepository();
         BodyMeasurementRepository = new InMemoryBodyMeasurementRepository();
+        DailyActivityRepository = new InMemoryDailyActivityRepository();
+        SleepSessionRepository = new InMemorySleepSessionRepository();
+        HeartMetricsRepository = new InMemoryHeartMetricsRepository();
 
         UnitOfWork = new InMemoryUnitOfWork(DomainEventPublisher);
+        UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
         UnitOfWork.RegisterRepository<IUserRepository>(UserRepository);
         UnitOfWork.RegisterRepository<IExerciseRepository>(ExerciseRepository);
         UnitOfWork.RegisterRepository<ILoggedWorkoutRepository>(LoggedWorkoutRepository);
         UnitOfWork.RegisterRepository<IWorkoutTemplateRepository>(WorkoutTemplateRepository);
         UnitOfWork.RegisterRepository<IImportBatchRepository>(ImportBatchRepository);
         UnitOfWork.RegisterRepository<IBodyMeasurementRepository>(BodyMeasurementRepository);
+        UnitOfWork.RegisterRepository<IDailyActivityRepository>(DailyActivityRepository);
+        UnitOfWork.RegisterRepository<ISleepSessionRepository>(SleepSessionRepository);
+        UnitOfWork.RegisterRepository<IHeartMetricsRepository>(HeartMetricsRepository);
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();

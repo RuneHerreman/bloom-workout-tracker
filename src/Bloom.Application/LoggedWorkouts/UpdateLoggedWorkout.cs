@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -11,7 +12,8 @@ public sealed record UpdateLoggedWorkoutInput(
     string Name,
     DateTime LoggedAt,
     List<LoggedExerciseInput> Exercises,
-    string? Note = null
+    string? Note = null,
+    int? SessionRpe = null
 );
 
 public sealed record UpdateLoggedWorkoutOutput(Guid LoggedWorkoutId);
@@ -37,7 +39,8 @@ public class UpdateLoggedWorkout(
             throw new LoggedWorkoutAccessDeniedException($"User {userId} does not own LoggedWorkout {input.LoggedWorkoutId}");
 
         var exercises = input.Exercises.Select(e => e.ToLoggedExercise()).ToList();
-        log.Value.Update(input.Name, input.Note, input.LoggedAt, exercises);
+        log.Value.Update(input.Name, input.Note, input.LoggedAt, exercises,
+            input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null);
 
         await logRepo.Save(log.Value);
         await uow.Do(ct);

@@ -15,6 +15,7 @@ const DB = process.env.E2E_DB_CONNECTION
     ?? "Host=localhost;Port=5433;Database=bloom_e2e;Username={username};Password={password}";
 
 const touch = { isMobile: true, hasTouch: true };
+const ALL_OFF = "e2e/.auth/all-off.json";
 
 export default defineConfig({
     testDir: "./e2e",
@@ -43,6 +44,10 @@ export default defineConfig({
         { name: "laptop",           use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },            // xl ≤1300
         { name: "desktop",          use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },            // 2xl ≤1500
         { name: "wide",             use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } } },           // base styles
+        // Every feature turned off (e2e/global-setup.ts): no page may break when modules are off. A phone
+        // and a desktop width cover the sidebar and bottom-nav layouts without doubling the whole suite.
+        { name: "phone-all-off",    use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 390,  height: 844 }, storageState: ALL_OFF } },
+        { name: "desktop-all-off",  use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, storageState: ALL_OFF } },
     ],
     webServer: [
         {

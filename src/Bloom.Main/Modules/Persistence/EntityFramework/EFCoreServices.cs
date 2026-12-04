@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Shared.DomainEvents;
@@ -51,6 +52,9 @@ public static class EFCoreServices
                 IStravaConnectionRepository stravaConnectionRepository = sp.GetRequiredService<IStravaConnectionRepository>();
                 IImportBatchRepository importBatchRepository = sp.GetRequiredService<IImportBatchRepository>();
                 IBodyMeasurementRepository bodyMeasurementRepository = sp.GetRequiredService<IBodyMeasurementRepository>();
+                IDailyActivityRepository dailyActivityRepository = sp.GetRequiredService<IDailyActivityRepository>();
+                ISleepSessionRepository sleepSessionRepository = sp.GetRequiredService<ISleepSessionRepository>();
+                IHeartMetricsRepository heartMetricsRepository = sp.GetRequiredService<IHeartMetricsRepository>();
 
                 EfCoreUnitOfWork uow = new(context, logger);
 
@@ -62,6 +66,9 @@ public static class EFCoreServices
                 uow.RegisterRepository(stravaConnectionRepository);
                 uow.RegisterRepository(importBatchRepository);
                 uow.RegisterRepository(bodyMeasurementRepository);
+                uow.RegisterRepository(dailyActivityRepository);
+                uow.RegisterRepository(sleepSessionRepository);
+                uow.RegisterRepository(heartMetricsRepository);
 
                 return uow;
             });
@@ -76,7 +83,10 @@ public static class EFCoreServices
             .AddScoped<ILoggedWorkoutRepository, LoggedWorkoutRepository>()
             .AddScoped<IStravaConnectionRepository, StravaConnectionRepository>()
             .AddScoped<IImportBatchRepository, ImportBatchRepository>()
-            .AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository>();
+            .AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository>()
+            .AddScoped<IDailyActivityRepository, DailyActivityRepository>()
+            .AddScoped<ISleepSessionRepository, SleepSessionRepository>()
+            .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)

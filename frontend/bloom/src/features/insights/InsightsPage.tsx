@@ -17,6 +17,7 @@ import Highlights from "./components/Highlights.tsx";
 import Explorer, { type ExplorerItem } from "./components/Explorer.tsx";
 import StrengthDetail from "./components/StrengthDetail.tsx";
 import CardioDetail from "./components/CardioDetail.tsx";
+import { useFeature } from "../../context/PreferencesContext.tsx";
 import BodyView from "./components/BodyView.tsx";
 import GearDetail from "./components/GearDetail.tsx";
 import { gearUsage, gearByBucket, type GearUse } from "./gearAnalysis.ts";
@@ -99,7 +100,10 @@ function changeOf(pct: number | null): ExplorerItem["change"] {
 }
 
 function InsightsPage() {
-    const [tab, setTab] = useState<Tab>("strength");
+    const [chosenTab, setTab] = useState<Tab>("strength");
+    // The Cardio tab (routes, heatmap, zones) belongs to the Cardio & routes module.
+    const cardioOn = useFeature("cardio");
+    const tab: Tab = chosenTab === "cardio" && !cardioOn ? "strength" : chosenTab;
     const [logs, setLogs] = useState<LoggedWorkout[]>(() => peekLogs() ?? []);
     const [exercises, setExercises] = useState<Record<string, Exercise>>(
         () => Object.fromEntries((peekExercises() ?? []).map(e => [e.id, e]))
@@ -233,7 +237,7 @@ function InsightsPage() {
                         ))}
                     </div>
                     <div className="segmented" role="tablist" aria-label="Insights view">
-                        {(["strength", "cardio", "body", "gear"] as Tab[]).map(t => (
+                        {(["strength", "cardio", "body", "gear"] as Tab[]).filter(t => t !== "cardio" || cardioOn).map(t => (
                             <button key={t} role="tab" aria-selected={tab === t}
                                 className={`segmented-item${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
                                 {TAB_LABELS[t]}

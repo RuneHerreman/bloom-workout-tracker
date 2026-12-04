@@ -6,6 +6,8 @@ import InfoHint from "../../components/general/InfoHint.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { getLeaderboard, metricValue, METRICS, type Leaderboard, type LeaderboardEntry, type LeaderboardMetric } from "./api.ts";
 import "../../assets/css/leaderboard.css";
+import { useFeature } from "../../context/PreferencesContext.tsx";
+import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 
 interface Ranked extends LeaderboardEntry {
     rank: number;
@@ -43,7 +45,7 @@ function Initial({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
     return <span className={`lb-avatar lb-avatar-${size}`} aria-hidden>{name.charAt(0).toUpperCase()}</span>;
 }
 
-function LeaderboardPage() {
+function LeaderboardContent() {
     const now = new Date();
     const current = { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
     const [period, setPeriod] = useState(current);
@@ -249,6 +251,11 @@ function LeaderboardPage() {
             </div>
         </div>
     );
+}
+
+/** The leaderboard, or a "turned off" page when the module is off. */
+function LeaderboardPage() {
+    return useFeature("leaderboard") ? <LeaderboardContent /> : <ModuleOffPage title="Leaderboard" />;
 }
 
 export default LeaderboardPage;

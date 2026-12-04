@@ -21,7 +21,9 @@ import { useToast } from "../../context/ToastContext.tsx";
 import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, hintedSet, type PreviousSetsLookup } from "./logbookUtils.ts";
-import { DRAFT_ID, createDraft, isDraftId, loadDraft, saveDraft } from "./drafts.ts";
+import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
+import { shouldPromptSessionRpe } from "./sessionRpe.ts";
+import { usePreferences } from "../../context/PreferencesContext.tsx";
 
 const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();
 
@@ -65,6 +67,9 @@ const LogbookPage = () => {
     // Render straight from the in-memory cache when it's warm (prefetched or visited before).
     const [logs, setLogs] = useState<LoggedWorkout[]>(() => [...(peekLogs() ?? [])].sort(newestFirst));
     const [draft, setDraftState] = useState<LoggedWorkout | null>(loadDraft);
+    const [draftFromTemplate, setDraftFromTemplateState] = useState(loadDraftFromTemplate);
+    // The session that was just saved and should be asked how hard it was (until answered or skipped).
+    const [rpePromptId, setRpePromptId] = useState<string | null>(null);
     const [exercises, setExercises] = useState<Record<string, Exercise>>(
         () => Object.fromEntries((peekExercises() ?? []).map(e => [e.id, e]))
     );
@@ -104,6 +109,12 @@ const LogbookPage = () => {
     const setDraft = useCallback((next: LoggedWorkout | null) => {
         setDraftState(next);
         saveDraft(next);
+        if (!next) setDraftFromTemplateState(false);
+    }, []);
+
+    const setDraftFromTemplate = useCallback((fromTemplate: boolean) => {
+        setDraftFromTemplateState(fromTemplate);
+        saveDraftFromTemplate(fromTemplate);
     }, []);
 
     const handleExerciseCreated = useCallback((exercise: Exercise) => {
@@ -116,10 +127,18 @@ const LogbookPage = () => {
     );
     selectedLogRef.current = selectedLog;
 
-    const previousSets = useMemo(
-        () => buildPreviousSetsLookup(logs, isDraftId(selectedId) ? undefined : selectedId ?? undefined),
-        [logs, selectedId]
+    // With "last session as placeholders" off, new sets start empty instead of showing last time.
+    const placeholdersOn = usePreferences().preferences.feedback.lastSessionPlaceholders;
+    const previousSets = useMemo<PreviousSetsLookup>(
+        () => placeholdersOn
+            ? buildPreviousSetsLookup(logs, isDraftId(selectedId) ? undefined : selectedId ?? undefined)
+            : () => undefined,
+        [logs, selectedId, placeholdersOn]
     );
+
+    const handleSessionRpeChange = (id: string, sessionRpe: number | null) => {
+        setLogs(prev => prev.map(l => l.id === id ? { ...l, sessionRpe } : l));
+    };
 
     const handleSave = (id: string, name: string, loggedAt: string, note: string | null, exercises: LoggedExercise[]) => {
         setLogs(prev => prev.map(l => l.id === id ? { ...l, name, loggedAt, note, exercises } : l).sort(newestFirst));
@@ -128,23 +147,25 @@ const LogbookPage = () => {
     // ── Drafts ────────────────────────────────────────────────────────────────
 
     /** Replaces any existing draft, offering to bring the old one back. */
-    const startDraft = useCallback((next: LoggedWorkout) => {
+    const startDraft = useCallback((next: LoggedWorkout, fromTemplate = false) => {
         const previous = draft;
+        const previousFromTemplate = draftFromTemplate;
         setDraft(next);
+        setDraftFromTemplate(fromTemplate);
         setSelectedId(DRAFT_ID);
         setNewlyCreatedId(`${DRAFT_ID}-${Date.now()}`);
         if (previous && (previous.exercises.length > 0 || previous.name.trim())) {
             showToast({
                 message: `Previous draft “${previous.name || "Untitled"}” discarded`,
                 actionLabel: "Undo",
-                onAction: () => { setDraft(previous); setSelectedId(DRAFT_ID); },
+                onAction: () => { setDraft(previous); setDraftFromTemplate(previousFromTemplate); setSelectedId(DRAFT_ID); },
             });
         }
-    }, [draft, setDraft, showToast]);
+    }, [draft, draftFromTemplate, setDraft, setDraftFromTemplate, showToast]);
 
     const handleStartFromTemplate = useCallback((template: WorkoutTemplate) => {
         setStartOpen(false);
-        startDraft(createDraft(template.name, templateToExercises(template, previousSets)));
+        startDraft(createDraft(template.name, templateToExercises(template, previousSets)), true);
     }, [previousSets, startDraft]);
 
     function handleStartBlank() {
@@ -160,8 +181,13 @@ const LogbookPage = () => {
     // Draft edits are mirrored to state (sidebar) and local storage (survives refresh).
     const handleDraftChange = useCallback((next: LoggedWorkout) => setDraft(next), [setDraft]);
 
+    // The summary is the end of a session: ask how hard it was (per the user's setting), unless it's skipped there.
+    const rpeFrequency = usePreferences().preferences.prompts.sessionRpe;
+
     function handleDraftSaved(saved: LoggedWorkout) {
+        const ask = shouldPromptSessionRpe(rpeFrequency, draftFromTemplate);
         setDraft(null);
+        setRpePromptId(ask ? saved.id : null);
         setLogs(prev => [saved, ...prev].sort(newestFirst));
         setSelectedId(saved.id);
         showToast({ message: `“${saved.name}” saved to your logbook` });
@@ -184,13 +210,14 @@ const LogbookPage = () => {
     async function handleDelete(id: string) {
         if (isDraftId(id)) {
             const discarded = draft;
+            const discardedFromTemplate = draftFromTemplate;
             setDraft(null);
             setSelectedId(null);
             if (discarded) {
                 showToast({
                     message: "Draft discarded",
                     actionLabel: "Undo",
-                    onAction: () => { setDraft(discarded); setSelectedId(DRAFT_ID); },
+                    onAction: () => { setDraft(discarded); setDraftFromTemplate(discardedFromTemplate); setSelectedId(DRAFT_ID); },
                 });
             }
             return;
@@ -212,7 +239,7 @@ const LogbookPage = () => {
             actionLabel: "Undo",
             onAction: async () => {
                 // The server copy is gone, so undo re-creates it with the same content.
-                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt);
+                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe);
                 const restored = { ...removed, id: newId };
                 setLogs(prev => [restored, ...prev].sort(newestFirst));
                 setSelectedId(newId);
@@ -389,6 +416,9 @@ const LogbookPage = () => {
                             onDraftSaved={handleDraftSaved}
                             previousSets={previousSets}
                             history={logs}
+                            promptSessionRpe={selectedLog.id === rpePromptId}
+                            onSessionRpePromptDone={() => setRpePromptId(null)}
+                            onSessionRpeChange={handleSessionRpeChange}
                         />
                     ) : selectedId && loading ? (
                         <DetailSkeleton />

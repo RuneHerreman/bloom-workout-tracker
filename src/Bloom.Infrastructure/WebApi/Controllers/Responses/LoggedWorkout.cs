@@ -8,6 +8,7 @@ public record LoggedWorkout(
     DateTime LoggedAt,
     string Name,
     string? Note,
+    int? SessionRpe,
     IReadOnlyList<LoggedExercise> Exercises
 );
 
@@ -42,6 +43,7 @@ public static class LoggedWorkoutExtensions
             data.LoggedAt,
             data.Name,
             data.Note,
+            data.SessionRpe,
             data.LoggedExercises.Select(e => e.ToResponse()).ToList()
         );
 

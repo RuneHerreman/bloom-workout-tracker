@@ -19,7 +19,10 @@ public sealed record CreateLoggedWorkoutBody(
     List<LoggedExerciseBody> Exercises,
 
     [MaxLength(2000)] string? Note = null,
-    DateTime? LoggedAt = null
+    DateTime? LoggedAt = null,
+
+    [Range(0, 10, ErrorMessage = "Session RPE must be between 0 and 10")]
+    int? SessionRpe = null
 );
 
 public sealed record CreateLoggedWorkoutResponse(Guid LoggedWorkoutId);
@@ -35,7 +38,8 @@ public static class CreateLoggedWorkoutController
             request.Body.Name,
             request.Body.Exercises.Select(e => e.ToInput()).ToList(),
             request.Body.Note,
-            request.Body.LoggedAt
+            request.Body.LoggedAt,
+            SessionRpe: request.Body.SessionRpe
         ), ct);
 
         return TypedResults.Ok(new CreateLoggedWorkoutResponse(output.LoggedWorkoutId));

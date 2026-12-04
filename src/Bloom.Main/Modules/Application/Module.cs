@@ -31,6 +31,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<UpdateGearIconInput, UpdateGearIconOutput>, UpdateGearIcon>();
         services.AddScoped<IUseCase<UpdateLeaderboardVisibilityInput, UpdateLeaderboardVisibilityOutput>, UpdateLeaderboardVisibility>();
         services.AddScoped<IUseCase<UpdateUserSexInput, UpdateUserSexOutput>, UpdateUserSex>();
+        services.AddScoped<IUseCase<GetUserPreferencesInput, GetUserPreferencesOutput>, GetUserPreferences>();
+        services.AddScoped<IUseCase<UpdateUserPreferencesInput, UpdateUserPreferencesOutput>, UpdateUserPreferences>();
         services.AddScoped<IUseCase<DeleteUserInput>, DeleteUser>();
         services.AddScoped<IUseCase<ChangeUserPasswordInput, ChangeUserPasswordOutput>, ChangeUserPassword>();
         services.AddScoped<IUseCase<RenewSessionInput, RenewSessionOutput>, RenewSession>();
@@ -67,6 +69,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListImportBatchesInput, ListImportBatchesOutput>, ListImportBatches>();
         services.AddScoped<IUseCase<UndoImportBatchInput, UndoImportBatchOutput>, UndoImportBatch>();
         services.AddScoped<IUseCase<UpdateLoggedWorkoutInput, UpdateLoggedWorkoutOutput>, UpdateLoggedWorkout>();
+        services.AddScoped<IUseCase<RateLoggedWorkoutSessionInput>, RateLoggedWorkoutSession>();
         services.AddScoped<IUseCase<DeleteLoggedWorkoutInput>, DeleteLoggedWorkout>();
         //      BODY LOG
         services.AddScoped<IUseCase<LogBodyMeasurementInput, LogBodyMeasurementOutput>, LogBodyMeasurement>();
@@ -107,6 +110,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DisconnectStravaInput>, DisconnectStrava>();
         services.AddScoped<IUseCase<ImportAllStravaActivitiesInput, ImportAllStravaActivitiesOutput>, ImportAllStravaActivities>();
         services.AddScoped<IUseCase<SyncStravaActivitiesInput, SyncStravaActivitiesOutput>, SyncStravaActivities>();
+        services.AddScoped<IUseCase<HandleStravaActivityEventInput, HandleStravaActivityEventOutput>, HandleStravaActivityEvent>();
+        services.AddScoped<IUseCase<HandleStravaDeauthorizationInput, HandleStravaDeauthorizationOutput>, HandleStravaDeauthorization>();
 
         return services;
     }

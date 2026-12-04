@@ -68,7 +68,7 @@ public class AdapterTests
     /// </summary>
     private static readonly Type[] DrivenPorts =
     [
-        typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IStravaClient),
+        typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IStravaClient), typeof(IStravaEventInbox), typeof(IStravaWebhookState),
         typeof(ISearchExerciseCatalogQuery), typeof(IFindWorkoutTemplatesQuery), typeof(IFindLoggedWorkoutsQuery), typeof(IFindUsersQuery),
     ];
 

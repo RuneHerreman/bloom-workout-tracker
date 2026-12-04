@@ -1,0 +1,42 @@
+using System.Text.Json.Serialization;
+using Bloom.Domain.Users.ValueObjects;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.Users;
+
+// ── PATCH body: the same shape, everything optional; unknown settings are rejected ──
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record UpdatePreferencesBody(
+    ModulePatch? Modules = null,
+    FeedbackPatch? Feedback = null,
+    PromptPatch? Prompts = null,
+    LoggingAidPatch? LoggingAids = null,
+    NotificationPatch? Notifications = null,
+    PrivacyPatch? Privacy = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ModulePatch(bool? Cardio = null, bool? HealthData = null, bool? Nutrition = null, bool? TrainingScience = null, bool? Goals = null, bool? ProgressPhotos = null, bool? Leaderboard = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record FeedbackPatch(
+    bool? Insights = null,
+    IReadOnlyList<InsightTopic>? MutedInsightTopics = null,
+    bool? Predictions = null,
+    bool? PrCelebrations = null,
+    bool? ReadinessCard = null,
+    bool? LastSessionPlaceholders = null,
+    bool? AdjustedWeightSuggestions = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record PromptPatch(
+    PromptFrequency? SessionRpe = null,
+    PromptFrequency? ReadinessCheckIn = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record LoggingAidPatch(bool? QuickLog = null, bool? VoiceLogging = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record NotificationPatch(bool? WeeklyRecapEmail = null, bool? MonthlyRecapEmail = null, bool? YearInReviewEmail = null, bool? GoalReached = null, bool? ConnectionProblems = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record PrivacyPatch(bool? HideSensitiveNumbers = null, bool? ShowOnLeaderboard = null);

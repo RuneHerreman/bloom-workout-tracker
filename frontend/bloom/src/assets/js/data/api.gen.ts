@@ -176,6 +176,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every setting of the authenticated user: modules, feedback, prompts, logging aids, notifications and privacy. */
+        get: operations["GetUserPreferencesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Change some settings; the ones left out stay as they are. Unknown settings are rejected. Turning something off never deletes data. */
+        patch: operations["UpdateUserPreferencesController"];
+        trace?: never;
+    };
     "/api/users/me/leaderboard-visibility": {
         parameters: {
             query?: never;
@@ -349,6 +367,23 @@ export interface paths {
         put?: never;
         /** @description Import many workout logs at once (e.g. from a Bloom export). Workouts you already have are skipped; invalid ones are reported per workout. */
         post: operations["ImportLoggedWorkoutsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logs/{LoggedWorkoutId}/session-rpe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating. */
+        put: operations["RateLoggedWorkoutSessionController"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -570,6 +605,8 @@ export interface components {
             note?: null | string;
             /** Format: date-time */
             loggedAt?: null | string;
+            /** Format: int32 */
+            sessionRpe?: null | number | string;
         };
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */
@@ -615,6 +652,24 @@ export interface components {
             exerciseType: string;
             targetMuscles: string[];
             monthlyVolume: components["schemas"]["MonthlyVolumeResponse"][];
+        };
+        FeedbackPatch: {
+            insights?: null | boolean;
+            mutedInsightTopics?: null | components["schemas"]["InsightTopic"][];
+            predictions?: null | boolean;
+            prCelebrations?: null | boolean;
+            readinessCard?: null | boolean;
+            lastSessionPlaceholders?: null | boolean;
+            adjustedWeightSuggestions?: null | boolean;
+        };
+        FeedbackPreferences: {
+            insights: boolean;
+            mutedInsightTopics: components["schemas"]["InsightTopic"][];
+            predictions: boolean;
+            prCelebrations: boolean;
+            readinessCard: boolean;
+            lastSessionPlaceholders: boolean;
+            adjustedWeightSuggestions: boolean;
         };
         GetStravaAuthUrlResponse: {
             url: string;
@@ -743,6 +798,8 @@ export interface components {
             note?: null | string;
             sourceId?: null | string;
         };
+        /** @enum {unknown} */
+        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
         LeaderboardEntryResponse: {
             username: string;
             isCurrentUser: boolean;
@@ -834,11 +891,39 @@ export interface components {
             loggedAt: string;
             name: string;
             note: null | string;
+            /** Format: int32 */
+            sessionRpe: null | number | string;
             exercises: components["schemas"]["LoggedExercise"][];
+        };
+        LoggingAidPatch: {
+            quickLog?: null | boolean;
+            voiceLogging?: null | boolean;
+        };
+        LoggingAidPreferences: {
+            quickLog: boolean;
+            voiceLogging: boolean;
         };
         LoginUserBody: {
             email: string;
             password: string;
+        };
+        ModulePatch: {
+            cardio?: null | boolean;
+            healthData?: null | boolean;
+            nutrition?: null | boolean;
+            trainingScience?: null | boolean;
+            goals?: null | boolean;
+            progressPhotos?: null | boolean;
+            leaderboard?: null | boolean;
+        };
+        ModulePreferences: {
+            cardio: boolean;
+            healthData: boolean;
+            nutrition: boolean;
+            trainingScience: boolean;
+            goals: boolean;
+            progressPhotos: boolean;
+            leaderboard: boolean;
         };
         MonthlyVolumeResponse: {
             /** Format: int32 */
@@ -848,6 +933,20 @@ export interface components {
             /** Format: double */
             maxWeight: number | string;
             weightUnit: string;
+        };
+        NotificationPatch: {
+            weeklyRecapEmail?: null | boolean;
+            monthlyRecapEmail?: null | boolean;
+            yearInReviewEmail?: null | boolean;
+            goalReached?: null | boolean;
+            connectionProblems?: null | boolean;
+        };
+        NotificationPreferences: {
+            weeklyRecapEmail: boolean;
+            monthlyRecapEmail: boolean;
+            yearInReviewEmail: boolean;
+            goalReached: boolean;
+            connectionProblems: boolean;
         };
         PlannedSet: {
             type: string;
@@ -870,6 +969,36 @@ export interface components {
             /** Format: double */
             distance: null | number | string;
             distanceUnit: null | string;
+        };
+        PreferencesResponse: {
+            modules: components["schemas"]["ModulePreferences"];
+            feedback: components["schemas"]["FeedbackPreferences"];
+            prompts: components["schemas"]["PromptPreferences"];
+            loggingAids: components["schemas"]["LoggingAidPreferences"];
+            notifications: components["schemas"]["NotificationPreferences"];
+            privacy: components["schemas"]["PrivacyPreferences"];
+        };
+        PrivacyPatch: {
+            hideSensitiveNumbers?: null | boolean;
+            showOnLeaderboard?: null | boolean;
+        };
+        PrivacyPreferences: {
+            hideSensitiveNumbers: boolean;
+            showOnLeaderboard: boolean;
+        };
+        /** @enum {unknown} */
+        PromptFrequency: "Always" | "TemplateSessionsOnly" | "Never";
+        PromptPatch: {
+            sessionRpe?: null | components["schemas"]["PromptFrequency"];
+            readinessCheckIn?: null | components["schemas"]["PromptFrequency"];
+        };
+        PromptPreferences: {
+            sessionRpe: components["schemas"]["PromptFrequency"];
+            readinessCheckIn: components["schemas"]["PromptFrequency"];
+        };
+        RateLoggedWorkoutSessionBody: {
+            /** Format: int32 */
+            sessionRpe: null | number | string;
         };
         RegisterUserBody: {
             email: string;
@@ -950,10 +1079,20 @@ export interface components {
             loggedAt: string;
             exercises: components["schemas"]["LoggedExerciseBody"][];
             note?: null | string;
+            /** Format: int32 */
+            sessionRpe?: null | number | string;
         };
         UpdateLoggedWorkoutResponse: {
             /** Format: uuid */
             loggedWorkoutId: string;
+        };
+        UpdatePreferencesBody: {
+            modules?: null | components["schemas"]["ModulePatch"];
+            feedback?: null | components["schemas"]["FeedbackPatch"];
+            prompts?: null | components["schemas"]["PromptPatch"];
+            loggingAids?: null | components["schemas"]["LoggingAidPatch"];
+            notifications?: null | components["schemas"]["NotificationPatch"];
+            privacy?: null | components["schemas"]["PrivacyPatch"];
         };
         UpdateTechnicalPointsBody: {
             technicalPoints: null | string;
@@ -1313,6 +1452,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetUserPreferencesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResponse"];
+                };
+            };
+        };
+    };
+    UpdateUserPreferencesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePreferencesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResponse"];
+                };
             };
         };
     };
@@ -1862,6 +2045,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportLoggedWorkoutsResponse"];
                 };
+            };
+        };
+    };
+    RateLoggedWorkoutSessionController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                LoggedWorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateLoggedWorkoutSessionBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

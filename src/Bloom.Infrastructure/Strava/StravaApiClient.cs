@@ -113,6 +113,23 @@ public class StravaApiClient(
         return raw.Select(ToResult).ToList();
     }
 
+    public async Task<StravaActivityResult?> GetActivity(string accessToken, long activityId, CancellationToken ct = default)
+    {
+        using var resp = await SendWithRateLimitRetry(
+            () => AuthorizedGet(accessToken, $"{BaseUrl}/activities/{activityId}"),
+            ct);
+
+        if (resp.StatusCode == HttpStatusCode.NotFound) return null;
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            logger.LogWarning("Strava activity request failed with {Status}: {Body}", (int)resp.StatusCode, body);
+        }
+        resp.EnsureSuccessStatusCode();
+        var raw = await resp.Content.ReadFromJsonAsync<StravaActivity>(JsonOpts, ct);
+        return raw is null ? null : ToResult(raw);
+    }
+
     public async Task<StravaActivityStreamsResult?> GetActivityStreams(string accessToken, long activityId, CancellationToken ct = default)
     {
         var url = $"{BaseUrl}/activities/{activityId}/streams?keys=latlng,altitude,time&key_by_type=true";
@@ -165,5 +182,5 @@ public class StravaApiClient(
         };
 
     private static StravaActivityResult ToResult(StravaActivity a) =>
-        new(a.Id, a.Name, a.SportType, a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance);
+        new(a.Id, a.Name, a.SportType, a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance, a.PerceivedExertion);
 }

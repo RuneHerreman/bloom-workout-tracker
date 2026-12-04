@@ -1,0 +1,34 @@
+using Bloom.Domain.Users.ValueObjects;
+
+namespace Bloom.Domain.Users;
+
+/// <summary>
+/// A partial update of <see cref="UserPreferences"/>: every setting that is null stays as it is.
+/// </summary>
+public sealed record PreferenceChanges
+{
+    public bool? CardioModule { get; init; }
+    public bool? HealthDataModule { get; init; }
+    public bool? NutritionModule { get; init; }
+    public bool? TrainingScienceModule { get; init; }
+    public bool? GoalsModule { get; init; }
+    public bool? ProgressPhotosModule { get; init; }
+    public bool? LeaderboardModule { get; init; }
+    public bool? Insights { get; init; }
+    public IReadOnlyList<InsightTopic>? MutedInsightTopics { get; init; }
+    public bool? Predictions { get; init; }
+    public bool? PrCelebrations { get; init; }
+    public bool? ReadinessCard { get; init; }
+    public bool? LastSessionPlaceholders { get; init; }
+    public bool? AdjustedWeightSuggestions { get; init; }
+    public PromptFrequency? SessionRpePrompt { get; init; }
+    public PromptFrequency? ReadinessCheckIn { get; init; }
+    public bool? QuickLog { get; init; }
+    public bool? VoiceLogging { get; init; }
+    public bool? WeeklyRecapEmail { get; init; }
+    public bool? MonthlyRecapEmail { get; init; }
+    public bool? YearInReviewEmail { get; init; }
+    public bool? GoalReachedNotification { get; init; }
+    public bool? ConnectionProblemNotification { get; init; }
+    public bool? HideSensitiveNumbers { get; init; }
+}

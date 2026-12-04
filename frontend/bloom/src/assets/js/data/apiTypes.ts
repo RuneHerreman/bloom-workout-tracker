@@ -105,6 +105,8 @@ export interface LoggedWorkout {
     loggedAt: string;
     name: string;
     note: string | null;
+    /** Foster CR-10, 0-10. Null (or absent on old drafts) = not rated, never 0. */
+    sessionRpe?: number | null;
     exercises: LoggedExercise[];
 }
 
@@ -113,6 +115,7 @@ export interface CreateLoggedWorkoutBody {
     exercises: LoggedExerciseBody[];
     note?: string | null;
     loggedAt?: string | null;
+    sessionRpe?: number | null;
 }
 
 export interface CreateLoggedWorkoutResponse {
@@ -124,6 +127,7 @@ export interface UpdateLoggedWorkoutBody {
     loggedAt: string;
     exercises: LoggedExerciseBody[];
     note?: string | null;
+    sessionRpe?: number | null;
 }
 
 export interface UpdateLoggedWorkoutResponse {
@@ -269,3 +273,31 @@ export interface ChangeUserPasswordBody {
 export interface UpdateTechnicalPointsBody {
     technicalPoints: string | null;
 }
+
+// ── Preferences ───────────────────────────────────────────────────────────────
+
+export type PromptFrequency = "Always" | "TemplateSessionsOnly" | "Never";
+export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
+
+/** Every setting, grouped the way the settings page shows them. */
+export interface PreferencesResponse {
+    modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean };
+    feedback: {
+        insights: boolean;
+        mutedInsightTopics: InsightTopic[];
+        predictions: boolean;
+        prCelebrations: boolean;
+        readinessCard: boolean;
+        lastSessionPlaceholders: boolean;
+        adjustedWeightSuggestions: boolean;
+    };
+    prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
+    loggingAids: { quickLog: boolean; voiceLogging: boolean };
+    notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; goalReached: boolean; connectionProblems: boolean };
+    privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
+}
+
+type PatchOf<T> = { [G in keyof T]?: { [K in keyof T[G]]?: T[G][K] | null } | null };
+
+/** PATCH /users/me/preferences: only the settings to change. */
+export type UpdatePreferencesBody = PatchOf<PreferencesResponse>;

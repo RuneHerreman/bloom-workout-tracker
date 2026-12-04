@@ -1,5 +1,6 @@
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Shared.DomainEvents;
@@ -23,6 +24,9 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<StravaConnection> StravaConnections { get; set; } = null!;
     public DbSet<ImportBatch> ImportBatches { get; set; } = null!;
     public DbSet<BodyMeasurement> BodyMeasurements { get; set; } = null!;
+    public DbSet<DailyActivity> DailyActivities { get; set; } = null!;
+    public DbSet<SleepSession> SleepSessions { get; set; } = null!;
+    public DbSet<HeartMetrics> HeartMetrics { get; set; } = null!;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -41,6 +45,9 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new UserConfiguration())
             .ApplyConfiguration(new ImportBatchConfiguration())
             .ApplyConfiguration(new BodyMeasurementConfiguration())
+            .ApplyConfiguration(new DailyActivityConfiguration())
+            .ApplyConfiguration(new SleepSessionConfiguration())
+            .ApplyConfiguration(new HeartMetricsConfiguration())
             .ApplyConfiguration(new StravaConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("Strava.Tokens")));
 

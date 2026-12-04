@@ -47,6 +47,20 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: toggle
+    attributes:
+      label: Toggle and default
+      description: >
+        Which setting turns this off (Settings → Features / Feedback / Prompts / Logging aids / Notifications / Privacy)
+        and its default, or "none, because …". Off means hidden and no background work; it never deletes data.
+        See "Feature toggles" in AGENTS.md.
+      placeholder: |
+        Settings → Feedback → **PR celebrations** (default: on)
+        or: none, because it's part of logging itself
+    validations:
+      required: true
+
   - type: dropdown
     id: area
     attributes:

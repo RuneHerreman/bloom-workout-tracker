@@ -1,0 +1,13 @@
+using Bloom.Domain.Shared;
+using Bloom.Domain.Users;
+
+namespace Bloom.Domain.Health;
+
+public interface ISleepSessionRepository : IRepository<SleepSession, SleepSessionId>
+{
+    /// <summary>The existing record for an import key, so a re-import updates it instead of duplicating it.</summary>
+    Task<SleepSession?> BySourceAndExternalId(UserId userId, HealthDataSource source, string externalId, CancellationToken ct = default);
+
+    /// <summary>The user's records with a date in [from, to] (inclusive), oldest first, from every source.</summary>
+    Task<IReadOnlyList<SleepSession>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default);
+}

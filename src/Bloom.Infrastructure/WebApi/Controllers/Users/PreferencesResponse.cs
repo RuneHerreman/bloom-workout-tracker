@@ -1,0 +1,45 @@
+using Bloom.Domain.Users.ValueObjects;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.Users;
+
+// ── Response: every setting, grouped the way the settings page shows them ──
+
+public sealed record PreferencesResponse(
+    ModulePreferences Modules,
+    FeedbackPreferences Feedback,
+    PromptPreferences Prompts,
+    LoggingAidPreferences LoggingAids,
+    NotificationPreferences Notifications,
+    PrivacyPreferences Privacy);
+
+public sealed record ModulePreferences(bool Cardio, bool HealthData, bool Nutrition, bool TrainingScience, bool Goals, bool ProgressPhotos, bool Leaderboard);
+
+public sealed record FeedbackPreferences(
+    bool Insights,
+    IReadOnlyList<InsightTopic> MutedInsightTopics,
+    bool Predictions,
+    bool PrCelebrations,
+    bool ReadinessCard,
+    bool LastSessionPlaceholders,
+    bool AdjustedWeightSuggestions);
+
+public sealed record PromptPreferences(
+    PromptFrequency SessionRpe,
+    PromptFrequency ReadinessCheckIn);
+
+public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceLogging);
+
+public sealed record NotificationPreferences(bool WeeklyRecapEmail, bool MonthlyRecapEmail, bool YearInReviewEmail, bool GoalReached, bool ConnectionProblems);
+
+public sealed record PrivacyPreferences(bool HideSensitiveNumbers, bool ShowOnLeaderboard);
+
+internal static class PreferencesMapping
+{
+    public static PreferencesResponse ToResponse(UserPreferences p, bool showOnLeaderboard) => new(
+        new ModulePreferences(p.CardioModule, p.HealthDataModule, p.NutritionModule, p.TrainingScienceModule, p.GoalsModule, p.ProgressPhotosModule, p.LeaderboardModule),
+        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions),
+        new PromptPreferences(p.SessionRpePrompt, p.ReadinessCheckIn),
+        new LoggingAidPreferences(p.QuickLog, p.VoiceLogging),
+        new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
+        new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard));
+}

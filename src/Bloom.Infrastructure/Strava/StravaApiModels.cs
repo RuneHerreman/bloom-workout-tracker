@@ -29,7 +29,8 @@ public record StravaActivity(
     [property: JsonPropertyName("start_date_local")] DateTime StartDateLocal,
     [property: JsonPropertyName("elapsed_time")] int ElapsedTime,
     [property: JsonPropertyName("moving_time")] int MovingTime,
-    [property: JsonPropertyName("distance")] float Distance
+    [property: JsonPropertyName("distance")] float Distance,
+    [property: JsonPropertyName("perceived_exertion")] double? PerceivedExertion = null
 );
 
 public record StravaStreams(

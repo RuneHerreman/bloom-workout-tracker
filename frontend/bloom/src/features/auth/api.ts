@@ -91,7 +91,3 @@ export function invalidateMe(): void {
     _meCache = null;
 }
 
-export async function updateLeaderboardVisibility(showOnLeaderboard: boolean): Promise<void> {
-    await fetchFromServer<unknown>("users/me/leaderboard-visibility", "PUT", { showOnLeaderboard });
-    _meCache = null;
-}

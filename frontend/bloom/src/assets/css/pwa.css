@@ -1,0 +1,30 @@
+/* ── Installed app (PWA): offline notice + safe areas ───────────────────────── */
+
+.offline-banner {
+    position: fixed;
+    top: calc(0.5rem + env(safe-area-inset-top, 0px));
+    left: 50%;
+    z-index: 10000;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: min(34rem, calc(100vw - 2rem));
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-md);
+    background: var(--ink);
+    color: var(--surface-lighter);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    font-size: var(--text-sm);
+}
+
+.offline-banner svg { flex-shrink: 0; }
+
+/* Standalone on notched phones: keep the app out from under the status bar and side notches.
+   (The bottom inset is handled by the tab bar in bottom-nav.css.) */
+.app-layout {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}

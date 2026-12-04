@@ -99,6 +99,9 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - Use cases live in `Bloom.Application.<Feature>` (never `Contracts`). Infrastructure may only **decorate** a use case
   (e.g. caching in `Infrastructure/Caching`), never hold business logic.
 - Use case `…Input` / `…Output` types are immutable records.
+- **One use case per file, named after it** (screaming architecture: the folders read as what Bloom does):
+  `Application/<Feature>/<UseCase>.cs` holds the use case and its Input/Output records; likewise one controller per
+  file, `WebApi/Controllers/<Feature>/<Name>Controller.cs`, with its request records. **(tested: `UseCaseTests.cs`)**
 - Register in the composition root: use cases in `Main/Modules/Application/Module.cs`, adapters in their own module
   (`Main/Modules/<Adapter>/Module.cs`), routes in `Infrastructure/WebApi/Routes.cs`.
 
@@ -113,10 +116,35 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
 
+### Webhooks (third-party callbacks) **(tested: `WebhookTests`)**
+- Provider callbacks live under `/webhooks/<provider>` (never `/api`): that prefix is the only thing the deployment
+  exposes to the internet (README, "Public webhooks"). They are anonymous, so the group is rate limited and kept out of
+  OpenAPI; verify tokens/subscription ids in the adapter/use case, and re-fetch from the provider instead of trusting payloads.
+- Answer within the provider's deadline and hand work to a background inbox port (see `IStravaEventInbox`); a provider
+  adapter builds its callback URL from `WebhookOptions.PublicBaseUrl`. Name such ports `*Inbox`, not `*Queue` (CA1711).
+
 ### Adding a health data source
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,
 idempotent imports via `ExternalId`, tokens encrypted at rest (see `StravaConnectionConfiguration`).
+
+## Feature toggles **(tested)**
+
+Every user-facing feature declares in its issue which setting turns it off and its default ("Toggle and default"
+in the feature template), or why it has none. Settings live in `UserPreferences` (Domain, with `PreferenceChanges`
+for partial updates) and come in kinds:
+- **Modules** (`modules.*`): a whole area (cardio, health data, nutrition, …). Off hides its pages, links and cards.
+- **Feedback** (`feedback.*`): annotations Bloom adds to your data (insights, predictions, placeholders, …).
+- **Prompts** (`prompts.*`): questions around a session, `Always` / `TemplateSessionsOnly` / `Never`.
+- **Logging aids**, **notifications** (opt-in for emails), **privacy**.
+
+Rules: **off = hidden + no background work** (jobs, imports and emails check the setting too), and **off never deletes
+data**; turning it back on shows everything again. A page whose module is off shows `ModuleOffPage`.
+In the frontend use `useFeature(module)` / `usePreferences()`; add the setting to `features/settings/registry.ts`
+(with `available: false` until the feature exists) and to `defaults.ts`.
+Enforced by: `UserPreferencesTests` (every setting has a default and `Apply` honours it), `registry.test.ts` (every
+setting has exactly one settings entry; the agreed defaults), and the `phone-all-off` / `desktop-all-off` e2e projects
+that run every route as a user with everything off.
 
 ## Frontend UI/UX rules
 

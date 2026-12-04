@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bloom.Domain.Users;
+using Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Convertors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -45,5 +46,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         // to true by the AddLeaderboardVisibility migration instead.
         builder.Property(u => u.ShowOnLeaderboard).IsRequired();
         builder.Property(u => u.Sex).HasConversion<string>().HasMaxLength(16).IsRequired(false);
+        // Every setting as one JSON object; settings missing from a row read as their default.
+        builder.Property(u => u.Preferences)
+            .HasColumnType("jsonb")
+            .HasConversion(PreferencesJson.Converter, PreferencesJson.Comparer)
+            .HasDefaultValueSql("'{}'::jsonb")
+            .IsRequired();
     }
 }

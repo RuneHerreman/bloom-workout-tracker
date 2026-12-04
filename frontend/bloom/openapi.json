@@ -327,6 +327,62 @@
         ]
       }
     },
+    "/api/users/me/preferences": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Every setting of the authenticated user: modules, feedback, prompts, logging aids, notifications and privacy.",
+        "operationId": "GetUserPreferencesController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Change some settings; the ones left out stay as they are. Unknown settings are rejected. Turning something off never deletes data.",
+        "operationId": "UpdateUserPreferencesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/users/me/leaderboard-visibility": {
       "put": {
         "tags": [
@@ -1064,6 +1120,47 @@
         ]
       }
     },
+    "/api/logs/{LoggedWorkoutId}/session-rpe": {
+      "put": {
+        "tags": [
+          "Logs"
+        ],
+        "description": "Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating.",
+        "operationId": "RateLoggedWorkoutSessionController",
+        "parameters": [
+          {
+            "name": "LoggedWorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateLoggedWorkoutSessionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/logs/pr": {
       "get": {
         "tags": [
@@ -1667,6 +1764,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -1844,6 +1950,95 @@
             "items": {
               "$ref": "#/components/schemas/MonthlyVolumeResponse"
             }
+          }
+        }
+      },
+      "FeedbackPatch": {
+        "type": "object",
+        "properties": {
+          "insights": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "mutedInsightTopics": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/InsightTopic"
+            }
+          },
+          "predictions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "prCelebrations": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "readinessCard": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "lastSessionPlaceholders": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "adjustedWeightSuggestions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackPreferences": {
+        "required": [
+          "insights",
+          "mutedInsightTopics",
+          "predictions",
+          "prCelebrations",
+          "readinessCard",
+          "lastSessionPlaceholders",
+          "adjustedWeightSuggestions"
+        ],
+        "type": "object",
+        "properties": {
+          "insights": {
+            "type": "boolean"
+          },
+          "mutedInsightTopics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsightTopic"
+            }
+          },
+          "predictions": {
+            "type": "boolean"
+          },
+          "prCelebrations": {
+            "type": "boolean"
+          },
+          "readinessCard": {
+            "type": "boolean"
+          },
+          "lastSessionPlaceholders": {
+            "type": "boolean"
+          },
+          "adjustedWeightSuggestions": {
+            "type": "boolean"
           }
         }
       },
@@ -2401,6 +2596,15 @@
           }
         }
       },
+      "InsightTopic": {
+        "enum": [
+          "Sleep",
+          "Hrv",
+          "CheckIn",
+          "Weather",
+          "Load"
+        ]
+      },
       "LeaderboardEntryResponse": {
         "required": [
           "username",
@@ -2799,6 +3003,7 @@
           "loggedAt",
           "name",
           "note",
+          "sessionRpe",
           "exercises"
         ],
         "type": "object",
@@ -2824,11 +3029,53 @@
               "string"
             ]
           },
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "exercises": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LoggedExercise"
             }
+          }
+        }
+      },
+      "LoggingAidPatch": {
+        "type": "object",
+        "properties": {
+          "quickLog": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "voiceLogging": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoggingAidPreferences": {
+        "required": [
+          "quickLog",
+          "voiceLogging"
+        ],
+        "type": "object",
+        "properties": {
+          "quickLog": {
+            "type": "boolean"
+          },
+          "voiceLogging": {
+            "type": "boolean"
           }
         }
       },
@@ -2844,6 +3091,89 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "ModulePatch": {
+        "type": "object",
+        "properties": {
+          "cardio": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "healthData": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "nutrition": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "trainingScience": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "goals": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "progressPhotos": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "leaderboard": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ModulePreferences": {
+        "required": [
+          "cardio",
+          "healthData",
+          "nutrition",
+          "trainingScience",
+          "goals",
+          "progressPhotos",
+          "leaderboard"
+        ],
+        "type": "object",
+        "properties": {
+          "cardio": {
+            "type": "boolean"
+          },
+          "healthData": {
+            "type": "boolean"
+          },
+          "nutrition": {
+            "type": "boolean"
+          },
+          "trainingScience": {
+            "type": "boolean"
+          },
+          "goals": {
+            "type": "boolean"
+          },
+          "progressPhotos": {
+            "type": "boolean"
+          },
+          "leaderboard": {
+            "type": "boolean"
           }
         }
       },
@@ -2882,6 +3212,69 @@
           },
           "weightUnit": {
             "type": "string"
+          }
+        }
+      },
+      "NotificationPatch": {
+        "type": "object",
+        "properties": {
+          "weeklyRecapEmail": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "monthlyRecapEmail": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "yearInReviewEmail": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "goalReached": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "connectionProblems": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NotificationPreferences": {
+        "required": [
+          "weeklyRecapEmail",
+          "monthlyRecapEmail",
+          "yearInReviewEmail",
+          "goalReached",
+          "connectionProblems"
+        ],
+        "type": "object",
+        "properties": {
+          "weeklyRecapEmail": {
+            "type": "boolean"
+          },
+          "monthlyRecapEmail": {
+            "type": "boolean"
+          },
+          "yearInReviewEmail": {
+            "type": "boolean"
+          },
+          "goalReached": {
+            "type": "boolean"
+          },
+          "connectionProblems": {
+            "type": "boolean"
           }
         }
       },
@@ -2992,6 +3385,135 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PreferencesResponse": {
+        "required": [
+          "modules",
+          "feedback",
+          "prompts",
+          "loggingAids",
+          "notifications",
+          "privacy"
+        ],
+        "type": "object",
+        "properties": {
+          "modules": {
+            "$ref": "#/components/schemas/ModulePreferences"
+          },
+          "feedback": {
+            "$ref": "#/components/schemas/FeedbackPreferences"
+          },
+          "prompts": {
+            "$ref": "#/components/schemas/PromptPreferences"
+          },
+          "loggingAids": {
+            "$ref": "#/components/schemas/LoggingAidPreferences"
+          },
+          "notifications": {
+            "$ref": "#/components/schemas/NotificationPreferences"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PrivacyPreferences"
+          }
+        }
+      },
+      "PrivacyPatch": {
+        "type": "object",
+        "properties": {
+          "hideSensitiveNumbers": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "showOnLeaderboard": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PrivacyPreferences": {
+        "required": [
+          "hideSensitiveNumbers",
+          "showOnLeaderboard"
+        ],
+        "type": "object",
+        "properties": {
+          "hideSensitiveNumbers": {
+            "type": "boolean"
+          },
+          "showOnLeaderboard": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PromptFrequency": {
+        "enum": [
+          "Always",
+          "TemplateSessionsOnly",
+          "Never"
+        ]
+      },
+      "PromptPatch": {
+        "type": "object",
+        "properties": {
+          "sessionRpe": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PromptFrequency"
+              }
+            ]
+          },
+          "readinessCheckIn": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PromptFrequency"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PromptPreferences": {
+        "required": [
+          "sessionRpe",
+          "readinessCheckIn"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionRpe": {
+            "$ref": "#/components/schemas/PromptFrequency"
+          },
+          "readinessCheckIn": {
+            "$ref": "#/components/schemas/PromptFrequency"
+          }
+        }
+      },
+      "RateLoggedWorkoutSessionBody": {
+        "required": [
+          "sessionRpe"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3317,6 +3839,15 @@
               "null",
               "string"
             ]
+          },
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -3331,6 +3862,72 @@
             "format": "uuid"
           }
         }
+      },
+      "UpdatePreferencesBody": {
+        "type": "object",
+        "properties": {
+          "modules": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ModulePatch"
+              }
+            ]
+          },
+          "feedback": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FeedbackPatch"
+              }
+            ]
+          },
+          "prompts": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PromptPatch"
+              }
+            ]
+          },
+          "loggingAids": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LoggingAidPatch"
+              }
+            ]
+          },
+          "notifications": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NotificationPatch"
+              }
+            ]
+          },
+          "privacy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrivacyPatch"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "UpdateTechnicalPointsBody": {
         "required": [

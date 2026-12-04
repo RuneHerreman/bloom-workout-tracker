@@ -8,7 +8,7 @@ namespace IntegrationTests;
 /// The real API (Bloom.Main) in Development mode, on its own database in the shared Postgres container
 /// so the development seed (exercise catalogue and seed user) can't collide with other tests.
 /// </summary>
-internal sealed class BloomApiFactory(PostgresFixture db) : WebApplicationFactory<Program>
+internal sealed class BloomApiFactory(PostgresFixture db, Action<IWebHostBuilder>? configure = null) : WebApplicationFactory<Program>
 {
     /// <summary>The development seed user (DomainDbSeeder.SeedDevelopmentData), as used by the e2e suite.</summary>
     public const string SeedEmail = "frans.appelmans@gmail.com";
@@ -23,6 +23,7 @@ internal sealed class BloomApiFactory(PostgresFixture db) : WebApplicationFactor
         builder.UseSetting("Database:Username", "");
         builder.UseSetting("Database:Password", "");
         builder.UseSetting("Jwt:Key", "integration-test-only-key-not-used-anywhere-else");
+        configure?.Invoke(builder);
     }
 
     /// <summary>A client over https (the auth cookie is Secure) that keeps cookies between calls.</summary>

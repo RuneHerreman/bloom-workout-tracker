@@ -1238,9 +1238,26 @@
 
     :root .segmented-sm .segmented-item { min-height: 1.75rem; }
 
+    /* Logbook editor. */
+    :root .log-summary-toggle button { min-height: 1.75rem; }
+    :root .log-date-input { min-height: 1.75rem; box-sizing: border-box; }
+    :root :is(.exercise-delete-btn, .set-delete, .exercise-note-remove, .set-drag-handle) {
+        min-width: 1.75rem;
+        min-height: 1.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
     :root .docs-toc a {
         display: inline-flex;
         align-items: center;
         min-height: 1.75rem;
     }
 }
+
+/* ── Module turned off ───────────────────────────────────────────────────────── */
+
+.module-off { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 4rem 1rem; text-align: center; color: var(--ink-muted); }
+.module-off-text { font-size: var(--text-base); color: var(--ink); }
+.module-off-link { color: var(--primary-light); font-weight: 600; padding: 0.25rem 0; }

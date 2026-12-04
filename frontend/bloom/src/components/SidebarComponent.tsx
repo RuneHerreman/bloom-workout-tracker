@@ -7,6 +7,7 @@ import { getMe } from "../features/auth/api.ts";
 import type { User } from "../features/auth/api.ts";
 import { useDarkModeContext } from "../context/DarkModeContext.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
+import { useFeature } from "../context/PreferencesContext.tsx";
 
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -17,6 +18,7 @@ function SidebarComponent() {
     const [user, setUser] = useState<User | null>(null);
     const { dark, toggle } = useDarkModeContext();
     const { logout } = useAuth();
+    const leaderboardOn = useFeature("leaderboard");
 
     useEffect(() => {
         getMe().then(setUser).catch(() => null);
@@ -32,7 +34,7 @@ function SidebarComponent() {
             <NavLink to="/templates" className={navClass} onPointerEnter={() => prefetchRoute("/templates")} onFocus={() => prefetchRoute("/templates")}><LayoutTemplate size={14}/> Templates</NavLink>
             <NavLink to="/logbook" className={navClass} onPointerEnter={() => prefetchRoute("/logbook")} onFocus={() => prefetchRoute("/logbook")}><BookOpen size={14}/> Log Book</NavLink>
             <NavLink to="/insights" className={navClass} onPointerEnter={() => prefetchRoute("/insights")} onFocus={() => prefetchRoute("/insights")}><TrendingUp size={14}/> Insights</NavLink>
-            <NavLink to="/leaderboard" className={navClass} onPointerEnter={() => prefetchRoute("/leaderboard")} onFocus={() => prefetchRoute("/leaderboard")}><Trophy size={14}/> Leaderboard</NavLink>
+            {leaderboardOn && <NavLink to="/leaderboard" className={navClass} onPointerEnter={() => prefetchRoute("/leaderboard")} onFocus={() => prefetchRoute("/leaderboard")}><Trophy size={14}/> Leaderboard</NavLink>}
 
             <span className="sidebar-section-label">Tools</span>
             <NavLink to="/tools/macro-calculator" className={navClass} onPointerEnter={() => prefetchRoute("/tools/macro-calculator")} onFocus={() => prefetchRoute("/tools/macro-calculator")}><Calculator size={14}/> Macro Calculator</NavLink>

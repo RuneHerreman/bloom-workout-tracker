@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Scale } from "lucide-react";
 import { getBody, logBody, localToday, formatEntryDate, type BodyEntry } from "./api.ts";
 import "../../assets/css/body.css";
+import { usePreferences } from "../../context/PreferencesContext.tsx";
 
 const MIN_KG = 20, MAX_KG = 400, MIN_BF = 3, MAX_BF = 70;
 
@@ -37,9 +38,11 @@ function LogWeightButton({ onLogged, className = "" }: LogWeightButtonProps) {
     const weightRef = useRef<HTMLInputElement>(null);
     const titleId = useId();
 
-    const last = entries?.at(-1) ?? null;
+    // "Hide sensitive numbers": don't show or prefill earlier readings; logging still works.
+    const hideNumbers = usePreferences().preferences.privacy.hideSensitiveNumbers;
+    const last = hideNumbers ? null : entries?.at(-1) ?? null;
     const sameDay = entries?.find(e => e.date === date) ?? null;
-    const lastBodyFat = [...(entries ?? [])].reverse().find(e => e.bodyFatPct != null)?.bodyFatPct ?? null;
+    const lastBodyFat = hideNumbers ? null : [...(entries ?? [])].reverse().find(e => e.bodyFatPct != null)?.bodyFatPct ?? null;
 
     function openPopover() {
         setError(null);
@@ -50,7 +53,7 @@ function LogWeightButton({ onLogged, className = "" }: LogWeightButtonProps) {
         getBody()
             .then(list => {
                 setEntries(list);
-                setWeight(prev => prev || (list.at(-1) ? fmt(list.at(-1)!.weightKg) : ""));
+                setWeight(prev => prev || (!hideNumbers && list.at(-1) ? fmt(list.at(-1)!.weightKg) : ""));
             })
             .catch(() => setEntries([]));
     }
@@ -128,7 +131,7 @@ function LogWeightButton({ onLogged, className = "" }: LogWeightButtonProps) {
                             <span className="tool-input-unit">
                                 <input type="text" inputMode="decimal" autoComplete="off" aria-label="Body fat in percent"
                                     value={bodyFat} onChange={e => setBodyFat(e.target.value)}
-                                    placeholder={sameDay?.bodyFatPct != null ? fmt(sameDay.bodyFatPct) : lastBodyFat != null ? fmt(lastBodyFat) : "—"} />
+                                    placeholder={!hideNumbers && sameDay?.bodyFatPct != null ? fmt(sameDay.bodyFatPct) : lastBodyFat != null ? fmt(lastBodyFat) : "—"} />
                                 <span aria-hidden>%</span>
                             </span>
                         </label>

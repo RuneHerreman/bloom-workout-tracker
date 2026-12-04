@@ -16,6 +16,7 @@ import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import { PlusIcon, GripVertical, X, MapPin, StickyNote } from "lucide-react";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
+import { useFeature } from "../../../context/PreferencesContext.tsx";
 
 interface LogExerciseCardProps {
     id: string;
@@ -119,6 +120,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const exerciseType = exerciseInfo?.type ?? "Strength";
     const exerciseName = exerciseInfo?.name ?? "Unknown exercise";
     const isCardio = exerciseType === "Cardio";
+    const cardioModule = useFeature("cardio");
     const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}`;
     const numbers = workingSetNumbers(items.map(i => i.set));
     const gear = exercise.gear ?? [];
@@ -231,7 +233,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                         onChange={g => onGearChange?.(exercise.order, g)}
                     />
                 )}
-                {isCardio && (
+                {isCardio && cardioModule && (
                     gpxStats ? (
                         <>
                             {mapOpen && exercise.gpxData && createPortal(

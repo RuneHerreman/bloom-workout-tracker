@@ -28,6 +28,8 @@ public class User : AggregateRoot<UserId>
     public bool ShowOnLeaderboard { get; private set; } = true;
     /// <summary>Optional; only asked for by the macro calculator.</summary>
     public Sex? Sex { get; private set; }
+    /// <summary>Which modules, feedback and notifications this user has turned on.</summary>
+    public UserPreferences Preferences { get; private set; } = UserPreferences.Default;
 
     private User() { }
 
@@ -137,6 +139,15 @@ public class User : AggregateRoot<UserId>
             return;
 
         ShowOnLeaderboard = showOnLeaderboard;
+        RaiseDomainEvent(new UserUpdated(Id));
+    }
+
+    /// <summary>Changes the settings present in <paramref name="changes"/>; turning something off never deletes data.</summary>
+    public void UpdatePreferences(PreferenceChanges changes)
+    {
+        var next = Preferences.Apply(changes);
+        if (next == Preferences) return;
+        Preferences = next;
         RaiseDomainEvent(new UserUpdated(Id));
     }
 
