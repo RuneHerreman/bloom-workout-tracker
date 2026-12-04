@@ -115,7 +115,7 @@ function LogSideBar({ logs, draft, selectedId, loading, onSelect }: LogSideBarPr
                     ))}
                 </div>
             </div>
-            <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef}>
+            <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label="Workouts">
                 {draft && (
                     <LogSidebarCard
                         log={draft}

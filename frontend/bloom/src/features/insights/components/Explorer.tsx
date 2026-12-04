@@ -65,7 +65,7 @@ function Explorer({ title, items, selectedId, onSelect, searchPlaceholder, child
                         />
                     </label>
                 </div>
-                <ul className="explorer-list" ref={listRef} role="listbox" aria-label={title} onKeyDown={onKeyDown} tabIndex={-1}>
+                <ul className="explorer-list" ref={listRef} role="listbox" aria-label={title} onKeyDown={onKeyDown} tabIndex={0}>
                     {visible.map(item => {
                         const Icon = item.change ? DIRECTION_ICON[item.change.direction] : null;
                         return (

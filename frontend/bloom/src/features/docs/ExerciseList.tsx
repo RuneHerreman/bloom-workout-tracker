@@ -47,7 +47,7 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
                 </button>
             </div>
 
-            <div className="docs-table-wrap">
+            <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Exercises">
                 <table className="docs-table">
                     <thead><tr><th>Name</th><th>Type</th><th>Target muscles</th></tr></thead>
                     <tbody>

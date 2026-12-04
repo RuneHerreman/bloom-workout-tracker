@@ -8,7 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:db": "docker run -d --rm --name bloom-e2e-db -e POSTGRES_USER=bloom_e2e -e POSTGRES_PASSWORD=bloom_e2e -e POSTGRES_DB=bloom_e2e -p 127.0.0.1:5433:5432 postgres:16",
+    "e2e:report": "playwright show-report e2e/.report"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -29,7 +32,9 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",

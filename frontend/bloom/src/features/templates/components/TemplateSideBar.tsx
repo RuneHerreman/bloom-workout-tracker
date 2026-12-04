@@ -47,7 +47,7 @@ function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateS
                     ))}
                 </div>
             </div>
-            <div className="feature-sidebar-list">
+            <div className="feature-sidebar-list" tabIndex={0} role="region" aria-label="Templates">
                 {loading ? (
                     <SidebarSkeleton withHeader={false} />
                 ) : visible.length === 0 ? (

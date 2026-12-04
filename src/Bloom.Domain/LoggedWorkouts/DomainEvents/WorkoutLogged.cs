@@ -4,5 +4,5 @@ public class WorkoutLogged(
     LoggedWorkoutId loggedWorkoutId
 ) : LoggedWorkoutDomainEvent(nameof(WorkoutLogged))
 {
-    public string LoggedWorkoutId = loggedWorkoutId.Value.ToString();
+    public string LoggedWorkoutId { get; } = loggedWorkoutId.Value.ToString();
 }

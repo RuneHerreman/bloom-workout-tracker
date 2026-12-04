@@ -38,7 +38,7 @@ function ActivityWidget({ data }: { data: ActivityData }) {
                 />
             }
             content={
-                <div className="activity-scroll" ref={scrollRef}>
+                <div className="activity-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label="Training activity by month">
                     <div className="activity-map">
                         {data.months.map(m => (
                             <span key={m.column} className="activity-month" style={{ gridColumn: m.column + 2 }}>{m.label}</span>

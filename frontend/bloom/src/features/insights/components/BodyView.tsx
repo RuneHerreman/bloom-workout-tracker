@@ -28,24 +28,24 @@ function StatRow({ series, stats }: { series: BodySeries; stats: SeriesStats }) 
     const changeUnit = pts ? " pts" : ` ${unit}`;
     return (
         <dl className="records">
-            <div><dt>Trend now</dt><dd>{withUnit(num(stats.now))}</dd><span>smoothed over recent {pts || series === "lean" ? "readings" : "weigh-ins"}</span></div>
+            <div><dt>Trend now</dt><dd>{withUnit(num(stats.now))}</dd><dd className="record-note">smoothed over recent {pts || series === "lean" ? "readings" : "weigh-ins"}</dd></div>
             <div>
                 <dt>Change</dt>
                 <dd>{stats.change === null ? "—" : `${signed(stats.change)}${changeUnit}`}</dd>
-                <span>{stats.change === null ? "needs a second reading" : "this period"}</span>
+                <dd className="record-note">{stats.change === null ? "needs a second reading" : "this period"}</dd>
             </div>
             <div>
                 <dt>Rate</dt>
                 <dd>{stats.rate ? `${signed(stats.rate.value, 2)}${changeUnit}` : "—"}</dd>
-                <span>
+                <dd className="record-note">
                     {stats.rate
                         ? stats.rate.per === "week"
                             ? `per week · ${signed(stats.rate.pct ?? 0, 2)}% of body weight`
                             : "per month"
                         : series === "weight" ? "needs 6+ weigh-ins spread over 2 weeks" : "needs 4+ readings spread over 4 weeks"}
-                </span>
+                </dd>
             </div>
-            <div><dt>Range</dt><dd>{num(stats.low)} – {withUnit(num(stats.high))}</dd><span>lowest – highest trend</span></div>
+            <div><dt>Range</dt><dd>{num(stats.low)} – {withUnit(num(stats.high))}</dd><dd className="record-note">lowest – highest trend</dd></div>
         </dl>
     );
 }

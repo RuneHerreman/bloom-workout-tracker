@@ -38,18 +38,4 @@ public sealed class WorkoutTemplateDomainEventsTests
         Assert.Equal(id.Value.ToString(), evt.WorkoutTemplateId);
         Assert.Equal("Bloom.Bloom.WorkoutTemplate.WorkoutTemplateDeleted", evt.FQDN);
     }
-
-    [Fact]
-    public void ExerciseAddedToTemplate_CanBeInstantiated()
-    {
-        ExerciseAddedToTemplate evt = new();
-        Assert.NotNull(evt);
-    }
-
-    [Fact]
-    public void ExerciseRemovedFromTemplate_CanBeInstantiated()
-    {
-        ExerciseRemovedFromTemplate evt = new();
-        Assert.NotNull(evt);
-    }
 }

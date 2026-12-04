@@ -93,10 +93,10 @@ function StrengthDetail({ exercise, range }: { exercise: ExerciseProgress; range
             )}
 
             <dl className="records">
-                <div><dt>Heaviest set</dt><dd>{heaviest.heaviest} kg × {heaviest.heaviestReps}</dd><span>{fmtDate(heaviest.date)}</span></div>
-                <div><dt>Est. 1RM</dt><dd>{fmtKg(bestE1rm.e1rm)}</dd><span>from {bestE1rm.topSet.weight} kg × {bestE1rm.topSet.reps}</span></div>
-                <div><dt>Sessions</dt><dd>{s.length}</dd><span>this period</span></div>
-                <div><dt>Best session volume</dt><dd>{fmtVolume(bestVolume.volumeKg)}</dd><span>{fmtDate(bestVolume.date)}</span></div>
+                <div><dt>Heaviest set</dt><dd>{heaviest.heaviest} kg × {heaviest.heaviestReps}</dd><dd className="record-note">{fmtDate(heaviest.date)}</dd></div>
+                <div><dt>Est. 1RM</dt><dd>{fmtKg(bestE1rm.e1rm)}</dd><dd className="record-note">from {bestE1rm.topSet.weight} kg × {bestE1rm.topSet.reps}</dd></div>
+                <div><dt>Sessions</dt><dd>{s.length}</dd><dd className="record-note">this period</dd></div>
+                <div><dt>Best session volume</dt><dd>{fmtVolume(bestVolume.volumeKg)}</dd><dd className="record-note">{fmtDate(bestVolume.date)}</dd></div>
             </dl>
 
             <div className="history">
