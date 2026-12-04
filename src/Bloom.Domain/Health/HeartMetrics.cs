@@ -11,17 +11,6 @@ public readonly record struct HeartMetricsId(Guid Value) : IEntityId;
 /// </summary>
 public class HeartMetrics : AggregateRoot<HeartMetricsId>, IHealthRecord
 {
-    public const int MinRestingHr = 25;
-    public const int MaxRestingHr = 220;
-    public const decimal MinHrvRmssdMs = 1m;
-    public const decimal MaxHrvRmssdMs = 300m;
-    public const decimal MinSpO2Pct = 50m;
-    public const decimal MaxSpO2Pct = 100m;
-    public const decimal MinRespiratoryRate = 4m;
-    public const decimal MaxRespiratoryRate = 60m;
-    public const decimal MinSkinTempDeltaC = -5m;
-    public const decimal MaxSkinTempDeltaC = 5m;
-
     public UserId UserId { get; private set; }
     public DateOnly Date { get; private set; }
     public HealthDataSource Source { get; private set; }
@@ -74,11 +63,12 @@ public class HeartMetrics : AggregateRoot<HeartMetricsId>, IHealthRecord
     public override void ValidateState()
     {
         Asserts.EnsureNotEmpty(UserId);
-        HealthValidation.InRange(RestingHr, MinRestingHr, MaxRestingHr, nameof(RestingHr));
-        HealthValidation.InRange(HrvRmssdMs, MinHrvRmssdMs, MaxHrvRmssdMs, nameof(HrvRmssdMs));
-        HealthValidation.InRange(SpO2Pct, MinSpO2Pct, MaxSpO2Pct, nameof(SpO2Pct));
-        HealthValidation.InRange(RespiratoryRate, MinRespiratoryRate, MaxRespiratoryRate, nameof(RespiratoryRate));
-        HealthValidation.InRange(SkinTempDeltaC, MinSkinTempDeltaC, MaxSkinTempDeltaC, nameof(SkinTempDeltaC));
+        // Only what can't be true by definition is rejected; there are no "plausible range" limits.
+        // Skin temperature is a deviation from your baseline, so any sign is valid.
+        HealthValidation.Positive(RestingHr, nameof(RestingHr));
+        HealthValidation.Positive(HrvRmssdMs, nameof(HrvRmssdMs));
+        HealthValidation.InRange(SpO2Pct, 0m, 100m, nameof(SpO2Pct));
+        HealthValidation.Positive(RespiratoryRate, nameof(RespiratoryRate));
         if (RestingHr is null && HrvRmssdMs is null && SpO2Pct is null && RespiratoryRate is null && SkinTempDeltaC is null)
             throw new ArgumentException("At least one heart metric is required.");
     }

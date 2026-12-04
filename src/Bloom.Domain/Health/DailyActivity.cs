@@ -11,11 +11,8 @@ public readonly record struct DailyActivityId(Guid Value) : IEntityId;
 /// </summary>
 public class DailyActivity : AggregateRoot<DailyActivityId>, IHealthRecord
 {
-    public const int MaxSteps = 200_000;
-    public const decimal MaxActiveKcal = 20_000m;
-    public const decimal MaxDistanceM = 500_000m;
-    public const int MaxFloors = 1_000;
-    public const int MaxActiveMinutes = 1_440;
+    /// <summary>A day has no more minutes than this; the other totals have no upper limit.</summary>
+    public const int MinutesPerDay = 1_440;
 
     public UserId UserId { get; private set; }
     public DateOnly Date { get; private set; }
@@ -72,11 +69,11 @@ public class DailyActivity : AggregateRoot<DailyActivityId>, IHealthRecord
     public override void ValidateState()
     {
         Asserts.EnsureNotEmpty(UserId);
-        HealthValidation.InRange(Steps, 0, MaxSteps, nameof(Steps));
-        HealthValidation.InRange(ActiveKcal, 0, MaxActiveKcal, nameof(ActiveKcal));
-        HealthValidation.InRange(DistanceM, 0, MaxDistanceM, nameof(DistanceM));
-        HealthValidation.InRange(Floors, 0, MaxFloors, nameof(Floors));
-        HealthValidation.InRange(ActiveMinutes, 0, MaxActiveMinutes, nameof(ActiveMinutes));
+        HealthValidation.NotNegative(Steps, nameof(Steps));
+        HealthValidation.NotNegative(ActiveKcal, nameof(ActiveKcal));
+        HealthValidation.NotNegative(DistanceM, nameof(DistanceM));
+        HealthValidation.NotNegative(Floors, nameof(Floors));
+        HealthValidation.InRange(ActiveMinutes, 0, MinutesPerDay, nameof(ActiveMinutes));
         if (Steps is null && ActiveKcal is null && DistanceM is null && Floors is null && ActiveMinutes is null)
             throw new ArgumentException("At least one activity metric is required.");
     }

@@ -27,6 +27,26 @@ internal static class HealthValidation
             throw new ArgumentException($"{name} must be between {min} and {max}.", name);
     }
 
+    public static void NotNegative(int? value, string name)
+    {
+        if (value is < 0) throw new ArgumentException($"{name} cannot be negative.", name);
+    }
+
+    public static void NotNegative(decimal? value, string name)
+    {
+        if (value is < 0) throw new ArgumentException($"{name} cannot be negative.", name);
+    }
+
+    public static void Positive(int? value, string name)
+    {
+        if (value is <= 0) throw new ArgumentException($"{name} must be greater than zero.", name);
+    }
+
+    public static void Positive(decimal? value, string name)
+    {
+        if (value is <= 0) throw new ArgumentException($"{name} must be greater than zero.", name);
+    }
+
     public static decimal? Round(decimal? value, int decimals) =>
         value is { } v ? Math.Round(v, decimals, MidpointRounding.AwayFromZero) : null;
 }

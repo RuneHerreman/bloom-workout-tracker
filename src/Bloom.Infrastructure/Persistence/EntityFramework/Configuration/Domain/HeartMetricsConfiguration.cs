@@ -12,10 +12,10 @@ public class HeartMetricsConfiguration : IEntityTypeConfiguration<HeartMetrics>
         builder.ToTable("HeartMetrics");
 
         builder.Property(m => m.Date).IsRequired();
-        builder.Property(m => m.HrvRmssdMs).HasColumnType("numeric(4,1)");
+        builder.Property(m => m.HrvRmssdMs).HasColumnType("numeric");
         builder.Property(m => m.SpO2Pct).HasColumnType("numeric(4,1)");
-        builder.Property(m => m.RespiratoryRate).HasColumnType("numeric(3,1)");
-        builder.Property(m => m.SkinTempDeltaC).HasColumnType("numeric(3,2)");
+        builder.Property(m => m.RespiratoryRate).HasColumnType("numeric");
+        builder.Property(m => m.SkinTempDeltaC).HasColumnType("numeric");
 
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedNever();

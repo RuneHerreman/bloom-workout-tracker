@@ -89,7 +89,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasColumnType("uuid");
 
                     b.Property<decimal?>("ActiveKcal")
-                        .HasColumnType("numeric(7,1)");
+                        .HasColumnType("numeric");
 
                     b.Property<int?>("ActiveMinutes")
                         .HasColumnType("integer");
@@ -101,7 +101,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasColumnType("date");
 
                     b.Property<decimal?>("DistanceM")
-                        .HasColumnType("numeric(8,1)");
+                        .HasColumnType("numeric");
 
                     b.Property<string>("ExternalId")
                         .IsRequired()
@@ -152,16 +152,16 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasColumnType("character varying(200)");
 
                     b.Property<decimal?>("HrvRmssdMs")
-                        .HasColumnType("numeric(4,1)");
+                        .HasColumnType("numeric");
 
                     b.Property<decimal?>("RespiratoryRate")
-                        .HasColumnType("numeric(3,1)");
+                        .HasColumnType("numeric");
 
                     b.Property<int?>("RestingHr")
                         .HasColumnType("integer");
 
                     b.Property<decimal?>("SkinTempDeltaC")
-                        .HasColumnType("numeric(3,2)");
+                        .HasColumnType("numeric");
 
                     b.Property<string>("Source")
                         .IsRequired()

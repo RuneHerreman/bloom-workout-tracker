@@ -12,8 +12,8 @@ public class DailyActivityConfiguration : IEntityTypeConfiguration<DailyActivity
         builder.ToTable("DailyActivities");
 
         builder.Property(m => m.Date).IsRequired();
-        builder.Property(m => m.ActiveKcal).HasColumnType("numeric(7,1)");
-        builder.Property(m => m.DistanceM).HasColumnType("numeric(8,1)");
+        builder.Property(m => m.ActiveKcal).HasColumnType("numeric");
+        builder.Property(m => m.DistanceM).HasColumnType("numeric");
 
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedNever();

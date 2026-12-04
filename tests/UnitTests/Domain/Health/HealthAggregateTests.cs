@@ -36,18 +36,24 @@ public sealed class HealthAggregateTests
 
     [Theory]
     [InlineData(-1, null, null, null, null)]
-    [InlineData(200_001, null, null, null, null)]
     [InlineData(null, -1.0, null, null, null)]
-    [InlineData(null, 20_001.0, null, null, null)]
     [InlineData(null, null, -5.0, null, null)]
-    [InlineData(null, null, 500_001.0, null, null)]
     [InlineData(null, null, null, -1, null)]
-    [InlineData(null, null, null, 1_001, null)]
     [InlineData(null, null, null, null, -1)]
-    [InlineData(null, null, null, null, 1_441)]
+    [InlineData(null, null, null, null, 1_441)] // more minutes than a day has
     public void Activity_Create_WithInvalidValue_ShouldThrow(int? steps, double? kcal, double? dist, int? floors, int? minutes) =>
         Assert.Throws<ArgumentException>(() => DailyActivity.Create(User, Day, HealthDataSource.Garmin, "x",
             steps, (decimal?)kcal, (decimal?)dist, floors, minutes));
+
+    [Fact]
+    public void Activity_Create_HasNoUpperLimitOnTotals()
+    {
+        // An ultramarathon day: no arbitrary "plausible" caps.
+        var a = DailyActivity.Create(User, Day, HealthDataSource.Garmin, "ultra",
+            steps: 350_000, activeKcal: 25_000m, distanceM: 1_000_000m, floors: 5_000);
+        Assert.Equal(350_000, a.Steps);
+        Assert.Equal(5_000, a.Floors);
+    }
 
     [Fact]
     public void Activity_Create_WithNoMetric_ShouldThrow() =>
@@ -92,19 +98,24 @@ public sealed class HealthAggregateTests
     }
 
     [Theory]
-    [InlineData(24, null, null, null, null)]
-    [InlineData(221, null, null, null, null)]
-    [InlineData(null, 0.5, null, null, null)]
-    [InlineData(null, 301.0, null, null, null)]
-    [InlineData(null, null, 49.0, null, null)]
-    [InlineData(null, null, 101.0, null, null)]
-    [InlineData(null, null, null, 3.0, null)]
-    [InlineData(null, null, null, 61.0, null)]
-    [InlineData(null, null, null, null, -5.5)]
-    [InlineData(null, null, null, null, 5.5)]
+    [InlineData(0, null, null, null, null)]
+    [InlineData(null, 0.0, null, null, null)]
+    [InlineData(null, null, -1.0, null, null)]
+    [InlineData(null, null, 101.0, null, null)] // a percentage
+    [InlineData(null, null, null, 0.0, null)]
     public void Heart_Create_WithInvalidValue_ShouldThrow(int? hr, double? hrv, double? spo2, double? resp, double? temp) =>
         Assert.Throws<ArgumentException>(() => HeartMetrics.Create(User, Day, HealthDataSource.Oura, "h",
             hr, (decimal?)hrv, (decimal?)spo2, (decimal?)resp, (decimal?)temp));
+
+    [Fact]
+    public void Heart_Create_HasNoPlausibilityRanges()
+    {
+        var h = HeartMetrics.Create(User, Day, HealthDataSource.Oura, "h",
+            restingHr: 24, hrvRmssdMs: 450m, respiratoryRate: 70m, skinTempDeltaC: -7.5m);
+        Assert.Equal(24, h.RestingHr);
+        Assert.Equal(450m, h.HrvRmssdMs);
+        Assert.Equal(-7.5m, h.SkinTempDeltaC);
+    }
 
     [Fact]
     public void Heart_Create_WithNoMetric_ShouldThrow() =>
