@@ -4,7 +4,9 @@ using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
+using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
 using Bloom.Infrastructure.WebApi.Controllers.WorkoutTemplates;
+using Bloom.Infrastructure.Webhooks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,7 +28,34 @@ public static class Routes
         webApi.MapLeaderboardRoutes();
         webApi.MapBodyRoutes();
 
+        app.MapWebhookRoutes();
+
         return app;
+    }
+
+    /// <summary>
+    /// Third-party callbacks. This is the only part of the app meant to be reachable from the internet, so it lives
+    /// beside /api rather than under it: the ingress (Tailscale Funnel or nginx) exposes /webhooks/* and nothing else.
+    /// Anonymous by design (providers can't log in), therefore rate limited, and kept out of the OpenAPI document
+    /// because the frontend never calls it.
+    /// </summary>
+    private static RouteGroupBuilder MapWebhookRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder webhooks = app.MapGroup(WebhookOptions.PathPrefix)
+            .AllowAnonymous()
+            .RequireRateLimiting(WebhookRateLimit.PolicyName)
+            .ExcludeFromDescription();
+
+        webhooks.MapGet("/health", WebhookHealthController.Invoke)
+            .WithName(nameof(WebhookHealthController));
+
+        webhooks.MapGet("/strava", StravaWebhookValidationController.Invoke)
+            .WithName(nameof(StravaWebhookValidationController));
+
+        webhooks.MapPost("/strava", StravaWebhookEventController.Invoke)
+            .WithName(nameof(StravaWebhookEventController));
+
+        return webhooks;
     }
 
     private static RouteGroupBuilder MapUserRoutes(this IEndpointRouteBuilder app)

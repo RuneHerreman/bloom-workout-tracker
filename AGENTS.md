@@ -113,6 +113,13 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
 
+### Webhooks (third-party callbacks) **(tested: `WebhookTests`)**
+- Provider callbacks live under `/webhooks/<provider>` (never `/api`): that prefix is the only thing the deployment
+  exposes to the internet (README, "Public webhooks"). They are anonymous, so the group is rate limited and kept out of
+  OpenAPI; verify tokens/subscription ids in the adapter/use case, and re-fetch from the provider instead of trusting payloads.
+- Answer within the provider's deadline and hand work to a background inbox port (see `IStravaEventInbox`); a provider
+  adapter builds its callback URL from `WebhookOptions.PublicBaseUrl`. Name such ports `*Inbox`, not `*Queue` (CA1711).
+
 ### Adding a health data source
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,

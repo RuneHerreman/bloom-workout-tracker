@@ -37,6 +37,28 @@ public sealed class RepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Logged_workout_is_found_by_its_external_id_per_user()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var externalId = $"strava:{Guid.NewGuid()}";
+        var workout = LoggedWorkout.Create(user.Id, "Imported run",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 8, 80m, WeightUnit.Kg, 2)])],
+            externalId: externalId);
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
+
+        await using var ctx = db.NewDomainContext();
+        var repo = new LoggedWorkoutRepository(ctx);
+        var found = await repo.ByExternalId(user.Id, externalId);
+        var otherUser = await repo.ByExternalId(TestData.NewUser().Id, externalId);
+
+        Assert.True(found.HasValue);
+        Assert.Equal(workout.Id, found.Value.Id);
+        Assert.False(otherUser.HasValue);
+        Assert.False((await repo.ByExternalId(user.Id, "strava:none")).HasValue);
+    }
+
+    [SkippableFact]
     public async Task Logged_workout_round_trips_with_exercises_and_sets()
     {
         db.SkipIfUnavailable();

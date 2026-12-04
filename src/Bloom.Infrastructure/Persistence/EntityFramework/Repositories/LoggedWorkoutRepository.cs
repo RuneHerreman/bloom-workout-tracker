@@ -1,3 +1,4 @@
+using Aornis;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Users;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
@@ -7,6 +8,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 
 public class LoggedWorkoutRepository(DomainDbContext context) : EfCoreGenericRepository<LoggedWorkout, LoggedWorkoutId>(context), ILoggedWorkoutRepository
 {
+    public async Task<Optional<LoggedWorkout>> ByExternalId(UserId userId, string externalId, CancellationToken ct = default)
+    {
+        var workout = await Context.LoggedWorkouts
+            .FirstOrDefaultAsync(lw => lw.UserId == userId && lw.ExternalId == externalId, ct);
+        return Optional.Of(workout);
+    }
+
     public async Task<IReadOnlySet<string>> GetExistingExternalIds(UserId userId, IEnumerable<string> externalIds, CancellationToken ct = default)
     {
         var ids = externalIds.ToList();

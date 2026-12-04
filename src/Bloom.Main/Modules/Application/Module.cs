@@ -110,6 +110,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DisconnectStravaInput>, DisconnectStrava>();
         services.AddScoped<IUseCase<ImportAllStravaActivitiesInput, ImportAllStravaActivitiesOutput>, ImportAllStravaActivities>();
         services.AddScoped<IUseCase<SyncStravaActivitiesInput, SyncStravaActivitiesOutput>, SyncStravaActivities>();
+        services.AddScoped<IUseCase<HandleStravaActivityEventInput, HandleStravaActivityEventOutput>, HandleStravaActivityEvent>();
+        services.AddScoped<IUseCase<HandleStravaDeauthorizationInput, HandleStravaDeauthorizationOutput>, HandleStravaDeauthorization>();
 
         return services;
     }

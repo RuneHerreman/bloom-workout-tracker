@@ -113,18 +113,21 @@ public class StravaApiClient(
         return raw.Select(ToResult).ToList();
     }
 
-    public async Task<double?> GetPerceivedExertion(string accessToken, long activityId, CancellationToken ct = default)
+    public async Task<StravaActivityResult?> GetActivity(string accessToken, long activityId, CancellationToken ct = default)
     {
-        var url = $"{BaseUrl}/activities/{activityId}";
-
         using var resp = await SendWithRateLimitRetry(
-            () => AuthorizedGet(accessToken, url),
+            () => AuthorizedGet(accessToken, $"{BaseUrl}/activities/{activityId}"),
             ct);
 
-        if (!resp.IsSuccessStatusCode) return null;
-
+        if (resp.StatusCode == HttpStatusCode.NotFound) return null;
+        if (!resp.IsSuccessStatusCode)
+        {
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            logger.LogWarning("Strava activity request failed with {Status}: {Body}", (int)resp.StatusCode, body);
+        }
+        resp.EnsureSuccessStatusCode();
         var raw = await resp.Content.ReadFromJsonAsync<StravaActivity>(JsonOpts, ct);
-        return raw?.PerceivedExertion;
+        return raw is null ? null : ToResult(raw);
     }
 
     public async Task<StravaActivityStreamsResult?> GetActivityStreams(string accessToken, long activityId, CancellationToken ct = default)

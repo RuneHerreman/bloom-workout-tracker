@@ -112,6 +112,7 @@ public static class Module
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0
                     }));
+            options.AddWebhookPolicy();
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });
 
@@ -196,6 +197,7 @@ public static class Module
         app.UseExceptionHandler();
         app.UseCors("AllowLocalhost");
         app.UseHttpsRedirection();
+        app.UseWebhookRequestLogging();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();

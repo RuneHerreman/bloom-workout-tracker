@@ -125,6 +125,92 @@ Before running Bloom, copy `.env.example` to `.env` and configure these values:
 
 For a production deployment, ensure `Jwt__Key` is a strong random value and never commit your `.env` file.
 
+### Public webhooks
+
+Providers such as Strava push events to Bloom, so they need a public HTTPS URL. Bloom serves every third-party
+callback under `/webhooks/*`, deliberately **outside** `/api`, so you can expose that prefix and nothing else:
+the app, the API and the login stay private.
+
+| Path | What |
+|---|---|
+| `GET /webhooks/health` | Anonymous liveness probe (`200 ok`). Use it to check the ingress from outside. |
+| `GET/POST /webhooks/strava` | Strava subscription validation and events. Only exists when `Strava__WebhooksEnabled=true`. |
+
+Webhook endpoints are anonymous, rate limited (60 requests per minute per client IP, `429` beyond that) and logged
+(method, path, status; never query strings or bodies, which carry verify tokens).
+
+**Configuration** (environment variables, see the `.env.example` files):
+
+- `Webhooks__PublicBaseUrl`: the public https base URL without a path, e.g. `https://bloom.your-tailnet.ts.net`.
+  Adapters register `<PublicBaseUrl>/webhooks/<provider>` with the provider. Required only when a webhook feature is on;
+  the app refuses to start if it is missing or not https.
+- `Strava__WebhooksEnabled=true` and `Strava__WebhookVerifyToken=<random string>` (`openssl rand -hex 16`) turn on the
+  Strava push subscription. On every start Bloom lists the subscription at Strava and creates it if it does not exist,
+  so there is nothing to register by hand. Strava allows one subscription per app: if one exists for another callback
+  URL, Bloom logs an error and leaves it alone (delete it at Strava to switch). While a subscription is active the
+  sync-on-app-load only runs every 6 hours instead of every 5 minutes, as a safety net for missed events.
+
+**Option A: Tailscale Funnel**
+
+The shipped `config/with-tailscale/ts-serve-config.json` funnels `:443`, so the whole app is public there and
+`/webhooks/*` works as is (the nginx in that setup proxies `/webhooks/` to the API); set
+`Webhooks__PublicBaseUrl=https://<machine>.<tailnet>.ts.net`.
+
+To make **only** the webhooks public, keep `:443` tailnet-only and funnel a second port whose only handler is `/webhooks`
+(Funnel publishes a whole `host:port`, not a single path; it allows ports 443, 8443 and 10000):
+
+```json
+"TCP": { "443": { "HTTPS": true }, "8443": { "HTTPS": true } },
+"Web": {
+  "${TS_CERT_DOMAIN}:443":  { "Handlers": { "/":         { "Proxy": "http://127.0.0.1:80" } } },
+  "${TS_CERT_DOMAIN}:8443": { "Handlers": { "/webhooks": { "Proxy": "http://127.0.0.1:5000/webhooks" } } }
+},
+"AllowFunnel": { "${TS_CERT_DOMAIN}:8443": true }
+```
+
+Then set `Webhooks__PublicBaseUrl=https://<machine>.<tailnet>.ts.net:8443`. Note that this takes the app itself off the
+internet: everyone who uses it must then be on your tailnet. The equivalent CLI on a plain host is
+`tailscale serve --bg --https=8443 --set-path /webhooks http://127.0.0.1:5000/webhooks` followed by
+`tailscale funnel --bg 8443` (check `tailscale serve --help` for your version; Funnel needs HTTPS and the `funnel` node
+attribute in your tailnet policy). Tailscale strips the mount path before proxying, so the proxy target ends in
+`/webhooks` to put it back; if `/webhooks/health` returns 404 through Funnel, that is the thing to check.
+
+**Option B: your own nginx in front**
+
+On a public host, add a server block that proxies only `/webhooks/` and refuses everything else:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name bloom.example.com;
+    # ssl_certificate / ssl_certificate_key ...
+
+    location /webhooks/ {
+        client_max_body_size 1m;
+        proxy_pass http://127.0.0.1:5000/webhooks/;   # the API container
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / { return 404; }
+}
+```
+
+(`config/with-tailscale/nginx.conf` and `frontend/nginx.conf` also carry a `/webhooks/` location, so the same prefix is
+reachable through the bundled frontend proxy.)
+
+**Verify from outside** (e.g. from your phone on mobile data):
+
+```bash
+curl -i https://<public host>/webhooks/health      # 200 ok
+curl -i https://<public host>/api/users/me          # must NOT be reachable: connection refused / 404
+curl -i https://<public host>/                      # same
+```
+
+"Unreachable from outside" is a property of this deployment, not of the app; the app's own part (anonymous
+`/webhooks/health`, `/api/*` still requiring authentication) is covered by `WebhookTests`.
+
 ---
 
 ## Local Development
