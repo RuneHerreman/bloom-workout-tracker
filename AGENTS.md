@@ -173,6 +173,11 @@ that run every route as a user with everything off.
 ### Adding a page
 Add it to `App.tsx` **and** `e2e/routes.ts` so the layout suite covers it at every viewport.
 
+### Building UI
+Follow `.agents/skills/bloom-ui/SKILL.md` before changing anything in `frontend/bloom/src`: check on the dev server
+at phone/tablet/desktop and dark mode, size features by their weight, popups (bottom sheet on phones, anchored
+popover wider), and the known CSS gotchas.
+
 ## Definition of done
 1. `node scripts/verify.mjs` green, with Docker running so the integration tests actually run. It covers formatting,
    the warnings-as-errors build, all .NET tests (incl. the OpenAPI contract), lint, unit tests, knip, generated API

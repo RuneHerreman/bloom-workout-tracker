@@ -16,7 +16,10 @@ You review a diff of the Bloom frontend. Rules are in `AGENTS.md` ("Frontend UI/
    - text faded with `opacity`; icon buttons without an accessible name; visible text overridden by `aria-label`;
    - new scroll containers without keyboard access; popups without focus trap/Escape;
    - animations without a `prefers-reduced-motion` fallback;
-   - a new page missing from `e2e/routes.ts`.
+   - a new page missing from `e2e/routes.ts`;
+   - anything against `.agents/skills/bloom-ui/SKILL.md`: a small feature given its own section, a popover that
+     covers its anchor's label or leaves its card, custom shadows/colours instead of tokens, a phone popup that
+     isn't a bottom sheet.
 
 Output: findings most severe first, each with file:line (or page × viewport), what's wrong, and the fix.
 Say "no findings" if there are none.
