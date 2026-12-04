@@ -54,7 +54,7 @@ function SetMarkerButton({ marker, number, onChange }: SetMarkerButtonProps) {
                 tabIndex={-1}
                 className={`set-marker-btn${short ? ` marker-${short.toLowerCase()}` : ""}`}
                 title={`${current.label} — click to change set type`}
-                aria-label={`Set type: ${current.label}. Change set type`}
+                aria-label={`${short ?? number}, set type ${current.label}. Change set type`}
                 aria-haspopup="menu"
                 aria-expanded={!!menu}
                 onClick={toggle}

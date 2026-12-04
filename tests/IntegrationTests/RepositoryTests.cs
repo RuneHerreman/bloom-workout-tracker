@@ -67,6 +67,42 @@ public sealed class RepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Logged_workout_session_rpe_round_trips_and_a_missing_one_stays_null()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        LoggedExercise[] OneExercise() => [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 5, 100m, WeightUnit.Kg, null)])];
+        var rated = LoggedWorkout.Create(user.Id, "Rated", [.. OneExercise()], sessionRpe: SessionRpe.Create(10));
+        var unrated = LoggedWorkout.Create(user.Id, "Old workout", [.. OneExercise()]);
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(rated));
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(unrated));
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var repo = new LoggedWorkoutRepository(ctx);
+            Assert.Equal(10, (await repo.ById(rated.Id)).Value.SessionRpe!.Value);
+            Assert.Null((await repo.ById(unrated.Id)).Value.SessionRpe);
+        }
+
+        await using (var ctx = db.NewQueryContext())
+        {
+            var rows = await ctx.LoggedWorkouts.Where(l => l.UserId == user.Id.Value).ToListAsync();
+            Assert.Equal(10, rows.Single(r => r.Id == rated.Id.Value).SessionRpe);
+            Assert.Null(rows.Single(r => r.Id == unrated.Id.Value).SessionRpe);
+        }
+
+        await TestData.Save(db, async ctx =>
+        {
+            var repo = new LoggedWorkoutRepository(ctx);
+            var loaded = (await repo.ById(rated.Id)).Value;
+            loaded.RateSession(null);
+            await repo.Save(loaded);
+        });
+        await using var after = db.NewDomainContext();
+        Assert.Null((await new LoggedWorkoutRepository(after).ById(rated.Id)).Value.SessionRpe);
+    }
+
+    [SkippableFact]
     public async Task Workout_template_round_trips()
     {
         db.SkipIfUnavailable();

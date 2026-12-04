@@ -315,6 +315,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<string>("Note")
                         .HasColumnType("text");
 
+                    b.Property<int?>("SessionRpe")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 

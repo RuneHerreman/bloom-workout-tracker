@@ -105,6 +105,8 @@ export interface LoggedWorkout {
     loggedAt: string;
     name: string;
     note: string | null;
+    /** Foster CR-10, 0-10. Null (or absent on old drafts) = not rated, never 0. */
+    sessionRpe?: number | null;
     exercises: LoggedExercise[];
 }
 
@@ -113,6 +115,7 @@ export interface CreateLoggedWorkoutBody {
     exercises: LoggedExerciseBody[];
     note?: string | null;
     loggedAt?: string | null;
+    sessionRpe?: number | null;
 }
 
 export interface CreateLoggedWorkoutResponse {
@@ -124,6 +127,7 @@ export interface UpdateLoggedWorkoutBody {
     loggedAt: string;
     exercises: LoggedExerciseBody[];
     note?: string | null;
+    sessionRpe?: number | null;
 }
 
 export interface UpdateLoggedWorkoutResponse {

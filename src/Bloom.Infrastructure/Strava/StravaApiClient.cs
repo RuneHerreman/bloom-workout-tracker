@@ -113,6 +113,20 @@ public class StravaApiClient(
         return raw.Select(ToResult).ToList();
     }
 
+    public async Task<double?> GetPerceivedExertion(string accessToken, long activityId, CancellationToken ct = default)
+    {
+        var url = $"{BaseUrl}/activities/{activityId}";
+
+        using var resp = await SendWithRateLimitRetry(
+            () => AuthorizedGet(accessToken, url),
+            ct);
+
+        if (!resp.IsSuccessStatusCode) return null;
+
+        var raw = await resp.Content.ReadFromJsonAsync<StravaActivity>(JsonOpts, ct);
+        return raw?.PerceivedExertion;
+    }
+
     public async Task<StravaActivityStreamsResult?> GetActivityStreams(string accessToken, long activityId, CancellationToken ct = default)
     {
         var url = $"{BaseUrl}/activities/{activityId}/streams?keys=latlng,altitude,time&key_by_type=true";
@@ -165,5 +179,5 @@ public class StravaApiClient(
         };
 
     private static StravaActivityResult ToResult(StravaActivity a) =>
-        new(a.Id, a.Name, a.SportType, a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance);
+        new(a.Id, a.Name, a.SportType, a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance, a.PerceivedExertion);
 }

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { LoggedWorkout, LoggedExercise, LoggedSet } from "../api.ts";
-import { updateLog, createLog } from "../api.ts";
+import { updateLog, createLog, rateLogSession } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints, findMissingReps, workingSetNumbers, type PreviousSetsLookup } from "../logbookUtils.ts";
 import ExerciseDragChip from "../../templates/components/ExerciseDragChip.tsx";
@@ -10,6 +10,9 @@ import { useExerciseDnd } from "../../templates/hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
 import LogExerciseCard from "./LogExerciseCard.tsx";
 import LogSummary from "./LogSummary.tsx";
+import SessionRpeSection from "./SessionRpeSection.tsx";
+import { isSessionRpeEnabled } from "../sessionRpe.ts";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
@@ -41,11 +44,18 @@ interface LogDetailProps {
     previousSets?: PreviousSetsLookup;
     /** Every log, for the summary's "vs last time" and records. */
     history?: LoggedWorkout[];
+    /** This session was just saved and the user's setting says to ask how hard it was. */
+    promptSessionRpe?: boolean;
+    /** The prompt was answered or skipped. */
+    onSessionRpePromptDone?: () => void;
+    /** A saved log was rated (or its rating cleared), so the list can follow. */
+    onSessionRpeChange?: (id: string, sessionRpe: number | null) => void;
 }
 
 function LogDetail({
     log, exercises, onSave, onDelete, onCreateTemplate, onDirtyChange, onExerciseCreated,
     userGear, autoFocusTitle, openMap, isDraft = false, onDraftChange, onDraftSaved, previousSets, history = NO_LOGS,
+    promptSessionRpe = false, onSessionRpePromptDone, onSessionRpeChange,
 }: LogDetailProps) {
     const initialDate = toDateInputValue(log.loggedAt);
 
@@ -76,6 +86,10 @@ function LogDetail({
         setJumpTo(order);
     }
     const [note, setNote] = useState(log.note ?? "");
+    // Rated straight away through its own endpoint (not part of "Save changes"), but sent along with every full save.
+    const [sessionRpe, setSessionRpe] = useState<number | null>(log.sessionRpe ?? null);
+    // "Never" hides the whole feature here; a rating already on the log is kept untouched.
+    const rpeEnabled = isSessionRpeEnabled(usePreferences().preferences.prompts.sessionRpe) && !isDraft;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [addExerciseOpen, setAddExerciseOpen] = useState(false);
@@ -215,6 +229,18 @@ function LogDetail({
         btn?.click();
     }, true);
 
+    async function handleRate(next: number | null) {
+        const before = sessionRpe;
+        setSessionRpe(next);
+        try {
+            await rateLogSession(log.id, next);
+            onSessionRpeChange?.(log.id, next);
+        } catch (e) {
+            setSessionRpe(before);
+            setError(e instanceof Error ? e.message : "Couldn't save the rating");
+        }
+    }
+
     async function handleSave() {
         if (saving || !canSave) return;
         setSaving(true);
@@ -238,7 +264,7 @@ function LogDetail({
                 onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: cleaned });
                 return;
             }
-            await updateLog(log.id, finalName, loggedAt, cleaned, note || null);
+            await updateLog(log.id, finalName, loggedAt, cleaned, note || null, sessionRpe);
             setLogExercises(cleaned);
             onSave(log.id, finalName, loggedAt, note || null, cleaned);
         } catch (e) {
@@ -360,6 +386,15 @@ function LogDetail({
             </div>
 
             <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} />
+
+            {rpeEnabled && (
+                <SessionRpeSection
+                    value={sessionRpe}
+                    prompt={promptSessionRpe && sessionRpe === null}
+                    onRate={handleRate}
+                    onDone={() => onSessionRpePromptDone?.()}
+                />
+            )}
 
             {readOnly ? (
                 <>

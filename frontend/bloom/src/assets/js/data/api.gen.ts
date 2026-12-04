@@ -373,6 +373,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/logs/{LoggedWorkoutId}/session-rpe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating. */
+        put: operations["RateLoggedWorkoutSessionController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/logs/pr": {
         parameters: {
             query?: never;
@@ -588,6 +605,8 @@ export interface components {
             note?: null | string;
             /** Format: date-time */
             loggedAt?: null | string;
+            /** Format: int32 */
+            sessionRpe?: null | number | string;
         };
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */
@@ -872,6 +891,8 @@ export interface components {
             loggedAt: string;
             name: string;
             note: null | string;
+            /** Format: int32 */
+            sessionRpe: null | number | string;
             exercises: components["schemas"]["LoggedExercise"][];
         };
         LoggingAidPatch: {
@@ -975,6 +996,10 @@ export interface components {
             sessionRpe: components["schemas"]["PromptFrequency"];
             readinessCheckIn: components["schemas"]["PromptFrequency"];
         };
+        RateLoggedWorkoutSessionBody: {
+            /** Format: int32 */
+            sessionRpe: null | number | string;
+        };
         RegisterUserBody: {
             email: string;
             username: string;
@@ -1054,6 +1079,8 @@ export interface components {
             loggedAt: string;
             exercises: components["schemas"]["LoggedExerciseBody"][];
             note?: null | string;
+            /** Format: int32 */
+            sessionRpe?: null | number | string;
         };
         UpdateLoggedWorkoutResponse: {
             /** Format: uuid */
@@ -2018,6 +2045,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportLoggedWorkoutsResponse"];
                 };
+            };
+        };
+    };
+    RateLoggedWorkoutSessionController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                LoggedWorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateLoggedWorkoutSessionBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

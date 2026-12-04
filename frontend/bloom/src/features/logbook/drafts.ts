@@ -6,6 +6,8 @@ import type { LoggedExercise, LoggedWorkout } from "../../assets/js/data/apiType
 
 export const DRAFT_ID = "draft";
 const STORAGE_KEY = "bloom.logDraft";
+// Whether the draft was started from a template: decides if the session RPE prompt shows (setting "template sessions only").
+const FROM_TEMPLATE_KEY = "bloom.logDraftFromTemplate";
 
 export function isDraftId(id: string | null | undefined): boolean {
     return id === DRAFT_ID;
@@ -33,10 +35,21 @@ export function loadDraft(): LoggedWorkout | null {
     }
 }
 
+export function loadDraftFromTemplate(): boolean {
+    try { return localStorage.getItem(FROM_TEMPLATE_KEY) === "1"; } catch { return false; }
+}
+
+export function saveDraftFromTemplate(fromTemplate: boolean): void {
+    try {
+        if (fromTemplate) localStorage.setItem(FROM_TEMPLATE_KEY, "1");
+        else localStorage.removeItem(FROM_TEMPLATE_KEY);
+    } catch { /* private mode: the flag lives in memory */ }
+}
+
 export function saveDraft(draft: LoggedWorkout | null): void {
     try {
         if (draft) localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
-        else localStorage.removeItem(STORAGE_KEY);
+        else { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(FROM_TEMPLATE_KEY); }
     } catch {
         // Storage full or blocked (private mode): the draft still lives in memory.
     }

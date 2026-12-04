@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Microsoft.Extensions.Logging;
@@ -73,7 +74,17 @@ public class StravaImportService(
                     catch (Exception ex) { logger.LogWarning(ex, "Could not fetch streams for activity {ActivityId}", activity.Id); }
                 }
 
-                var workoutInput = await mapper.Map(activity, streams, ct);
+                var detailed = activity;
+                // The activity list omits perceived_exertion; only the detailed activity has it. That's one extra
+                // API call per activity, so only for incremental syncs: a full-history import would burn through
+                // Strava's rate limit (100 requests / 15 min) for a field most old activities don't have.
+                if (activity.PerceivedExertion is null && afterUnix is not null)
+                {
+                    try { detailed = activity with { PerceivedExertion = await stravaClient.GetPerceivedExertion(token, activity.Id, ct) }; }
+                    catch (Exception ex) { logger.LogWarning(ex, "Could not fetch perceived exertion for activity {ActivityId}", activity.Id); }
+                }
+
+                var workoutInput = await mapper.Map(detailed, streams, ct);
                 if (workoutInput is null) continue;
 
                 List<LoggedExercise> exercises;
@@ -87,7 +98,8 @@ public class StravaImportService(
                     continue;
                 }
 
-                var log = LoggedWorkout.Create(userId, workoutInput.Name, exercises, workoutInput.Note, workoutInput.LoggedAt, workoutInput.ExternalId);
+                var log = LoggedWorkout.Create(userId, workoutInput.Name, exercises, workoutInput.Note, workoutInput.LoggedAt, workoutInput.ExternalId,
+                    workoutInput.SessionRpe.HasValue ? SessionRpe.Create(workoutInput.SessionRpe.Value) : null);
                 logsThisPage.Add(log);
                 imported++;
             }

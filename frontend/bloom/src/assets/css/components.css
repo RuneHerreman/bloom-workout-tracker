@@ -1238,6 +1238,17 @@
 
     :root .segmented-sm .segmented-item { min-height: 1.75rem; }
 
+    /* Logbook editor. */
+    :root .log-summary-toggle button { min-height: 1.75rem; }
+    :root .log-date-input { min-height: 1.75rem; box-sizing: border-box; }
+    :root :is(.exercise-delete-btn, .set-delete, .exercise-note-remove, .set-drag-handle) {
+        min-width: 1.75rem;
+        min-height: 1.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
     :root .docs-toc a {
         display: inline-flex;
         align-items: center;

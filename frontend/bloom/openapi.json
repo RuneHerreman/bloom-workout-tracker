@@ -1120,6 +1120,47 @@
         ]
       }
     },
+    "/api/logs/{LoggedWorkoutId}/session-rpe": {
+      "put": {
+        "tags": [
+          "Logs"
+        ],
+        "description": "Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating.",
+        "operationId": "RateLoggedWorkoutSessionController",
+        "parameters": [
+          {
+            "name": "LoggedWorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateLoggedWorkoutSessionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/logs/pr": {
       "get": {
         "tags": [
@@ -1723,6 +1764,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -2953,6 +3003,7 @@
           "loggedAt",
           "name",
           "note",
+          "sessionRpe",
           "exercises"
         ],
         "type": "object",
@@ -2977,6 +3028,15 @@
               "null",
               "string"
             ]
+          },
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "exercises": {
             "type": "array",
@@ -3440,6 +3500,23 @@
           }
         }
       },
+      "RateLoggedWorkoutSessionBody": {
+        "required": [
+          "sessionRpe"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RegisterUserBody": {
         "required": [
           "email",
@@ -3762,6 +3839,15 @@
               "null",
               "string"
             ]
+          },
+          "sessionRpe": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

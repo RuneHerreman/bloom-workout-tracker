@@ -79,14 +79,14 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history }: LogSum
                         <dt>Volume</dt>
                         <dd>{volume.value}<span>{volume.unit === "tonnes" ? "t" : "kg"}</span></dd>
                         {s.previous && (
-                            <p className="log-summary-caption">
+                            <dd className="log-summary-caption">
                                 {change !== null && (
                                     <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
                                         {change > 0 ? "↑" : change < 0 ? "↓" : "→"} {Math.abs(change)}%
                                     </span>
                                 )}
                                 {" "}<span className="log-summary-nowrap">vs {shortDate(s.previous.loggedAt)}</span>
-                            </p>
+                            </dd>
                         )}
                     </div>
                 )}
@@ -94,7 +94,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history }: LogSum
                     <div>
                         <dt>Working sets</dt>
                         <dd>{s.workingSets}</dd>
-                        <p className="log-summary-caption">{s.strengthExercises} exercise{s.strengthExercises !== 1 ? "s" : ""}</p>
+                        <dd className="log-summary-caption">{s.strengthExercises} exercise{s.strengthExercises !== 1 ? "s" : ""}</dd>
                     </div>
                 )}
                 {hasCardio && s.distanceKm > 0 && (
@@ -113,11 +113,11 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history }: LogSum
                     <div title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n") || undefined}>
                         <dt>Records</dt>
                         <dd className={s.records.length ? "log-summary-record" : "is-zero"}>{s.records.length}</dd>
-                        <p className="log-summary-caption">
+                        <dd className="log-summary-caption">
                             {s.records.length
                                 ? `${s.records[0].name} ${kg(s.records[0].weightKg)}${s.records.length > 1 ? ` +${s.records.length - 1}` : ""}`
                                 : "None this time"}
-                        </p>
+                        </dd>
                     </div>
                 )}
             </dl>

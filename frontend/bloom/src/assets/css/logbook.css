@@ -369,8 +369,10 @@
 .log-summary-stats dd.log-summary-text { font-size: var(--text-xl); }
 .log-summary-stats dd.log-summary-record { color: var(--sum-up); }
 .log-summary-stats dd.is-zero { color: var(--ink-muted); }
-.log-summary-caption {
+.log-summary-stats dd.log-summary-caption {
     margin: 0;
+    font-family: var(--sans), sans-serif;
+    font-weight: 400;
     font-size: var(--text-2xs);
     line-height: 1.3;
     color: var(--ink-muted);
@@ -394,7 +396,7 @@
 }
 .log-summary-muscles-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 1.9rem; }
 .log-summary-label { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
-.log-summary-label span { opacity: 0.8; }
+
 
 /* Body / List switch: only needed when there's no room for both. */
 .log-summary-toggle { display: inline-flex; gap: 0.15rem; padding: 0.15rem; border-radius: var(--radius-md); background: var(--surface-less-light); }
@@ -507,8 +509,8 @@
     /* Three across on a phone, with tighter tiles; the numbers step down a size. */
     .log-summary-stats { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
     .log-summary-stats > div { padding: 0.65rem 0.75rem; }
-    .log-summary-caption { white-space: normal; }
     .log-summary-stats dd { font-size: var(--text-xl); }
+    .log-summary-stats dd.log-summary-caption { font-size: var(--text-2xs); white-space: normal; }
     .log-summary-muscles { padding: 0.7rem 0.9rem 0.85rem; }
     .log-summary-row { grid-template-columns: 6.75rem minmax(0, 1fr) 1.5rem; }
     .bm-figure svg { width: 7.25rem; }
@@ -655,3 +657,56 @@
     .log-read-item { padding-inline: 0.75rem 1rem; gap: 0.25rem 0.625rem; }
     .log-read-sets { display: flex; flex-wrap: wrap; gap: 0.125rem 0.875rem; }
 }
+
+/* ── Session RPE (Foster CR-10) ── */
+.rpe-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.8rem 1.1rem 0.95rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--widget-border-radius);
+    background: var(--surface-lighter);
+}
+.rpe-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.rpe-title { margin: 0; font-size: var(--text-base); font-weight: 600; color: var(--ink); }
+.rpe-sub { margin: 0.15rem 0 0; font-size: var(--text-xs); color: var(--ink-muted); }
+.rpe-picker-wrap { display: flex; flex-direction: column; gap: 0.5rem; }
+.rpe-picker {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border-radius: var(--radius-md);
+    background: var(--surface-less-light);
+}
+.rpe-option {
+    min-height: 2.25rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-base);
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: color var(--transition), background var(--transition);
+}
+.rpe-option:hover { background: var(--surface-lighter); }
+.rpe-option.active { background: var(--primary-light); color: #fff; box-shadow: var(--shadow-sm); }
+.rpe-option:disabled { cursor: not-allowed; opacity: 0.55; }
+.rpe-caption { margin: 0; min-height: 1.3em; font-size: var(--text-xs); line-height: 1.4; color: var(--ink-muted); overflow-wrap: anywhere; }
+.rpe-caption strong { font-weight: 600; color: var(--ink); }
+
+/* 0-5 and 6-10 on two rows. */
+@media (max-width: 480px) {
+    .rpe-picker { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+/* Thumb-sized. */
+@media (pointer: coarse) {
+    .rpe-option { min-height: 2.75rem; }
+}
+/* Skip / Clear: at least a 24px hit box, with the padding given back as negative margin. */
+.rpe-head .link-btn { min-height: 1.5rem; padding-inline: 0.5rem; margin-inline: -0.5rem; font-size: var(--text-sm); }

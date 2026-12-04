@@ -61,7 +61,7 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Suggested weights adapt to your readiness." : "Suggestions don't take readiness into account." },
 
     // Prompts
-    { group: "prompts", key: "sessionRpe", label: "Session effort (RPE)", kind: "frequency", available: false,
+    { group: "prompts", key: "sessionRpe", label: "Session effort (RPE)", kind: "frequency", available: true,
       hint: () => "Rate how hard a session was; used for training load." },
     { group: "prompts", key: "readinessCheckIn", label: "Readiness check-in", kind: "frequency", available: false,
       hint: () => "Five quick questions before a session." },

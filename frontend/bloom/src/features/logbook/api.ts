@@ -178,13 +178,15 @@ export async function createLog(
     name: string,
     exercises: LoggedExercise[],
     note?: string | null,
-    loggedAt?: string
+    loggedAt?: string,
+    sessionRpe?: number | null
 ): Promise<string> {
     const response = await fetchFromServer<{ loggedWorkoutId: string }>("logs", "POST", {
         name,
         exercises: await encodeExercises(exercises),
         ...(note != null ? { note } : {}),
         ...(loggedAt ? { loggedAt } : {}),
+        ...(sessionRpe != null ? { sessionRpe } : {}),
     });
     _logsCache = null;
     _volumeCache = null;
@@ -265,16 +267,25 @@ export async function updateLog(
     name: string,
     loggedAt: string,
     exercises: LoggedExercise[],
-    note?: string | null
+    note?: string | null,
+    /** The PUT is a full overwrite: leaving this out clears the rating, so always pass the current one. */
+    sessionRpe?: number | null
 ): Promise<string> {
     const response = await fetchFromServer<{ loggedWorkoutId: string }>(`logs/${logId}`, "PUT", {
         name, loggedAt,
         exercises: await encodeExercises(exercises),
         ...(note != null ? { note } : {}),
+        ...(sessionRpe != null ? { sessionRpe } : {}),
     });
     _logsCache = null;
     _volumeCache = null;
     return response.loggedWorkoutId;
+}
+
+/** Rates (or, with null, clears the rating of) a saved workout without resending the whole log. */
+export async function rateLogSession(logId: string, sessionRpe: number | null): Promise<void> {
+    await fetchFromServer<unknown>(`logs/${logId}/session-rpe`, "PUT", { sessionRpe });
+    _logsCache = null;
 }
 
 export async function deleteLog(logId: string): Promise<void> {

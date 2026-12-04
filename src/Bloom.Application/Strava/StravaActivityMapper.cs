@@ -152,8 +152,17 @@ public class StravaActivityMapper(IExerciseRepository exerciseRepository, ILogge
             [exerciseInput],
             note,
             activity.StartDate,
-            ExternalId(activity.Id)
+            ExternalId(activity.Id),
+            ToSessionRpe(activity.PerceivedExertion)
         );
+    }
+
+    /// <summary>Strava's perceived_exertion is 1-10; round it and ignore anything outside that range.</summary>
+    internal static int? ToSessionRpe(double? perceivedExertion)
+    {
+        if (perceivedExertion is not { } value || double.IsNaN(value) || double.IsInfinity(value)) return null;
+        var rounded = (int)Math.Round(value, MidpointRounding.AwayFromZero);
+        return rounded is >= 1 and <= 10 ? rounded : null;
     }
 
     private static async Task<string?> BuildGpx(StravaActivityResult activity, StravaActivityStreamsResult streams)

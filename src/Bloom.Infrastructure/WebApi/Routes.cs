@@ -207,6 +207,10 @@ public static class Routes
             .WithName(nameof(UpdateLoggedWorkoutController))
             .WithDescription("Update an existing workout log by id (full overwrite).");
 
+        logGroup.MapPut("/{LoggedWorkoutId:guid}/session-rpe", RateLoggedWorkoutSessionController.Invoke)
+            .WithName(nameof(RateLoggedWorkoutSessionController))
+            .WithDescription("Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating.");
+
         logGroup.MapDelete("/{LoggedWorkoutId:guid}", DeleteLoggedWorkoutController.Invoke)
             .WithName(nameof(DeleteLoggedWorkoutController))
             .WithDescription("Delete a workout log by id.");

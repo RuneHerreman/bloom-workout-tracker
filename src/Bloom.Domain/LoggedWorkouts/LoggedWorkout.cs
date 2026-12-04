@@ -1,4 +1,5 @@
 using Bloom.Domain.LoggedWorkouts.DomainEvents;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 
@@ -14,6 +15,8 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     public DateTime LoggedAt { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string? Note { get; private set; }
+    /// <summary>How hard the whole session felt (Foster CR-10). Null = not rated; never 0 by default.</summary>
+    public SessionRpe? SessionRpe { get; private set; }
     public IReadOnlyList<LoggedExercise> LoggedExercises => _loggedExercises.AsReadOnly();
 
     private LoggedWorkout() { }
@@ -41,7 +44,8 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         List<LoggedExercise> loggedExercises,
         string? note = null,
         DateTime? loggedAt = null,
-        string? externalId = null)
+        string? externalId = null,
+        SessionRpe? sessionRpe = null)
     {
         var loggedWorkout = new LoggedWorkout(
             EntityId.New<LoggedWorkoutId>(),
@@ -52,6 +56,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
             loggedExercises
         );
         loggedWorkout.ExternalId = externalId;
+        loggedWorkout.SessionRpe = sessionRpe;
 
         loggedWorkout.ValidateState();
         loggedWorkout.RaiseDomainEvent(new WorkoutLogged(loggedWorkout.Id));
@@ -59,9 +64,10 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return loggedWorkout;
     }
 
-    public void Update(string name, string? note, DateTime loggedAt, List<LoggedExercise> loggedExercises)
+    public void Update(string name, string? note, DateTime loggedAt, List<LoggedExercise> loggedExercises, SessionRpe? sessionRpe = null)
     {
         Name = name;
+        SessionRpe = sessionRpe;
         Note = note;
         LoggedAt = loggedAt;
         _loggedExercises.Clear();
@@ -69,6 +75,15 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
 
         ValidateState();
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+    }
+
+    /// <summary>Rates the whole session (null clears the rating). Returns whether anything changed.</summary>
+    public bool RateSession(SessionRpe? sessionRpe)
+    {
+        if (SessionRpe == sessionRpe) return false;
+        SessionRpe = sessionRpe;
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return true;
     }
 
     /// <summary>Renames a gear item on every exercise that used it. Returns whether anything changed.</summary>

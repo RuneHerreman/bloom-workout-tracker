@@ -25,6 +25,45 @@ public class ApiValidationTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Session_rpe_outside_0_to_10_is_rejected_and_a_valid_one_is_stored()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        var login = await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword });
+        login.EnsureSuccessStatusCode();
+
+        var exerciseId = Guid.NewGuid();
+        object Body(int? rpe) => new
+        {
+            name = "RPE test",
+            exercises = new[] { new { exerciseId, order = 0, sets = new[] { new { type = "Strength", order = 0, reps = 5, weight = 50m, weightUnit = "Kg" } } } },
+            sessionRpe = rpe,
+        };
+
+        var tooHigh = await client.PostAsJsonAsync("/api/logs", Body(11));
+        var negative = await client.PostAsJsonAsync("/api/logs", Body(-1));
+        var ok = await client.PostAsJsonAsync("/api/logs", Body(8));
+        ok.EnsureSuccessStatusCode();
+        var id = (await ok.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("loggedWorkoutId").GetGuid();
+        var rateBad = await client.PutAsJsonAsync($"/api/logs/{id}/session-rpe", new { sessionRpe = 11 });
+        var rateOk = await client.PutAsJsonAsync($"/api/logs/{id}/session-rpe", new { sessionRpe = 4 });
+        var rated = await client.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/logs/{id}");
+        var clear = await client.PutAsJsonAsync($"/api/logs/{id}/session-rpe", new { sessionRpe = (int?)null });
+        var cleared = await client.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/logs/{id}");
+        await client.DeleteAsync($"/api/logs/{id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, tooHigh.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, negative.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, rateBad.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, rateOk.StatusCode);
+        Assert.Equal(4, rated.GetProperty("sessionRpe").GetInt32());
+        Assert.Equal(HttpStatusCode.NoContent, clear.StatusCode);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, cleared.GetProperty("sessionRpe").ValueKind);
+    }
+
+    [SkippableFact]
     public async Task Preferences_patch_changes_given_settings_and_rejects_unknown_ones()
     {
         db.SkipIfUnavailable();

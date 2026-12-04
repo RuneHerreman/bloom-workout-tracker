@@ -69,6 +69,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListImportBatchesInput, ListImportBatchesOutput>, ListImportBatches>();
         services.AddScoped<IUseCase<UndoImportBatchInput, UndoImportBatchOutput>, UndoImportBatch>();
         services.AddScoped<IUseCase<UpdateLoggedWorkoutInput, UpdateLoggedWorkoutOutput>, UpdateLoggedWorkout>();
+        services.AddScoped<IUseCase<RateLoggedWorkoutSessionInput>, RateLoggedWorkoutSession>();
         services.AddScoped<IUseCase<DeleteLoggedWorkoutInput>, DeleteLoggedWorkout>();
         //      BODY LOG
         services.AddScoped<IUseCase<LogBodyMeasurementInput, LogBodyMeasurementOutput>, LogBodyMeasurement>();

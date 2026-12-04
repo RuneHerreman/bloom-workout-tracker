@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -11,7 +12,8 @@ public sealed record CreateLoggedWorkoutInput(
     List<LoggedExerciseInput> Exercises,
     string? Note = null,
     DateTime? LoggedAt = null,
-    string? ExternalId = null
+    string? ExternalId = null,
+    int? SessionRpe = null
 );
 
 public sealed record CreateLoggedWorkoutOutput(Guid LoggedWorkoutId);
@@ -41,7 +43,8 @@ public class CreateLoggedWorkout(
             exercises,
             input.Note,
             input.LoggedAt,
-            input.ExternalId
+            input.ExternalId,
+            input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null
         );
 
         await logRepo.Save(log);
