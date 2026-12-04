@@ -1,3 +1,4 @@
+using System.Reflection;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.DomainEvents;
 using Bloom.Domain.Users.ValueObjects;
@@ -71,5 +72,46 @@ public sealed class UserPreferencesTests
         user.UpdatePreferences(new PreferenceChanges { CardioModule = false });
         Assert.False(user.Preferences.CardioModule);
         Assert.Single(user.DomainEvents.OfType<UserUpdated>());
+    }
+
+    // Guardrail (#98): a new setting needs a default (a non-nullable property on UserPreferences) and a way to change
+    // it (a same-named property on PreferenceChanges that Apply honours). The frontend side is registry.test.ts.
+    public static TheoryData<string> Settings()
+    {
+        var data = new TheoryData<string>();
+        foreach (var p in typeof(PreferenceChanges).GetProperties()) data.Add(p.Name);
+        return data;
+    }
+
+    [Fact]
+    public void Every_setting_has_a_default_and_can_be_changed()
+    {
+        var settings = typeof(UserPreferences).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name);
+        var changes = typeof(PreferenceChanges).GetProperties().Select(p => p.Name);
+        Assert.Equal(settings.Order(), changes.Order());
+    }
+
+    [Theory]
+    [MemberData(nameof(Settings))]
+    public void Apply_honours_each_setting(string name)
+    {
+        var current = typeof(UserPreferences).GetProperty(name)!;
+        var before = current.GetValue(UserPreferences.Default);
+        Assert.NotNull(before);
+
+        object other = before switch
+        {
+            bool b => !b,
+            PromptFrequency f => f == PromptFrequency.Never ? PromptFrequency.Always : PromptFrequency.Never,
+            IReadOnlySet<InsightTopic> => new List<InsightTopic> { InsightTopic.Sleep },
+            _ => throw new InvalidOperationException($"Add a case for {name} ({before.GetType().Name}) to this test."),
+        };
+        var change = new PreferenceChanges();
+        typeof(PreferenceChanges).GetProperty(name)!.SetValue(change, other);
+
+        var after = current.GetValue(UserPreferences.Default.Apply(change));
+
+        if (after is IReadOnlySet<InsightTopic> topics) Assert.Equal([InsightTopic.Sleep], topics);
+        else Assert.Equal(other, after);
     }
 }

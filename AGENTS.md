@@ -118,6 +118,24 @@ Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain m
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,
 idempotent imports via `ExternalId`, tokens encrypted at rest (see `StravaConnectionConfiguration`).
 
+## Feature toggles **(tested)**
+
+Every user-facing feature declares in its issue which setting turns it off and its default ("Toggle and default"
+in the feature template), or why it has none. Settings live in `UserPreferences` (Domain, with `PreferenceChanges`
+for partial updates) and come in kinds:
+- **Modules** (`modules.*`): a whole area (cardio, health data, nutrition, …). Off hides its pages, links and cards.
+- **Feedback** (`feedback.*`): annotations Bloom adds to your data (insights, predictions, placeholders, …).
+- **Prompts** (`prompts.*`): questions around a session, `Always` / `TemplateSessionsOnly` / `Never`.
+- **Logging aids**, **notifications** (opt-in for emails), **privacy**.
+
+Rules: **off = hidden + no background work** (jobs, imports and emails check the setting too), and **off never deletes
+data**; turning it back on shows everything again. A page whose module is off shows `ModuleOffPage`.
+In the frontend use `useFeature(module)` / `usePreferences()`; add the setting to `features/settings/registry.ts`
+(with `available: false` until the feature exists) and to `defaults.ts`.
+Enforced by: `UserPreferencesTests` (every setting has a default and `Apply` honours it), `registry.test.ts` (every
+setting has exactly one settings entry; the agreed defaults), and the `phone-all-off` / `desktop-all-off` e2e projects
+that run every route as a user with everything off.
+
 ## Frontend UI/UX rules
 
 ### Layout and breakpoints **(tested)**

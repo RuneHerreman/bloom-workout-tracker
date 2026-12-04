@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyPatch, DEFAULT_PREFERENCES } from "./api.ts";
+import { applyPatch } from "./api.ts";
+import { DEFAULT_PREFERENCES } from "./defaults.ts";
 import { SETTINGS, SETTING_GROUPS, patchFor, readSetting } from "./registry.ts";
 
 const allKeys = Object.entries(DEFAULT_PREFERENCES)

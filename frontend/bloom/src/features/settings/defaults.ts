@@ -1,0 +1,18 @@
+import type { PreferencesResponse } from "../../assets/js/data/apiTypes.ts";
+
+/**
+ * What a new account starts with. Mirrors `UserPreferences.Default` on the server and is only used
+ * until the real settings have loaded, so nothing flickers away on a normal account.
+ * Kept free of runtime imports so the e2e setup (plain Node) can read it too.
+ */
+export const DEFAULT_PREFERENCES: PreferencesResponse = {
+    modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true },
+    feedback: {
+        insights: true, mutedInsightTopics: [], predictions: true, prCelebrations: true,
+        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false,
+    },
+    prompts: { sessionRpe: "Always", readinessCheckIn: "Never" },
+    loggingAids: { quickLog: true, voiceLogging: true },
+    notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, goalReached: true, connectionProblems: true },
+    privacy: { hideSensitiveNumbers: false, showOnLeaderboard: true },
+};

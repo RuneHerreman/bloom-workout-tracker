@@ -51,9 +51,12 @@ test.describe("app pages", () => {
 
 // The session-effort picker (Foster CR-10) only shows once a saved log is open.
 test.describe("logbook with a session open", () => {
-    test("/logbook (RPE picker)", async ({ page }, info) =>
-        checkPage(page, "/logbook", info, async p => {
+    test("/logbook (RPE picker)", async ({ page }, info) => {
+        // The all-off user has no history and the session-effort prompt is set to never.
+        test.skip(info.project.name.endsWith("-all-off"), "needs a saved log and the RPE prompt on");
+        await checkPage(page, "/logbook", info, async p => {
             await p.locator(".sidebar-card:not(.draft)").first().click();
             await p.getByRole("radiogroup", { name: "Session effort (RPE)" }).waitFor();
-        }));
+        });
+    });
 });
