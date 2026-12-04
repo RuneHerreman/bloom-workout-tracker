@@ -15,7 +15,7 @@ public static class AuthModule
             .Validate(o => !string.IsNullOrWhiteSpace(o.Issuer), "Jwt:Issuer must be configured.")
             .Validate(o => !string.IsNullOrWhiteSpace(o.Audience), "Jwt:Audience must be configured.")
             .Validate(o => o.Key.Length >= 32, "Jwt:Key must be at least 32 characters.")
-            .Validate(o => !o.Key.StartsWith("__"), "Jwt:Key still holds the appsettings placeholder; set it via the Jwt__Key environment variable.")
+            .Validate(o => !o.Key.StartsWith("__", StringComparison.Ordinal), "Jwt:Key still holds the appsettings placeholder; set it via the Jwt__Key environment variable.")
             .ValidateOnStart();
 
         services.AddSingleton(TimeProvider.System);

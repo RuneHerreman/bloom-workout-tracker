@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 

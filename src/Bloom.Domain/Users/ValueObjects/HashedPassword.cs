@@ -2,9 +2,9 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.Users.ValueObjects;
 
-public record HashedPassword: ValueObject
+public record HashedPassword : ValueObject
 {
-    public string Value { get; }
+    public string Value { get; } = string.Empty;
 
     private HashedPassword() { }
 

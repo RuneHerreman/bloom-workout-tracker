@@ -4,7 +4,7 @@ namespace Bloom.Domain.Exercises.ValueObjects;
 
 public record TargetMuscle : ValueObject
 {
-    public string Value { get; }
+    public string Value { get; } = string.Empty;
 
     private TargetMuscle() { }
 

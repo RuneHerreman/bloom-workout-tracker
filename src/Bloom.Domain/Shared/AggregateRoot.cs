@@ -1,6 +1,7 @@
 using Bloom.Domain.Shared.DomainEvents;
 
 namespace Bloom.Domain.Shared;
+
 public interface IAggregateRoot
 {
     IReadOnlyCollection<IDomainEvent> DomainEvents { get; }
@@ -11,7 +12,7 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
 {
     private readonly IList<IDomainEvent> _domainEvents = [];
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
-    protected AggregateRoot(TId id) : base(id) {}
+    protected AggregateRoot(TId id) : base(id) { }
     protected AggregateRoot() { }
     protected void RaiseDomainEvent(IDomainEvent domainEvent)
     {

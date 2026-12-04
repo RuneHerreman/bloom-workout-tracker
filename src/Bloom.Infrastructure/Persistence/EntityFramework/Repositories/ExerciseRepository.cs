@@ -12,7 +12,7 @@ public class ExerciseRepository(DomainDbContext context) : EfCoreGenericReposito
     public async Task<Optional<Exercise>> ByName(string name, CancellationToken ct = default)
     {
         var exerciseName = ExerciseName.Create(name);
-        var exercise = await _context.Exercises
+        var exercise = await Context.Exercises
             .FirstOrDefaultAsync(e => e.Name == exerciseName, ct);
         return Optional.Of(exercise);
     }
@@ -20,7 +20,7 @@ public class ExerciseRepository(DomainDbContext context) : EfCoreGenericReposito
     public async Task<Optional<Exercise>> ByNameForUser(string name, UserId ownerUserId, CancellationToken ct = default)
     {
         var exerciseName = ExerciseName.Create(name);
-        var exercise = await _context.Exercises
+        var exercise = await Context.Exercises
             .FirstOrDefaultAsync(
                 e => e.Name == exerciseName && (e.OwnerUserId == null || e.OwnerUserId == ownerUserId),
                 ct);

@@ -2,9 +2,9 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.Users.ValueObjects;
 
-public record Username: ValueObject
+public record Username : ValueObject
 {
-    public string Value { get; }
+    public string Value { get; } = string.Empty;
 
     private Username() { }
 

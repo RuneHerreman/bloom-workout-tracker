@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts;
@@ -66,7 +67,7 @@ internal static class WorkoutHistorySeed
             if (exercises.Count == 0) continue;
 
             // Logged at midday UTC so the local calendar day is right in any European time zone.
-            var date = DateOnly.Parse(w.Date);
+            var date = DateOnly.Parse(w.Date, CultureInfo.InvariantCulture);
             workouts.Add(LoggedWorkout.Create(
                 userId, w.Name, exercises, w.Note,
                 loggedAt: date.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc)));

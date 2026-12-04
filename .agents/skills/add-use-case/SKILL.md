@@ -26,11 +26,16 @@ Work inside-out; each step compiles on its own.
    - A `…Request` record with `[FromRoute]/[FromBody]/[FromServices] IUseCase<…> UseCase` and a static class with
      `Invoke(...)` returning `TypedResults`. Translate only; no repositories, no EF.
    - Map it in `Infrastructure/WebApi/Routes.cs` (`.WithName`, `.WithDescription`, auth/rate limiting as siblings).
+   - Validation attributes on a `[AsParameters]` record go on the property: `[FromQuery][property: Range(1, 12)] int? Month`
+     (on the constructor parameter they break OpenAPI generation). `ApiValidationTests` shows how to test one.
    - Add a request to `http-requests/happy-path/` if useful.
 4. **Persistence** (only if the model changed): EF configuration in
    `Infrastructure/Persistence/EntityFramework/Configuration/Domain`, register the repository in
    `Main/Modules/Persistence/EntityFramework/EFCoreServices.cs` (both `AddRepositories` and `AddUnitOfWork`),
    then add a migration (command in AGENTS.md). Add a round-trip test in `tests/IntegrationTests/RepositoryTests.cs`.
 5. **Composition root**: register the use case in `Main/Modules/Application/Module.cs`.
-6. **Verify**: `dotnet test BloomWorkoutTracker.slnx` with Docker running. Architecture tests tell you if a
-   dependency points the wrong way. Read the failure message, it names the rule and the type.
+6. **API contract**: the endpoint changed `/openapi/v1.json`, so `OpenApiContractTests` fails. Regenerate:
+   `UPDATE_OPENAPI=1 dotnet test tests/IntegrationTests --filter OpenApiContractTests`, then `npm run api:types` in
+   `frontend/bloom`. Add or update the matching type in `apiTypes.ts` (same name as the C# record) and commit all of it.
+7. **Verify**: `node scripts/verify.mjs` with Docker running. Architecture tests tell you if a dependency points the
+   wrong way. Read the failure message, it names the rule and the type.

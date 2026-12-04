@@ -1,5 +1,5 @@
 import { newId } from "../../../utils/id.ts";
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -10,6 +10,7 @@ import SortableSetRow, { type RowItem } from "./SortableSetRow.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import { PlusIcon, GripVertical, X, StickyNote } from "lucide-react";
+import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 interface TemplateExerciseCardProps {
     id: string;
@@ -27,13 +28,13 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
+    useMountEffect(() => {
         if (!autoFocus) return;
         const firstInput = cardRef.current?.querySelector<HTMLInputElement>('section input');
         firstInput?.focus();
         firstInput?.select();
         cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, []);
+    });
     const [noteOpen, setNoteOpen] = useState(() => !!exercise.note);
     const [noteAutoFocus, setNoteAutoFocus] = useState(false);
     const [items, setItems] = useState<RowItem[]>(() =>

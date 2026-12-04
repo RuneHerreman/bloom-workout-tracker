@@ -2,7 +2,7 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.LoggedWorkouts.ValueObjects;
 
-public record Weight: ValueObject
+public record Weight : ValueObject
 {
     public decimal Value { get; init; }
     public WeightUnit Unit { get; init; }

@@ -2,7 +2,7 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.WorkoutTemplates.ValueObjects;
 
-public record PlannedDistance: ValueObject
+public record PlannedDistance : ValueObject
 {
     public decimal Value { get; }
     public PlannedDistanceUnit Unit { get; }

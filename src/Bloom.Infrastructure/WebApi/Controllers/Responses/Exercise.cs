@@ -1,8 +1,8 @@
-﻿using Bloom.Application.Contracts;
+using Bloom.Application.Contracts;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.Responses;
 
-public record Exercise (
+public record Exercise(
      Guid Id,
      string Name,
      string Description,
@@ -11,7 +11,8 @@ public record Exercise (
      IReadOnlyList<string> TargetMuscles
 );
 
-public static class ExerciseExtensions {
+public static class ExerciseExtensions
+{
     public static Exercise ToResponse(this ExerciseData data)
     {
         return new Exercise(

@@ -1,4 +1,4 @@
-﻿using Aornis;
+using Aornis;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 

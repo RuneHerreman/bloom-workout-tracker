@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
 using Bloom.Infrastructure.WebApi.Controllers.Responses;
@@ -27,7 +27,7 @@ public static class SearchExerciseCatalogController
             request.TargetMuscleGroups,
             request.ExerciseTypes
         ), ct);
-        
+
         return TypedResults.Ok(
             output.Exercises
                 .Select(e => e.ToResponse())

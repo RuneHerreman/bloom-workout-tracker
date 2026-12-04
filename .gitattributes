@@ -1,0 +1,12 @@
+# One line ending everywhere (Windows, Linux CI, devcontainer), so format checks agree.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.gpx text eol=lf
+*.fit binary

@@ -1,4 +1,4 @@
-﻿using Bloom.Application.Contracts;
+using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Data.Filters;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises.Enums;
@@ -16,7 +16,7 @@ public sealed record SearchExerciseCatalogOutput(IReadOnlyList<ExerciseData> Exe
 public class SearchExerciseCatalog(
     ISearchExerciseCatalogQuery searchExerciseCatalogQuery,
     ICurrentUser currentUser
-): IUseCase<SearchExerciseCatalogInput, SearchExerciseCatalogOutput>
+) : IUseCase<SearchExerciseCatalogInput, SearchExerciseCatalogOutput>
 {
     public async Task<SearchExerciseCatalogOutput> Execute(SearchExerciseCatalogInput input, CancellationToken ct = default)
     {

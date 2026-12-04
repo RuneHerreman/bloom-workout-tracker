@@ -1,7 +1,7 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Shared;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Bloom.Domain.LoggedWorkouts;
 

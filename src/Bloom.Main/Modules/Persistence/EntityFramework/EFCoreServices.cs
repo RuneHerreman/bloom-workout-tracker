@@ -1,14 +1,14 @@
+using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Body;
-using Bloom.Domain.Imports;
-﻿using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Infrastructure.Persistence;
 using Bloom.Infrastructure.Persistence.EntityFramework;
-using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Vendors;
 using Bloom.Infrastructure.Persistence.EntityFramework.Interceptors;
@@ -42,7 +42,7 @@ public static class EFCoreServices
                     sp.GetRequiredService<ILogger<EfCoreUnitOfWork>>();
 
                 DomainDbContext context = sp.GetRequiredService<DomainDbContext>();
-                
+
                 IUserRepository userRepository = sp.GetRequiredService<IUserRepository>();
                 IWorkoutTemplateRepository workoutTemplateRepository = sp.GetRequiredService<IWorkoutTemplateRepository>();
                 IExerciseRepository exerciseRepository = sp.GetRequiredService<IExerciseRepository>();
@@ -87,7 +87,7 @@ public static class EFCoreServices
             .AddScoped<IFindLoggedWorkoutsQuery, FindLoggedWorkoutsQuery>()
             .AddScoped<IFindUsersQuery, FindUsersQuery>();
     }
-    
+
     public static async Task<WebApplication> SeedData(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
@@ -107,7 +107,7 @@ public static class EFCoreServices
     {
         return services.AddScoped<DomainDbSeeder>();
     }
-    
+
     private static IServiceCollection AddInterceptors(
         this IServiceCollection services
     )

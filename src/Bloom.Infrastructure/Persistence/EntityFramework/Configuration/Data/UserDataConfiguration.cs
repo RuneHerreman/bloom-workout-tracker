@@ -1,12 +1,12 @@
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Bloom.Application.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Data;
 
-public class UserDataConfiguration: IEntityTypeConfiguration<UserData>
+public class UserDataConfiguration : IEntityTypeConfiguration<UserData>
 {
     public void Configure(EntityTypeBuilder<UserData> builder)
     {

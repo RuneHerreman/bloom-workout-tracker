@@ -8,9 +8,9 @@ public readonly record struct UserId(Guid Value) : IEntityId;
 
 public class User : AggregateRoot<UserId>
 {
-    public Email Email { get; private set; }
-    public Username Username { get; private set; }
-    public HashedPassword HashedPassword { get; private set; }
+    public Email Email { get; private set; } = null!; // set by EF or the factory
+    public Username Username { get; private set; } = null!; // set by EF or the factory
+    public HashedPassword HashedPassword { get; private set; } = null!; // set by EF or the factory
     public string FirstName { get; private set; } = string.Empty;
     public string LastName { get; private set; } = string.Empty;
     public decimal Weight { get; private set; }

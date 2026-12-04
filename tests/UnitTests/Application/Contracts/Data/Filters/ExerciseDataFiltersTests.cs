@@ -1,4 +1,4 @@
-﻿using Bloom.Application.Contracts;
+using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Data.Filters;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;

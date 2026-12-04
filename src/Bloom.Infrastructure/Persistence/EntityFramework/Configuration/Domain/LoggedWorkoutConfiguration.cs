@@ -44,8 +44,8 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
                 sets.Property(s => s.Marker).HasConversion<string>().IsRequired(false);
 
                 sets.Property(x => x.Duration).IsRequired(false);
-                sets.Property(x => x.Reps).IsRequired(false);    
-                sets.Property(x => x.Rir).IsRequired(false);     
+                sets.Property(x => x.Reps).IsRequired(false);
+                sets.Property(x => x.Rir).IsRequired(false);
 
                 sets.OwnsOne(x => x.Distance, d =>
                 {

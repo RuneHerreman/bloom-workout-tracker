@@ -11,13 +11,15 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:db": "docker run -d --rm --name bloom-e2e-db -e POSTGRES_USER=bloom_e2e -e POSTGRES_PASSWORD=bloom_e2e -e POSTGRES_DB=bloom_e2e -p 127.0.0.1:5433:5432 postgres:16",
-    "e2e:report": "playwright show-report e2e/.report"
+    "e2e:report": "playwright show-report e2e/.report",
+    "api:types": "openapi-typescript openapi.json -o src/assets/js/data/api.gen.ts && node scripts/api-contract.mjs",
+    "knip": "node scripts/knip-check.mjs",
+    "knip:baseline": "node scripts/knip-check.mjs --update"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@types/dompurify": "^3.0.5",
     "@types/leaflet": "^1.9.21",
     "chart.js": "^4.5.1",
     "dompurify": "^3.4.3",
@@ -43,6 +45,9 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "knip": "^6.51.1",
+    "lefthook": "^2.2.4",
+    "openapi-typescript": "^7.13.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "8.0.5",

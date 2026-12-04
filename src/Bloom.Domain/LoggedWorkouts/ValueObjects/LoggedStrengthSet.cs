@@ -3,12 +3,12 @@ using Bloom.Domain.Shared;
 
 namespace Bloom.Domain.LoggedWorkouts.ValueObjects;
 
-public record LoggedStrengthSet: ValueObject
+public record LoggedStrengthSet : ValueObject
 {
-    public Reps Reps { get; init; }
-    public Weight Weight { get; init; }
-    public RIR RIR { get; init; }
-    
+    public Reps Reps { get; init; } = null!;
+    public Weight Weight { get; init; } = null!;
+    public RIR RIR { get; init; } = null!;
+
     private LoggedStrengthSet() { }
 
     private LoggedStrengthSet(
@@ -39,7 +39,7 @@ public record LoggedStrengthSet: ValueObject
         set.ValidateState();
         return set;
     }
-    
+
     private void ValidateState()
     {
         Asserts.EnsureNotEmpty(Reps);

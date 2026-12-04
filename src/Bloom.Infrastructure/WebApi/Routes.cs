@@ -281,6 +281,6 @@ public static class Routes
             .WithDescription("Sync new Strava activities since the last sync.")
             .RequireAuthorization();
 
-return stravaGroup;
+        return stravaGroup;
     }
 }

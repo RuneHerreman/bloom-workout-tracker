@@ -4,17 +4,17 @@ using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.ExceptionHandlers;
 using Bloom.Infrastructure.Persistence;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
+using Bloom.Infrastructure.Persistence.EntityFramework.Seeders;
 using Bloom.Infrastructure.WebApi;
+using Bloom.Main.Modules.Persistence.EntityFramework;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
-using Bloom.Infrastructure.Persistence.EntityFramework.Seeders;
-using Bloom.Main.Modules.Persistence.EntityFramework;
-using Microsoft.EntityFrameworkCore;
 
 namespace Bloom.Main.Modules.WebApi;
 
@@ -46,7 +46,7 @@ public static class Module
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             options.ForwardLimit = null;
-            options.KnownNetworks.Clear();
+            options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
         });
 
@@ -154,7 +154,7 @@ public static class Module
             });
         });
         services.AddAuthorization();
-        services.AddValidation();
+        services.AddRequestValidation();
 
         return services;
     }

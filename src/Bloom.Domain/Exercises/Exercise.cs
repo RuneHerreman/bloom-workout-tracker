@@ -11,8 +11,8 @@ public class Exercise : AggregateRoot<ExerciseId>
 {
     private readonly List<TargetMuscle> _targetMuscles = [];
 
-    public ExerciseName Name { get; private set; }
-    public ExerciseDescription Description { get; private set; }
+    public ExerciseName Name { get; private set; } = null!; // set by EF or the factory
+    public ExerciseDescription Description { get; private set; } = null!; // set by EF or the factory
     public ExerciseType Type { get; private set; }
     public UserId? OwnerUserId { get; private set; }
 

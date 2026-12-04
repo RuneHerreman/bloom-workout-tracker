@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { register } from "../api.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
@@ -21,21 +21,21 @@ function SignupCredentials() {
     const { markAuthenticated } = useAuth();
     const navigate = useNavigate();
 
-    const checkPasswordMatch = () => {
+    const checkPasswordMatch = useCallback(() => {
         if (password !== passwordAgain) {
             setErrorMessage("Passwords do not match");
             return false;
         }
         setErrorMessage("");
         return true;
-    };
+    }, [password, passwordAgain]);
 
     useEffect(() => {
         const timeoutId = setTimeout(() => {
             checkPasswordMatch();
         }, 300);
         return () => clearTimeout(timeoutId);
-    }, [password, passwordAgain]);
+    }, [checkPasswordMatch]);
 
     const handleSignUp = async (e: React.FormEvent) => {
         e.preventDefault();

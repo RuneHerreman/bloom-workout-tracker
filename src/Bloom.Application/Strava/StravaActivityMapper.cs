@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Security;
 using System.Text;
@@ -163,7 +164,7 @@ public class StravaActivityMapper(IExerciseRepository exerciseRepository, ILogge
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
         sb.Append("<gpx version=\"1.1\" creator=\"Bloom\" xmlns=\"http://www.topografix.com/GPX/1/1\">");
-        sb.Append($"<trk><name>{SecurityElement.Escape(activity.Name)}</name><trkseg>");
+        sb.Append(CultureInfo.InvariantCulture, $"<trk><name>{SecurityElement.Escape(activity.Name)}</name><trkseg>");
 
         var count = Math.Min(streams.LatLng.Count, streams.Time.Count);
         for (var i = 0; i < count; i++)
@@ -173,9 +174,9 @@ public class StravaActivityMapper(IExerciseRepository exerciseRepository, ILogge
             var t = activity.StartDate.AddSeconds(streams.Time[i]);
             var alt = streams.Altitude is not null && i < streams.Altitude.Count ? streams.Altitude[i] : (double?)null;
 
-            sb.Append($"<trkpt lat=\"{point[0]:F6}\" lon=\"{point[1]:F6}\">");
-            if (alt.HasValue) sb.Append($"<ele>{alt.Value:F1}</ele>");
-            sb.Append($"<time>{t:yyyy-MM-ddTHH:mm:ssZ}</time>");
+            sb.Append(CultureInfo.InvariantCulture, $"<trkpt lat=\"{point[0]:F6}\" lon=\"{point[1]:F6}\">");
+            if (alt.HasValue) sb.Append(CultureInfo.InvariantCulture, $"<ele>{alt.Value:F1}</ele>");
+            sb.Append(CultureInfo.InvariantCulture, $"<time>{t:yyyy-MM-ddTHH:mm:ssZ}</time>");
             sb.Append("</trkpt>");
         }
 

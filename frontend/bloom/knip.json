@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": ["src/assets/js/data/apiTypes.contract.ts", "scripts/*.mjs"],
+  "ignore": ["src/assets/js/data/api.gen.ts"],
+  "ignoreExportsUsedInFile": true
+}

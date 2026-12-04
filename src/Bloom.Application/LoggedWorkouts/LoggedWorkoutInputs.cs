@@ -75,7 +75,7 @@ public static class LoggedExerciseInputExtensions
                 input.Rir,
                 marker
             ),
-            _ => throw new ArgumentOutOfRangeException(nameof(input.Type), input.Type, "Unsupported exercise type")
+            _ => throw new ArgumentOutOfRangeException(nameof(input), input.Type, "Unsupported exercise type")
         };
     }
 
