@@ -21,6 +21,7 @@ public static class AuthModule
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
+        services.AddSingleton<IAccessTokenSecrets, Sha256AccessTokenSecrets>();
         services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
 
         return services;

@@ -1,3 +1,4 @@
+using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Health;
@@ -27,6 +28,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<DailyActivity> DailyActivities { get; set; } = null!;
     public DbSet<SleepSession> SleepSessions { get; set; } = null!;
     public DbSet<HeartMetrics> HeartMetrics { get; set; } = null!;
+    public DbSet<AccessToken> AccessTokens { get; set; } = null!;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -48,6 +50,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new DailyActivityConfiguration())
             .ApplyConfiguration(new SleepSessionConfiguration())
             .ApplyConfiguration(new HeartMetricsConfiguration())
+            .ApplyConfiguration(new AccessTokenConfiguration())
             .ApplyConfiguration(new StravaConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("Strava.Tokens")));
 

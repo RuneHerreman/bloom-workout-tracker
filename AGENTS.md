@@ -116,6 +116,13 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
 
+### Personal access tokens **(tested: `AccessTokenTests`, `AccessTokenAuthTests`)**
+- `Authorization: Bearer bloom_pat_…` signs a request in as the token's owner (`Infrastructure/Auth/AccessTokenAuthentication.cs`);
+  anything else goes to the cookie/JWT session. Only a SHA-256 of the secret is stored.
+- `RequireAuthorization()` also checks a token's scope: GET/HEAD need `read`, other methods `write`. An endpoint for
+  something narrower says so with `.RequireScope("ingest:write")`. Account-critical endpoints (managing tokens,
+  password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
+
 ### Webhooks (third-party callbacks) **(tested: `WebhookTests`)**
 - Provider callbacks live under `/webhooks/<provider>` (never `/api`): that prefix is the only thing the deployment
   exposes to the internet (README, "Public webhooks"). They are anonymous, so the group is rate limited and kept out of

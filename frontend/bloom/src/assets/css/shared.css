@@ -225,6 +225,10 @@
     padding: 0.25rem;
     border-radius: 0.25rem;
     transition: var(--transition);
+    /* A long title in a narrow header must not squeeze it below the 24px hit box (WCAG 2.5.8). */
+    flex-shrink: 0;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
 }
 
 .overlay-close:hover {

@@ -8,6 +8,7 @@ using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Bloom.Infrastructure.Persistence.EntityFramework.Seeders;
 using Bloom.Infrastructure.WebApi;
 using Bloom.Main.Modules.Persistence.EntityFramework;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -56,8 +57,11 @@ public static class Module
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");
 
-        services.AddAuthentication("Bearer")
-            .AddJwtBearer("Bearer", options =>
+        services.AddAuthentication(AuthSchemes.Default)
+            .AddPolicyScheme(AuthSchemes.Default, AuthSchemes.Default, options =>
+                options.ForwardDefaultSelector = AuthSchemes.Select)
+            .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>(AuthSchemes.PersonalAccessToken, null)
+            .AddJwtBearer(AuthSchemes.Session, options =>
             {
                 options.TokenValidationParameters = new()
                 {
@@ -126,10 +130,9 @@ public static class Module
                 {
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
-                    BearerFormat = "JWT",
                     In = ParameterLocation.Header,
                     Name = "Authorization",
-                    Description = "Enter a valid JWT bearer token."
+                    Description = "A personal access token (bloom_pat_…, made under Profile → Access tokens) or a session JWT."
                 };
 
                 return Task.CompletedTask;
@@ -157,7 +160,13 @@ public static class Module
                 return Task.CompletedTask;
             });
         });
-        services.AddAuthorization();
+        // Every RequireAuthorization() endpoint also checks a personal access token's scopes.
+        services.AddSingleton<IAuthorizationHandler, AccessTokenScopeHandler>();
+        services.AddAuthorization(options =>
+            options.DefaultPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .AddRequirements(new AccessTokenScopeRequirement())
+                .Build());
         services.AddRequestValidation();
 
         return services;

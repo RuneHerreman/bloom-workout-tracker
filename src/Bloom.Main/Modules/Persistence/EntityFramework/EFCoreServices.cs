@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Health;
@@ -55,6 +56,7 @@ public static class EFCoreServices
                 IDailyActivityRepository dailyActivityRepository = sp.GetRequiredService<IDailyActivityRepository>();
                 ISleepSessionRepository sleepSessionRepository = sp.GetRequiredService<ISleepSessionRepository>();
                 IHeartMetricsRepository heartMetricsRepository = sp.GetRequiredService<IHeartMetricsRepository>();
+                IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
 
                 EfCoreUnitOfWork uow = new(context, logger);
 
@@ -69,6 +71,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(dailyActivityRepository);
                 uow.RegisterRepository(sleepSessionRepository);
                 uow.RegisterRepository(heartMetricsRepository);
+                uow.RegisterRepository(accessTokenRepository);
 
                 return uow;
             });
@@ -86,7 +89,8 @@ public static class EFCoreServices
             .AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository>()
             .AddScoped<IDailyActivityRepository, DailyActivityRepository>()
             .AddScoped<ISleepSessionRepository, SleepSessionRepository>()
-            .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>();
+            .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
+            .AddScoped<IAccessTokenRepository, AccessTokenRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)

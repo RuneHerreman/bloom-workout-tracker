@@ -1,3 +1,5 @@
+using Bloom.Infrastructure.Auth;
+using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
@@ -21,6 +23,7 @@ public static class Routes
         RouteGroupBuilder webApi = app.MapGroup("/api");
 
         webApi.MapUserRoutes();
+        webApi.MapAccessTokenRoutes();
         webApi.MapExerciseRoutes();
         webApi.MapTemplateRoutes();
         webApi.MapLogRoutes();
@@ -93,12 +96,14 @@ public static class Routes
         userGroup.MapDelete("/me", DeleteUserController.Invoke)
             .WithName(nameof(DeleteUserController))
             .WithDescription("Delete the authenticated user. Cascades to their templates and logs.")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .SessionOnly();
 
         userGroup.MapPost("/me/change-password", ChangeUserPasswordController.Invoke)
             .WithName(nameof(ChangeUserPasswordController))
             .WithDescription("Change the authenticated user's password. Requires the current password.")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .SessionOnly();
 
         userGroup.MapPut("/me/technical-points", UpdateTechnicalPointsController.Invoke)
             .WithName(nameof(UpdateTechnicalPointsController))
@@ -141,6 +146,29 @@ public static class Routes
             .RequireAuthorization();
 
         return userGroup;
+    }
+
+    /// <summary>Managed from a signed-in browser only: a personal access token can't list, make or revoke tokens.</summary>
+    private static RouteGroupBuilder MapAccessTokenRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder tokenGroup = app.MapGroup("/users/me/access-tokens")
+            .WithTags("Access tokens")
+            .RequireAuthorization()
+            .SessionOnly();
+
+        tokenGroup.MapGet("", ListAccessTokensController.Invoke)
+            .WithName(nameof(ListAccessTokensController))
+            .WithDescription("Your personal access tokens, newest first: name, scopes, created, expiry and last-used date. Never the secret.");
+
+        tokenGroup.MapPost("", CreateAccessTokenController.Invoke)
+            .WithName(nameof(CreateAccessTokenController))
+            .WithDescription("Make a personal access token for scripts, phone automations and AI tools. Scopes: ingest:write, read, write. The secret is in this response only.");
+
+        tokenGroup.MapDelete("/{TokenId:guid}", RevokeAccessTokenController.Invoke)
+            .WithName(nameof(RevokeAccessTokenController))
+            .WithDescription("Revoke a personal access token; requests with it get 401 from then on.");
+
+        return tokenGroup;
     }
 
     private static RouteGroupBuilder MapExerciseRoutes(this IEndpointRouteBuilder app)
