@@ -1,0 +1,109 @@
+using Bloom.Domain.Shared;
+
+namespace Bloom.Domain.Users.ValueObjects;
+
+/// <summary>How often Bloom asks a question at the end or start of a session.</summary>
+public enum PromptFrequency
+{
+    Always,
+    TemplateSessionsOnly,
+    Never,
+}
+
+/// <summary>Topics the insight engine can talk about; each can be muted on its own.</summary>
+public enum InsightTopic
+{
+    Sleep,
+    Hrv,
+    CheckIn,
+    Weather,
+    Load,
+}
+
+/// <summary>
+/// What Bloom shows and tells this user. Three levels: modules (whole features),
+/// feedback (annotations, suggestions, prompts) and notifications (emails).
+/// Turning something off hides it and stops background work for it; it never deletes data.
+/// Every setting has its default here and nowhere else.
+/// </summary>
+public record UserPreferences : ValueObject
+{
+    // ── Modules ──
+    public bool CardioModule { get; init; } = true;
+    public bool HealthDataModule { get; init; } = true;
+    public bool NutritionModule { get; init; } = true;
+    public bool TrainingScienceModule { get; init; } = true;
+    public bool GoalsModule { get; init; } = true;
+    public bool ProgressPhotosModule { get; init; } = true;
+    public bool LeaderboardModule { get; init; } = true;
+
+    // ── Feedback ──
+    public bool Insights { get; init; } = true;
+    public IReadOnlySet<InsightTopic> MutedInsightTopics { get; init; } = new HashSet<InsightTopic>();
+    public bool Predictions { get; init; } = true;
+    public bool PrCelebrations { get; init; } = true;
+    public bool ReadinessCard { get; init; } = true;
+    public bool LastSessionPlaceholders { get; init; } = true;
+    public bool AdjustedWeightSuggestions { get; init; }
+
+    // ── Prompts ──
+    public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
+    public PromptFrequency ReadinessCheckIn { get; init; } = PromptFrequency.Never;
+
+    // ── Logging aids ──
+    public bool QuickLog { get; init; } = true;
+    public bool VoiceLogging { get; init; } = true;
+
+    // ── Notifications ──
+    public bool WeeklyRecapEmail { get; init; }
+    public bool MonthlyRecapEmail { get; init; }
+    public bool YearInReviewEmail { get; init; }
+    public bool GoalReachedNotification { get; init; } = true;
+    public bool ConnectionProblemNotification { get; init; } = true;
+
+    // ── Privacy ──
+    /// <summary>Hide body weight, body fat and calories on overview screens and recaps; they're still tracked.</summary>
+    public bool HideSensitiveNumbers { get; init; }
+
+    private UserPreferences() { }
+
+    /// <summary>The settings a new account starts with.</summary>
+    public static UserPreferences Default { get; } = new();
+
+    /// <summary>Applies the settings that are present in <paramref name="changes"/>; the rest stay as they are.</summary>
+    public UserPreferences Apply(PreferenceChanges changes)
+    {
+        foreach (var topic in changes.MutedInsightTopics ?? [])
+            Asserts.EnsureTrue(Enum.IsDefined(topic));
+        if (changes.SessionRpePrompt is { } rpe) Asserts.EnsureTrue(Enum.IsDefined(rpe));
+        if (changes.ReadinessCheckIn is { } checkIn) Asserts.EnsureTrue(Enum.IsDefined(checkIn));
+
+        return this with
+        {
+            CardioModule = changes.CardioModule ?? CardioModule,
+            HealthDataModule = changes.HealthDataModule ?? HealthDataModule,
+            NutritionModule = changes.NutritionModule ?? NutritionModule,
+            TrainingScienceModule = changes.TrainingScienceModule ?? TrainingScienceModule,
+            GoalsModule = changes.GoalsModule ?? GoalsModule,
+            ProgressPhotosModule = changes.ProgressPhotosModule ?? ProgressPhotosModule,
+            LeaderboardModule = changes.LeaderboardModule ?? LeaderboardModule,
+            Insights = changes.Insights ?? Insights,
+            MutedInsightTopics = changes.MutedInsightTopics is { } muted ? muted.ToHashSet() : MutedInsightTopics,
+            Predictions = changes.Predictions ?? Predictions,
+            PrCelebrations = changes.PrCelebrations ?? PrCelebrations,
+            ReadinessCard = changes.ReadinessCard ?? ReadinessCard,
+            LastSessionPlaceholders = changes.LastSessionPlaceholders ?? LastSessionPlaceholders,
+            AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
+            SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
+            ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
+            QuickLog = changes.QuickLog ?? QuickLog,
+            VoiceLogging = changes.VoiceLogging ?? VoiceLogging,
+            WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
+            MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
+            YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,
+            GoalReachedNotification = changes.GoalReachedNotification ?? GoalReachedNotification,
+            ConnectionProblemNotification = changes.ConnectionProblemNotification ?? ConnectionProblemNotification,
+            HideSensitiveNumbers = changes.HideSensitiveNumbers ?? HideSensitiveNumbers,
+        };
+    }
+}

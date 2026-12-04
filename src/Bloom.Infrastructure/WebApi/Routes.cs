@@ -96,6 +96,16 @@ public static class Routes
             .WithDescription("Set or clear the authenticated user's sex (Male/Female), used for resting-energy estimates.")
             .RequireAuthorization();
 
+        userGroup.MapGet("/me/preferences", GetUserPreferencesController.Invoke)
+            .WithName(nameof(GetUserPreferencesController))
+            .WithDescription("Every setting of the authenticated user: modules, feedback, prompts, logging aids, notifications and privacy.")
+            .RequireAuthorization();
+
+        userGroup.MapPatch("/me/preferences", UpdateUserPreferencesController.Invoke)
+            .WithName(nameof(UpdateUserPreferencesController))
+            .WithDescription("Change some settings; the ones left out stay as they are. Unknown settings are rejected. Turning something off never deletes data.")
+            .RequireAuthorization();
+
         userGroup.MapPut("/me/leaderboard-visibility", UpdateLeaderboardVisibilityController.Invoke)
             .WithName(nameof(UpdateLeaderboardVisibilityController))
             .WithDescription("Choose whether the authenticated user appears on the monthly leaderboard for other users.")

@@ -3,6 +3,7 @@ using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Strava;
+using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
@@ -134,4 +135,39 @@ public sealed class RepositoryTests(PostgresFixture db)
         Assert.Equal("access-secret", loaded.Value.AccessToken);
         Assert.Equal("refresh-secret", loaded.Value.RefreshToken);
     }
+
+    [SkippableFact]
+    public async Task User_preferences_round_trip_and_missing_settings_read_as_defaults()
+    {
+        db.SkipIfUnavailable();
+        var user = TestData.NewUser();
+        user.UpdatePreferences(new PreferenceChanges
+        {
+            NutritionModule = false,
+            WeeklyRecapEmail = true,
+            SessionRpePrompt = PromptFrequency.TemplateSessionsOnly,
+            MutedInsightTopics = [InsightTopic.Weather],
+        });
+        await TestData.Save(db, ctx => new UserRepository(ctx).Save(user));
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var loaded = await new UserRepository(ctx).ById(user.Id);
+            Assert.Equal(PreferencesJsonSnapshot(user.Preferences), PreferencesJsonSnapshot(loaded.Value.Preferences));
+        }
+
+        // A row written before a setting existed: the missing setting gets its default.
+        await using (var ctx = db.NewDomainContext())
+        {
+            const string oldRow = """{"NutritionModule":false}""";
+            await ctx.Database.ExecuteSqlAsync($"""UPDATE "Users" SET "Preferences" = {oldRow}::jsonb WHERE "Id" = {user.Id.Value}""");
+            var loaded = await new UserRepository(ctx).ById(user.Id);
+            Assert.False(loaded.Value.Preferences.NutritionModule);
+            Assert.True(loaded.Value.Preferences.CardioModule);
+            Assert.Equal(PromptFrequency.Always, loaded.Value.Preferences.SessionRpePrompt);
+        }
+    }
+
+    private static string PreferencesJsonSnapshot(UserPreferences p) =>
+        System.Text.Json.JsonSerializer.Serialize(p with { MutedInsightTopics = p.MutedInsightTopics.Order().ToHashSet() });
 }

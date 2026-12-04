@@ -22,6 +22,7 @@ import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, hintedSet, type PreviousSetsLookup } from "./logbookUtils.ts";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, saveDraft } from "./drafts.ts";
+import { usePreferences } from "../../context/PreferencesContext.tsx";
 
 const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();
 
@@ -116,9 +117,13 @@ const LogbookPage = () => {
     );
     selectedLogRef.current = selectedLog;
 
-    const previousSets = useMemo(
-        () => buildPreviousSetsLookup(logs, isDraftId(selectedId) ? undefined : selectedId ?? undefined),
-        [logs, selectedId]
+    // With "last session as placeholders" off, new sets start empty instead of showing last time.
+    const placeholdersOn = usePreferences().preferences.feedback.lastSessionPlaceholders;
+    const previousSets = useMemo<PreviousSetsLookup>(
+        () => placeholdersOn
+            ? buildPreviousSetsLookup(logs, isDraftId(selectedId) ? undefined : selectedId ?? undefined)
+            : () => undefined,
+        [logs, selectedId, placeholdersOn]
     );
 
     const handleSave = (id: string, name: string, loggedAt: string, note: string | null, exercises: LoggedExercise[]) => {

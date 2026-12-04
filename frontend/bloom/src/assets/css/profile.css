@@ -196,7 +196,8 @@
 }
 
 .profile-field input,
-.profile-field select {
+.profile-field select,
+.profile-select {
     padding: 0.6rem 0.75rem;
     border: 0.0625rem solid var(--border);
     border-radius: var(--radius-md);
@@ -211,12 +212,14 @@
 }
 
 .profile-field input:hover,
-.profile-field select:hover {
+.profile-field select:hover,
+.profile-select:hover {
     border-color: var(--grey);
 }
 
 .profile-field input:focus,
-.profile-field select:focus {
+.profile-field select:focus,
+.profile-select:focus {
     border-color: var(--primary-light);
 }
 
@@ -695,3 +698,10 @@
 }
 .profile-weight-value b { font-size: var(--text-base); font-weight: 550; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .profile-weight-value span { font-size: var(--text-xs); color: var(--ink-muted); white-space: nowrap; }
+
+/* A choice in a settings row sits where the switch would: as wide as its longest option. */
+.profile-select {
+    width: auto;
+    flex-shrink: 0;
+    max-width: 50%;
+}

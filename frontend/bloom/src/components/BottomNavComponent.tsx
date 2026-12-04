@@ -6,6 +6,7 @@ import { getMe } from "../features/auth/api.ts";
 import type { User } from "../features/auth/api.ts";
 import { useDarkModeContext } from "../context/DarkModeContext.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
+import { useFeature } from "../context/PreferencesContext.tsx";
 import { prefetchRoute } from "../routePrefetch.ts";
 
 function tabClass({ isActive }: { isActive: boolean }) {
@@ -23,6 +24,7 @@ export default function MobileNavComponent() {
     const [user, setUser] = useState<User | null>(null);
     const { dark, toggle } = useDarkModeContext();
     const { logout } = useAuth();
+    const leaderboardOn = useFeature("leaderboard");
     const navigate = useNavigate();
     const { pathname } = useLocation();
 
@@ -74,7 +76,7 @@ export default function MobileNavComponent() {
             {moreOpen && <div className="more-backdrop" onClick={close} />}
             <div id="more-sheet" className={`more-sheet${moreOpen ? " open" : ""}`} aria-hidden={!moreOpen}>
                 <NavLink to="/templates" className="more-item" onClick={close}><LayoutTemplate size={18} /> Templates</NavLink>
-                <NavLink to="/leaderboard" className="more-item" onClick={close}><Trophy size={18} /> Leaderboard</NavLink>
+                {leaderboardOn && <NavLink to="/leaderboard" className="more-item" onClick={close}><Trophy size={18} /> Leaderboard</NavLink>}
                 <div className="more-row more-tools">
                     <NavLink to="/tools/macro-calculator" className="more-item" onClick={close}><Calculator size={18} /> Macros</NavLink>
                     <NavLink to="/tools/one-rep-max" className="more-item" onClick={close}><Dumbbell size={18} /> 1RM</NavLink>

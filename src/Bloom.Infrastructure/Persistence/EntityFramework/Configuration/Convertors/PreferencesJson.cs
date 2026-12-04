@@ -1,0 +1,62 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Bloom.Domain.Users;
+using Bloom.Domain.Users.ValueObjects;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Convertors;
+
+/// <summary>
+/// Stores <see cref="UserPreferences"/> as a JSON object of every setting. Reading goes through
+/// <see cref="UserPreferences.Default"/>, so a setting added later (missing from old rows) gets its default.
+/// </summary>
+internal static class PreferencesJson
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        Converters = { new JsonStringEnumConverter() },
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public static string Serialize(UserPreferences p) => JsonSerializer.Serialize(new PreferenceChanges
+    {
+        CardioModule = p.CardioModule,
+        HealthDataModule = p.HealthDataModule,
+        NutritionModule = p.NutritionModule,
+        TrainingScienceModule = p.TrainingScienceModule,
+        GoalsModule = p.GoalsModule,
+        ProgressPhotosModule = p.ProgressPhotosModule,
+        LeaderboardModule = p.LeaderboardModule,
+        Insights = p.Insights,
+        MutedInsightTopics = p.MutedInsightTopics.OrderBy(t => t).ToList(),
+        Predictions = p.Predictions,
+        PrCelebrations = p.PrCelebrations,
+        ReadinessCard = p.ReadinessCard,
+        LastSessionPlaceholders = p.LastSessionPlaceholders,
+        AdjustedWeightSuggestions = p.AdjustedWeightSuggestions,
+        SessionRpePrompt = p.SessionRpePrompt,
+        ReadinessCheckIn = p.ReadinessCheckIn,
+        QuickLog = p.QuickLog,
+        VoiceLogging = p.VoiceLogging,
+        WeeklyRecapEmail = p.WeeklyRecapEmail,
+        MonthlyRecapEmail = p.MonthlyRecapEmail,
+        YearInReviewEmail = p.YearInReviewEmail,
+        GoalReachedNotification = p.GoalReachedNotification,
+        ConnectionProblemNotification = p.ConnectionProblemNotification,
+        HideSensitiveNumbers = p.HideSensitiveNumbers,
+    }, Options);
+
+    public static UserPreferences Deserialize(string json)
+    {
+        var changes = JsonSerializer.Deserialize<PreferenceChanges>(json, Options);
+        return changes is null ? UserPreferences.Default : UserPreferences.Default.Apply(changes);
+    }
+
+    public static readonly ValueConverter<UserPreferences, string> Converter = new(p => Serialize(p), s => Deserialize(s));
+
+    public static readonly ValueComparer<UserPreferences> Comparer = new(
+        (a, b) => a != null && b != null && Serialize(a) == Serialize(b),
+        p => Serialize(p).GetHashCode(StringComparison.Ordinal),
+        p => Deserialize(Serialize(p)));
+}

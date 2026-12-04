@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.ExceptionHandlers;
@@ -31,6 +32,8 @@ public static class Module
 
         services.AddHttpContextAccessor();
         services.AddControllers();
+        // Enums go over the wire as their names, both ways; numbers are rejected.
+        services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 
         // Persist DataProtection keys so encrypted-at-rest data (Strava tokens) and
         // in-flight OAuth state survive container restarts.

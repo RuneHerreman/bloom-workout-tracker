@@ -44,6 +44,10 @@ public sealed class BloomExceptionHandler : IExceptionHandler
 
             BloomGeneralException e => (StatusCodes.Status400BadRequest, e.Message),
 
+            // A body that doesn't bind (malformed JSON, unknown property, bad enum value). In Development
+            // minimal APIs throw this instead of answering 400 themselves.
+            BadHttpRequestException e => (e.StatusCode, "The request body is invalid."),
+
             _ => (0, null)
         };
 

@@ -31,6 +31,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<UpdateGearIconInput, UpdateGearIconOutput>, UpdateGearIcon>();
         services.AddScoped<IUseCase<UpdateLeaderboardVisibilityInput, UpdateLeaderboardVisibilityOutput>, UpdateLeaderboardVisibility>();
         services.AddScoped<IUseCase<UpdateUserSexInput, UpdateUserSexOutput>, UpdateUserSex>();
+        services.AddScoped<IUseCase<GetUserPreferencesInput, GetUserPreferencesOutput>, GetUserPreferences>();
+        services.AddScoped<IUseCase<UpdateUserPreferencesInput, UpdateUserPreferencesOutput>, UpdateUserPreferences>();
         services.AddScoped<IUseCase<DeleteUserInput>, DeleteUser>();
         services.AddScoped<IUseCase<ChangeUserPasswordInput, ChangeUserPasswordOutput>, ChangeUserPassword>();
         services.AddScoped<IUseCase<RenewSessionInput, RenewSessionOutput>, RenewSession>();

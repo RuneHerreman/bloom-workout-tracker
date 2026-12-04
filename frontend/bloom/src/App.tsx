@@ -8,6 +8,7 @@ import HomePage from "./features/home/HomePage.tsx";
 import LoginPage from "./features/auth/LoginPage.tsx";
 import SignUpPage from "./features/auth/SignUpPage.tsx";
 import PageLoader from "./components/general/PageLoader.tsx";
+import { PreferencesProvider } from "./context/PreferencesContext.tsx";
 
 const DashboardPage   = lazy(routeLoaders["/dashboard"]);
 const TemplatePage    = lazy(routeLoaders["/templates"]);
@@ -24,6 +25,7 @@ function ProtectedLayout() {
     const { pathname } = useLocation();
     return (
         <ProtectedRoute>
+            <PreferencesProvider>
             <AppLayout>
                 {/* Keyed per page: a new boundary shows its fallback right away instead of
                     the router transition holding the previous page (and nav highlight). */}
@@ -31,6 +33,7 @@ function ProtectedLayout() {
                     <Outlet />
                 </Suspense>
             </AppLayout>
+            </PreferencesProvider>
         </ProtectedRoute>
     );
 }

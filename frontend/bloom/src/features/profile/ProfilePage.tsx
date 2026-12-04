@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Footprints, Dumbbell, Database, Rows3 } from "lucide-react";
+import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Footprints, Dumbbell, Database, Rows3, ToggleRight, MessageSquareText } from "lucide-react";
 import { readOpenReadOnly, writeOpenReadOnly } from "../logbook/logViewPref.ts";
-import { getMe, updateMe, updateSex, changePassword, deleteMe, updateLeaderboardVisibility } from "../auth/api.ts";
+import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
 import type { Sex } from "../../assets/js/data/apiTypes.ts";
 import { getBody, formatEntryDate, localToday, type BodyEntry } from "../body/api.ts";
 import LogWeightButton from "../body/LogWeightButton.tsx";
-import { clearLeaderboardCache } from "../leaderboard/api.ts";
 import type { User } from "../auth/api.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
@@ -16,6 +15,7 @@ import GearSection from "./GearSection.tsx";
 import CustomExercisesSection from "./CustomExercisesSection.tsx";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
+import SettingsSection from "../settings/SettingsSection.tsx";
 import "../../assets/css/profile.css";
 
 /** The page's sections, in order: the rail's nav and the scroll-spy both read this. */
@@ -24,6 +24,8 @@ const SECTIONS = [
     { id: "body", label: "Body", icon: Scale },
     { id: "password", label: "Password", icon: KeyRound },
     { id: "apps", label: "Connected apps", icon: Link2 },
+    { id: "features", label: "Features", icon: ToggleRight },
+    { id: "feedback", label: "Feedback", icon: MessageSquareText },
     { id: "privacy", label: "Privacy", icon: ShieldCheck },
     { id: "logbook", label: "Logbook", icon: Rows3 },
     { id: "gear", label: "Gear", icon: Footprints },
@@ -116,9 +118,7 @@ function ProfilePage() {
     const [stravaImportResult, setStravaImportResult] = useState<number | null>(null);
     const [stravaError, setStravaError] = useState<string | null>(null);
     const [exportOpen, setExportOpen] = useState(false);
-    const [savingVisibility, setSavingVisibility] = useState(false);
     const [openReadOnly, setOpenReadOnly] = useState(readOpenReadOnly);
-    const [visibilityError, setVisibilityError] = useState<string | null>(null);
 
     const [activeSection, markActive] = useActiveSection(!loading);
     const navRef = useRef<HTMLElement>(null);
@@ -236,23 +236,6 @@ function ProfilePage() {
         } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to delete account");
             setShowDeleteConfirm(false);
-        }
-    }
-
-    async function handleToggleLeaderboard() {
-        if (!user || savingVisibility) return;
-        const next = !user.showOnLeaderboard;
-        setSavingVisibility(true);
-        setVisibilityError(null);
-        setUser(prev => prev ? { ...prev, showOnLeaderboard: next } : prev);
-        try {
-            await updateLeaderboardVisibility(next);
-            clearLeaderboardCache();
-        } catch {
-            setUser(prev => prev ? { ...prev, showOnLeaderboard: !next } : prev);
-            setVisibilityError("Couldn't update your leaderboard visibility");
-        } finally {
-            setSavingVisibility(false);
         }
     }
 
@@ -543,32 +526,9 @@ function ProfilePage() {
                         )}
                     </section>
 
-                    <section className="profile-section" id="privacy">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Privacy</h2>
-                            <p className="profile-section-desc">
-                                The monthly leaderboard shows your username and monthly totals to other Bloom users.
-                                Workouts, names and email are never shared.
-                            </p>
-                        </div>
-
-                        {visibilityError && <div className="error-banner">{visibilityError}</div>}
-
-                        <div className="profile-toggle-row">
-                            <div className="profile-toggle-text">
-                                <span id="leaderboardToggleLabel" className="profile-toggle-label">Show me on the leaderboard</span>
-                                <span className="profile-toggle-hint">
-                                    {user?.showOnLeaderboard
-                                        ? "Other users can see your standing."
-                                        : "You're hidden. You still see your own standing, but nobody else does."}
-                                </span>
-                            </div>
-                            <button type="button" role="switch" className="profile-switch" aria-checked={user?.showOnLeaderboard ?? true}
-                                aria-labelledby="leaderboardToggleLabel" disabled={!user || savingVisibility} onClick={handleToggleLeaderboard}>
-                                <span className="profile-switch-thumb" aria-hidden />
-                            </button>
-                        </div>
-                    </section>
+                    <SettingsSection group="modules" id="features" />
+                    <SettingsSection group="feedback" id="feedback" />
+                    <SettingsSection group="privacy" id="privacy" />
 
                     <section className="profile-section" id="logbook">
                         <div className="profile-section-head">

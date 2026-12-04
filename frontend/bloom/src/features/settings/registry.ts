@@ -1,0 +1,101 @@
+import type { Preferences, PreferencesPatch } from "./api.ts";
+import type { PromptFrequency } from "../../assets/js/data/apiTypes.ts";
+
+type Group = Exclude<keyof Preferences, "feedback"> | "feedback";
+
+/** One switch (or choice) on the settings page. */
+export interface SettingDef {
+    group: Group;
+    key: string;
+    label: string;
+    /** What it does, and what keeps happening behind the scenes when it's off. */
+    hint: (on: boolean) => string;
+    kind: "switch" | "frequency";
+    /**
+     * Whether the feature behind it exists yet. Settings for features that aren't built are kept
+     * (with their default) but not shown, so the page never has switches that do nothing.
+     */
+    available: boolean;
+}
+
+export const SETTING_GROUPS: { group: Group; title: string; description: string }[] = [
+    { group: "modules", title: "Features", description: "Turn whole parts of Bloom on or off. Turning one off hides it and stops its background work; your data is kept." },
+    { group: "feedback", title: "Feedback", description: "Tips, suggestions and annotations Bloom adds to your data." },
+    { group: "prompts", title: "Prompts", description: "Questions Bloom asks around a session." },
+    { group: "loggingAids", title: "Logging aids", description: "Shortcuts for logging faster." },
+    { group: "notifications", title: "Notifications", description: "Emails and notices Bloom sends you." },
+    { group: "privacy", title: "Privacy", description: "The monthly leaderboard shows your username and monthly totals to other Bloom users. Workouts, names and email are never shared." },
+];
+
+const off = "Your data is still kept; turning this back on shows it again.";
+
+export const SETTINGS: SettingDef[] = [
+    // Modules
+    { group: "modules", key: "cardio", label: "Cardio & routes", kind: "switch", available: true,
+      hint: on => on ? "Route maps on cardio sets and the Cardio tab in Insights (heatmap, zones)." : `Route maps and the Cardio tab are hidden; you can still log cardio. ${off}` },
+    { group: "modules", key: "leaderboard", label: "Leaderboard", kind: "switch", available: true,
+      hint: on => on ? "The monthly leaderboard page." : "The leaderboard page is hidden for you. Whether others see you is set under Privacy." },
+    { group: "modules", key: "healthData", label: "Health data", kind: "switch", available: false,
+      hint: on => on ? "Steps, sleep, resting heart rate and HRV." : `Health data is hidden. ${off}` },
+    { group: "modules", key: "nutrition", label: "Nutrition", kind: "switch", available: false,
+      hint: on => on ? "Calories and macros next to your weight and training." : `Nutrition is hidden. ${off}` },
+    { group: "modules", key: "trainingScience", label: "Training science", kind: "switch", available: false,
+      hint: on => on ? "Training load, readiness and insights." : `Load, readiness and insights are hidden and not calculated. ${off}` },
+    { group: "modules", key: "goals", label: "Goals", kind: "switch", available: false,
+      hint: on => on ? "Goals with progress on the dashboard." : `Goals are hidden. ${off}` },
+    { group: "modules", key: "progressPhotos", label: "Progress photos", kind: "switch", available: false,
+      hint: on => on ? "Progress photos and side-by-side comparison." : `Photos are hidden, not deleted.` },
+
+    // Feedback
+    { group: "feedback", key: "lastSessionPlaceholders", label: "Last session as placeholders", kind: "switch", available: true,
+      hint: on => on ? "New sets show what you did last time; leave a field empty to use it." : "New sets start empty." },
+    { group: "feedback", key: "insights", label: "Insights", kind: "switch", available: false,
+      hint: on => on ? "Short notes about what's linked to your performance, once there's enough data." : "No insight notes. Your data is still collected; turning this back on shows insights immediately." },
+    { group: "feedback", key: "predictions", label: "Predictions", kind: "switch", available: false,
+      hint: on => on ? "Race times, strength trends and goal dates with a realistic range." : "No predictions." },
+    { group: "feedback", key: "prCelebrations", label: "PR celebrations", kind: "switch", available: false,
+      hint: on => on ? "A badge when you set a personal record." : "PRs are still recorded, just not celebrated." },
+    { group: "feedback", key: "readinessCard", label: "Readiness card", kind: "switch", available: false,
+      hint: on => on ? "Today's readiness on the dashboard." : "No readiness card; the data is still collected." },
+    { group: "feedback", key: "adjustedWeightSuggestions", label: "Readiness-adjusted weights", kind: "switch", available: false,
+      hint: on => on ? "Suggested weights adapt to your readiness." : "Suggestions don't take readiness into account." },
+
+    // Prompts
+    { group: "prompts", key: "sessionRpe", label: "Session effort (RPE)", kind: "frequency", available: false,
+      hint: () => "Rate how hard a session was; used for training load." },
+    { group: "prompts", key: "readinessCheckIn", label: "Readiness check-in", kind: "frequency", available: false,
+      hint: () => "Five quick questions before a session." },
+
+    // Logging aids
+    { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: false,
+      hint: on => on ? "Type \"bench 3x8 80\" to log an exercise." : "The quick-log field is hidden." },
+    { group: "loggingAids", key: "voiceLogging", label: "Voice logging", kind: "switch", available: false,
+      hint: on => on ? "Speak your sets; recognised on your device." : "The microphone button is hidden." },
+
+    // Notifications
+    { group: "notifications", key: "weeklyRecapEmail", label: "Weekly recap email", kind: "switch", available: false, hint: () => "Every Monday morning." },
+    { group: "notifications", key: "monthlyRecapEmail", label: "Monthly recap email", kind: "switch", available: false, hint: () => "On the 1st of each month." },
+    { group: "notifications", key: "yearInReviewEmail", label: "Year in review email", kind: "switch", available: false, hint: () => "On 1 January." },
+    { group: "notifications", key: "goalReached", label: "Goal reached", kind: "switch", available: false, hint: () => "When you reach a goal." },
+    { group: "notifications", key: "connectionProblems", label: "Connection problems", kind: "switch", available: false, hint: () => "When a connected app needs reconnecting." },
+
+    // Privacy
+    { group: "privacy", key: "showOnLeaderboard", label: "Show me on the leaderboard", kind: "switch", available: true,
+      hint: on => on ? "Other users can see your standing." : "You're hidden. You still see your own standing, but nobody else does." },
+    { group: "privacy", key: "hideSensitiveNumbers", label: "Hide sensitive numbers", kind: "switch", available: true,
+      hint: on => on ? "Body weight, body fat and calories are hidden on overview screens. They're still tracked." : "Body weight, body fat and calories are shown." },
+];
+
+export const FREQUENCIES: { value: PromptFrequency; label: string }[] = [
+    { value: "Always", label: "Always" },
+    { value: "TemplateSessionsOnly", label: "Only for template sessions" },
+    { value: "Never", label: "Never" },
+];
+
+export function readSetting(prefs: Preferences, def: SettingDef): unknown {
+    return (prefs[def.group] as Record<string, unknown>)[def.key];
+}
+
+export function patchFor(def: SettingDef, value: unknown): PreferencesPatch {
+    return { [def.group]: { [def.key]: value } } as PreferencesPatch;
+}
