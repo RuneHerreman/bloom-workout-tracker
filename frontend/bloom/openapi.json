@@ -420,6 +420,93 @@
         ]
       }
     },
+    "/api/users/me/access-tokens": {
+      "get": {
+        "tags": [
+          "Access tokens"
+        ],
+        "description": "Your personal access tokens, newest first: name, scopes, created, expiry and last-used date. Never the secret.",
+        "operationId": "ListAccessTokensController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccessTokenData"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Access tokens"
+        ],
+        "description": "Make a personal access token for scripts, phone automations and AI tools. Scopes: ingest:write, read, write. The secret is in this response only.",
+        "operationId": "CreateAccessTokenController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccessTokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateAccessTokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/users/me/access-tokens/{TokenId}": {
+      "delete": {
+        "tags": [
+          "Access tokens"
+        ],
+        "description": "Revoke a personal access token; requests with it get 401 from then on.",
+        "operationId": "RevokeAccessTokenController",
+        "parameters": [
+          {
+            "name": "TokenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/exercises/{ExerciseId}": {
       "get": {
         "tags": [
@@ -1674,6 +1761,54 @@
   },
   "components": {
     "schemas": {
+      "AccessTokenData": {
+        "required": [
+          "id",
+          "name",
+          "scopes",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "expired"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expired": {
+            "type": "boolean"
+          }
+        }
+      },
       "BodyMeasurementData": {
         "required": [
           "date",
@@ -1720,6 +1855,48 @@
             "type": "string"
           },
           "newPassword": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateAccessTokenBody": {
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiresInDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CreateAccessTokenResponse": {
+        "required": [
+          "token",
+          "secret"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/AccessTokenData"
+          },
+          "secret": {
             "type": "string"
           }
         }
@@ -4192,15 +4369,17 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "Enter a valid JWT bearer token.",
-        "scheme": "bearer",
-        "bearerFormat": "JWT"
+        "description": "A personal access token (bloom_pat_\u2026, made under Profile \u2192 Access tokens) or a session JWT.",
+        "scheme": "bearer"
       }
     }
   },
   "tags": [
     {
       "name": "Users"
+    },
+    {
+      "name": "Access tokens"
     },
     {
       "name": "Exercises"

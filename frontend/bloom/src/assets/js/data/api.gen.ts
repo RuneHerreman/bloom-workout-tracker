@@ -211,6 +211,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/access-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your personal access tokens, newest first: name, scopes, created, expiry and last-used date. Never the secret. */
+        get: operations["ListAccessTokensController"];
+        put?: never;
+        /** @description Make a personal access token for scripts, phone automations and AI tools. Scopes: ingest:write, read, write. The secret is in this response only. */
+        post: operations["CreateAccessTokenController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/access-tokens/{TokenId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Revoke a personal access token; requests with it get 401 from then on. */
+        delete: operations["RevokeAccessTokenController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exercises/{ExerciseId}": {
         parameters: {
             query?: never;
@@ -582,6 +617,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccessTokenData: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            scopes: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: null | string;
+            /** Format: date-time */
+            lastUsedAt: null | string;
+            expired: boolean;
+        };
         BodyMeasurementData: {
             /** Format: date */
             date: string;
@@ -594,6 +642,16 @@ export interface components {
         ChangeUserPasswordBody: {
             oldPassword: string;
             newPassword: string;
+        };
+        CreateAccessTokenBody: {
+            name: string;
+            scopes: string[];
+            /** Format: int32 */
+            expiresInDays?: null | number | string;
+        };
+        CreateAccessTokenResponse: {
+            token: components["schemas"]["AccessTokenData"];
+            secret: string;
         };
         CreateCustomExerciseResponse: {
             /** Format: uuid */
@@ -1527,6 +1585,70 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+        };
+    };
+    ListAccessTokensController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessTokenData"][];
+                };
+            };
+        };
+    };
+    CreateAccessTokenController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAccessTokenBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateAccessTokenResponse"];
+                };
+            };
+        };
+    };
+    RevokeAccessTokenController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                TokenId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
