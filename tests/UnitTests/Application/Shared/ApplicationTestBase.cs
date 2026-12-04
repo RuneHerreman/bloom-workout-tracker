@@ -1,3 +1,4 @@
+using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Health;
@@ -23,6 +24,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemorySleepSessionRepository SleepSessionRepository;
     protected readonly InMemoryHeartMetricsRepository HeartMetricsRepository;
     protected readonly InMemoryStravaConnectionRepository StravaConnectionRepository;
+    protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
@@ -38,6 +40,7 @@ public abstract class ApplicationTestBase
         DailyActivityRepository = new InMemoryDailyActivityRepository();
         SleepSessionRepository = new InMemorySleepSessionRepository();
         HeartMetricsRepository = new InMemoryHeartMetricsRepository();
+        AccessTokenRepository = new InMemoryAccessTokenRepository();
 
         UnitOfWork = new InMemoryUnitOfWork(DomainEventPublisher);
         UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
@@ -50,6 +53,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IDailyActivityRepository>(DailyActivityRepository);
         UnitOfWork.RegisterRepository<ISleepSessionRepository>(SleepSessionRepository);
         UnitOfWork.RegisterRepository<IHeartMetricsRepository>(HeartMetricsRepository);
+        UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();

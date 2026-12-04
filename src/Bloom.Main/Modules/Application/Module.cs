@@ -1,3 +1,4 @@
+using Bloom.Application.AccessTokens;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
@@ -36,6 +37,11 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DeleteUserInput>, DeleteUser>();
         services.AddScoped<IUseCase<ChangeUserPasswordInput, ChangeUserPasswordOutput>, ChangeUserPassword>();
         services.AddScoped<IUseCase<RenewSessionInput, RenewSessionOutput>, RenewSession>();
+        //      ACCESS TOKENS
+        services.AddScoped<IUseCase<CreateAccessTokenInput, CreateAccessTokenOutput>, CreateAccessToken>();
+        services.AddScoped<IUseCase<ListAccessTokensInput, ListAccessTokensOutput>, ListAccessTokens>();
+        services.AddScoped<IUseCase<RevokeAccessTokenInput>, RevokeAccessToken>();
+        services.AddScoped<IUseCase<AuthenticateAccessTokenInput, AuthenticateAccessTokenOutput>, AuthenticateAccessToken>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();

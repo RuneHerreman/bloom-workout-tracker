@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Navigate, NavLink, useLocation, useParams } from "react-router-dom";
-import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Database, Rows3, ToggleRight, MessageSquareText } from "lucide-react";
+import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Database, Rows3, ToggleRight, MessageSquareText, KeySquare } from "lucide-react";
 import { readOpenReadOnly, writeOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
 import type { Sex } from "../../assets/js/data/apiTypes.ts";
@@ -14,6 +14,7 @@ import { getStravaStatus, getStravaAuthUrl, disconnectStrava, importStravaHistor
 import type { StravaStatus } from "../strava/api.ts";
 import GearSection from "./GearSection.tsx";
 import CustomExercisesSection from "./CustomExercisesSection.tsx";
+import AccessTokensSection from "./AccessTokensSection.tsx";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
@@ -27,6 +28,7 @@ const SECTIONS = [
     { id: "account", label: "Account", icon: UserRound },
     { id: "body", label: "Body", icon: Scale },
     { id: "apps", label: "Connected apps", icon: Link2 },
+    { id: "tokens", label: "Access tokens", icon: KeySquare },
     { id: "features", label: "Features", icon: ToggleRight },
     { id: "feedback", label: "Feedback & prompts", icon: MessageSquareText },
     { id: "privacy", label: "Privacy", icon: ShieldCheck },
@@ -516,6 +518,8 @@ function ProfilePage() {
                         )}
                     </section>
                     </>}
+
+                    {section === "tokens" && <AccessTokensSection />}
 
                     {section === "features" && <SettingsSection group="modules" id="features" />}
                     {section === "feedback" && <>

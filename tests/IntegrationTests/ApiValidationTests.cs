@@ -89,4 +89,30 @@ public class ApiValidationTests(PostgresFixture db)
         Assert.True(current.GetProperty("modules").GetProperty("cardio").GetBoolean());
         Assert.Equal("Never", current.GetProperty("prompts").GetProperty("sessionRpe").GetString());
     }
+
+    [SkippableFact]
+    public async Task Access_token_requests_need_a_name_a_scope_and_a_sane_lifetime()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        var login = await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword });
+        login.EnsureSuccessStatusCode();
+        const string url = "/api/users/me/access-tokens";
+
+        var noName = await client.PostAsJsonAsync(url, new { name = "", scopes = new[] { "read" } });
+        var longName = await client.PostAsJsonAsync(url, new { name = new string('x', 65), scopes = new[] { "read" } });
+        var noScopes = await client.PostAsJsonAsync(url, new { name = "x", scopes = Array.Empty<string>() });
+        var unknownScope = await client.PostAsJsonAsync(url, new { name = "x", scopes = new[] { "admin" } });
+        var zeroDays = await client.PostAsJsonAsync(url, new { name = "x", scopes = new[] { "read" }, expiresInDays = 0 });
+        var tooLong = await client.PostAsJsonAsync(url, new { name = "x", scopes = new[] { "read" }, expiresInDays = 3651 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, noName.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, longName.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, noScopes.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknownScope.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, zeroDays.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
 }
