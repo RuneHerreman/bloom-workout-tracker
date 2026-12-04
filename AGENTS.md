@@ -99,6 +99,9 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - Use cases live in `Bloom.Application.<Feature>` (never `Contracts`). Infrastructure may only **decorate** a use case
   (e.g. caching in `Infrastructure/Caching`), never hold business logic.
 - Use case `…Input` / `…Output` types are immutable records.
+- **One use case per file, named after it** (screaming architecture: the folders read as what Bloom does):
+  `Application/<Feature>/<UseCase>.cs` holds the use case and its Input/Output records; likewise one controller per
+  file, `WebApi/Controllers/<Feature>/<Name>Controller.cs`, with its request records. **(tested: `UseCaseTests.cs`)**
 - Register in the composition root: use cases in `Main/Modules/Application/Module.cs`, adapters in their own module
   (`Main/Modules/<Adapter>/Module.cs`), routes in `Infrastructure/WebApi/Routes.cs`.
 
