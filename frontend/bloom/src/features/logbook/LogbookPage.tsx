@@ -24,6 +24,7 @@ import { buildPreviousSetsLookup, hintedSet, type PreviousSetsLookup } from "./l
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
 import { shouldPromptSessionRpe } from "./sessionRpe.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
+import { below } from "../../utils/breakpoints.ts";
 
 const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();
 
@@ -58,7 +59,11 @@ function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSe
         });
 }
 
-type NavState = { selectedLogId?: string; openMap?: boolean; openStart?: boolean; startTemplateId?: string } | null;
+/** `fromList`: this history entry was added by opening a log from the list (phones), so back returns to the list. */
+type NavState = { selectedLogId?: string; fromList?: boolean; openMap?: boolean; openStart?: boolean; startTemplateId?: string } | null;
+
+/** Where the list and the open log are separate screens (see .panel-body in shared.css). */
+const SEPARATE_SCREENS = below("md");
 
 const LogbookPage = () => {
     const location = useLocation();
@@ -121,6 +126,19 @@ const LogbookPage = () => {
         setExercises(prev => ({ ...prev, [exercise.id]: exercise }));
     }, []);
 
+    /**
+     * Opens a log (or the draft). On a phone the list and the log are separate screens, so opening one adds a history
+     * entry: the back gesture then returns to the list instead of leaving the logbook. Switching from one open log to
+     * another replaces that entry, so one back always lands on the list. Wider screens show both side by side.
+     */
+    const showLog = useCallback((id: string) => {
+        if (matchMedia(SEPARATE_SCREENS).matches) {
+            navigate(location.pathname, { state: { selectedLogId: id, fromList: true }, replace: selectedId !== null });
+        } else {
+            setSelectedId(id);
+        }
+    }, [navigate, location.pathname, selectedId]);
+
     const selectedLog = useMemo(
         () => (isDraftId(selectedId) ? draft : logs.find(l => l.id === selectedId) ?? null),
         [logs, selectedId, draft]
@@ -152,7 +170,7 @@ const LogbookPage = () => {
         const previousFromTemplate = draftFromTemplate;
         setDraft(next);
         setDraftFromTemplate(fromTemplate);
-        setSelectedId(DRAFT_ID);
+        showLog(DRAFT_ID);
         setNewlyCreatedId(`${DRAFT_ID}-${Date.now()}`);
         if (previous && (previous.exercises.length > 0 || previous.name.trim())) {
             showToast({
@@ -161,7 +179,7 @@ const LogbookPage = () => {
                 onAction: () => { setDraft(previous); setDraftFromTemplate(previousFromTemplate); setSelectedId(DRAFT_ID); },
             });
         }
-    }, [draft, draftFromTemplate, setDraft, setDraftFromTemplate, showToast]);
+    }, [draft, draftFromTemplate, setDraft, setDraftFromTemplate, showToast, showLog]);
 
     const handleStartFromTemplate = useCallback((template: WorkoutTemplate) => {
         setStartOpen(false);
@@ -175,7 +193,7 @@ const LogbookPage = () => {
 
     function handleResumeDraft() {
         setStartOpen(false);
-        setSelectedId(DRAFT_ID);
+        showLog(DRAFT_ID);
     }
 
     // Draft edits are mirrored to state (sidebar) and local storage (survives refresh).
@@ -189,7 +207,7 @@ const LogbookPage = () => {
         setDraft(null);
         setRpePromptId(ask ? saved.id : null);
         setLogs(prev => [saved, ...prev].sort(newestFirst));
-        setSelectedId(saved.id);
+        showLog(saved.id);
         showToast({ message: `“${saved.name}” saved to your logbook` });
     }
 
@@ -288,11 +306,17 @@ const LogbookPage = () => {
         if (dirtyInfo && id !== selectedId) {
             setPendingAction({ type: 'select', id });
         } else {
-            setSelectedId(id);
+            showLog(id);
         }
-    }, [dirtyInfo, selectedId]);
+    }, [dirtyInfo, selectedId, showLog]);
 
     function handleBack() {
+        // Opened from the list on a phone: step back through history like the back gesture does. The unsaved-changes
+        // guard (useBlocker) still asks first.
+        if (navState?.fromList) {
+            navigate(-1);
+            return;
+        }
         if (dirtyInfo) {
             setPendingAction({ type: 'back' });
         } else {
