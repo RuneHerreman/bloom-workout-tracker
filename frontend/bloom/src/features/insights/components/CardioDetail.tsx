@@ -86,10 +86,10 @@ function CardioDetail({ activity, range }: { activity: CardioActivity; range: Ra
             {active === "pace" && <p className="detail-note">Faster is higher on this chart.</p>}
 
             <dl className="records">
-                <div><dt>Total distance</dt><dd>{activity.totalKm} km</dd><span>this period</span></div>
-                <div><dt>Total time</dt><dd>{formatDuration(activity.totalMinutes)}</dd><span>this period</span></div>
-                <div><dt>Longest</dt><dd>{longest} km</dd><span>single session</span></div>
-                <div><dt>Fastest pace</dt><dd>{activity.fastestPace ? formatPace(activity.fastestPace) : "—"}</dd><span>{activity.fastestPace ? "best average" : "needs distance + time"}</span></div>
+                <div><dt>Total distance</dt><dd>{activity.totalKm} km</dd><dd className="record-note">this period</dd></div>
+                <div><dt>Total time</dt><dd>{formatDuration(activity.totalMinutes)}</dd><dd className="record-note">this period</dd></div>
+                <div><dt>Longest</dt><dd>{longest} km</dd><dd className="record-note">single session</dd></div>
+                <div><dt>Fastest pace</dt><dd>{activity.fastestPace ? formatPace(activity.fastestPace) : "—"}</dd><dd className="record-note">{activity.fastestPace ? "best average" : "needs distance + time"}</dd></div>
             </dl>
 
             <div className="history">

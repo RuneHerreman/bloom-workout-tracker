@@ -1,7 +1,7 @@
-using Bloom.Domain.LoggedWorkouts.ValueObjects;
+
 using Bloom.Domain.Shared;
 
-namespace Bloom.Domain.LoggedWorkouts;
+namespace Bloom.Domain.LoggedWorkouts.ValueObjects;
 
 public record LoggedStrengthSet: ValueObject
 {

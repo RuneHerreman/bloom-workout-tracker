@@ -1,0 +1,77 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * Layout + accessibility suite. Runs the real stack:
+ *   - Bloom.Main (Development: migrates and seeds the dev user + real training history) against a
+ *     throwaway Postgres (`npm run e2e:db` starts one on 127.0.0.1:5433; CI uses a service container)
+ *   - the Vite dev server on :5174 so it never clashes with a dev server you already have on :5173
+ *
+ * One project per viewport band of src/utils/breakpoints.ts, so every media query is exercised.
+ */
+const CI = !!process.env.CI;
+export const API_URL = process.env.E2E_API_URL ?? "http://localhost:5080";
+export const APP_URL = process.env.E2E_APP_URL ?? "http://localhost:5174";
+const DB = process.env.E2E_DB_CONNECTION
+    ?? "Host=localhost;Port=5433;Database=bloom_e2e;Username={username};Password={password}";
+
+const touch = { isMobile: true, hasTouch: true };
+
+export default defineConfig({
+    testDir: "./e2e",
+    outputDir: "./e2e/.results",
+    fullyParallel: true,
+    forbidOnly: CI,
+    retries: CI ? 1 : 0,
+    workers: CI ? 2 : undefined,
+    reporter: CI ? [["github"], ["html", { open: "never", outputFolder: "e2e/.report" }]] : [["list"], ["html", { open: "never", outputFolder: "e2e/.report" }]],
+    globalSetup: "./e2e/global-setup.ts",
+    use: {
+        baseURL: APP_URL,
+        storageState: "e2e/.auth/user.json",
+        trace: "retain-on-failure",
+        screenshot: "only-on-failure",
+        reducedMotion: "reduce",
+        colorScheme: "light",
+    },
+    projects: [
+        //                                              band (max-width) it falls in
+        { name: "phone-small",      use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 320,  height: 640 } } },  // xs ≤480
+        { name: "phone",            use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 390,  height: 844 } } },  // xs ≤480
+        { name: "phone-landscape",  use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 600,  height: 390 } } },  // sm ≤640
+        { name: "tablet",           use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 768,  height: 1024 } } }, // md ≤768
+        { name: "tablet-landscape", use: { ...devices["Desktop Chrome"], ...touch, viewport: { width: 1024, height: 768 } } },  // lg ≤1024
+        { name: "laptop",           use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },            // xl ≤1300
+        { name: "desktop",          use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },            // 2xl ≤1500
+        { name: "wide",             use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } } },           // base styles
+    ],
+    webServer: [
+        {
+            name: "api",
+            command: "dotnet run --project ../../src/Bloom.Main --no-launch-profile",
+            url: `${API_URL}/health`,
+            reuseExistingServer: !CI,
+            timeout: 240_000,
+            stdout: "ignore",
+            env: {
+                ASPNETCORE_ENVIRONMENT: "Development",
+                ASPNETCORE_URLS: API_URL,
+                Database__Provider: "PostgreSQL",
+                Database__ConnectionString: DB,
+                Database__Username: process.env.E2E_DB_USER ?? "bloom_e2e",
+                Database__Password: process.env.E2E_DB_PASSWORD ?? "bloom_e2e",
+                Jwt__Issuer: "bloom",
+                Jwt__Audience: "bloom-client",
+                Jwt__Key: "e2e-only-key-not-used-anywhere-else-32+",
+                Jwt__ExpiryMinutes: "60",
+            },
+        },
+        {
+            name: "web",
+            command: "npm run dev -- --port 5174 --strictPort",
+            url: APP_URL,
+            reuseExistingServer: !CI,
+            timeout: 120_000,
+            env: { VITE_API_BASE_URL: `${API_URL}/api/` },
+        },
+    ],
+});

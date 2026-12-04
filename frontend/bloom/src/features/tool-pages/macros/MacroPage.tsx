@@ -371,7 +371,7 @@ function MacroPage() {
 
                     <div className="tool-field">
                         <span>Activity</span>
-                        <button type="button" className="tool-choice tool-choice-summary" aria-expanded={activityOpen} aria-label={`Activity: ${activeLevel.label}, ${ACTIVITY_DESC[activeKey].toLowerCase()}. Change`}
+                        <button type="button" className="tool-choice tool-choice-summary" aria-expanded={activityOpen}
                             onClick={() => setActivityOpen(o => !o)}>
                             <span className="tool-choice-title">
                                 {activeLevel.label}

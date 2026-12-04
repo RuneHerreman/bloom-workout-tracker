@@ -4,5 +4,5 @@ public class UserRegistered(
     UserId userId
 ) : UserDomainEvent(nameof(UserRegistered))
 {
-    public string UserId = userId.Value.ToString();
+    public string UserId { get; } = userId.Value.ToString();
 }

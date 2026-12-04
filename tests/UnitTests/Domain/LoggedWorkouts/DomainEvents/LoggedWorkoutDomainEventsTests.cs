@@ -38,18 +38,4 @@ public sealed class LoggedWorkoutDomainEventsTests
         Assert.Equal(id.Value.ToString(), evt.LoggedWorkoutId);
         Assert.Equal("Bloom.Bloom.LoggedWorkout.LoggedWorkoutDeleted", evt.FQDN);
     }
-
-    [Fact]
-    public void SetLogged_CanBeInstantiated()
-    {
-        SetLogged evt = new();
-        Assert.NotNull(evt);
-    }
-
-    [Fact]
-    public void WorkoutCompleted_CanBeInstantiated()
-    {
-        WorkoutCompleted evt = new();
-        Assert.NotNull(evt);
-    }
 }

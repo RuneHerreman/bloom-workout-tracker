@@ -68,3 +68,8 @@ nunit-*.xml
 
 # Coverage output
 coverage.opencover.xml
+
+# Playwright
+frontend/bloom/e2e/.auth/
+frontend/bloom/e2e/.results/
+frontend/bloom/e2e/.report/

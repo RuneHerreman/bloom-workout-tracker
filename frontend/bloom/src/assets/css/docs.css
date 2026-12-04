@@ -62,7 +62,7 @@
     background: var(--surface-light); white-space: pre; tab-size: 2;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
     .docs-body { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
     .docs-toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 0.35rem; }
     .docs-toc a { border: 0.0625rem solid var(--border); border-radius: 999px; padding: 0.2rem 0.65rem; font-size: var(--text-xs); }
@@ -73,7 +73,7 @@
 }
 
 /* Phones: each field becomes a small block (name, type · values, notes) instead of four squeezed columns. */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
     .docs-table thead { display: none; }
     .docs-table, .docs-table tbody, .docs-table tr, .docs-table td { display: block; width: 100%; box-sizing: border-box; }
     .docs-table tr { padding: 0.55rem 0.75rem; border-bottom: 0.0625rem solid var(--border); }

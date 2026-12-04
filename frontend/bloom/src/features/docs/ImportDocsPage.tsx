@@ -83,7 +83,7 @@ const CUSTOM_FIELDS: Field[] = [
 
 function FieldTable({ fields }: { fields: Field[] }) {
     return (
-        <div className="docs-table-wrap">
+        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Fields">
             <table className="docs-table">
                 <thead><tr><th>Field</th><th>Type</th><th>Accepted values</th><th>Notes</th></tr></thead>
                 <tbody>
@@ -119,7 +119,7 @@ function Code({ text, label, copy = true }: { text: string; label: string; copy?
     return (
         <div className="docs-code">
             {copy && <div className="docs-code-bar"><CopyButton text={text} /></div>}
-            <pre aria-label={label}>{text}</pre>
+            <pre aria-label={label} tabIndex={0}>{text}</pre>
         </div>
     );
 }
@@ -245,7 +245,7 @@ function ImportDocsPage() {
                             Import accepts three kinds of file. The easiest way to get one is <b>Export data</b> in your profile or logbook; you can also write
                             one yourself, for example to bring in history from a spreadsheet or another app.
                         </p>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="File types">
                             <table className="docs-table">
                                 <thead><tr><th>File</th><th>Contains</th><th>Best for</th></tr></thead>
                                 <tbody>
@@ -432,7 +432,7 @@ Content-Type: application/json
                             <CopyButton text={exampleCsvText()} />
                             <button type="button" className="docs-btn" onClick={() => downloadBlob(exampleBlob("csv"), "bloom-import-example.csv")}><Download size={13} /> Download</button>
                         </span></h3>
-                        <div className="import-sheet" role="table" aria-label="Example CSV file, as it opens in Excel">
+                        <div className="import-sheet" tabIndex={0} role="region" aria-label="Example CSV file, as it opens in Excel">
                             <table>
                                 <tbody>
                                     {exampleCsvGrid().map((row, r) => (

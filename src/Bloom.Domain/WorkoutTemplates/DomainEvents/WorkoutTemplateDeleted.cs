@@ -4,5 +4,5 @@ public class WorkoutTemplateDeleted(
     WorkoutTemplateId workoutTemplateId
 ): WorkoutTemplateDomainEvent(nameof(WorkoutTemplateDeleted))
 {
-    public string WorkoutTemplateId = workoutTemplateId.Value.ToString();
+    public string WorkoutTemplateId { get; } = workoutTemplateId.Value.ToString();
 }
