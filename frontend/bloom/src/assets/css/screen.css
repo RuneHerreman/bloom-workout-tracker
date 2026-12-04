@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap');
 @import './shared.css';
 @import './components.css';
+@import './pwa.css';
 
 /* :where() keeps this reset below any component rule, including the shared button rule. */
 :where(input, button, select, textarea) {
