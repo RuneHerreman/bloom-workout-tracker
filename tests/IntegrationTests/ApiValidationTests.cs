@@ -142,4 +142,25 @@ public class ApiValidationTests(PostgresFixture db)
         Assert.Equal(HttpStatusCode.BadRequest, badDate.StatusCode);
         Assert.Equal(HttpStatusCode.OK, empty.StatusCode);
     }
+
+    [SkippableFact]
+    public async Task Health_data_needs_a_valid_date_range()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        var login = await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword });
+        login.EnsureSuccessStatusCode();
+
+        var ok = await client.GetAsync("/api/health?from=2020-01-01&to=2020-03-01");
+        var missing = await client.GetAsync("/api/health?from=2020-01-01");
+        var malformed = await client.GetAsync("/api/health?from=soon&to=2020-03-01");
+        var backwards = await client.GetAsync("/api/health?from=2020-03-01&to=2020-01-01");
+
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, backwards.StatusCode);
+    }
 }

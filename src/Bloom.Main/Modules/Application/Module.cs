@@ -43,7 +43,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListAccessTokensInput, ListAccessTokensOutput>, ListAccessTokens>();
         services.AddScoped<IUseCase<RevokeAccessTokenInput>, RevokeAccessToken>();
         services.AddScoped<IUseCase<AuthenticateAccessTokenInput, AuthenticateAccessTokenOutput>, AuthenticateAccessToken>();
-        //      HEALTH DATA INGEST
+        //      HEALTH DATA
+        services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
         services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();

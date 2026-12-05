@@ -681,6 +681,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Steps, sleep and heart metrics between from and to (inclusive, yyyy-MM-dd), one source per day: when several report the same day the preferred one is returned. */
+        get: operations["GetHealthDataController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -760,6 +777,21 @@ export interface components {
             type: string;
             targetMuscles: string[];
         };
+        DailyActivityData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: int32 */
+            steps: null | number | string;
+            /** Format: double */
+            activeKcal: null | number | string;
+            /** Format: double */
+            distanceM: null | number | string;
+            /** Format: int32 */
+            floors: null | number | string;
+            /** Format: int32 */
+            activeMinutes: null | number | string;
+        };
         DailyActivityRecordBody: {
             /** Format: date */
             date: string;
@@ -821,6 +853,11 @@ export interface components {
             lastSessionPlaceholders: boolean;
             adjustedWeightSuggestions: boolean;
         };
+        GetHealthDataOutput: {
+            activity: components["schemas"]["DailyActivityData"][];
+            sleep: components["schemas"]["SleepSessionData"][];
+            heart: components["schemas"]["HeartMetricsData"][];
+        };
         GetStravaAuthUrlResponse: {
             url: string;
         };
@@ -844,6 +881,21 @@ export interface components {
             /** Format: int32 */
             skipped: number | string;
             failures: components["schemas"]["HealthIngestFailure"][];
+        };
+        HeartMetricsData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+            /** Format: double */
+            hrvRmssdMs: null | number | string;
+            /** Format: double */
+            spO2Pct: null | number | string;
+            /** Format: double */
+            respiratoryRate: null | number | string;
+            /** Format: double */
+            skinTempDeltaC: null | number | string;
         };
         HeartMetricsRecordBody: {
             /** Format: date */
@@ -1205,6 +1257,31 @@ export interface components {
             workouts: number | string;
             /** Format: int32 */
             templates: number | string;
+        };
+        SleepSessionData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: date-time */
+            startUtc: string;
+            /** Format: date-time */
+            endUtc: string;
+            /** Format: int32 */
+            utcOffsetMinutes: number | string;
+            /** Format: int32 */
+            asleepMin: number | string;
+            /** Format: int32 */
+            awakeMin: null | number | string;
+            /** Format: int32 */
+            lightMin: null | number | string;
+            /** Format: int32 */
+            deepMin: null | number | string;
+            /** Format: int32 */
+            remMin: null | number | string;
+            /** Format: double */
+            efficiencyPct: null | number | string;
+            /** Format: int32 */
+            score: null | number | string;
         };
         SleepSessionRecordBody: {
             /** Format: date-time */
@@ -2719,6 +2796,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    GetHealthDataController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetHealthDataOutput"];
                 };
             };
         };

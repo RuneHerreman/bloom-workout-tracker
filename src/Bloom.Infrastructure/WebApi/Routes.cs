@@ -3,6 +3,7 @@ using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
+using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
@@ -33,6 +34,7 @@ public static class Routes
         webApi.MapLeaderboardRoutes();
         webApi.MapBodyRoutes();
         webApi.MapIngestRoutes();
+        webApi.MapHealthRoutes();
 
         app.MapWebhookRoutes();
 
@@ -305,6 +307,19 @@ public static class Routes
             .WithDescription("Remove a day (yyyy-MM-dd) from the body log.");
 
         return bodyGroup;
+    }
+
+    private static RouteGroupBuilder MapHealthRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder healthGroup = app.MapGroup("/health")
+            .WithTags("Health")
+            .RequireAuthorization();
+
+        healthGroup.MapGet("", GetHealthDataController.Invoke)
+            .WithName(nameof(GetHealthDataController))
+            .WithDescription("Steps, sleep and heart metrics between from and to (inclusive, yyyy-MM-dd), one source per day: when several report the same day the preferred one is returned.");
+
+        return healthGroup;
     }
 
     /// <summary>
