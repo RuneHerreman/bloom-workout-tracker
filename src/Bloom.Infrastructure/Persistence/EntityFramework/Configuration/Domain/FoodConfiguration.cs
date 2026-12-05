@@ -1,0 +1,47 @@
+using Bloom.Domain.Nutrition;
+using Bloom.Domain.Nutrition.ValueObjects;
+using Bloom.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Domain;
+
+public class FoodConfiguration : IEntityTypeConfiguration<Food>
+{
+    public void Configure(EntityTypeBuilder<Food> builder)
+    {
+        builder.ToTable("Foods");
+
+        builder.HasKey(f => f.Id);
+        builder.Property(f => f.Id).ValueGeneratedNever();
+
+        builder.Property(f => f.UserId).IsRequired();
+        builder.Property(f => f.Name).HasMaxLength(Food.MaxNameLength).IsRequired();
+        builder.Property(f => f.Brand).HasMaxLength(Food.MaxBrandLength).IsRequired(false);
+        builder.Property(f => f.Source).HasConversion<string>().HasMaxLength(16).IsRequired();
+        builder.Property(f => f.ExternalId).HasMaxLength(64).IsRequired(false);
+        builder.Property(f => f.CreatedAt).IsRequired();
+        builder.Property(f => f.UpdatedAt).IsRequired();
+
+        builder.OwnsOne(f => f.Per100G, n => NutrientColumns.Map(n));
+        builder.Navigation(f => f.Per100G).IsRequired();
+
+        builder.OwnsMany(f => f.Servings, s =>
+        {
+            s.ToJson();
+            s.Property(p => p.Name);
+            s.Property(p => p.Grams);
+        });
+
+        builder.HasIndex(f => f.UserId);
+        // One copy per outside product and user: picking the same barcode again reuses it.
+        builder.HasIndex(f => new { f.UserId, f.Source, f.ExternalId })
+            .IsUnique()
+            .HasFilter("\"ExternalId\" IS NOT NULL");
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(f => f.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

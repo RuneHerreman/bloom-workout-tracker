@@ -31,7 +31,7 @@ Three pieces, built in this order because each leans on the one before:
 | Body fat %, optional | part of each body log entry (above) | the latest trend value switches BMR to Katch-McArdle, which is more accurate when known; can still be overridden in the calculator |
 | Goal + rate | not stored at first; remembered per viewer in `localStorage` | macro target |
 
-Not collected: daily food intake. Bloom is not a food diary. That rules out the "adaptive TDEE" approach (intake vs. trend), so the macro numbers are estimates and the UI says so once, plainly.
+Not collected here: daily food intake. Food logging and the adaptive expenditure estimate (intake vs. trend) come with nutrition tracking (epic #66); until then the macro numbers are estimates and the UI says so once, plainly.
 
 ---
 
@@ -208,7 +208,7 @@ The default comes from **actual logged training**. If nothing is logged, it fall
 3. **Carbs:** the remainder. If the remainder is under 2 g/kg on a hard deficit, it's shown as is, plus a muted note.
 4. Rounding: kcal to the nearest 10 and grams to the nearest 5, so the numbers don't look falsely precise.
 
-**Honest framing:** one line under the kcal number: "Estimate, usually within 10%. Check your weight trend after 2–3 weeks and adjust by ±100–200 kcal." When the weight log has a rate (§2), it shows next to it: "Your trend: −0.3 kg/week". The user can compare those two themselves. Bloom doesn't auto-adjust from them, because it doesn't know their intake.
+**Honest framing:** one line under the kcal number: "Estimate, usually within 10%. Check your weight trend after 2–3 weeks and adjust by ±100–200 kcal." When the weight log has a rate (§2), it shows next to it: "Your trend: −0.3 kg/week". The user can compare those two themselves. Automatic adjustment arrives with the nutrition check-in (#111), once Bloom knows their intake.
 
 Tests: Mifflin reference cases for male and female; the Katch path; the floor kicks in; macros sum back to kcal within rounding (4/4/9 kcal per gram).
 

@@ -749,6 +749,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The authenticated user's foods, by name. Optional search on name and brand. */
+        get: operations["ListFoodsController"];
+        put?: never;
+        /** @description Add a food (nutrients per 100 g, optional serving sizes) to the user's list. */
+        post: operations["CreateFoodController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/foods/{FoodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change a food. Entries already logged keep the values they were logged with. */
+        put: operations["UpdateFoodController"];
+        post?: never;
+        /** @description Remove a food from the list. Entries logged from it stay. */
+        delete: operations["DeleteFoodController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/days/{Date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the user logged on a day (yyyy-MM-dd), with totals. A day without entries comes back empty. */
+        get: operations["GetFoodDayController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/days/{Date}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Log a food and amount, or a quick add, on a day. A repeated clientId returns the entry already logged. */
+        post: operations["LogFoodEntryController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/days/{Date}/entries/{EntryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change a logged entry's amount and meal, or a quick add's totals. */
+        put: operations["UpdateFoodEntryController"];
+        post?: never;
+        /** @description Remove an entry from a day; returns the day. */
+        delete: operations["DeleteFoodEntryController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/days/{Date}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Mark a day Complete or Incomplete (not everything was logged). */
+        put: operations["SetFoodDayStatusController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The user's daily calorie and macro targets; null until set. */
+        get: operations["GetNutritionTargetsController"];
+        /** @description Set the user's daily calorie and macro targets. */
+        put: operations["SetNutritionTargetsController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingest/daily-activity": {
         parameters: {
             query?: never;
@@ -1013,6 +1136,47 @@ export interface components {
             lastSessionPlaceholders: boolean;
             adjustedWeightSuggestions: boolean;
         };
+        FoodBody: {
+            name: string;
+            brand: null | string;
+            per100G: components["schemas"]["NutrientsData"];
+            servings?: null | components["schemas"]["ServingSizeData"][];
+        };
+        FoodData: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            brand: null | string;
+            per100G: components["schemas"]["NutrientsData"];
+            servings: components["schemas"]["ServingSizeData"][];
+            source: string;
+            externalId: null | string;
+        };
+        FoodDayData: {
+            /** Format: date */
+            date: string;
+            status: string;
+            entries: components["schemas"]["FoodEntryData"][];
+            totals: components["schemas"]["NutrientsData"];
+        };
+        FoodEntryData: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            clientId: null | string;
+            meal: string;
+            name: string;
+            brand: null | string;
+            /** Format: uuid */
+            foodId: null | string;
+            /** Format: double */
+            grams: null | number | string;
+            servingName: null | string;
+            /** Format: double */
+            servingCount: null | number | string;
+            nutrients: components["schemas"]["NutrientsData"];
+            per100G: null | components["schemas"]["NutrientsData"];
+        };
         GetGoogleHealthAuthUrlResponse: {
             url: string;
         };
@@ -1020,6 +1184,9 @@ export interface components {
             activity: components["schemas"]["DailyActivityData"][];
             sleep: components["schemas"]["SleepSessionData"][];
             heart: components["schemas"]["HeartMetricsData"][];
+        };
+        GetNutritionTargetsOutput: {
+            targets: null | components["schemas"]["NutritionTargetsData"];
         };
         GetPeriodSummaryOutput: {
             /** Format: date */
@@ -1286,6 +1453,24 @@ export interface components {
             /** @default false */
             clearBodyFat: boolean;
         };
+        LogFoodEntryBody: {
+            meal: string;
+            /** Format: uuid */
+            clientId?: null | string;
+            /** Format: uuid */
+            foodId?: null | string;
+            /** Format: double */
+            grams?: null | number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+            name?: null | string;
+            nutrients?: null | components["schemas"]["NutrientsData"];
+        };
+        LogFoodEntryOutput: {
+            entry: components["schemas"]["FoodEntryData"];
+            day: components["schemas"]["FoodDayData"];
+        };
         LoggedExercise: {
             /** Format: uuid */
             exerciseId: string;
@@ -1413,6 +1598,28 @@ export interface components {
             goalReached: boolean;
             connectionProblems: boolean;
         };
+        NutrientsData: {
+            /** Format: double */
+            kcal: number | string;
+            /** Format: double */
+            proteinG: number | string;
+            /** Format: double */
+            carbsG: number | string;
+            /** Format: double */
+            fatG: number | string;
+            /** Format: double */
+            fibreG?: null | number | string;
+        };
+        NutritionTargetsData: {
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            proteinG: number | string;
+            /** Format: int32 */
+            carbsG: number | string;
+            /** Format: int32 */
+            fatG: number | string;
+        };
         PeriodMetrics: {
             /** Format: double */
             sessions: number | string;
@@ -1517,6 +1724,24 @@ export interface components {
         SendTestEmailResponse: {
             recipient: string;
         };
+        ServingSizeData: {
+            name: string;
+            /** Format: double */
+            grams: number | string;
+        };
+        SetFoodDayStatusBody: {
+            status: string;
+        };
+        SetNutritionTargetsBody: {
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            proteinG: number | string;
+            /** Format: int32 */
+            carbsG: number | string;
+            /** Format: int32 */
+            fatG: number | string;
+        };
         SleepSessionData: {
             /** Format: date */
             date: string;
@@ -1614,6 +1839,20 @@ export interface components {
         UpdateCustomExerciseResponse: {
             /** Format: uuid */
             exerciseId: string;
+        };
+        UpdateFoodEntryBody: {
+            meal: string;
+            /** Format: double */
+            grams?: null | number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+            name?: null | string;
+            nutrients?: null | components["schemas"]["NutrientsData"];
+        };
+        UpdateFoodEntryOutput: {
+            entry: components["schemas"]["FoodEntryData"];
+            day: components["schemas"]["FoodDayData"];
         };
         UpdateGearIconBody: {
             name: string;
@@ -3180,6 +3419,266 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ListFoodsController: {
+        parameters: {
+            query?: {
+                Search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodData"][];
+                };
+            };
+        };
+    };
+    CreateFoodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodData"];
+                };
+            };
+        };
+    };
+    UpdateFoodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                FoodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodData"];
+                };
+            };
+        };
+    };
+    DeleteFoodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                FoodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetFoodDayController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodDayData"];
+                };
+            };
+        };
+    };
+    LogFoodEntryController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFoodEntryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogFoodEntryOutput"];
+                };
+            };
+        };
+    };
+    UpdateFoodEntryController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+                EntryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFoodEntryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateFoodEntryOutput"];
+                };
+            };
+        };
+    };
+    DeleteFoodEntryController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+                EntryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodDayData"];
+                };
+            };
+        };
+    };
+    SetFoodDayStatusController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetFoodDayStatusBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodDayData"];
+                };
+            };
+        };
+    };
+    GetNutritionTargetsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetNutritionTargetsOutput"];
+                };
+            };
+        };
+    };
+    SetNutritionTargetsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNutritionTargetsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutritionTargetsData"];
+                };
             };
         };
     };

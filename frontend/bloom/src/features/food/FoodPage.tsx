@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import HeaderComponent from "../../components/general/HeaderComponent.tsx";
+import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
+import Skeleton from "../../components/general/Skeleton.tsx";
+import { useFeature } from "../../context/PreferencesContext.tsx";
+import type { FoodDayData, FoodDayStatus, FoodEntryData, MealName, NutritionTargetsData } from "../../assets/js/data/apiTypes.ts";
+import { localToday } from "../body/api.ts";
+import { getFoodDay, getTargets, setFoodDayStatus } from "./api.ts";
+import { foodOutbox, usePendingFoodEntries } from "./outbox.ts";
+import { addNutrients, groupByMeal, mealForHour, MEALS, sumNutrients } from "./foodMath.ts";
+import DaySummary from "./components/DaySummary.tsx";
+import MealSection, { type DayEntry } from "./components/MealSection.tsx";
+import AddFoodDialog from "./components/AddFoodDialog.tsx";
+import EntryDialog from "./components/EntryDialog.tsx";
+import TargetsDialog from "./components/TargetsDialog.tsx";
+import "../../assets/css/insights.css";
+import "../../assets/css/tools.css";
+import "../../assets/css/food.css";
+
+type Dialog =
+    | { kind: "add"; meal: MealName; quick?: boolean }
+    | { kind: "edit"; entry: FoodEntryData }
+    | { kind: "targets" }
+    | null;
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function shiftDate(date: string, days: number): string {
+    const [y, m, d] = date.split("-").map(Number);
+    const at = new Date(y, m - 1, d + days);
+    return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+}
+
+function dayLabel(date: string, today: string): string {
+    if (date === today) return "Today";
+    if (date === shiftDate(today, -1)) return "Yesterday";
+    const [y, m, d] = date.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", ...(String(y) !== today.slice(0, 4) ? { year: "numeric" } : {}),
+    });
+}
+
+function FoodContent() {
+    const today = localToday();
+    const [params, setParams] = useSearchParams();
+    const asked = params.get("date");
+    const date = asked && DATE_RE.test(asked) && asked <= today ? asked : today;
+    const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true });
+
+    const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
+    const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
+    const [dialog, setDialog] = useState<Dialog>(null);
+    const [statusBusy, setStatusBusy] = useState(false);
+    const pending = usePendingFoodEntries();
+
+    const load = useCallback((d: string) => {
+        getFoodDay(d)
+            .then(day => setResult({ date: d, day }))
+            .catch(e => setResult({ date: d, error: (e as { error?: string })?.error ?? "Couldn't load this day." }));
+    }, []);
+
+    useEffect(() => { load(date); }, [date, load]);
+    useEffect(() => { getTargets().then(setTargetsState).catch(() => {}); }, []);
+    // An entry saved offline reached the server: show the server's version of the day.
+    useEffect(() => foodOutbox.onSynced(entry => { if (entry.date === date) load(date); }), [date, load]);
+
+    const settled = result?.date === date ? result : null;
+    const day = settled?.day ?? null;
+
+    const entries: DayEntry[] = useMemo(() => {
+        const waiting = pending
+            .filter(p => p.date === date && !(day?.entries.some(e => e.clientId === p.clientId)))
+            .map(p => ({ ...p.preview, pending: p.status }));
+        return [...(day?.entries ?? []), ...waiting];
+    }, [day, pending, date]);
+    const totals = useMemo(
+        () => addNutrients(day?.totals ?? sumNutrients([]), sumNutrients(entries.filter(e => e.pending).map(e => e.nutrients))),
+        [day, entries],
+    );
+    const byMeal = groupByMeal(entries);
+
+    async function changeStatus(status: FoodDayStatus) {
+        setStatusBusy(true);
+        try {
+            const updated = await setFoodDayStatus(date, status);
+            setResult({ date, day: updated });
+        } catch { /* the checkbox goes back to what the server has */ }
+        setStatusBusy(false);
+    }
+
+    const add = (meal: MealName, quick = false) => setDialog({ kind: "add", meal, quick });
+    const label = dayLabel(date, today);
+
+    return (
+        <div className="insights-page tool-page food-page">
+            <HeaderComponent
+                title="Food"
+                subtitle={label === "Today" || label === "Yesterday" ? `${label}, ${new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : label}
+                action={
+                    <div className="food-day-nav">
+                        <button type="button" className="food-icon-btn" aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))}>
+                            <ChevronLeft size={16} />
+                        </button>
+                        <label className="sr-only" htmlFor="food-date">Day</label>
+                        <input id="food-date" type="date" className="food-date" value={date} max={today}
+                            onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
+                        <button type="button" className="food-icon-btn" aria-label="Next day" disabled={date >= today}
+                            onClick={() => setDate(shiftDate(date, 1))}>
+                            <ChevronRight size={16} />
+                        </button>
+                    </div>
+                }
+            />
+
+            <div className="food-body">
+                {settled?.error && !day ? (
+                    <p className="food-error food-load-error" role="alert">{settled.error}</p>
+                ) : !settled && entries.length === 0 ? (
+                    <>
+                        <Skeleton className="food-skeleton-summary" height="16rem" radius="var(--widget-border-radius)" />
+                        <div className="food-meals"><Skeleton className="food-skeleton-meal" height="6rem" radius="var(--widget-border-radius)" /><Skeleton className="food-skeleton-meal" height="6rem" radius="var(--widget-border-radius)" /></div>
+                    </>
+                ) : (
+                    <>
+                        <DaySummary
+                            totals={totals}
+                            targets={targets}
+                            status={day?.status ?? "Complete"}
+                            empty={entries.length === 0}
+                            statusBusy={statusBusy}
+                            onStatus={changeStatus}
+                            onEditTargets={() => setDialog({ kind: "targets" })}
+                            onAdd={() => add(mealForHour(new Date().getHours()))}
+                            onQuickAdd={() => add(mealForHour(new Date().getHours()), true)}
+                        />
+                        <div className="food-meals">
+                            {MEALS.map(meal => (
+                                <MealSection key={meal} meal={meal} entries={byMeal[meal]} onAdd={m => add(m)}
+                                    onOpen={entry => setDialog({ kind: "edit", entry })}
+                                    onDiscard={clientId => { void foodOutbox.discard(clientId); }} />
+                            ))}
+                        </div>
+                    </>
+                )}
+            </div>
+
+            {dialog?.kind === "add" && (
+                <AddFoodDialog date={date} meal={dialog.meal} startWithQuickAdd={dialog.quick} onClose={() => setDialog(null)}
+                    onLogged={status => { setDialog(null); if (status === "synced") load(date); }} />
+            )}
+            {dialog?.kind === "edit" && (
+                <EntryDialog date={date} entry={dialog.entry} onClose={() => setDialog(null)}
+                    onChanged={updated => { setDialog(null); setResult({ date, day: updated }); }} />
+            )}
+            {dialog?.kind === "targets" && (
+                <TargetsDialog targets={targets} onClose={() => setDialog(null)}
+                    onSaved={t => { setTargetsState(t); setDialog(null); }} />
+            )}
+        </div>
+    );
+}
+
+/** The food log (#107): a day's meals against your targets. */
+function FoodPage() {
+    const on = useFeature("nutrition");
+    return on ? <FoodContent /> : <ModuleOffPage title="Food" />;
+}
+
+export default FoodPage;

@@ -5,6 +5,7 @@ using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Nutrition;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Domain.Strava;
@@ -33,6 +34,9 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<AccessToken> AccessTokens { get; set; } = null!;
     public DbSet<GoogleHealthConnection> GoogleHealthConnections { get; set; } = null!;
     public DbSet<YearInReviewDelivery> YearInReviewDeliveries { get; set; } = null!;
+    public DbSet<Food> Foods { get; set; } = null!;
+    public DbSet<FoodDay> FoodDays { get; set; } = null!;
+    public DbSet<NutritionTargets> NutritionTargets { get; set; } = null!;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -56,6 +60,9 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new HeartMetricsConfiguration())
             .ApplyConfiguration(new AccessTokenConfiguration())
             .ApplyConfiguration(new YearInReviewDeliveryConfiguration())
+            .ApplyConfiguration(new FoodConfiguration())
+            .ApplyConfiguration(new FoodDayConfiguration())
+            .ApplyConfiguration(new NutritionTargetsConfiguration())
             .ApplyConfiguration(new StravaConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("Strava.Tokens")))
             .ApplyConfiguration(new GoogleHealthConnectionConfiguration(

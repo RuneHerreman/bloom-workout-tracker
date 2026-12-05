@@ -5,6 +5,7 @@ import { syncStrava } from "../features/strava/api.ts";
 import { fetchFromServer, onServerContact } from "../assets/js/data/apiClient.ts";
 import { createSessionKeepAlive } from "../assets/js/data/sessionKeepAlive.ts";
 import { startOutboxSync } from "../features/logbook/outbox.ts";
+import { foodOutbox } from "../features/food/outbox.ts";
 
 interface AuthContextType {
     isAuthenticated: boolean;
@@ -54,8 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => { isMounted = false; };
     }, []);
 
-    // Sessions logged offline are sent as soon as there is a connection and a session to send them with.
-    useEffect(() => (isAuthenticated ? startOutboxSync() : undefined), [isAuthenticated]);
+    // Sessions and food logged offline are sent as soon as there is a connection and a session to send them with.
+    useEffect(() => (isAuthenticated ? startOutboxSync([foodOutbox]) : undefined), [isAuthenticated]);
 
     // Keep the sliding session alive while the user works in the UI without
     // otherwise reaching the server; an idle tab still times out.

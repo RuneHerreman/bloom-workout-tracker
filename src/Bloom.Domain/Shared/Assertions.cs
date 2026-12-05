@@ -91,6 +91,16 @@ public static class Asserts
             throw new ArgumentException($"Value must be less than {threshold}.", paramName);
     }
 
+    public static void EnsureLessThan(
+        decimal value,
+        decimal threshold,
+        [CallerArgumentExpression(nameof(value))] string? paramName = ""
+    )
+    {
+        if (value >= threshold)
+            throw new ArgumentException($"Value must be less than {threshold}.", paramName);
+    }
+
     public static void EnsureTrue(bool condition)
     {
         if (!condition)
