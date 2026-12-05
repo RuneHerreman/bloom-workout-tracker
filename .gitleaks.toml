@@ -11,6 +11,8 @@ regexes = [
   '''bloom_ci_pass''',
   '''__(REPLACE_WITH|SET_VIA_ENV)_[A-Za-z_]+__''',
   '''bloom_e2e''',
+  # Fake Google Health webhook secret in the adapter unit tests.
+  '''0123456789abcdef''',
 ]
 paths = [
   '''frontend/bloom/openapi\.json''',
