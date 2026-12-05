@@ -9,6 +9,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
+using Bloom.Infrastructure.WebApi.Controllers.Reviews;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
 using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
@@ -36,6 +37,7 @@ public static class Routes
         webApi.MapStravaRoutes();
         webApi.MapGoogleHealthRoutes();
         webApi.MapLeaderboardRoutes();
+        webApi.MapReviewRoutes();
         webApi.MapBodyRoutes();
         webApi.MapIngestRoutes();
         webApi.MapHealthRoutes();
@@ -357,6 +359,19 @@ public static class Routes
             .WithDescription("Add up to 1000 weigh-ins to the body log, one per day. Days logged by hand in Bloom win and are skipped; invalid records are reported by index and the rest is stored.");
 
         return ingestGroup;
+    }
+
+    private static RouteGroupBuilder MapReviewRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder reviewGroup = app.MapGroup("/review")
+            .WithTags("Review")
+            .RequireAuthorization();
+
+        reviewGroup.MapGet("/period", GetPeriodSummaryController.Invoke)
+            .WithName(nameof(GetPeriodSummaryController))
+            .WithDescription("Review of any period between from and to (inclusive, yyyy-MM-dd, UTC, at most 366 days): sessions, volume, sets per muscle group, cardio, PRs, goal progress and health averages, compared with the previous period of equal length and the average of the four before it.");
+
+        return reviewGroup;
     }
 
     private static RouteGroupBuilder MapLeaderboardRoutes(this IEndpointRouteBuilder app)

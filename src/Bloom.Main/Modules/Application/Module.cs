@@ -7,6 +7,7 @@ using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Application.Reviews;
 using Bloom.Application.Strava;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
@@ -53,6 +54,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
         services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
+        //      REVIEWS
+        services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();

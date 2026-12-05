@@ -118,3 +118,72 @@ test.describe("connected apps with Google Health", () => {
         });
     });
 });
+
+// The weekly review (#81). The API answer is mocked so every card has something in it; the toggles then decide what shows.
+const metrics = (scale: number) => ({
+    sessions: 3 * scale, activeDays: 3 * scale, sets: 18 * scale, volumeKg: 9200 * scale,
+    setsByMuscleGroup: [{ muscleGroup: "Chest", sets: 8 * scale }, { muscleGroup: "Back", sets: 6 * scale }, { muscleGroup: "Legs", sets: 4 * scale }],
+    cardio: { sessions: 2 * scale, distanceKm: 12.5 * scale, durationMinutes: 75 * scale },
+    health: { avgSleepMinutes: 450, avgRestingHr: 52, avgSteps: 9000, weightKg: 80, weightChangeKg: -0.8 },
+});
+const reviewFor = (from: string, to: string) => ({
+    from, to, days: 7, current: metrics(1), previous: metrics(0.75), average: metrics(0.9), averagePeriods: 4,
+    prs: [{ exerciseId: "00000000-0000-0000-0000-000000000001", exerciseName: "Bench press", weightKg: 100, previousBestKg: 95, date: from }],
+    goal: { weeklyActiveDays: 4, periodTarget: 4, activeDays: 3, reached: false },
+});
+
+test.describe("weekly review", () => {
+    test.beforeEach(async ({ page }) => {
+        await page.route(url => url.pathname.endsWith("/api/review/period"), route => {
+            const q = new URL(route.request().url()).searchParams;
+            return route.fulfill({ json: reviewFor(q.get("from")!, q.get("to")!) });
+        });
+    });
+
+    test("/review/week (all cards)", async ({ page }, info) => {
+        const allOff = info.project.name.endsWith("-all-off");
+        await checkPage(page, "/review/week", info, async p => {
+            await expect(p.getByRole("heading", { name: "Sets per muscle group" })).toBeVisible();
+            await expect(p.getByText("Bench press")).toBeVisible();
+            await expect(p.getByText("3 / 4")).toBeVisible();
+            // Only the part that is switched off goes: cardio and health with their modules, weight with Sensitive numbers.
+            const optional = [p.getByRole("heading", { name: "Cardio" }), p.getByRole("heading", { name: "Health" }), p.getByText("Sleep per night"), p.getByText("80 kg", { exact: true })];
+            for (const part of optional) await (allOff ? expect(part).toHaveCount(0) : expect(part.first()).toBeVisible());
+        });
+    });
+
+    test("/review/week (dark)", async ({ page }, info) => {
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await checkPage(page, "/review/week", info, async p => {
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.getByRole("heading", { name: "Personal records" })).toBeVisible();
+        });
+    });
+
+    test("/review/week (no data)", async ({ page }, info) => {
+        await page.route(url => url.pathname.endsWith("/api/review/period"), route => {
+            const q = new URL(route.request().url()).searchParams;
+            const empty = { sessions: 0, activeDays: 0, sets: 0, volumeKg: 0, setsByMuscleGroup: [], cardio: { sessions: 0, distanceKm: 0, durationMinutes: 0 },
+                health: { avgSleepMinutes: null, avgRestingHr: null, avgSteps: null, weightKg: null, weightChangeKg: null } };
+            return route.fulfill({ json: { from: q.get("from"), to: q.get("to"), days: 7, current: empty, previous: empty, average: empty, averagePeriods: 0, prs: [], goal: null } });
+        });
+        await checkPage(page, "/review/week", info, async p => {
+            await expect(p.getByText("No strength sets this week.")).toBeVisible();
+            await expect(p.getByText("No new records this week.")).toBeVisible();
+        });
+    });
+
+    // Going back loads the weeks before; the next arrow only works until this week.
+    test("/review/week (navigate weeks)", async ({ page }, info) => {
+        await checkPage(page, "/review/week", info, async p => {
+            await expect(p.getByRole("button", { name: "Next week" })).toBeDisabled();
+            await p.getByRole("button", { name: "Previous week" }).click();
+            await expect(p).toHaveURL(/\/review\/week\/\d{4}-W\d{2}$/);
+            await expect(p.locator(".header-subtitle")).toContainText("Last week");
+            await expect(p.getByRole("heading", { name: "Sets per muscle group" })).toBeVisible();
+            await p.getByRole("button", { name: "Previous week" }).click();
+            await expect(p.locator(".header-subtitle")).not.toContainText("Last week");
+            await expect(p.getByRole("button", { name: "Next week" })).toBeEnabled();
+        });
+    });
+});

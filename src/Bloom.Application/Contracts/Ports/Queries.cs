@@ -33,3 +33,12 @@ public interface IFindUsersQuery
         CancellationToken ct = default
     );
 }
+
+public interface ITrainingHistoryQuery
+{
+    /// <summary>
+    /// Everything training-related the user logged before <paramref name="before"/> (exclusive), with the
+    /// exercises those workouts use and the weekly workout-days goal. Period summaries compare against it.
+    /// </summary>
+    Task<TrainingHistoryData> Fetch(Guid userId, DateTime before, CancellationToken ct = default);
+}

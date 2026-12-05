@@ -680,6 +680,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Review of any period between from and to (inclusive, yyyy-MM-dd, UTC, at most 366 days): sessions, volume, sets per muscle group, cardio, PRs, goal progress and health averages, compared with the previous period of equal length and the average of the four before it. */
+        get: operations["GetPeriodSummaryController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body": {
         parameters: {
             query?: never;
@@ -834,6 +851,14 @@ export interface components {
             /** Format: double */
             bodyFatPct?: null | number | string;
         };
+        CardioSummary: {
+            /** Format: double */
+            sessions: number | string;
+            /** Format: double */
+            distanceKm: number | string;
+            /** Format: double */
+            durationMinutes: number | string;
+        };
         ChangeUserPasswordBody: {
             oldPassword: string;
             newPassword: string;
@@ -967,6 +992,21 @@ export interface components {
             sleep: components["schemas"]["SleepSessionData"][];
             heart: components["schemas"]["HeartMetricsData"][];
         };
+        GetPeriodSummaryOutput: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            days: number | string;
+            current: components["schemas"]["PeriodMetrics"];
+            previous: components["schemas"]["PeriodMetrics"];
+            average: components["schemas"]["PeriodMetrics"];
+            /** Format: int32 */
+            averagePeriods: number | string;
+            prs: components["schemas"]["PeriodPr"][];
+            goal: null | components["schemas"]["GoalProgress"];
+        };
         GetStravaAuthUrlResponse: {
             url: string;
         };
@@ -975,6 +1015,15 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        GoalProgress: {
+            /** Format: int32 */
+            weeklyActiveDays: number | string;
+            /** Format: int32 */
+            periodTarget: number | string;
+            /** Format: int32 */
+            activeDays: number | string;
+            reached: boolean;
         };
         GoogleHealthStatusResponse: {
             available: boolean;
@@ -999,6 +1048,18 @@ export interface components {
             /** Format: int32 */
             skipped: number | string;
             failures: components["schemas"]["HealthIngestFailure"][];
+        };
+        HealthSummary: {
+            /** Format: double */
+            avgSleepMinutes: null | number | string;
+            /** Format: double */
+            avgRestingHr: null | number | string;
+            /** Format: double */
+            avgSteps: null | number | string;
+            /** Format: double */
+            weightKg: null | number | string;
+            /** Format: double */
+            weightChangeKg: null | number | string;
         };
         HeartMetricsData: {
             /** Format: date */
@@ -1285,6 +1346,11 @@ export interface components {
             maxWeight: number | string;
             weightUnit: string;
         };
+        MuscleGroupSets: {
+            muscleGroup: string;
+            /** Format: double */
+            sets: number | string;
+        };
         NotificationPatch: {
             weeklyRecapEmail?: null | boolean;
             monthlyRecapEmail?: null | boolean;
@@ -1298,6 +1364,30 @@ export interface components {
             yearInReviewEmail: boolean;
             goalReached: boolean;
             connectionProblems: boolean;
+        };
+        PeriodMetrics: {
+            /** Format: double */
+            sessions: number | string;
+            /** Format: double */
+            activeDays: number | string;
+            /** Format: double */
+            sets: number | string;
+            /** Format: double */
+            volumeKg: number | string;
+            setsByMuscleGroup: components["schemas"]["MuscleGroupSets"][];
+            cardio: components["schemas"]["CardioSummary"];
+            health: components["schemas"]["HealthSummary"];
+        };
+        PeriodPr: {
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** Format: double */
+            weightKg: number | string;
+            /** Format: double */
+            previousBestKg: number | string;
+            /** Format: date */
+            date: string;
         };
         PlannedSet: {
             type: string;
@@ -2886,6 +2976,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaderboardResponse"];
+                };
+            };
+        };
+    };
+    GetPeriodSummaryController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetPeriodSummaryOutput"];
                 };
             };
         };

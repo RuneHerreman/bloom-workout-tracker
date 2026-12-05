@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../../assets/css/insights.css";
 import "../../assets/css/dashboard.css";
 import { getMe, peekMe, updateTechnicalPoints } from "../auth/api.ts";
@@ -136,7 +136,7 @@ function DashboardPage() {
                                 label="This week"
                                 value={`${stats.workoutsThisWeek} / ${stats.goal}`}
                                 unit="workouts"
-                                caption={weekLeft === 0 ? "Weekly goal reached" : `${weekLeft} more to reach your goal`}
+                                caption={<>{weekLeft === 0 ? "Weekly goal reached" : `${weekLeft} more to reach your goal`} · <Link to="/review/week" className="widget-link">Weekly review</Link></>}
                             >
                                 <ol className="week-days" aria-label="Days trained this week">
                                     {WEEKDAYS.map((d, i) => (

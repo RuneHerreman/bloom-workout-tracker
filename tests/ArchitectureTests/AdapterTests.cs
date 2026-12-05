@@ -70,7 +70,7 @@ public class AdapterTests
     [
         typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IAccessTokenSecrets), typeof(IStravaClient), typeof(IStravaEventInbox), typeof(IStravaWebhookState),
         typeof(IGoogleHealthClient), typeof(IGoogleHealthNotificationInbox), typeof(IEmailSender),
-        typeof(ISearchExerciseCatalogQuery), typeof(IFindWorkoutTemplatesQuery), typeof(IFindLoggedWorkoutsQuery), typeof(IFindUsersQuery),
+        typeof(ISearchExerciseCatalogQuery), typeof(IFindWorkoutTemplatesQuery), typeof(IFindLoggedWorkoutsQuery), typeof(IFindUsersQuery), typeof(ITrainingHistoryQuery),
     ];
 
     [Fact]

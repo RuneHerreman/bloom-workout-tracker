@@ -103,7 +103,8 @@ public static class EFCoreServices
             .AddScoped<ISearchExerciseCatalogQuery, SearchExerciseCatalogQuery>()
             .AddScoped<IFindWorkoutTemplatesQuery, FindWorkoutTemplatesQuery>()
             .AddScoped<IFindLoggedWorkoutsQuery, FindLoggedWorkoutsQuery>()
-            .AddScoped<IFindUsersQuery, FindUsersQuery>();
+            .AddScoped<IFindUsersQuery, FindUsersQuery>()
+            .AddScoped<ITrainingHistoryQuery, TrainingHistoryQuery>();
     }
 
     public static async Task<WebApplication> SeedData(this WebApplication app)

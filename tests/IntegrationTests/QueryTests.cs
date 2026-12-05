@@ -35,4 +35,30 @@ public sealed class QueryTests(PostgresFixture db)
         Assert.Equal(["Newer", "Older"], rows.Select(r => r.Name));
         Assert.Equal(exercise.Id.Value, Assert.Single(rows[0].LoggedExercises).ExerciseId);
     }
+
+    [SkippableFact]
+    public async Task Training_history_holds_the_users_workouts_before_the_cutoff_with_their_exercises_and_goal()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var (other, otherExercise) = await TestData.SeedUserWithExercise(db);
+        LoggedWorkout Log(Bloom.Domain.Users.UserId owner, Bloom.Domain.Exercises.Exercise e, string name, DateTime at) =>
+            LoggedWorkout.Create(owner, name, [LoggedExercise.Create(e.Id, 0, [LoggedSet.CreateStrength(0, 5, 100m, WeightUnit.Kg, 1)])], loggedAt: at);
+        await TestData.Save(db, async ctx =>
+        {
+            var repo = new LoggedWorkoutRepository(ctx);
+            await repo.Save(Log(user.Id, exercise, "Before", new DateTime(2026, 3, 8, 12, 0, 0, DateTimeKind.Utc)));
+            await repo.Save(Log(user.Id, exercise, "After", new DateTime(2026, 3, 9, 0, 0, 0, DateTimeKind.Utc)));
+            await repo.Save(Log(other.Id, otherExercise, "Someone else", new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc)));
+        });
+
+        await using var qctx = db.NewQueryContext();
+        var history = await new TrainingHistoryQuery(qctx).Fetch(user.Id.Value, new DateTime(2026, 3, 9, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal("Before", Assert.Single(history.Workouts).Name);
+        var mapped = Assert.Single(history.Exercises);
+        Assert.Equal((exercise.Id.Value, "Strength"), (mapped.Id, mapped.Type));
+        Assert.Contains(mapped.TargetMuscles, m => m.Value == "Chest");
+        Assert.Equal(4, history.WeeklyActiveDaysGoal);
+    }
 }

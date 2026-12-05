@@ -15,6 +15,7 @@ export const routeLoaders = {
     "/logbook":     () => import("./features/logbook/LogbookPage.tsx"),
     "/templates":   () => import("./features/templates/TemplatePage.tsx"),
     "/insights":    () => import("./features/insights/InsightsPage.tsx"),
+    "/review/week": () => import("./features/review/ReviewPage.tsx"),
     "/leaderboard": () => import("./features/leaderboard/LeaderboardPage.tsx"),
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),

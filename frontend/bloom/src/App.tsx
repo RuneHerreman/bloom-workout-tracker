@@ -17,6 +17,7 @@ const MacroPage       = lazy(routeLoaders["/tools/macro-calculator"]);
 const OneRepMaxPage   = lazy(routeLoaders["/tools/one-rep-max"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
 const InsightsPage    = lazy(routeLoaders["/insights"]);
+const ReviewPage      = lazy(routeLoaders["/review/week"]);
 const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
@@ -53,6 +54,7 @@ function App() {
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
                     <Route path="/profile/:section?" element={<ProfilePage/>}/>
                     <Route path="/insights" element={<InsightsPage/>}/>
+                    <Route path="/review/week/:week?" element={<ReviewPage/>}/>
                     <Route path="/leaderboard" element={<LeaderboardPage/>}/>
                     <Route path="/docs/import" element={<ImportDocsPage/>}/>
                     <Route path="/import" element={<ImportPage/>}/>
