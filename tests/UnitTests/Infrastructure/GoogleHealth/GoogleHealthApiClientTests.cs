@@ -124,7 +124,7 @@ public sealed class GoogleHealthApiClientTests
         await Client(handler).GetDailySteps("tok", new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1).AddDays(200));
 
         Assert.Equal(3, handler.Requests.Count);
-        var ranges = handler.Requests.Select(r => JsonDocument.Parse(r.Body).RootElement.GetProperty("range")).Select(r =>
+        var ranges = handler.Requests.Select(r => JsonElement.Parse(r.Body).GetProperty("range")).Select(r =>
             (Day(r.GetProperty("start")), Day(r.GetProperty("end")))).ToList();
         Assert.All(ranges, r => Assert.InRange(r.Item2.DayNumber - r.Item1.DayNumber, 1, 90));
         Assert.Equal(new DateOnly(2026, 1, 1).AddDays(200), ranges[^1].Item2);
