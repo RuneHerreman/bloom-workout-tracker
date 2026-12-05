@@ -8,6 +8,8 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
 {
     private readonly Dictionary<LoggedWorkoutId, LoggedWorkout> _store = new();
 
+    public IReadOnlyCollection<LoggedWorkout> All => _store.Values;
+
     public Task<bool> Exists(LoggedWorkoutId id)
         => Task.FromResult(_store.ContainsKey(id));
 

@@ -144,6 +144,20 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
   memory, so a job makes its own work idempotent. Jobs must also honour the feature toggle (off = no background work).
 - Feature folders named `Email` clash with the `Email` value object, so the namespaces are `Emailing`.
 
+### Routes (GPX/TCX processed on the server) **(tested: `RouteAnalyzerTests`, `WorkoutRoutesTests`, `RouteTests`)**
+- A workout's GPX/TCX stays on `LoggedExercise.GpxData` (the original, for download). What Bloom derives from it lives in
+  its own table, `ActivityRoute` (one per workout; a route is addressed by its **workout id**): summary stats, resampled
+  streams (jsonb, columnar, at most 1000 samples, same index = same moment) and a Douglas-Peucker polyline (Google encoded, at most 200 points).
+- Every path that saves a workout (create, update, import, Strava) calls `WorkoutRouteSync.Sync(uow, workout)` before it
+  commits, so the route is stored in the same transaction. A corrupt file never fails the save: the route is stored as
+  `Unprocessable` with the reason. Same file + same `ActivityRoute.CurrentVersion` = nothing to do (idempotent).
+  Change what processing stores? Bump `CurrentVersion`; `BackfillRoutes` (an `IScheduledJob`) rebuilds older routes.
+- Cardio & routes module off = no processing at save time and the backfill skips the user; a stale route is dropped (it is
+  derived data), the workout and its file never are.
+- The distance, elevation gain and elapsed-time maths deliberately equals `frontend/bloom/src/features/logbook/gpxUtils.ts`;
+  `tests/Fixtures/run-with-hr.gpx` is run through both (`RouteAnalyzerTests`, `gpxFixture.test.ts`) and must give the same numbers.
+- Read side: `GET /api/routes/{workoutId}/streams` and `GET /api/routes/polylines?from&to&sport`.
+
 ### Adding a health data source
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,

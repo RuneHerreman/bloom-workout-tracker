@@ -32,6 +32,7 @@ public sealed class StravaEventPipelineTests : ApplicationTestBase
         services.AddSingleton<IStravaClient>(strava);
         services.AddSingleton<IStravaActivityMapper, FakeStravaActivityMapper>();
         services.AddSingleton<IStravaWebhookState>(new FakeStravaWebhookState(SubscriptionId));
+        services.AddSingleton(Routes);
         services.AddScoped<StravaImportService>();
         services.AddScoped<IUseCase<HandleStravaActivityEventInput, HandleStravaActivityEventOutput>, HandleStravaActivityEvent>();
         services.AddScoped<IUseCase<HandleStravaDeauthorizationInput, HandleStravaDeauthorizationOutput>, HandleStravaDeauthorization>();

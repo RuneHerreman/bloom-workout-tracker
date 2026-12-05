@@ -1,0 +1,54 @@
+using Aornis;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Routes;
+using Bloom.Domain.Users;
+
+namespace UnitTests.Application.Mocks;
+
+/// <summary>Routes in a dictionary; "workouts needing a route" is answered from the in-memory workout store.</summary>
+public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutRepository workouts) : IActivityRouteRepository
+{
+    private readonly Dictionary<ActivityRouteId, ActivityRoute> _store = new();
+
+    public IReadOnlyCollection<ActivityRoute> All => _store.Values;
+
+    public Task<bool> Exists(ActivityRouteId id) => Task.FromResult(_store.ContainsKey(id));
+
+    public Task<Optional<ActivityRoute>> ById(ActivityRouteId id)
+    {
+        _store.TryGetValue(id, out var entity);
+        return Task.FromResult(Optional.Of(entity));
+    }
+
+    public Task Save(ActivityRoute aggregateRoot)
+    {
+        _store[aggregateRoot.Id] = aggregateRoot;
+        return Task.CompletedTask;
+    }
+
+    public Task Remove(ActivityRoute aggregateRoot)
+    {
+        _store.Remove(aggregateRoot.Id);
+        return Task.CompletedTask;
+    }
+
+    public Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default) =>
+        Task.FromResult(Optional.Of(_store.Values.FirstOrDefault(r => r.LoggedWorkoutId == workoutId)));
+
+    public Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RoutePolyline>>([.. _store.Values
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.StartedAt >= from && r.StartedAt < to)
+            .Where(r => sport is null || string.Equals(r.Sport, sport, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(r => r.StartedAt)
+            .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))]);
+
+    public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
+    {
+        var done = _store.Values.Where(r => r.Version >= version).Select(r => r.LoggedWorkoutId).ToHashSet();
+        return [.. workouts.All
+            .Where(w => w.UserId == userId && w.LoggedExercises.Any(e => !string.IsNullOrEmpty(e.GpxData)) && !done.Contains(w.Id))
+            .OrderBy(w => w.LoggedAt)
+            .Select(w => w.Id)
+            .Take(take)];
+    }
+}

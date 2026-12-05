@@ -10,6 +10,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Ingest;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
 using Bloom.Infrastructure.WebApi.Controllers.Reviews;
+using Bloom.Infrastructure.WebApi.Controllers.Routes;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
 using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
@@ -41,6 +42,7 @@ public static class Routes
         webApi.MapBodyRoutes();
         webApi.MapIngestRoutes();
         webApi.MapHealthRoutes();
+        webApi.MapRouteRoutes();
 
         app.MapWebhookRoutes();
 
@@ -329,6 +331,23 @@ public static class Routes
             .WithDescription("Steps, sleep and heart metrics between from and to (inclusive, yyyy-MM-dd), one source per day: when several report the same day the preferred one is returned.");
 
         return healthGroup;
+    }
+
+    private static RouteGroupBuilder MapRouteRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder routeGroup = app.MapGroup("/routes")
+            .WithTags("Routes")
+            .RequireAuthorization();
+
+        routeGroup.MapGet("/polylines", GetRoutePolylinesController.Invoke)
+            .WithName(nameof(GetRoutePolylinesController))
+            .WithDescription("Simplified tracks (encoded polylines) of your GPS activities between from and to (inclusive, yyyy-MM-dd), optionally for one sport, for heatmaps.");
+
+        routeGroup.MapGet("/{WorkoutId:guid}/streams", GetRouteStreamsController.Invoke)
+            .WithName(nameof(GetRouteStreamsController))
+            .WithDescription("Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id.");
+
+        return routeGroup;
     }
 
     /// <summary>

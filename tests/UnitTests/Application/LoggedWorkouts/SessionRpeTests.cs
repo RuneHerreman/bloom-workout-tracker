@@ -35,7 +35,7 @@ public sealed class SessionRpeTests : ApplicationTestBase
     public async Task Create_WithRpe_ShouldStoreIt()
     {
         var user = await SeedUser();
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
 
         var output = await useCase.Execute(new CreateLoggedWorkoutInput("Run", Exercises(), SessionRpe: 7));
 
@@ -47,7 +47,7 @@ public sealed class SessionRpeTests : ApplicationTestBase
     public async Task Create_WithoutRpe_ShouldLeaveItNull()
     {
         var user = await SeedUser();
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
 
         var output = await useCase.Execute(new CreateLoggedWorkoutInput("Run", Exercises()));
 
@@ -59,7 +59,7 @@ public sealed class SessionRpeTests : ApplicationTestBase
     public async Task Create_WithRpeOf11_ShouldBeRejectedByTheDomain()
     {
         var user = await SeedUser();
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
 
         await Assert.ThrowsAsync<ArgumentException>(
             () => useCase.Execute(new CreateLoggedWorkoutInput("Run", Exercises(), SessionRpe: 11)));
@@ -70,7 +70,7 @@ public sealed class SessionRpeTests : ApplicationTestBase
     {
         var userId = EntityId.New<UserId>();
         var workout = await SeedWorkout(userId, 3);
-        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.With(userId), CreateLogger<UpdateLoggedWorkout>());
+        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.With(userId), CreateLogger<UpdateLoggedWorkout>(), Routes);
 
         await useCase.Execute(new UpdateLoggedWorkoutInput(workout.Id.Value, "Test", DateTime.UtcNow, Exercises(), SessionRpe: 9));
 

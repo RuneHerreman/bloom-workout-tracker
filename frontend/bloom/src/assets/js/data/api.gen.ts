@@ -834,6 +834,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/routes/polylines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Simplified tracks (encoded polylines) of your GPS activities between from and to (inclusive, yyyy-MM-dd), optionally for one sport, for heatmaps. */
+        get: operations["GetRoutePolylinesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/{WorkoutId}/streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id. */
+        get: operations["GetRouteStreamsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1035,6 +1069,29 @@ export interface components {
             averagePeriods: number | string;
             prs: components["schemas"]["PeriodPr"][];
             goal: null | components["schemas"]["GoalProgress"];
+        };
+        GetRoutePolylinesOutput: {
+            routes: components["schemas"]["RoutePolylineData"][];
+        };
+        GetRouteStreamsOutput: {
+            /** Format: uuid */
+            workoutId: string;
+            sport: string;
+            /** Format: date-time */
+            startedAt: string;
+            stats: components["schemas"]["RouteStatsData"];
+            /** Format: int32 */
+            count: number | string;
+            distanceM: (number | string)[];
+            timeS: null | (null | number | string)[];
+            lat: (number | string)[];
+            lon: (number | string)[];
+            eleM: null | (null | number | string)[];
+            hr: null | (null | number | string)[];
+            cadence: null | (null | number | string)[];
+            powerW: null | (null | number | string)[];
+            speedMps: null | (null | number | string)[];
+            polyline: string;
         };
         GetStravaAuthUrlResponse: {
             url: string;
@@ -1513,6 +1570,36 @@ export interface components {
             workouts: number | string;
             /** Format: int32 */
             templates: number | string;
+        };
+        RoutePolylineData: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: date-time */
+            startedAt: string;
+            sport: string;
+            /** Format: double */
+            distanceM: number | string;
+            polyline: string;
+        };
+        RouteStatsData: {
+            /** Format: double */
+            distanceM: number | string;
+            /** Format: double */
+            elapsedSeconds: null | number | string;
+            /** Format: double */
+            movingSeconds: null | number | string;
+            /** Format: double */
+            elevationGainM: null | number | string;
+            /** Format: double */
+            elevationLossM: null | number | string;
+            /** Format: double */
+            avgHr: null | number | string;
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: double */
+            avgCadence: null | number | string;
+            /** Format: double */
+            avgPowerW: null | number | string;
         };
         SendTestEmailResponse: {
             recipient: string;
@@ -3298,6 +3385,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetHealthDataOutput"];
+                };
+            };
+        };
+    };
+    GetRoutePolylinesController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+                Sport?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRoutePolylinesOutput"];
+                };
+            };
+        };
+    };
+    GetRouteStreamsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                WorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRouteStreamsOutput"];
                 };
             };
         };

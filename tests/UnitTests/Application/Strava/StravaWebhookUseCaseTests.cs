@@ -30,7 +30,7 @@ public sealed class StravaWebhookUseCaseTests : ApplicationTestBase
 
     private HandleStravaActivityEvent ActivityHandler() => new(
         UnitOfWork, _state,
-        new StravaImportService(_strava, new FakeStravaActivityMapper(), CreateLogger<StravaImportService>()),
+        new StravaImportService(_strava, new FakeStravaActivityMapper(), CreateLogger<StravaImportService>(), Routes),
         _strava, CreateLogger<HandleStravaActivityEvent>());
 
     private Task<HandleStravaActivityEventOutput> Handle(StravaEventAspect aspect, long subscriptionId = SubscriptionId, long owner = AthleteId) =>
@@ -125,7 +125,7 @@ public sealed class StravaWebhookUseCaseTests : ApplicationTestBase
         _strava.Has(Activity());
         var logger = CreateLogger<HandleStravaActivityEvent>();
         var handler = new HandleStravaActivityEvent(UnitOfWork, _state,
-            new StravaImportService(_strava, new FakeStravaActivityMapper(), CreateLogger<StravaImportService>()), _strava, logger);
+            new StravaImportService(_strava, new FakeStravaActivityMapper(), CreateLogger<StravaImportService>(), Routes), _strava, logger);
 
         var output = await handler.Execute(new HandleStravaActivityEventInput(SubscriptionId + 1, AthleteId, ActivityId, StravaEventAspect.Create));
 
@@ -202,7 +202,7 @@ public sealed class StravaWebhookUseCaseTests : ApplicationTestBase
         connection.UpdateLastSyncedAt(lastSync);
         var state = new FakeStravaWebhookState(subscribed ? SubscriptionId : null);
         var sync = new SyncStravaActivities(UnitOfWork, StubCurrentUser.With(_userId),
-            new StravaImportService(_strava, new FakeStravaActivityMapper(), CreateLogger<StravaImportService>()),
+            new StravaImportService(_strava, new FakeStravaActivityMapper(), CreateLogger<StravaImportService>(), Routes),
             state, CreateLogger<SyncStravaActivities>());
 
         await sync.Execute(new SyncStravaActivitiesInput());

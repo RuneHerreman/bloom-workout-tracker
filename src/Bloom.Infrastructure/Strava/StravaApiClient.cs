@@ -132,7 +132,7 @@ public class StravaApiClient(
 
     public async Task<StravaActivityStreamsResult?> GetActivityStreams(string accessToken, long activityId, CancellationToken ct = default)
     {
-        var url = $"{BaseUrl}/activities/{activityId}/streams?keys=latlng,altitude,time&key_by_type=true";
+        var url = $"{BaseUrl}/activities/{activityId}/streams?keys=latlng,altitude,time,heartrate,cadence,watts&key_by_type=true";
 
         using var resp = await SendWithRateLimitRetry(
             () => AuthorizedGet(accessToken, url),
@@ -147,7 +147,7 @@ public class StravaApiClient(
         var times = raw.Time?.Data;
         if (latLng.Count == 0 || times is null || times.Count == 0) return null;
 
-        return new StravaActivityStreamsResult(latLng, raw.Altitude?.Data, times);
+        return new StravaActivityStreamsResult(latLng, raw.Altitude?.Data, times, raw.HeartRate?.Data, raw.Cadence?.Data, raw.Watts?.Data);
     }
 
     // Longest we're willing to stall the calling HTTP request on a Strava 429.

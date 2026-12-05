@@ -7,6 +7,7 @@ using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Reviews;
+using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
@@ -61,6 +62,7 @@ public static class EFCoreServices
                 IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
                 IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
                 IYearInReviewDeliveryRepository yearInReviewDeliveryRepository = sp.GetRequiredService<IYearInReviewDeliveryRepository>();
+                IActivityRouteRepository activityRouteRepository = sp.GetRequiredService<IActivityRouteRepository>();
 
                 EfCoreUnitOfWork uow = new(context, logger);
 
@@ -78,6 +80,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(accessTokenRepository);
                 uow.RegisterRepository(googleHealthConnectionRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
+                uow.RegisterRepository(activityRouteRepository);
 
                 return uow;
             });
@@ -98,7 +101,8 @@ public static class EFCoreServices
             .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>()
-            .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>();
+            .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()
+            .AddScoped<IActivityRouteRepository, ActivityRouteRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)

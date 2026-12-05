@@ -46,6 +46,10 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    // The unit tests read GPX fixtures shared with the .NET tests (tests/Fixtures).
+    fs: { allow: ['.', '../../tests/Fixtures'] },
+  },
   test: {
     // Unit tests live next to the code; e2e/ is Playwright's (npm run e2e).
     include: ['src/**/*.test.{ts,tsx}'],

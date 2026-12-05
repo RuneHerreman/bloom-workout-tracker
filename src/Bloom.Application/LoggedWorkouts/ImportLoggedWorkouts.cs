@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Routes;
 using Bloom.Domain.Body;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
@@ -61,7 +62,8 @@ public class ImportLoggedWorkouts(
     ICurrentUser currentUser,
     IFindLoggedWorkoutsQuery logsQuery,
     ISearchExerciseCatalogQuery exerciseQuery,
-    ILogger<ImportLoggedWorkouts> logger
+    ILogger<ImportLoggedWorkouts> logger,
+    WorkoutRouteSync routes
 ) : IUseCase<ImportLoggedWorkoutsInput, ImportLoggedWorkoutsOutput>
 {
     public const int MaxWorkouts = 5000;
@@ -138,6 +140,7 @@ public class ImportLoggedWorkouts(
                     sourceId is null ? null : ExternalIdPrefix + sourceId
                 );
                 await logRepo.Save(log);
+                await routes.Sync(uow, log, ct);
                 importedIds.Add(log.Id.Value);
                 imported++;
             }

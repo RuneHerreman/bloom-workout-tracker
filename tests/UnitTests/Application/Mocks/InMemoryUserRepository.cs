@@ -29,6 +29,9 @@ public sealed class InMemoryUserRepository : IUserRepository
     public Task<IReadOnlyList<User>> OptedInToYearInReviewEmail(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<User>>(_store.Values.Where(u => u.Preferences.YearInReviewEmail).ToList());
 
+    public Task<IReadOnlyList<User>> WithCardioModuleOn(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<User>>(_store.Values.Where(u => u.Preferences.CardioModule).ToList());
+
     public Task Save(User aggregateRoot)
     {
         _store[aggregateRoot.Id] = aggregateRoot;

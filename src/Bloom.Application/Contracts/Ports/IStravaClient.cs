@@ -29,7 +29,11 @@ public record StravaActivityResult(
 public record StravaActivityStreamsResult(
     List<List<double>> LatLng,
     List<double>? Altitude,
-    List<int> Time
+    List<int> Time,
+    /// <summary>Sensor streams, null when the activity has none (indoor, no strap, no power meter).</summary>
+    List<int>? HeartRate = null,
+    List<int>? Cadence = null,
+    List<int>? Watts = null
 );
 
 public interface IStravaClient

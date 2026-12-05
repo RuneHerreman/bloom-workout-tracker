@@ -1,0 +1,49 @@
+using Aornis;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Routes;
+using Bloom.Domain.Users;
+using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
+using Microsoft.EntityFrameworkCore;
+
+namespace Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
+
+public class ActivityRouteRepository(DomainDbContext context)
+    : EfCoreGenericRepository<ActivityRoute, ActivityRouteId>(context), IActivityRouteRepository
+{
+    public async Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default)
+    {
+        var route = await Context.ActivityRoutes.FirstOrDefaultAsync(r => r.LoggedWorkoutId == workoutId, ct);
+        return Optional.Of(route);
+    }
+
+    public async Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default)
+    {
+        var query = Context.ActivityRoutes.AsNoTracking()
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.StartedAt >= from && r.StartedAt < to);
+        if (sport is not null)
+        {
+            // ILIKE with the wildcards escaped = case-insensitive equality.
+            var pattern = sport.Replace("\\", "\\\\").Replace("%", @"\%").Replace("_", @"\_");
+            query = query.Where(r => EF.Functions.ILike(r.Sport, pattern));
+        }
+
+        // Project to the few columns a heatmap needs, so the streams document is never read.
+        return await query
+            .OrderBy(r => r.StartedAt)
+            .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
+    {
+        var upToDate = Context.ActivityRoutes.Where(r => r.UserId == userId && r.Version >= version).Select(r => r.LoggedWorkoutId);
+        return await Context.LoggedWorkouts.AsNoTracking()
+            .Where(w => w.UserId == userId
+                        && w.LoggedExercises.Any(e => e.GpxData != null && e.GpxData != "")
+                        && !upToDate.Contains(w.Id))
+            .OrderBy(w => w.LoggedAt)
+            .Select(w => w.Id)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+}

@@ -8,6 +8,7 @@ using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Reviews;
+using Bloom.Application.Routes;
 using Bloom.Application.Strava;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
@@ -58,6 +59,11 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();
         services.AddScoped<IScheduledJob, SendYearInReviewEmails>();
+        //      ROUTES
+        services.AddScoped<WorkoutRouteSync>();
+        services.AddScoped<IScheduledJob, BackfillRoutes>();
+        services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
+        services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();
