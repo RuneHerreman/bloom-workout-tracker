@@ -639,6 +639,42 @@ test.describe("activity page", () => {
         });
     });
 
+    test("route colouring: the picker, the legend, and metrics without data are disabled", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        const picker = page.getByRole("group", { name: "Colour the route by" });
+        await expect(picker.getByRole("button", { name: "Pace" })).toHaveAttribute("aria-pressed", "true");
+        await expect(picker.getByRole("button", { name: "Power" })).toBeDisabled();
+        await expect(picker.getByRole("button", { name: "Heart rate" })).toBeEnabled();
+        await picker.getByRole("button", { name: "Heart rate" }).click();
+        const legend = page.getByTestId("route-legend");
+        await expect(legend).toContainText("Heart rate (bpm)");
+        await expect(legend.locator(".route-legend-end")).toHaveCount(2);   // no zones set: a range
+        await page.getByTestId("activity-map").scrollIntoViewIfNeeded();
+        expect(await page.locator(".activity-route-map path.leaflet-interactive, .activity-route-map svg path").count()).toBeGreaterThan(1);
+    });
+
+    test("route colouring: heart rate uses the zone colours and bands when zones are set", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page, true, true);
+        await page.goto(path);
+        await settle(page);
+        await page.getByRole("group", { name: "Colour the route by" }).getByRole("button", { name: "Heart rate" }).click();
+        const legend = page.getByTestId("route-legend");
+        await expect(legend.locator(".route-legend-swatch")).toHaveCount(5);
+        await expect(legend).toContainText("Maximum");
+    });
+
+    test("route colouring: no heart rate disables that option", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page, false);
+        await page.goto(path);
+        await settle(page);
+        await expect(page.getByRole("group", { name: "Colour the route by" }).getByRole("button", { name: "Heart rate" })).toBeDisabled();
+    });
+
     test("hovering a chart moves the cursor on every chart and the map", async ({ page }, info) => {
         test.skip(allOff(info), "the page is hidden with the module off");
         await mock(page);

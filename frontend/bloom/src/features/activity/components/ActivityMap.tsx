@@ -1,10 +1,16 @@
-import { useEffect, useMemo } from "react";
-import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from "react-leaflet";
+import { useEffect, useMemo, useState } from "react";
+import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip, useMap } from "react-leaflet";
 import type { LatLngTuple, LeafletMouseEvent } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { TILE_URL, TILE_ATTRIBUTION, tileClassName } from "../../../utils/mapTiles.ts";
 import { useDarkModeContext } from "../../../context/DarkModeContext.tsx";
 import { nearestPointIndex, type Streams } from "../activityData.ts";
+import {
+    availableMetrics, buildSegments, COLOUR_SCALES, defaultMetric, describeValue, metricInfo, metricValues,
+    neutralColour, ROUTE_METRICS, valueRange, type MetricInfo, type RouteMetric,
+} from "../routeColour.ts";
+import { RouteLegend, RouteMetricPicker } from "./RouteColourControls.tsx";
+import "../../../assets/css/activity-route.css";
 
 interface Props {
     streams: Streams;
@@ -34,26 +40,66 @@ function MapCursor({ streams, onCursor }: Pick<Props, "streams" | "onCursor">) {
     return null;
 }
 
-/**
- * The route on a map. Extension point for #49 (metric colouring): replace the single `Polyline` by
- * segments coloured from a stream; the cursor marker stays as is.
- */
+/** The route on a map, optionally coloured by a metric; the cursor marker's tooltip shows the value there. */
 function ActivityMap({ streams, cursor, onCursor }: Props) {
     const { dark } = useDarkModeContext();
     const positions = useMemo<LatLngTuple[]>(() => streams.lat.map((la, i) => [la, streams.lon[i]]), [streams]);
     const at = cursor != null ? positions[cursor] : null;
 
+    const available = useMemo(() => availableMetrics(streams), [streams]);
+    // null = plain route. `undefined` = not chosen yet, so the best available metric is used.
+    const [chosen, setChosen] = useState<RouteMetric | null | undefined>(undefined);
+    const metric = chosen === undefined ? defaultMetric(available) : chosen && available.has(chosen) ? chosen : null;
+
+    const infos = useMemo(
+        () => Object.fromEntries(ROUTE_METRICS.map(k => [k, metricInfo(k, streams.sport)])) as Record<RouteMetric, MetricInfo>,
+        [streams.sport],
+    );
+    const values = useMemo(() => (metric ? metricValues(streams, metric) : null), [streams, metric]);
+    const colouring = useMemo(() => {
+        if (!metric || !values) return null;
+        const range = valueRange(values, metric);
+        const scale = COLOUR_SCALES[metric](range, dark, streams.zones);
+        return { range, scale, segments: buildSegments(values, scale, neutralColour(dark)) };
+    }, [metric, values, dark, streams.zones]);
+
+    const here = cursor != null && values ? values[cursor] : null;
+
     return (
-        <div className="activity-route-map" data-testid="activity-map">
-            <MapContainer center={positions[0]} zoom={13} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
-                <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className={tileClassName(dark)} />
-                <Polyline positions={positions} className="activity-map-route" pathOptions={{ weight: 4, opacity: 0.9 }} />
-                <CircleMarker center={positions[0]} radius={6} className="activity-map-start" />
-                <CircleMarker center={positions[positions.length - 1]} radius={6} className="activity-map-end" />
-                {at && <CircleMarker center={at} radius={8} className="activity-map-cursor" />}
-                <FitBounds positions={positions} />
-                <MapCursor streams={streams} onCursor={onCursor} />
-            </MapContainer>
+        <div className="activity-route">
+            <div className="route-colour-bar">
+                <RouteMetricPicker infos={infos} available={available} value={metric} onChange={setChosen} />
+                {metric && colouring && <RouteLegend info={infos[metric]} range={colouring.range} scale={colouring.scale} />}
+            </div>
+            <div className="activity-route-map" data-testid="activity-map">
+                <MapContainer center={positions[0]} zoom={13} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
+                    <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className={tileClassName(dark)} />
+                    {colouring ? (
+                        <>
+                            <Polyline positions={positions} className="activity-map-casing" pathOptions={{ weight: 7, opacity: 0.7 }} interactive={false} />
+                            {colouring.segments.map(seg => (
+                                <Polyline
+                                    key={`${seg.from}-${seg.to}`}
+                                    positions={positions.slice(seg.from, seg.to + 1)}
+                                    pathOptions={{ color: seg.colour, weight: 4, opacity: 1, lineCap: "butt", lineJoin: "round" }}
+                                    interactive={false}
+                                />
+                            ))}
+                        </>
+                    ) : (
+                        <Polyline positions={positions} className="activity-map-route" pathOptions={{ weight: 4, opacity: 0.9 }} />
+                    )}
+                    <CircleMarker center={positions[0]} radius={6} className="activity-map-start" />
+                    <CircleMarker center={positions[positions.length - 1]} radius={6} className="activity-map-end" />
+                    {at && (
+                        <CircleMarker center={at} radius={8} className="activity-map-cursor">
+                            {metric && <Tooltip permanent direction="top" offset={[0, -8]} className="route-tooltip">{describeValue(infos[metric], here)}</Tooltip>}
+                        </CircleMarker>
+                    )}
+                    <FitBounds positions={positions} />
+                    <MapCursor streams={streams} onCursor={onCursor} />
+                </MapContainer>
+            </div>
         </div>
     );
 }
