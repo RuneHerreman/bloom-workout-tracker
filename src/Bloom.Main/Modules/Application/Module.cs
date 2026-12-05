@@ -7,6 +7,7 @@ using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Application.Nutrition;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
 using Bloom.Application.Strava;
@@ -137,6 +138,17 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetLoggedExerciseVolumeInput, GetLoggedExerciseVolumeOutput>, GetLoggedExerciseVolume>();
         //      BODY LOG
         services.AddScoped<IUseCase<ListBodyMeasurementsInput, ListBodyMeasurementsOutput>, ListBodyMeasurements>();
+        services.AddScoped<IUseCase<ListFoodsInput, ListFoodsOutput>, ListFoods>();
+        services.AddScoped<IUseCase<CreateFoodInput, CreateFoodOutput>, CreateFood>();
+        services.AddScoped<IUseCase<UpdateFoodInput, UpdateFoodOutput>, UpdateFood>();
+        services.AddScoped<IUseCase<DeleteFoodInput>, DeleteFood>();
+        services.AddScoped<IUseCase<GetFoodDayInput, GetFoodDayOutput>, GetFoodDay>();
+        services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();
+        services.AddScoped<IUseCase<UpdateFoodEntryInput, UpdateFoodEntryOutput>, UpdateFoodEntry>();
+        services.AddScoped<IUseCase<DeleteFoodEntryInput, DeleteFoodEntryOutput>, DeleteFoodEntry>();
+        services.AddScoped<IUseCase<SetFoodDayStatusInput, SetFoodDayStatusOutput>, SetFoodDayStatus>();
+        services.AddScoped<IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>, GetNutritionTargets>();
+        services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
         //      LEADERBOARD
         services.AddScoped<IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>, GetMonthlyLeaderboard>();
         //      STRAVA

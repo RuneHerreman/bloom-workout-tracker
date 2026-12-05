@@ -1,0 +1,241 @@
+using Bloom.Application.Nutrition;
+using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
+using UnitTests.Application.Mocks;
+using UnitTests.Application.Shared;
+
+namespace UnitTests.Application.Nutrition;
+
+public sealed class FoodLogTests : ApplicationTestBase
+{
+    private static readonly DateOnly Day = new(2026, 12, 5);
+    private static readonly NutrientsData BreadPer100G = new(250, 10, 40, 4, 7);
+
+    private readonly UserId _alice = EntityId();
+    private readonly UserId _bob = EntityId();
+
+    private static UserId EntityId() => Bloom.Domain.Shared.EntityId.New<UserId>();
+
+    private CreateFood Create(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<CreateFood>());
+    private UpdateFood Update(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<UpdateFood>());
+    private DeleteFood Delete(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<DeleteFood>());
+    private ListFoods List(UserId user) => new(UnitOfWork, StubCurrentUser.With(user));
+    private LogFoodEntry Log(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<LogFoodEntry>());
+    private UpdateFoodEntry UpdateEntry(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<UpdateFoodEntry>());
+    private DeleteFoodEntry DeleteEntry(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<DeleteFoodEntry>());
+    private GetFoodDay Get(UserId user) => new(UnitOfWork, StubCurrentUser.With(user));
+    private SetFoodDayStatus Status(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<SetFoodDayStatus>());
+
+    private async Task<FoodData> Bread(UserId user) =>
+        (await Create(user).Execute(new CreateFoodInput("Wholegrain bread", "Bakery", BreadPer100G, [new ServingSizeData("slice", 30)]))).Food;
+
+    // ── Foods ────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task CreateFood_ShouldReturnIt_AndListItForItsOwnerOnly()
+    {
+        var bread = await Bread(_alice);
+
+        Assert.Equal("Wholegrain bread", bread.Name);
+        Assert.Equal([new ServingSizeData("slice", 30)], bread.Servings);
+        Assert.Equal("Manual", bread.Source);
+        Assert.Single((await List(_alice).Execute(new ListFoodsInput("grain"))).Foods);
+        Assert.Empty((await List(_bob).Execute(new ListFoodsInput())).Foods);
+    }
+
+    [Theory]
+    [InlineData("", 100, "A food needs a name.")]
+    [InlineData("Oil", 1000, "Per 100 g a food has at most 900 kcal and 100 g of protein, carbs and fat together.")]
+    [InlineData("Oil", -1, "Calories and macros can't be negative.")]
+    public async Task CreateFood_Invalid_ShouldSayWhy(string name, decimal kcal, string message)
+    {
+        var e = await Assert.ThrowsAsync<InvalidNutritionException>(() =>
+            Create(_alice).Execute(new CreateFoodInput(name, null, new NutrientsData(kcal, 0, 0, 0))));
+        Assert.Equal(message, e.Message);
+    }
+
+    [Fact]
+    public async Task UpdateFood_ShouldNotChangeEntriesAlreadyLogged()
+    {
+        var bread = await Bread(_alice);
+        await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", FoodId: bread.Id, Grams: 150));
+
+        await Update(_alice).Execute(new UpdateFoodInput(bread.Id, "Bread", null, new NutrientsData(400, 20, 60, 8)));
+
+        var day = (await Get(_alice).Execute(new GetFoodDayInput(Day))).Day;
+        Assert.Equal(375, day.Entries[0].Nutrients.Kcal);
+        Assert.Equal("Wholegrain bread", day.Entries[0].Name);
+    }
+
+    [Fact]
+    public async Task UpdateOrDeleteSomeoneElsesFood_ShouldBeNotFound()
+    {
+        var bread = await Bread(_alice);
+        await Assert.ThrowsAsync<FoodNotFoundException>(() =>
+            Update(_bob).Execute(new UpdateFoodInput(bread.Id, "Mine", null, BreadPer100G)));
+        await Assert.ThrowsAsync<FoodNotFoundException>(() => Delete(_bob).Execute(new DeleteFoodInput(bread.Id)));
+    }
+
+    [Fact]
+    public async Task DeleteFood_ShouldKeepItsEntries()
+    {
+        var bread = await Bread(_alice);
+        await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", FoodId: bread.Id, Grams: 100));
+
+        await Delete(_alice).Execute(new DeleteFoodInput(bread.Id));
+
+        Assert.Empty(FoodRepository.All);
+        Assert.Equal(250, (await Get(_alice).Execute(new GetFoodDayInput(Day))).Day.Totals.Kcal);
+    }
+
+    // ── Logging ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task LogFood_ShouldCreateTheDayAndUpdateItsTotals()
+    {
+        var bread = await Bread(_alice);
+
+        var output = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", FoodId: bread.Id, Grams: 150));
+
+        Assert.Equal(375, output.Entry.Nutrients.Kcal);
+        Assert.Equal("Lunch", output.Entry.Meal);
+        Assert.Equal(375, output.Day.Totals.Kcal);
+        Assert.Equal("Complete", output.Day.Status);
+    }
+
+    [Fact]
+    public async Task LogFood_InServings_ShouldKeepThePortionToShowIt()
+    {
+        var bread = await Bread(_alice);
+
+        var output = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Breakfast", FoodId: bread.Id, Grams: 60, ServingName: "slice", ServingCount: 2));
+
+        Assert.Equal(60, output.Entry.Grams);
+        Assert.Equal("slice", output.Entry.ServingName);
+        Assert.Equal(2, output.Entry.ServingCount);
+    }
+
+    [Fact]
+    public async Task QuickAdd_ShouldCountLikeAnyEntry()
+    {
+        var bread = await Bread(_alice);
+        await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", FoodId: bread.Id, Grams: 100));
+
+        var output = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Dinner", Name: "Restaurant", Nutrients: new NutrientsData(900, 40, 0, 0)));
+
+        Assert.Null(output.Entry.FoodId);
+        Assert.Equal(1150, output.Day.Totals.Kcal);
+        Assert.Equal(50, output.Day.Totals.ProteinG);
+    }
+
+    [Fact]
+    public async Task Log_SameClientIdTwice_ShouldLogOnce()
+    {
+        var bread = await Bread(_alice);
+        var clientId = Guid.NewGuid();
+
+        var first = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", clientId, bread.Id, 100));
+        var second = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", clientId, bread.Id, 100));
+
+        Assert.Equal(first.Entry.Id, second.Entry.Id);
+        Assert.Single(second.Day.Entries);
+    }
+
+    [Fact]
+    public async Task Log_SomeoneElsesFood_ShouldBeNotFound()
+    {
+        var bread = await Bread(_alice);
+        await Assert.ThrowsAsync<FoodNotFoundException>(() =>
+            Log(_bob).Execute(new LogFoodEntryInput(Day, "Lunch", FoodId: bread.Id, Grams: 100)));
+    }
+
+    [Theory]
+    [InlineData("Brunch", 100, "Meal must be Breakfast, Lunch, Dinner or Snacks.")]
+    [InlineData("Lunch", 0, "The amount must be between 0 and 10000 g.")]
+    public async Task Log_Invalid_ShouldSayWhy(string meal, decimal grams, string message)
+    {
+        var bread = await Bread(_alice);
+        var e = await Assert.ThrowsAsync<InvalidNutritionException>(() =>
+            Log(_alice).Execute(new LogFoodEntryInput(Day, meal, FoodId: bread.Id, Grams: grams)));
+        Assert.Equal(message, e.Message);
+    }
+
+    [Fact]
+    public async Task Log_NeitherFoodNorNutrients_ShouldSayWhatsMissing() =>
+        await Assert.ThrowsAsync<InvalidNutritionException>(() => Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch")));
+
+    [Fact]
+    public async Task Log_InTheFuture_ShouldBeRefused() =>
+        await Assert.ThrowsAsync<InvalidNutritionException>(() => Log(_alice).Execute(
+            new LogFoodEntryInput(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3), "Lunch", Nutrients: new NutrientsData(100, 0, 0, 0))));
+
+    [Fact]
+    public async Task UpdateEntry_ShouldChangeAmountAndMeal()
+    {
+        var bread = await Bread(_alice);
+        var logged = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", FoodId: bread.Id, Grams: 100));
+
+        var output = await UpdateEntry(_alice).Execute(new UpdateFoodEntryInput(Day, logged.Entry.Id, "Dinner", Grams: 200));
+
+        Assert.Equal("Dinner", output.Entry.Meal);
+        Assert.Equal(500, output.Day.Totals.Kcal);
+    }
+
+    [Fact]
+    public async Task UpdateEntry_QuickAdd_ShouldChangeItsTotals()
+    {
+        var logged = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Snacks", Name: "Bar", Nutrients: new NutrientsData(200, 10, 20, 8)));
+
+        var output = await UpdateEntry(_alice).Execute(new UpdateFoodEntryInput(Day, logged.Entry.Id, "Snacks", Nutrients: new NutrientsData(250, 12, 25, 9)));
+
+        Assert.Equal("Bar", output.Entry.Name);
+        Assert.Equal(250, output.Day.Totals.Kcal);
+    }
+
+    [Fact]
+    public async Task UpdateOrDeleteSomeoneElsesEntry_ShouldBeNotFound()
+    {
+        var logged = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Snacks", Nutrients: new NutrientsData(200, 10, 20, 8)));
+
+        await Assert.ThrowsAsync<FoodEntryNotFoundException>(() =>
+            UpdateEntry(_bob).Execute(new UpdateFoodEntryInput(Day, logged.Entry.Id, "Snacks", Nutrients: new NutrientsData(1, 0, 0, 0))));
+        await Assert.ThrowsAsync<FoodEntryNotFoundException>(() => DeleteEntry(_bob).Execute(new DeleteFoodEntryInput(Day, logged.Entry.Id)));
+    }
+
+    [Fact]
+    public async Task DeleteEntry_ShouldReturnTheDayWithoutIt()
+    {
+        var logged = await Log(_alice).Execute(new LogFoodEntryInput(Day, "Snacks", Nutrients: new NutrientsData(200, 10, 20, 8)));
+
+        var output = await DeleteEntry(_alice).Execute(new DeleteFoodEntryInput(Day, logged.Entry.Id));
+
+        Assert.Empty(output.Day.Entries);
+        Assert.Equal(0, output.Day.Totals.Kcal);
+    }
+
+    // ── Day ──────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetDay_NothingLogged_ShouldBeEmptyAndComplete()
+    {
+        var day = (await Get(_alice).Execute(new GetFoodDayInput(Day))).Day;
+
+        Assert.Equal(Day, day.Date);
+        Assert.Equal("Complete", day.Status);
+        Assert.Empty(day.Entries);
+    }
+
+    [Fact]
+    public async Task MarkIncomplete_ShouldStick()
+    {
+        await Log(_alice).Execute(new LogFoodEntryInput(Day, "Lunch", Nutrients: new NutrientsData(400, 0, 0, 0)));
+
+        await Status(_alice).Execute(new SetFoodDayStatusInput(Day, "Incomplete"));
+
+        Assert.Equal("Incomplete", (await Get(_alice).Execute(new GetFoodDayInput(Day))).Day.Status);
+    }
+
+    [Fact]
+    public async Task Status_Unknown_ShouldBeRefused() =>
+        await Assert.ThrowsAsync<InvalidNutritionException>(() => Status(_alice).Execute(new SetFoodDayStatusInput(Day, "Done")));
+}

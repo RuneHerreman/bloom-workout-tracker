@@ -2090,6 +2090,423 @@
         ]
       }
     },
+    "/api/food/foods": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "The authenticated user\u0027s foods, by name. Optional search on name and brand.",
+        "operationId": "ListFoodsController",
+        "parameters": [
+          {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoodData"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Add a food (nutrients per 100 g, optional serving sizes) to the user\u0027s list.",
+        "operationId": "CreateFoodController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/foods/{FoodId}": {
+      "put": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Change a food. Entries already logged keep the values they were logged with.",
+        "operationId": "UpdateFoodController",
+        "parameters": [
+          {
+            "name": "FoodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Remove a food from the list. Entries logged from it stay.",
+        "operationId": "DeleteFoodController",
+        "parameters": [
+          {
+            "name": "FoodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/days/{Date}": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "What the user logged on a day (yyyy-MM-dd), with totals. A day without entries comes back empty.",
+        "operationId": "GetFoodDayController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodDayData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/days/{Date}/entries": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Log a food and amount, or a quick add, on a day. A repeated clientId returns the entry already logged.",
+        "operationId": "LogFoodEntryController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodEntryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogFoodEntryOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/days/{Date}/entries/{EntryId}": {
+      "put": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Change a logged entry\u0027s amount and meal, or a quick add\u0027s totals.",
+        "operationId": "UpdateFoodEntryController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "EntryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFoodEntryBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateFoodEntryOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Remove an entry from a day; returns the day.",
+        "operationId": "DeleteFoodEntryController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "EntryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodDayData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/days/{Date}/status": {
+      "put": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Mark a day Complete or Incomplete (not everything was logged).",
+        "operationId": "SetFoodDayStatusController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFoodDayStatusBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodDayData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/targets": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "The user\u0027s daily calorie and macro targets; null until set.",
+        "operationId": "GetNutritionTargetsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetNutritionTargetsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "put": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Set the user\u0027s daily calorie and macro targets.",
+        "operationId": "SetNutritionTargetsController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNutritionTargetsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionTargetsData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/ingest/daily-activity": {
       "post": {
         "tags": [
@@ -3322,6 +3739,194 @@
           }
         }
       },
+      "FoodBody": {
+        "required": [
+          "name",
+          "brand",
+          "per100G"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "per100G": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "servings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ServingSizeData"
+            }
+          }
+        }
+      },
+      "FoodData": {
+        "required": [
+          "id",
+          "name",
+          "brand",
+          "per100G",
+          "servings",
+          "source",
+          "externalId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "per100G": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "servings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServingSizeData"
+            }
+          },
+          "source": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FoodDayData": {
+        "required": [
+          "date",
+          "status",
+          "entries",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryData"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutrientsData"
+          }
+        }
+      },
+      "FoodEntryData": {
+        "required": [
+          "id",
+          "clientId",
+          "meal",
+          "name",
+          "brand",
+          "foodId",
+          "grams",
+          "servingName",
+          "servingCount",
+          "nutrients",
+          "per100G"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "meal": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "foodId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "nutrients": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "per100G": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
+            ]
+          }
+        }
+      },
       "GetBestEffortsOutput": {
         "required": [
           "records"
@@ -3394,6 +3999,24 @@
           },
           "suggestion": {
             "$ref": "#/components/schemas/HeartRateSuggestion"
+          }
+        }
+      },
+      "GetNutritionTargetsOutput": {
+        "required": [
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "targets": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutritionTargetsData"
+              }
+            ]
           }
         }
       },
@@ -4903,6 +5526,86 @@
           }
         }
       },
+      "LogFoodEntryBody": {
+        "required": [
+          "meal"
+        ],
+        "type": "object",
+        "properties": {
+          "meal": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "foodId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nutrients": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
+            ]
+          }
+        }
+      },
+      "LogFoodEntryOutput": {
+        "required": [
+          "entry",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/FoodEntryData"
+          },
+          "day": {
+            "$ref": "#/components/schemas/FoodDayData"
+          }
+        }
+      },
       "LoggedExercise": {
         "required": [
           "exerciseId",
@@ -5501,6 +6204,101 @@
           }
         }
       },
+      "NutrientsData": {
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fibreG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "NutritionTargetsData": {
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PeriodMetrics": {
         "required": [
           "sessions",
@@ -6077,6 +6875,80 @@
           }
         }
       },
+      "ServingSizeData": {
+        "required": [
+          "name",
+          "grams"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "SetFoodDayStatusBody": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SetNutritionTargetsBody": {
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SleepSessionData": {
         "required": [
           "date",
@@ -6490,6 +7362,72 @@
           "exerciseId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "UpdateFoodEntryBody": {
+        "required": [
+          "meal"
+        ],
+        "type": "object",
+        "properties": {
+          "meal": {
+            "type": "string"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nutrients": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
+            ]
+          }
+        }
+      },
+      "UpdateFoodEntryOutput": {
+        "required": [
+          "entry",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/FoodEntryData"
+          },
+          "day": {
+            "$ref": "#/components/schemas/FoodDayData"
           }
         }
       },
@@ -7172,6 +8110,9 @@
     },
     {
       "name": "Body"
+    },
+    {
+      "name": "Food"
     },
     {
       "name": "Ingest"

@@ -13,6 +13,7 @@ import { PreferencesProvider } from "./context/PreferencesContext.tsx";
 const DashboardPage   = lazy(routeLoaders["/dashboard"]);
 const TemplatePage    = lazy(routeLoaders["/templates"]);
 const LogbookPage     = lazy(routeLoaders["/logbook"]);
+const FoodPage        = lazy(routeLoaders["/food"]);
 const MacroPage       = lazy(routeLoaders["/tools/macro-calculator"]);
 const OneRepMaxPage   = lazy(routeLoaders["/tools/one-rep-max"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
@@ -53,6 +54,7 @@ function App() {
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
                     <Route path="/logbook" element={<LogbookPage/>}/>
+                    <Route path="/food" element={<FoodPage/>}/>
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
                     <Route path="/profile/:section?" element={<ProfilePage/>}/>

@@ -13,6 +13,7 @@ import { searchExercises } from "./features/exercises/api.ts";
 export const routeLoaders = {
     "/dashboard":   () => import("./features/dashboard/DashboardPage.tsx"),
     "/logbook":     () => import("./features/logbook/LogbookPage.tsx"),
+    "/food":        () => import("./features/food/FoodPage.tsx"),
     "/templates":   () => import("./features/templates/TemplatePage.tsx"),
     "/insights":    () => import("./features/insights/InsightsPage.tsx"),
     "/review/week": () => import("./features/review/ReviewPage.tsx"),

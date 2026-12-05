@@ -9,6 +9,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
+using Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 using Bloom.Infrastructure.WebApi.Controllers.Reviews;
 using Bloom.Infrastructure.WebApi.Controllers.Routes;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
@@ -40,6 +41,7 @@ public static class Routes
         webApi.MapLeaderboardRoutes();
         webApi.MapReviewRoutes();
         webApi.MapBodyRoutes();
+        webApi.MapFoodRoutes();
         webApi.MapIngestRoutes();
         webApi.MapHealthRoutes();
         webApi.MapRouteRoutes();
@@ -312,6 +314,59 @@ public static class Routes
             .WithDescription("Get monthly max weight per exercise for all logged exercises. Optionally filter by name, type, target muscle group, and date range.");
 
         return logGroup;
+    }
+
+    private static RouteGroupBuilder MapFoodRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder food = app.MapGroup("/food")
+            .WithTags("Food")
+            .RequireAuthorization();
+
+        food.MapGet("/foods", ListFoodsController.Invoke)
+            .WithName(nameof(ListFoodsController))
+            .WithDescription("The authenticated user's foods, by name. Optional search on name and brand.");
+
+        food.MapPost("/foods", CreateFoodController.Invoke)
+            .WithName(nameof(CreateFoodController))
+            .WithDescription("Add a food (nutrients per 100 g, optional serving sizes) to the user's list.");
+
+        food.MapPut("/foods/{FoodId:guid}", UpdateFoodController.Invoke)
+            .WithName(nameof(UpdateFoodController))
+            .WithDescription("Change a food. Entries already logged keep the values they were logged with.");
+
+        food.MapDelete("/foods/{FoodId:guid}", DeleteFoodController.Invoke)
+            .WithName(nameof(DeleteFoodController))
+            .WithDescription("Remove a food from the list. Entries logged from it stay.");
+
+        food.MapGet("/days/{Date}", GetFoodDayController.Invoke)
+            .WithName(nameof(GetFoodDayController))
+            .WithDescription("What the user logged on a day (yyyy-MM-dd), with totals. A day without entries comes back empty.");
+
+        food.MapPost("/days/{Date}/entries", LogFoodEntryController.Invoke)
+            .WithName(nameof(LogFoodEntryController))
+            .WithDescription("Log a food and amount, or a quick add, on a day. A repeated clientId returns the entry already logged.");
+
+        food.MapPut("/days/{Date}/entries/{EntryId:guid}", UpdateFoodEntryController.Invoke)
+            .WithName(nameof(UpdateFoodEntryController))
+            .WithDescription("Change a logged entry's amount and meal, or a quick add's totals.");
+
+        food.MapDelete("/days/{Date}/entries/{EntryId:guid}", DeleteFoodEntryController.Invoke)
+            .WithName(nameof(DeleteFoodEntryController))
+            .WithDescription("Remove an entry from a day; returns the day.");
+
+        food.MapPut("/days/{Date}/status", SetFoodDayStatusController.Invoke)
+            .WithName(nameof(SetFoodDayStatusController))
+            .WithDescription("Mark a day Complete or Incomplete (not everything was logged).");
+
+        food.MapGet("/targets", GetNutritionTargetsController.Invoke)
+            .WithName(nameof(GetNutritionTargetsController))
+            .WithDescription("The user's daily calorie and macro targets; null until set.");
+
+        food.MapPut("/targets", SetNutritionTargetsController.Invoke)
+            .WithName(nameof(SetNutritionTargetsController))
+            .WithDescription("Set the user's daily calorie and macro targets.");
+
+        return food;
     }
 
     private static RouteGroupBuilder MapBodyRoutes(this IEndpointRouteBuilder app)

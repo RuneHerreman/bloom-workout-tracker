@@ -1,6 +1,14 @@
 import type { OfflineStore } from "../../offline/offlineStore.ts";
 import type { CreateLogRequest } from "./api.ts";
 
+/** A POST kept as data, so it survives a refresh and the service worker can replay it (public/sw-sync.js). */
+export interface OutboxRequest {
+    /** Relative to the API base; `url` is the same, absolute, for the service worker. */
+    path: string;
+    url: string;
+    body: { clientId: string };
+}
+
 /**
  * Changes made while offline wait here until they reach the server (#74).
  *
@@ -11,7 +19,9 @@ import type { CreateLogRequest } from "./api.ts";
 
 export type OutboxStatus = "pending" | "failed";
 
-export interface OutboxEntry extends CreateLogRequest {
+export type OutboxEntry<R extends OutboxRequest = CreateLogRequest> = R & OutboxMeta;
+
+interface OutboxMeta {
     /** The client id: also the key, and what the session is called in the UI until the server gave it a real id. */
     clientId: string;
     createdAt: number;
@@ -19,42 +29,54 @@ export interface OutboxEntry extends CreateLogRequest {
     status: OutboxStatus;
     error?: string;
     attempts: number;
+    /** Which outbox it belongs to (all share one store); missing on entries saved before there was more than one. */
+    kind?: string;
 }
 
-export type SubmitResult =
+export type SubmitResult<R extends OutboxRequest = CreateLogRequest> =
     | { status: "synced"; id: string }
-    | { status: "queued"; entry: OutboxEntry };
+    | { status: "queued"; entry: OutboxEntry<R> };
 
-export interface OutboxDeps {
+export interface OutboxDeps<R extends OutboxRequest = CreateLogRequest> {
     store: OfflineStore;
     /** Sends one entry; resolves with the server's id for it. */
-    send(entry: OutboxEntry): Promise<string>;
+    send(entry: OutboxEntry<R>): Promise<string>;
     /** Whether a failure is worth retrying later (no connection, server trouble, session ended) rather than final. */
     isTransient(error: unknown): boolean;
     /** False while there is no connection, so saving doesn't even try. */
     canTry?(): boolean;
     now?(): number;
+    /** Which entries in the shared store are this outbox's. Default "log": the workout outbox. */
+    kind?: string;
+    /** Shown when the server refuses an entry without saying why. */
+    refusedMessage?: string;
 }
 
-const message = (e: unknown) =>
-    typeof e === "object" && e !== null && "error" in e && typeof (e as { error: unknown }).error === "string"
-        ? (e as { error: string }).error
-        : "The server refused this session.";
-
-export function createOutbox(deps: OutboxDeps) {
+export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: OutboxDeps<R>) {
+    type Entry = OutboxEntry<R>;
     const { store, send, isTransient } = deps;
     const now = deps.now ?? Date.now;
-    let entries: OutboxEntry[] = [];
+    const kind = deps.kind ?? "log";
+    const refused = deps.refusedMessage ?? "The server refused this session.";
+    const message = (e: unknown) =>
+        typeof e === "object" && e !== null && "error" in e && typeof (e as { error: unknown }).error === "string"
+            ? (e as { error: string }).error
+            : refused;
+    const mine = (e: Entry) => (e.kind ?? "log") === kind;
+    let entries: Entry[] = [];
     let loaded: Promise<void> | null = null;
     const listeners = new Set<() => void>();
-    const syncedListeners = new Set<(entry: OutboxEntry, serverId: string) => void>();
+    const syncedListeners = new Set<(entry: Entry, serverId: string) => void>();
     // Server ids of what was synced during this visit, so `submit` can answer after the entry is gone.
     const syncedIds = new Map<string, string>();
 
     const emit = () => listeners.forEach(l => l());
-    const set = (next: OutboxEntry[]) => { entries = next; emit(); };
-    const ensureLoaded = () => loaded ??= store.all<OutboxEntry>("outbox")
-        .then(all => { set([...all, ...entries.filter(e => !all.some(a => a.clientId === e.clientId))].sort((a, b) => a.createdAt - b.createdAt)); })
+    const set = (next: Entry[]) => { entries = next; emit(); };
+    const ensureLoaded = () => loaded ??= store.all<Entry>("outbox")
+        .then(stored => {
+            const all = stored.filter(mine);
+            set([...all, ...entries.filter(e => !all.some(a => a.clientId === e.clientId))].sort((a, b) => a.createdAt - b.createdAt));
+        })
         .catch(() => { loaded = null; });
 
     async function run(): Promise<void> {
@@ -64,7 +86,7 @@ export function createOutbox(deps: OutboxDeps) {
             try {
                 serverId = await send(entry);
             } catch (e) {
-                const next: OutboxEntry = isTransient(e)
+                const next: Entry = isTransient(e)
                     ? { ...entry, attempts: entry.attempts + 1 }
                     : { ...entry, attempts: entry.attempts + 1, status: "failed", error: message(e) };
                 await store.put("outbox", entry.clientId, next).catch(() => {});
@@ -94,14 +116,14 @@ export function createOutbox(deps: OutboxDeps) {
 
     return {
         /** The current entries; a new array whenever something changed (for useSyncExternalStore). */
-        snapshot: (): readonly OutboxEntry[] => entries,
+        snapshot: (): readonly Entry[] => entries,
         subscribe(listener: () => void): () => void {
             listeners.add(listener);
             void ensureLoaded();
             return () => { listeners.delete(listener); };
         },
         /** Called once per entry that reached the server, with the id the server gave it. */
-        onSynced(listener: (entry: OutboxEntry, serverId: string) => void): () => void {
+        onSynced(listener: (entry: Entry, serverId: string) => void): () => void {
             syncedListeners.add(listener);
             return () => { syncedListeners.delete(listener); };
         },
@@ -114,9 +136,9 @@ export function createOutbox(deps: OutboxDeps) {
          * send it. Resolves `synced` with the server id, or `queued` when it has to wait for a connection.
          * Rejects (and keeps nothing) when the server refuses it for good, so the user can fix it and save again.
          */
-        async submit(request: CreateLogRequest & { clientId: string }): Promise<SubmitResult> {
+        async submit(request: R & { clientId: string }): Promise<SubmitResult<R>> {
             await ensureLoaded();
-            const entry: OutboxEntry = { ...request, createdAt: now(), status: "pending", attempts: 0 };
+            const entry = { ...request, createdAt: now(), status: "pending", attempts: 0, kind } as Entry;
             await store.put("outbox", entry.clientId, entry);
             set([...entries, entry]);
 
@@ -127,7 +149,7 @@ export function createOutbox(deps: OutboxDeps) {
             const current = entries.find(e => e.clientId === entry.clientId);
             if (current?.status === "failed") {
                 await discard(entry.clientId);
-                throw { failure: true, error: current.error ?? "The server refused this session." };
+                throw { failure: true, error: current.error ?? refused };
             }
             return { status: "queued", entry: current ?? entry };
         },

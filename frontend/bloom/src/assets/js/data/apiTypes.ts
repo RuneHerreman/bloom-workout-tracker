@@ -433,6 +433,118 @@ export interface LogBodyBody {
     clearBodyFat?: boolean;
 }
 
+// ── Food log ──────────────────────────────────────────────────────────────────
+
+export type MealName = "Breakfast" | "Lunch" | "Dinner" | "Snacks";
+export type FoodDayStatus = "Complete" | "Incomplete";
+
+export interface NutrientsData {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+    fibreG?: number | null;
+}
+
+export interface ServingSizeData {
+    name: string;
+    grams: number;
+}
+
+export interface FoodData {
+    id: string;
+    name: string;
+    brand: string | null;
+    per100G: NutrientsData;
+    servings: ServingSizeData[];
+    source: "Manual" | "OpenFoodFacts" | "Import";
+    externalId: string | null;
+}
+
+export interface FoodEntryData {
+    id: string;
+    clientId: string | null;
+    meal: MealName;
+    name: string;
+    brand: string | null;
+    /** The food it was logged from; null for a quick add. */
+    foodId: string | null;
+    grams: number | null;
+    servingName: string | null;
+    servingCount: number | null;
+    nutrients: NutrientsData;
+    /** The food's values when it was logged; null for a quick add. */
+    per100G: NutrientsData | null;
+}
+
+export interface FoodDayData {
+    /** yyyy-MM-dd */
+    date: string;
+    status: FoodDayStatus;
+    entries: FoodEntryData[];
+    totals: NutrientsData;
+}
+
+export interface NutritionTargetsData {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+}
+
+export interface GetNutritionTargetsOutput {
+    targets: NutritionTargetsData | null;
+}
+
+export interface LogFoodEntryOutput {
+    entry: FoodEntryData;
+    day: FoodDayData;
+}
+
+export interface UpdateFoodEntryOutput {
+    entry: FoodEntryData;
+    day: FoodDayData;
+}
+
+export interface FoodBody {
+    name: string;
+    brand: string | null;
+    per100G: NutrientsData;
+    servings?: ServingSizeData[] | null;
+}
+
+/** A food and an amount (foodId + grams), or a quick add (nutrients, optionally name). */
+export interface LogFoodEntryBody {
+    meal: MealName;
+    clientId?: string | null;
+    foodId?: string | null;
+    grams?: number | null;
+    servingName?: string | null;
+    servingCount?: number | null;
+    name?: string | null;
+    nutrients?: NutrientsData | null;
+}
+
+export interface UpdateFoodEntryBody {
+    meal: MealName;
+    grams?: number | null;
+    servingName?: string | null;
+    servingCount?: number | null;
+    name?: string | null;
+    nutrients?: NutrientsData | null;
+}
+
+export interface SetFoodDayStatusBody {
+    status: FoodDayStatus;
+}
+
+export interface SetNutritionTargetsBody {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+}
+
 export interface RegisterUserBody {
     email: string;
     username: string;

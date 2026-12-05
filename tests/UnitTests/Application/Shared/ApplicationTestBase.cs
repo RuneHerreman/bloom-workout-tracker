@@ -6,6 +6,7 @@ using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Nutrition;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Strava;
@@ -33,6 +34,9 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryYearInReviewDeliveryRepository YearInReviewDeliveryRepository;
     protected readonly InMemoryActivityRouteRepository ActivityRouteRepository;
     protected readonly WorkoutRouteSync Routes;
+    protected readonly InMemoryFoodRepository FoodRepository;
+    protected readonly InMemoryFoodDayRepository FoodDayRepository;
+    protected readonly InMemoryNutritionTargetsRepository NutritionTargetsRepository;
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
@@ -54,7 +58,14 @@ public abstract class ApplicationTestBase
         ActivityRouteRepository = new InMemoryActivityRouteRepository(LoggedWorkoutRepository);
         Routes = new WorkoutRouteSync(TimeProvider.System, CreateLogger<WorkoutRouteSync>());
 
+        FoodRepository = new InMemoryFoodRepository();
+        FoodDayRepository = new InMemoryFoodDayRepository();
+        NutritionTargetsRepository = new InMemoryNutritionTargetsRepository();
+
         UnitOfWork = new InMemoryUnitOfWork(DomainEventPublisher);
+        UnitOfWork.RegisterRepository<IFoodRepository>(FoodRepository);
+        UnitOfWork.RegisterRepository<IFoodDayRepository>(FoodDayRepository);
+        UnitOfWork.RegisterRepository<INutritionTargetsRepository>(NutritionTargetsRepository);
         UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
         UnitOfWork.RegisterRepository<IUserRepository>(UserRepository);
         UnitOfWork.RegisterRepository<IExerciseRepository>(ExerciseRepository);

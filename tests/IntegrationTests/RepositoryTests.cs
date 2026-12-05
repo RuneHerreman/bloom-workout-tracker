@@ -4,6 +4,8 @@ using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Nutrition;
+using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Shared.ValueObjects;
 using Bloom.Domain.Strava;
@@ -244,6 +246,92 @@ public sealed class RepositoryTests(PostgresFixture db)
         Assert.Equal(80.2m, (await repo.Latest(user.Id))!.WeightKg);
         Assert.Equal(15m, (await repo.OnDate(user.Id, d1))!.BodyFatPct);
         Assert.Null(await repo.OnDate(user.Id, new DateOnly(2026, 11, 2)));
+    }
+
+    [SkippableFact]
+    public async Task Food_round_trips_with_servings_and_is_searched_per_user_by_name_or_brand()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var (other, _) = await TestData.SeedUserWithExercise(db);
+        var bread = Food.Create(user.Id, "Wholegrain bread", "Bakery 50%", Nutrients.Create(250, 10, 40, 4, 7),
+            [ServingSize.Create("slice", 30), ServingSize.Create("loaf", 800)]);
+        var skyr = Food.Create(user.Id, "Skyr", null, Nutrients.Create(63, 11, 4, 0.2m), source: FoodSource.OpenFoodFacts, externalId: "5701234567890");
+        await TestData.Save(db, async ctx =>
+        {
+            var repo = new FoodRepository(ctx);
+            await repo.Save(bread);
+            await repo.Save(skyr);
+            await repo.Save(Food.Create(other.Id, "Bread", null, Nutrients.Create(250, 10, 40, 4)));
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var repo = new FoodRepository(ctx);
+        var loaded = (await repo.ById(bread.Id)).Value;
+
+        Assert.Equal(bread.Per100G, loaded.Per100G);
+        Assert.Equal(bread.Servings, loaded.Servings);
+        Assert.Equal(["Skyr", "Wholegrain bread"], (await repo.ForUser(user.Id)).Select(f => f.Name));
+        Assert.Equal(["Wholegrain bread"], (await repo.ForUser(user.Id, "BREAD")).Select(f => f.Name));
+        Assert.Equal(["Wholegrain bread"], (await repo.ForUser(user.Id, "50%")).Select(f => f.Name));
+        Assert.Equal(skyr.Id, (await repo.ByExternalId(user.Id, FoodSource.OpenFoodFacts, "5701234567890"))!.Id);
+        Assert.Null(await repo.ByExternalId(other.Id, FoodSource.OpenFoodFacts, "5701234567890"));
+    }
+
+    [SkippableFact]
+    public async Task Food_day_round_trips_its_entries_and_status()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var date = new DateOnly(2026, 12, 5);
+        var bread = Food.Create(user.Id, "Bread", null, Nutrients.Create(250, 10, 40, 4, 7), [ServingSize.Create("slice", 30)]);
+        var day = FoodDay.Create(user.Id, date);
+        var clientId = Guid.NewGuid();
+        var fromFood = day.LogFood(clientId, Meal.Breakfast, bread, 60, "slice", 2);
+        var quick = day.QuickAdd(null, Meal.Dinner, "Restaurant", Nutrients.Create(900, 40, 80, 40));
+        day.SetStatus(FoodDayStatus.Incomplete);
+        await TestData.Save(db, ctx => new FoodDayRepository(ctx).Save(day));
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var loaded = await new FoodDayRepository(ctx).OnDate(user.Id, date);
+            Assert.NotNull(loaded);
+            Assert.Equal(FoodDayStatus.Incomplete, loaded.Status);
+            var e1 = loaded.Entries.Single(e => e.Id == fromFood.Id);
+            Assert.Equal(clientId, e1.ClientId);
+            Assert.Equal(bread.Id, e1.FoodId);
+            Assert.Equal(bread.Per100G, e1.Per100G);
+            Assert.Equal(fromFood.Nutrients, e1.Nutrients);
+            Assert.Equal(("slice", 2m, 60m), (e1.ServingName, e1.ServingCount!.Value, e1.Grams!.Value));
+            var e2 = loaded.Entries.Single(e => e.Id == quick.Id);
+            Assert.True(e2.IsQuickAdd);
+            Assert.Null(e2.Per100G);
+            Assert.Equal(Meal.Dinner, e2.Meal);
+            Assert.Equal(day.Totals, loaded.Totals);
+
+            // A change to the entries is saved too (the JSON column is tracked).
+            loaded.Remove(quick.Id);
+            await new FoodDayRepository(ctx).Save(loaded);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var after = db.NewDomainContext();
+        var reloaded = await new FoodDayRepository(after).OnDate(user.Id, date);
+        Assert.Single(reloaded!.Entries);
+        Assert.Single(await new FoodDayRepository(after).ForUser(user.Id, date, date));
+    }
+
+    [SkippableFact]
+    public async Task Nutrition_targets_round_trip_and_are_found_per_user()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        await TestData.Save(db, ctx => new NutritionTargetsRepository(ctx).Save(NutritionTargets.Create(user.Id, 2400, 170, 260, 75)));
+
+        await using var ctx = db.NewDomainContext();
+        var loaded = await new NutritionTargetsRepository(ctx).ForUser(user.Id);
+
+        Assert.Equal((2400, 170, 260, 75), (loaded!.Kcal, loaded.ProteinG, loaded.CarbsG, loaded.FatG));
     }
 
     [SkippableFact]

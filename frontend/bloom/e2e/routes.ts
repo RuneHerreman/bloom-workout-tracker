@@ -5,6 +5,7 @@ export const appRoutes = [
     "/dashboard",
     "/templates",
     "/logbook",
+    "/food",
     "/insights",
     "/insights/routes",
     "/review/week",

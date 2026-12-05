@@ -6,6 +6,7 @@ using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Nutrition;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
@@ -63,6 +64,9 @@ public static class EFCoreServices
                 IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
                 IYearInReviewDeliveryRepository yearInReviewDeliveryRepository = sp.GetRequiredService<IYearInReviewDeliveryRepository>();
                 IActivityRouteRepository activityRouteRepository = sp.GetRequiredService<IActivityRouteRepository>();
+                IFoodRepository foodRepository = sp.GetRequiredService<IFoodRepository>();
+                IFoodDayRepository foodDayRepository = sp.GetRequiredService<IFoodDayRepository>();
+                INutritionTargetsRepository nutritionTargetsRepository = sp.GetRequiredService<INutritionTargetsRepository>();
 
                 EfCoreUnitOfWork uow = new(context, logger);
 
@@ -81,6 +85,9 @@ public static class EFCoreServices
                 uow.RegisterRepository(googleHealthConnectionRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
                 uow.RegisterRepository(activityRouteRepository);
+                uow.RegisterRepository(foodRepository);
+                uow.RegisterRepository(foodDayRepository);
+                uow.RegisterRepository(nutritionTargetsRepository);
 
                 return uow;
             });
@@ -102,7 +109,10 @@ public static class EFCoreServices
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>()
             .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()
-            .AddScoped<IActivityRouteRepository, ActivityRouteRepository>();
+            .AddScoped<IActivityRouteRepository, ActivityRouteRepository>()
+            .AddScoped<IFoodRepository, FoodRepository>()
+            .AddScoped<IFoodDayRepository, FoodDayRepository>()
+            .AddScoped<INutritionTargetsRepository, NutritionTargetsRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)
