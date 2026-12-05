@@ -98,7 +98,7 @@
     color: var(--ink-muted);
 }
 .activity-zones-note svg { flex-shrink: 0; margin-top: 0.1rem; }
-.activity-zones-note a { color: var(--primary); }
+.activity-zones-note a { color: var(--primary); text-decoration: underline; }
 
 @media (max-width: 480px) {
     .activity-zones { padding: 0.85rem 0.75rem; }

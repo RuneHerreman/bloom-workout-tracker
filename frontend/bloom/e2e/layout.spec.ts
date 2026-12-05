@@ -749,6 +749,20 @@ test.describe("activity page", () => {
         await expect(page.locator(".activity-cursor")).toHaveCount(4);
     });
 
+    test("the map cursor's tooltip passes axe while the cursor is left on the map", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        // checkPage ends with the axe run; the hover is left where it is, so the cursor and its tooltip are on the map.
+        await checkPage(page, path, info, async p => {
+            const surface = p.locator('[data-chart="hr"] .activity-chart-surface');
+            await surface.scrollIntoViewIfNeeded();
+            const box = (await surface.boundingBox())!;
+            await p.mouse.move(box.x + box.width * 0.5, box.y + 30);
+            await expect(p.locator(".route-tooltip")).toHaveCount(1);
+            await expect(p.locator(".route-tooltip")).toHaveAttribute("aria-hidden", "true");
+        });
+    });
+
     test("the distance / time toggle re-draws the shared axis", async ({ page }, info) => {
         test.skip(allOff(info), "the page is hidden with the module off");
         await mock(page);

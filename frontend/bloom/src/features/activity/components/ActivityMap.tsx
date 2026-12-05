@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip, useMap } from "react-leaflet";
-import type { LatLngTuple, LeafletMouseEvent } from "leaflet";
+import type { LatLngTuple, LeafletMouseEvent, Tooltip as LeafletTooltip } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { TILE_URL, TILE_ATTRIBUTION, tileClassName } from "../../../utils/mapTiles.ts";
 import { useDarkModeContext } from "../../../context/DarkModeContext.tsx";
@@ -104,7 +104,11 @@ function ActivityMap({ streams, cursor, onCursor, selection }: Props) {
                     <CircleMarker center={positions[positions.length - 1]} radius={6} className="activity-map-end" />
                     {at && (
                         <CircleMarker center={at} radius={8} className="activity-map-cursor">
-                            {metric && <Tooltip permanent direction="top" offset={[0, -8]} className="route-tooltip">{describeValue(infos[metric], here)}</Tooltip>}
+                            {metric && <Tooltip permanent direction="top" offset={[0, -8]} className="route-tooltip"
+                                // The same value is in the charts' cursor readout; a nameless role="tooltip" would only add noise (and fail axe).
+                                eventHandlers={{ add: e => (e.target as LeafletTooltip).getElement()?.setAttribute("aria-hidden", "true") }}>
+                                {describeValue(infos[metric], here)}
+                            </Tooltip>}
                         </CircleMarker>
                     )}
                     <FitBounds positions={positions} />
