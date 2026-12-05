@@ -23,6 +23,7 @@ const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
 const ActivityPage    = lazy(routeLoaders["/activities"]);
+const RouteExplorerPage = lazy(routeLoaders["/insights/routes"]);
 
 function ProtectedLayout() {
     const { pathname } = useLocation();
@@ -56,6 +57,7 @@ function App() {
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
                     <Route path="/profile/:section?" element={<ProfilePage/>}/>
                     <Route path="/insights" element={<InsightsPage/>}/>
+                    <Route path="/insights/routes" element={<RouteExplorerPage/>}/>
                     <Route path="/review/week/:week?" element={<ReviewPage/>}/>
                     <Route path="/year/:year" element={<YearInReviewPage/>}/>
                     <Route path="/leaderboard" element={<LeaderboardPage/>}/>

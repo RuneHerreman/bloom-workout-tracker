@@ -1,0 +1,329 @@
+/* ── Route explorer ──────────────────────────────────────────────────────────
+   A full-height map with a side panel; on phones the panel's filters move into a
+   bottom sheet and the list into a drawer over the map's lower edge. */
+
+.route-explorer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 30rem; /* shorter windows scroll the page instead of squeezing the map */
+}
+
+.rx-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+}
+
+.rx-map-wrap {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    background: var(--surface-light);
+    isolation: isolate; /* the map's own z-indexes (up to 1000) must stay under dialogs */
+}
+
+.rx-map-wrap .leaflet-container { font-family: inherit; }
+
+.route-density-box { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 400; }
+.route-density-canvas { position: absolute; top: 0; left: 0; pointer-events: none; max-width: none; max-height: none; }
+
+.rx-state {
+    padding: 3rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    color: var(--ink);
+}
+
+.rx-muted { color: var(--ink-muted); font-size: var(--text-sm); }
+
+/* ── Panel ───────────────────────────────────────────────────────────────────── */
+
+.rx-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 1.25rem 2rem;
+    overflow-y: auto;
+    min-height: 0;
+    background: var(--surface-lighter);
+    border-left: 0.0625rem solid var(--border);
+    color: var(--ink);
+}
+
+.rx-panel-title, .rx-results h2 {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.rx-hint { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+
+.rx-stats {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.rx-stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.rx-stats dt { font-size: var(--text-xs); color: var(--ink-muted); }
+.rx-stats dd {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rx-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: var(--text-sm);
+    color: var(--ink);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.rx-back { display: inline-flex; align-items: center; min-height: 2rem; }
+
+/* ── Filters ─────────────────────────────────────────────────────────────────── */
+
+.rx-filters { display: flex; flex-direction: column; gap: 0.75rem; }
+.rx-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.rx-distance legend { padding: 0 0 0.25rem; font-size: var(--text-sm); color: var(--ink-muted); }
+.rx-distance { position: relative; }
+.rx-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.rx-field label { font-size: var(--text-sm); color: var(--ink-muted); }
+
+.rx-field :is(select, input) {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.6rem;
+    width: 100%;
+    background: var(--surface-light);
+    color: var(--ink);
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-base);
+}
+
+.rx-field :is(select, input):focus-visible,
+.rx-tool:focus-visible, .rx-chip:focus-visible, .rx-item-main:focus-visible,
+.rx-item-open:focus-visible, .rx-reset:focus-visible, .rx-more:focus-visible,
+.rx-done:focus-visible, .rx-link:focus-visible, .rx-drawer-close:focus-visible {
+    outline: 0.125rem solid var(--accent);
+    outline-offset: 0.0625rem;
+}
+
+.rx-reset, .rx-more {
+    align-self: flex-start;
+    min-height: 2rem;
+    padding: 0.3rem 0.75rem;
+    background: transparent;
+    color: var(--ink);
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+.rx-reset:disabled { cursor: default; color: var(--ink-muted); }
+
+/* ── Jumps and chips ─────────────────────────────────────────────────────────── */
+
+.rx-jumps { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.rx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
+    background: var(--surface-less-light);
+    color: var(--ink);
+    border: 0.0625rem solid var(--border-light);
+    border-radius: 2rem;
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+.rx-chip:hover { border-color: var(--border); }
+
+/* ── Results list ────────────────────────────────────────────────────────────── */
+
+.rx-results { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.rx-results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.rx-count { color: var(--ink-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.rx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+
+.rx-item {
+    display: flex;
+    align-items: stretch;
+    border: 0.0625rem solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: var(--surface-lighter);
+    min-width: 0;
+}
+.rx-item.selected { border-color: var(--accent); background: var(--surface-less-light); }
+
+.rx-item-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.5rem 0.65rem;
+    background: none;
+    border: 0;
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+    min-height: 2.75rem;
+}
+
+.rx-item-title, .rx-item-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-item-title { font-size: var(--text-base); }
+.rx-item-meta { font-size: var(--text-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+.rx-item-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    color: var(--ink-muted);
+    border-left: 0.0625rem solid var(--border-light);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.rx-item-open:hover { color: var(--ink); background: var(--surface-less-light); }
+
+/* ── Map overlays ────────────────────────────────────────────────────────────── */
+
+.rx-legend {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 1.75rem;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.65rem;
+    background: color-mix(in srgb, var(--surface-lighter) 90%, transparent);
+    border: 0.0625rem solid var(--border-light);
+    border-radius: 2rem;
+    font-size: var(--text-xs);
+    color: var(--ink);
+    pointer-events: none;
+}
+.rx-legend-bar { width: 5rem; height: 0.5rem; border-radius: 0.25rem; }
+
+.rx-topbar {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    right: 0.6rem;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.5rem;
+    background: color-mix(in srgb, var(--surface-lighter) 94%, transparent);
+    border: 0.0625rem solid var(--border-light);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+}
+.rx-topbar .rx-stats { flex: 1; min-width: 0; gap: 0.35rem; }
+.rx-topbar .rx-stats dd { font-size: var(--text-md); }
+
+.rx-tool {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    background: var(--surface-less-light);
+    color: var(--ink);
+    border: 0.0625rem solid var(--border-light);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+.rx-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); }
+
+.rx-drawer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.4rem; /* leaves the map credit (OpenStreetMap's licence) readable */
+    z-index: 600;
+    max-height: 52%;
+    overflow-y: auto;
+    padding: 0.75rem 0.75rem 1rem;
+    background: var(--surface-lighter);
+    border-top: 0.0625rem solid var(--border);
+    border-radius: var(--widget-border-radius) var(--widget-border-radius) 0 0;
+    box-shadow: var(--shadow-widget);
+    color: var(--ink);
+}
+.rx-drawer-close {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: none;
+    border: 0;
+    color: var(--ink-muted);
+    cursor: pointer;
+}
+.rx-drawer .rx-results-head { padding-right: 2.5rem; }
+
+.rx-sheet { display: flex; flex-direction: column; gap: 1rem; }
+.rx-sheet .rx-field :is(select, input) { min-height: 2.75rem; }
+
+.rx-done {
+    min-height: 2.75rem;
+    background: var(--primary);
+    color: #fff;
+    border: 0;
+    border-radius: var(--radius-md);
+    font-size: var(--text-base);
+    cursor: pointer;
+}
+.dark .rx-done { background: var(--primary-light); }
+
+@media (pointer: coarse) {
+    .rx-back { min-height: 2.75rem; }
+    .rx-chip, .rx-reset, .rx-more { min-height: 2.75rem; }
+}
+
+@media (max-width: 1024px) {
+    .rx-body { grid-template-columns: minmax(0, 1fr) 19rem; }
+}
+
+@media (max-width: 768px) {
+    .rx-body { display: block; position: relative; }
+    .rx-map-wrap { height: 100%; min-height: 24rem; }
+    .rx-map-wrap .leaflet-control-zoom { display: none; } /* pinch to zoom; the buttons sat on the list */
+    .route-explorer { min-height: 26rem; }
+    .route-explorer .page-header { padding-bottom: 0.75rem; }
+    .route-explorer .header-subtitle { display: none; }
+}
+
+@media (max-width: 480px) {
+    .rx-tool span { display: none; }
+    .rx-tool { padding: 0 0.7rem; }
+}

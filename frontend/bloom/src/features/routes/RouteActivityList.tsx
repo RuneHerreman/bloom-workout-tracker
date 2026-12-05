@@ -1,0 +1,62 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
+import type { ActivityMetaById } from "./routeFilters.ts";
+import { formatKm, formatPace, type ExplorerRoute } from "./routeGeometry.ts";
+
+const PAGE = 60;
+
+const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+interface Props {
+    routes: readonly ExplorerRoute[];
+    meta: ActivityMetaById;
+    selectedId: string | null;
+    onSelect: (id: string | null) => void;
+    label: string;
+}
+
+/** Activities as a list of buttons: choosing one highlights it on the map; its own link opens it. */
+export default function RouteActivityList({ routes, meta, selectedId, onSelect, label }: Props) {
+    const [shown, setShown] = useState(PAGE);
+    const visible = routes.slice(0, shown);
+    return (
+        <>
+            <ul className="rx-list" aria-label={label}>
+                {visible.map(r => {
+                    const m = meta.get(r.id);
+                    const pace = formatPace(m?.minutes ?? null, r.distanceKm);
+                    const selected = r.id === selectedId;
+                    return (
+                        <li key={r.id} className={`rx-item${selected ? " selected" : ""}`}>
+                            <button
+                                type="button"
+                                className="rx-item-main"
+                                aria-pressed={selected}
+                                onClick={() => onSelect(selected ? null : r.id)}
+                            >
+                                <span className="rx-item-title">{m?.name || r.sport}</span>
+                                <span className="rx-item-meta">
+                                    {fmtDate(r.startedAt)} · {formatKm(r.distanceKm)}{pace ? ` · ${pace}` : ""}
+                                </span>
+                            </button>
+                            <Link
+                                className="rx-item-open"
+                                to={`/activities/${r.id}`}
+                                aria-label={`Open activity ${m?.name || r.sport}, ${fmtDate(r.startedAt)}`}
+                            >
+                                <ArrowUpRight size={16} aria-hidden />
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+            {routes.length > shown && (
+                <button type="button" className="rx-more" onClick={() => setShown(s => s + PAGE)}>
+                    Show more ({routes.length - shown} left)
+                </button>
+            )}
+        </>
+    );
+}
