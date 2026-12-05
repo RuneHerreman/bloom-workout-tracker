@@ -41,6 +41,11 @@ public static class GoogleHealthCallbackController
         }
 
         var output = await request.UseCase.Execute(new ConnectGoogleHealthInput(request.Code), ct);
-        return TypedResults.Redirect(back + (output.Outcome == ConnectGoogleHealthOutcome.MissingScope ? "missing-scope" : "connected"));
+        return TypedResults.Redirect(back + output.Outcome switch
+        {
+            ConnectGoogleHealthOutcome.MissingScope => "missing-scope",
+            ConnectGoogleHealthOutcome.ImportFailed => "import-failed",
+            _ => "connected",
+        });
     }
 }

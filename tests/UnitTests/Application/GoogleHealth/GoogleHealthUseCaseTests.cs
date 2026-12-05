@@ -70,6 +70,25 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task A_failed_first_import_keeps_the_connection_and_a_later_sync_backfills()
+    {
+        var user = await SeedUser();
+        _google.WithDays(10, Today);
+        _google.HeartFails = true;
+
+        var output = await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+
+        Assert.Equal(ConnectGoogleHealthOutcome.ImportFailed, output.Outcome);
+        var conn = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value;
+        Assert.Null(conn.LastSyncedAt);
+
+        _google.HeartFails = false;
+        await Sync(user).Execute(new SyncGoogleHealthInput());
+
+        Assert.Equal((10, 10, 10), await Stored(user));
+    }
+
+    [Fact]
     public async Task Without_every_read_scope_nothing_is_stored()
     {
         var user = await SeedUser();

@@ -165,7 +165,9 @@ public sealed class GoogleHealthApiClientTests
         Assert.Equal([new(new(2026, 3, 7), 54m), new(new(2026, 3, 8), 52m)], rhr);
         // The average when there is one, else the deep-sleep RMSSD; a day with neither is left out.
         Assert.Equal([new(new(2026, 3, 7), 61.4m), new(new(2026, 3, 8), 70.0m)], hrv);
-        Assert.Contains("dailyRestingHeartRate.date >= \"2026-03-07\" AND dailyRestingHeartRate.date < \"2026-03-10\"", handler.Requests[0].Url, StringComparison.Ordinal);
+        // The live API rejects the camelCase type name in filters (INVALID_DATA_POINT_FILTER_DATA_TYPE_RESTRICTION).
+        Assert.Contains("daily_resting_heart_rate.date >= \"2026-03-07\" AND daily_resting_heart_rate.date < \"2026-03-10\"", handler.Requests[0].Url, StringComparison.Ordinal);
+        Assert.Contains("daily_heart_rate_variability.date >= \"2026-03-07\" AND daily_heart_rate_variability.date < \"2026-03-10\"", handler.Requests[1].Url, StringComparison.Ordinal);
     }
 
     [Fact]

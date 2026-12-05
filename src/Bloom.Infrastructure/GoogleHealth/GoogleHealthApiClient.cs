@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -139,7 +140,8 @@ public class GoogleHealthApiClient(
 
     public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
-        var filter = $"dailyRestingHeartRate.date >= \"{from:yyyy-MM-dd}\" AND dailyRestingHeartRate.date < \"{to:yyyy-MM-dd}\"";
+        // Filters name the data type in snake_case (the JSON field is camelCase: dailyRestingHeartRate).
+        var filter = $"daily_resting_heart_rate.date >= \"{from:yyyy-MM-dd}\" AND daily_resting_heart_rate.date < \"{to:yyyy-MM-dd}\"";
         var points = await List(accessToken, "daily-resting-heart-rate", filter, pageSize: 1000, ct);
         return [.. points.Select(p => p.DailyRestingHeartRate)
             .Where(r => r?.Date is not null && r.BeatsPerMinute is > 0)
@@ -148,7 +150,7 @@ public class GoogleHealthApiClient(
 
     public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
-        var filter = $"dailyHeartRateVariability.date >= \"{from:yyyy-MM-dd}\" AND dailyHeartRateVariability.date < \"{to:yyyy-MM-dd}\"";
+        var filter = $"daily_heart_rate_variability.date >= \"{from:yyyy-MM-dd}\" AND daily_heart_rate_variability.date < \"{to:yyyy-MM-dd}\"";
         var points = await List(accessToken, "daily-heart-rate-variability", filter, pageSize: 1000, ct);
         return [.. points.Select(p => p.DailyHeartRateVariability)
             .Where(h => h?.Date is not null)
@@ -251,7 +253,7 @@ public class GoogleHealthApiClient(
     {
         if (response.IsSuccessStatusCode) return;
         logger.LogWarning("Google Health {What} request failed with {Status}: {Body}", what, (int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
-        response.EnsureSuccessStatusCode();
+        throw new GoogleHealthApiException($"Google Health {what} request failed with {(int)response.StatusCode}.");
     }
 
     private static GoogleHealthTokens ToTokens(GoogleTokenResponse t) =>

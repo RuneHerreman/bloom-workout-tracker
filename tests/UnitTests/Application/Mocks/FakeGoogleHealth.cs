@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Shared.Exceptions;
 
 namespace UnitTests.Application.Mocks;
 
@@ -19,6 +20,7 @@ public sealed class FakeGoogleHealth : IGoogleHealthClient
     public bool WebhooksEnabled { get; set; } = true;
     public bool RefreshFails { get; set; }
     public bool UnsubscribeFails { get; set; }
+    public bool HeartFails { get; set; }
     public int Refreshes { get; private set; }
     public List<string> AccessTokensUsed { get; } = [];
     public List<(string HealthUserId, string SubscriptionId)> Subscribed { get; } = [];
@@ -53,7 +55,9 @@ public sealed class FakeGoogleHealth : IGoogleHealthClient
         Task.FromResult<IReadOnlyList<GoogleSleepRecord>>([.. Sleep.Where(s => s.End >= from && s.End < to)]);
 
     public Task<IReadOnlyList<GoogleDailyValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<GoogleDailyValue>>([.. RestingHr.Where(v => v.Date >= from && v.Date < to)]);
+        HeartFails
+            ? throw new GoogleHealthApiException("Google Health daily-resting-heart-rate request failed with 400.")
+            : Task.FromResult<IReadOnlyList<GoogleDailyValue>>([.. RestingHr.Where(v => v.Date >= from && v.Date < to)]);
 
     public Task<IReadOnlyList<GoogleDailyValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<GoogleDailyValue>>([.. Hrv.Where(v => v.Date >= from && v.Date < to)]);
@@ -67,7 +71,7 @@ public sealed class FakeGoogleHealth : IGoogleHealthClient
 
     public Task Unsubscribe(string subscriptionId, CancellationToken ct = default)
     {
-        if (UnsubscribeFails) throw new HttpRequestException("Google is down");
+        if (UnsubscribeFails) throw new GoogleHealthApiException("Google Health unsubscribe request failed with 503.");
         Unsubscribed.Add(subscriptionId);
         return Task.CompletedTask;
     }

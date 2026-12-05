@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.GoogleHealth;
+using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.GoogleHealth;
@@ -11,6 +12,8 @@ public enum ConnectGoogleHealthOutcome
     Connected,
     /// <summary>The person unticked one of the read scopes on Google's consent screen; nothing was stored.</summary>
     MissingScope,
+    /// <summary>Connected, but the first import failed (Google refused a request); "Sync now" or the daily sync retries it.</summary>
+    ImportFailed,
 }
 
 /// <param name="Imported">What the first 90 days brought in (nothing when the health data module is off).</param>
@@ -62,7 +65,16 @@ public class ConnectGoogleHealth(
         if (await GoogleHealthAccess.HealthDataOn(uow, currentUser.UserId))
         {
             var today = GoogleHealthAccess.Today();
-            imported = await importService.Import(conn, today.AddDays(-GoogleHealthImportService.BackfillDays), today, GoogleHealthData.All, uow, ct);
+            try
+            {
+                imported = await importService.Import(conn, today.AddDays(-GoogleHealthImportService.BackfillDays), today, GoogleHealthData.All, uow, ct);
+            }
+            catch (GoogleHealthApiException ex)
+            {
+                // The connection is saved; without a sync mark the next sync backfills the whole window again.
+                logger.LogWarning(ex, "Google Health backfill failed after connecting | User: {UserId}", currentUser.UserId);
+                return new ConnectGoogleHealthOutput(ConnectGoogleHealthOutcome.ImportFailed, GoogleHealthImportResult.None);
+            }
             conn.MarkSynced(DateTime.UtcNow);
             await repo.Save(conn);
             await uow.Do(ct);

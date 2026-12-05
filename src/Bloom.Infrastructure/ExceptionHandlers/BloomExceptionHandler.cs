@@ -43,6 +43,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or GoogleHealthConnectionNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
             GoogleHealthReconnectRequiredException e => (StatusCodes.Status409Conflict, e.Message),
+            GoogleHealthApiException => (StatusCodes.Status502BadGateway, "Google Health refused the request; try again later."),
 
             HealthDataOffException e => (StatusCodes.Status409Conflict, e.Message),
 
@@ -73,6 +74,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
         StatusCodes.Status401Unauthorized => "Unauthorized",
         StatusCodes.Status404NotFound => "Not Found",
         StatusCodes.Status409Conflict => "Conflict",
+        StatusCodes.Status502BadGateway => "Bad Gateway",
         _ => "Error"
     };
 }
