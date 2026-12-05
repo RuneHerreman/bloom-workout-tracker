@@ -14,6 +14,15 @@ public class DailyActivityRepository(DomainDbContext context)
         return Context.Set<DailyActivity>().FirstOrDefaultAsync(m => m.UserId == userId && m.Source == source && m.ExternalId == key, ct);
     }
 
+    public async Task<IReadOnlyList<DailyActivity>> BySourceAndExternalIds(UserId userId, HealthDataSource source, IReadOnlyCollection<string> externalIds, CancellationToken ct = default)
+    {
+        var keys = externalIds.Select(id => id.Trim()).Distinct().ToList();
+        if (keys.Count == 0) return [];
+        return await Context.Set<DailyActivity>()
+            .Where(m => m.UserId == userId && m.Source == source && keys.Contains(m.ExternalId))
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<DailyActivity>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         await Context.Set<DailyActivity>()
             .Where(m => m.UserId == userId && m.Date >= from && m.Date <= to)

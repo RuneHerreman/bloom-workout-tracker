@@ -2,6 +2,7 @@ using Bloom.Application.AccessTokens;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
+using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Strava;
@@ -42,6 +43,11 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListAccessTokensInput, ListAccessTokensOutput>, ListAccessTokens>();
         services.AddScoped<IUseCase<RevokeAccessTokenInput>, RevokeAccessToken>();
         services.AddScoped<IUseCase<AuthenticateAccessTokenInput, AuthenticateAccessTokenOutput>, AuthenticateAccessToken>();
+        //      HEALTH DATA INGEST
+        services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();
+        services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
+        services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
+        services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();

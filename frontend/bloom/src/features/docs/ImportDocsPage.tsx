@@ -71,6 +71,46 @@ const TEMPLATE_FIELDS: Field[] = [
     { name: "exercises[].sets[]", type: "array", notes: <>Planned sets: <code>type</code>, <code>order</code>, <code>reps</code>, <code>duration</code>, <code>distance</code>, <code>distanceUnit</code>.</> },
 ];
 
+const SOURCES = "GoogleHealth, HealthConnect, AppleHealth, Garmin, Polar, Oura, Whoop, Fitbit, FileImport, Ingest";
+
+const INGEST_COMMON: Field[] = [
+    { name: "externalId", required: true, type: "string", values: "1–200 characters", notes: "Your id for the record, e.g. the date or the source's own id. Posting the same source + externalId again replaces the record instead of adding one." },
+    { name: "source", type: "enum", values: SOURCES, notes: <>Where the data came from; any capitalisation. Left out: <code>Ingest</code>. When two sources have the same day, the more specific one is shown (devices before aggregators).</> },
+];
+
+const DAILY_ACTIVITY_FIELDS: Field[] = [
+    { name: "date", required: true, type: "date", values: <><code>2026-11-02</code></>, notes: "Your local date. Not more than a day ahead." },
+    { name: "steps", type: "integer", values: "0 or more" },
+    { name: "activeKcal", type: "number", values: "0 or more" },
+    { name: "distanceM", type: "number", values: "Metres, 0 or more" },
+    { name: "floors", type: "integer", values: "0 or more" },
+    { name: "activeMinutes", type: "integer", values: "0–1440", notes: "At least one of the metrics is required." },
+];
+
+const SLEEP_FIELDS: Field[] = [
+    { name: "start", required: true, type: "date-time", values: <>With offset: <code>2026-11-01T23:30:00+01:00</code></> },
+    { name: "end", required: true, type: "date-time", values: "With offset, after start, within 24 h", notes: "Its offset decides the date you woke up on, which is the date the night belongs to." },
+    { name: "asleepMin", type: "integer", values: "0 to the session length", notes: "Left out: light + deep + REM, or the session minus awake time." },
+    { name: "awakeMin / lightMin / deepMin / remMin", type: "integer", values: "0–1440" },
+    { name: "efficiencyPct", type: "number", values: "0–100" },
+    { name: "score", type: "integer", values: "0–100" },
+];
+
+const HEART_FIELDS: Field[] = [
+    { name: "date", required: true, type: "date", values: <><code>2026-11-02</code></> },
+    { name: "restingHr", type: "integer", values: "bpm, more than 0" },
+    { name: "hrvRmssdMs", type: "number", values: "ms, more than 0", notes: "HRV as RMSSD." },
+    { name: "spO2Pct", type: "number", values: "0–100" },
+    { name: "respiratoryRate", type: "number", values: "Breaths/min, more than 0" },
+    { name: "skinTempDeltaC", type: "number", values: "Any", notes: "Deviation from your baseline in °C. At least one metric is required." },
+];
+
+const BODY_FIELDS: Field[] = [
+    { name: "date", required: true, type: "date", values: <><code>2026-11-02</code></>, notes: "The body log has one entry per day, so the date is the key (no source or externalId)." },
+    { name: "weightKg", required: true, type: "number", values: "20–400" },
+    { name: "bodyFatPct", type: "number", values: "3–70", notes: "Left out: the day keeps the reading it had." },
+];
+
 const CUSTOM_FIELDS: Field[] = [
     { name: "id", type: "GUID", notes: "The exercise's id in the file, so workouts can point at it." },
     { name: "name", required: true, type: "string" },
@@ -134,6 +174,7 @@ const SECTIONS = [
     ["duplicates", "Duplicates"],
     ["errors", "Errors and limits"],
     ["api", "API"],
+    ["ingest", "Health data API"],
     ["examples", "Examples"],
 ] as const;
 
@@ -218,7 +259,7 @@ function ImportDocsPage() {
         <div className="docs" ref={rootRef}>
             <HeaderComponent
                 title="Import format"
-                subtitle="What Bloom accepts when you import workouts, templates and exercises"
+                subtitle="What Bloom accepts when you import workouts, templates, exercises and health data"
                 action={<button type="button" className="docs-btn" onClick={goBack}><ArrowLeft size={13} /> Back</button>}
             />
 
@@ -423,6 +464,77 @@ Content-Type: application/json
                             <code> WarmUp</code>, <code>DropSet</code>, <code>Failure</code> (or <code>W</code>/<code>D</code>/<code>F</code>) or <code>null</code>. Unlike creating a single log,
                             sets are validated by the domain rather than by ranges, so values the app stores itself (such as 0 kg for bodyweight) are accepted. Failed workouts are listed by their position in the request.
                         </p>
+                    </section>
+
+                    <section id="ingest">
+                        <h2>Health data API</h2>
+                        <p>
+                            Scripts, phone shortcuts and bridge apps (Health Connect, Apple Health exports) can push daily activity, sleep, heart metrics and
+                            weigh-ins. Make a <b>personal access token</b> with the <code>ingest:write</code> scope in your profile and send it as a bearer token.
+                            That token can push data and nothing else.
+                        </p>
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Health data endpoints">
+                            <table className="docs-table">
+                                <thead><tr><th>Endpoint</th><th>One record is</th></tr></thead>
+                                <tbody>
+                                    <tr><td><code>POST /api/ingest/daily-activity</code></td><td>A day of steps, energy, distance, floors and active minutes</td></tr>
+                                    <tr><td><code>POST /api/ingest/sleep</code></td><td>One sleep (a night or a nap)</td></tr>
+                                    <tr><td><code>POST /api/ingest/heart</code></td><td>A day of resting HR, HRV, SpO₂, breathing and skin temperature</td></tr>
+                                    <tr><td><code>POST /api/ingest/body</code></td><td>A day in the body log (weight, body fat)</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>
+                            The body is a JSON <b>array</b> of up to <b>1000 records</b>. Records are stored on their own: an invalid one is listed in <code>failures</code> with its
+                            position and the reason, and the rest is saved. Sending the same batch again updates the records instead of duplicating them.
+                        </p>
+                        <Code label="Daily activity with curl" text={`curl -X POST https://your-bloom/api/ingest/daily-activity \\
+  -H "Authorization: Bearer bloom_pat_…" \\
+  -H "Content-Type: application/json" \\
+  -d '[
+    { "source": "HealthConnect", "externalId": "2026-11-02", "date": "2026-11-02",
+      "steps": 9412, "activeKcal": 512, "distanceM": 7120, "floors": 6, "activeMinutes": 48 }
+  ]'`} />
+                        <Code label="Sleep with curl" text={`curl -X POST https://your-bloom/api/ingest/sleep \\
+  -H "Authorization: Bearer bloom_pat_…" \\
+  -H "Content-Type: application/json" \\
+  -d '[
+    { "source": "Oura", "externalId": "night-2026-11-02",
+      "start": "2026-11-01T23:30:00+01:00", "end": "2026-11-02T07:10:00+01:00",
+      "lightMin": 250, "deepMin": 80, "remMin": 90, "awakeMin": 40, "score": 82 }
+  ]'`} />
+                        <Code label="Heart metrics and weight with curl" text={`curl -X POST https://your-bloom/api/ingest/heart \\
+  -H "Authorization: Bearer bloom_pat_…" -H "Content-Type: application/json" \\
+  -d '[{ "source": "Garmin", "externalId": "2026-11-02", "date": "2026-11-02", "restingHr": 51, "hrvRmssdMs": 64.2 }]'
+
+curl -X POST https://your-bloom/api/ingest/body \\
+  -H "Authorization: Bearer bloom_pat_…" -H "Content-Type: application/json" \\
+  -d '[{ "date": "2026-11-02", "weightKg": 78.4, "bodyFatPct": 17.9 }]'`} />
+                        <Code label="Ingest response" text={`200 OK
+{
+  "created": 499,
+  "updated": 0,
+  "skipped": 0,
+  "failures": [
+    { "index": 12, "externalId": "2026-10-21", "reason": "Steps cannot be negative." }
+  ]
+}`} />
+                        <h3>Every record except body</h3>
+                        <FieldTable fields={INGEST_COMMON} />
+                        <h3>Daily activity</h3>
+                        <FieldTable fields={DAILY_ACTIVITY_FIELDS} />
+                        <h3>Sleep</h3>
+                        <FieldTable fields={SLEEP_FIELDS} />
+                        <h3>Heart</h3>
+                        <FieldTable fields={HEART_FIELDS} />
+                        <h3>Body</h3>
+                        <FieldTable fields={BODY_FIELDS} />
+                        <ul>
+                            <li><b>401</b>: no token, or it's revoked or expired. <b>403</b>: the token lacks <code>ingest:write</code>.</li>
+                            <li><b>400</b>: the body isn't an array, has more than 1000 records, or a field has the wrong type (the whole batch is rejected).</li>
+                            <li><b>409</b>: <i>Health data</i> is turned off in Settings → Modules; nothing is stored until you turn it back on. (Weigh-ins are always accepted.)</li>
+                            <li>A weigh-in for a day you logged by hand in Bloom is <b>skipped</b>: what you typed wins. The newest day becomes your current weight.</li>
+                        </ul>
                     </section>
 
                     <section id="examples">

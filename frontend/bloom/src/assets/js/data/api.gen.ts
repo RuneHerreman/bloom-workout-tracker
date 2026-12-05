@@ -613,6 +613,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingest/daily-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 days of activity totals (steps, active kcal, distance, floors, active minutes). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. */
+        post: operations["IngestDailyActivityController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/sleep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 sleep sessions (start/end with UTC offset, stages, efficiency, score). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. */
+        post: operations["IngestSleepSessionsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/heart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 days of heart metrics (resting HR, HRV RMSSD, SpO2, respiratory rate, skin temperature delta). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. */
+        post: operations["IngestHeartMetricsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/body": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add up to 1000 weigh-ins to the body log, one per day. Days logged by hand in Bloom win and are skipped; invalid records are reported by index and the rest is stored. */
+        post: operations["IngestBodyMeasurementsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -638,6 +706,14 @@ export interface components {
             /** Format: double */
             bodyFatPct: null | number | string;
             source: string;
+        };
+        BodyMeasurementRecordBody: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            weightKg: number | string;
+            /** Format: double */
+            bodyFatPct?: null | number | string;
         };
         ChangeUserPasswordBody: {
             oldPassword: string;
@@ -683,6 +759,22 @@ export interface components {
             description: string;
             type: string;
             targetMuscles: string[];
+        };
+        DailyActivityRecordBody: {
+            /** Format: date */
+            date: string;
+            source?: null | string;
+            externalId?: null | string;
+            /** Format: int32 */
+            steps?: null | number | string;
+            /** Format: double */
+            activeKcal?: null | number | string;
+            /** Format: double */
+            distanceM?: null | number | string;
+            /** Format: int32 */
+            floors?: null | number | string;
+            /** Format: int32 */
+            activeMinutes?: null | number | string;
         };
         Exercise: {
             /** Format: uuid */
@@ -737,6 +829,37 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        HealthIngestFailure: {
+            /** Format: int32 */
+            index: number | string;
+            externalId: null | string;
+            reason: string;
+        };
+        HealthIngestOutput: {
+            /** Format: int32 */
+            created: number | string;
+            /** Format: int32 */
+            updated: number | string;
+            /** Format: int32 */
+            skipped: number | string;
+            failures: components["schemas"]["HealthIngestFailure"][];
+        };
+        HeartMetricsRecordBody: {
+            /** Format: date */
+            date: string;
+            source?: null | string;
+            externalId?: null | string;
+            /** Format: int32 */
+            restingHr?: null | number | string;
+            /** Format: double */
+            hrvRmssdMs?: null | number | string;
+            /** Format: double */
+            spO2Pct?: null | number | string;
+            /** Format: double */
+            respiratoryRate?: null | number | string;
+            /** Format: double */
+            skinTempDeltaC?: null | number | string;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -1082,6 +1205,28 @@ export interface components {
             workouts: number | string;
             /** Format: int32 */
             templates: number | string;
+        };
+        SleepSessionRecordBody: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            source?: null | string;
+            externalId?: null | string;
+            /** Format: int32 */
+            asleepMin?: null | number | string;
+            /** Format: int32 */
+            awakeMin?: null | number | string;
+            /** Format: int32 */
+            lightMin?: null | number | string;
+            /** Format: int32 */
+            deepMin?: null | number | string;
+            /** Format: int32 */
+            remMin?: null | number | string;
+            /** Format: double */
+            efficiencyPct?: null | number | string;
+            /** Format: int32 */
+            score?: null | number | string;
         };
         SyncStravaResponse: {
             /** Format: int32 */
@@ -2479,6 +2624,102 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    IngestDailyActivityController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyActivityRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestSleepSessionsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SleepSessionRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestHeartMetricsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeartMetricsRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestBodyMeasurementsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BodyMeasurementRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
             };
         };
     };

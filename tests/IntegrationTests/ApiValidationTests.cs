@@ -115,4 +115,31 @@ public class ApiValidationTests(PostgresFixture db)
         Assert.Equal(HttpStatusCode.BadRequest, zeroDays.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
     }
+
+    [SkippableFact]
+    public async Task Ingest_rejects_a_missing_malformed_or_oversized_batch()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        var login = await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword });
+        login.EnsureSuccessStatusCode();
+
+        var tooMany = Enumerable.Range(0, Bloom.Application.Health.HealthIngestLimits.MaxRecords + 1)
+            .Select(i => new { externalId = $"v-{i}", date = "2020-01-01", steps = 1 })
+            .ToArray();
+
+        var oversized = await client.PostAsJsonAsync("/api/ingest/daily-activity", tooMany);
+        var notAnArray = await client.PostAsJsonAsync("/api/ingest/daily-activity", new { steps = 1 });
+        var noBody = await client.PostAsync("/api/ingest/heart", new StringContent("", System.Text.Encoding.UTF8, "application/json"));
+        var badDate = await client.PostAsJsonAsync("/api/ingest/body", new[] { new { date = "yesterday", weightKg = 80 } });
+        var empty = await client.PostAsJsonAsync("/api/ingest/sleep", Array.Empty<object>());
+
+        Assert.Equal(HttpStatusCode.BadRequest, oversized.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, notAnArray.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, noBody.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badDate.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, empty.StatusCode);
+    }
 }

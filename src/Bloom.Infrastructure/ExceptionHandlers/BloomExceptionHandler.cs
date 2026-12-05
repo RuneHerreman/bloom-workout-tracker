@@ -41,6 +41,8 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or BodyMeasurementNotFoundException
                 or AccessTokenNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
+            HealthDataOffException e => (StatusCodes.Status409Conflict, e.Message),
+
             StravaRateLimitedException => (StatusCodes.Status429TooManyRequests, "Strava rate limit reached; try again later."),
 
             BloomGeneralException e => (StatusCodes.Status400BadRequest, e.Message),
