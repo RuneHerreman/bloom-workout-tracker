@@ -86,7 +86,7 @@ public sealed class RouteTests(PostgresFixture db)
 
             // The workout with an unreadable file is saved all the same; it just has no route.
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/logs/{broken}")).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/routes/{broken}/streams")).StatusCode);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.GetAsync($"/api/routes/{broken}/streams")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/routes/{Guid.NewGuid()}/streams")).StatusCode);
 
             var polylines = await client.GetFromJsonAsync<JsonElement>($"/api/routes/polylines?from=2025-06-07&to=2025-06-07&sport={Uri.EscapeDataString(sport.ToUpperInvariant())}");

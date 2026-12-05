@@ -21,6 +21,13 @@ export function getRouteStreams(workoutId: string): Promise<Streams> {
     return hit;
 }
 
+/** The message for a failed load: a route file the server couldn't read (422) says why. */
+export function routeError(e: unknown): string {
+    const err = e as ApiError | undefined;
+    if (err?.status === 422) return `Bloom couldn't read this workout's route file. ${err.error}`;
+    return err?.error ?? "Couldn't load this activity.";
+}
+
 export function isNotFound(e: unknown): boolean {
     return typeof e === "object" && e !== null && (e as ApiError).status === 404;
 }

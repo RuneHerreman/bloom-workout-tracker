@@ -48,14 +48,35 @@ public sealed record RouteStatsData(
     double? AvgCadence,
     double? AvgPowerW);
 
-/// <summary>The streams of one of the user's routes. A workout without a processed route (no file, unreadable file, module off) is "not found".</summary>
-public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>
+/// <summary>
+/// The streams of one of the user's routes. A workout whose route the backfill hasn't reached yet (or that an older
+/// version built) is processed on the spot, so opening an activity never waits for the job. No file or module off is
+/// "not found"; a file that can't be read is "unprocessable", with the reason.
+/// </summary>
+public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutRouteSync sync) : IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>
 {
     public async Task<GetRouteStreamsOutput> Execute(GetRouteStreamsInput input, CancellationToken ct = default)
     {
-        var found = await uow.Repo<IActivityRouteRepository>().ByWorkout(EntityId.New<LoggedWorkoutId>(input.WorkoutId), ct);
-        if (!found.HasValue || found.Value.UserId != currentUser.UserId
-            || found.Value is not { Status: RouteStatus.Processed, Stats: { } stats, Streams: { } s, Polyline: { } polyline } route)
+        var workoutId = EntityId.New<LoggedWorkoutId>(input.WorkoutId);
+        var routes = uow.Repo<IActivityRouteRepository>();
+        var found = await routes.ByWorkout(workoutId, ct);
+
+        if (!found.HasValue || found.Value.Version < ActivityRoute.CurrentVersion)
+        {
+            var workout = await uow.Repo<ILoggedWorkoutRepository>().ById(workoutId);
+            if (workout.HasValue && workout.Value.UserId == currentUser.UserId)
+            {
+                await sync.Sync(uow, workout.Value, ct);
+                await uow.Do(ct);
+                found = await routes.ByWorkout(workoutId, ct);
+            }
+        }
+
+        if (!found.HasValue || found.Value.UserId != currentUser.UserId)
+            throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
+        if (found.Value is { Status: RouteStatus.Unprocessable } failed)
+            throw new RouteUnprocessableException(failed.FailureReason ?? "The route file couldn't be read.");
+        if (found.Value is not { Status: RouteStatus.Processed, Stats: { } stats, Streams: { } s, Polyline: { } polyline } route)
             throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
 
         // The stored counting if it was made with the current zones; right after an edit the background recount may not

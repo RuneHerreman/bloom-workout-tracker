@@ -45,6 +45,8 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or FoodNotFoundException
                 or FoodEntryNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
+            RouteUnprocessableException e => (StatusCodes.Status422UnprocessableEntity, e.Message),
+
             GoogleHealthReconnectRequiredException e => (StatusCodes.Status409Conflict, e.Message),
             GoogleHealthApiException => (StatusCodes.Status502BadGateway, "Google Health refused the request; try again later."),
 

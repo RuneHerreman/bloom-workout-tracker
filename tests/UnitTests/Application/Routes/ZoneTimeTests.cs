@@ -251,7 +251,7 @@ public sealed class ZoneTimeTests : ApplicationTestBase
         await Seed();
         var workout = await Workout(RouteAnalyzerTests.Fixture);
         await Backfill().Process(10, CancellationToken.None);
-        var read = new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id));
+        var read = new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes);
 
         var without = await read.Execute(new GetRouteStreamsInput(Id(workout)));
         Assert.Null(without.Zones);

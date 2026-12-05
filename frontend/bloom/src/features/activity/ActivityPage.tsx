@@ -5,7 +5,7 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
-import { getRouteStreams, isNotFound } from "./api.ts";
+import { getRouteStreams, isNotFound, routeError } from "./api.ts";
 import { hasValues, type Streams } from "./activityData.ts";
 import ActivitySummary from "./components/ActivitySummary.tsx";
 import ActivityMap from "./components/ActivityMap.tsx";
@@ -57,7 +57,7 @@ function ActivityContent({ id }: { id: string }) {
         let alive = true;
         getRouteStreams(id).then(
             streams => { if (alive) setResult({ id, streams }); },
-            e => { if (alive) setResult({ id, missing: isNotFound(e), error: e?.error ?? "Couldn't load this activity." }); },
+            e => { if (alive) setResult({ id, missing: isNotFound(e), error: routeError(e) }); },
         );
         return () => { alive = false; };
     }, [id]);
