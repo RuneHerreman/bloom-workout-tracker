@@ -20,6 +20,8 @@ import Button from "../../../components/general/ButtonComponent.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import ExerciseLibrary from "../../templates/components/ExerciseLibrary.tsx";
 import { Save, Trash2, Plus, MoreHorizontal, BookmarkPlus, Pencil, Rows3 } from "lucide-react";
+import QuickLogField from "../../quicklog/QuickLogField.tsx";
+import { recentExerciseIds } from "../../quicklog/match.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 const NO_LOGS: LoggedWorkout[] = [];
@@ -62,6 +64,7 @@ function LogDetail({
 
     // Stable list for the exercise library, so it doesn't re-filter on every render of this view.
     const exerciseList = useMemo(() => Object.values(exercises), [exercises]);
+    const recentIds = useMemo(() => recentExerciseIds(history), [history]);
     const [logExercises, setLogExercises] = useState<LoggedExercise[]>(() =>
         [...log.exercises].sort((a, b) => a.order - b.order)
     );
@@ -225,6 +228,16 @@ function LogDetail({
         ]);
         setLastAddedOrder(logExercises.length + 1);
         setAddExerciseOpen(false);
+    }
+
+    // Quick-log: an exercise typed as "bench 3x8 80" arrives with its sets; a bare name behaves like the library.
+    function handleQuickAdd(exercise: Exercise, sets: LoggedSet[]) {
+        if (sets.length === 0) { handleAddExercise(exercise.id, exercise.type); return; }
+        setLogExercises(prev => [
+            ...prev,
+            { exerciseId: exercise.id, order: prev.length + 1, sets, gpxData: null, note: null, gear: [], group: null },
+        ]);
+        setLastAddedOrder(logExercises.length + 1);
     }
 
     useShortcut("s", handleSave, true);
@@ -417,6 +430,8 @@ function LogDetail({
                 value={note}
                 onChange={e => setNote(e.target.value)}
             />
+
+            <QuickLogField exercises={exerciseList} recentExerciseIds={recentIds} previousSets={previousSets} onAdd={handleQuickAdd} />
 
             <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
                 <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
