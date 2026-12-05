@@ -1,7 +1,11 @@
+using Bloom.Application.AccessTokens;
 using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
+using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
+using Bloom.Infrastructure.WebApi.Controllers.Health;
+using Bloom.Infrastructure.WebApi.Controllers.Ingest;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
@@ -28,8 +32,11 @@ public static class Routes
         webApi.MapTemplateRoutes();
         webApi.MapLogRoutes();
         webApi.MapStravaRoutes();
+        webApi.MapGoogleHealthRoutes();
         webApi.MapLeaderboardRoutes();
         webApi.MapBodyRoutes();
+        webApi.MapIngestRoutes();
+        webApi.MapHealthRoutes();
 
         app.MapWebhookRoutes();
 
@@ -57,6 +64,9 @@ public static class Routes
 
         webhooks.MapPost("/strava", StravaWebhookEventController.Invoke)
             .WithName(nameof(StravaWebhookEventController));
+
+        webhooks.MapPost("/google-health", GoogleHealthWebhookController.Invoke)
+            .WithName(nameof(GoogleHealthWebhookController));
 
         return webhooks;
     }
@@ -304,6 +314,49 @@ public static class Routes
         return bodyGroup;
     }
 
+    private static RouteGroupBuilder MapHealthRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder healthGroup = app.MapGroup("/health")
+            .WithTags("Health")
+            .RequireAuthorization();
+
+        healthGroup.MapGet("", GetHealthDataController.Invoke)
+            .WithName(nameof(GetHealthDataController))
+            .WithDescription("Steps, sleep and heart metrics between from and to (inclusive, yyyy-MM-dd), one source per day: when several report the same day the preferred one is returned.");
+
+        return healthGroup;
+    }
+
+    /// <summary>
+    /// Batches of health data pushed by scripts, shortcuts and bridge apps (docs: /docs/ingest). A token needs the
+    /// ingest:write scope (read/write tokens can't push here, ingest tokens can't do anything else); a browser session can too.
+    /// </summary>
+    private static RouteGroupBuilder MapIngestRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder ingestGroup = app.MapGroup("/ingest")
+            .WithTags("Ingest")
+            .RequireAuthorization()
+            .RequireScope(AccessTokenScopeNames.IngestWrite);
+
+        ingestGroup.MapPost("/daily-activity", IngestDailyActivityController.Invoke)
+            .WithName(nameof(IngestDailyActivityController))
+            .WithDescription("Store up to 1000 days of activity totals (steps, active kcal, distance, floors, active minutes). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored.");
+
+        ingestGroup.MapPost("/sleep", IngestSleepSessionsController.Invoke)
+            .WithName(nameof(IngestSleepSessionsController))
+            .WithDescription("Store up to 1000 sleep sessions (start/end with UTC offset, stages, efficiency, score). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored.");
+
+        ingestGroup.MapPost("/heart", IngestHeartMetricsController.Invoke)
+            .WithName(nameof(IngestHeartMetricsController))
+            .WithDescription("Store up to 1000 days of heart metrics (resting HR, HRV RMSSD, SpO2, respiratory rate, skin temperature delta). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored.");
+
+        ingestGroup.MapPost("/body", IngestBodyMeasurementsController.Invoke)
+            .WithName(nameof(IngestBodyMeasurementsController))
+            .WithDescription("Add up to 1000 weigh-ins to the body log, one per day. Days logged by hand in Bloom win and are skipped; invalid records are reported by index and the rest is stored.");
+
+        return ingestGroup;
+    }
+
     private static RouteGroupBuilder MapLeaderboardRoutes(this IEndpointRouteBuilder app)
     {
         RouteGroupBuilder leaderboardGroup = app.MapGroup("/leaderboard")
@@ -315,6 +368,38 @@ public static class Routes
             .WithDescription("Monthly leaderboard across all users: training volume, new PRs and active days. Defaults to the current month (UTC).");
 
         return leaderboardGroup;
+    }
+
+    private static RouteGroupBuilder MapGoogleHealthRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder group = app.MapGroup("/google-health")
+            .WithTags("Google Health")
+            .RequireAuthorization();
+
+        group.MapGet("/status", GetGoogleHealthStatusController.Invoke)
+            .WithName(nameof(GetGoogleHealthStatusController))
+            .WithDescription("Whether Google Health can be connected on this instance, is connected, when it last synced and whether new data arrives by webhook.");
+
+        group.MapGet("/auth-url", GetGoogleHealthAuthUrlController.Invoke)
+            .WithName(nameof(GetGoogleHealthAuthUrlController))
+            .WithDescription("The Google consent URL for reading steps, sleep and heart metrics.")
+            .SessionOnly();
+
+        group.MapGet("/callback", GoogleHealthCallbackController.Invoke)
+            .WithName(nameof(GoogleHealthCallbackController))
+            .WithDescription("Google's OAuth redirect: stores the connection, imports the last 90 days and redirects to the profile.")
+            .SessionOnly();
+
+        group.MapPost("/sync", SyncGoogleHealthController.Invoke)
+            .WithName(nameof(SyncGoogleHealthController))
+            .WithDescription("Import what is new in Google Health since the last sync.");
+
+        group.MapDelete("/disconnect", DisconnectGoogleHealthController.Invoke)
+            .WithName(nameof(DisconnectGoogleHealthController))
+            .WithDescription("Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true.")
+            .SessionOnly();
+
+        return group;
     }
 
     private static RouteGroupBuilder MapStravaRoutes(this IEndpointRouteBuilder app)

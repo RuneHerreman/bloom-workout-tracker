@@ -62,3 +62,59 @@ test.describe("logbook with a session open", () => {
         });
     });
 });
+
+// Steps, sleep, resting HR and HRV live on a tab of Insights (Health data module). global-setup.ts seeds 60 days.
+test.describe("insights health tab", () => {
+    test("/insights (health)", async ({ page }, info) => {
+        const allOff = info.project.name.endsWith("-all-off");
+        await checkPage(page, "/insights", info, async p => {
+            const tab = p.getByRole("tab", { name: "Health" });
+            if (allOff) {
+                // Module off: the tab is hidden, and the data stays for when it's turned back on.
+                await expect(tab).toHaveCount(0);
+                return;
+            }
+            await tab.click();
+            await expect(p.getByRole("heading", { name: "Resting heart rate" })).toBeVisible();
+            await expect(p.locator(".health-chart")).toHaveCount(4);
+            await expect(p.getByText("7-day average").first()).toBeVisible();
+        });
+    });
+
+    // The suite runs light; the health charts' colours (band, goal, bars) are checked against dark surfaces here.
+    test("/insights (health, dark)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the Health tab is hidden with the module off");
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await checkPage(page, "/insights", info, async p => {
+            await p.getByRole("tab", { name: "Health" }).click();
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.locator(".health-chart")).toHaveCount(4);
+        });
+    });
+
+    test("/insights (health, no data)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the Health tab is hidden with the module off");
+        await page.route(url => url.pathname.endsWith("/api/health"), route => route.fulfill({ json: { activity: [], sleep: [], heart: [] } }));
+        await checkPage(page, "/insights", info, async p => {
+            await p.getByRole("tab", { name: "Health" }).click();
+            await expect(p.getByRole("heading", { name: "No health data yet" })).toBeVisible();
+            await expect(p.getByRole("link", { name: "Profile → Access tokens" })).toBeVisible();
+        });
+    });
+});
+
+// The Google Health card only shows when the instance has a Google client; the status is mocked to show it connected.
+test.describe("connected apps with Google Health", () => {
+    test("/profile/apps (google health)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the card is hidden with the Health data module off");
+        await page.route(url => url.pathname.endsWith("/api/google-health/status"), route => route.fulfill({
+            json: { available: true, connected: true, connectedAt: "2026-11-02T08:00:00Z", lastSyncedAt: "2026-12-05T04:00:00Z", webhooks: true },
+        }));
+        await checkPage(page, "/profile/apps", info, async p => {
+            // The card waits for preferences and status to load, which can be slow under the parallel suite.
+            await expect(p.getByText("Google Health", { exact: true })).toBeVisible({ timeout: 15_000 });
+            await p.getByRole("button", { name: "Disconnect" }).last().click();
+            await expect(p.getByRole("group", { name: "Disconnect Google Health" })).toBeVisible();
+        });
+    });
+});

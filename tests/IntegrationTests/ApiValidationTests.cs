@@ -115,4 +115,52 @@ public class ApiValidationTests(PostgresFixture db)
         Assert.Equal(HttpStatusCode.BadRequest, zeroDays.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
     }
+
+    [SkippableFact]
+    public async Task Ingest_rejects_a_missing_malformed_or_oversized_batch()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        var login = await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword });
+        login.EnsureSuccessStatusCode();
+
+        var tooMany = Enumerable.Range(0, Bloom.Application.Health.HealthIngestLimits.MaxRecords + 1)
+            .Select(i => new { externalId = $"v-{i}", date = "2020-01-01", steps = 1 })
+            .ToArray();
+
+        var oversized = await client.PostAsJsonAsync("/api/ingest/daily-activity", tooMany);
+        var notAnArray = await client.PostAsJsonAsync("/api/ingest/daily-activity", new { steps = 1 });
+        var noBody = await client.PostAsync("/api/ingest/heart", new StringContent("", System.Text.Encoding.UTF8, "application/json"));
+        var badDate = await client.PostAsJsonAsync("/api/ingest/body", new[] { new { date = "yesterday", weightKg = 80 } });
+        var empty = await client.PostAsJsonAsync("/api/ingest/sleep", Array.Empty<object>());
+
+        Assert.Equal(HttpStatusCode.BadRequest, oversized.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, notAnArray.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, noBody.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badDate.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, empty.StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task Health_data_needs_a_valid_date_range()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        var login = await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword });
+        login.EnsureSuccessStatusCode();
+
+        var ok = await client.GetAsync("/api/health?from=2020-01-01&to=2020-03-01");
+        var missing = await client.GetAsync("/api/health?from=2020-01-01");
+        var malformed = await client.GetAsync("/api/health?from=soon&to=2020-03-01");
+        var backwards = await client.GetAsync("/api/health?from=2020-03-01&to=2020-01-01");
+
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, backwards.StatusCode);
+    }
 }

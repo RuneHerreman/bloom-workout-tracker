@@ -2,6 +2,8 @@ using Bloom.Application.AccessTokens;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
+using Bloom.Application.GoogleHealth;
+using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Strava;
@@ -42,6 +44,12 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListAccessTokensInput, ListAccessTokensOutput>, ListAccessTokens>();
         services.AddScoped<IUseCase<RevokeAccessTokenInput>, RevokeAccessToken>();
         services.AddScoped<IUseCase<AuthenticateAccessTokenInput, AuthenticateAccessTokenOutput>, AuthenticateAccessToken>();
+        //      HEALTH DATA
+        services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
+        services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();
+        services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
+        services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
+        services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();
@@ -118,6 +126,13 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SyncStravaActivitiesInput, SyncStravaActivitiesOutput>, SyncStravaActivities>();
         services.AddScoped<IUseCase<HandleStravaActivityEventInput, HandleStravaActivityEventOutput>, HandleStravaActivityEvent>();
         services.AddScoped<IUseCase<HandleStravaDeauthorizationInput, HandleStravaDeauthorizationOutput>, HandleStravaDeauthorization>();
+        //      GOOGLE HEALTH
+        services.AddScoped<IUseCase<GetGoogleHealthStatusInput, GetGoogleHealthStatusOutput>, GetGoogleHealthStatus>();
+        services.AddScoped<IUseCase<ConnectGoogleHealthInput, ConnectGoogleHealthOutput>, ConnectGoogleHealth>();
+        services.AddScoped<IUseCase<SyncGoogleHealthInput, SyncGoogleHealthOutput>, SyncGoogleHealth>();
+        services.AddScoped<IUseCase<SyncAllGoogleHealthInput, SyncAllGoogleHealthOutput>, SyncAllGoogleHealth>();
+        services.AddScoped<IUseCase<HandleGoogleHealthNotificationInput, HandleGoogleHealthNotificationOutput>, HandleGoogleHealthNotification>();
+        services.AddScoped<IUseCase<DisconnectGoogleHealthInput, DisconnectGoogleHealthOutput>, DisconnectGoogleHealth>();
 
         return services;
     }

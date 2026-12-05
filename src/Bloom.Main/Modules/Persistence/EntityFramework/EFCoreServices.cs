@@ -2,6 +2,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
@@ -57,6 +58,7 @@ public static class EFCoreServices
                 ISleepSessionRepository sleepSessionRepository = sp.GetRequiredService<ISleepSessionRepository>();
                 IHeartMetricsRepository heartMetricsRepository = sp.GetRequiredService<IHeartMetricsRepository>();
                 IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
+                IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
 
                 EfCoreUnitOfWork uow = new(context, logger);
 
@@ -72,6 +74,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(sleepSessionRepository);
                 uow.RegisterRepository(heartMetricsRepository);
                 uow.RegisterRepository(accessTokenRepository);
+                uow.RegisterRepository(googleHealthConnectionRepository);
 
                 return uow;
             });
@@ -90,7 +93,8 @@ public static class EFCoreServices
             .AddScoped<IDailyActivityRepository, DailyActivityRepository>()
             .AddScoped<ISleepSessionRepository, SleepSessionRepository>()
             .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
-            .AddScoped<IAccessTokenRepository, AccessTokenRepository>();
+            .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
+            .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)

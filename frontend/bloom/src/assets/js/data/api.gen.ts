@@ -561,6 +561,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/google-health/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether Google Health can be connected on this instance, is connected, when it last synced and whether new data arrives by webhook. */
+        get: operations["GetGoogleHealthStatusController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/auth-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The Google consent URL for reading steps, sleep and heart metrics. */
+        get: operations["GetGoogleHealthAuthUrlController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Google's OAuth redirect: stores the connection, imports the last 90 days and redirects to the profile. */
+        get: operations["GoogleHealthCallbackController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Import what is new in Google Health since the last sync. */
+        post: operations["SyncGoogleHealthController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true. */
+        delete: operations["DisconnectGoogleHealthController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leaderboard": {
         parameters: {
             query?: never;
@@ -613,6 +698,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingest/daily-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 days of activity totals (steps, active kcal, distance, floors, active minutes). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. */
+        post: operations["IngestDailyActivityController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/sleep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 sleep sessions (start/end with UTC offset, stages, efficiency, score). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. */
+        post: operations["IngestSleepSessionsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/heart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 days of heart metrics (resting HR, HRV RMSSD, SpO2, respiratory rate, skin temperature delta). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. */
+        post: operations["IngestHeartMetricsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/body": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add up to 1000 weigh-ins to the body log, one per day. Days logged by hand in Bloom win and are skipped; invalid records are reported by index and the rest is stored. */
+        post: operations["IngestBodyMeasurementsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Steps, sleep and heart metrics between from and to (inclusive, yyyy-MM-dd), one source per day: when several report the same day the preferred one is returned. */
+        get: operations["GetHealthDataController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -638,6 +808,14 @@ export interface components {
             /** Format: double */
             bodyFatPct: null | number | string;
             source: string;
+        };
+        BodyMeasurementRecordBody: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            weightKg: number | string;
+            /** Format: double */
+            bodyFatPct?: null | number | string;
         };
         ChangeUserPasswordBody: {
             oldPassword: string;
@@ -684,6 +862,41 @@ export interface components {
             type: string;
             targetMuscles: string[];
         };
+        DailyActivityData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: int32 */
+            steps: null | number | string;
+            /** Format: double */
+            activeKcal: null | number | string;
+            /** Format: double */
+            distanceM: null | number | string;
+            /** Format: int32 */
+            floors: null | number | string;
+            /** Format: int32 */
+            activeMinutes: null | number | string;
+        };
+        DailyActivityRecordBody: {
+            /** Format: date */
+            date: string;
+            source?: null | string;
+            externalId?: null | string;
+            /** Format: int32 */
+            steps?: null | number | string;
+            /** Format: double */
+            activeKcal?: null | number | string;
+            /** Format: double */
+            distanceM?: null | number | string;
+            /** Format: int32 */
+            floors?: null | number | string;
+            /** Format: int32 */
+            activeMinutes?: null | number | string;
+        };
+        DisconnectGoogleHealthResponse: {
+            /** Format: int32 */
+            deletedRecords: number | string;
+        };
         Exercise: {
             /** Format: uuid */
             id: string;
@@ -729,6 +942,14 @@ export interface components {
             lastSessionPlaceholders: boolean;
             adjustedWeightSuggestions: boolean;
         };
+        GetGoogleHealthAuthUrlResponse: {
+            url: string;
+        };
+        GetHealthDataOutput: {
+            activity: components["schemas"]["DailyActivityData"][];
+            sleep: components["schemas"]["SleepSessionData"][];
+            heart: components["schemas"]["HeartMetricsData"][];
+        };
         GetStravaAuthUrlResponse: {
             url: string;
         };
@@ -737,6 +958,61 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        GoogleHealthStatusResponse: {
+            available: boolean;
+            connected: boolean;
+            /** Format: date-time */
+            connectedAt: null | string;
+            /** Format: date-time */
+            lastSyncedAt: null | string;
+            webhooks: boolean;
+        };
+        HealthIngestFailure: {
+            /** Format: int32 */
+            index: number | string;
+            externalId: null | string;
+            reason: string;
+        };
+        HealthIngestOutput: {
+            /** Format: int32 */
+            created: number | string;
+            /** Format: int32 */
+            updated: number | string;
+            /** Format: int32 */
+            skipped: number | string;
+            failures: components["schemas"]["HealthIngestFailure"][];
+        };
+        HeartMetricsData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+            /** Format: double */
+            hrvRmssdMs: null | number | string;
+            /** Format: double */
+            spO2Pct: null | number | string;
+            /** Format: double */
+            respiratoryRate: null | number | string;
+            /** Format: double */
+            skinTempDeltaC: null | number | string;
+        };
+        HeartMetricsRecordBody: {
+            /** Format: date */
+            date: string;
+            source?: null | string;
+            externalId?: null | string;
+            /** Format: int32 */
+            restingHr?: null | number | string;
+            /** Format: double */
+            hrvRmssdMs?: null | number | string;
+            /** Format: double */
+            spO2Pct?: null | number | string;
+            /** Format: double */
+            respiratoryRate?: null | number | string;
+            /** Format: double */
+            skinTempDeltaC?: null | number | string;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -1082,6 +1358,61 @@ export interface components {
             workouts: number | string;
             /** Format: int32 */
             templates: number | string;
+        };
+        SleepSessionData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: date-time */
+            startUtc: string;
+            /** Format: date-time */
+            endUtc: string;
+            /** Format: int32 */
+            utcOffsetMinutes: number | string;
+            /** Format: int32 */
+            asleepMin: number | string;
+            /** Format: int32 */
+            awakeMin: null | number | string;
+            /** Format: int32 */
+            lightMin: null | number | string;
+            /** Format: int32 */
+            deepMin: null | number | string;
+            /** Format: int32 */
+            remMin: null | number | string;
+            /** Format: double */
+            efficiencyPct: null | number | string;
+            /** Format: int32 */
+            score: null | number | string;
+        };
+        SleepSessionRecordBody: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            source?: null | string;
+            externalId?: null | string;
+            /** Format: int32 */
+            asleepMin?: null | number | string;
+            /** Format: int32 */
+            awakeMin?: null | number | string;
+            /** Format: int32 */
+            lightMin?: null | number | string;
+            /** Format: int32 */
+            deepMin?: null | number | string;
+            /** Format: int32 */
+            remMin?: null | number | string;
+            /** Format: double */
+            efficiencyPct?: null | number | string;
+            /** Format: int32 */
+            score?: null | number | string;
+        };
+        SyncGoogleHealthResponse: {
+            /** Format: int32 */
+            steps: number | string;
+            /** Format: int32 */
+            sleep: number | string;
+            /** Format: int32 */
+            heart: number | string;
         };
         SyncStravaResponse: {
             /** Format: int32 */
@@ -2390,6 +2721,112 @@ export interface operations {
             };
         };
     };
+    GetGoogleHealthStatusController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleHealthStatusResponse"];
+                };
+            };
+        };
+    };
+    GetGoogleHealthAuthUrlController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetGoogleHealthAuthUrlResponse"];
+                };
+            };
+        };
+    };
+    GoogleHealthCallbackController: {
+        parameters: {
+            query?: {
+                Code?: string;
+                State?: string;
+                Error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    SyncGoogleHealthController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncGoogleHealthResponse"];
+                };
+            };
+        };
+    };
+    DisconnectGoogleHealthController: {
+        parameters: {
+            query?: {
+                DeleteData?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectGoogleHealthResponse"];
+                };
+            };
+        };
+    };
     GetMonthlyLeaderboardController: {
         parameters: {
             query?: {
@@ -2479,6 +2916,125 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    IngestDailyActivityController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyActivityRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestSleepSessionsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SleepSessionRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestHeartMetricsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeartMetricsRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestBodyMeasurementsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BodyMeasurementRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    GetHealthDataController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetHealthDataOutput"];
+                };
             };
         };
     };

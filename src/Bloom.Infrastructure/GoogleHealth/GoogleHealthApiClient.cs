@@ -1,0 +1,262 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Bloom.Application.Contracts.Ports;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Bloom.Infrastructure.GoogleHealth;
+
+/// <summary>
+/// <see cref="IGoogleHealthClient"/> over the Google Health API v4 (REST). Splits ranges to respect the API's
+/// window limits and follows page tokens, so callers ask for any date range.
+/// </summary>
+public class GoogleHealthApiClient(
+    HttpClient http,
+    IOptions<GoogleHealthOptions> options,
+    GoogleServiceAccountToken projectToken,
+    ILogger<GoogleHealthApiClient> logger
+) : IGoogleHealthClient
+{
+    public const string BaseUrl = "https://health.googleapis.com/v4";
+    private const string AuthorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth";
+    private const string TokenUrl = "https://oauth2.googleapis.com/token";
+
+    /// <summary>Data types Bloom reads, as the API names them; also what the webhook subscription covers.</summary>
+    public static readonly IReadOnlyList<string> DataTypes = ["steps", "sleep", "daily-resting-heart-rate", "daily-heart-rate-variability"];
+
+    /// <summary>Most data types roll up at most 90 days per request.</summary>
+    private const int RollUpWindowDays = 90;
+    /// <summary>A guard against a page token that never ends.</summary>
+    private const int MaxPages = 200;
+
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public IReadOnlyList<string> RequiredScopes { get; } =
+    [
+        "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+        "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
+        "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+    ];
+
+    public string BuildAuthUrl(string state)
+    {
+        var o = options.Value;
+        return AuthorizeUrl +
+               $"?client_id={Uri.EscapeDataString(o.ClientId)}" +
+               $"&redirect_uri={Uri.EscapeDataString(o.RedirectUri)}" +
+               "&response_type=code" +
+               $"&scope={Uri.EscapeDataString(string.Join(' ', RequiredScopes))}" +
+               // Offline access for a refresh token; consent so a reconnect gets a fresh one too.
+               "&access_type=offline&prompt=consent&include_granted_scopes=true" +
+               $"&state={Uri.EscapeDataString(state)}";
+    }
+
+    public async Task<GoogleHealthTokens> ExchangeCode(string code, CancellationToken ct = default)
+    {
+        var o = options.Value;
+        using var response = await http.PostAsync(TokenUrl, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = o.ClientId,
+            ["client_secret"] = o.ClientSecret,
+            ["code"] = code,
+            ["grant_type"] = "authorization_code",
+            ["redirect_uri"] = o.RedirectUri,
+        }), ct);
+        await EnsureSuccess(response, "token exchange", ct);
+        return ToTokens(await Read<GoogleTokenResponse>(response, ct));
+    }
+
+    public async Task<GoogleHealthTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
+    {
+        var o = options.Value;
+        using var response = await http.PostAsync(TokenUrl, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = o.ClientId,
+            ["client_secret"] = o.ClientSecret,
+            ["refresh_token"] = refreshToken,
+            ["grant_type"] = "refresh_token",
+        }), ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            logger.LogWarning("Google refused the refresh token with {Status}: {Body}", (int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
+            return null;
+        }
+        return ToTokens(await Read<GoogleTokenResponse>(response, ct));
+    }
+
+    public async Task<string> GetHealthUserId(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await http.SendAsync(Get(accessToken, $"{BaseUrl}/users/me/identity"), ct);
+        await EnsureSuccess(response, "identity", ct);
+        var identity = await Read<GoogleIdentity>(response, ct);
+        return string.IsNullOrWhiteSpace(identity.HealthUserId)
+            ? throw new InvalidOperationException("Google Health returned no healthUserId; is Google Health linked to this Google account?")
+            : identity.HealthUserId;
+    }
+
+    public async Task<IReadOnlyList<GoogleStepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        var days = new List<GoogleStepsDay>();
+        for (var start = from; start < to; start = start.AddDays(RollUpWindowDays))
+        {
+            var end = start.AddDays(RollUpWindowDays) < to ? start.AddDays(RollUpWindowDays) : to;
+            string? pageToken = null;
+            var page = 0;
+            do
+            {
+                var body = new GoogleDailyRollUpRequest(
+                    new GoogleCivilTimeInterval(new GoogleCivilDateTime(GoogleDate.From(start)), new GoogleCivilDateTime(GoogleDate.From(end))),
+                    WindowSizeDays: 1, PageSize: RollUpWindowDays, pageToken);
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/users/me/dataTypes/steps/dataPoints:dailyRollUp")
+                {
+                    Content = JsonContent.Create(body, options: Json),
+                };
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                using var response = await http.SendAsync(request, ct);
+                await EnsureSuccess(response, "steps roll-up", ct);
+                var result = await Read<GoogleDailyRollUpResponse>(response, ct);
+                days.AddRange(ParseSteps(result));
+                pageToken = result.NextPageToken;
+            } while (!string.IsNullOrEmpty(pageToken) && ++page < MaxPages);
+        }
+        return days;
+    }
+
+    public async Task<IReadOnlyList<GoogleSleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+    {
+        var filter = $"sleep.interval.end_time >= \"{Rfc3339(from)}\" AND sleep.interval.end_time < \"{Rfc3339(to)}\"";
+        var points = await List(accessToken, "sleep", filter, pageSize: 25, ct);
+        return [.. points.Select(ParseSleep).OfType<GoogleSleepRecord>()];
+    }
+
+    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        var filter = $"dailyRestingHeartRate.date >= \"{from:yyyy-MM-dd}\" AND dailyRestingHeartRate.date < \"{to:yyyy-MM-dd}\"";
+        var points = await List(accessToken, "daily-resting-heart-rate", filter, pageSize: 1000, ct);
+        return [.. points.Select(p => p.DailyRestingHeartRate)
+            .Where(r => r?.Date is not null && r.BeatsPerMinute is > 0)
+            .Select(r => new GoogleDailyValue(r!.Date!.ToDateOnly(), r.BeatsPerMinute!.Value))];
+    }
+
+    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        var filter = $"dailyHeartRateVariability.date >= \"{from:yyyy-MM-dd}\" AND dailyHeartRateVariability.date < \"{to:yyyy-MM-dd}\"";
+        var points = await List(accessToken, "daily-heart-rate-variability", filter, pageSize: 1000, ct);
+        return [.. points.Select(p => p.DailyHeartRateVariability)
+            .Where(h => h?.Date is not null)
+            .Select(h => (h!.Date!, Ms: h.AverageHeartRateVariabilityMilliseconds ?? h.DeepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds))
+            .Where(h => h.Ms is > 0)
+            .Select(h => new GoogleDailyValue(h.Item1.ToDateOnly(), Math.Round((decimal)h.Ms!.Value, 1)))];
+    }
+
+    public async Task<string?> Subscribe(string healthUserId, string subscriptionId, CancellationToken ct = default)
+    {
+        var o = options.Value;
+        if (!o.WebhooksEnabled) return null;
+
+        using var request = new HttpRequestMessage(HttpMethod.Post,
+            $"{SubscriberUrl(o)}/subscriptions?subscriptionId={Uri.EscapeDataString(subscriptionId)}")
+        {
+            Content = JsonContent.Create(new GoogleCreateSubscriptionPayload($"users/{healthUserId}", [.. DataTypes]), options: Json),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await projectToken.Get(ct));
+        using var response = await http.SendAsync(request, ct);
+        if (response.StatusCode == HttpStatusCode.Conflict) return subscriptionId; // a reconnect: it's already there
+        await EnsureSuccess(response, "subscription", ct);
+        return subscriptionId;
+    }
+
+    public async Task Unsubscribe(string subscriptionId, CancellationToken ct = default)
+    {
+        var o = options.Value;
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"{SubscriberUrl(o)}/subscriptions/{Uri.EscapeDataString(subscriptionId)}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await projectToken.Get(ct));
+        using var response = await http.SendAsync(request, ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return;
+        await EnsureSuccess(response, "unsubscribe", ct);
+    }
+
+    internal static string SubscriberUrl(GoogleHealthOptions o) =>
+        $"{BaseUrl}/projects/{Uri.EscapeDataString(o.ProjectNumber)}/subscribers/{Uri.EscapeDataString(o.SubscriberId)}";
+
+    // ── Parsing (internal so it is tested against recorded responses) ─────────────────────────────
+
+    internal static IEnumerable<GoogleStepsDay> ParseSteps(GoogleDailyRollUpResponse response) =>
+        (response.RollupDataPoints ?? [])
+            .Where(p => p.CivilStartTime is not null && p.Steps?.CountSum is not null)
+            .Select(p => new GoogleStepsDay(p.CivilStartTime!.Date.ToDateOnly(), p.Steps!.CountSum!.Value));
+
+    internal static GoogleSleepRecord? ParseSleep(GoogleDataPoint point)
+    {
+        if (point.Sleep?.Interval is not { } interval || string.IsNullOrEmpty(point.Name)) return null;
+        var startOffset = ParseOffset(interval.StartUtcOffset);
+        var endOffset = ParseOffset(interval.EndUtcOffset);
+        var stages = (point.Sleep.Stages ?? [])
+            .Where(s => !string.IsNullOrEmpty(s.Type))
+            .Select(s => new GoogleSleepStage(s.Type!, s.StartTime.ToOffset(startOffset), s.EndTime.ToOffset(endOffset)))
+            .ToList();
+        return new GoogleSleepRecord(point.Name[(point.Name.LastIndexOf('/') + 1)..],
+            interval.StartTime.ToOffset(startOffset), interval.EndTime.ToOffset(endOffset), stages);
+    }
+
+    /// <summary>A protobuf Duration as JSON ("3600s", "-18000s", "19800.000s"), rounded to whole minutes.</summary>
+    internal static TimeSpan ParseOffset(string? duration)
+    {
+        if (string.IsNullOrWhiteSpace(duration) || !duration.EndsWith('s')) return TimeSpan.Zero;
+        return double.TryParse(duration[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds)
+            ? TimeSpan.FromMinutes(Math.Round(seconds / 60))
+            : TimeSpan.Zero;
+    }
+
+    // ── Plumbing ─────────────────────────────────────────────────────────────────────────────────────
+
+    private async Task<List<GoogleDataPoint>> List(string accessToken, string dataType, string filter, int pageSize, CancellationToken ct)
+    {
+        var points = new List<GoogleDataPoint>();
+        string? pageToken = null;
+        var page = 0;
+        do
+        {
+            var url = $"{BaseUrl}/users/me/dataTypes/{dataType}/dataPoints?pageSize={pageSize}&filter={Uri.EscapeDataString(filter)}";
+            if (pageToken is not null) url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
+            using var response = await http.SendAsync(Get(accessToken, url), ct);
+            await EnsureSuccess(response, dataType, ct);
+            var result = await Read<GoogleListDataPointsResponse>(response, ct);
+            points.AddRange(result.DataPoints ?? []);
+            pageToken = result.NextPageToken;
+        } while (!string.IsNullOrEmpty(pageToken) && ++page < MaxPages);
+        return points;
+    }
+
+    private static HttpRequestMessage Get(string accessToken, string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return request;
+    }
+
+    private static async Task<T> Read<T>(HttpResponseMessage response, CancellationToken ct) =>
+        await response.Content.ReadFromJsonAsync<T>(Json, ct) ?? throw new InvalidOperationException($"Google Health sent an empty {typeof(T).Name}.");
+
+    /// <summary>Google's error body names the problem (missing scope, unlinked account, quota); log it before failing.</summary>
+    private async Task EnsureSuccess(HttpResponseMessage response, string what, CancellationToken ct)
+    {
+        if (response.IsSuccessStatusCode) return;
+        logger.LogWarning("Google Health {What} request failed with {Status}: {Body}", what, (int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
+        response.EnsureSuccessStatusCode();
+    }
+
+    private static GoogleHealthTokens ToTokens(GoogleTokenResponse t) =>
+        new(t.AccessToken, t.RefreshToken, DateTime.UtcNow.AddSeconds(t.ExpiresIn),
+            (t.Scope ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private static string Rfc3339(DateTimeOffset t) => t.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+}

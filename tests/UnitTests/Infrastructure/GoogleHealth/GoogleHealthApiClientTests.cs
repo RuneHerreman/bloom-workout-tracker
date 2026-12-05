@@ -1,0 +1,224 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Bloom.Application.Contracts.Ports;
+using Bloom.Infrastructure.GoogleHealth;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace UnitTests.Infrastructure.GoogleHealth;
+
+/// <summary>The Google Health adapter against API responses: parsing, paging, window splitting and request shapes.</summary>
+public sealed class GoogleHealthApiClientTests
+{
+    /// <summary>Answers by URL (first matching key wins, consumed in order) and records every request.</summary>
+    private sealed class RouteHandler : HttpMessageHandler
+    {
+        private readonly List<(string UrlPart, HttpStatusCode Status, string Json)> _routes = [];
+        public List<(HttpMethod Method, string Url, string Body, string? Auth)> Requests { get; } = [];
+
+        public RouteHandler On(string urlPart, string json, HttpStatusCode status = HttpStatusCode.OK)
+        {
+            _routes.Add((urlPart, status, json));
+            return this;
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var url = request.RequestUri!.ToString();
+            Requests.Add((request.Method, Uri.UnescapeDataString(url), request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct),
+                request.Headers.Authorization?.ToString()));
+            var i = _routes.FindIndex(r => url.Contains(r.UrlPart, StringComparison.Ordinal));
+            if (i < 0) return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}") };
+            var route = _routes[i];
+            if (_routes.Count(r => r.UrlPart == route.UrlPart) > 1) _routes.RemoveAt(i);
+            return new HttpResponseMessage(route.Status) { Content = new StringContent(route.Json, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private static GoogleHealthOptions Options(bool webhooks = false, string keyPath = "") => new()
+    {
+        ClientId = "client-id",
+        ClientSecret = "client-secret",
+        RedirectUri = "https://bloom.example/api/google-health/callback",
+        WebhooksEnabled = webhooks,
+        ProjectNumber = "123456",
+        SubscriberId = "bloom",
+        WebhookSecret = "0123456789abcdef",
+        ServiceAccountKeyPath = keyPath,
+    };
+
+    private static GoogleHealthApiClient Client(RouteHandler handler, GoogleHealthOptions? options = null)
+    {
+        var o = Microsoft.Extensions.Options.Options.Create(options ?? Options());
+        return new GoogleHealthApiClient(new HttpClient(handler), o, new GoogleServiceAccountToken(new HttpClient(handler), o, TimeProvider.System),
+            NullLogger<GoogleHealthApiClient>.Instance);
+    }
+
+    [Fact]
+    public void The_consent_url_asks_for_offline_access_and_every_read_scope()
+    {
+        var url = Uri.UnescapeDataString(Client(new RouteHandler()).BuildAuthUrl("st"));
+
+        Assert.StartsWith("https://accounts.google.com/o/oauth2/v2/auth?", url, StringComparison.Ordinal);
+        Assert.Contains("access_type=offline", url, StringComparison.Ordinal);
+        Assert.Contains("googlehealth.sleep.readonly", url, StringComparison.Ordinal);
+        Assert.Contains("googlehealth.activity_and_fitness.readonly", url, StringComparison.Ordinal);
+        Assert.Contains("googlehealth.health_metrics_and_measurements.readonly", url, StringComparison.Ordinal);
+        Assert.Contains("state=st", url, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_code_exchange_reads_tokens_and_the_granted_scopes()
+    {
+        var handler = new RouteHandler().On("oauth2.googleapis.com/token", GoogleHealthResponses.Token);
+
+        var tokens = await Client(handler).ExchangeCode("the-code");
+
+        Assert.Equal(("ya29.access", "1//refresh"), (tokens.AccessToken, tokens.RefreshToken));
+        Assert.Equal(2, tokens.GrantedScopes.Count);
+        Assert.InRange(tokens.ExpiresAt, DateTime.UtcNow.AddMinutes(58), DateTime.UtcNow.AddMinutes(61));
+        Assert.Contains("grant_type=authorization_code", handler.Requests[0].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refused_refresh_is_null_rather_than_an_error()
+    {
+        var handler = new RouteHandler().On("oauth2.googleapis.com/token", """{"error":"invalid_grant"}""", HttpStatusCode.BadRequest);
+
+        Assert.Null(await Client(handler).TryRefreshToken("stale"));
+    }
+
+    [Fact]
+    public async Task The_identity_gives_the_health_user_id()
+    {
+        var handler = new RouteHandler().On("/users/me/identity", GoogleHealthResponses.Identity);
+
+        Assert.Equal("a1b2c3-google-user", await Client(handler).GetHealthUserId("tok"));
+        Assert.Equal("Bearer tok", handler.Requests[0].Auth);
+    }
+
+    [Fact]
+    public async Task Daily_steps_follow_page_tokens_and_skip_days_without_a_count()
+    {
+        var handler = new RouteHandler()
+            .On("steps/dataPoints:dailyRollUp", GoogleHealthResponses.StepsRollUpPage1)
+            .On("steps/dataPoints:dailyRollUp", GoogleHealthResponses.StepsRollUpPage2);
+
+        var days = await Client(handler).GetDailySteps("tok", new DateOnly(2026, 3, 7), new DateOnly(2026, 3, 11));
+
+        Assert.Equal([new(new(2026, 3, 7), 10432), new(new(2026, 3, 8), 8120), new(new(2026, 3, 9), 0)], days);
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Contains("\"pageToken\":\"page-2\"", handler.Requests[1].Body, StringComparison.Ordinal);
+        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        Assert.Equal(7, body.RootElement.GetProperty("range").GetProperty("start").GetProperty("date").GetProperty("day").GetInt32());
+        Assert.Equal(1, body.RootElement.GetProperty("windowSizeDays").GetInt32());
+    }
+
+    [Fact]
+    public async Task Steps_over_more_than_90_days_are_asked_in_windows_of_at_most_90()
+    {
+        var handler = new RouteHandler().On("dailyRollUp", """{"rollupDataPoints":[]}""");
+
+        await Client(handler).GetDailySteps("tok", new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 1).AddDays(200));
+
+        Assert.Equal(3, handler.Requests.Count);
+        var ranges = handler.Requests.Select(r => JsonElement.Parse(r.Body).GetProperty("range")).Select(r =>
+            (Day(r.GetProperty("start")), Day(r.GetProperty("end")))).ToList();
+        Assert.All(ranges, r => Assert.InRange(r.Item2.DayNumber - r.Item1.DayNumber, 1, 90));
+        Assert.Equal(new DateOnly(2026, 1, 1).AddDays(200), ranges[^1].Item2);
+
+        static DateOnly Day(JsonElement e) => new(
+            e.GetProperty("date").GetProperty("year").GetInt32(), e.GetProperty("date").GetProperty("month").GetInt32(), e.GetProperty("date").GetProperty("day").GetInt32());
+    }
+
+    [Fact]
+    public async Task Sleep_is_read_with_its_offset_and_stages_and_filtered_by_end_time()
+    {
+        var handler = new RouteHandler().On("dataTypes/sleep/dataPoints", GoogleHealthResponses.Sleep);
+
+        var records = await Client(handler).GetSleep("tok",
+            new DateTimeOffset(2026, 3, 7, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 3, 9, 0, 0, 0, TimeSpan.Zero));
+
+        var night = Assert.Single(records); // the record without an interval is skipped
+        Assert.Equal("4815162342", night.Id);
+        Assert.Equal(new DateTimeOffset(2026, 3, 8, 6, 45, 0, TimeSpan.FromHours(1)), night.End);
+        Assert.Equal(TimeSpan.FromHours(1), night.End.Offset);
+        Assert.Equal(["LIGHT", "DEEP", "AWAKE", "REM"], night.Stages.Select(s => s.Type));
+        Assert.Contains("sleep.interval.end_time >= \"2026-03-07T00:00:00Z\" AND sleep.interval.end_time < \"2026-03-09T00:00:00Z\"",
+            handler.Requests[0].Url, StringComparison.Ordinal);
+        Assert.Contains("pageSize=25", handler.Requests[0].Url, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Resting_heart_rate_and_hrv_are_read_per_local_day()
+    {
+        var handler = new RouteHandler()
+            .On("daily-resting-heart-rate", GoogleHealthResponses.RestingHeartRate)
+            .On("daily-heart-rate-variability", GoogleHealthResponses.Hrv);
+        var client = Client(handler);
+
+        var rhr = await client.GetDailyRestingHeartRate("tok", new DateOnly(2026, 3, 7), new DateOnly(2026, 3, 10));
+        var hrv = await client.GetDailyHrv("tok", new DateOnly(2026, 3, 7), new DateOnly(2026, 3, 10));
+
+        Assert.Equal([new(new(2026, 3, 7), 54m), new(new(2026, 3, 8), 52m)], rhr);
+        // The average when there is one, else the deep-sleep RMSSD; a day with neither is left out.
+        Assert.Equal([new(new(2026, 3, 7), 61.4m), new(new(2026, 3, 8), 70.0m)], hrv);
+        Assert.Contains("dailyRestingHeartRate.date >= \"2026-03-07\" AND dailyRestingHeartRate.date < \"2026-03-10\"", handler.Requests[0].Url, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_webhooks_subscribing_does_nothing()
+    {
+        var handler = new RouteHandler();
+
+        Assert.Null(await Client(handler).Subscribe("hu", "bloom-sub"));
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Subscribing_uses_the_project_token_and_names_the_person_and_data_types()
+    {
+        var keyPath = WriteServiceAccountKey();
+        var handler = new RouteHandler()
+            .On("oauth2.googleapis.com/token", """{"access_token":"project-token","expires_in":3600}""")
+            .On("/subscriptions", """{}""");
+
+        var id = await Client(handler, Options(webhooks: true, keyPath)).Subscribe("hu-1", "bloom-sub");
+
+        Assert.Equal("bloom-sub", id);
+        var create = handler.Requests.Single(r => r.Url.Contains("/subscriptions", StringComparison.Ordinal));
+        Assert.Contains("/v4/projects/123456/subscribers/bloom/subscriptions?subscriptionId=bloom-sub", create.Url, StringComparison.Ordinal);
+        Assert.Equal("Bearer project-token", create.Auth);
+        Assert.Contains("\"user\":\"users/hu-1\"", create.Body, StringComparison.Ordinal);
+        Assert.Contains("\"daily-heart-rate-variability\"", create.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Unsubscribing_from_a_subscription_that_is_already_gone_is_fine()
+    {
+        var keyPath = WriteServiceAccountKey();
+        var handler = new RouteHandler()
+            .On("oauth2.googleapis.com/token", """{"access_token":"project-token","expires_in":3600}""")
+            .On("/subscriptions/bloom-sub", "{}", HttpStatusCode.NotFound);
+
+        await Client(handler, Options(webhooks: true, keyPath)).Unsubscribe("bloom-sub");
+
+        Assert.Contains(handler.Requests, r => r.Method == HttpMethod.Delete);
+    }
+
+    /// <summary>A throwaway service account key with a fresh RSA key, so the JWT assertion can be signed.</summary>
+    private static string WriteServiceAccountKey()
+    {
+        using var rsa = RSA.Create(2048);
+        var path = Path.Combine(Path.GetTempPath(), $"bloom-sa-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(new Dictionary<string, string>
+        {
+            ["client_email"] = "bloom@project.iam.gserviceaccount.com",
+            ["private_key"] = rsa.ExportPkcs8PrivateKeyPem(),
+            ["token_uri"] = "https://oauth2.googleapis.com/token",
+        }));
+        return path;
+    }
+}

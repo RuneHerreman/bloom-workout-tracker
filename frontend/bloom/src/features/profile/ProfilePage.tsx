@@ -15,6 +15,7 @@ import type { StravaStatus } from "../strava/api.ts";
 import GearSection from "./GearSection.tsx";
 import CustomExercisesSection from "./CustomExercisesSection.tsx";
 import AccessTokensSection from "./AccessTokensSection.tsx";
+import GoogleHealthCard from "./GoogleHealthCard.tsx";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
@@ -50,8 +51,9 @@ function ProfilePage() {
     const { logout } = useAuth();
     const params = useParams<{ section?: string }>();
     const location = useLocation();
-    // The Strava OAuth redirect comes back to /profile?strava=…: show the connection it was about.
-    const requested = params.section ?? (new URLSearchParams(location.search).has("strava") ? "apps" : "account");
+    // An OAuth redirect (Strava, Google Health) comes back to /profile?strava=…: show the connection it was about.
+    const search = new URLSearchParams(location.search);
+    const requested = params.section ?? (search.has("strava") || search.has("google-health") ? "apps" : "account");
     const section = SECTIONS.find(s => s.id === requested)?.id;
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
@@ -472,7 +474,7 @@ function ProfilePage() {
                     <section className="profile-section" id="apps">
                         <div className="profile-section-head">
                             <h2 className="profile-section-title">Connected apps</h2>
-                            <p className="profile-section-desc">Bring runs and rides in from Strava as logged workouts.</p>
+                            <p className="profile-section-desc">Bring runs and rides in from Strava, and steps, sleep and heart data from Google Health.</p>
                         </div>
 
                         {stravaError && <div className="error-banner">{stravaError}</div>}
@@ -516,6 +518,8 @@ function ProfilePage() {
                                     : `Imported ${stravaImportResult} activit${stravaImportResult === 1 ? "y" : "ies"} from Strava.`}
                             </p>
                         )}
+
+                        <GoogleHealthCard />
                     </section>
                     </>}
 

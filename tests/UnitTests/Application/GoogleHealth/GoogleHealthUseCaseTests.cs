@@ -1,0 +1,283 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Application.GoogleHealth;
+using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.Health;
+using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
+using UnitTests.Application.Mocks;
+using UnitTests.Application.Shared;
+
+namespace UnitTests.Application.GoogleHealth;
+
+/// <summary>Google Health adapter use cases (#42): connect + backfill, sync, notifications, refresh, disconnect.</summary>
+public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
+{
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    private readonly FakeGoogleHealth _google = new();
+
+    private async Task<User> SeedUser(bool healthData = true)
+    {
+        var user = User.Create($"{Guid.NewGuid():N}@example.com", $"u{Guid.NewGuid():N}"[..12], "hash", "Alice", "Smith", 70m, 170, 3, new DateOnly(1990, 1, 1));
+        if (!healthData) user.UpdatePreferences(new PreferenceChanges { HealthDataModule = false });
+        await UserRepository.Save(user);
+        return user;
+    }
+
+    private GoogleHealthImportService Import() => new(_google, CreateLogger<GoogleHealthImportService>());
+    private ConnectGoogleHealth Connect(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), _google, Import(), CreateLogger<ConnectGoogleHealth>());
+    private SyncGoogleHealth Sync(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), Import());
+    private HandleGoogleHealthNotification Notify() => new(UnitOfWork, Import(), CreateLogger<HandleGoogleHealthNotification>());
+    private DisconnectGoogleHealth Disconnect(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), _google, CreateLogger<DisconnectGoogleHealth>());
+    private SyncAllGoogleHealth SyncAll() => new(UnitOfWork, Import(), CreateLogger<SyncAllGoogleHealth>());
+
+    private async Task<(int Activity, int Sleep, int Heart)> Stored(User u) => (
+        (await DailyActivityRepository.BySource(u.Id, HealthDataSource.GoogleHealth)).Count,
+        (await SleepSessionRepository.BySource(u.Id, HealthDataSource.GoogleHealth)).Count,
+        (await HeartMetricsRepository.BySource(u.Id, HealthDataSource.GoogleHealth)).Count);
+
+    // ── Connect ─────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Connecting_imports_the_last_90_days_of_steps_sleep_resting_hr_and_hrv()
+    {
+        var user = await SeedUser();
+        _google.WithDays(120, Today);
+
+        var output = await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+
+        Assert.Equal(ConnectGoogleHealthOutcome.Connected, output.Outcome);
+        // Today plus the 90 days before it; older days are left out.
+        Assert.Equal((91, 91, 91), await Stored(user));
+        var conn = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value;
+        Assert.Equal(FakeGoogleHealth.HealthUserId, conn.HealthUserId);
+        Assert.NotNull(conn.LastSyncedAt);
+        Assert.Equal((FakeGoogleHealth.HealthUserId, conn.SubscriptionId!), Assert.Single(_google.Subscribed));
+    }
+
+    [Fact]
+    public async Task Imported_sleep_keeps_its_stages_and_heart_metrics_join_resting_hr_and_hrv()
+    {
+        var user = await SeedUser();
+        _google.WithDays(1, Today);
+
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+
+        var sleep = (await SleepSessionRepository.BySource(user.Id, HealthDataSource.GoogleHealth)).Single();
+        Assert.Equal((Today, 420, 240, 60, 120, 60), (sleep.Date, sleep.AsleepMin, sleep.LightMin!.Value, sleep.DeepMin!.Value, sleep.RemMin!.Value, sleep.AwakeMin!.Value));
+        Assert.Equal(60, sleep.UtcOffsetMinutes);
+        var heart = (await HeartMetricsRepository.BySource(user.Id, HealthDataSource.GoogleHealth)).Single();
+        Assert.Equal((50, 60m), (heart.RestingHr!.Value, heart.HrvRmssdMs!.Value));
+    }
+
+    [Fact]
+    public async Task Without_every_read_scope_nothing_is_stored()
+    {
+        var user = await SeedUser();
+        _google.GrantedScopes = ["activity", "sleep"];
+
+        var output = await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+
+        Assert.Equal(ConnectGoogleHealthOutcome.MissingScope, output.Outcome);
+        Assert.False((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+    }
+
+    [Fact]
+    public async Task With_health_data_off_connecting_stores_the_link_but_imports_nothing()
+    {
+        var user = await SeedUser(healthData: false);
+        _google.WithDays(10, Today);
+
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+
+        Assert.True((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+        Assert.Equal((0, 0, 0), await Stored(user));
+        await Assert.ThrowsAsync<HealthDataOffException>(() => Sync(user).Execute(new SyncGoogleHealthInput()));
+    }
+
+    [Fact]
+    public async Task Without_webhooks_the_connection_has_no_subscription()
+    {
+        var user = await SeedUser();
+        _google.WebhooksEnabled = false;
+
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+
+        Assert.Null((await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value.SubscriptionId);
+    }
+
+    // ── Sync ────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Syncing_twice_duplicates_nothing()
+    {
+        var user = await SeedUser();
+        _google.WithDays(30, Today);
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+
+        await Sync(user).Execute(new SyncGoogleHealthInput());
+        var second = await Sync(user).Execute(new SyncGoogleHealthInput());
+
+        Assert.Equal((30, 30, 30), await Stored(user));
+        // Unchanged days aren't rewritten; sleep is always re-read for its window.
+        Assert.Equal(0, second.Imported.Steps);
+        Assert.Equal(0, second.Imported.Heart);
+    }
+
+    [Fact]
+    public async Task A_sync_rereads_a_few_days_before_the_last_one()
+    {
+        var user = await SeedUser();
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+        _google.StepRanges.Clear();
+
+        await Sync(user).Execute(new SyncGoogleHealthInput());
+
+        var (from, to) = Assert.Single(_google.StepRanges);
+        Assert.Equal(Today.AddDays(-GoogleHealthImportService.OverlapDays), from);
+        Assert.Equal(Today.AddDays(1), to);
+    }
+
+    [Fact]
+    public async Task An_expired_token_is_refreshed_transparently()
+    {
+        var user = await SeedUser();
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+        var conn = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value;
+        conn.UpdateTokens("old-access", null, DateTime.UtcNow.AddMinutes(-1));
+        _google.AccessTokensUsed.Clear();
+
+        await Sync(user).Execute(new SyncGoogleHealthInput());
+
+        Assert.Equal(1, _google.Refreshes);
+        Assert.Equal("access-r1", Assert.Single(_google.AccessTokensUsed));
+        Assert.Equal("access-r1", conn.AccessToken);
+        Assert.Equal("refresh-1", conn.RefreshToken); // Google didn't send a new one, so the old one stays
+    }
+
+    [Fact]
+    public async Task A_refused_refresh_asks_to_reconnect()
+    {
+        var user = await SeedUser();
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+        (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value.UpdateTokens("old", null, DateTime.UtcNow.AddMinutes(-1));
+        _google.RefreshFails = true;
+
+        await Assert.ThrowsAsync<GoogleHealthReconnectRequiredException>(() => Sync(user).Execute(new SyncGoogleHealthInput()));
+    }
+
+    [Fact]
+    public async Task The_daily_sync_skips_people_with_health_data_off_and_survives_a_failure()
+    {
+        var on = await SeedUser();
+        var off = await SeedUser(healthData: false);
+        var broken = await SeedUser();
+        await GoogleHealthConnectionRepository.Save(GoogleHealthConnection.Create(on.Id, "a", "t", "r", DateTime.UtcNow.AddHours(1)));
+        await GoogleHealthConnectionRepository.Save(GoogleHealthConnection.Create(off.Id, "b", "t", "r", DateTime.UtcNow.AddHours(1)));
+        await GoogleHealthConnectionRepository.Save(GoogleHealthConnection.Create(broken.Id, "c", "t", "r", DateTime.UtcNow.AddHours(-1)));
+        _google.RefreshFails = true; // only the expired one needs a refresh
+
+        var output = await SyncAll().Execute(new SyncAllGoogleHealthInput());
+
+        Assert.Equal(new SyncAllGoogleHealthOutput(1, 1, 1), output);
+    }
+
+    // ── Notifications ───────────────────────────────────────────────────────────
+
+    private async Task<User> Connected()
+    {
+        var user = await SeedUser();
+        await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
+        return user;
+    }
+
+    [Fact]
+    public async Task A_sleep_notification_brings_in_the_new_session()
+    {
+        var user = await Connected();
+        var wake = new DateTimeOffset(Today.Year, Today.Month, Today.Day, 6, 45, 0, TimeSpan.FromHours(2));
+        _google.Sleep.Add(new GoogleSleepRecord("new-night", wake.AddHours(-7), wake, []));
+
+        var output = await Notify().Execute(new HandleGoogleHealthNotificationInput(
+            new GoogleHealthNotification(FakeGoogleHealth.HealthUserId, "UPSERT", "sleep", Today, Today, null)));
+
+        Assert.Equal(GoogleHealthNotificationOutcome.Imported, output.Outcome);
+        var s = (await SleepSessionRepository.BySource(user.Id, HealthDataSource.GoogleHealth)).Single();
+        Assert.Equal(("sleep:new-night", 420), (s.ExternalId, s.AsleepMin));
+    }
+
+    [Fact]
+    public async Task A_sleep_delete_notification_removes_that_session()
+    {
+        var user = await Connected();
+        var wake = new DateTimeOffset(Today.Year, Today.Month, Today.Day, 7, 0, 0, TimeSpan.Zero);
+        _google.Sleep.Add(new GoogleSleepRecord("gone", wake.AddHours(-8), wake, []));
+        await Notify().Execute(new(new GoogleHealthNotification(FakeGoogleHealth.HealthUserId, "UPSERT", "sleep", Today, Today, null)));
+
+        var output = await Notify().Execute(new(new GoogleHealthNotification(FakeGoogleHealth.HealthUserId, "DELETE", "sleep", Today, Today, "gone")));
+
+        Assert.Equal(GoogleHealthNotificationOutcome.Deleted, output.Outcome);
+        Assert.Empty(await SleepSessionRepository.BySource(user.Id, HealthDataSource.GoogleHealth));
+    }
+
+    [Theory]
+    [InlineData("someone-else", "steps")]
+    [InlineData(FakeGoogleHealth.HealthUserId, "heart-rate")]
+    public async Task Notifications_for_unknown_people_or_unread_types_are_ignored(string healthUserId, string dataType)
+    {
+        await Connected();
+
+        var output = await Notify().Execute(new(new GoogleHealthNotification(healthUserId, "UPSERT", dataType, Today, Today, null)));
+
+        Assert.Equal(GoogleHealthNotificationOutcome.Ignored, output.Outcome);
+    }
+
+    // ── Disconnect ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Disconnecting_deletes_tokens_and_the_subscription_and_keeps_the_data()
+    {
+        _google.WithDays(5, Today);
+        var user = await Connected();
+        var subscriptionId = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value.SubscriptionId!;
+
+        var output = await Disconnect(user).Execute(new DisconnectGoogleHealthInput());
+
+        Assert.False((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+        Assert.Equal(subscriptionId, Assert.Single(_google.Unsubscribed));
+        Assert.Equal(0, output.DeletedRecords);
+        Assert.Equal((5, 5, 5), await Stored(user));
+    }
+
+    [Fact]
+    public async Task Disconnecting_with_delete_data_removes_only_what_came_from_google()
+    {
+        _google.WithDays(3, Today);
+        var user = await Connected();
+        await DailyActivityRepository.Save(DailyActivity.Create(user.Id, Today, HealthDataSource.Garmin, "garmin-1", steps: 1));
+
+        var output = await Disconnect(user).Execute(new DisconnectGoogleHealthInput(DeleteData: true));
+
+        Assert.Equal(9, output.DeletedRecords);
+        Assert.Equal((0, 0, 0), await Stored(user));
+        Assert.Single(await DailyActivityRepository.BySource(user.Id, HealthDataSource.Garmin));
+    }
+
+    [Fact]
+    public async Task Disconnecting_still_works_when_google_cant_be_reached()
+    {
+        var user = await Connected();
+        _google.UnsubscribeFails = true;
+
+        await Disconnect(user).Execute(new DisconnectGoogleHealthInput());
+
+        Assert.False((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+    }
+
+    [Fact]
+    public async Task Disconnecting_when_not_connected_is_not_found()
+    {
+        var user = await SeedUser();
+
+        await Assert.ThrowsAsync<GoogleHealthConnectionNotFoundException>(() => Disconnect(user).Execute(new DisconnectGoogleHealthInput()));
+    }
+}

@@ -388,6 +388,38 @@
     padding: 0.5rem 0.875rem;
 }
 
+/* Two actions don't fit next to the name on phones: stack, and let the buttons share the row. */
+@media (max-width: 640px) {
+    .strava-connection { flex-direction: column; align-items: stretch; }
+    .strava-connection-info { min-width: 0; }
+    .strava-connection-actions { flex-wrap: wrap; }
+    .strava-connection-actions > * { flex: 1 1 auto; width: auto; margin: 0; }
+}
+
+/* ── Google Health connection (shares the Strava card) ─────────────────────── */
+
+.google-health-logo { background: var(--primary); }
+
+.google-health-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--widget-border-radius);
+    background: var(--surface-lighter);
+}
+
+.google-health-confirm p { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+
+.google-health-confirm-check { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm); color: var(--ink); }
+.google-health-confirm-check input { width: 1.125rem; height: 1.125rem; flex-shrink: 0; accent-color: var(--danger-base); }
+/* The whole row is the hit box; thumb-sized on touch screens. */
+@media (pointer: coarse) { .google-health-confirm-check { min-height: 2.75rem; } }
+
+.google-health-confirm-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.google-health-confirm-actions .button-component { flex: 0 0 auto; width: auto; margin: 0; }
+
 /* ── Responsive ──────────────────────────────────────────────────────────────── */
 
 @media (max-width: 1024px) {
