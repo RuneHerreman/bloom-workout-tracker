@@ -1165,6 +1165,9 @@
 
 .gpx-remove:hover { color: var(--danger); }
 
+.gpx-activity-link { margin-left: auto; font-size: var(--text-sm); color: var(--primary); white-space: nowrap; }
+.gpx-activity-link:hover { text-decoration: underline; }
+
 
 /* =============================================================================
    COMPONENT — GENERAL WIDGET (reusable card shell)

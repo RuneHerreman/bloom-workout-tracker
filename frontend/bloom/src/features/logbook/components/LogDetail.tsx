@@ -463,6 +463,7 @@ function LogDetail({
                             userGear={userGear}
                             autoFocus={ex.order === lastAddedOrder}
                             autoOpenMap={openMap && i === logExercises.findIndex(e => !!e.gpxData)}
+                            activityId={isDraft || unsynced ? undefined : log.id}
                             groupFlags={groupFlags(logExercises, i)}
                             onLinkNext={handleLinkNext}
                             onUnlink={handleUnlink}

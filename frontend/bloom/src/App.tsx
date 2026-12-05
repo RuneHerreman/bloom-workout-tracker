@@ -22,6 +22,7 @@ const YearInReviewPage = lazy(routeLoaders["/year"]);
 const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
+const ActivityPage    = lazy(routeLoaders["/activities"]);
 
 function ProtectedLayout() {
     const { pathname } = useLocation();
@@ -60,6 +61,7 @@ function App() {
                     <Route path="/leaderboard" element={<LeaderboardPage/>}/>
                     <Route path="/docs/import" element={<ImportDocsPage/>}/>
                     <Route path="/import" element={<ImportPage/>}/>
+                    <Route path="/activities/:id" element={<ActivityPage/>}/>
                 </Route>
             </Routes>
         </AuthProvider>

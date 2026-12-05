@@ -3,6 +3,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { findLayoutIssues, formatIssues, settle } from "./layout.ts";
 import { appRoutes, publicRoutes } from "./routes.ts";
 import { API_URL } from "../playwright.config.ts";
+import { ACTIVITY_ID, streamsFixture } from "./activityFixture.ts";
 
 /**
  * For every page × every viewport project:
@@ -553,5 +554,99 @@ test.describe("offline logging", () => {
 
         await expect(page.locator(".set-row").first()).toBeVisible();
         expect(await firstSetPlaceholders(page)).toEqual(online);
+    });
+});
+
+// The activity page: summary, map, synced charts, splits. The API is mocked with a synthetic run, and the
+// map tiles are blocked so the page never waits for the network.
+test.describe("activity page", () => {
+    const path = `/activities/${ACTIVITY_ID}`;
+    const mock = async (page: Page, hr = true) => {
+        await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/streams`), route => route.fulfill({ json: streamsFixture({ hr }) }));
+        await page.route(url => url.hostname.endsWith("tile.openstreetmap.org"), route => route.abort());
+    };
+    const allOff = (info: TestInfo) => info.project.name.endsWith("-all-off");
+
+    test("/activities/:id (summary, map, charts, splits)", async ({ page }, info) => {
+        await mock(page);
+        await checkPage(page, path, info, async p => {
+            if (allOff(info)) {
+                await expect(p.getByText("Cardio & routes is turned off")).toBeVisible();
+                await expect(p.locator(".activity-chart")).toHaveCount(0);
+                return;
+            }
+            await expect(p.locator(".activity-summary")).toBeVisible();
+            await expect(p.getByTestId("activity-map")).toBeVisible();
+            await expect(p.locator(".activity-chart")).toHaveCount(4);   // pace, HR, elevation, cadence
+            await expect(p.locator(".activity-table-scroll")).toBeVisible();
+            await expect(p.locator(".activity-splits tbody tr")).toHaveCount(6);   // 5 km + a partial one
+            await expect(p.getByRole("button", { name: "Time" })).toBeVisible();
+        });
+    });
+
+    test("/activities/:id (dark)", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await checkPage(page, path, info, async p => {
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.locator(".activity-chart")).toHaveCount(4);
+        });
+    });
+
+    test("/activities/:id (no heart rate)", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page, false);
+        await checkPage(page, path, info, async p => {
+            await expect(p.locator(".activity-chart")).toHaveCount(3);
+            await expect(p.locator('[data-chart="hr"]')).toHaveCount(0);
+            await expect(p.getByText("Avg HR")).toHaveCount(0);
+            await expect(p.getByRole("columnheader", { name: "HR" })).toHaveCount(0);
+        });
+    });
+
+    test("hovering a chart moves the cursor on every chart and the map", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        await expect(page.locator(".activity-cursor")).toHaveCount(0);
+
+        const surface = page.locator('[data-chart="hr"] .activity-chart-surface');
+        await surface.scrollIntoViewIfNeeded();
+        const box = (await surface.boundingBox())!;
+        await page.mouse.move(box.x + box.width * 0.6, box.y + 30);
+
+        await expect(page.locator(".activity-cursor")).toHaveCount(4);
+        await expect(page.locator(".activity-map-cursor")).toHaveCount(1);
+        const xs = await page.locator(".activity-cursor").evaluateAll(els => els.map(e => Number(e.getAttribute("data-x"))));
+        expect(new Set(xs).size, "every chart draws its cursor at the same x").toBe(1);
+        await expect(page.getByTestId("hr-value")).toContainText("bpm");
+        await expect(page.getByTestId("cadence-value")).toContainText("rpm");
+
+        // The chart is also reachable by keyboard.
+        await page.mouse.move(0, 0);
+        await expect(page.locator(".activity-cursor")).toHaveCount(0);
+        await page.locator('[data-chart="pace"] .activity-chart-frame').focus();
+        await page.keyboard.press("ArrowRight");
+        await expect(page.locator(".activity-cursor")).toHaveCount(4);
+    });
+
+    test("the distance / time toggle re-draws the shared axis", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        await expect(page.getByRole("button", { name: "Distance" })).toHaveAttribute("aria-pressed", "true");
+        await page.getByRole("button", { name: "Time" }).click();
+        await expect(page.getByRole("button", { name: "Time" })).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator('[data-chart="cadence"] .activity-tick').last()).toContainText(":");
+    });
+
+    test("a workout without a route says so", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await page.goto("/activities/00000000-0000-4000-8000-000000000001");
+        await settle(page);
+        await expect(page.getByText("This workout has no route to analyse.")).toBeVisible();
     });
 });
