@@ -15,7 +15,7 @@ public sealed class LoggedWorkoutInputsTests : ApplicationTestBase
         User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         UserRepository.Save(user).GetAwaiter().GetResult();
 
-        _useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        _useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
     }
 
     private static CreateLoggedWorkoutInput WithSet(LoggedSetInput set) =>

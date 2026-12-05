@@ -29,7 +29,7 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
     {
         User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         await UserRepository.Save(user);
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
         LoggedSetInput[] sets = [new("Strength", 0, null, null, null, 8, 60m, "Kg", null)];
 
         var output = await useCase.Execute(new CreateLoggedWorkoutInput("Arms",
@@ -48,7 +48,7 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
     {
         User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         await UserRepository.Save(user);
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
 
         await Assert.ThrowsAsync<ArgumentException>(() => useCase.Execute(new CreateLoggedWorkoutInput("Arms",
         [
@@ -61,7 +61,7 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
     {
         User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         await UserRepository.Save(user);
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
 
         var output = await useCase.Execute(BuildInput());
 
@@ -75,7 +75,7 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
     {
         User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         await UserRepository.Save(user);
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
         var clientId = Guid.NewGuid();
 
         var first = await useCase.Execute(BuildInput() with { ClientId = clientId });
@@ -91,7 +91,7 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
     {
         User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
         await UserRepository.Save(user);
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>(), Routes);
 
         var first = await useCase.Execute(BuildInput());
         var second = await useCase.Execute(BuildInput());
@@ -108,9 +108,9 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
         await UserRepository.Save(bob);
         var clientId = Guid.NewGuid();
 
-        var a = await new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(alice.Id), CreateLogger<CreateLoggedWorkout>())
+        var a = await new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(alice.Id), CreateLogger<CreateLoggedWorkout>(), Routes)
             .Execute(BuildInput() with { ClientId = clientId });
-        var b = await new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(bob.Id), CreateLogger<CreateLoggedWorkout>())
+        var b = await new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(bob.Id), CreateLogger<CreateLoggedWorkout>(), Routes)
             .Execute(BuildInput() with { ClientId = clientId });
 
         Assert.NotEqual(a.LoggedWorkoutId, b.LoggedWorkoutId);
@@ -119,7 +119,7 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
     [Fact]
     public async Task Execute_WithMissingUser_ShouldThrow()
     {
-        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.Random(), CreateLogger<CreateLoggedWorkout>());
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.Random(), CreateLogger<CreateLoggedWorkout>(), Routes);
 
         await Assert.ThrowsAsync<UserNotFoundException>(
             () => useCase.Execute(BuildInput()));

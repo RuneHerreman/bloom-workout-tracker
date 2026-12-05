@@ -11,6 +11,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
 using Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 using Bloom.Infrastructure.WebApi.Controllers.Reviews;
+using Bloom.Infrastructure.WebApi.Controllers.Routes;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
 using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
@@ -43,6 +44,7 @@ public static class Routes
         webApi.MapFoodRoutes();
         webApi.MapIngestRoutes();
         webApi.MapHealthRoutes();
+        webApi.MapRouteRoutes();
 
         app.MapWebhookRoutes();
 
@@ -144,6 +146,21 @@ public static class Routes
         userGroup.MapPut("/me/sex", UpdateUserSexController.Invoke)
             .WithName(nameof(UpdateUserSexController))
             .WithDescription("Set or clear the authenticated user's sex (Male/Female), used for resting-energy estimates.")
+            .RequireAuthorization();
+
+        userGroup.MapGet("/me/heart-rate-zones", GetHeartRateZonesController.Invoke)
+            .WithName(nameof(GetHeartRateZonesController))
+            .WithDescription("The authenticated user's five heart-rate zones (null until set), plus what their data suggests for max and resting heart rate.")
+            .RequireAuthorization();
+
+        userGroup.MapPut("/me/heart-rate-zones", UpdateHeartRateZonesController.Invoke)
+            .WithName(nameof(UpdateHeartRateZonesController))
+            .WithDescription("Set the heart-rate zones from a method (max HR, heart-rate reserve or LTHR) and its figures; bounds are calculated unless given. Time in zone is recounted for every activity in the background.")
+            .RequireAuthorization();
+
+        userGroup.MapDelete("/me/heart-rate-zones", ClearHeartRateZonesController.Invoke)
+            .WithName(nameof(ClearHeartRateZonesController))
+            .WithDescription("Remove the heart-rate zones; the time in zone stored on activities is dropped in the background.")
             .RequireAuthorization();
 
         userGroup.MapGet("/me/preferences", GetUserPreferencesController.Invoke)
@@ -384,6 +401,31 @@ public static class Routes
             .WithDescription("Steps, sleep and heart metrics between from and to (inclusive, yyyy-MM-dd), one source per day: when several report the same day the preferred one is returned.");
 
         return healthGroup;
+    }
+
+    private static RouteGroupBuilder MapRouteRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder routeGroup = app.MapGroup("/routes")
+            .WithTags("Routes")
+            .RequireAuthorization();
+
+        routeGroup.MapGet("/polylines", GetRoutePolylinesController.Invoke)
+            .WithName(nameof(GetRoutePolylinesController))
+            .WithDescription("Simplified tracks (encoded polylines) of your GPS activities between from and to (inclusive, yyyy-MM-dd), optionally for one sport, for heatmaps.");
+
+        routeGroup.MapGet("/best-efforts", GetBestEffortsController.Invoke)
+            .WithName(nameof(GetBestEffortsController))
+            .WithDescription("The user's personal records over all activities: fastest 400 m, 1 k, 5 k, 10 k, half and full marathon, best 5/20/60-minute power or speed, with how each record progressed.");
+
+        routeGroup.MapGet("/{WorkoutId:guid}/best-efforts", GetRouteBestEffortsController.Invoke)
+            .WithName(nameof(GetRouteBestEffortsController))
+            .WithDescription("The fastest stretches inside one activity (where they start, how long they took), flagged as PR where they beat every earlier effort. The route id is the workout id.");
+
+        routeGroup.MapGet("/{WorkoutId:guid}/streams", GetRouteStreamsController.Invoke)
+            .WithName(nameof(GetRouteStreamsController))
+            .WithDescription("Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id.");
+
+        return routeGroup;
     }
 
     /// <summary>

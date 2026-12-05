@@ -16,6 +16,7 @@ import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import ExerciseGroupActions from "../../../components/general/ExerciseGroupActions.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
+import { Link } from "react-router-dom";
 import { PlusIcon, GripVertical, X, MapPin, StickyNote } from "lucide-react";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
@@ -33,6 +34,8 @@ interface LogExerciseCardProps {
     userGear?: string[];
     autoFocus?: boolean;
     autoOpenMap?: boolean;
+    /** Id of the saved workout; when set, the route links to its full activity page. */
+    activityId?: string;
     /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseOrder: number) => void;
@@ -72,7 +75,7 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, autoOpenMap, groupFlags, onLinkNext, onUnlink }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, autoOpenMap, activityId, groupFlags, onLinkNext, onUnlink }: LogExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -267,6 +270,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                                 <span>{gpxStats.distanceKm.toFixed(2)} km</span>
                                 {gpxStats.elevationGainM > 0 && <span>+{Math.round(gpxStats.elevationGainM)} m</span>}
                                 {gpxStats.durationMs > 0 && <span>{formatDuration(gpxStats.durationMs)}</span>}
+                                {activityId && <Link to={`/activities/${activityId}`} className="gpx-activity-link" onClick={e => e.stopPropagation()}>Full analysis</Link>}
                                 <button className="gpx-remove" onClick={e => { e.stopPropagation(); handleRemoveGpx(); }} aria-label="Remove GPX"><X size={11} /></button>
                             </div>
                         </>

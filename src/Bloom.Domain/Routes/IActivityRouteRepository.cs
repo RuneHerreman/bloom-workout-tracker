@@ -1,0 +1,45 @@
+using Aornis;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Routes.ValueObjects;
+using Bloom.Domain.Shared;
+using Bloom.Domain.Users;
+
+namespace Bloom.Domain.Routes;
+
+/// <summary>One processed route as a heatmap needs it: when, what and the simplified track, without the heavy streams.</summary>
+public sealed record RoutePolyline(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, string Polyline);
+
+/// <summary>The best efforts of one processed route, without its streams.</summary>
+public sealed record RouteBestEfforts(Guid WorkoutId, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
+
+public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
+{
+    Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default);
+
+    /// <summary>The user's processed routes started in [from, to), oldest first; <paramref name="sport"/> (case-insensitive) narrows them to one exercise.</summary>
+    Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default);
+
+    /// <summary>
+    /// Ids of the user's workouts that carry a GPX/TCX file but have no route built by <paramref name="version"/> or newer.
+    /// Oldest first, at most <paramref name="take"/>. Workouts whose file failed are not listed again (their failure is a route too).
+    /// </summary>
+    Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default);
+
+    /// <summary>
+    /// The user's processed routes whose time in zone isn't counted with <paramref name="fingerprint"/> (null = the user has no zones,
+    /// so any stored counting is stale). At most <paramref name="take"/>, oldest first; a counted route is never listed again.
+    /// </summary>
+    Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default);
+
+    /// <summary>
+    /// The user's processed routes whose best efforts were not found by <paramref name="version"/> or newer (never calculated, or by an
+    /// older algorithm). At most <paramref name="take"/>, oldest first; a calculated route (even one with no efforts) is never listed again.
+    /// </summary>
+    Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default);
+
+    /// <summary>The best efforts of every processed route of the user that has any, oldest first, without loading the streams.</summary>
+    Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default);
+
+    /// <summary>The highest heart rate seen in any of the user's processed routes, to prefill max HR.</summary>
+    Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default);
+}

@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Users;
@@ -22,7 +23,8 @@ public sealed record CreateLoggedWorkoutOutput(Guid LoggedWorkoutId);
 public class CreateLoggedWorkout(
     IUnitOfWork uow,
     ICurrentUser currentUser,
-    ILogger<CreateLoggedWorkout> logger
+    ILogger<CreateLoggedWorkout> logger,
+    WorkoutRouteSync routes
 ) : IUseCase<CreateLoggedWorkoutInput, CreateLoggedWorkoutOutput>
 {
     public async Task<CreateLoggedWorkoutOutput> Execute(CreateLoggedWorkoutInput input, CancellationToken ct = default)
@@ -62,6 +64,7 @@ public class CreateLoggedWorkout(
         );
 
         await logRepo.Save(log);
+        await routes.Sync(uow, log, ct);
         await uow.Do(ct);
 
         logger.LogInformation("LoggedWorkout created | Id: {LogId} - User: {UserId}", log.Id, userId);

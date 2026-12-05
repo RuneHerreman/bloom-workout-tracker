@@ -5,6 +5,7 @@ import type { ExerciseProgress, ExerciseSession, Range } from "../analysis.ts";
 import TrendChart, { type TrendPoint } from "./TrendChart.tsx";
 import { VizTooltip } from "./ChartParts.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
 
 type Metric = "e1rm" | "heaviest" | "volume";
 
@@ -21,6 +22,7 @@ const fmtKg = (v: number) => `${Math.round(v * 10) / 10} kg`;
 const fmtVolume = (v: number) => (v >= 10_000 ? `${(v / 1000).toFixed(1)} t` : `${Math.round(v).toLocaleString("en-US")} kg`);
 
 function StrengthDetail({ exercise, range }: { exercise: ExerciseProgress; range: Range }) {
+    const celebratePrs = usePreferences().preferences.feedback.prCelebrations;
     const [metric, setMetric] = useState<Metric>("heaviest");
     const navigate = useNavigate();
     const s = exercise.sessions;
@@ -110,7 +112,7 @@ function StrengthDetail({ exercise, range }: { exercise: ExerciseProgress; range
                             <tr key={x.logId + x.date} onClick={() => navigate("/logbook", { state: { selectedLogId: x.logId } })} title="Open this workout">
                                 <td>{fmtDate(x.date)}</td>
                                 <td>
-                                    {x.isWeightPr && <Trophy size={12} className="pr-icon" aria-label="Personal record" />}
+                                    {x.isWeightPr && celebratePrs && <Trophy size={12} className="pr-icon" aria-label="Personal record" />}
                                     {x.heaviest} kg × {x.heaviestReps}
                                 </td>
                                 <td className="num">{x.workingSets}</td>

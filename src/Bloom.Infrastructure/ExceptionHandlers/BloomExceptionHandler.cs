@@ -40,6 +40,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or ImportBatchNotFoundException
                 or BodyMeasurementNotFoundException
                 or AccessTokenNotFoundException
+                or RouteNotFoundException
                 or GoogleHealthConnectionNotFoundException
                 or FoodNotFoundException
                 or FoodEntryNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),

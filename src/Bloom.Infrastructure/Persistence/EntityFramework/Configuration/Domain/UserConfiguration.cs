@@ -46,6 +46,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         // to true by the AddLeaderboardVisibility migration instead.
         builder.Property(u => u.ShowOnLeaderboard).IsRequired();
         builder.Property(u => u.Sex).HasConversion<string>().HasMaxLength(16).IsRequired(false);
+        // The five heart-rate zones as one small JSON object; null until the user sets them.
+        builder.Property(u => u.HeartRateZones)
+            .HasColumnType("jsonb")
+            .HasConversion(HeartRateZonesJson.Converter, HeartRateZonesJson.Comparer)
+            .IsRequired(false);
         // Every setting as one JSON object; settings missing from a row read as their default.
         builder.Property(u => u.Preferences)
             .HasColumnType("jsonb")

@@ -172,7 +172,7 @@ public class StravaActivityMapper(IExerciseRepository exerciseRepository, ILogge
 
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-        sb.Append("<gpx version=\"1.1\" creator=\"Bloom\" xmlns=\"http://www.topografix.com/GPX/1/1\">");
+        sb.Append("<gpx version=\"1.1\" creator=\"Bloom\" xmlns=\"http://www.topografix.com/GPX/1/1\" xmlns:gpxtpx=\"http://www.garmin.com/xmlschemas/TrackPointExtension/v1\">");
         sb.Append(CultureInfo.InvariantCulture, $"<trk><name>{SecurityElement.Escape(activity.Name)}</name><trkseg>");
 
         var count = Math.Min(streams.LatLng.Count, streams.Time.Count);
@@ -186,11 +186,28 @@ public class StravaActivityMapper(IExerciseRepository exerciseRepository, ILogge
             sb.Append(CultureInfo.InvariantCulture, $"<trkpt lat=\"{point[0]:F6}\" lon=\"{point[1]:F6}\">");
             if (alt.HasValue) sb.Append(CultureInfo.InvariantCulture, $"<ele>{alt.Value:F1}</ele>");
             sb.Append(CultureInfo.InvariantCulture, $"<time>{t:yyyy-MM-ddTHH:mm:ssZ}</time>");
+            AppendSensors(sb, streams, i);
             sb.Append("</trkpt>");
         }
 
         sb.Append("</trkseg></trk></gpx>");
         return await CompressToBase64(sb.ToString());
+    }
+
+    /// <summary>Heart rate, cadence and power go in the Garmin TrackPointExtension, which GPX readers (and Bloom's route processing) understand.</summary>
+    private static void AppendSensors(StringBuilder sb, StravaActivityStreamsResult streams, int i)
+    {
+        static int? At(List<int>? stream, int index) => stream is not null && index < stream.Count ? stream[index] : null;
+        var hr = At(streams.HeartRate, i);
+        var cad = At(streams.Cadence, i);
+        var watts = At(streams.Watts, i);
+        if (hr is null && cad is null && watts is null) return;
+
+        sb.Append("<extensions><gpxtpx:TrackPointExtension>");
+        if (hr is { } h) sb.Append(CultureInfo.InvariantCulture, $"<gpxtpx:hr>{h}</gpxtpx:hr>");
+        if (cad is { } c) sb.Append(CultureInfo.InvariantCulture, $"<gpxtpx:cad>{c}</gpxtpx:cad>");
+        if (watts is { } w) sb.Append(CultureInfo.InvariantCulture, $"<gpxtpx:power>{w}</gpxtpx:power>");
+        sb.Append("</gpxtpx:TrackPointExtension></extensions>");
     }
 
     private static async Task<string> CompressToBase64(string xml)

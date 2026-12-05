@@ -36,7 +36,10 @@ public record StravaActivity(
 public record StravaStreams(
     [property: JsonPropertyName("latlng")] StravaStreamData<List<double>>? LatLng,
     [property: JsonPropertyName("altitude")] StravaStreamData<double>? Altitude,
-    [property: JsonPropertyName("time")] StravaStreamData<int>? Time
+    [property: JsonPropertyName("time")] StravaStreamData<int>? Time,
+    [property: JsonPropertyName("heartrate")] StravaStreamData<int>? HeartRate = null,
+    [property: JsonPropertyName("cadence")] StravaStreamData<int>? Cadence = null,
+    [property: JsonPropertyName("watts")] StravaStreamData<int>? Watts = null
 );
 
 public record StravaStreamData<T>(

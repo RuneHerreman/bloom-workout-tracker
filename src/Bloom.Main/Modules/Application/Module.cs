@@ -9,6 +9,7 @@ using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Nutrition;
 using Bloom.Application.Reviews;
+using Bloom.Application.Routes;
 using Bloom.Application.Strava;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
@@ -37,6 +38,9 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<UpdateGearIconInput, UpdateGearIconOutput>, UpdateGearIcon>();
         services.AddScoped<IUseCase<UpdateLeaderboardVisibilityInput, UpdateLeaderboardVisibilityOutput>, UpdateLeaderboardVisibility>();
         services.AddScoped<IUseCase<UpdateUserSexInput, UpdateUserSexOutput>, UpdateUserSex>();
+        services.AddScoped<IUseCase<GetHeartRateZonesInput, GetHeartRateZonesOutput>, GetHeartRateZones>();
+        services.AddScoped<IUseCase<UpdateHeartRateZonesInput, UpdateHeartRateZonesOutput>, UpdateHeartRateZones>();
+        services.AddScoped<IUseCase<ClearHeartRateZonesInput, ClearHeartRateZonesOutput>, ClearHeartRateZones>();
         services.AddScoped<IUseCase<GetUserPreferencesInput, GetUserPreferencesOutput>, GetUserPreferences>();
         services.AddScoped<IUseCase<UpdateUserPreferencesInput, UpdateUserPreferencesOutput>, UpdateUserPreferences>();
         services.AddScoped<IUseCase<DeleteUserInput>, DeleteUser>();
@@ -59,6 +63,15 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();
         services.AddScoped<IScheduledJob, SendYearInReviewEmails>();
+        //      ROUTES
+        services.AddScoped<WorkoutRouteSync>();
+        services.AddScoped<IScheduledJob, BackfillRoutes>();
+        services.AddScoped<IScheduledJob, RecalculateZoneTimes>();
+        services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
+        services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
+        services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
+        services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
+        services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();

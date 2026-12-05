@@ -1,0 +1,17 @@
+import { Trophy } from "lucide-react";
+import { usePreferences } from "../../context/PreferencesContext.tsx";
+import "../../assets/css/best-efforts.css";
+
+/** "PR" pill for a personal record. Shown only while Feedback → PR celebrations is on (the record itself is kept either way). */
+function PrBadge() {
+    const { preferences } = usePreferences();
+    if (!preferences.feedback.prCelebrations) return null;
+    return (
+        <span className="pr-badge" data-testid="pr-badge">
+            <Trophy size={12} aria-hidden />
+            PR
+        </span>
+    );
+}
+
+export default PrBadge;
