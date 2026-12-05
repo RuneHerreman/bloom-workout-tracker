@@ -1,5 +1,6 @@
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Shared.ValueObjects;
 using Bloom.Infrastructure.Persistence.EntityFramework.Queries;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 
@@ -34,6 +35,27 @@ public sealed class QueryTests(PostgresFixture db)
 
         Assert.Equal(["Newer", "Older"], rows.Select(r => r.Name));
         Assert.Equal(exercise.Id.Value, Assert.Single(rows[0].LoggedExercises).ExerciseId);
+    }
+
+    [SkippableFact]
+    public async Task Superset_grouping_written_by_the_domain_is_read_by_the_query_side()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        LoggedSet[] Sets() => [LoggedSet.CreateStrength(0, 10, 20m, WeightUnit.Kg, null)];
+        var workout = LoggedWorkout.Create(user.Id, "Arms",
+        [
+            LoggedExercise.Create(exercise.Id, 0, [.. Sets()], group: ExerciseGroup.Create("B", 1)),
+            LoggedExercise.Create(exercise.Id, 1, [.. Sets()], group: ExerciseGroup.Create("B", 2)),
+            LoggedExercise.Create(exercise.Id, 2, [.. Sets()]),
+        ]);
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
+
+        await using var qctx = db.NewQueryContext();
+        var userId = user.Id.Value;
+        var row = Assert.Single(await new FindLoggedWorkoutsQuery(qctx).Fetch(w => w.UserId == userId));
+
+        Assert.Equal(["B1", "B2", null], row.LoggedExercises.OrderBy(e => e.Order).Select(e => e.Group is null ? null : $"{e.Group.Letter}{e.Group.Position}"));
     }
 
     [SkippableFact]

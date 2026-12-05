@@ -1,3 +1,4 @@
+using Bloom.Application.Contracts;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
@@ -13,7 +14,8 @@ public sealed record LoggedExerciseInput(
     List<LoggedSetInput> Sets,
     string? GpxData = null,
     string? Note = null,
-    List<string>? Gear = null
+    List<string>? Gear = null,
+    ExerciseGroupInput? Group = null
 );
 
 public sealed record LoggedSetInput(
@@ -40,7 +42,8 @@ public static class LoggedExerciseInputExtensions
             sets,
             input.GpxData,
             input.Note,
-            input.Gear
+            input.Gear,
+            input.Group?.ToDomain()
         );
     }
 

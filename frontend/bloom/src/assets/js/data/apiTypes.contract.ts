@@ -45,6 +45,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["ExerciseVolumeResponse"]>, Loose<T.ExerciseVolumeResponse>>>,
     Assert<Fits<Wire<S["LoggedSet"]>, Loose<T.LoggedSet>>>,
     Assert<Fits<T.LoggedSetBody, Wire<S["LoggedSetBody"]>>>,
+    Assert<Fits<Wire<S["ExerciseGroup"]>, Loose<T.ExerciseGroup>>>,
     Assert<Fits<Wire<S["LoggedExercise"]>, Loose<T.LoggedExercise>>>,
     Assert<Fits<T.LoggedExerciseBody, Wire<S["LoggedExerciseBody"]>>>,
     Assert<Fits<Wire<S["LoggedWorkout"]>, Loose<T.LoggedWorkout>>>,

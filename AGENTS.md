@@ -113,6 +113,10 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
   constructors and a validating static `Create(...)`.
 - **Domain events** implement `IDomainEvent` (via `BaseDomainEvent`), live in `<Aggregate>.DomainEvents`, are immutable,
   and are raised with `RaiseDomainEvent`; EF publishes them after save.
+- **Supersets and circuits**: `TemplateExercise` and `LoggedExercise` carry an optional `ExerciseGroup` (letter + position,
+  A1/A2). `ExerciseGroups.EnsureValid` runs in both aggregates: a group is a run of neighbouring exercises, at least two,
+  positions 1..n in exercise order **(tested: `ExerciseGroupTests`)**. The frontend keeps lists valid with
+  `utils/exerciseGroups.ts` (`normalizeGroups`); in the logger, Enter on a set's last cell follows the group.
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
 

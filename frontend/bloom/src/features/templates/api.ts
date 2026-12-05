@@ -1,5 +1,6 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType, DistanceUnit } from "../../types.ts";
+import type { ExerciseGroup } from "../../assets/js/data/apiTypes.ts";
 
 // ── Response types ────────────────────────────────────────────────────────────
 
@@ -17,6 +18,8 @@ export interface TemplateExercise {
     order: number;
     note?: string | null;
     gear?: string[];
+    /** Superset/circuit membership (A1, A2...). Null/absent = a normal exercise. */
+    group?: ExerciseGroup | null;
     sets: PlannedSet[];
 }
 

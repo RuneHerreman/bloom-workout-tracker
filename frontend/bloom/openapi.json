@@ -2728,6 +2728,46 @@
           }
         }
       },
+      "ExerciseGroup": {
+        "required": [
+          "letter",
+          "position"
+        ],
+        "type": "object",
+        "properties": {
+          "letter": {
+            "type": "string"
+          },
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ExerciseGroupBody": {
+        "required": [
+          "letter",
+          "position"
+        ],
+        "type": "object",
+        "properties": {
+          "letter": {
+            "type": "string"
+          },
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ExercisePrResponse": {
         "required": [
           "exerciseId",
@@ -3713,6 +3753,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExerciseGroupBody"
+              }
+            ]
           }
         }
       },
@@ -4117,6 +4167,7 @@
           "gpxData",
           "note",
           "gear",
+          "group",
           "sets"
         ],
         "type": "object",
@@ -4150,6 +4201,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExerciseGroup"
+              }
+            ]
           },
           "sets": {
             "type": "array",
@@ -4205,6 +4266,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExerciseGroupBody"
+              }
+            ]
           }
         }
       },
@@ -5385,6 +5456,7 @@
           "order",
           "note",
           "gear",
+          "group",
           "sets"
         ],
         "type": "object",
@@ -5412,6 +5484,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExerciseGroup"
+              }
+            ]
           },
           "sets": {
             "type": "array",
@@ -5461,6 +5543,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExerciseGroupBody"
+              }
+            ]
           }
         }
       },

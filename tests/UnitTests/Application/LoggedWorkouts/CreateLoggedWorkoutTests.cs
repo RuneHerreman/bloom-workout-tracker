@@ -1,3 +1,4 @@
+using Bloom.Application.Contracts;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
@@ -21,6 +22,38 @@ public sealed class CreateLoggedWorkoutTests : ApplicationTestBase
                         new LoggedSetInput("Strength", 0, null, null, null, 8, 60m, "Kg", 2)
                     ])
             ]);
+    }
+
+    [Fact]
+    public async Task Execute_WithSupersetExercises_StoresTheGroupingOnTheLoggedWorkout()
+    {
+        User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
+        await UserRepository.Save(user);
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+        LoggedSetInput[] sets = [new("Strength", 0, null, null, null, 8, 60m, "Kg", null)];
+
+        var output = await useCase.Execute(new CreateLoggedWorkoutInput("Arms",
+        [
+            new LoggedExerciseInput(Guid.NewGuid(), 0, [.. sets], Group: new ExerciseGroupInput("A", 1)),
+            new LoggedExerciseInput(Guid.NewGuid(), 1, [.. sets], Group: new ExerciseGroupInput("A", 2)),
+            new LoggedExerciseInput(Guid.NewGuid(), 2, [.. sets]),
+        ]));
+
+        var saved = await LoggedWorkoutRepository.ById(EntityId.New<Bloom.Domain.LoggedWorkouts.LoggedWorkoutId>(output.LoggedWorkoutId));
+        Assert.Equal(["A1", "A2", null], saved.Value.LoggedExercises.Select(e => e.Group?.Label));
+    }
+
+    [Fact]
+    public async Task Execute_WithAGroupOfOne_IsRejected()
+    {
+        User user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 72.5m, 180, 4, new DateOnly(1990, 1, 1));
+        await UserRepository.Save(user);
+        var useCase = new CreateLoggedWorkout(UnitOfWork, StubCurrentUser.With(user.Id), CreateLogger<CreateLoggedWorkout>());
+
+        await Assert.ThrowsAsync<ArgumentException>(() => useCase.Execute(new CreateLoggedWorkoutInput("Arms",
+        [
+            new LoggedExerciseInput(Guid.NewGuid(), 0, [new("Strength", 0, null, null, null, 8, 60m, "Kg", null)], Group: new ExerciseGroupInput("A", 1)),
+        ])));
     }
 
     [Fact]

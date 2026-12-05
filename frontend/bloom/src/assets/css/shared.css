@@ -848,6 +848,7 @@
 }
 
 .exercise-card header > div:first-child {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
@@ -877,6 +878,7 @@
 
 .exercise-card-actions {
     display: flex;
+    flex-shrink: 0; /* a long name wraps instead of squeezing the buttons below their hit box */
     align-items: center;
     gap: 0.25rem;
 }
@@ -1554,6 +1556,47 @@
 .exercise-list.is-dragging .exercise-card > :not(header) { display: none; }
 .exercise-list.is-dragging .exercise-card header { border-bottom: none; padding-block: 0.625rem; }
 .exercise-list.is-dragging .exercise-card .exercise-info { display: none; }
+
+/* ── Supersets and circuits ──────────────────────────────────────────────────────
+   Linked exercises are A1, A2... and share a coloured line down their left edge (no extra box around them).
+   The colour follows the group letter (data-group-color 0-3); only existing tokens are used. */
+[data-group-color] { --group-color: var(--accent); }
+[data-group-color="1"] { --group-color: var(--primary-light); }
+[data-group-color="2"] { --group-color: var(--marker-warmup); }
+[data-group-color="3"] { --group-color: var(--ink-muted); }
+
+.exercise-group-label {
+    display: inline-block;
+    margin-right: 0.4rem;
+    padding: 0.05rem 0.35rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--group-color) 16%, transparent);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    vertical-align: 0.0625rem;
+}
+
+.exercise-card.in-group {
+    position: relative;
+    overflow: visible;
+    border-left: 0.25rem solid var(--group-color);
+}
+/* The line runs on through the gap to the next member and squares off the corners it joins. */
+.exercise-card.group-linked-next { border-bottom-left-radius: 0; }
+.exercise-card.group-linked-prev { border-top-left-radius: 0; }
+.exercise-card.group-linked-next::after {
+    content: "";
+    position: absolute;
+    left: -0.25rem;
+    top: calc(100% + 0.0625rem);
+    width: 0.25rem;
+    height: 1rem;
+    background: var(--group-color);
+}
+.exercise-list.is-dragging .exercise-card.group-linked-next::after { display: none; }
 
 .exercise-drag-chip {
     display: inline-flex;

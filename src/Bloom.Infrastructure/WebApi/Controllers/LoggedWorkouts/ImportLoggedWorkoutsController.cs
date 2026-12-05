@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
 using Microsoft.AspNetCore.Http;
@@ -42,7 +43,8 @@ public sealed record ImportExerciseBody(
     [Required] List<ImportSetBody> Sets,
     string? GpxData = null,
     [MaxLength(2000)] string? Note = null,
-    List<string>? Gear = null
+    List<string>? Gear = null,
+    WorkoutTemplates.ExerciseGroupBody? Group = null
 );
 
 public sealed record ImportSetBody(
@@ -80,7 +82,8 @@ public static class ImportLoggedWorkoutsController
                 e.Sets.Select(s => new LoggedSetInput(s.Type, s.Order, s.Duration, s.Distance, s.DistanceUnit, s.Reps, s.Weight, s.WeightUnit, s.Rir, s.Marker)).ToList(),
                 e.GpxData,
                 e.Note,
-                e.Gear
+                e.Gear,
+                e.Group is { } g ? new ExerciseGroupInput(g.Letter, g.Position) : null
             )).ToList(),
             w.Note,
             w.SourceId

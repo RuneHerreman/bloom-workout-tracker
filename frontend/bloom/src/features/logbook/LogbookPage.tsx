@@ -54,6 +54,7 @@ function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSe
                 gpxData: null,
                 note: ex.note ?? null,
                 gear: ex.gear ?? [],
+                group: ex.group ?? null,
                 sets: [...ex.sets].sort((a, b) => a.order - b.order).map((s, j) => plannedToLogged(s, j + 1, previous)),
             };
         });
@@ -273,6 +274,7 @@ const LogbookPage = () => {
                 order: ex.order,
                 note: ex.note ?? null,
                 gear: ex.gear ?? [],
+                group: ex.group ?? null,
                 sets: [...ex.sets].sort((a, b) => a.order - b.order).map((s, j) => {
                     if (s.type === "Cardio") {
                         return { type: "Cardio" as const, order: j + 1, reps: null,

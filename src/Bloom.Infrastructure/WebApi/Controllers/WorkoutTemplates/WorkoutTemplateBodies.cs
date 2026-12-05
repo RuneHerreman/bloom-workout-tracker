@@ -1,7 +1,18 @@
 using System.ComponentModel.DataAnnotations;
+using Bloom.Application.Contracts;
 using Bloom.Application.WorkoutTemplates;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.WorkoutTemplates;
+
+/// <summary>Superset/circuit membership: group letter (A-Z) and 1-based position inside it (A1, A2...).</summary>
+public sealed record ExerciseGroupBody(
+    [Required]
+    [RegularExpression("^[A-Za-z]$", ErrorMessage = "Group letter must be a single letter A-Z")]
+    string Letter,
+
+    [Range(1, 26)]
+    int Position
+);
 
 public sealed record TemplateExerciseBody(
     [Required]
@@ -17,7 +28,9 @@ public sealed record TemplateExerciseBody(
     [MaxLength(2000)]
     string? Note = null,
 
-    List<string>? Gear = null
+    List<string>? Gear = null,
+
+    ExerciseGroupBody? Group = null
 );
 
 public sealed record PlannedSetBody(
@@ -48,7 +61,8 @@ internal static class WorkoutTemplateBodyExtensions
             body.Order,
             body.Sets.Select(s => s.ToInput()).ToList(),
             body.Note,
-            body.Gear
+            body.Gear,
+            body.Group is { } g ? new ExerciseGroupInput(g.Letter, g.Position) : null
         );
 
     internal static PlannedSetInput ToInput(this PlannedSetBody body) =>

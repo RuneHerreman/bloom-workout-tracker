@@ -36,6 +36,11 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
             leBuilder.Property(le => le.GpxData).IsRequired(false);
             leBuilder.Property(le => le.Note).IsRequired(false);
             leBuilder.Property(le => le.Gear);
+            leBuilder.OwnsOne(le => le.Group, g =>
+            {
+                g.Property(p => p.Letter);
+                g.Property(p => p.Position);
+            });
 
             leBuilder.OwnsMany(le => le.Sets, sets =>
             {

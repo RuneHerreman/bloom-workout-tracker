@@ -1,5 +1,6 @@
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Shared;
+using Bloom.Domain.Shared.ValueObjects;
 
 namespace Bloom.Domain.WorkoutTemplates;
 
@@ -13,6 +14,8 @@ public class TemplateExercise : Entity<TemplateExerciseId>
     public int Order { get; private set; }
     public string? Note { get; private set; }
     public List<string> Gear { get; private set; } = [];
+    /// <summary>Superset/circuit membership (A1, A2...). Null = a normal exercise.</summary>
+    public ExerciseGroup? Group { get; private set; }
     public IReadOnlyList<PlannedSet> Sets => _sets.AsReadOnly();
 
     private TemplateExercise() { }
@@ -31,12 +34,14 @@ public class TemplateExercise : Entity<TemplateExerciseId>
         int order,
         string? note,
         List<string> gear,
+        ExerciseGroup? group,
         List<PlannedSet> sets) : base(id)
     {
         ExerciseId = exerciseId;
         Order = order;
         Note = note;
         Gear = gear;
+        Group = group;
         _sets = sets;
     }
 
@@ -46,9 +51,10 @@ public class TemplateExercise : Entity<TemplateExerciseId>
         List<PlannedSet> sets,
         TemplateExerciseId? id = null,
         string? note = null,
-        List<string>? gear = null)
+        List<string>? gear = null,
+        ExerciseGroup? group = null)
     {
-        var te = new TemplateExercise(id ?? EntityId.New<TemplateExerciseId>(), exerciseId, order, note, gear ?? [], sets);
+        var te = new TemplateExercise(id ?? EntityId.New<TemplateExerciseId>(), exerciseId, order, note, gear ?? [], group, sets);
         te.ValidateState();
         return te;
     }

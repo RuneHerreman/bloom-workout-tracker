@@ -1,6 +1,7 @@
 import type { BodyEntry, LoggedWorkout, WorkoutTemplate, Exercise } from "../../assets/js/data/apiTypes.ts";
 import { parseDuration } from "../../utils/workoutUtils.ts";
 import { markerLabel, workingSetNumbers } from "../logbook/logbookUtils.ts";
+import { groupLabel } from "../../utils/exerciseGroups.ts";
 import { buildXlsx, type CellValue } from "./xlsx.ts";
 
 export type ExportFormat = "csv" | "xlsx" | "json";
@@ -64,7 +65,7 @@ const sortedLogs = (logs: LoggedWorkout[]) =>
 export const SET_COLUMNS = [
     "Date", "Time", "Workout", "Exercise", "Exercise type", "Target muscles",
     "Set", "Set type", "Reps", "Weight", "Weight unit", "RIR", "Volume (kg)",
-    "Distance", "Distance unit", "Duration", "Duration (s)", "Gear", "Exercise note", "Workout note",
+    "Distance", "Distance unit", "Duration", "Duration (s)", "Gear", "Exercise note", "Workout note", "Superset",
 ] as const;
 
 export function setRows(logs: LoggedWorkout[], exercises: Record<string, Exercise>): CellValue[][] {
@@ -84,7 +85,7 @@ export function setRows(logs: LoggedWorkout[], exercises: Record<string, Exercis
                     s.reps, s.weight, s.weight != null ? s.weightUnit : null, s.rir, volume,
                     s.distance, s.distance != null ? s.distanceUnit : null,
                     s.duration, durationSeconds(s.duration),
-                    (ex.gear ?? []).join(", "), ex.note ?? "", log.note ?? "",
+                    (ex.gear ?? []).join(", "), ex.note ?? "", log.note ?? "", groupLabel(ex) ?? "",
                 ]);
             });
         }
@@ -147,7 +148,7 @@ export function buildWorkbook(logs: LoggedWorkout[], exercises: Record<string, E
         {
             name: "Sets",
             rows: [[...SET_COLUMNS], ...setRows(logs, exercises)],
-            widths: [11, 7, 24, 26, 12, 24, 5, 11, 6, 8, 7, 5, 11, 9, 9, 10, 11, 18, 30, 30],
+            widths: [11, 7, 24, 26, 12, 24, 5, 11, 6, 8, 7, 5, 11, 9, 9, 10, 11, 18, 30, 30, 9],
         },
         {
             name: "Workouts",
@@ -187,6 +188,7 @@ export function buildJson(
                 exerciseType: exercises[e.exerciseId]?.type ?? null,
                 note: e.note ?? null,
                 gear: e.gear ?? [],
+                group: groupLabel(e),
                 sets: [...e.sets].sort((a, b) => a.order - b.order).map(s => ({
                     order: s.order, type: s.type, marker: s.marker ?? null,
                     reps: s.reps, weight: s.weight, weightUnit: s.weightUnit, rir: s.rir,
@@ -213,6 +215,7 @@ function templatesPayload(templates: WorkoutTemplate[], exercises: Record<string
             exerciseName: exercises[e.exerciseId]?.name ?? null,
             note: e.note ?? null,
             gear: e.gear ?? [],
+            group: groupLabel(e),
             sets: e.sets,
         })),
     }));

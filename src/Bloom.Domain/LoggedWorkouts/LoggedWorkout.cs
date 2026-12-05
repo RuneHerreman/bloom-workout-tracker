@@ -100,5 +100,6 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     {
         Asserts.EnsureNotEmpty(UserId);
         Asserts.EnsureNotEmpty(Name);
+        ExerciseGroups.EnsureValid(_loggedExercises.Select(e => (e.Order, e.Group)));
     }
 }

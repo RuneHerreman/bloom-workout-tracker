@@ -8,6 +8,7 @@ import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints
 import ExerciseDragChip from "../../templates/components/ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../../templates/hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
+import { groupFlags, linkWithNext, normalizeGroups, unlinkExercise } from "../../../utils/exerciseGroups.ts";
 import LogExerciseCard from "./LogExerciseCard.tsx";
 import LogSummary from "./LogSummary.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
@@ -109,7 +110,7 @@ function LogDetail({
 
     const { activeExercise, isDragging, onDragStart, onDragEnd, onDragCancel, dndProps, overlayModifiers } = useExerciseDnd(
         logExercises,
-        reordered => { setLogExercises(reordered); setLastAddedOrder(null); },
+        reordered => { setLogExercises(normalizeGroups(reordered)); setLastAddedOrder(null); },
         // Order, not exerciseId: the same exercise can be logged twice.
         ex => String(ex.order)
     );
@@ -123,6 +124,7 @@ function LogDetail({
             gpxData: ex.gpxData ?? null,
             note: ex.note?.trim() ? ex.note : null,
             gear: ex.gear ?? [],
+            group: ex.group ? { letter: ex.group.letter, position: ex.group.position } : null,
             sets: [...ex.sets].sort((a, b) => a.order - b.order).map(s => ({
                 type: s.type, order: s.order, duration: s.duration ?? null,
                 distance: s.distance ?? null, distanceUnit: s.distanceUnit ?? null,
@@ -201,8 +203,16 @@ function LogDetail({
 
     function handleDeleteExercise(exerciseOrder: number) {
         setLogExercises(prev =>
-            prev.filter(ex => ex.order !== exerciseOrder).map((ex, i) => ({ ...ex, order: i + 1 }))
+            normalizeGroups(prev.filter(ex => ex.order !== exerciseOrder).map((ex, i) => ({ ...ex, order: i + 1 })))
         );
+    }
+
+    function handleLinkNext(exerciseOrder: number) {
+        setLogExercises(prev => linkWithNext(prev, prev.findIndex(ex => ex.order === exerciseOrder)));
+    }
+
+    function handleUnlink(exerciseOrder: number) {
+        setLogExercises(prev => unlinkExercise(prev, prev.findIndex(ex => ex.order === exerciseOrder)));
     }
 
     function handleAddExercise(exerciseId: string, typeHint?: string) {
@@ -426,6 +436,9 @@ function LogDetail({
                             userGear={userGear}
                             autoFocus={ex.order === lastAddedOrder}
                             autoOpenMap={openMap && i === logExercises.findIndex(e => !!e.gpxData)}
+                            groupFlags={groupFlags(logExercises, i)}
+                            onLinkNext={handleLinkNext}
+                            onUnlink={handleUnlink}
                         />
                     ))}
                 </SortableContext>
