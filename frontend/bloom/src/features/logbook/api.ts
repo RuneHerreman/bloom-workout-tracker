@@ -1,5 +1,7 @@
 import { forgetBody } from "../body/api.ts";
-import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
+import { offlineCache } from "../../offline/offlineCache.ts";
+import { API_BASE_URL, fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
+import { newId } from "../../utils/id.ts";
 import { forgetExercises } from "../exercises/api.ts";
 import { forgetTemplates } from "../templates/api.ts";
 import type { ExerciseType, WeightUnit, DistanceUnit } from "../../types.ts";
@@ -9,6 +11,7 @@ import type {
     LoggedWorkout,
     ExercisePrResponse,
     ExerciseVolumeResponse,
+    CreateLoggedWorkoutBody,
 } from "../../assets/js/data/apiTypes.ts";
 
 export type { LoggedSet, LoggedExercise, LoggedWorkout, ExercisePrResponse, ExerciseVolumeResponse };
@@ -131,10 +134,19 @@ async function decodeGpx(stored: string): Promise<string> {
     return new TextDecoder().decode(bytes);
 }
 
+const UNIT_SPELLING: Record<string, string> = { kg: "Kg", lbs: "Lbs", km: "Km", miles: "Miles" };
+
+/** The API only takes "Kg", "Lbs", "Km" and "Miles"; the logbook's blank sets use lower case ("kg"), which it would refuse. */
+export function withApiUnits(sets: LoggedSet[]): LoggedSet[] {
+    const spell = <T extends string | null>(unit: T): T => (unit ? (UNIT_SPELLING[unit.toLowerCase()] ?? unit) as T : unit);
+    return sets.map(s => ({ ...s, weightUnit: spell(s.weightUnit), distanceUnit: spell(s.distanceUnit) }));
+}
+
 async function encodeExercises(exercises: LoggedExercise[]): Promise<LoggedExercise[]> {
-    return Promise.all(exercises.map(async ex =>
-        ex.gpxData ? { ...ex, gpxData: await encodeGpx(ex.gpxData) } : ex
-    ));
+    return Promise.all(exercises.map(async ex => {
+        const withUnits = { ...ex, sets: withApiUnits(ex.sets) };
+        return ex.gpxData ? { ...withUnits, gpxData: await encodeGpx(ex.gpxData) } : withUnits;
+    }));
 }
 
 async function decodeWorkout(log: LoggedWorkout): Promise<LoggedWorkout> {
@@ -152,7 +164,10 @@ let _logsCache: Promise<LoggedWorkout[]> | null = null;
 
 export function getLogs(): Promise<LoggedWorkout[]> {
     if (!_logsCache) {
-        _logsCache = remember(fetchFromServer<LoggedWorkout[]>("logs", "GET")
+        // Kept on the device for offline use without the GPX tracks (megabytes each): last session's sets are what's needed.
+        const withoutTracks = (logs: LoggedWorkout[]) =>
+            logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null } : e)) }));
+        _logsCache = remember(offlineCache.withFallback("logs", () => fetchFromServer<LoggedWorkout[]>("logs", "GET"), withoutTracks)
             .then(logs => Promise.all(logs.map(decodeWorkout)))
             .catch(e => { _logsCache = null; throw e; }));
     }
@@ -174,6 +189,47 @@ export async function getLog(logId: string): Promise<LoggedWorkout> {
     return decodeWorkout(log);
 }
 
+export interface CreateLogRequest {
+    /** Relative to the API base; `url` is the same, absolute, for the service worker. */
+    path: string;
+    url: string;
+    body: CreateLoggedWorkoutBody & { clientId: string };
+}
+
+/**
+ * The POST that creates a log, ready to send: GPX compressed, plus the client id that makes a retry harmless
+ * (the server answers a repeated id with the workout it already made). Kept as data so the outbox can store it.
+ */
+export async function buildCreateLogRequest(
+    clientId: string,
+    name: string,
+    exercises: LoggedExercise[],
+    note?: string | null,
+    loggedAt?: string,
+    sessionRpe?: number | null
+): Promise<CreateLogRequest> {
+    return {
+        path: "logs",
+        url: `${API_BASE_URL}logs`,
+        body: {
+            name,
+            exercises: await encodeExercises(exercises),
+            ...(note != null ? { note } : {}),
+            ...(loggedAt ? { loggedAt } : {}),
+            ...(sessionRpe != null ? { sessionRpe } : {}),
+            clientId,
+        },
+    };
+}
+
+/** Sends a create request; resolves with the workout's server id. */
+export async function sendCreateLog(request: Pick<CreateLogRequest, "path" | "body">): Promise<string> {
+    const response = await fetchFromServer<{ loggedWorkoutId: string }>(request.path, "POST", request.body);
+    _logsCache = null;
+    _volumeCache = null;
+    return response.loggedWorkoutId;
+}
+
 export async function createLog(
     name: string,
     exercises: LoggedExercise[],
@@ -181,16 +237,7 @@ export async function createLog(
     loggedAt?: string,
     sessionRpe?: number | null
 ): Promise<string> {
-    const response = await fetchFromServer<{ loggedWorkoutId: string }>("logs", "POST", {
-        name,
-        exercises: await encodeExercises(exercises),
-        ...(note != null ? { note } : {}),
-        ...(loggedAt ? { loggedAt } : {}),
-        ...(sessionRpe != null ? { sessionRpe } : {}),
-    });
-    _logsCache = null;
-    _volumeCache = null;
-    return response.loggedWorkoutId;
+    return sendCreateLog(await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, sessionRpe));
 }
 
 export interface ImportWorkoutBody {

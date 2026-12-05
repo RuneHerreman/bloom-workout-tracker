@@ -18,6 +18,7 @@ public record LoggedExercise(
     string? GpxData,
     string? Note,
     IReadOnlyList<string> Gear,
+    ExerciseGroup? Group,
     IReadOnlyList<LoggedSet> Sets
 );
 
@@ -54,6 +55,7 @@ public static class LoggedWorkoutExtensions
             data.GpxData,
             data.Note,
             data.Gear,
+            data.Group?.ToResponse(),
             data.Sets.Select(s => s.ToResponse()).ToList()
         );
 

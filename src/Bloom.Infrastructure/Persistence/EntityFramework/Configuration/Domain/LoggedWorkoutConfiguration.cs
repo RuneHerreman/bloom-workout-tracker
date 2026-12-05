@@ -20,6 +20,12 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
         builder.Property(lw => lw.Note).IsRequired(false);
         builder.Property(lw => lw.SessionRpe).IsRequired(false);
         builder.Property(lw => lw.ExternalId).IsRequired(false).HasMaxLength(100);
+        builder.Property(lw => lw.ClientId).IsRequired(false);
+        builder.HasIndex(lw => lw.UserId);
+        // One workout per client-made id and user: the guarantee behind retried offline syncs. Rows without one are free.
+        builder.HasIndex(lw => new { lw.UserId, lw.ClientId })
+            .IsUnique()
+            .HasFilter("\"ClientId\" IS NOT NULL");
 
         builder.HasOne<User>()
             .WithMany()
@@ -36,6 +42,11 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
             leBuilder.Property(le => le.GpxData).IsRequired(false);
             leBuilder.Property(le => le.Note).IsRequired(false);
             leBuilder.Property(le => le.Gear);
+            leBuilder.OwnsOne(le => le.Group, g =>
+            {
+                g.Property(p => p.Letter);
+                g.Property(p => p.Position);
+            });
 
             leBuilder.OwnsMany(le => le.Sets, sets =>
             {

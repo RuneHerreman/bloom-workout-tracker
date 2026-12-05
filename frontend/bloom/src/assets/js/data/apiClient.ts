@@ -5,6 +5,15 @@ export interface ApiError {
     failure: true;
     message?: string;
     error?: string;
+    /** HTTP status of the response; absent when there was none (offline, server down). */
+    status?: number;
+    /** True when the request never got an answer, so the server may not have seen it at all. */
+    unreachable?: boolean;
+}
+
+/** Whether the request got no answer at all: offline, the server is down, or the connection dropped. */
+export function isUnreachable(e: unknown): boolean {
+    return typeof e === "object" && e !== null && (e as ApiError).unreachable === true;
 }
 
 function constructOptions(httpVerb: string, requestBody?: unknown): RequestInit {
@@ -46,7 +55,7 @@ export async function fetchFromServer<T>(
     } catch {
         // No response at all (server down, offline, blocked): say so, rather than
         // letting callers fall back to "Login failed", which reads as a wrong password.
-        const unreachable: ApiError = { failure: true, error: "Can't reach Bloom right now. Check your connection and try again." };
+        const unreachable: ApiError = { failure: true, error: "Can't reach Bloom right now. Check your connection and try again.", unreachable: true };
         throw unreachable;
     }
 
@@ -60,7 +69,7 @@ export async function fetchFromServer<T>(
         // logout or a password change). Send the user back to login instead of
         // letting every widget fail with its own error.
         window.location.href = "/login";
-        const sessionExpired: ApiError = { failure: true, error: "Session expired" };
+        const sessionExpired: ApiError = { failure: true, error: "Session expired", status: 401 };
         throw sessionExpired;
     }
 
@@ -75,6 +84,7 @@ export async function fetchFromServer<T>(
         const error: ApiError = {
             ...json,
             failure: true,
+            status: response.status,
             error: json.error ?? json.detail ?? json.title ?? "An unexpected error occurred.",
             message: json.message ?? json.detail,
         };

@@ -1,3 +1,4 @@
+using Bloom.Application.Contracts;
 using Bloom.Application.WorkoutTemplates;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
@@ -49,6 +50,47 @@ public sealed class UpdateWorkoutTemplateTests : ApplicationTestBase
         var saved = await WorkoutTemplateRepository.ById(template.Id);
         Assert.True(saved.HasValue);
         Assert.Equal("Push Day v2", saved.Value.Name.Value);
+    }
+
+    [Fact]
+    public async Task Execute_LinkingTwoExercises_StoresThemAsA1AndA2()
+    {
+        UserId userId = EntityId.New<UserId>();
+        var template = await SeedTemplate(userId);
+        var useCase = new UpdateWorkoutTemplate(UnitOfWork, StubCurrentUser.With(userId), CreateLogger<UpdateWorkoutTemplate>());
+        PlannedSetInput[] sets = [new("Strength", 0, 8, null, null, null)];
+
+        await useCase.Execute(new UpdateWorkoutTemplateInput(template.Id.Value, "Arms",
+        [
+            new TemplateExerciseInput(Guid.NewGuid(), 0, [.. sets], Group: new ExerciseGroupInput("A", 1)),
+            new TemplateExerciseInput(Guid.NewGuid(), 1, [.. sets], Group: new ExerciseGroupInput("A", 2)),
+        ]));
+
+        var saved = await WorkoutTemplateRepository.ById(template.Id);
+        Assert.Equal(["A1", "A2"], saved.Value.TemplateExercises.Select(e => e.Group?.Label));
+    }
+
+    [Fact]
+    public async Task Execute_Unlinking_MakesThemNormalExercisesAgain()
+    {
+        UserId userId = EntityId.New<UserId>();
+        var template = await SeedTemplate(userId);
+        var useCase = new UpdateWorkoutTemplate(UnitOfWork, StubCurrentUser.With(userId), CreateLogger<UpdateWorkoutTemplate>());
+        PlannedSetInput[] sets = [new("Strength", 0, 8, null, null, null)];
+        await useCase.Execute(new UpdateWorkoutTemplateInput(template.Id.Value, "Arms",
+        [
+            new TemplateExerciseInput(Guid.NewGuid(), 0, [.. sets], Group: new ExerciseGroupInput("A", 1)),
+            new TemplateExerciseInput(Guid.NewGuid(), 1, [.. sets], Group: new ExerciseGroupInput("A", 2)),
+        ]));
+
+        await useCase.Execute(new UpdateWorkoutTemplateInput(template.Id.Value, "Arms",
+        [
+            new TemplateExerciseInput(Guid.NewGuid(), 0, [.. sets]),
+            new TemplateExerciseInput(Guid.NewGuid(), 1, [.. sets]),
+        ]));
+
+        var saved = await WorkoutTemplateRepository.ById(template.Id);
+        Assert.All(saved.Value.TemplateExercises, e => Assert.Null(e.Group));
     }
 
     [Fact]

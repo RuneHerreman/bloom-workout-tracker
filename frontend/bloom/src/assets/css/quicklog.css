@@ -1,0 +1,96 @@
+/* Quick-log: one line of notation above the exercise list, with a preview underneath. */
+
+.quicklog { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
+
+.quicklog-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--widget-border-radius);
+    background: var(--surface-lighter);
+    transition: border-color var(--transition);
+}
+.quicklog-row:focus-within { border-color: var(--primary-light); }
+.quicklog-icon { flex: none; color: var(--ink-muted); }
+
+.quicklog-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-family: var(--sans), sans-serif;
+    font-size: var(--text-base);
+    color: var(--ink);
+    text-overflow: ellipsis;
+}
+.quicklog-input::placeholder { color: var(--ink-muted); font-style: italic; }
+
+.quicklog-add {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--primary-light);
+    color: #fff;
+    font-family: var(--sans), sans-serif;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+.quicklog-add:disabled { opacity: 0.45; cursor: default; }
+
+.quicklog-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.6rem 0.75rem;
+    border: 0.0625rem solid var(--border-light);
+    border-radius: var(--widget-border-radius);
+    background: var(--surface-less-light);
+    font-size: var(--text-sm);
+    color: var(--ink);
+    min-width: 0;
+}
+.quicklog-preview p, .quicklog-preview ul { margin: 0; }
+.quicklog-exercise { font-weight: 600; overflow-wrap: anywhere; }
+.quicklog-sets { padding: 0; list-style: none; color: var(--ink-muted); }
+
+.quicklog-echo { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.quicklog-unknown {
+    background: var(--danger-lighter);
+    color: var(--danger-text);
+    border-radius: var(--radius-extra-sm);
+    text-decoration: underline wavy;
+    text-underline-offset: 0.2em;
+}
+.quicklog-problem { color: var(--ink-muted); }
+.quicklog-problem.shown { color: var(--danger-text); }
+
+.quicklog-choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.quicklog-choice {
+    max-width: 100%;
+    padding: 0.25rem 0.6rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-lighter);
+    color: var(--ink);
+    font-family: var(--sans), sans-serif;
+    font-size: var(--text-xs);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.quicklog-choice.selected { border-color: var(--primary-light); background: var(--primary-faded); font-weight: 600; }
+
+@media (pointer: coarse) {
+    .quicklog-add { min-height: 2.75rem; padding-inline: 1rem; }
+    .quicklog-choice { min-height: 2.75rem; padding-inline: 0.9rem; }
+}

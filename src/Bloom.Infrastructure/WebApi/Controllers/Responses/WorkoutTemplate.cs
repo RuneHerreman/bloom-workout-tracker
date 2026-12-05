@@ -9,11 +9,15 @@ public record WorkoutTemplate(
     IReadOnlyList<TemplateExercise> Exercises
 );
 
+/// <summary>Superset/circuit membership: letter and 1-based position (A1, A2...).</summary>
+public record ExerciseGroup(string Letter, int Position);
+
 public record TemplateExercise(
     Guid ExerciseId,
     int Order,
     string? Note,
     IReadOnlyList<string> Gear,
+    ExerciseGroup? Group,
     IReadOnlyList<PlannedSet> Sets
 );
 
@@ -42,8 +46,11 @@ public static class WorkoutTemplateExtensions
             data.Order,
             data.Note,
             data.Gear,
+            data.Group?.ToResponse(),
             data.Sets.Select(s => s.ToResponse()).ToList()
         );
+
+    public static ExerciseGroup ToResponse(this ExerciseGroupData data) => new(data.Letter, data.Position);
 
     public static PlannedSet ToResponse(this PlannedSetData data) =>
         new(

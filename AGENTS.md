@@ -113,6 +113,10 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
   constructors and a validating static `Create(...)`.
 - **Domain events** implement `IDomainEvent` (via `BaseDomainEvent`), live in `<Aggregate>.DomainEvents`, are immutable,
   and are raised with `RaiseDomainEvent`; EF publishes them after save.
+- **Supersets and circuits**: `TemplateExercise` and `LoggedExercise` carry an optional `ExerciseGroup` (letter + position,
+  A1/A2). `ExerciseGroups.EnsureValid` runs in both aggregates: a group is a run of neighbouring exercises, at least two,
+  positions 1..n in exercise order **(tested: `ExerciseGroupTests`)**. The frontend keeps lists valid with
+  `utils/exerciseGroups.ts` (`normalizeGroups`); in the logger, Enter on a set's last cell follows the group.
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
 
@@ -186,6 +190,22 @@ that run every route as a user with everything off.
 - `<dl>` contains only `dt`/`dd` (optionally wrapped in `div`); ARIA roles get their required children
   (don't put `role="table"` around a real `<table>`).
 - Respect `prefers-reduced-motion`; keyboard: popups trap Tab and close on Escape (existing pattern).
+
+### Offline logging **(tested: `outboxCore.test.ts`, `offlineCache.test.ts`, `OfflineSyncApiTests`, e2e "offline logging")**
+- A finished draft is saved to the **outbox** (IndexedDB, `src/offline/offlineStore.ts`, `features/logbook/outbox*.ts`) before
+  any request is made, then sent. Online it syncs at once; offline it stays as "Saved on device" and is replayed when the
+  connection is back (`online` event, tab visible, every 30 s, app start, and Background Sync via `public/sw-sync.js` where
+  the browser has it: Chromium only). A session the server refuses for good (4xx) is marked "Couldn't sync", never dropped.
+- Every create carries a **client id** (`CreateLoggedWorkoutBody.ClientId`, unique per user in `LoggedWorkouts`). The use case
+  returns the existing workout for a repeated id, so a retried or doubly replayed sync never duplicates a session. Keep
+  new write endpoints that the outbox may replay idempotent the same way.
+- Exercises, templates, past logs (without GPX), the user and the settings are cached on the device after each successful
+  fetch (`offlineCache.withFallback`) and served when the server can't be reached, so a cold start offline still has
+  placeholders. The cache is cleared on login and logout.
+- Out of scope, by design: editing templates offline; editing or deleting saved logs offline; conflicts between two devices
+  (the last write wins, there is no merge). Sessions waiting to sync are read-only and can be discarded.
+- The service worker only exists in production builds; the e2e suite runs on the dev server, so it covers the app logic
+  (offline via `context.setOffline` and aborted API routes), not the service-worker replay.
 
 ### Adding a page
 Add it to `App.tsx` **and** `e2e/routes.ts` so the layout suite covers it at every viewport.

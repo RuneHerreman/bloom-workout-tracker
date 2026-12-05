@@ -8,6 +8,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 
 public class LoggedWorkoutRepository(DomainDbContext context) : EfCoreGenericRepository<LoggedWorkout, LoggedWorkoutId>(context), ILoggedWorkoutRepository
 {
+    public async Task<Optional<LoggedWorkout>> ByClientId(UserId userId, Guid clientId, CancellationToken ct = default)
+    {
+        var workout = await Context.LoggedWorkouts
+            .FirstOrDefaultAsync(lw => lw.UserId == userId && lw.ClientId == clientId, ct);
+        return Optional.Of(workout);
+    }
+
     public async Task<Optional<LoggedWorkout>> ByExternalId(UserId userId, string externalId, CancellationToken ct = default)
     {
         var workout = await Context.LoggedWorkouts

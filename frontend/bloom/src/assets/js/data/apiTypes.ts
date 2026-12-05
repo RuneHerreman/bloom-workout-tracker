@@ -79,12 +79,20 @@ export type SetMarker = "WarmUp" | "DropSet" | "Failure";
 
 export type LoggedSetBody = LoggedSet;
 
+/** Superset/circuit membership: the group's letter and the 1-based position inside it (A1, A2...). */
+export interface ExerciseGroup {
+    letter: string;
+    position: number;
+}
+
 export interface LoggedExercise {
     exerciseId: string;
     order: number;
     gpxData: string | null;
     note?: string | null;
     gear?: string[];
+    /** Null/absent = a normal exercise. */
+    group?: ExerciseGroup | null;
     sets: LoggedSet[];
 }
 
@@ -95,6 +103,7 @@ export interface LoggedExerciseBody {
     gpxData?: string | null;
     note?: string | null;
     gear?: string[];
+    group?: ExerciseGroup | null;
 }
 
 // ── Logged workouts ───────────────────────────────────────────────────────────
@@ -116,6 +125,8 @@ export interface CreateLoggedWorkoutBody {
     note?: string | null;
     loggedAt?: string | null;
     sessionRpe?: number | null;
+    /** Made up by the client; a retry with the same one returns the workout it already created. */
+    clientId?: string | null;
 }
 
 export interface CreateLoggedWorkoutResponse {
@@ -152,6 +163,8 @@ export interface TemplateExercise {
     order: number;
     note?: string | null;
     gear?: string[];
+    /** Null/absent = a normal exercise. */
+    group?: ExerciseGroup | null;
     sets: PlannedSet[];
 }
 

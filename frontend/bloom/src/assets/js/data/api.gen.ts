@@ -902,6 +902,8 @@ export interface components {
             loggedAt?: null | string;
             /** Format: int32 */
             sessionRpe?: null | number | string;
+            /** Format: uuid */
+            clientId?: null | string;
         };
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */
@@ -964,6 +966,16 @@ export interface components {
             type: string;
             isCustom: boolean;
             targetMuscles: string[];
+        };
+        ExerciseGroup: {
+            letter: string;
+            /** Format: int32 */
+            position: number | string;
+        };
+        ExerciseGroupBody: {
+            letter: string;
+            /** Format: int32 */
+            position: number | string;
         };
         ExercisePrResponse: {
             /** Format: uuid */
@@ -1187,6 +1199,7 @@ export interface components {
             gpxData?: null | string;
             note?: null | string;
             gear?: null | string[];
+            group?: null | components["schemas"]["ExerciseGroupBody"];
         };
         ImportFailureResponse: {
             /** Format: int32 */
@@ -1281,6 +1294,7 @@ export interface components {
             gpxData: null | string;
             note: null | string;
             gear: string[];
+            group: null | components["schemas"]["ExerciseGroup"];
             sets: components["schemas"]["LoggedSet"][];
         };
         LoggedExerciseBody: {
@@ -1292,6 +1306,7 @@ export interface components {
             gpxData?: null | string;
             note?: null | string;
             gear?: null | string[];
+            group?: null | components["schemas"]["ExerciseGroupBody"];
         };
         LoggedSet: {
             type: string;
@@ -1568,6 +1583,7 @@ export interface components {
             order: number | string;
             note: null | string;
             gear: string[];
+            group: null | components["schemas"]["ExerciseGroup"];
             sets: components["schemas"]["PlannedSet"][];
         };
         TemplateExerciseBody: {
@@ -1578,6 +1594,7 @@ export interface components {
             sets: components["schemas"]["PlannedSetBody"][];
             note?: null | string;
             gear?: null | string[];
+            group?: null | components["schemas"]["ExerciseGroupBody"];
         };
         UndoImportBatchOutput: {
             /** Format: int32 */

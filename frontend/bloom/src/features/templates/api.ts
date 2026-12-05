@@ -1,5 +1,7 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType, DistanceUnit } from "../../types.ts";
+import type { ExerciseGroup } from "../../assets/js/data/apiTypes.ts";
+import { offlineCache } from "../../offline/offlineCache.ts";
 
 // ── Response types ────────────────────────────────────────────────────────────
 
@@ -17,6 +19,8 @@ export interface TemplateExercise {
     order: number;
     note?: string | null;
     gear?: string[];
+    /** Superset/circuit membership (A1, A2...). Null/absent = a normal exercise. */
+    group?: ExerciseGroup | null;
     sets: PlannedSet[];
 }
 
@@ -76,7 +80,7 @@ let _templatesCache: Promise<WorkoutTemplate[]> | null = null;
 
 export function getTemplates(): Promise<WorkoutTemplate[]> {
     if (!_templatesCache) {
-        _templatesCache = remember(fetchFromServer<WorkoutTemplate[]>("templates", "GET")
+        _templatesCache = remember(offlineCache.withFallback("templates", () => fetchFromServer<WorkoutTemplate[]>("templates", "GET"))
             .catch(e => { _templatesCache = null; throw e; }));
     }
     return _templatesCache;

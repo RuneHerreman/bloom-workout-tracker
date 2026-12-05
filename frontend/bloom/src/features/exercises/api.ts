@@ -2,6 +2,7 @@ import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.
 import type { ExerciseType } from "../../types.ts";
 import type { CustomExerciseBody } from "../../assets/js/data/apiTypes.ts";
 import { normalizeMuscles } from "./muscles.ts";
+import { offlineCache } from "../../offline/offlineCache.ts";
 
 export type { CustomExerciseBody };
 
@@ -33,7 +34,7 @@ export function searchExercises(filters?: ExerciseFilters): Promise<Exercise[]> 
 
     if (!hasFilters) {
         if (!_allExercises) {
-            _allExercises = remember(fetchFromServer<Exercise[]>("exercises", "GET")
+            _allExercises = remember(offlineCache.withFallback("exercises", () => fetchFromServer<Exercise[]>("exercises", "GET"))
                 .catch(e => { _allExercises = null; throw e; }));
         }
         return _allExercises;

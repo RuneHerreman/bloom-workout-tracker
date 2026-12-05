@@ -18,7 +18,15 @@ public sealed record TemplateExerciseData
     public int Order { get; init; }
     public string? Note { get; init; }
     public List<string> Gear { get; init; } = [];
+    public ExerciseGroupData? Group { get; init; }
     public List<PlannedSetData> Sets { get; init; } = [];
+}
+
+/// <summary>Superset/circuit membership of an exercise: letter and 1-based position (A1, A2...).</summary>
+public sealed record ExerciseGroupData
+{
+    public string Letter { get; init; } = string.Empty;
+    public int Position { get; init; }
 }
 
 public sealed record PlannedSetData

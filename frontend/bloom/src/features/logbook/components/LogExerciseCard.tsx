@@ -14,6 +14,8 @@ import { workingSetNumbers, duplicateSet, defaultSet } from "../logbookUtils.ts"
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
+import ExerciseGroupActions from "../../../components/general/ExerciseGroupActions.tsx";
+import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
 import { PlusIcon, GripVertical, X, MapPin, StickyNote } from "lucide-react";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
@@ -31,6 +33,10 @@ interface LogExerciseCardProps {
     userGear?: string[];
     autoFocus?: boolean;
     autoOpenMap?: boolean;
+    /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
+    groupFlags?: GroupFlags;
+    onLinkNext?: (exerciseOrder: number) => void;
+    onUnlink?: (exerciseOrder: number) => void;
 }
 
 function RirHeader() {
@@ -66,7 +72,7 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, autoOpenMap }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, autoOpenMap, groupFlags, onLinkNext, onUnlink }: LogExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -165,16 +171,20 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
         pushChange(updated);
     }
 
+    const grouping = groupAttrs(exercise.group, groupFlags);
+    const label = groupLabel(exercise);
+
     return (
         <div
             ref={node => { setNodeRef(node); (cardRef as React.MutableRefObject<HTMLDivElement | null>).current = node; }}
-            className="exercise-card"
+            className={`exercise-card${grouping.className}`}
             data-exercise-id={id}
+            {...grouping.data}
             style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
         >
             <header>
                 <div>
-                    <h3 className="exercise-name">{exerciseName}</h3>
+                    <h3 className="exercise-name">{label && <span className="exercise-group-label" title="Superset / circuit">{label}</span>}{exerciseName}</h3>
                     <p className="exercise-info">{exerciseType} · {exerciseInfo?.targetMuscles.join(" - ")}</p>
                 </div>
                 <div className="exercise-card-actions">
@@ -224,6 +234,14 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                         style="modern"
                         icon={<StickyNote size={14} />}
                         onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
+                    />
+                )}
+                {groupFlags && onLinkNext && onUnlink && (
+                    <ExerciseGroupActions
+                        grouped={!!exercise.group}
+                        canLinkNext={groupFlags.canLinkNext}
+                        onLinkNext={() => onLinkNext(exercise.order)}
+                        onUnlink={() => onUnlink(exercise.order)}
                     />
                 )}
                 {showGear && (
