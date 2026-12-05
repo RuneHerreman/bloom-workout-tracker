@@ -902,6 +902,8 @@ export interface components {
             loggedAt?: null | string;
             /** Format: int32 */
             sessionRpe?: null | number | string;
+            /** Format: uuid */
+            clientId?: null | string;
         };
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */

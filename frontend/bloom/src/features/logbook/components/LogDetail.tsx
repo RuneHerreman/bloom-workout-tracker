@@ -2,7 +2,9 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { LoggedWorkout, LoggedExercise, LoggedSet } from "../api.ts";
-import { updateLog, createLog, rateLogSession } from "../api.ts";
+import { updateLog, rateLogSession } from "../api.ts";
+import { saveNewLog } from "../outbox.ts";
+import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints, findMissingReps, workingSetNumbers, type PreviousSetsLookup } from "../logbookUtils.ts";
 import ExerciseDragChip from "../../templates/components/ExerciseDragChip.tsx";
@@ -41,8 +43,13 @@ interface LogDetailProps {
     isDraft?: boolean;
     /** Called on every edit of a draft so it can be kept in local storage. */
     onDraftChange?: (draft: LoggedWorkout) => void;
-    /** Called once a draft has been saved and now has a real id. */
-    onDraftSaved?: (log: LoggedWorkout) => void;
+    /**
+     * Called once a draft has been saved. `synced`: the server has it and `log.id` is the real id. `queued`: it is
+     * saved on this device only (no connection) and `log.id` is the client id until it syncs.
+     */
+    onDraftSaved?: (log: LoggedWorkout, outcome: "synced" | "queued") => void;
+    /** Set for a session logged on this device: waiting for (or refused by) the server, or just accepted. */
+    syncState?: SyncState;
     /** Last time's sets per exercise, used to prefill newly added exercises. */
     previousSets?: PreviousSetsLookup;
     /** Every log, for the summary's "vs last time" and records. */
@@ -57,10 +64,12 @@ interface LogDetailProps {
 
 function LogDetail({
     log, exercises, onSave, onDelete, onCreateTemplate, onDirtyChange, onExerciseCreated,
-    userGear, autoFocusTitle, openMap, isDraft = false, onDraftChange, onDraftSaved, previousSets, history = NO_LOGS,
+    userGear, autoFocusTitle, openMap, isDraft = false, onDraftChange, onDraftSaved, syncState, previousSets, history = NO_LOGS,
     promptSessionRpe = false, onSessionRpePromptDone, onSessionRpeChange,
 }: LogDetailProps) {
     const initialDate = toDateInputValue(log.loggedAt);
+    // Not on the server yet: shown read-only, as the server has nothing to edit. Discard it, or wait for it to sync.
+    const unsynced = syncState === "pending" || syncState === "failed";
 
     // Stable list for the exercise library, so it doesn't re-filter on every render of this view.
     const exerciseList = useMemo(() => Object.values(exercises), [exercises]);
@@ -73,7 +82,7 @@ function LogDetail({
     // True while the date input holds an impossible day/month (31 November mid-typing).
     const [dateIncomplete, setDateIncomplete] = useState(false);
     // Compact read-only view: per log, starts on when the "open logs read-only" setting is on.
-    const [readOnly, setReadOnly] = useState(() => !isDraft && !autoFocusTitle && readOpenReadOnly());
+    const [readOnly, setReadOnly] = useState(() => unsynced || (!isDraft && !autoFocusTitle && readOpenReadOnly()));
     // Exercise to scroll to once the editor has rendered (clicked in the read view).
     const [jumpTo, setJumpTo] = useState<number | null>(null);
 
@@ -86,6 +95,7 @@ function LogDetail({
     }, [jumpTo, readOnly]);
 
     function editExercise(order: number) {
+        if (unsynced) return;
         setReadOnly(false);
         setJumpTo(order);
     }
@@ -93,7 +103,7 @@ function LogDetail({
     // Rated straight away through its own endpoint (not part of "Save changes"), but sent along with every full save.
     const [sessionRpe, setSessionRpe] = useState<number | null>(log.sessionRpe ?? null);
     // "Never" hides the whole feature here; a rating already on the log is kept untouched.
-    const rpeEnabled = isSessionRpeEnabled(usePreferences().preferences.prompts.sessionRpe) && !isDraft;
+    const rpeEnabled = isSessionRpeEnabled(usePreferences().preferences.prompts.sessionRpe) && !isDraft && !unsynced;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [addExerciseOpen, setAddExerciseOpen] = useState(false);
@@ -283,8 +293,9 @@ function LogDetail({
             const cleaned = resolveHints(logExercises).map(ex => ({ ...ex, note: ex.note?.trim() ? ex.note.trim() : null }));
             const finalName = name.trim() || "Untitled workout";
             if (isDraft) {
-                const id = await createLog(finalName, cleaned, note || null, loggedAt);
-                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: cleaned });
+                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt);
+                const id = result.status === "synced" ? result.id : result.entry.clientId;
+                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: cleaned }, result.status);
                 return;
             }
             await updateLog(log.id, finalName, loggedAt, cleaned, note || null, sessionRpe);
@@ -354,13 +365,14 @@ function LogDetail({
                                 Draft · not saved yet
                             </span>
                         )}
+                        {syncState && <SyncBadge state={syncState} />}
                     </div>
                 </div>
                 <div className="actions-row" ref={actionsRef}>
                     {readOnly ? (
                         <>
                             {canSave && <Button text="Save changes" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />}
-                            <Button text="Edit" style={canSave ? "white" : "green"} icon={<Pencil size={14} />} onClick={() => setReadOnly(false)} />
+                            {!unsynced && <Button text="Edit" style={canSave ? "white" : "green"} icon={<Pencil size={14} />} onClick={() => setReadOnly(false)} />}
                         </>
                     ) : (
                         <>
@@ -400,7 +412,7 @@ function LogDetail({
                                     onClick={() => { setMenuOpen(false); onDelete(log.id); }}
                                 >
                                     <Trash2 size={14} />
-                                    {isDraft ? "Discard draft" : "Delete log"}
+                                    {isDraft ? "Discard draft" : unsynced ? "Discard unsynced log" : "Delete log"}
                                 </button>
                             </div>
                         )}

@@ -40,6 +40,31 @@ public sealed class RepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Logged_workout_client_id_is_unique_per_user_and_found_again()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var clientId = Guid.NewGuid();
+        LoggedWorkout New(Guid? id) => LoggedWorkout.Create(user.Id, "Offline session",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 8, 80m, WeightUnit.Kg, 2)])], clientId: id);
+        var first = New(clientId);
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(first));
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var repo = new LoggedWorkoutRepository(ctx);
+            Assert.Equal(first.Id, (await repo.ByClientId(user.Id, clientId)).Value.Id);
+            Assert.False((await repo.ByClientId(TestData.NewUser().Id, clientId)).HasValue);
+        }
+
+        // The database itself refuses a second workout for the same client id (a retried sync that raced the first)...
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(New(clientId))));
+        // ...while workouts without one (logged online, imported) are unrestricted.
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(New(null)));
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(New(null)));
+    }
+
+    [SkippableFact]
     public async Task Logged_workout_is_found_by_its_external_id_per_user()
     {
         db.SkipIfUnavailable();

@@ -125,6 +125,8 @@ export interface CreateLoggedWorkoutBody {
     note?: string | null;
     loggedAt?: string | null;
     sessionRpe?: number | null;
+    /** Made up by the client; a retry with the same one returns the workout it already created. */
+    clientId?: string | null;
 }
 
 export interface CreateLoggedWorkoutResponse {

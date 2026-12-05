@@ -29,6 +29,9 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
         return Task.CompletedTask;
     }
 
+    public Task<Optional<LoggedWorkout>> ByClientId(UserId userId, Guid clientId, CancellationToken ct = default)
+        => Task.FromResult(Optional.Of(_store.Values.FirstOrDefault(lw => lw.UserId == userId && lw.ClientId == clientId)));
+
     public Task<Optional<LoggedWorkout>> ByExternalId(UserId userId, string externalId, CancellationToken ct = default)
         => Task.FromResult(Optional.Of(_store.Values.FirstOrDefault(lw => lw.UserId == userId && lw.ExternalId == externalId)));
 

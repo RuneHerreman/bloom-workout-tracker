@@ -2471,6 +2471,13 @@
               "string"
             ],
             "format": "int32"
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

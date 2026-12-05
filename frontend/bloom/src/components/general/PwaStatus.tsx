@@ -15,7 +15,7 @@ function PwaStatus() {
             {!online && (
                 <div className="offline-banner" role="status">
                     <WifiOff size={14} aria-hidden />
-                    <span>You're offline. Showing the last loaded version of Bloom; saving and loading data needs a connection.</span>
+                    <span>You're offline. Workouts you log are saved on this device and sync later.</span>
                 </div>
             )}
             {needRefresh && (
