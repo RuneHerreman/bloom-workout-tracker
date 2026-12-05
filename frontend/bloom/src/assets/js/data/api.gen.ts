@@ -459,6 +459,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send a test email to the signed-in user's address. 409 when this instance has no SMTP server configured. */
+        post: operations["SendTestEmailController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/strava/status": {
         parameters: {
             query?: never;
@@ -1358,6 +1375,9 @@ export interface components {
             workouts: number | string;
             /** Format: int32 */
             templates: number | string;
+        };
+        SendTestEmailResponse: {
+            recipient: string;
         };
         SleepSessionData: {
             /** Format: date */
@@ -2595,6 +2615,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    SendTestEmailController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendTestEmailResponse"];
+                };
             };
         };
     };

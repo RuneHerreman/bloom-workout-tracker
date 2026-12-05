@@ -1423,6 +1423,30 @@
         ]
       }
     },
+    "/api/email/test": {
+      "post": {
+        "tags": [
+          "Email"
+        ],
+        "description": "Send a test email to the signed-in user\u0027s address. 409 when this instance has no SMTP server configured.",
+        "operationId": "SendTestEmailController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendTestEmailResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/strava/status": {
       "get": {
         "tags": [
@@ -4599,6 +4623,17 @@
           }
         }
       },
+      "SendTestEmailResponse": {
+        "required": [
+          "recipient"
+        ],
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "type": "string"
+          }
+        }
+      },
       "SleepSessionData": {
         "required": [
           "date",
@@ -5425,6 +5460,9 @@
     },
     {
       "name": "Logs"
+    },
+    {
+      "name": "Email"
     },
     {
       "name": "Strava"

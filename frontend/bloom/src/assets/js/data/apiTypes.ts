@@ -300,6 +300,13 @@ export interface SyncGoogleHealthResponse {
 }
 export type GoogleHealthSyncResult = SyncGoogleHealthResponse;
 
+// ── Email ─────────────────────────────────────────────────────────────────────
+
+export interface SendTestEmailResponse {
+    /** The address the test email went to. */
+    recipient: string;
+}
+
 // ── Body log ──────────────────────────────────────────────────────────────────
 
 export interface BodyEntry {

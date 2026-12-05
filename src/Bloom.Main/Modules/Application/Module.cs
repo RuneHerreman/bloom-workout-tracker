@@ -1,6 +1,7 @@
 using Bloom.Application.AccessTokens;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
 using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
@@ -44,6 +45,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListAccessTokensInput, ListAccessTokensOutput>, ListAccessTokens>();
         services.AddScoped<IUseCase<RevokeAccessTokenInput>, RevokeAccessToken>();
         services.AddScoped<IUseCase<AuthenticateAccessTokenInput, AuthenticateAccessTokenOutput>, AuthenticateAccessToken>();
+        //      EMAIL
+        services.AddScoped<IUseCase<SendTestEmailInput, SendTestEmailOutput>, SendTestEmail>();
         //      HEALTH DATA
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
         services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();

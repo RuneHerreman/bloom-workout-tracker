@@ -1,5 +1,5 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { PreferencesResponse, UpdatePreferencesBody } from "../../assets/js/data/apiTypes.ts";
+import type { PreferencesResponse, SendTestEmailResponse, UpdatePreferencesBody } from "../../assets/js/data/apiTypes.ts";
 
 export type Preferences = PreferencesResponse;
 export type PreferencesPatch = UpdatePreferencesBody;
@@ -23,4 +23,9 @@ export function applyPatch(prefs: Preferences, patch: PreferencesPatch): Prefere
         }
     }
     return next as unknown as Preferences;
+}
+
+/** Mails a short test message to the signed-in user's own address. Rejects with the server's reason (e.g. no SMTP configured). */
+export function sendTestEmail(): Promise<SendTestEmailResponse> {
+    return fetchFromServer<SendTestEmailResponse>("email/test", "POST");
 }

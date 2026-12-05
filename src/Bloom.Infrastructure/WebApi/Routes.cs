@@ -2,6 +2,7 @@ using Bloom.Application.AccessTokens;
 using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
+using Bloom.Infrastructure.WebApi.Controllers.Emailing;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
 using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 using Bloom.Infrastructure.WebApi.Controllers.Health;
@@ -31,6 +32,7 @@ public static class Routes
         webApi.MapExerciseRoutes();
         webApi.MapTemplateRoutes();
         webApi.MapLogRoutes();
+        webApi.MapEmailRoutes();
         webApi.MapStravaRoutes();
         webApi.MapGoogleHealthRoutes();
         webApi.MapLeaderboardRoutes();
@@ -397,6 +399,20 @@ public static class Routes
         group.MapDelete("/disconnect", DisconnectGoogleHealthController.Invoke)
             .WithName(nameof(DisconnectGoogleHealthController))
             .WithDescription("Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true.")
+            .SessionOnly();
+
+        return group;
+    }
+
+    private static RouteGroupBuilder MapEmailRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder group = app.MapGroup("/email")
+            .WithTags("Email");
+
+        group.MapPost("/test", SendTestEmailController.Invoke)
+            .WithName(nameof(SendTestEmailController))
+            .WithDescription("Send a test email to the signed-in user's address. 409 when this instance has no SMTP server configured.")
+            .RequireAuthorization()
             .SessionOnly();
 
         return group;

@@ -125,6 +125,22 @@ Before running Bloom, copy `.env.example` to `.env` and configure these values:
 
 For a production deployment, ensure `Jwt__Key` is a strong random value and never commit your `.env` file.
 
+### Email (SMTP)
+
+Bloom can send email (test messages now, recaps later) through any SMTP server. Without a host, email is simply off:
+anything that tries to send logs a warning and moves on, and **Send test email** (Profile, Feedback & prompts) tells
+you that email isn't set up. Set these as environment variables (never commit real values); `appsettings.json` holds
+empty defaults.
+
+| Variable | Default | |
+|---|---|---|
+| `Email__Host` | empty | SMTP server. Empty = email off. |
+| `Email__Port` | `587` | Usually 587 (STARTTLS) or 465 (implicit TLS). |
+| `Email__Username` / `Email__Password` | empty | Leave the username empty for a relay without authentication. |
+| `Email__FromAddress` | empty | Required, the sender address. |
+| `Email__FromName` | `Bloom` | Display name of the sender. |
+| `Email__Tls` | `StartTls` | `StartTls`, `SslOnConnect` or `None` (trusted local relay only). |
+
 ### Public webhooks
 
 Providers such as Strava push events to Bloom, so they need a public HTTPS URL. Bloom serves every third-party
