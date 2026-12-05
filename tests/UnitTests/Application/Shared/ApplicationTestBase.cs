@@ -5,6 +5,7 @@ using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Reviews;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
@@ -27,6 +28,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryStravaConnectionRepository StravaConnectionRepository;
     protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
     protected readonly InMemoryGoogleHealthConnectionRepository GoogleHealthConnectionRepository;
+    protected readonly InMemoryYearInReviewDeliveryRepository YearInReviewDeliveryRepository;
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
@@ -44,6 +46,7 @@ public abstract class ApplicationTestBase
         HeartMetricsRepository = new InMemoryHeartMetricsRepository();
         AccessTokenRepository = new InMemoryAccessTokenRepository();
         GoogleHealthConnectionRepository = new InMemoryGoogleHealthConnectionRepository();
+        YearInReviewDeliveryRepository = new InMemoryYearInReviewDeliveryRepository();
 
         UnitOfWork = new InMemoryUnitOfWork(DomainEventPublisher);
         UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
@@ -58,6 +61,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IHeartMetricsRepository>(HeartMetricsRepository);
         UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
         UnitOfWork.RegisterRepository<IGoogleHealthConnectionRepository>(GoogleHealthConnectionRepository);
+        UnitOfWork.RegisterRepository<IYearInReviewDeliveryRepository>(YearInReviewDeliveryRepository);
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();

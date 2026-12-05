@@ -18,4 +18,11 @@ public class UserRepository(DomainDbContext context) : EfCoreGenericRepository<U
         var user = await Context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email);
         return Optional.Of(user);
     }
+
+    public async Task<IReadOnlyList<User>> OptedInToYearInReviewEmail(CancellationToken ct = default)
+    {
+        // Preferences live in one JSON column, so the opt-in can't be a SQL filter. A self-hosted instance has few users.
+        var users = await Context.Users.AsNoTracking().ToListAsync(ct);
+        return users.Where(u => u.Preferences.YearInReviewEmail).ToList();
+    }
 }

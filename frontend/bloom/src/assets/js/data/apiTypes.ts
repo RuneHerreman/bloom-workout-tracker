@@ -331,6 +331,53 @@ export interface GetPeriodSummaryOutput {
     goal: GoalProgress | null;
 }
 
+export interface YearTopExercise {
+    exerciseId: string;
+    name: string;
+    sessions: number;
+    sets: number;
+}
+
+export interface YearStreak {
+    days: number;
+    from: string | null;
+    to: string | null;
+}
+
+export interface YearBestMonth {
+    /** 1 to 12. */
+    month: number;
+    sessions: number;
+    volumeKg: number;
+}
+
+export interface YearActiveDay {
+    date: string;
+    sessions: number;
+}
+
+export interface YearGoalWeeks {
+    weeklyActiveDays: number;
+    weeks: number;
+    weeksReached: number;
+}
+
+/** The year's totals plus what only a year has. `previous` is the span of equal length before it; `sessionsByMonth` has twelve numbers. */
+export interface GetYearInReviewOutput {
+    year: number;
+    current: PeriodMetrics;
+    previous: PeriodMetrics;
+    trainingMinutes: number;
+    topExercises: YearTopExercise[];
+    prs: PeriodPr[];
+    longestStreak: YearStreak;
+    bestMonth: YearBestMonth | null;
+    sessionsByMonth: number[];
+    activeDays: YearActiveDay[];
+    goal: GoalProgress | null;
+    goalWeeks: YearGoalWeeks | null;
+}
+
 /** `available`: this Bloom instance has a Google OAuth client; without one there's nothing to connect. */
 export interface GoogleHealthStatusResponse {
     available: boolean;

@@ -1862,6 +1862,47 @@
         ]
       }
     },
+    "/api/review/year/{year}": {
+      "get": {
+        "tags": [
+          "Review"
+        ],
+        "description": "Year in review for a calendar year (UTC days): totals, PRs, top exercises, longest streak, best month, goal weeks and per-day activity for the heatmap.",
+        "operationId": "GetYearInReviewController",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetYearInReviewOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/body": {
       "get": {
         "tags": [
@@ -2988,6 +3029,109 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GetYearInReviewOutput": {
+        "required": [
+          "year",
+          "current",
+          "previous",
+          "trainingMinutes",
+          "topExercises",
+          "prs",
+          "longestStreak",
+          "bestMonth",
+          "sessionsByMonth",
+          "activeDays",
+          "goal",
+          "goalWeeks"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PeriodMetrics"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PeriodMetrics"
+          },
+          "trainingMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "topExercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearTopExercise"
+            }
+          },
+          "prs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodPr"
+            }
+          },
+          "longestStreak": {
+            "$ref": "#/components/schemas/YearStreak"
+          },
+          "bestMonth": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/YearBestMonth"
+              }
+            ]
+          },
+          "sessionsByMonth": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "activeDays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearActiveDay"
+            }
+          },
+          "goal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoalProgress"
+              }
+            ]
+          },
+          "goalWeeks": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/YearGoalWeeks"
+              }
+            ]
           }
         }
       },
@@ -5788,6 +5932,161 @@
             "items": {
               "$ref": "#/components/schemas/TemplateExercise"
             }
+          }
+        }
+      },
+      "YearActiveDay": {
+        "required": [
+          "date",
+          "sessions"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "YearBestMonth": {
+        "required": [
+          "month",
+          "sessions",
+          "volumeKg"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "volumeKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "YearGoalWeeks": {
+        "required": [
+          "weeklyActiveDays",
+          "weeks",
+          "weeksReached"
+        ],
+        "type": "object",
+        "properties": {
+          "weeklyActiveDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weeks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weeksReached": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "YearStreak": {
+        "required": [
+          "days",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "YearTopExercise": {
+        "required": [
+          "exerciseId",
+          "name",
+          "sessions",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       }

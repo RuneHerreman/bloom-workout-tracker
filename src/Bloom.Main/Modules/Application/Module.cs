@@ -56,6 +56,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
         //      REVIEWS
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
+        services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();
+        services.AddScoped<IScheduledJob, SendYearInReviewEmails>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();

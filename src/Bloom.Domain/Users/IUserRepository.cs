@@ -8,4 +8,7 @@ public interface IUserRepository : IRepository<User, UserId>
 {
     Task<bool> ExistsByEmail(Email email);
     Task<Optional<User>> ByEmail(Email email);
+
+    /// <summary>The users who turned on Notifications → Year in review email. Preferences are stored as one document, so this filters after loading.</summary>
+    Task<IReadOnlyList<User>> OptedInToYearInReviewEmail(CancellationToken ct = default);
 }

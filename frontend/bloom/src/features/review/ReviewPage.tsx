@@ -256,7 +256,10 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                     )}
                 </div>
             </div>
-            <p className="review-foot">Weeks run Monday to Sunday, counted in UTC. {weekName(monday)} is compared with the week before it and the average of the four before that.</p>
+            <p className="review-foot">
+                Weeks run Monday to Sunday, counted in UTC. {weekName(monday)} is compared with the week before it and the average of the four before that.{" "}
+                <Link to={`/year/${monday.getFullYear()}`} className="review-link">See your {monday.getFullYear()} in review</Link>
+            </p>
         </div>
     );
 }

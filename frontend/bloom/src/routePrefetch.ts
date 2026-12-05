@@ -16,6 +16,7 @@ export const routeLoaders = {
     "/templates":   () => import("./features/templates/TemplatePage.tsx"),
     "/insights":    () => import("./features/insights/InsightsPage.tsx"),
     "/review/week": () => import("./features/review/ReviewPage.tsx"),
+    "/year":        () => import("./features/year/YearInReviewPage.tsx"),
     "/leaderboard": () => import("./features/leaderboard/LeaderboardPage.tsx"),
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),

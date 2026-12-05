@@ -697,6 +697,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review/year/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Year in review for a calendar year (UTC days): totals, PRs, top exercises, longest streak, best month, goal weeks and per-day activity for the heatmap. */
+        get: operations["GetYearInReviewController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body": {
         parameters: {
             query?: never;
@@ -1015,6 +1032,22 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        GetYearInReviewOutput: {
+            /** Format: int32 */
+            year: number | string;
+            current: components["schemas"]["PeriodMetrics"];
+            previous: components["schemas"]["PeriodMetrics"];
+            /** Format: int32 */
+            trainingMinutes: number | string;
+            topExercises: components["schemas"]["YearTopExercise"][];
+            prs: components["schemas"]["PeriodPr"][];
+            longestStreak: components["schemas"]["YearStreak"];
+            bestMonth: null | components["schemas"]["YearBestMonth"];
+            sessionsByMonth: (number | string)[];
+            activeDays: components["schemas"]["YearActiveDay"][];
+            goal: null | components["schemas"]["GoalProgress"];
+            goalWeeks: null | components["schemas"]["YearGoalWeeks"];
         };
         GoalProgress: {
             /** Format: int32 */
@@ -1658,6 +1691,45 @@ export interface components {
             userId: string;
             name: string;
             exercises: components["schemas"]["TemplateExercise"][];
+        };
+        YearActiveDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            sessions: number | string;
+        };
+        YearBestMonth: {
+            /** Format: int32 */
+            month: number | string;
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: double */
+            volumeKg: number | string;
+        };
+        YearGoalWeeks: {
+            /** Format: int32 */
+            weeklyActiveDays: number | string;
+            /** Format: int32 */
+            weeks: number | string;
+            /** Format: int32 */
+            weeksReached: number | string;
+        };
+        YearStreak: {
+            /** Format: int32 */
+            days: number | string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+        };
+        YearTopExercise: {
+            /** Format: uuid */
+            exerciseId: string;
+            name: string;
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: int32 */
+            sets: number | string;
         };
     };
     responses: never;
@@ -2999,6 +3071,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetPeriodSummaryOutput"];
+                };
+            };
+        };
+    };
+    GetYearInReviewController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number | string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetYearInReviewOutput"];
                 };
             };
         };
