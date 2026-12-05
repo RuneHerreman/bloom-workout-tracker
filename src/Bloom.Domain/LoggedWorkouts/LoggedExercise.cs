@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Shared;
+using Bloom.Domain.Shared.ValueObjects;
 
 namespace Bloom.Domain.LoggedWorkouts;
 
@@ -16,6 +17,8 @@ public class LoggedExercise : Entity<LoggedExerciseId>
     public string? GpxData { get; private set; }
     public string? Note { get; private set; }
     public List<string> Gear { get; private set; } = [];
+    /// <summary>Superset/circuit membership (A1, A2...). Null = a normal exercise.</summary>
+    public ExerciseGroup? Group { get; private set; }
 
     public IReadOnlyList<LoggedSet> Sets => _sets.AsReadOnly();
 
@@ -43,6 +46,7 @@ public class LoggedExercise : Entity<LoggedExerciseId>
         string? gpxData,
         string? note,
         List<string> gear,
+        ExerciseGroup? group,
         List<LoggedSet> sets) : base(id)
     {
         ExerciseId = exerciseId;
@@ -50,6 +54,7 @@ public class LoggedExercise : Entity<LoggedExerciseId>
         GpxData = gpxData;
         Note = note;
         Gear = gear;
+        Group = group;
         _sets = sets;
     }
 
@@ -59,7 +64,8 @@ public class LoggedExercise : Entity<LoggedExerciseId>
         List<LoggedSet> sets,
         string? gpxData = null,
         string? note = null,
-        List<string>? gear = null)
+        List<string>? gear = null,
+        ExerciseGroup? group = null)
     {
         var loggedExercise = new LoggedExercise(
             EntityId.New<LoggedExerciseId>(),
@@ -68,6 +74,7 @@ public class LoggedExercise : Entity<LoggedExerciseId>
             gpxData,
             note,
             gear ?? [],
+            group,
             sets);
 
         loggedExercise.ValidateState();

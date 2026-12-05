@@ -13,7 +13,8 @@ public sealed record CreateLoggedWorkoutInput(
     string? Note = null,
     DateTime? LoggedAt = null,
     string? ExternalId = null,
-    int? SessionRpe = null
+    int? SessionRpe = null,
+    Guid? ClientId = null
 );
 
 public sealed record CreateLoggedWorkoutOutput(Guid LoggedWorkoutId);
@@ -35,6 +36,18 @@ public class CreateLoggedWorkout(
         if (!userExists)
             throw new UserNotFoundException($"User not found | Id: {userId}");
 
+        // A retried request (offline outbox replay, lost response) carries the id it was first sent with:
+        // answer with the workout that request created instead of logging the session twice.
+        if (input.ClientId is { } clientId)
+        {
+            var existing = await logRepo.ByClientId(userId, clientId, ct);
+            if (existing.HasValue)
+            {
+                logger.LogInformation("LoggedWorkout already created for client id {ClientId} | Id: {LogId} - User: {UserId}", clientId, existing.Value.Id, userId);
+                return new CreateLoggedWorkoutOutput(existing.Value.Id.Value);
+            }
+        }
+
         var exercises = input.Exercises.Select(e => e.ToLoggedExercise()).ToList();
 
         var log = LoggedWorkout.Create(
@@ -44,7 +57,8 @@ public class CreateLoggedWorkout(
             input.Note,
             input.LoggedAt,
             input.ExternalId,
-            input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null
+            input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null,
+            input.ClientId
         );
 
         await logRepo.Save(log);

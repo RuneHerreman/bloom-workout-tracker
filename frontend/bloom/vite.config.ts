@@ -21,6 +21,8 @@ export default defineConfig({
           'apple-touch-icon.png',
           'media/{bloom_logo,bloom_outline,arrow_down}.png',
         ],
+        // Background Sync replay of sessions logged offline (public/sw-sync.js).
+        importScripts: ['sw-sync.js'],
         navigateFallback: 'index.html',
         // Never answer API calls (same-origin /api/ in production) with the app shell.
         navigateFallbackDenylist: [/^\/api\//],

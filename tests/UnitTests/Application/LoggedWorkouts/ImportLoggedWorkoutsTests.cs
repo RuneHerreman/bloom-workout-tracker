@@ -51,6 +51,37 @@ public sealed class ImportLoggedWorkoutsTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Execute_ShouldKeepTheSupersetGrouping()
+    {
+        var useCase = await Setup();
+        LoggedSetInput[] sets = [new("Strength", 0, null, null, null, 6, 80m, "Kg", null)];
+        var superset = new ImportWorkoutInput("Arms", Monday,
+        [
+            new LoggedExerciseInput(Bench, 0, [.. sets], Group: new ExerciseGroupInput("A", 1)),
+            new LoggedExerciseInput(Bench, 1, [.. sets], Group: new ExerciseGroupInput("A", 2)),
+        ]);
+
+        var output = await useCase.Execute(new ImportLoggedWorkoutsInput([superset]));
+
+        Assert.Equal(1, output.Imported);
+        var saved = await LoggedWorkoutRepository.ById(Bloom.Domain.Shared.EntityId.New<Bloom.Domain.LoggedWorkouts.LoggedWorkoutId>(output.ImportedIds[0]));
+        Assert.Equal(["A1", "A2"], saved.Value.LoggedExercises.Select(e => e.Group?.Label));
+    }
+
+    [Fact]
+    public async Task Execute_ShouldReportAnInvalidGroupingAsAFailure_AndKeepTheRest()
+    {
+        var useCase = await Setup();
+        LoggedSetInput[] sets = [new("Strength", 0, null, null, null, 6, 80m, "Kg", null)];
+        var lonely = new ImportWorkoutInput("Arms", Monday, [new LoggedExerciseInput(Bench, 0, [.. sets], Group: new ExerciseGroupInput("A", 1))]);
+
+        var output = await useCase.Execute(new ImportLoggedWorkoutsInput([lonely, Push(Monday.AddDays(1))]));
+
+        Assert.Equal(1, output.Imported);
+        Assert.Single(output.Failures);
+    }
+
+    [Fact]
     public async Task Execute_ShouldSkipWorkoutsYouAlreadyHave_SameNameSameMinute()
     {
         var useCase = await Setup(uid => [new LoggedWorkoutData { Id = Guid.NewGuid(), UserId = uid, Name = "push", LoggedAt = Monday.AddSeconds(20) }]);

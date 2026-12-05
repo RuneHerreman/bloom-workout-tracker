@@ -32,6 +32,7 @@ const CSV_FIELDS: Field[] = [
     { name: "Gear", type: "list", values: "Comma separated", notes: "Gear used for the exercise, e.g. shoes, belt." },
     { name: "Exercise note", type: "text", values: "Up to 2000 characters", notes: "Taken from the exercise's first row." },
     { name: "Workout note", type: "text", values: "Up to 2000 characters", notes: "Taken from the workout's first row." },
+    { name: "Superset", type: "text", values: <>A letter and a position: <code>A1</code>, <code>A2</code>, <code>B1</code> …</>, notes: "Optional. Neighbouring exercises with the same letter form a superset or circuit, in the order of the positions. Groups of one are ignored." },
 ];
 
 const WORKOUT_FIELDS: Field[] = [
@@ -48,6 +49,7 @@ const EXERCISE_FIELDS: Field[] = [
     { name: "exerciseType", type: "enum", values: "Strength | Cardio | Plyometric", notes: "Used when the exercise has to be created." },
     { name: "note", type: "string | null", values: "Up to 2000 characters" },
     { name: "gear", type: "string[]", values: "Names" },
+    { name: "group", type: "string | null", values: <><code>"A1"</code>, <code>"A2"</code> …</>, notes: "Superset or circuit: a letter and the position in the group. Bloom backups include it." },
     { name: "gpx", type: "string", notes: "Optional GPX track as XML text." },
     { name: "sets", required: true, type: "array", values: "Set objects, in order" },
 ];
@@ -67,7 +69,7 @@ const SET_FIELDS: Field[] = [
 
 const TEMPLATE_FIELDS: Field[] = [
     { name: "name", required: true, type: "string", notes: "A template whose name you already have (ignoring case) is skipped." },
-    { name: "exercises[].exerciseName / exerciseId / note / gear", type: "as above" },
+    { name: "exercises[].exerciseName / exerciseId / note / gear / group", type: "as above" },
     { name: "exercises[].sets[]", type: "array", notes: <>Planned sets: <code>type</code>, <code>order</code>, <code>reps</code>, <code>duration</code>, <code>distance</code>, <code>distanceUnit</code>.</> },
 ];
 
@@ -443,6 +445,7 @@ Content-Type: application/json
       "order": 0,
       "note": null,
       "gear": [],
+      "group": null,                      // or { "letter": "A", "position": 1 } for a superset
       "sets": [{
         "type": "Strength", "order": 0,
         "reps": 6, "weight": 80, "weightUnit": "Kg",

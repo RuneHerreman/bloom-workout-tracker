@@ -1,10 +1,13 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
+import { offlineCache } from "../../offline/offlineCache.ts";
 import type { Sex, User, UpdateUserInfoBody, UpdateTechnicalPointsBody } from "../../assets/js/data/apiTypes.ts";
 
 export type { User };
 
 export async function login(email: string, password: string): Promise<void> {
     await fetchFromServer<void>("users/login", "POST", { email, password });
+    // Whatever the previous person on this device had cached is not for this account.
+    await offlineCache.clear();
 }
 
 export async function register(
@@ -24,14 +27,19 @@ export async function register(
 }
 
 export async function logout(): Promise<void> {
-    await fetchFromServer<void>("users/logout", "POST");
+    try {
+        await fetchFromServer<void>("users/logout", "POST");
+    } finally {
+        // Even when the server can't be reached: the next person on this device must not see this user's cached data.
+        await offlineCache.clear();
+    }
 }
 
 let _meCache: Promise<User> | null = null;
 
 export function getMe(): Promise<User> {
     if (!_meCache) {
-        _meCache = remember(fetchFromServer<User>("users/me", "GET")
+        _meCache = remember(offlineCache.withFallback("me", () => fetchFromServer<User>("users/me", "GET"))
             .catch(e => { _meCache = null; throw e; }));
     }
     return _meCache;

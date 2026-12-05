@@ -67,7 +67,7 @@ export const SETTINGS: SettingDef[] = [
       hint: () => "Five quick questions before a session." },
 
     // Logging aids
-    { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: false,
+    { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: true,
       hint: on => on ? "Type \"bench 3x8 80\" to log an exercise." : "The quick-log field is hidden." },
     { group: "loggingAids", key: "voiceLogging", label: "Voice logging", kind: "switch", available: false,
       hint: on => on ? "Speak your sets; recognised on your device." : "The microphone button is hidden." },

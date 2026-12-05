@@ -69,5 +69,6 @@ public class WorkoutTemplate : AggregateRoot<WorkoutTemplateId>
     {
         Asserts.EnsureNotEmpty(UserId);
         Asserts.EnsureNotEmpty(Name);
+        ExerciseGroups.EnsureValid(_templateExercises.Select(e => (e.Order, e.Group)));
     }
 }

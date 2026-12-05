@@ -1,6 +1,7 @@
 import type { Exercise, LoggedExercise } from "../../../assets/js/data/apiTypes.ts";
 import { setParts, workingSetNumbers } from "../logbookUtils.ts";
 import { MapPin } from "lucide-react";
+import { groupAttrs, groupFlags, groupLabel } from "../../../utils/exerciseGroups.ts";
 
 interface LogReadViewProps {
     exercises: LoggedExercise[];
@@ -18,17 +19,19 @@ const MARKER: Record<string, { short: string; cls: string; title: string }> = {
 /** Dense, read-only list of a log: a row per exercise, its sets in aligned columns. */
 function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewProps) {
     if (exercises.length === 0) return <p className="log-read-empty">No exercises in this log.</p>;
+    const ordered = [...exercises].sort((a, b) => a.order - b.order);
     return (
         <ol className="log-read-list">
-            {[...exercises].sort((a, b) => a.order - b.order).map((ex, i) => {
+            {ordered.map((ex, i) => {
+                const grouping = groupAttrs(ex.group, groupFlags(ordered, i));
                 const info = exerciseInfo[ex.exerciseId];
                 const name = info?.name ?? "Unknown exercise";
                 const sets = [...ex.sets].sort((a, b) => a.order - b.order);
                 const working = workingSetNumbers(sets).filter(n => n > 0).length;
                 const muscles = info?.targetMuscles.slice(0, 3).join(", ");
                 return (
-                    <li key={ex.order} className="log-read-item">
-                        <span className="log-read-index" aria-hidden><span>{i + 1}</span></span>
+                    <li key={ex.order} className="log-read-item" {...grouping.data}>
+                        <span className="log-read-index" aria-hidden={!groupLabel(ex)} title={groupLabel(ex) ? "Superset / circuit" : undefined}><span>{groupLabel(ex) ?? i + 1}</span></span>
                         <div className="log-read-head">
                             <button
                                 type="button"

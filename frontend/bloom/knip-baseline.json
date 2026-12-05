@@ -15,7 +15,6 @@
   "exports src/features/templates/api.ts createCardioPlannedSet",
   "exports src/features/templates/api.ts createPlyometricPlannedSet",
   "exports src/features/templates/api.ts createStrengthPlannedSet",
-  "exports src/utils/breakpoints.ts below",
   "types src/assets/js/data/apiTypes.ts LoginUserResponse",
   "types src/assets/js/data/apiTypes.ts RegisterUserResponse",
   "types src/features/logbook/api.ts ExercisePrResponse",

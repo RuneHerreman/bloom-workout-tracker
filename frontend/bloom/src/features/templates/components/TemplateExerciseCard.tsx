@@ -9,6 +9,8 @@ import Button from "../../../components/general/ButtonComponent.tsx";
 import SortableSetRow, { type RowItem } from "./SortableSetRow.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
+import ExerciseGroupActions from "../../../components/general/ExerciseGroupActions.tsx";
+import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
 import { PlusIcon, GripVertical, X, StickyNote } from "lucide-react";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
@@ -22,9 +24,13 @@ interface TemplateExerciseCardProps {
     onGearChange?: (exerciseId: string, gear: string[]) => void;
     userGear?: string[];
     autoFocus?: boolean;
+    /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
+    groupFlags?: GroupFlags;
+    onLinkNext?: (exerciseId: string) => void;
+    onUnlink?: (exerciseId: string) => void;
 }
 
-function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, userGear = [], autoFocus }: TemplateExerciseCardProps) {
+function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, userGear = [], autoFocus, groupFlags, onLinkNext, onUnlink }: TemplateExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
 
@@ -87,21 +93,25 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
         pushChange(updated);
     }
 
+    const grouping = groupAttrs(exercise.group, groupFlags);
+    const label = groupLabel(exercise);
+
     return (
         <div
             ref={node => { setNodeRef(node); (cardRef as React.MutableRefObject<HTMLDivElement | null>).current = node; }}
-            className="exercise-card"
+            className={`exercise-card${grouping.className}`}
             data-exercise-id={id}
+            {...grouping.data}
             style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
         >
             <header>
                 <div>
-                    <h3 className="exercise-name">{exerciseInfo?.name}</h3>
+                    <h3 className="exercise-name">{label && <span className="exercise-group-label" title="Superset / circuit">{label}</span>}{exerciseInfo?.name}</h3>
                     <p className="exercise-info">{exerciseInfo?.type} · {exerciseInfo?.targetMuscles.join(" - ")}</p>
                 </div>
                 <div className="exercise-card-actions">
-                    <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1}><GripVertical size={16} /></span>
-                    <button className="exercise-delete-btn" tabIndex={-1} onClick={() => onDelete?.(exercise.exerciseId)}><X size={14} /></button>
+                    <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseInfo?.name ?? "exercise"}`}><GripVertical size={16} /></span>
+                    <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseInfo?.name ?? "exercise"}`} onClick={() => onDelete?.(exercise.exerciseId)}><X size={14} /></button>
                 </div>
             </header>
             {noteOpen && onNoteChange && (
@@ -131,6 +141,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                                 item={item}
                                 index={index}
                                 type={exerciseType}
+                                exerciseName={exerciseInfo?.name ?? "exercise"}
                                 onSetChange={handleSetChange}
                                 onDelete={handleDeleteSet}
                             />
@@ -146,6 +157,14 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                         style="modern"
                         icon={<StickyNote size={14} />}
                         onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
+                    />
+                )}
+                {groupFlags && onLinkNext && onUnlink && (
+                    <ExerciseGroupActions
+                        grouped={!!exercise.group}
+                        canLinkNext={groupFlags.canLinkNext}
+                        onLinkNext={() => onLinkNext(exercise.exerciseId)}
+                        onUnlink={() => onUnlink(exercise.exerciseId)}
                     />
                 )}
                 {showGear && (

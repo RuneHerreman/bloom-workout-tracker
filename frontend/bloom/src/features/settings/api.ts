@@ -1,11 +1,12 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
+import { offlineCache } from "../../offline/offlineCache.ts";
 import type { PreferencesResponse, SendTestEmailResponse, UpdatePreferencesBody } from "../../assets/js/data/apiTypes.ts";
 
 export type Preferences = PreferencesResponse;
 export type PreferencesPatch = UpdatePreferencesBody;
 
 export function getPreferences(): Promise<Preferences> {
-    return fetchFromServer<Preferences>("users/me/preferences", "GET");
+    return offlineCache.withFallback("preferences", () => fetchFromServer<Preferences>("users/me/preferences", "GET"));
 }
 
 /** Changes only the settings in `patch`; resolves with every setting as saved. */

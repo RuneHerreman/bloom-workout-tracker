@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { findLayoutIssues, formatIssues, settle } from "./layout.ts";
 import { appRoutes, publicRoutes } from "./routes.ts";
+import { API_URL } from "../playwright.config.ts";
 
 /**
  * For every page × every viewport project:
@@ -263,6 +264,295 @@ test.describe("year in review", () => {
             await expect(p).toHaveURL(/\/year\/2024$/);
             await expect(p.getByRole("heading", { name: "2024 in review" })).toBeVisible();
         });
+    });
+});
+
+// Supersets and circuits (#75). The API answers are mocked with a superset (A1 curl, A2 pushdown) between normal exercises,
+// built from three real exercises of the catalogue so names and types are right.
+test.describe("supersets", () => {
+    async function threeExercises(page: Page) {
+        const res = await page.request.get(`${API_URL}/api/exercises`);
+        const strength = ((await res.json()) as { id: string; type: string }[]).filter(e => e.type === "Strength").slice(0, 3);
+        expect(strength.length).toBe(3);
+        return strength.map(e => e.id);
+    }
+    const strengthSet = (order: number) => ({ type: "Strength", order, reps: 10, weight: 20, weightUnit: "Kg", rir: null, duration: null, distance: null, distanceUnit: null, marker: null });
+    const plannedSet = (order: number) => ({ type: "Strength", order, reps: 10, duration: null, distance: null, distanceUnit: null });
+    /** Prepends `extra` to the list the API answers with, so the real user's data stays around it. */
+    async function prepend(page: Page, path: string, extra: unknown) {
+        await page.route(url => url.pathname.endsWith(path), async route => {
+            if (route.request().method() !== "GET") return route.continue();
+            const list = (await (await route.fetch()).json()) as unknown[];
+            return route.fulfill({ json: [extra, ...list] });
+        });
+    }
+
+    test("/templates (link two exercises as a superset)", async ({ page }, info) => {
+        const [squat, curl, pushdown] = await threeExercises(page);
+        await prepend(page, "/api/templates", {
+            id: "00000000-0000-0000-0000-0000000000a1", userId: "00000000-0000-0000-0000-000000000001", name: "E2E superset template",
+            exercises: [squat, curl, pushdown].map((exerciseId, i) => ({ exerciseId, order: i + 1, note: null, gear: [], group: null, sets: [plannedSet(1), plannedSet(2)] })),
+        });
+        await checkPage(page, "/templates", info, async p => {
+            await p.locator(".sidebar-card", { hasText: "E2E superset template" }).click();
+            await expect(p.locator(".exercise-group-label")).toHaveCount(0);
+
+            // Link the 2nd and 3rd exercise: they read A1 / A2 and share the coloured line.
+            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Superset with next" }).click();
+            await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2"]);
+            await expect(p.locator(".exercise-card.in-group")).toHaveCount(2);
+            await expect(p.locator(".exercise-card").nth(0).locator(".exercise-group-label")).toHaveCount(0);
+            await expect(p.getByRole("button", { name: "Save changes" }).first()).toBeEnabled();
+
+            // The exercise above can join too (a circuit), and unlinking makes everything normal again.
+            await p.locator(".exercise-card").nth(0).getByRole("button", { name: "Superset with next" }).click();
+            await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2", "A3"]);
+            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Unlink" }).click();
+            await expect(p.locator(".exercise-group-label")).toHaveCount(0);
+            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Superset with next" }).click();
+            await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2"]);
+        });
+    });
+
+    test("/logbook (superset: finishing A1 set 1 moves to A2 set 1)", async ({ page }, info) => {
+        const [squat, curl, pushdown] = await threeExercises(page);
+        const exercise = (exerciseId: string, order: number, group: { letter: string; position: number } | null) =>
+            ({ exerciseId, order, gpxData: null, note: null, gear: [], group, sets: [strengthSet(1), strengthSet(2)] });
+        await prepend(page, "/api/logs", {
+            id: "00000000-0000-0000-0000-0000000000b1", userId: "00000000-0000-0000-0000-000000000001", name: "E2E superset log",
+            loggedAt: new Date(Date.now() + 3_600_000).toISOString(), note: null, sessionRpe: null,
+            exercises: [exercise(squat, 1, null), exercise(curl, 2, { letter: "A", position: 1 }), exercise(pushdown, 3, { letter: "A", position: 2 })],
+        });
+        await checkPage(page, "/logbook", info, async p => {
+            await p.locator(".sidebar-card", { hasText: "E2E superset log" }).click();
+            const a1 = p.locator('.exercise-card[data-group="A"][data-group-position="1"]');
+            const a2 = p.locator('.exercise-card[data-group="A"][data-group-position="2"]');
+            await expect(a1.locator(".exercise-group-label")).toHaveText("A1");
+            await expect(a2.locator(".exercise-group-label")).toHaveText("A2");
+            const firstCell = (card: typeof a1, set: number) => card.locator(".set-row").nth(set).locator("input").first();
+            const lastCell = (card: typeof a1, set: number) => card.locator(".set-row").nth(set).locator("input").last();
+
+            // Enter on the last cell of A1 set 1 -> A2 set 1 -> A1 set 2 -> A2 set 2. Rest comes after the round.
+            await lastCell(a1, 0).focus();
+            await p.keyboard.press("Enter");
+            await expect(firstCell(a2, 0)).toBeFocused();
+            await lastCell(a2, 0).focus();
+            await p.keyboard.press("Enter");
+            await expect(firstCell(a1, 1)).toBeFocused();
+            await lastCell(a1, 1).focus();
+            await p.keyboard.press("Enter");
+            await expect(firstCell(a2, 1)).toBeFocused();
+
+            // A normal exercise keeps walking down its own sets.
+            const normal = p.locator(".exercise-card:not(.in-group)").first();
+            await lastCell(normal, 0).focus();
+            await p.keyboard.press("Enter");
+            await expect(firstCell(normal, 1)).toBeFocused();
+
+            // The compact view shows the labels with the same coloured line.
+            await p.getByRole("button", { name: "Compact view" }).click();
+            await expect(p.locator(".log-read-item[data-group-color] .log-read-index")).toHaveText(["A1", "A2"]);
+        });
+    });
+});
+
+// Quick-log: one line of notation, previewed, then added as an exercise with its sets.
+test.describe("quick-log", () => {
+    test("/logbook (type 'bench 3x8 80', see the preview, add it)", async ({ page }, info) => {
+        const res = await page.request.get(`${API_URL}/api/exercises`);
+        const bench = ((await res.json()) as { id: string; name: string }[]).find(e => e.name === "Bench Press");
+        expect(bench, "seeded Bench Press").toBeTruthy();
+        await page.route(url => url.pathname.endsWith("/api/logs"), async route => {
+            if (route.request().method() !== "GET") return route.continue();
+            const list = (await (await route.fetch()).json()) as unknown[];
+            return route.fulfill({ json: [{
+                id: "00000000-0000-0000-0000-0000000000c1", userId: "00000000-0000-0000-0000-000000000001", name: "E2E quick-log",
+                loggedAt: new Date(Date.now() + 3_600_000).toISOString(), note: null, sessionRpe: null, exercises: [],
+            }, ...list] });
+        });
+        await checkPage(page, "/logbook", info, async p => {
+            await p.locator(".sidebar-card", { hasText: "E2E quick-log" }).click();
+            const field = p.getByRole("textbox", { name: "Quick-log" });
+            if (info.project.name.endsWith("-all-off")) {
+                // Switched off: hidden, nothing to type into.
+                await expect(field).toHaveCount(0);
+                return;
+            }
+            await field.fill("bench 3x8 80");
+            const preview = p.locator(".quicklog-preview");
+            await expect(preview.locator(".quicklog-exercise")).toHaveText("Bench Press");
+            await expect(preview.locator(".quicklog-sets li")).toHaveText("3 sets: 8 reps × 80 kg");
+
+            // Text it cannot read is pointed at, and nothing is added.
+            await field.fill("bench 3x8 80 banana");
+            await field.press("Enter");
+            await expect(p.locator(".quicklog-unknown")).toHaveText("banana");
+            await expect(p.locator(".exercise-card")).toHaveCount(0);
+
+            // Fixed: Enter adds the exercise with 3 sets of 8 x 80 and clears the field.
+            await field.fill("bench 3x8 80");
+            await field.press("Enter");
+            await expect(p.locator(".exercise-card")).toHaveCount(1);
+            await expect(p.locator(".exercise-card .set-row")).toHaveCount(3);
+            await expect(field).toHaveValue("");
+        });
+    });
+});
+
+// Offline logging (#74). The app is already loaded when the connection drops (the e2e suite has no service worker), so
+// these tests cover what Bloom itself does: a session from a template is saved on the device, syncs once when the
+// connection is back, a retry the server already has creates no duplicate, and last time's values survive a cold start.
+test.describe("offline logging", () => {
+    const needsSeed = (info: TestInfo) => test.skip(info.project.name.endsWith("-all-off"), "needs the seeded history and templates");
+
+    const apiLogs = (page: Page) => page.context().request.get(`${API_URL}/api/logs`).then(r => r.json() as Promise<{ id: string; name: string }[]>);
+
+    /** The cache the offline start reads (exercises, templates, past logs) is written a moment after sign-in. */
+    async function waitForOfflineCache(page: Page) {
+        await expect.poll(() => page.evaluate(() => new Promise<string[]>(resolve => {
+            const open = indexedDB.open("bloom-offline");
+            open.onerror = () => resolve([]);
+            open.onsuccess = () => {
+                const db = open.result;
+                if (!db.objectStoreNames.contains("cache")) return resolve([]);
+                const keys = db.transaction("cache").objectStore("cache").getAllKeys();
+                keys.onsuccess = () => resolve(keys.result.map(String).sort());
+                keys.onerror = () => resolve([]);
+            };
+        })), { timeout: 20_000 }).toEqual(expect.arrayContaining(["exercises", "logs", "templates"]));
+    }
+
+    /** The sync badge on the open log (not the toast, which repeats the workout's name). */
+    const syncBadge = (page: Page, text: string) => page.locator(".log-detail-meta .sync-badge").getByText(text, { exact: true });
+
+    async function startFromTemplate(page: Page, name: string) {
+        await page.keyboard.press("Control+k");
+        await page.getByRole("button", { name: /^Push\b/ }).click();
+        await page.getByRole("textbox", { name: "Workout name" }).fill(name);
+        // Long ago, so these sessions never change the dashboard and insights numbers other tests look at in parallel.
+        await page.getByLabel("Workout date").fill("2019-03-04");
+    }
+
+    /** What the grey placeholders of the first set of the first exercise show. */
+    const firstSetPlaceholders = (page: Page) => page.evaluate(() => {
+        const row = document.querySelector(".set-row");
+        return [...(row?.querySelectorAll("input") ?? [])].map(i => i.placeholder);
+    });
+
+    /** Types reps and weight into every set that is still empty, like logging a session. */
+    async function logSets(page: Page) {
+        const reps = page.locator('.set-row input[aria-label$=", reps"]');
+        const weights = page.locator('.set-row input[aria-label$=", weight in kg"]');
+        for (let i = 0; i < await reps.count(); i++) {
+            await reps.nth(i).fill("8");
+            await weights.nth(i).fill("60");
+        }
+    }
+
+    // The shortcut, because the Save button is in a sticky bar on some viewports and in the header on others.
+    async function save(page: Page) {
+        await page.keyboard.press("Control+s");
+    }
+
+    /** Deletes what a test logged. A session still waiting in the outbox is sent first, so it can't appear after the clean-up. */
+    async function cleanUp(page: Page, name: string) {
+        await expect.poll(async () => (await apiLogs(page)).some(l => l.name === name), { timeout: 15_000 }).toBe(true).catch(() => {});
+        for (const log of (await apiLogs(page)).filter(l => l.name === name))
+            await page.context().request.delete(`${API_URL}/api/logs/${log.id}`);
+    }
+
+    test("/logbook (offline: saved on device)", async ({ page, context }, info) => {
+        needsSeed(info);
+        const name = `Offline ${info.project.name} ${Date.now()}`;
+        try {
+            await checkPage(page, "/logbook", info, async p => {
+                await waitForOfflineCache(p);
+                await context.setOffline(true);
+                await startFromTemplate(p, name);
+                await logSets(p);
+                await save(p);
+                await expect(syncBadge(p, "Saved on device")).toBeVisible();
+            });
+            expect((await apiLogs(page)).filter(l => l.name === name)).toHaveLength(0);
+        } finally {
+            await context.setOffline(false);
+            await cleanUp(page, name);
+        }
+    });
+
+    test("/logbook (offline: synced)", async ({ page, context }, info) => {
+        needsSeed(info);
+        const name = `Replayed ${info.project.name} ${Date.now()}`;
+        try {
+            await checkPage(page, "/logbook", info, async p => {
+                await waitForOfflineCache(p);
+                await context.setOffline(true);
+                await startFromTemplate(p, name);
+                await logSets(p);
+                await save(p);
+                await expect(syncBadge(p, "Saved on device")).toBeVisible();
+                await context.setOffline(false);
+                await expect(syncBadge(p, "Synced")).toBeVisible({ timeout: 15_000 });
+            });
+            expect((await apiLogs(page)).filter(l => l.name === name)).toHaveLength(1);
+        } finally {
+            await context.setOffline(false);
+            await cleanUp(page, name);
+        }
+    });
+
+    // The server got the request but the answer was lost: the replay must not log the session twice.
+    test("/logbook (retried sync does not duplicate)", async ({ page }, info) => {
+        needsSeed(info);
+        const name = `Retried ${info.project.name} ${Date.now()}`;
+        let created = 0;
+        try {
+            await page.goto("/logbook");
+            await settle(page);
+            await waitForOfflineCache(page);
+            await page.route(url => url.pathname.endsWith("/api/logs"), async (route, request) => {
+                if (request.method() !== "POST") return route.fallback();
+                await route.fetch();   // the server saves it...
+                created++;
+                await route.abort("connectionreset");   // ...but the browser never hears about it
+            });
+            await startFromTemplate(page, name);
+            await logSets(page);
+            await save(page);
+            await expect(syncBadge(page, "Saved on device")).toBeVisible();
+            expect((await apiLogs(page)).filter(l => l.name === name)).toHaveLength(1);
+
+            await page.unrouteAll({ behavior: "ignoreErrors" });
+            await page.evaluate(() => window.dispatchEvent(new Event("online")));
+            await expect(syncBadge(page, "Synced")).toBeVisible({ timeout: 15_000 });
+
+            expect(created).toBe(1);
+            expect((await apiLogs(page)).filter(l => l.name === name)).toHaveLength(1);
+        } finally {
+            await cleanUp(page, name);
+        }
+    });
+
+    // After a refresh with no connection the logbook, templates and exercises come from the device.
+    test("/logbook (offline: last session as placeholders)", async ({ page }, info) => {
+        needsSeed(info);
+        await page.goto("/logbook");
+        await settle(page);
+        await waitForOfflineCache(page);
+        await page.keyboard.press("Control+k");
+        await page.getByRole("button", { name: /^Push\b/ }).click();
+        await expect(page.locator(".set-row").first()).toBeVisible();
+        const online = await firstSetPlaceholders(page);
+        expect(online.some(p => /\d/.test(p)), "the seeded history should give placeholders").toBe(true);
+
+        // Nothing from the API gets through any more; the app itself still loads.
+        await page.route(url => url.pathname.startsWith("/api/"), route => route.abort("internetdisconnected"));
+        await page.reload();
+        await settle(page);   // the logbook has read the cached history (the unsaved draft above is simply replaced)
+        await startFromTemplate(page, "Offline placeholders");
+
+        await expect(page.locator(".set-row").first()).toBeVisible();
+        expect(await firstSetPlaceholders(page)).toEqual(online);
     });
 });
 

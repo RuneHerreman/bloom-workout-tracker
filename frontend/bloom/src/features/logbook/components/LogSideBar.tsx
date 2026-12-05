@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import type { LoggedWorkout } from "../api.ts";
 import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
 import LogSidebarCard from "./LogSidebarCard.tsx";
+import type { SyncState } from "./SyncBadge.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
 
 const FILTERS: LogFilterType[] = ["Strength", "Cardio", "Plyometric"];
@@ -14,6 +15,8 @@ interface LogSideBarProps {
     logs: LoggedWorkout[];
     draft?: LoggedWorkout | null;
     selectedId: string | null;
+    /** Sessions logged on this device that aren't confirmed by the server yet, by log id. */
+    syncStates?: ReadonlyMap<string, SyncState>;
     loading: boolean;
     onSelect: (id: string) => void;
 }
@@ -22,7 +25,7 @@ interface LogSideBarProps {
  * Memoised, with pages of cards: with a few hundred logs, rendering every card
  * on each keystroke, filter click or logbook update made the page stutter.
  */
-function LogSideBar({ logs, draft, selectedId, loading, onSelect }: LogSideBarProps) {
+function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect }: LogSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<LogFilterType>>(new Set());
     const [query, setQuery] = useState("");
     const listRef = useRef<HTMLDivElement>(null);
@@ -146,6 +149,7 @@ function LogSideBar({ logs, draft, selectedId, loading, onSelect }: LogSideBarPr
                                     log={l}
                                     colorClass={dominantTypeFromLog(l)}
                                     isActive={l.id === selectedId}
+                                    sync={syncStates?.get(l.id)}
                                     onSelect={select}
                                 />
                             ))}

@@ -23,6 +23,7 @@ public sealed record LoggedExerciseData
     public string? GpxData { get; init; }
     public string? Note { get; init; }
     public List<string> Gear { get; init; } = [];
+    public ExerciseGroupData? Group { get; init; }
     public List<LoggedSetData> Sets { get; init; } = [];
 }
 

@@ -25,6 +25,11 @@ public class WorkoutTemplateDataConfiguration : IEntityTypeConfiguration<Workout
             exercises.Property(e => e.Order).IsRequired();
             exercises.Property(e => e.Note).IsRequired(false);
             exercises.Property(e => e.Gear);
+            exercises.OwnsOne(e => e.Group, g =>
+            {
+                g.Property(p => p.Letter);
+                g.Property(p => p.Position);
+            });
 
             exercises.OwnsMany(e => e.Sets, sets =>
             {

@@ -38,6 +38,12 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
 
     public string? ExternalId { get; private set; }
 
+    /// <summary>
+    /// Id the client made up when it first sent this workout (offline outbox). A retried create with the same
+    /// id (per user) is the same workout, never a second one. Null for workouts logged online or imported.
+    /// </summary>
+    public Guid? ClientId { get; private set; }
+
     public static LoggedWorkout Create(
         UserId userId,
         string name,
@@ -45,7 +51,8 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         string? note = null,
         DateTime? loggedAt = null,
         string? externalId = null,
-        SessionRpe? sessionRpe = null)
+        SessionRpe? sessionRpe = null,
+        Guid? clientId = null)
     {
         var loggedWorkout = new LoggedWorkout(
             EntityId.New<LoggedWorkoutId>(),
@@ -56,6 +63,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
             loggedExercises
         );
         loggedWorkout.ExternalId = externalId;
+        loggedWorkout.ClientId = clientId;
         loggedWorkout.SessionRpe = sessionRpe;
 
         loggedWorkout.ValidateState();
@@ -100,5 +108,6 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     {
         Asserts.EnsureNotEmpty(UserId);
         Asserts.EnsureNotEmpty(Name);
+        ExerciseGroups.EnsureValid(_loggedExercises.Select(e => (e.Order, e.Group)));
     }
 }

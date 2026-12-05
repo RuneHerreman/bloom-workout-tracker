@@ -8,6 +8,7 @@ import type { Exercise } from "../../exercises/api.ts";
 import ExerciseDragChip from "./ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
+import { groupFlags, linkWithNext, normalizeGroups, unlinkExercise } from "../../../utils/exerciseGroups.ts";
 import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import { Save, Trash2, Play, Download } from "lucide-react";
@@ -49,7 +50,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
 
     const { activeExercise, isDragging, onDragStart, onDragEnd, onDragCancel, dndProps, overlayModifiers } = useExerciseDnd(
         templateExercises,
-        reordered => setTemplateExercises(reordered)
+        reordered => setTemplateExercises(normalizeGroups(reordered))
     );
 
     useEffect(() => {
@@ -70,8 +71,16 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
 
     function handleDeleteExercise(exerciseId: string) {
         setTemplateExercises(prev =>
-            prev.filter(ex => ex.exerciseId !== exerciseId).map((ex, i) => ({ ...ex, order: i + 1 }))
+            normalizeGroups(prev.filter(ex => ex.exerciseId !== exerciseId).map((ex, i) => ({ ...ex, order: i + 1 })))
         );
+    }
+
+    function handleLinkNext(exerciseId: string) {
+        setTemplateExercises(prev => linkWithNext(prev, prev.findIndex(ex => ex.exerciseId === exerciseId)));
+    }
+
+    function handleUnlink(exerciseId: string) {
+        setTemplateExercises(prev => unlinkExercise(prev, prev.findIndex(ex => ex.exerciseId === exerciseId)));
     }
 
     function handleNoteChange(exerciseId: string, note: string) {
@@ -99,6 +108,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             order: ex.order,
             note: ex.note?.trim() ? ex.note : null,
             gear: ex.gear ?? [],
+            group: ex.group ? { letter: ex.group.letter, position: ex.group.position } : null,
             sets: [...ex.sets].sort((a, b) => a.order - b.order).map(s => ({
                 type: s.type, order: s.order, reps: s.reps ?? null, duration: s.duration ?? null,
                 distance: s.distance ?? null, distanceUnit: s.distanceUnit ?? null,
@@ -166,6 +176,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                 <input
                     ref={titleInputRef}
                     className="template-title-input"
+                    aria-label="Template name"
                     value={name}
                     onChange={e => setName(e.target.value)}
                 />
@@ -206,7 +217,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
                 <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
                 <SortableContext items={templateExercises.map(ex => ex.exerciseId)} strategy={verticalListSortingStrategy}>
-                    {templateExercises.map((exercise) => (
+                    {templateExercises.map((exercise, i) => (
                         <TemplateExerciseCard
                             key={`${template.id}-${exercise.exerciseId}`}
                             id={exercise.exerciseId}
@@ -218,6 +229,9 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                             onGearChange={handleGearChange}
                             userGear={userGear}
                             autoFocus={exercise.exerciseId === lastAddedId}
+                            groupFlags={groupFlags(templateExercises, i)}
+                            onLinkNext={handleLinkNext}
+                            onUnlink={handleUnlink}
                         />
                     ))}
                 </SortableContext>

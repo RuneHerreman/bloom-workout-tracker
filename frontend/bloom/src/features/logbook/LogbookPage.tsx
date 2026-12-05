@@ -21,6 +21,8 @@ import { useToast } from "../../context/ToastContext.tsx";
 import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, hintedSet, type PreviousSetsLookup } from "./logbookUtils.ts";
+import { entryToLog, logOutbox, useOutboxEntries } from "./outbox.ts";
+import type { SyncState } from "./components/SyncBadge.tsx";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
 import { shouldPromptSessionRpe } from "./sessionRpe.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
@@ -54,6 +56,7 @@ function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSe
                 gpxData: null,
                 note: ex.note ?? null,
                 gear: ex.gear ?? [],
+                group: ex.group ?? null,
                 sets: [...ex.sets].sort((a, b) => a.order - b.order).map((s, j) => plannedToLogged(s, j + 1, previous)),
             };
         });
@@ -82,6 +85,10 @@ const LogbookPage = () => {
     const [dirtyInfo, setDirtyInfo] = useState<{ save: () => Promise<void>; name: string; date: string } | null>(null);
     const [pendingAction, setPendingAction] = useState<{ type: 'select'; id: string } | { type: 'back' } | null>(null);
     const [dialogSaving, setDialogSaving] = useState(false);
+    // Sessions saved on this device that the server doesn't have yet (offline, #74), shown with the saved logs.
+    const outboxEntries = useOutboxEntries();
+    // Server ids of sessions that synced while this page was open: they show "Synced" until you leave.
+    const [syncedIds, setSyncedIds] = useState<ReadonlySet<string>>(new Set());
     const selectedLogRef = useRef<LoggedWorkout | null>(null);
     const handledTemplateStart = useRef<string | null>(null);
 
@@ -110,6 +117,24 @@ const LogbookPage = () => {
         });
         getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
     }, []);
+
+    const allLogs = useMemo(
+        () => [...outboxEntries.map(entryToLog), ...logs].sort(newestFirst),
+        [outboxEntries, logs]
+    );
+    const syncStates = useMemo(() => {
+        const states = new Map<string, SyncState>();
+        syncedIds.forEach(id => states.set(id, "synced"));
+        outboxEntries.forEach(e => states.set(e.clientId, e.status === "failed" ? "failed" : "pending"));
+        return states;
+    }, [outboxEntries, syncedIds]);
+
+    // An offline session reached the server: it becomes a normal log with its real id (and stays open if it was).
+    useEffect(() => logOutbox.onSynced((entry, serverId) => {
+        setLogs(prev => prev.some(l => l.id === serverId) ? prev : [{ ...entryToLog(entry), id: serverId }, ...prev].sort(newestFirst));
+        setSyncedIds(prev => new Set(prev).add(serverId));
+        setSelectedId(current => current === entry.clientId ? serverId : current);
+    }), []);
 
     const setDraft = useCallback((next: LoggedWorkout | null) => {
         setDraftState(next);
@@ -140,8 +165,8 @@ const LogbookPage = () => {
     }, [navigate, location.pathname, selectedId]);
 
     const selectedLog = useMemo(
-        () => (isDraftId(selectedId) ? draft : logs.find(l => l.id === selectedId) ?? null),
-        [logs, selectedId, draft]
+        () => (isDraftId(selectedId) ? draft : allLogs.find(l => l.id === selectedId) ?? null),
+        [allLogs, selectedId, draft]
     );
     selectedLogRef.current = selectedLog;
 
@@ -149,9 +174,9 @@ const LogbookPage = () => {
     const placeholdersOn = usePreferences().preferences.feedback.lastSessionPlaceholders;
     const previousSets = useMemo<PreviousSetsLookup>(
         () => placeholdersOn
-            ? buildPreviousSetsLookup(logs, isDraftId(selectedId) ? undefined : selectedId ?? undefined)
+            ? buildPreviousSetsLookup(allLogs, isDraftId(selectedId) ? undefined : selectedId ?? undefined)
             : () => undefined,
-        [logs, selectedId, placeholdersOn]
+        [allLogs, selectedId, placeholdersOn]
     );
 
     const handleSessionRpeChange = (id: string, sessionRpe: number | null) => {
@@ -202,9 +227,16 @@ const LogbookPage = () => {
     // The summary is the end of a session: ask how hard it was (per the user's setting), unless it's skipped there.
     const rpeFrequency = usePreferences().preferences.prompts.sessionRpe;
 
-    function handleDraftSaved(saved: LoggedWorkout) {
+    function handleDraftSaved(saved: LoggedWorkout, outcome: "synced" | "queued") {
         const ask = shouldPromptSessionRpe(rpeFrequency, draftFromTemplate);
         setDraft(null);
+        if (outcome === "queued") {
+            // Only on this device for now: the outbox shows it in the list. Rating it needs the server, so no prompt.
+            setRpePromptId(null);
+            showLog(saved.id);
+            showToast({ message: `“${saved.name}” saved on this device. It syncs when you're back online.` });
+            return;
+        }
         setRpePromptId(ask ? saved.id : null);
         setLogs(prev => [saved, ...prev].sort(newestFirst));
         showLog(saved.id);
@@ -241,6 +273,13 @@ const LogbookPage = () => {
             return;
         }
 
+        if (outboxEntries.some(e => e.clientId === id)) {
+            await logOutbox.discard(id);
+            if (selectedId === id) setSelectedId(null);
+            showToast({ message: "Unsynced log discarded" });
+            return;
+        }
+
         const removed = logs.find(l => l.id === id);
         if (!removed) return;
         setLogs(prev => prev.filter(l => l.id !== id));
@@ -273,6 +312,7 @@ const LogbookPage = () => {
                 order: ex.order,
                 note: ex.note ?? null,
                 gear: ex.gear ?? [],
+                group: ex.group ?? null,
                 sets: [...ex.sets].sort((a, b) => a.order - b.order).map((s, j) => {
                     if (s.type === "Cardio") {
                         return { type: "Cardio" as const, order: j + 1, reps: null,
@@ -412,9 +452,10 @@ const LogbookPage = () => {
             />
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <LogSideBar
-                    logs={logs}
+                    logs={allLogs}
                     draft={draft}
                     selectedId={selectedId}
+                    syncStates={syncStates}
                     loading={loading}
                     onSelect={handleSelect}
                 />
@@ -438,8 +479,9 @@ const LogbookPage = () => {
                             isDraft={isDraftId(selectedLog.id)}
                             onDraftChange={handleDraftChange}
                             onDraftSaved={handleDraftSaved}
+                            syncState={syncStates.get(selectedLog.id)}
                             previousSets={previousSets}
-                            history={logs}
+                            history={allLogs}
                             promptSessionRpe={selectedLog.id === rpePromptId}
                             onSessionRpePromptDone={() => setRpePromptId(null)}
                             onSessionRpeChange={handleSessionRpeChange}

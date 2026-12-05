@@ -388,6 +388,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ExternalId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -411,6 +414,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "ClientId")
+                        .IsUnique()
+                        .HasFilter("\"ClientId\" IS NOT NULL");
 
                     b.ToTable("LoggedWorkouts", (string)null);
                 });
@@ -707,6 +714,25 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.WithOwner()
                                 .HasForeignKey("LoggedWorkoutId");
 
+                            b1.OwnsOne("Bloom.Domain.Shared.ValueObjects.ExerciseGroup", "Group", b2 =>
+                                {
+                                    b2.Property<Guid>("LoggedExerciseLoggedWorkoutId");
+
+                                    b2.Property<int>("LoggedExercise__synthesizedOrdinal");
+
+                                    b2.Property<string>("Letter")
+                                        .IsRequired();
+
+                                    b2.Property<int>("Position");
+
+                                    b2.HasKey("LoggedExerciseLoggedWorkoutId", "LoggedExercise__synthesizedOrdinal");
+
+                                    b2.ToTable("LoggedWorkouts");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("LoggedExerciseLoggedWorkoutId", "LoggedExercise__synthesizedOrdinal");
+                                });
+
                             b1.OwnsMany("Bloom.Domain.LoggedWorkouts.LoggedSet", "Sets", b2 =>
                                 {
                                     b2.Property<Guid>("LoggedExerciseLoggedWorkoutId");
@@ -784,6 +810,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                                     b2.Navigation("Weight");
                                 });
+
+                            b1.Navigation("Group");
 
                             b1.Navigation("Sets");
                         });
@@ -894,6 +922,27 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                                     b2.Navigation("Distance");
                                 });
+
+                            b1.OwnsOne("Bloom.Domain.Shared.ValueObjects.ExerciseGroup", "Group", b2 =>
+                                {
+                                    b2.Property<Guid>("TemplateExerciseWorkoutTemplateId");
+
+                                    b2.Property<int>("TemplateExercise__synthesizedOrdinal");
+
+                                    b2.Property<string>("Letter")
+                                        .IsRequired();
+
+                                    b2.Property<int>("Position");
+
+                                    b2.HasKey("TemplateExerciseWorkoutTemplateId", "TemplateExercise__synthesizedOrdinal");
+
+                                    b2.ToTable("WorkoutTemplates");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("TemplateExerciseWorkoutTemplateId", "TemplateExercise__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Group");
 
                             b1.Navigation("Sets");
                         });

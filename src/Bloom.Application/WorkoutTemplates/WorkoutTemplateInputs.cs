@@ -1,3 +1,4 @@
+using Bloom.Application.Contracts;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Shared;
@@ -11,7 +12,8 @@ public sealed record TemplateExerciseInput(
     int Order,
     List<PlannedSetInput> Sets,
     string? Note = null,
-    List<string>? Gear = null
+    List<string>? Gear = null,
+    ExerciseGroupInput? Group = null
 );
 
 public sealed record PlannedSetInput(
@@ -33,7 +35,8 @@ internal static class TemplateExerciseInputExtensions
             input.Order,
             sets,
             note: input.Note,
-            gear: input.Gear
+            gear: input.Gear,
+            group: input.Group?.ToDomain()
         );
     }
 

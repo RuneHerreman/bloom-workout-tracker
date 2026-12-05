@@ -10,14 +10,18 @@ export interface RowItem {
     set: PlannedSet;
 }
 
-function SortableSetRow({ item, index, type, onSetChange, onDelete }: {
+function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete }: {
     item: RowItem;
     index: number;
     type: string | undefined;
+    /** Exercise name, for screen-reader labels. */
+    exerciseName: string;
     onSetChange: (id: string, set: PlannedSet) => void;
     onDelete: (id: string) => void;
 }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+    const setLabel = `set ${index + 1}`;
+    const label = (field: string) => `${exerciseName}, ${setLabel}, ${field}`;
 
     return (
         <div
@@ -39,6 +43,7 @@ function SortableSetRow({ item, index, type, onSetChange, onDelete }: {
                         <input
                             type="number"
                             min={1}
+                            aria-label={label("distance in metres")}
                             value={item.set.distance != null ? Math.round(item.set.distance * 1000) : ""}
                             placeholder="0"
                             onChange={e => {
@@ -50,6 +55,7 @@ function SortableSetRow({ item, index, type, onSetChange, onDelete }: {
                     </div>
                     <DurationInput
                         value={item.set.duration ?? null}
+                        label={label("duration")}
                         onChange={v => onSetChange(item.id, { ...item.set, duration: v })}
                     />
                 </>
@@ -57,6 +63,7 @@ function SortableSetRow({ item, index, type, onSetChange, onDelete }: {
                 <input
                     type="number"
                     min={0}
+                    aria-label={label("reps")}
                     value={item.set.reps ?? ""}
                     onChange={e => onSetChange(item.id, {
                         ...item.set,
@@ -65,8 +72,8 @@ function SortableSetRow({ item, index, type, onSetChange, onDelete }: {
                 />
             )}
             <span className="set-actions">
-                <button className="set-delete" tabIndex={-1} onClick={() => onDelete(item.id)}><X size={12} /></button>
-                <span className="set-drag-handle" {...attributes} {...listeners} tabIndex={-1}><GripVertical size={14} /></span>
+                <button type="button" className="set-delete" tabIndex={-1} aria-label={`Remove ${setLabel}`} onClick={() => onDelete(item.id)}><X size={12} /></button>
+                <span className="set-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${setLabel}`}><GripVertical size={14} /></span>
             </span>
         </div>
     );

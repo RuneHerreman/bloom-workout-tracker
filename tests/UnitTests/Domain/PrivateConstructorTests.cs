@@ -3,6 +3,7 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.ValueObjects;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Shared.ValueObjects;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Domain.WorkoutTemplates;
@@ -85,6 +86,9 @@ public sealed class PrivateConstructorTests
 
     [Fact]
     public void PlannedSet_PrivateCtor_ShouldExist() => Assert.NotNull(InvokeParameterless<PlannedSet>());
+
+    [Fact]
+    public void ExerciseGroup_PrivateCtor_ShouldExist() => Assert.NotNull(InvokeParameterless<ExerciseGroup>());
 
     [Fact]
     public void PlannedDistance_PrivateCtor_ShouldExist() => Assert.NotNull(InvokeParameterless<PlannedDistance>());

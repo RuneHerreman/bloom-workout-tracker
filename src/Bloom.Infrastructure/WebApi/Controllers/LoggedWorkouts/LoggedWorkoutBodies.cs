@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Bloom.Application.Contracts;
 using Bloom.Application.LoggedWorkouts;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
@@ -19,7 +20,9 @@ public sealed record LoggedExerciseBody(
     [MaxLength(2000)]
     string? Note = null,
 
-    List<string>? Gear = null
+    List<string>? Gear = null,
+
+    WorkoutTemplates.ExerciseGroupBody? Group = null
 );
 
 public sealed record LoggedSetBody(
@@ -63,7 +66,8 @@ internal static class LoggedWorkoutBodyExtensions
             body.Sets.Select(s => s.ToInput()).ToList(),
             body.GpxData,
             body.Note,
-            body.Gear
+            body.Gear,
+            body.Group is { } g ? new ExerciseGroupInput(g.Letter, g.Position) : null
         );
 
     internal static LoggedSetInput ToInput(this LoggedSetBody body) =>

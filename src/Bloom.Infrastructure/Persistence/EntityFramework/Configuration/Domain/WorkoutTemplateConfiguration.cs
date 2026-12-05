@@ -30,6 +30,11 @@ public class WorkoutTemplateConfiguration : IEntityTypeConfiguration<WorkoutTemp
             exercises.Property(x => x.Order).IsRequired();
             exercises.Property(x => x.Note).IsRequired(false);
             exercises.Property(x => x.Gear);
+            exercises.OwnsOne(x => x.Group, g =>
+            {
+                g.Property(p => p.Letter);
+                g.Property(p => p.Position);
+            });
 
             exercises.OwnsMany(x => x.Sets, sets =>
             {

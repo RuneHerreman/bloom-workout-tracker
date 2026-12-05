@@ -5,6 +5,7 @@ using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Reviews;
+using Bloom.Domain.Shared.ValueObjects;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
@@ -36,6 +37,31 @@ public sealed class RepositoryTests(PostgresFixture db)
         Assert.Equal(user.Id, loaded.Value.Id);
         Assert.Equal(user.Username, loaded.Value.Username);
         Assert.Equal(user.BirthDate, loaded.Value.BirthDate);
+    }
+
+    [SkippableFact]
+    public async Task Logged_workout_client_id_is_unique_per_user_and_found_again()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var clientId = Guid.NewGuid();
+        LoggedWorkout New(Guid? id) => LoggedWorkout.Create(user.Id, "Offline session",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 8, 80m, WeightUnit.Kg, 2)])], clientId: id);
+        var first = New(clientId);
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(first));
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var repo = new LoggedWorkoutRepository(ctx);
+            Assert.Equal(first.Id, (await repo.ByClientId(user.Id, clientId)).Value.Id);
+            Assert.False((await repo.ByClientId(TestData.NewUser().Id, clientId)).HasValue);
+        }
+
+        // The database itself refuses a second workout for the same client id (a retried sync that raced the first)...
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(New(clientId))));
+        // ...while workouts without one (logged online, imported) are unrestricted.
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(New(null)));
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(New(null)));
     }
 
     [SkippableFact]
@@ -147,6 +173,51 @@ public sealed class RepositoryTests(PostgresFixture db)
         Assert.True(loaded.HasValue);
         Assert.Equal(template.Name, loaded.Value.Name);
         Assert.Equal(2, Assert.Single(loaded.Value.TemplateExercises).Sets.Count);
+    }
+
+    [SkippableFact]
+    public async Task Superset_grouping_round_trips_on_templates_and_logged_workouts()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        ExerciseGroup G(int position) => ExerciseGroup.Create("A", position);
+        var template = WorkoutTemplate.Create(user.Id, "Arms",
+        [
+            TemplateExercise.Create(exercise.Id, 0, [PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 10)], group: G(1)),
+            TemplateExercise.Create(exercise.Id, 1, [PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 10)], group: G(2)),
+            TemplateExercise.Create(exercise.Id, 2, [PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 10)]),
+        ]);
+        LoggedSet[] Sets() => [LoggedSet.CreateStrength(0, 10, 20m, WeightUnit.Kg, null)];
+        var workout = LoggedWorkout.Create(user.Id, "Arms",
+        [
+            LoggedExercise.Create(exercise.Id, 0, [.. Sets()], group: G(1)),
+            LoggedExercise.Create(exercise.Id, 1, [.. Sets()], group: G(2)),
+            LoggedExercise.Create(exercise.Id, 2, [.. Sets()]),
+        ]);
+        await TestData.Save(db, async ctx =>
+        {
+            await new WorkoutTemplateRepository(ctx).Save(template);
+            await new LoggedWorkoutRepository(ctx).Save(workout);
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var loadedTemplate = await new WorkoutTemplateRepository(ctx).ById(template.Id);
+        var loadedWorkout = await new LoggedWorkoutRepository(ctx).ById(workout.Id);
+
+        Assert.Equal(["A1", "A2", null], loadedTemplate.Value.TemplateExercises.OrderBy(e => e.Order).Select(e => e.Group?.Label));
+        Assert.Equal(["A1", "A2", null], loadedWorkout.Value.LoggedExercises.OrderBy(e => e.Order).Select(e => e.Group?.Label));
+
+        // Unlink and save again: back to normal exercises.
+        await TestData.Save(db, async c =>
+        {
+            var repo = new LoggedWorkoutRepository(c);
+            var existing = (await repo.ById(workout.Id)).Value;
+            existing.Update("Arms", null, existing.LoggedAt,
+                [.. existing.LoggedExercises.Select(e => LoggedExercise.Create(e.ExerciseId, e.Order, [.. Sets()]))]);
+            await repo.Save(existing);
+        });
+        await using var after = db.NewDomainContext();
+        Assert.All((await new LoggedWorkoutRepository(after).ById(workout.Id)).Value.LoggedExercises, e => Assert.Null(e.Group));
     }
 
     [SkippableFact]
