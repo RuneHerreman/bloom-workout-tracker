@@ -19,6 +19,7 @@ import GoogleHealthCard from "./GoogleHealthCard.tsx";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
+import TestEmailSection from "../settings/TestEmailSection.tsx";
 import "../../assets/css/profile.css";
 
 /**
@@ -531,6 +532,7 @@ function ProfilePage() {
                         <SettingsSection group="prompts" id="prompts" />
                         <SettingsSection group="loggingAids" id="logging-aids" />
                         <SettingsSection group="notifications" id="notifications" />
+                        <TestEmailSection />
                     </>}
                     {section === "privacy" && <SettingsSection group="privacy" id="privacy" />}
 

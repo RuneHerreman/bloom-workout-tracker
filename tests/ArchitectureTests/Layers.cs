@@ -31,6 +31,8 @@ internal static class Layers
         "Microsoft.Extensions.Configuration",
         "Microsoft.Extensions.DependencyInjection",
         "Microsoft.Extensions.Options",
+        "MailKit",
+        "MimeKit",
     ];
 
     public static Types TypesIn(Assembly assembly) => Types.InAssembly(assembly);

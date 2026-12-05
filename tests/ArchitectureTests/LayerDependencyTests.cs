@@ -40,6 +40,12 @@ public class LayerDependencyTests
             "Application may use logging abstractions only; HTTP, EF, ASP.NET, config and DI belong to adapters / Main.");
 
     [Fact]
+    public void Application_only_sees_the_email_port_not_the_mail_library() =>
+        RuleAssert.Holds(
+            TypesIn(Application).ShouldNot().HaveDependencyOnAny("MailKit", "MimeKit").GetResult(),
+            "Application sends email through IEmailSender only; MailKit/MimeKit belong to the SMTP adapter in Bloom.Infrastructure.Emailing.");
+
+    [Fact]
     public void Infrastructure_does_not_depend_on_composition_root() =>
         RuleAssert.Holds(
             TypesIn(Infrastructure).ShouldNot().HaveDependencyOn(MainNs).GetResult(),

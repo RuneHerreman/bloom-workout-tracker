@@ -2,12 +2,14 @@ using Bloom.Application.AccessTokens;
 using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
+using Bloom.Infrastructure.WebApi.Controllers.Emailing;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
 using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
 using Bloom.Infrastructure.WebApi.Controllers.Leaderboard;
 using Bloom.Infrastructure.WebApi.Controllers.LoggedWorkouts;
+using Bloom.Infrastructure.WebApi.Controllers.Reviews;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
 using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
@@ -31,9 +33,11 @@ public static class Routes
         webApi.MapExerciseRoutes();
         webApi.MapTemplateRoutes();
         webApi.MapLogRoutes();
+        webApi.MapEmailRoutes();
         webApi.MapStravaRoutes();
         webApi.MapGoogleHealthRoutes();
         webApi.MapLeaderboardRoutes();
+        webApi.MapReviewRoutes();
         webApi.MapBodyRoutes();
         webApi.MapIngestRoutes();
         webApi.MapHealthRoutes();
@@ -357,6 +361,23 @@ public static class Routes
         return ingestGroup;
     }
 
+    private static RouteGroupBuilder MapReviewRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder reviewGroup = app.MapGroup("/review")
+            .WithTags("Review")
+            .RequireAuthorization();
+
+        reviewGroup.MapGet("/period", GetPeriodSummaryController.Invoke)
+            .WithName(nameof(GetPeriodSummaryController))
+            .WithDescription("Review of any period between from and to (inclusive, yyyy-MM-dd, UTC, at most 366 days): sessions, volume, sets per muscle group, cardio, PRs, goal progress and health averages, compared with the previous period of equal length and the average of the four before it.");
+
+        reviewGroup.MapGet("/year/{year:int}", GetYearInReviewController.Invoke)
+            .WithName(nameof(GetYearInReviewController))
+            .WithDescription("Year in review for a calendar year (UTC days): totals, PRs, top exercises, longest streak, best month, goal weeks and per-day activity for the heatmap.");
+
+        return reviewGroup;
+    }
+
     private static RouteGroupBuilder MapLeaderboardRoutes(this IEndpointRouteBuilder app)
     {
         RouteGroupBuilder leaderboardGroup = app.MapGroup("/leaderboard")
@@ -397,6 +418,20 @@ public static class Routes
         group.MapDelete("/disconnect", DisconnectGoogleHealthController.Invoke)
             .WithName(nameof(DisconnectGoogleHealthController))
             .WithDescription("Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true.")
+            .SessionOnly();
+
+        return group;
+    }
+
+    private static RouteGroupBuilder MapEmailRoutes(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder group = app.MapGroup("/email")
+            .WithTags("Email");
+
+        group.MapPost("/test", SendTestEmailController.Invoke)
+            .WithName(nameof(SendTestEmailController))
+            .WithDescription("Send a test email to the signed-in user's address. 409 when this instance has no SMTP server configured.")
+            .RequireAuthorization()
             .SessionOnly();
 
         return group;

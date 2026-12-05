@@ -75,7 +75,7 @@ export const SETTINGS: SettingDef[] = [
     // Notifications
     { group: "notifications", key: "weeklyRecapEmail", label: "Weekly recap email", kind: "switch", available: false, hint: () => "Every Monday morning." },
     { group: "notifications", key: "monthlyRecapEmail", label: "Monthly recap email", kind: "switch", available: false, hint: () => "On the 1st of each month." },
-    { group: "notifications", key: "yearInReviewEmail", label: "Year in review email", kind: "switch", available: false, hint: () => "On 1 January." },
+    { group: "notifications", key: "yearInReviewEmail", label: "Year in review email", kind: "switch", available: true, hint: () => "On 1 January, with a link to your year." },
     { group: "notifications", key: "goalReached", label: "Goal reached", kind: "switch", available: false, hint: () => "When you reach a goal." },
     { group: "notifications", key: "connectionProblems", label: "Connection problems", kind: "switch", available: false, hint: () => "When a connected app needs reconnecting." },
 

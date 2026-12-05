@@ -1423,6 +1423,30 @@
         ]
       }
     },
+    "/api/email/test": {
+      "post": {
+        "tags": [
+          "Email"
+        ],
+        "description": "Send a test email to the signed-in user\u0027s address. 409 when this instance has no SMTP server configured.",
+        "operationId": "SendTestEmailController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendTestEmailResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/strava/status": {
       "get": {
         "tags": [
@@ -1784,6 +1808,91 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LeaderboardResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/review/period": {
+      "get": {
+        "tags": [
+          "Review"
+        ],
+        "description": "Review of any period between from and to (inclusive, yyyy-MM-dd, UTC, at most 366 days): sessions, volume, sets per muscle group, cardio, PRs, goal progress and health averages, compared with the previous period of equal length and the average of the four before it.",
+        "operationId": "GetPeriodSummaryController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPeriodSummaryOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/review/year/{year}": {
+      "get": {
+        "tags": [
+          "Review"
+        ],
+        "description": "Year in review for a calendar year (UTC days): totals, PRs, top exercises, longest streak, best month, goal weeks and per-day activity for the heatmap.",
+        "operationId": "GetYearInReviewController",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetYearInReviewOutput"
                 }
               }
             }
@@ -2215,6 +2324,40 @@
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
               "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "CardioSummary": {
+        "required": [
+          "sessions",
+          "distanceKm",
+          "durationMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "durationMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
               "number",
               "string"
             ],
@@ -2787,6 +2930,71 @@
           }
         }
       },
+      "GetPeriodSummaryOutput": {
+        "required": [
+          "from",
+          "to",
+          "days",
+          "current",
+          "previous",
+          "average",
+          "averagePeriods",
+          "prs",
+          "goal"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PeriodMetrics"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PeriodMetrics"
+          },
+          "average": {
+            "$ref": "#/components/schemas/PeriodMetrics"
+          },
+          "averagePeriods": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "prs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodPr"
+            }
+          },
+          "goal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoalProgress"
+              }
+            ]
+          }
+        }
+      },
       "GetStravaAuthUrlResponse": {
         "required": [
           "url"
@@ -2821,6 +3029,147 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GetYearInReviewOutput": {
+        "required": [
+          "year",
+          "current",
+          "previous",
+          "trainingMinutes",
+          "topExercises",
+          "prs",
+          "longestStreak",
+          "bestMonth",
+          "sessionsByMonth",
+          "activeDays",
+          "goal",
+          "goalWeeks"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PeriodMetrics"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/PeriodMetrics"
+          },
+          "trainingMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "topExercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearTopExercise"
+            }
+          },
+          "prs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodPr"
+            }
+          },
+          "longestStreak": {
+            "$ref": "#/components/schemas/YearStreak"
+          },
+          "bestMonth": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/YearBestMonth"
+              }
+            ]
+          },
+          "sessionsByMonth": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "activeDays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearActiveDay"
+            }
+          },
+          "goal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoalProgress"
+              }
+            ]
+          },
+          "goalWeeks": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/YearGoalWeeks"
+              }
+            ]
+          }
+        }
+      },
+      "GoalProgress": {
+        "required": [
+          "weeklyActiveDays",
+          "periodTarget",
+          "activeDays",
+          "reached"
+        ],
+        "type": "object",
+        "properties": {
+          "weeklyActiveDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "periodTarget": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "activeDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reached": {
+            "type": "boolean"
           }
         }
       },
@@ -2924,6 +3273,63 @@
             "items": {
               "$ref": "#/components/schemas/HealthIngestFailure"
             }
+          }
+        }
+      },
+      "HealthSummary": {
+        "required": [
+          "avgSleepMinutes",
+          "avgRestingHr",
+          "avgSteps",
+          "weightKg",
+          "weightChangeKg"
+        ],
+        "type": "object",
+        "properties": {
+          "avgSleepMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "avgRestingHr": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "avgSteps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "weightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "weightChangeKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -4198,6 +4604,26 @@
           }
         }
       },
+      "MuscleGroupSets": {
+        "required": [
+          "muscleGroup",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "muscleGroup": {
+            "type": "string"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "NotificationPatch": {
         "type": "object",
         "properties": {
@@ -4258,6 +4684,103 @@
           },
           "connectionProblems": {
             "type": "boolean"
+          }
+        }
+      },
+      "PeriodMetrics": {
+        "required": [
+          "sessions",
+          "activeDays",
+          "sets",
+          "volumeKg",
+          "setsByMuscleGroup",
+          "cardio",
+          "health"
+        ],
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "activeDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "volumeKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "setsByMuscleGroup": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MuscleGroupSets"
+            }
+          },
+          "cardio": {
+            "$ref": "#/components/schemas/CardioSummary"
+          },
+          "health": {
+            "$ref": "#/components/schemas/HealthSummary"
+          }
+        }
+      },
+      "PeriodPr": {
+        "required": [
+          "exerciseId",
+          "exerciseName",
+          "weightKg",
+          "previousBestKg",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseName": {
+            "type": "string"
+          },
+          "weightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "previousBestKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -4596,6 +5119,17 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "SendTestEmailResponse": {
+        "required": [
+          "recipient"
+        ],
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "type": "string"
           }
         }
       },
@@ -5400,6 +5934,161 @@
             }
           }
         }
+      },
+      "YearActiveDay": {
+        "required": [
+          "date",
+          "sessions"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "YearBestMonth": {
+        "required": [
+          "month",
+          "sessions",
+          "volumeKg"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "volumeKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "YearGoalWeeks": {
+        "required": [
+          "weeklyActiveDays",
+          "weeks",
+          "weeksReached"
+        ],
+        "type": "object",
+        "properties": {
+          "weeklyActiveDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weeks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weeksReached": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "YearStreak": {
+        "required": [
+          "days",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "YearTopExercise": {
+        "required": [
+          "exerciseId",
+          "name",
+          "sessions",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -5427,6 +6116,9 @@
       "name": "Logs"
     },
     {
+      "name": "Email"
+    },
+    {
       "name": "Strava"
     },
     {
@@ -5434,6 +6126,9 @@
     },
     {
       "name": "Leaderboard"
+    },
+    {
+      "name": "Review"
     },
     {
       "name": "Body"

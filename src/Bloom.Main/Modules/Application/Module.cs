@@ -1,11 +1,13 @@
 using Bloom.Application.AccessTokens;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
 using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Application.Reviews;
 using Bloom.Application.Strava;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
@@ -44,12 +46,18 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListAccessTokensInput, ListAccessTokensOutput>, ListAccessTokens>();
         services.AddScoped<IUseCase<RevokeAccessTokenInput>, RevokeAccessToken>();
         services.AddScoped<IUseCase<AuthenticateAccessTokenInput, AuthenticateAccessTokenOutput>, AuthenticateAccessToken>();
+        //      EMAIL
+        services.AddScoped<IUseCase<SendTestEmailInput, SendTestEmailOutput>, SendTestEmail>();
         //      HEALTH DATA
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
         services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
         services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
+        //      REVIEWS
+        services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
+        services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();
+        services.AddScoped<IScheduledJob, SendYearInReviewEmails>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
         services.AddScoped<CreateCustomExercise>();

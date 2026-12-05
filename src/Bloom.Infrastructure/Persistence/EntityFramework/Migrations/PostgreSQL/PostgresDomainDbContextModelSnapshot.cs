@@ -415,6 +415,28 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("LoggedWorkouts", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Reviews.YearInReviewDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Year")
+                        .IsUnique();
+
+                    b.ToTable("YearInReviewDeliveries", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Strava.StravaConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -767,6 +789,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         });
 
                     b.Navigation("LoggedExercises");
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Reviews.YearInReviewDelivery", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Bloom.Domain.Strava.StravaConnection", b =>

@@ -282,6 +282,102 @@ export interface GetHealthDataOutput {
     heart: HeartMetricsData[];
 }
 
+export interface MuscleGroupSets { muscleGroup: string; sets: number }
+export interface CardioSummary { sessions: number; distanceKm: number; durationMinutes: number }
+export interface HealthSummary {
+    avgSleepMinutes: number | null;
+    avgRestingHr: number | null;
+    avgSteps: number | null;
+    weightKg: number | null;
+    weightChangeKg: number | null;
+}
+
+/** One period's numbers; in `average` the counts are means, so they can have decimals. */
+export interface PeriodMetrics {
+    sessions: number;
+    activeDays: number;
+    sets: number;
+    volumeKg: number;
+    setsByMuscleGroup: MuscleGroupSets[];
+    cardio: CardioSummary;
+    health: HealthSummary;
+}
+
+export interface PeriodPr {
+    exerciseId: string;
+    exerciseName: string;
+    weightKg: number;
+    previousBestKg: number;
+    date: string;
+}
+
+export interface GoalProgress {
+    weeklyActiveDays: number;
+    periodTarget: number;
+    activeDays: number;
+    reached: boolean;
+}
+
+/** `average` is based on `averagePeriods` (0-4) periods; 0 means there is no history to compare with. */
+export interface GetPeriodSummaryOutput {
+    from: string;
+    to: string;
+    days: number;
+    current: PeriodMetrics;
+    previous: PeriodMetrics;
+    average: PeriodMetrics;
+    averagePeriods: number;
+    prs: PeriodPr[];
+    goal: GoalProgress | null;
+}
+
+export interface YearTopExercise {
+    exerciseId: string;
+    name: string;
+    sessions: number;
+    sets: number;
+}
+
+export interface YearStreak {
+    days: number;
+    from: string | null;
+    to: string | null;
+}
+
+export interface YearBestMonth {
+    /** 1 to 12. */
+    month: number;
+    sessions: number;
+    volumeKg: number;
+}
+
+export interface YearActiveDay {
+    date: string;
+    sessions: number;
+}
+
+export interface YearGoalWeeks {
+    weeklyActiveDays: number;
+    weeks: number;
+    weeksReached: number;
+}
+
+/** The year's totals plus what only a year has. `previous` is the span of equal length before it; `sessionsByMonth` has twelve numbers. */
+export interface GetYearInReviewOutput {
+    year: number;
+    current: PeriodMetrics;
+    previous: PeriodMetrics;
+    trainingMinutes: number;
+    topExercises: YearTopExercise[];
+    prs: PeriodPr[];
+    longestStreak: YearStreak;
+    bestMonth: YearBestMonth | null;
+    sessionsByMonth: number[];
+    activeDays: YearActiveDay[];
+    goal: GoalProgress | null;
+    goalWeeks: YearGoalWeeks | null;
+}
+
 /** `available`: this Bloom instance has a Google OAuth client; without one there's nothing to connect. */
 export interface GoogleHealthStatusResponse {
     available: boolean;
@@ -299,6 +395,13 @@ export interface SyncGoogleHealthResponse {
     heart: number;
 }
 export type GoogleHealthSyncResult = SyncGoogleHealthResponse;
+
+// ── Email ─────────────────────────────────────────────────────────────────────
+
+export interface SendTestEmailResponse {
+    /** The address the test email went to. */
+    recipient: string;
+}
 
 // ── Body log ──────────────────────────────────────────────────────────────────
 

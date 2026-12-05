@@ -4,6 +4,7 @@ using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Reviews;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
@@ -424,6 +425,41 @@ public sealed class RepositoryTests(PostgresFixture db)
             Assert.True(loaded.Value.Preferences.CardioModule);
             Assert.Equal(PromptFrequency.Always, loaded.Value.Preferences.SessionRpePrompt);
         }
+    }
+
+    [SkippableFact]
+    public async Task Year_in_review_deliveries_are_remembered_once_per_user_and_year_and_opted_in_users_are_found()
+    {
+        db.SkipIfUnavailable();
+        var optedIn = TestData.NewUser();
+        optedIn.UpdatePreferences(new PreferenceChanges { YearInReviewEmail = true });
+        var other = TestData.NewUser();
+        await TestData.Save(db, async ctx =>
+        {
+            await new UserRepository(ctx).Save(optedIn);
+            await new UserRepository(ctx).Save(other);
+        });
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var found = (await new UserRepository(ctx).OptedInToYearInReviewEmail()).Select(u => u.Id).ToList();
+            Assert.Contains(optedIn.Id, found);
+            Assert.DoesNotContain(other.Id, found);
+        }
+
+        await TestData.Save(db, ctx => new YearInReviewDeliveryRepository(ctx).Save(YearInReviewDelivery.Create(optedIn.Id, 2026, DateTime.UtcNow)));
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var repo = new YearInReviewDeliveryRepository(ctx);
+            Assert.Contains(optedIn.Id, await repo.SentTo(2026));
+            Assert.DoesNotContain(optedIn.Id, await repo.SentTo(2025));
+            Assert.DoesNotContain(other.Id, await repo.SentTo(2026));
+        }
+
+        // The unique index is the last line of defence against a second mark for the same user and year.
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            TestData.Save(db, ctx => new YearInReviewDeliveryRepository(ctx).Save(YearInReviewDelivery.Create(optedIn.Id, 2026, DateTime.UtcNow))));
     }
 
     private static string PreferencesJsonSnapshot(UserPreferences p) =>

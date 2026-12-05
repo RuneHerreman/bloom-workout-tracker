@@ -45,6 +45,9 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             GoogleHealthReconnectRequiredException e => (StatusCodes.Status409Conflict, e.Message),
             GoogleHealthApiException => (StatusCodes.Status502BadGateway, "Google Health refused the request; try again later."),
 
+            EmailNotConfiguredException e => (StatusCodes.Status409Conflict, e.Message),
+            EmailDeliveryException => (StatusCodes.Status502BadGateway, "The mail server didn't accept the email. Check the SMTP settings and the server log."),
+
             HealthDataOffException e => (StatusCodes.Status409Conflict, e.Message),
 
             StravaRateLimitedException => (StatusCodes.Status429TooManyRequests, "Strava rate limit reached; try again later."),

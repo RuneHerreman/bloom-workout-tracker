@@ -130,6 +130,16 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 - Answer within the provider's deadline and hand work to a background inbox port (see `IStravaEventInbox`); a provider
   adapter builds its callback URL from `WebhookOptions.PublicBaseUrl`. Name such ports `*Inbox`, not `*Queue` (CA1711).
 
+### Email and scheduled jobs **(tested: `LayerDependencyTests`, `AdapterTests`, `ScheduledJobHostTests`)**
+- Anything that mails goes through `IEmailSender` (port); the MailKit adapter is `Infrastructure/Emailing`. MailKit/MimeKit
+  never appear in Domain or Application. Not configured = log a warning and skip (`Send` returns false), never fail the
+  request; only a deliberate "send a test" action reports `EmailNotConfiguredException` (409).
+- Build messages with `EmailTemplate` (HTML + text, `{{placeholders}}`, values HTML-encoded in the HTML body).
+- Work on a schedule is an `IScheduledJob` (port, implemented in Application next to its use case) registered **scoped** in
+  the composition root; `ScheduledJobHost` runs it in its own scope when `NextRunAfter` has passed. Due times are in
+  memory, so a job makes its own work idempotent. Jobs must also honour the feature toggle (off = no background work).
+- Feature folders named `Email` clash with the `Email` value object, so the namespaces are `Emailing`.
+
 ### Adding a health data source
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,
