@@ -38,6 +38,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     public RouteStreams? Streams { get; private set; }
     /// <summary>Moving time per heart-rate zone, as of the zones in <see cref="ZoneTimes.Fingerprint"/>; null until counted.</summary>
     public ZoneTimes? ZoneTimes { get; private set; }
+    /// <summary>The fastest stretches inside the activity (see <see cref="ValueObjects.BestEfforts"/>); null until calculated.</summary>
+    public BestEfforts? BestEfforts { get; private set; }
 
     private ActivityRoute() { }
 
@@ -80,6 +82,7 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         Polyline = polyline;
         Streams = streams;
         ZoneTimes = null; // counted from the old streams
+        BestEfforts = null;
         ValidateState();
     }
 
@@ -96,6 +99,7 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         Polyline = null;
         Streams = null;
         ZoneTimes = null;
+        BestEfforts = null;
         ValidateState();
     }
 
@@ -105,6 +109,14 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         if (zoneTimes is not null && Status != RouteStatus.Processed)
             throw new InvalidOperationException("Only a processed route has time in zone.");
         ZoneTimes = zoneTimes;
+    }
+
+    /// <summary>Stores the best efforts found in the streams (an empty list when there are none). Only a processed route has them.</summary>
+    public void SetBestEfforts(BestEfforts? bestEfforts)
+    {
+        if (bestEfforts is not null && Status != RouteStatus.Processed)
+            throw new InvalidOperationException("Only a processed route has best efforts.");
+        BestEfforts = bestEfforts;
     }
 
     /// <summary>The workout was renamed to another exercise or moved in time; the track itself is unchanged.</summary>

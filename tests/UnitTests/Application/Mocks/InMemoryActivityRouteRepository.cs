@@ -49,6 +49,18 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .OrderBy(r => r.StartedAt)
             .Take(take)]);
 
+    public Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.BestEfforts is null || r.BestEfforts.Version < version))
+            .OrderBy(r => r.StartedAt)
+            .Take(take)]);
+
+    public Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RouteBestEfforts>>([.. _store.Values
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.BestEfforts is { Efforts.Count: > 0 })
+            .OrderBy(r => r.StartedAt)
+            .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))]);
+
     public Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default) =>
         Task.FromResult(_store.Values.Where(r => r.UserId == userId && r.Status == RouteStatus.Processed).Max(r => r.Stats!.MaxHr));
 

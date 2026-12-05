@@ -332,6 +332,112 @@ public sealed class RouteTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Best_efforts_round_trip_and_only_routes_without_current_efforts_need_a_calculation()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var analysis = RouteAnalyzer.Analyze(TrackParser.Parse(Fixture));
+        LoggedWorkout NewWorkout(string name, DateTime at) => LoggedWorkout.Create(user.Id, name,
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, DistanceUnit.Km)], Fixture)], loggedAt: at);
+        ActivityRoute Route(LoggedWorkout w) => ActivityRoute.CreateProcessed(user.Id, w.Id, "Outdoor Run", w.LoggedAt,
+            WorkoutRouteSync.Hash(Fixture), DateTime.UtcNow, analysis.Stats, analysis.Polyline, analysis.Streams);
+
+        var calculated = NewWorkout("Calculated", new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc));
+        var empty = NewWorkout("Nothing to find", new DateTime(2025, 3, 2, 0, 0, 0, DateTimeKind.Utc));
+        var never = NewWorkout("Never calculated", new DateTime(2025, 3, 3, 0, 0, 0, DateTimeKind.Utc));
+        var routeCalculated = Route(calculated);
+        routeCalculated.SetBestEfforts(BestEffortCalculator.Calculate("Outdoor Run", analysis.Streams));
+        var routeEmpty = Route(empty);
+        routeEmpty.SetBestEfforts(BestEfforts.Create(BestEffortCalculator.Version, "None", []));
+        await TestData.Save(db, async ctx =>
+        {
+            foreach (var w in new[] { calculated, empty, never }) await new LoggedWorkoutRepository(ctx).Save(w);
+            var repo = new ActivityRouteRepository(ctx);
+            await repo.Save(routeCalculated);
+            await repo.Save(routeEmpty);
+            await repo.Save(Route(never));
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var routes = new ActivityRouteRepository(ctx);
+
+        var loaded = (await routes.ByWorkout(calculated.Id)).Value.BestEfforts!;
+        Assert.Equal(routeCalculated.BestEfforts!.Efforts.Select(e => e.Key), loaded.Efforts.Select(e => e.Key));
+        Assert.Equal(routeCalculated.BestEfforts.Efforts[0], loaded.Efforts[0]);
+        Assert.Equal(["400m", "1k", "5k", "10k"], loaded.Efforts.Select(e => e.Key));
+        Assert.Empty((await routes.ByWorkout(empty.Id)).Value.BestEfforts!.Efforts);
+
+        // Missing efforts are listed for the job; calculated and "nothing to find" ones are not, until the algorithm version is bumped.
+        var needing = (await routes.NeedingBestEfforts(user.Id, BestEffortCalculator.Version, 10)).Select(r => r.LoggedWorkoutId.Value).Order();
+        Assert.Equal(new[] { never.Id.Value }.Order(), needing);
+        var afterBump = (await routes.NeedingBestEfforts(user.Id, BestEffortCalculator.Version + 1, 10)).Select(r => r.LoggedWorkoutId.Value).Order();
+        Assert.Equal(new[] { calculated.Id.Value, empty.Id.Value, never.Id.Value }.Order(), afterBump);
+
+        // The read side lists only routes that have efforts, without their streams.
+        var all = await routes.BestEffortsOf(user.Id);
+        var item = Assert.Single(all);
+        Assert.Equal(calculated.Id.Value, item.WorkoutId);
+        Assert.Equal(4, item.Efforts.Count);
+    }
+
+    [SkippableFact]
+    public async Task Best_efforts_are_found_on_save_served_over_the_api_and_flag_prs_and_the_job_catches_up()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = await SignedIn(factory);
+        var older = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Outdoor Run", GzipBase64(Fixture), new DateTime(2025, 8, 1, 9, 0, 0, DateTimeKind.Utc))));
+        var newer = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Outdoor Run", GzipBase64(Fixture), new DateTime(2025, 8, 8, 9, 0, 0, DateTimeKind.Utc))));
+        var ride = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Road Cycling", GzipBase64(Fixture), new DateTime(2025, 8, 9, 9, 0, 0, DateTimeKind.Utc))));
+        try
+        {
+            var body = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{older}/best-efforts");
+            var efforts = body.GetProperty("efforts").EnumerateArray().ToList();
+            Assert.Equal(["400m", "1k", "5k", "10k"], efforts.Select(e => e.GetProperty("key").GetString()));
+            var fiveK = efforts.Single(e => e.GetProperty("key").GetString() == "5k");
+            Assert.Equal(5000, fiveK.GetProperty("distanceM").GetDouble());
+            Assert.InRange(fiveK.GetProperty("durationS").GetDouble(), 1200, 2400);
+            Assert.True(fiveK.GetProperty("startDistanceM").GetDouble() <= 10446 - 5000 + 20);
+            Assert.True(fiveK.GetProperty("startIndex").GetInt32() < fiveK.GetProperty("endIndex").GetInt32());
+            Assert.Equal("Distance", fiveK.GetProperty("kind").GetString());
+
+            // The same file twice: the second run only ties, so it is not a PR.
+            var again = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{newer}/best-efforts");
+            Assert.All(again.GetProperty("efforts").EnumerateArray(), e => Assert.False(e.GetProperty("isPr").GetBoolean()));
+
+            // A ride over a power file gets power efforts instead (the fixture has a power meter and lasts an hour).
+            var rideEfforts = (await client.GetFromJsonAsync<JsonElement>($"/api/routes/{ride}/best-efforts")).GetProperty("efforts").EnumerateArray()
+                .Select(e => e.GetProperty("key").GetString()).ToList();
+            Assert.Contains("power-5m", rideEfforts);
+            Assert.DoesNotContain("5k", rideEfforts);
+
+            var records = await client.GetFromJsonAsync<JsonElement>("/api/routes/best-efforts");
+            var five = records.GetProperty("records").EnumerateArray().Single(r => r.GetProperty("key").GetString() == "5k");
+            Assert.Equal("5 km", five.GetProperty("label").GetString());
+            Assert.True(five.GetProperty("activities").GetInt32() >= 2);
+            Assert.True(five.GetProperty("best").GetProperty("effort").GetProperty("isRecord").GetBoolean());
+            Assert.True(five.GetProperty("progression").GetArrayLength() >= 1);
+
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/routes/{Guid.NewGuid()}/best-efforts")).StatusCode);
+            using var anonymous = factory.NewClient();
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/routes/{older}/best-efforts")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/routes/best-efforts")).StatusCode);
+
+            // The job has nothing to do for routes that already carry their efforts.
+            using var scope = factory.Services.CreateScope();
+            var job = scope.ServiceProvider.GetServices<IScheduledJob>().OfType<RecalculateBestEfforts>().Single();
+            await job.Process(1000, CancellationToken.None);
+            Assert.Equal(0, await job.Process(1000, CancellationToken.None));
+        }
+        finally
+        {
+            await client.DeleteAsync($"/api/logs/{older}");
+            await client.DeleteAsync($"/api/logs/{newer}");
+            await client.DeleteAsync($"/api/logs/{ride}");
+        }
+    }
+
+    [SkippableFact]
     public async Task Heart_rate_zones_round_trip_on_the_user()
     {
         db.SkipIfUnavailable();

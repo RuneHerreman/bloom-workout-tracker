@@ -66,6 +66,9 @@ public static class ApplicationModule
         services.AddScoped<WorkoutRouteSync>();
         services.AddScoped<IScheduledJob, BackfillRoutes>();
         services.AddScoped<IScheduledJob, RecalculateZoneTimes>();
+        services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
+        services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
+        services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
         services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES

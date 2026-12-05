@@ -51,6 +51,9 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
             if (route.IsUpToDate(hash))
             {
                 route.Describe(sport, workout.LoggedAt);
+                // A workout moved to another exercise (run to ride) needs its efforts looked for again.
+                if (route is { Status: RouteStatus.Processed, Streams: { } streams } && BestEffortsStale(route, sport))
+                    route.SetBestEfforts(BestEffortCalculator.Calculate(sport, streams));
                 await routes.Save(route);
                 return;
             }
@@ -72,6 +75,7 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
             return ActivityRoute.CreateUnprocessable(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, outcome.Failure!);
         var route = ActivityRoute.CreateProcessed(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, a.Stats, a.Polyline, a.Streams);
         if (zones is not null) route.SetZoneTimes(ZoneTimeCalculator.Calculate(a.Streams, a.Stats, zones));
+        route.SetBestEfforts(BestEffortCalculator.Calculate(sport, a.Streams));
         return route;
     }
 
@@ -84,9 +88,16 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
         {
             route.MarkProcessed(hash, now, a.Stats, a.Polyline, a.Streams);
             if (zones is not null) route.SetZoneTimes(ZoneTimeCalculator.Calculate(a.Streams, a.Stats, zones));
+            route.SetBestEfforts(BestEffortCalculator.Calculate(sport, a.Streams));
         }
         else route.MarkUnprocessable(hash, now, outcome.Failure!);
     }
+
+    /// <summary>Whether the stored best efforts are missing, from an older algorithm, or were looked for in another kind of sport.</summary>
+    internal static bool BestEffortsStale(ActivityRoute route, string sport) =>
+        route.BestEfforts is not { } stored
+        || stored.Version < BestEffortCalculator.Version
+        || stored.Basis != BestEffortCatalogue.SportOf(sport).ToString();
 
     /// <summary>Parses and analyses a stored file; never throws for a bad file.</summary>
     public (RouteAnalysis? Analysis, string? Failure) Process(string storedFile, Guid workoutId)

@@ -47,6 +47,9 @@ public class ActivityRouteConfiguration : IEntityTypeConfiguration<ActivityRoute
         // Moving time per heart-rate zone, with the bounds it was counted with; small, and queried by fingerprint.
         builder.ComplexProperty(r => r.ZoneTimes, zones => zones.ToJson());
 
+        // The fastest stretches (a handful of small records), kept with the algorithm version that found them.
+        builder.ComplexProperty(r => r.BestEfforts, best => best.ToJson());
+
         // One route per workout: the guarantee behind re-runnable processing, even if two runs race.
         builder.HasIndex(r => r.LoggedWorkoutId).IsUnique();
         builder.HasIndex(r => new { r.UserId, r.StartedAt });

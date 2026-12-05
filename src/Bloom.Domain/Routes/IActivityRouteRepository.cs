@@ -1,5 +1,6 @@
 using Aornis;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Routes.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 
@@ -7,6 +8,9 @@ namespace Bloom.Domain.Routes;
 
 /// <summary>One processed route as a heatmap needs it: when, what and the simplified track, without the heavy streams.</summary>
 public sealed record RoutePolyline(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, string Polyline);
+
+/// <summary>The best efforts of one processed route, without its streams.</summary>
+public sealed record RouteBestEfforts(Guid WorkoutId, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
 
 public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
 {
@@ -26,6 +30,15 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
     /// so any stored counting is stale). At most <paramref name="take"/>, oldest first; a counted route is never listed again.
     /// </summary>
     Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default);
+
+    /// <summary>
+    /// The user's processed routes whose best efforts were not found by <paramref name="version"/> or newer (never calculated, or by an
+    /// older algorithm). At most <paramref name="take"/>, oldest first; a calculated route (even one with no efforts) is never listed again.
+    /// </summary>
+    Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default);
+
+    /// <summary>The best efforts of every processed route of the user that has any, oldest first, without loading the streams.</summary>
+    Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default);
 
     /// <summary>The highest heart rate seen in any of the user's processed routes, to prefill max HR.</summary>
     Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default);

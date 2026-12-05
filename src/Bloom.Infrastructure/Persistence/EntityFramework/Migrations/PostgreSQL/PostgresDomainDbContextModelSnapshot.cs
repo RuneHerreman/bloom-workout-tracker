@@ -486,6 +486,42 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<int>("Version")
                         .HasColumnType("integer");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "BestEfforts", "Bloom.Domain.Routes.ActivityRoute.BestEfforts#BestEfforts", b1 =>
+                        {
+                            b1.Property<string>("Basis")
+                                .IsRequired();
+
+                            b1.Property<int>("Version");
+
+                            b1.ComplexCollection(typeof(List<Dictionary<string, object>>), "Efforts", "Bloom.Domain.Routes.ActivityRoute.BestEfforts#BestEfforts.Efforts#BestEffort", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<int?>("AvgPowerW");
+
+                                    b2.Property<double>("AvgSpeedMps");
+
+                                    b2.Property<double>("DistanceM");
+
+                                    b2.Property<double>("DurationS");
+
+                                    b2.Property<int>("EndIndex");
+
+                                    b2.Property<string>("Key")
+                                        .IsRequired();
+
+                                    b2.Property<double>("StartDistanceM");
+
+                                    b2.Property<int>("StartIndex");
+
+                                    b2.Property<double>("StartTimeS");
+                                });
+
+                            b1
+                                .ToJson("BestEfforts")
+                                .HasColumnType("jsonb");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Stats", "Bloom.Domain.Routes.ActivityRoute.Stats#RouteStats", b1 =>
                         {
                             b1.Property<double?>("AvgCadence")

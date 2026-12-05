@@ -14,6 +14,9 @@ import SplitsTable from "./components/SplitsTable.tsx";
 import SelectionStats from "./components/SelectionStats.tsx";
 import type { Range } from "./rangeStats.ts";
 import ActivityZones from "./components/ActivityZones.tsx";
+import ActivityBestEfforts from "./components/ActivityBestEfforts.tsx";
+import ActivityPrs from "./components/ActivityPrs.tsx";
+import { useRouteBestEfforts } from "./useRouteBestEfforts.ts";
 import "../../assets/css/activity.css";
 
 /** A titled block of the page. Later sections (best efforts #52) are added as more of these. */
@@ -35,6 +38,7 @@ function ActivityContent({ id }: { id: string }) {
     const [cursor, setCursor] = useState<number | null>(null);
     /** The selected stretch (#50), shared by the charts, the map, the splits and the stats card. */
     const [selection, setSelection] = useState<Range | null>(null);
+    const efforts = useRouteBestEfforts(id);
     const statsRef = useRef<HTMLDivElement>(null);
     const clearSelection = useCallback(() => setSelection(null), []);
     // A split selected from the table: bring the stats into view if they're off screen.
@@ -88,6 +92,7 @@ function ActivityContent({ id }: { id: string }) {
                 )}
                 {streams && (
                     <>
+                        <ActivityPrs efforts={efforts} />
                         <ActivitySummary streams={streams} />
                         <ActivitySection id="map" title="Route">
                             <ActivityMap streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} />
@@ -104,8 +109,11 @@ function ActivityContent({ id }: { id: string }) {
                             </ActivitySection>
                         )}
                         <SplitsSection streams={streams} onCursor={setCursor} selection={selection} onSelect={selectSplit} />
-                        {/* Slots for later sections, each an <ActivitySection> fed with `streams` and the shared cursor:
-                            #52 best efforts. */}
+                        {efforts && efforts.length > 0 && (
+                            <ActivitySection id="best-efforts" title="Best efforts">
+                                <ActivityBestEfforts efforts={efforts} selected={selection} onSelect={selectSplit} />
+                            </ActivitySection>
+                        )}
                     </>
                 )}
             </div>

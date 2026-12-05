@@ -37,3 +37,40 @@ export function streamsFixture(opts: { hr?: boolean; zones?: boolean } = {}) {
         zoneSeconds: opts.zones && hr ? [180, 520, 480, 300, 140] : null,
     };
 }
+
+const effort = (key: string, label: string, distanceM: number, durationS: number, startIndex: number, endIndex: number, isPr: boolean) => ({
+    key, label, kind: "Distance", distanceM, durationS,
+    startDistanceM: Math.round((startIndex / 239) * 5200 * 10) / 10, startTimeS: Math.round((startIndex / 239) * 1650 * 10) / 10,
+    startIndex, endIndex, avgSpeedMps: distanceM / durationS, avgPowerW: null, isPr, isRecord: isPr,
+});
+
+/** The best efforts of the synthetic run (5.2 km in 27:30): a 1 km that is no PR and a 5 km that is. */
+export function bestEffortsFixture() {
+    return {
+        workoutId: ACTIVITY_ID,
+        efforts: [
+            effort("400m", "400 m", 400, 118, 30, 48, false),
+            effort("1k", "1 km", 1000, 301, 100, 147, false),
+            effort("5k", "5 km", 5000, 1585, 0, 232, true),
+        ],
+    };
+}
+
+/** The user's records for the Insights panel: a run PR set recently, and a ride record from a while ago. */
+export function recordsFixture() {
+    const at = (iso: string, e: ReturnType<typeof effort>) => ({ workoutId: ACTIVITY_ID, startedAt: iso, sport: "Outdoor Run", effort: e });
+    const fiveOld = at("2025-03-01T08:00:00Z", effort("5k", "5 km", 5000, 1700, 0, 232, false));
+    const five = at(new Date(Date.now() - 2 * 86_400_000).toISOString(), effort("5k", "5 km", 5000, 1585, 0, 232, true));
+    const k1 = at("2025-03-01T08:00:00Z", effort("1k", "1 km", 1000, 301, 100, 147, false));
+    return {
+        records: [
+            { key: "1k", label: "1 km", kind: "Distance", sport: "Running", activities: 4, best: k1, progression: [k1] },
+            { key: "5k", label: "5 km", kind: "Distance", sport: "Running", activities: 3, best: five, progression: [fiveOld, five] },
+            {
+                key: "power-20m", label: "20 min power", kind: "Power", sport: "Cycling", activities: 2,
+                best: { workoutId: ACTIVITY_ID, startedAt: "2025-06-01T08:00:00Z", sport: "Road Cycling", effort: { ...effort("power-20m", "20 min power", 9600, 1200, 10, 200, false), kind: "Power", avgPowerW: 262, avgSpeedMps: 8 } },
+                progression: [],
+            },
+        ],
+    };
+}

@@ -44,6 +44,25 @@ public class ActivityRouteRepository(DomainDbContext context)
         return await stale.OrderBy(r => r.StartedAt).Take(take).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>
+        await Context.ActivityRoutes
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.BestEfforts == null || r.BestEfforts.Version < version))
+            .OrderBy(r => r.StartedAt)
+            .Take(take)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default)
+    {
+        // Only the small best-efforts document and a few columns: the streams document is never read.
+        var rows = await Context.ActivityRoutes.AsNoTracking()
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.BestEfforts != null)
+            .OrderBy(r => r.StartedAt)
+            .Select(r => new { r.LoggedWorkoutId, r.StartedAt, r.Sport, r.BestEfforts })
+            .ToListAsync(ct);
+        return [.. rows.Where(r => r.BestEfforts!.Efforts.Count > 0)
+            .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))];
+    }
+
     public async Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default) =>
         await Context.ActivityRoutes.AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)

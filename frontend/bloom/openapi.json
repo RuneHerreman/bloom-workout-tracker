@@ -2337,6 +2337,65 @@
         ]
       }
     },
+    "/api/routes/best-efforts": {
+      "get": {
+        "tags": [
+          "Routes"
+        ],
+        "description": "The user\u0027s personal records over all activities: fastest 400 m, 1 k, 5 k, 10 k, half and full marathon, best 5/20/60-minute power or speed, with how each record progressed.",
+        "operationId": "GetBestEffortsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetBestEffortsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/routes/{WorkoutId}/best-efforts": {
+      "get": {
+        "tags": [
+          "Routes"
+        ],
+        "description": "The fastest stretches inside one activity (where they start, how long they took), flagged as PR where they beat every earlier effort. The route id is the workout id.",
+        "operationId": "GetRouteBestEffortsController",
+        "parameters": [
+          {
+            "name": "WorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetRouteBestEffortsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/routes/{WorkoutId}/streams": {
       "get": {
         "tags": [
@@ -2420,6 +2479,174 @@
           },
           "expired": {
             "type": "boolean"
+          }
+        }
+      },
+      "BestEffortData": {
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "distanceM",
+          "durationS",
+          "startDistanceM",
+          "startTimeS",
+          "startIndex",
+          "endIndex",
+          "avgSpeedMps",
+          "avgPowerW",
+          "isPr",
+          "isRecord"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "distanceM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "durationS": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "startDistanceM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "startTimeS": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "startIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avgSpeedMps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "avgPowerW": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isPr": {
+            "type": "boolean"
+          },
+          "isRecord": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BestEffortEntryData": {
+        "required": [
+          "workoutId",
+          "startedAt",
+          "sport",
+          "effort"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "effort": {
+            "$ref": "#/components/schemas/BestEffortData"
+          }
+        }
+      },
+      "BestEffortRecordData": {
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "sport",
+          "activities",
+          "best",
+          "progression"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "activities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "best": {
+            "$ref": "#/components/schemas/BestEffortEntryData"
+          },
+          "progression": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BestEffortEntryData"
+            }
           }
         }
       },
@@ -3095,6 +3322,20 @@
           }
         }
       },
+      "GetBestEffortsOutput": {
+        "required": [
+          "records"
+        ],
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BestEffortRecordData"
+            }
+          }
+        }
+      },
       "GetGoogleHealthAuthUrlResponse": {
         "required": [
           "url"
@@ -3218,6 +3459,25 @@
                 "$ref": "#/components/schemas/GoalProgress"
               }
             ]
+          }
+        }
+      },
+      "GetRouteBestEffortsOutput": {
+        "required": [
+          "workoutId",
+          "efforts"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "efforts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BestEffortData"
+            }
           }
         }
       },

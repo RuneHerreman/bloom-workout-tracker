@@ -870,6 +870,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/routes/best-efforts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The user's personal records over all activities: fastest 400 m, 1 k, 5 k, 10 k, half and full marathon, best 5/20/60-minute power or speed, with how each record progressed. */
+        get: operations["GetBestEffortsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/{WorkoutId}/best-efforts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The fastest stretches inside one activity (where they start, how long they took), flagged as PR where they beat every earlier effort. The route id is the workout id. */
+        get: operations["GetRouteBestEffortsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/routes/{WorkoutId}/streams": {
         parameters: {
             query?: never;
@@ -903,6 +937,47 @@ export interface components {
             /** Format: date-time */
             lastUsedAt: null | string;
             expired: boolean;
+        };
+        BestEffortData: {
+            key: string;
+            label: string;
+            kind: string;
+            /** Format: double */
+            distanceM: number | string;
+            /** Format: double */
+            durationS: number | string;
+            /** Format: double */
+            startDistanceM: number | string;
+            /** Format: double */
+            startTimeS: number | string;
+            /** Format: int32 */
+            startIndex: number | string;
+            /** Format: int32 */
+            endIndex: number | string;
+            /** Format: double */
+            avgSpeedMps: number | string;
+            /** Format: int32 */
+            avgPowerW: null | number | string;
+            isPr: boolean;
+            isRecord: boolean;
+        };
+        BestEffortEntryData: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: date-time */
+            startedAt: string;
+            sport: string;
+            effort: components["schemas"]["BestEffortData"];
+        };
+        BestEffortRecordData: {
+            key: string;
+            label: string;
+            kind: string;
+            sport: string;
+            /** Format: int32 */
+            activities: number | string;
+            best: components["schemas"]["BestEffortEntryData"];
+            progression: components["schemas"]["BestEffortEntryData"][];
         };
         BodyMeasurementData: {
             /** Format: date */
@@ -1066,6 +1141,9 @@ export interface components {
             lastSessionPlaceholders: boolean;
             adjustedWeightSuggestions: boolean;
         };
+        GetBestEffortsOutput: {
+            records: components["schemas"]["BestEffortRecordData"][];
+        };
         GetGoogleHealthAuthUrlResponse: {
             url: string;
         };
@@ -1092,6 +1170,11 @@ export interface components {
             averagePeriods: number | string;
             prs: components["schemas"]["PeriodPr"][];
             goal: null | components["schemas"]["GoalProgress"];
+        };
+        GetRouteBestEffortsOutput: {
+            /** Format: uuid */
+            workoutId: string;
+            efforts: components["schemas"]["BestEffortData"][];
         };
         GetRoutePolylinesOutput: {
             routes: components["schemas"]["RoutePolylineData"][];
@@ -3527,6 +3610,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetRoutePolylinesOutput"];
+                };
+            };
+        };
+    };
+    GetBestEffortsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetBestEffortsOutput"];
+                };
+            };
+        };
+    };
+    GetRouteBestEffortsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                WorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRouteBestEffortsOutput"];
                 };
             };
         };

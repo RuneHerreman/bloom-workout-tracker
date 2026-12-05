@@ -3,7 +3,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { findLayoutIssues, formatIssues, settle } from "./layout.ts";
 import { appRoutes, publicRoutes } from "./routes.ts";
 import { API_URL } from "../playwright.config.ts";
-import { ACTIVITY_ID, streamsFixture } from "./activityFixture.ts";
+import { ACTIVITY_ID, bestEffortsFixture, recordsFixture, streamsFixture } from "./activityFixture.ts";
 import { countWhere, manyRoutes, overlappingRoutes, type FixtureRoute } from "./routeExplorerFixture.ts";
 
 /**
@@ -103,6 +103,52 @@ test.describe("insights health tab", () => {
             await expect(p.getByRole("heading", { name: "No health data yet" })).toBeVisible();
             await expect(p.getByRole("link", { name: "Profile → Access tokens" })).toBeVisible();
         });
+    });
+});
+
+// Personal records over every GPS activity sit on the Cardio tab of Insights.
+test.describe("insights personal records", () => {
+    const mockRecords = (page: Page) => page.route(url => url.pathname.endsWith("/api/routes/best-efforts"), route => route.fulfill({ json: recordsFixture() }));
+
+    test("/insights (cardio, personal records)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the Cardio tab is hidden with the module off");
+        await mockRecords(page);
+        await checkPage(page, "/insights", info, async p => {
+            await p.getByRole("tab", { name: "Cardio" }).click();
+            const panel = p.getByTestId("personal-records");
+            await expect(panel).toBeVisible();
+            await expect(panel.getByTestId("record-5k")).toContainText("26:25");
+            await expect(panel.getByTestId("record-5k")).toContainText("Improved 1 time");
+            await expect(panel.getByTestId("record-power-20m")).toContainText("262 W");
+            await expect(panel.getByRole("heading", { name: "Cycling" })).toBeVisible();
+            await expect(panel.getByTestId("pr-badge")).toHaveCount(1);   // only the 5 km, set inside the period
+        });
+    });
+
+    test("/insights (cardio, personal records, dark)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the Cardio tab is hidden with the module off");
+        await mockRecords(page);
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await checkPage(page, "/insights", info, async p => {
+            await p.getByRole("tab", { name: "Cardio" }).click();
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.getByTestId("personal-records")).toBeVisible();
+        });
+    });
+
+    test("the records stay, the PR badge goes when PR celebrations are off", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "the Cardio tab is hidden with the module off");
+        await mockRecords(page);
+        await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+            if (route.request().method() !== "GET") return route.continue();
+            const body = await (await route.fetch()).json();
+            await route.fulfill({ json: { ...body, feedback: { ...body.feedback, prCelebrations: false } } });
+        });
+        await page.goto("/insights");
+        await settle(page);
+        await page.getByRole("tab", { name: "Cardio" }).click();
+        await expect(page.getByTestId("record-5k")).toBeVisible();
+        await expect(page.getByTestId("pr-badge")).toHaveCount(0);
     });
 });
 
@@ -564,6 +610,7 @@ test.describe("activity page", () => {
     const path = `/activities/${ACTIVITY_ID}`;
     const mock = async (page: Page, hr = true, zones = false) => {
         await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/streams`), route => route.fulfill({ json: streamsFixture({ hr, zones }) }));
+        await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/best-efforts`), route => route.fulfill({ json: bestEffortsFixture() }));
         await page.route(url => url.hostname.endsWith("tile.openstreetmap.org"), route => route.abort());
     };
     const allOff = (info: TestInfo) => info.project.name.endsWith("-all-off");
@@ -718,6 +765,79 @@ test.describe("activity page", () => {
         await page.goto("/activities/00000000-0000-4000-8000-000000000001");
         await settle(page);
         await expect(page.getByText("This workout has no route to analyse.")).toBeVisible();
+    });
+
+    // Best efforts and PRs (#52)
+    const prCelebrationsOff = (page: Page) => page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+        if (route.request().method() !== "GET") return route.continue();
+        const body = await (await route.fetch()).json();
+        await route.fulfill({ json: { ...body, feedback: { ...body.feedback, prCelebrations: false } } });
+    });
+
+    test("/activities/:id (best efforts with a PR badge)", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await checkPage(page, path, info, async p => {
+            await expect(p.getByRole("heading", { name: "Best efforts" })).toBeVisible();
+            await expect(p.locator('[data-testid^="best-effort-"]')).toHaveCount(3);
+            await expect(p.getByTestId("best-effort-5k")).toContainText("26:25");
+            await expect(p.getByTestId("best-effort-5k").getByTestId("pr-badge")).toBeVisible();
+            await expect(p.getByTestId("best-effort-1k").getByTestId("pr-badge")).toHaveCount(0);
+            await expect(p.getByTestId("activity-prs")).toContainText("5 km");
+        });
+    });
+
+    test("/activities/:id (best efforts, dark)", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await checkPage(page, path, info, async p => {
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.getByTestId("best-efforts")).toBeVisible();
+            await expect(p.getByTestId("pr-badge").first()).toBeVisible();
+        });
+    });
+
+    test("Show selects a best effort's stretch on the charts and map, and again clears it", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        const row = page.getByTestId("best-effort-1k");
+        await row.scrollIntoViewIfNeeded();
+        await row.getByRole("button", { name: "Show 1 km on the charts" }).click();
+        await expect(row.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator(".activity-selection")).toHaveCount(4);
+        await expect(page.locator(".activity-map-selection")).toHaveCount(1);
+        const km = Number((await page.getByTestId("selection-stats").locator(".activity-stat", { hasText: "Distance" }).locator("dd").innerText()).replace(/[^\d.]/g, ""));
+        expect(km).toBeGreaterThan(0.9);
+        expect(km).toBeLessThan(1.1);
+
+        await row.scrollIntoViewIfNeeded();
+        await row.getByRole("button").click();
+        await expect(page.locator(".activity-selection")).toHaveCount(0);
+        await expect(page.getByTestId("selection-stats")).toHaveCount(0);
+    });
+
+    test("the PR badges are hidden when PR celebrations are off, the efforts stay", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await prCelebrationsOff(page);
+        await page.goto(path);
+        await settle(page);
+        await expect(page.getByTestId("best-effort-5k")).toBeVisible();
+        await expect(page.getByTestId("pr-badge")).toHaveCount(0);
+        await expect(page.getByTestId("activity-prs")).toHaveCount(0);
+    });
+
+    test("an activity without best efforts has no such section", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/best-efforts`), route => route.fulfill({ json: { workoutId: ACTIVITY_ID, efforts: [] } }));
+        await page.goto(path);
+        await settle(page);
+        await expect(page.getByRole("heading", { name: "Splits" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Best efforts" })).toHaveCount(0);
     });
 
     // Range selection (#50)
