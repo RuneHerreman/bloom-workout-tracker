@@ -327,6 +327,77 @@
         ]
       }
     },
+    "/api/users/me/heart-rate-zones": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "description": "The authenticated user\u0027s five heart-rate zones (null until set), plus what their data suggests for max and resting heart rate.",
+        "operationId": "GetHeartRateZonesController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHeartRateZonesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Set the heart-rate zones from a method (max HR, heart-rate reserve or LTHR) and its figures; bounds are calculated unless given. Time in zone is recounted for every activity in the background.",
+        "operationId": "UpdateHeartRateZonesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHeartRateZonesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateHeartRateZonesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Remove the heart-rate zones; the time in zone stored on activities is dropped in the background.",
+        "operationId": "ClearHeartRateZonesController",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/users/me/preferences": {
       "get": {
         "tags": [
@@ -3063,6 +3134,28 @@
           }
         }
       },
+      "GetHeartRateZonesOutput": {
+        "required": [
+          "zones",
+          "suggestion"
+        ],
+        "type": "object",
+        "properties": {
+          "zones": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HeartRateZonesData"
+              }
+            ]
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/HeartRateSuggestion"
+          }
+        }
+      },
       "GetPeriodSummaryOutput": {
         "required": [
           "from",
@@ -3158,7 +3251,9 @@
           "cadence",
           "powerW",
           "speedMps",
-          "polyline"
+          "polyline",
+          "zones",
+          "zoneSeconds"
         ],
         "type": "object",
         "properties": {
@@ -3309,6 +3404,30 @@
           },
           "polyline": {
             "type": "string"
+          },
+          "zones": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HeartRateZonesData"
+              }
+            ]
+          },
+          "zoneSeconds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
           }
         }
       },
@@ -3782,6 +3901,93 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "HeartRateSuggestion": {
+        "required": [
+          "maxHr",
+          "restingHr"
+        ],
+        "type": "object",
+        "properties": {
+          "maxHr": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "restingHr": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HeartRateZoneMethod": {
+        "enum": [
+          "MaxHr",
+          "HeartRateReserve",
+          "Lthr"
+        ]
+      },
+      "HeartRateZonesData": {
+        "required": [
+          "method",
+          "maxHr",
+          "restingHr",
+          "lthr",
+          "upperBounds"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/HeartRateZoneMethod"
+          },
+          "maxHr": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "restingHr": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lthr": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "upperBounds": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         }
       },
@@ -6042,6 +6248,81 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "UpdateHeartRateZonesBody": {
+        "required": [
+          "method",
+          "maxHr",
+          "restingHr",
+          "lthr",
+          "upperBounds"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/HeartRateZoneMethod"
+          },
+          "maxHr": {
+            "maximum": 250,
+            "minimum": 30,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "restingHr": {
+            "maximum": 250,
+            "minimum": 30,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lthr": {
+            "maximum": 250,
+            "minimum": 30,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "upperBounds": {
+            "maxItems": 4,
+            "minItems": 4,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "UpdateHeartRateZonesOutput": {
+        "required": [
+          "zones"
+        ],
+        "type": "object",
+        "properties": {
+          "zones": {
+            "$ref": "#/components/schemas/HeartRateZonesData"
           }
         }
       },

@@ -9,7 +9,9 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Routes;
+using Bloom.Domain.Routes.ValueObjects;
 using Bloom.Domain.Users;
+using Bloom.Domain.Users.ValueObjects;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 using Microsoft.Extensions.DependencyInjection;
@@ -212,6 +214,135 @@ public sealed class RouteTests(PostgresFixture db)
             Assert.Equal(RouteStatus.Processed, (await routes.ByWorkout(w.Id)).Value.Status);
         Assert.Equal(RouteStatus.Unprocessable, (await routes.ByWorkout(broken.Id)).Value.Status);
         Assert.False((await routes.ByWorkout(noGpx.Id)).HasValue);
+    }
+
+    [SkippableFact]
+    public async Task Zones_set_over_the_api_count_time_in_zone_for_new_and_old_activities_and_a_recount_catches_up_after_a_change()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = await SignedIn(factory);
+        var at = new DateTime(2025, 7, 7, 9, 0, 0, DateTimeKind.Utc);
+        var first = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Zones before", GzipBase64(Fixture), at)));
+        var second = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Zones before 2", Fixture, at.AddDays(1))));
+        try
+        {
+            // Nothing set yet: no zones, no counting, but a suggestion from the data.
+            var empty = await client.GetFromJsonAsync<JsonElement>("/api/users/me/heart-rate-zones");
+            Assert.Equal(JsonValueKind.Null, empty.GetProperty("zones").ValueKind);
+            Assert.True(empty.GetProperty("suggestion").GetProperty("maxHr").GetInt32() >= 178);
+            var plain = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{first}/streams");
+            Assert.Equal(JsonValueKind.Null, plain.GetProperty("zoneSeconds").ValueKind);
+
+            // Bad input is a 400, nothing is saved.
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/users/me/heart-rate-zones", new { method = "HeartRateReserve", maxHr = 190 })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/users/me/heart-rate-zones", new { method = "MaxHr", maxHr = 190, upperBounds = new[] { 100, 90, 150, 170 } })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/users/me/heart-rate-zones", new { method = "MaxHr", maxHr = 900 })).StatusCode);
+
+            var saved = await client.PutAsJsonAsync("/api/users/me/heart-rate-zones", new { method = "MaxHr", maxHr = 190 });
+            saved.EnsureSuccessStatusCode();
+            var zones = (await saved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("zones");
+            Assert.Equal([114, 133, 152, 171], zones.GetProperty("upperBounds").EnumerateArray().Select(e => e.GetInt32()));
+            Assert.Equal("MaxHr", (await client.GetFromJsonAsync<JsonElement>("/api/users/me/heart-rate-zones")).GetProperty("zones").GetProperty("method").GetString());
+
+            // Counted on the spot from the new zones, adding up to moving time.
+            var counted = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{first}/streams");
+            var seconds = counted.GetProperty("zoneSeconds").EnumerateArray().Select(e => e.GetDouble()).ToArray();
+            Assert.Equal(5, seconds.Length);
+            Assert.Equal(counted.GetProperty("stats").GetProperty("movingSeconds").GetDouble(), seconds.Sum(), 1);
+
+            async Task<int> Recount()
+            {
+                using var scope = factory.Services.CreateScope();
+                return await scope.ServiceProvider.GetServices<IScheduledJob>().OfType<RecalculateZoneTimes>().Single().Process(1000, CancellationToken.None);
+            }
+
+            // The background recount stores it for every activity (of the whole test database, hence >=), once.
+            Assert.True(await Recount() >= 2);
+            Assert.Equal(0, await Recount());
+            using (var verify = factory.Services.CreateScope())
+            {
+                var routes = verify.ServiceProvider.GetRequiredService<IActivityRouteRepository>();
+                foreach (var id in new[] { first, second })
+                {
+                    var route = (await routes.ByWorkout(Bloom.Domain.Shared.EntityId.New<LoggedWorkoutId>(id))).Value;
+                    Assert.Equal("114-133-152-171", route.ZoneTimes!.Fingerprint);
+                }
+            }
+
+            // Edited bounds: recounted again; removing the zones drops the stored counting.
+            (await client.PutAsJsonAsync("/api/users/me/heart-rate-zones", new { method = "MaxHr", maxHr = 190, upperBounds = new[] { 120, 140, 160, 175 } })).EnsureSuccessStatusCode();
+            Assert.True(await Recount() >= 2);
+            Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/users/me/heart-rate-zones")).StatusCode);
+            Assert.True(await Recount() >= 2);
+            using var after = factory.Services.CreateScope();
+            Assert.Null((await after.ServiceProvider.GetRequiredService<IActivityRouteRepository>()
+                .ByWorkout(Bloom.Domain.Shared.EntityId.New<LoggedWorkoutId>(first))).Value.ZoneTimes);
+
+            using var anonymous = factory.NewClient();
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/users/me/heart-rate-zones")).StatusCode);
+        }
+        finally
+        {
+            await client.DeleteAsync("/api/users/me/heart-rate-zones");
+            await client.DeleteAsync($"/api/logs/{first}");
+            await client.DeleteAsync($"/api/logs/{second}");
+        }
+    }
+
+    [SkippableFact]
+    public async Task Time_in_zone_round_trips_and_only_routes_counted_with_other_bounds_need_a_recount()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var analysis = RouteAnalyzer.Analyze(TrackParser.Parse(Fixture));
+        var zones = HeartRateZones.Create(HeartRateZoneMethod.MaxHr, 190, null, null);
+        var counted = LoggedWorkout.Create(user.Id, "Counted",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, DistanceUnit.Km)], Fixture)]);
+        var stale = LoggedWorkout.Create(user.Id, "Stale",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, DistanceUnit.Km)], Fixture)]);
+        var never = LoggedWorkout.Create(user.Id, "Never",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, DistanceUnit.Km)], Fixture)]);
+        ActivityRoute Route(LoggedWorkout w) => ActivityRoute.CreateProcessed(user.Id, w.Id, "Outdoor Run", w.LoggedAt,
+            WorkoutRouteSync.Hash(Fixture), DateTime.UtcNow, analysis.Stats, analysis.Polyline, analysis.Streams);
+        var routeCounted = Route(counted);
+        routeCounted.SetZoneTimes(ZoneTimeCalculator.Calculate(analysis.Streams, analysis.Stats, zones));
+        var routeStale = Route(stale);
+        routeStale.SetZoneTimes(ZoneTimes.Create("100-120-140-160", [1, 2, 3, 4, 5]));
+        await TestData.Save(db, async ctx =>
+        {
+            foreach (var w in new[] { counted, stale, never }) await new LoggedWorkoutRepository(ctx).Save(w);
+            var repo = new ActivityRouteRepository(ctx);
+            await repo.Save(routeCounted);
+            await repo.Save(routeStale);
+            await repo.Save(Route(never));
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var routes = new ActivityRouteRepository(ctx);
+
+        var loaded = (await routes.ByWorkout(counted.Id)).Value.ZoneTimes!;
+        Assert.Equal(zones.Fingerprint, loaded.Fingerprint);
+        Assert.Equal(routeCounted.ZoneTimes!.Seconds, loaded.Seconds);
+        var needing = await routes.NeedingZoneTimes(user.Id, zones.Fingerprint, 10);
+        Assert.Equal(new[] { stale.Id.Value, never.Id.Value }.Order(), needing.Select(r => r.LoggedWorkoutId.Value).Order());
+        Assert.Equal(new[] { counted.Id.Value, stale.Id.Value }.Order(), (await routes.NeedingZoneTimes(user.Id, null, 10)).Select(r => r.LoggedWorkoutId.Value).Order());
+        Assert.Single(await routes.NeedingZoneTimes(user.Id, zones.Fingerprint, 1));
+        Assert.Equal(178, await routes.HighestHeartRate(user.Id));
+    }
+
+    [SkippableFact]
+    public async Task Heart_rate_zones_round_trip_on_the_user()
+    {
+        db.SkipIfUnavailable();
+        var user = TestData.NewUser();
+        user.SetHeartRateZones(HeartRateZones.Create(HeartRateZoneMethod.HeartRateReserve, 190, 50, null, [130, 145, 160, 175]));
+        await TestData.Save(db, ctx => new UserRepository(ctx).Save(user));
+
+        await using var ctx = db.NewDomainContext();
+        var loaded = (await new UserRepository(ctx).ById(user.Id)).Value.HeartRateZones!;
+
+        Assert.True(loaded.SameAs(user.HeartRateZones));
     }
 
     /// <summary>The API factory has its own database (bloom_api); put the legacy rows there, as if saved by an older version.</summary>

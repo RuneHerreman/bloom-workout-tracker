@@ -37,6 +37,9 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<UpdateGearIconInput, UpdateGearIconOutput>, UpdateGearIcon>();
         services.AddScoped<IUseCase<UpdateLeaderboardVisibilityInput, UpdateLeaderboardVisibilityOutput>, UpdateLeaderboardVisibility>();
         services.AddScoped<IUseCase<UpdateUserSexInput, UpdateUserSexOutput>, UpdateUserSex>();
+        services.AddScoped<IUseCase<GetHeartRateZonesInput, GetHeartRateZonesOutput>, GetHeartRateZones>();
+        services.AddScoped<IUseCase<UpdateHeartRateZonesInput, UpdateHeartRateZonesOutput>, UpdateHeartRateZones>();
+        services.AddScoped<IUseCase<ClearHeartRateZonesInput, ClearHeartRateZonesOutput>, ClearHeartRateZones>();
         services.AddScoped<IUseCase<GetUserPreferencesInput, GetUserPreferencesOutput>, GetUserPreferences>();
         services.AddScoped<IUseCase<UpdateUserPreferencesInput, UpdateUserPreferencesOutput>, UpdateUserPreferences>();
         services.AddScoped<IUseCase<DeleteUserInput>, DeleteUser>();
@@ -62,6 +65,7 @@ public static class ApplicationModule
         //      ROUTES
         services.AddScoped<WorkoutRouteSync>();
         services.AddScoped<IScheduledJob, BackfillRoutes>();
+        services.AddScoped<IScheduledJob, RecalculateZoneTimes>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
         services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES

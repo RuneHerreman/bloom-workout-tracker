@@ -546,6 +546,19 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .HasColumnType("jsonb");
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ZoneTimes", "Bloom.Domain.Routes.ActivityRoute.ZoneTimes#ZoneTimes", b1 =>
+                        {
+                            b1.Property<string>("Fingerprint")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("Seconds")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("ZoneTimes")
+                                .HasColumnType("jsonb");
+                        });
+
                     b.HasKey("Id");
 
                     b.HasIndex("LoggedWorkoutId")
@@ -634,6 +647,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<string>("HashedPassword")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("HeartRateZones")
+                        .HasColumnType("jsonb");
 
                     b.Property<int>("Height")
                         .HasColumnType("integer");

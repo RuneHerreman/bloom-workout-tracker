@@ -195,6 +195,7 @@
 .activity-tick { fill: var(--ink-muted); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
 .activity-line { fill: none; stroke: var(--chart-color); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .activity-area { fill: var(--chart-color); fill-opacity: 0.22; }
+.activity-band { fill-opacity: 0.16; }
 .activity-backdrop { fill: var(--act-ele); fill-opacity: 0.12; }
 .activity-cursor line { stroke: var(--ink-muted); stroke-width: 1; }
 .activity-cursor circle { fill: var(--chart-color); stroke: var(--surface-lighter); stroke-width: 2; }

@@ -5,6 +5,7 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
+using Bloom.Domain.Users.ValueObjects;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Routes;
@@ -20,11 +21,11 @@ namespace Bloom.Application.Routes;
 /// backfill rebuilds it when the module is switched on); the workout and its file are untouched.</item>
 /// </list>
 /// A workout has one route, built from its first exercise that carries a file. Scoped: it remembers the module
-/// setting and exercise names it looked up, so a bulk import asks once per user and exercise.
+/// setting and zones and exercise names it looked up, so a bulk import asks once per user and exercise.
 /// </summary>
 public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync> logger)
 {
-    private readonly Dictionary<UserId, bool> _moduleOn = [];
+    private readonly Dictionary<UserId, (bool CardioOn, HeartRateZones? Zones)> _users = [];
     private readonly Dictionary<ExerciseId, string?> _sportNames = [];
 
     public async Task Sync(IUnitOfWork uow, LoggedWorkout workout, CancellationToken ct = default)
@@ -33,7 +34,7 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
         var exercise = workout.LoggedExercises.OrderBy(e => e.Order).FirstOrDefault(e => !string.IsNullOrEmpty(e.GpxData));
         var existing = await routes.ByWorkout(workout.Id, ct);
 
-        if (exercise is null || !await ModuleOn(uow, workout.UserId, ct))
+        if (exercise is null || !(await UserSettings(uow, workout.UserId)).CardioOn)
         {
             if (existing.HasValue) await routes.Remove(existing.Value);
             return;
@@ -41,6 +42,7 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
 
         var file = exercise.GpxData!;
         var hash = Hash(file);
+        var zones = (await UserSettings(uow, workout.UserId)).Zones;
         var sport = await SportName(uow, exercise.ExerciseId, ct) ?? workout.Name;
 
         if (existing.HasValue)
@@ -53,30 +55,36 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
                 return;
             }
 
-            Apply(route, file, hash, sport, workout);
+            Apply(route, file, hash, sport, workout, zones);
             await routes.Save(route);
             return;
         }
 
-        var created = Build(workout, file, hash, sport);
+        var created = Build(workout, file, hash, sport, zones);
         await routes.Save(created);
     }
 
-    private ActivityRoute Build(LoggedWorkout workout, string file, string hash, string sport)
+    private ActivityRoute Build(LoggedWorkout workout, string file, string hash, string sport, HeartRateZones? zones)
     {
         var now = time.GetUtcNow().UtcDateTime;
         var outcome = Process(file, workout.Id.Value);
-        return outcome.Analysis is { } a
-            ? ActivityRoute.CreateProcessed(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, a.Stats, a.Polyline, a.Streams)
-            : ActivityRoute.CreateUnprocessable(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, outcome.Failure!);
+        if (outcome.Analysis is not { } a)
+            return ActivityRoute.CreateUnprocessable(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, outcome.Failure!);
+        var route = ActivityRoute.CreateProcessed(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, a.Stats, a.Polyline, a.Streams);
+        if (zones is not null) route.SetZoneTimes(ZoneTimeCalculator.Calculate(a.Streams, a.Stats, zones));
+        return route;
     }
 
-    private void Apply(ActivityRoute route, string file, string hash, string sport, LoggedWorkout workout)
+    private void Apply(ActivityRoute route, string file, string hash, string sport, LoggedWorkout workout, HeartRateZones? zones)
     {
         var now = time.GetUtcNow().UtcDateTime;
         route.Describe(sport, workout.LoggedAt);
         var outcome = Process(file, workout.Id.Value);
-        if (outcome.Analysis is { } a) route.MarkProcessed(hash, now, a.Stats, a.Polyline, a.Streams);
+        if (outcome.Analysis is { } a)
+        {
+            route.MarkProcessed(hash, now, a.Stats, a.Polyline, a.Streams);
+            if (zones is not null) route.SetZoneTimes(ZoneTimeCalculator.Calculate(a.Streams, a.Stats, zones));
+        }
         else route.MarkUnprocessable(hash, now, outcome.Failure!);
     }
 
@@ -100,14 +108,15 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
         }
     }
 
-    public async Task<bool> ModuleOn(IUnitOfWork uow, UserId userId, CancellationToken ct)
+    /// <summary>Whether the user has Cardio &amp; routes on, and their heart-rate zones; asked once per user.</summary>
+    private async Task<(bool CardioOn, HeartRateZones? Zones)> UserSettings(IUnitOfWork uow, UserId userId)
     {
-        if (_moduleOn.TryGetValue(userId, out var on)) return on;
+        if (_users.TryGetValue(userId, out var settings)) return settings;
         var user = await uow.Repo<IUserRepository>().ById(userId);
         // Unknown user (deleted mid-run): nothing to build for.
-        on = user.HasValue && user.Value.Preferences.CardioModule;
-        _moduleOn[userId] = on;
-        return on;
+        settings = user.HasValue ? (user.Value.Preferences.CardioModule, user.Value.HeartRateZones) : (false, null);
+        _users[userId] = settings;
+        return settings;
     }
 
     private async Task<string?> SportName(IUnitOfWork uow, ExerciseId exerciseId, CancellationToken ct)

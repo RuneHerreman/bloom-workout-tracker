@@ -6,14 +6,15 @@ import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { getRouteStreams, isNotFound } from "./api.ts";
-import type { Streams } from "./activityData.ts";
+import { hasValues, type Streams } from "./activityData.ts";
 import ActivitySummary from "./components/ActivitySummary.tsx";
 import ActivityMap from "./components/ActivityMap.tsx";
 import ActivityCharts from "./components/ActivityCharts.tsx";
 import SplitsTable from "./components/SplitsTable.tsx";
+import ActivityZones from "./components/ActivityZones.tsx";
 import "../../assets/css/activity.css";
 
-/** A titled block of the page. Later sections (zones #51, best efforts #52) are added as more of these. */
+/** A titled block of the page. Later sections (best efforts #52) are added as more of these. */
 function ActivitySection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
     return (
         <section className="activity-section" aria-labelledby={`activity-${id}`}>
@@ -77,9 +78,14 @@ function ActivityContent({ id }: { id: string }) {
                         <ActivitySection id="charts" title="Analysis">
                             <ActivityCharts streams={streams} cursor={cursor} onCursor={setCursor} />
                         </ActivitySection>
+                        {hasValues(streams.hr) && (
+                            <ActivitySection id="zones" title="Heart-rate zones">
+                                <ActivityZones streams={streams} />
+                            </ActivitySection>
+                        )}
                         <SplitsSection streams={streams} onCursor={setCursor} />
                         {/* Slots for later sections, each an <ActivitySection> fed with `streams` and the shared cursor:
-                            #51 heart-rate zones, #52 best efforts. #49 colours the map's route; #50 selects a range on the
+                            #52 best efforts. #49 colours the map's route; #50 selects a range on the
                             charts and splits (Split.startIdx/endIdx are the sample ranges). */}
                     </>
                 )}

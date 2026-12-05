@@ -1,7 +1,9 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Users;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared;
+using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.Routes;
@@ -13,6 +15,8 @@ public sealed record GetRouteStreamsInput(Guid WorkoutId);
 /// The resampled streams of one route, every channel <see cref="Count"/> long: <c>distanceM</c> and <c>lat</c>/<c>lon</c>
 /// always, the rest only when the file had them (null otherwise; gaps inside a channel are null elements).
 /// Pass the same index into every array to sync charts and the map; <c>timeS</c> is seconds since the start.
+/// <c>zones</c> are the user's heart-rate zones (null when not set) and <c>zoneSeconds</c> the moving time spent in each
+/// of the five (null when the activity has no heart rate or clock), adding up to the moving time.
 /// </summary>
 public sealed record GetRouteStreamsOutput(
     Guid WorkoutId,
@@ -29,7 +33,9 @@ public sealed record GetRouteStreamsOutput(
     int?[]? Cadence,
     int?[]? PowerW,
     double?[]? SpeedMps,
-    string Polyline);
+    string Polyline,
+    HeartRateZonesData? Zones,
+    double[]? ZoneSeconds);
 
 public sealed record RouteStatsData(
     double DistanceM,
@@ -52,10 +58,22 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser) : IUseCa
             || found.Value is not { Status: RouteStatus.Processed, Stats: { } stats, Streams: { } s, Polyline: { } polyline } route)
             throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
 
+        // The stored counting if it was made with the current zones; right after an edit the background recount may not
+        // have reached this route yet, so it is counted on the spot (cheap, and never saved from a read).
+        var zones = (await uow.Repo<IUserRepository>().ById(currentUser.UserId)) is { HasValue: true } user ? user.Value.HeartRateZones : null;
+        double[]? zoneSeconds = null;
+        if (zones is not null)
+        {
+            var counted = route.ZoneTimes is { } stored && stored.Fingerprint == zones.Fingerprint
+                ? stored
+                : ZoneTimeCalculator.Calculate(s, stats, zones);
+            zoneSeconds = counted.IsEmpty ? null : counted.Seconds;
+        }
+
         return new GetRouteStreamsOutput(
             input.WorkoutId, route.Sport, route.StartedAt,
             new RouteStatsData(stats.DistanceM, stats.ElapsedSeconds, stats.MovingSeconds, stats.ElevationGainM, stats.ElevationLossM,
                 stats.AvgHr, stats.MaxHr, stats.AvgCadence, stats.AvgPowerW),
-            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline);
+            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds);
     }
 }

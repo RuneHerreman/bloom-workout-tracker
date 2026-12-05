@@ -1,7 +1,7 @@
 /** A synthetic run for the activity page: the API is mocked, so the suite doesn't depend on seeded routes. */
 export const ACTIVITY_ID = "11111111-2222-4333-8444-555555555555";
 
-export function streamsFixture(opts: { hr?: boolean } = {}) {
+export function streamsFixture(opts: { hr?: boolean; zones?: boolean } = {}) {
     const hr = opts.hr ?? true;
     const count = 240;
     const distanceM: number[] = [], timeS: number[] = [], lat: number[] = [], lon: number[] = [];
@@ -32,5 +32,8 @@ export function streamsFixture(opts: { hr?: boolean } = {}) {
         powerW: null,
         speedMps,
         polyline: "",
+        // The user's zones (max HR 190, % of max) and the 1620 s of moving time spread over them.
+        zones: opts.zones && hr ? { method: "MaxHr", maxHr: 190, restingHr: null, lthr: null, upperBounds: [114, 133, 152, 171] } : null,
+        zoneSeconds: opts.zones && hr ? [180, 520, 480, 300, 140] : null,
     };
 }

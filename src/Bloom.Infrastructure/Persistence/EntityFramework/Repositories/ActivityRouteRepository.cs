@@ -34,6 +34,21 @@ public class ActivityRouteRepository(DomainDbContext context)
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default)
+    {
+        var processed = Context.ActivityRoutes.Where(r => r.UserId == userId && r.Status == RouteStatus.Processed);
+        // No zones: only routes still carrying an old counting are stale. Zones: those never counted or counted with other bounds.
+        var stale = fingerprint is null
+            ? processed.Where(r => r.ZoneTimes != null)
+            : processed.Where(r => r.ZoneTimes == null || r.ZoneTimes.Fingerprint != fingerprint);
+        return await stale.OrderBy(r => r.StartedAt).Take(take).ToListAsync(ct);
+    }
+
+    public async Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default) =>
+        await Context.ActivityRoutes.AsNoTracking()
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
+            .MaxAsync(r => r.Stats!.MaxHr, ct);
+
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {
         var upToDate = Context.ActivityRoutes.Where(r => r.UserId == userId && r.Version >= version).Select(r => r.LoggedWorkoutId);

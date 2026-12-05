@@ -176,6 +176,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/heart-rate-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The authenticated user's five heart-rate zones (null until set), plus what their data suggests for max and resting heart rate. */
+        get: operations["GetHeartRateZonesController"];
+        /** @description Set the heart-rate zones from a method (max HR, heart-rate reserve or LTHR) and its figures; bounds are calculated unless given. Time in zone is recounted for every activity in the background. */
+        put: operations["UpdateHeartRateZonesController"];
+        post?: never;
+        /** @description Remove the heart-rate zones; the time in zone stored on activities is dropped in the background. */
+        delete: operations["ClearHeartRateZonesController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/preferences": {
         parameters: {
             query?: never;
@@ -1055,6 +1074,10 @@ export interface components {
             sleep: components["schemas"]["SleepSessionData"][];
             heart: components["schemas"]["HeartMetricsData"][];
         };
+        GetHeartRateZonesOutput: {
+            zones: null | components["schemas"]["HeartRateZonesData"];
+            suggestion: components["schemas"]["HeartRateSuggestion"];
+        };
         GetPeriodSummaryOutput: {
             /** Format: date */
             from: string;
@@ -1092,6 +1115,8 @@ export interface components {
             powerW: null | (null | number | string)[];
             speedMps: null | (null | number | string)[];
             polyline: string;
+            zones: null | components["schemas"]["HeartRateZonesData"];
+            zoneSeconds: null | (number | string)[];
         };
         GetStravaAuthUrlResponse: {
             url: string;
@@ -1193,6 +1218,24 @@ export interface components {
             respiratoryRate?: null | number | string;
             /** Format: double */
             skinTempDeltaC?: null | number | string;
+        };
+        HeartRateSuggestion: {
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+        };
+        /** @enum {unknown} */
+        HeartRateZoneMethod: "MaxHr" | "HeartRateReserve" | "Lthr";
+        HeartRateZonesData: {
+            method: components["schemas"]["HeartRateZoneMethod"];
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+            /** Format: int32 */
+            lthr: null | number | string;
+            upperBounds: (number | string)[];
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -1706,6 +1749,19 @@ export interface components {
             name: string;
             kind: null | string;
         };
+        UpdateHeartRateZonesBody: {
+            method: components["schemas"]["HeartRateZoneMethod"];
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+            /** Format: int32 */
+            lthr: null | number | string;
+            upperBounds: null | (number | string)[];
+        };
+        UpdateHeartRateZonesOutput: {
+            zones: components["schemas"]["HeartRateZonesData"];
+        };
         UpdateLeaderboardVisibilityBody: {
             showOnLeaderboard: null | boolean;
         };
@@ -2120,6 +2176,68 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateUserSexBody"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetHeartRateZonesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetHeartRateZonesOutput"];
+                };
+            };
+        };
+    };
+    UpdateHeartRateZonesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHeartRateZonesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateHeartRateZonesOutput"];
+                };
+            };
+        };
+    };
+    ClearHeartRateZonesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

@@ -42,6 +42,16 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .OrderBy(r => r.StartedAt)
             .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))]);
 
+    public Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
+            .Where(r => fingerprint is null ? r.ZoneTimes is not null : r.ZoneTimes is null || r.ZoneTimes.Fingerprint != fingerprint)
+            .OrderBy(r => r.StartedAt)
+            .Take(take)]);
+
+    public Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default) =>
+        Task.FromResult(_store.Values.Where(r => r.UserId == userId && r.Status == RouteStatus.Processed).Max(r => r.Stats!.MaxHr));
+
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {
         var done = _store.Values.Where(r => r.Version >= version).Select(r => r.LoggedWorkoutId).ToHashSet();

@@ -3,7 +3,8 @@ import {
     formatClock, formatPaceMinKm, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries,
     type Series, type Streams,
 } from "../activityData.ts";
-import StackedChart, { type ChartSpec } from "./StackedChart.tsx";
+import { zoneColourVar } from "../../zones/zones.ts";
+import StackedChart, { type ChartBand, type ChartSpec } from "./StackedChart.tsx";
 
 export type XAxisMode = "distance" | "time";
 
@@ -23,6 +24,10 @@ function niceTicks(lo: number, hi: number, steps: number[], target = 5): number[
 
 const KM_STEPS = [0.25, 0.5, 1, 2, 5, 10, 20, 25, 50, 100];
 const SEC_STEPS = [30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
+
+/** The five zones as stripes behind the heart-rate line: each runs from the previous bound to its own. */
+const zoneBands = (bounds: number[]): ChartBand[] =>
+    Array.from({ length: bounds.length + 1 }, (_, z) => ({ from: z === 0 ? null : bounds[z - 1], to: z === bounds.length ? null : bounds[z], color: zoneColourVar(z) }));
 
 const mean = (s: Series | null) => {
     const v = (s ?? []).filter((x): x is number => x != null);
@@ -66,7 +71,8 @@ function ActivityCharts({ streams, cursor, onCursor }: Props) {
         }
         if (hasValues(streams.hr)) {
             out.push({ key: "hr", title: "Heart rate", unit: "bpm", color: "var(--act-hr)", values: streams.hr, format: v => String(Math.round(v)),
-                summary: streams.stats.avgHr ? `avg ${Math.round(streams.stats.avgHr)} bpm` : undefined });
+                summary: streams.stats.avgHr ? `avg ${Math.round(streams.stats.avgHr)} bpm` : undefined,
+                bands: streams.zones ? zoneBands(streams.zones.upperBounds) : undefined });
         }
         if (hasValues(streams.eleM)) {
             out.push({ key: "elevation", title: "Elevation", unit: "m", color: "var(--act-ele)", values: streams.eleM, area: true, format: v => String(Math.round(v)),

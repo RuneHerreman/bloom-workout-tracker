@@ -36,6 +36,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     /// <summary>Douglas-Peucker simplified track as a Google encoded polyline (precision 5).</summary>
     public string? Polyline { get; private set; }
     public RouteStreams? Streams { get; private set; }
+    /// <summary>Moving time per heart-rate zone, as of the zones in <see cref="ZoneTimes.Fingerprint"/>; null until counted.</summary>
+    public ZoneTimes? ZoneTimes { get; private set; }
 
     private ActivityRoute() { }
 
@@ -77,6 +79,7 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         Stats = stats;
         Polyline = polyline;
         Streams = streams;
+        ZoneTimes = null; // counted from the old streams
         ValidateState();
     }
 
@@ -92,7 +95,16 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         Stats = null;
         Polyline = null;
         Streams = null;
+        ZoneTimes = null;
         ValidateState();
+    }
+
+    /// <summary>Stores the zone counting (null drops it, e.g. when the user removed their zones). Only a processed route has one.</summary>
+    public void SetZoneTimes(ZoneTimes? zoneTimes)
+    {
+        if (zoneTimes is not null && Status != RouteStatus.Processed)
+            throw new InvalidOperationException("Only a processed route has time in zone.");
+        ZoneTimes = zoneTimes;
     }
 
     /// <summary>The workout was renamed to another exercise or moved in time; the track itself is unchanged.</summary>

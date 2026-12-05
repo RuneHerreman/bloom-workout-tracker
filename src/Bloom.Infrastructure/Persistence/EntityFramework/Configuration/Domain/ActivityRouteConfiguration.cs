@@ -44,6 +44,9 @@ public class ActivityRouteConfiguration : IEntityTypeConfiguration<ActivityRoute
         // The streams are only ever read whole, for one route: one jsonb document, never loaded by list queries.
         builder.ComplexProperty(r => r.Streams, streams => streams.ToJson());
 
+        // Moving time per heart-rate zone, with the bounds it was counted with; small, and queried by fingerprint.
+        builder.ComplexProperty(r => r.ZoneTimes, zones => zones.ToJson());
+
         // One route per workout: the guarantee behind re-runnable processing, even if two runs race.
         builder.HasIndex(r => r.LoggedWorkoutId).IsUnique();
         builder.HasIndex(r => new { r.UserId, r.StartedAt });

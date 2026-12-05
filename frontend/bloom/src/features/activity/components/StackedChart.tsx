@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { nearestIndex, type Series } from "../activityData.ts";
 
+/** A horizontal stripe behind the line, between two values of the chart's unit (null = open ended). */
+export interface ChartBand {
+    from: number | null;
+    to: number | null;
+    /** CSS colour, e.g. `var(--zone-2)`. */
+    color: string;
+}
+
 export interface ChartSpec {
     key: string;
     title: string;
@@ -20,6 +28,8 @@ export interface ChartSpec {
     trim?: boolean;
     /** What the header shows while nothing is hovered. */
     summary?: string;
+    /** Stripes drawn behind the line (heart-rate zones). Parts outside the visible range are clipped. */
+    bands?: ChartBand[];
 }
 
 interface Props {
@@ -122,8 +132,14 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
                     + `L${bpts[bpts.length - 1]![0].toFixed(1)} ${M.top + PLOT_H}Z`;
             }
         }
+        const bandRects = (spec.bands ?? []).flatMap(b => {
+            const top = Math.min(hi, b.to ?? hi), bottom = Math.max(lo, b.from ?? lo);
+            if (top <= bottom) return [];
+            const ys = [py(top), py(bottom)];
+            return [{ y: Math.min(...ys), height: Math.abs(ys[0] - ys[1]), color: b.color }];
+        });
         const yTicks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1].map(v => ({ v, y: py(v) }));
-        return { px, py, line, area, back, yTicks };
+        return { px, py, line, area, back, yTicks, bandRects };
     }, [spec, xs, xDomain, plotW, backdrop]);
 
     const pointAt = (clientX: number, el: Element) => {
@@ -180,6 +196,9 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
                         onPointerDown={onPointer}
                         onPointerLeave={onLeave}
                     >
+                        {geometry.bandRects.map((b, i) => (
+                            <rect key={i} className="activity-band" x={M.left} width={plotW} y={b.y} height={b.height} style={{ fill: b.color }} />
+                        ))}
                         {geometry.yTicks.map(t => (
                             <g key={t.v}>
                                 <line className="activity-grid" x1={M.left} x2={width - M.right} y1={t.y} y2={t.y} />

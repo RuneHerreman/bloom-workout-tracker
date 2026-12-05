@@ -2,6 +2,8 @@
 // Everything is columnar and index-aligned: index i is the same moment in every stream, so one
 // cursor index drives the charts and the map.
 
+import { normalizeZones, type HeartRateZones } from "../zones/zones.ts";
+
 export type Series = (number | null)[];
 
 export interface Streams {
@@ -29,6 +31,10 @@ export interface Streams {
     cadence: Series | null;
     powerW: Series | null;
     speedMps: Series | null;
+    /** The user's heart-rate zones when they have set them (#51). */
+    zones?: HeartRateZones | null;
+    /** Moving seconds in each of the five zones, adding up to the moving time; null without heart rate or clock. */
+    zoneSeconds?: number[] | null;
 }
 
 type Num = number | string;
@@ -51,6 +57,8 @@ interface StreamsWire {
     cadence: readonly (Num | null)[] | null;
     powerW: readonly (Num | null)[] | null;
     speedMps: readonly (Num | null)[] | null;
+    zones?: Parameters<typeof normalizeZones>[0];
+    zoneSeconds?: readonly Num[] | null;
 }
 
 export function normalizeStreams(o: StreamsWire): Streams {
@@ -86,6 +94,8 @@ export function normalizeStreams(o: StreamsWire): Streams {
         cadence: series(o.cadence),
         powerW: series(o.powerW),
         speedMps: series(o.speedMps),
+        zones: normalizeZones(o.zones),
+        zoneSeconds: o.zoneSeconds ? o.zoneSeconds.map(num) : null,
     };
 }
 

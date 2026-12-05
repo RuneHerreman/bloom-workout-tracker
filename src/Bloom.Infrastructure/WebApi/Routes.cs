@@ -146,6 +146,21 @@ public static class Routes
             .WithDescription("Set or clear the authenticated user's sex (Male/Female), used for resting-energy estimates.")
             .RequireAuthorization();
 
+        userGroup.MapGet("/me/heart-rate-zones", GetHeartRateZonesController.Invoke)
+            .WithName(nameof(GetHeartRateZonesController))
+            .WithDescription("The authenticated user's five heart-rate zones (null until set), plus what their data suggests for max and resting heart rate.")
+            .RequireAuthorization();
+
+        userGroup.MapPut("/me/heart-rate-zones", UpdateHeartRateZonesController.Invoke)
+            .WithName(nameof(UpdateHeartRateZonesController))
+            .WithDescription("Set the heart-rate zones from a method (max HR, heart-rate reserve or LTHR) and its figures; bounds are calculated unless given. Time in zone is recounted for every activity in the background.")
+            .RequireAuthorization();
+
+        userGroup.MapDelete("/me/heart-rate-zones", ClearHeartRateZonesController.Invoke)
+            .WithName(nameof(ClearHeartRateZonesController))
+            .WithDescription("Remove the heart-rate zones; the time in zone stored on activities is dropped in the background.")
+            .RequireAuthorization();
+
         userGroup.MapGet("/me/preferences", GetUserPreferencesController.Invoke)
             .WithName(nameof(GetUserPreferencesController))
             .WithDescription("Every setting of the authenticated user: modules, feedback, prompts, logging aids, notifications and privacy.")

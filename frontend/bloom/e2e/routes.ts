@@ -12,6 +12,7 @@ export const appRoutes = [
     "/leaderboard",
     "/profile",
     "/profile/body",
+    "/profile/zones",
     "/profile/apps",
     "/profile/tokens",
     "/profile/features",

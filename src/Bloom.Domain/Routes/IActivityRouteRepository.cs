@@ -20,4 +20,13 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
     /// Oldest first, at most <paramref name="take"/>. Workouts whose file failed are not listed again (their failure is a route too).
     /// </summary>
     Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default);
+
+    /// <summary>
+    /// The user's processed routes whose time in zone isn't counted with <paramref name="fingerprint"/> (null = the user has no zones,
+    /// so any stored counting is stale). At most <paramref name="take"/>, oldest first; a counted route is never listed again.
+    /// </summary>
+    Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default);
+
+    /// <summary>The highest heart rate seen in any of the user's processed routes, to prefill max HR.</summary>
+    Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default);
 }

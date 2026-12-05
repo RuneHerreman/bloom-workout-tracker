@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Navigate, NavLink, useLocation, useParams } from "react-router-dom";
-import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Database, Rows3, ToggleRight, MessageSquareText, KeySquare } from "lucide-react";
+import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Database, Rows3, ToggleRight, MessageSquareText, KeySquare, HeartPulse } from "lucide-react";
 import { readOpenReadOnly, writeOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
 import type { Sex } from "../../assets/js/data/apiTypes.ts";
@@ -19,6 +19,9 @@ import GoogleHealthCard from "./GoogleHealthCard.tsx";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
+import ZonesSection from "../zones/ZonesSection.tsx";
+import ModuleOffNote from "../../components/general/ModuleOffNote.tsx";
+import { useFeature } from "../../context/PreferencesContext.tsx";
 import TestEmailSection from "../settings/TestEmailSection.tsx";
 import "../../assets/css/profile.css";
 
@@ -29,6 +32,7 @@ import "../../assets/css/profile.css";
 const SECTIONS = [
     { id: "account", label: "Account", icon: UserRound },
     { id: "body", label: "Body", icon: Scale },
+    { id: "zones", label: "Heart-rate zones", icon: HeartPulse },
     { id: "apps", label: "Connected apps", icon: Link2 },
     { id: "tokens", label: "Access tokens", icon: KeySquare },
     { id: "features", label: "Features", icon: ToggleRight },
@@ -56,6 +60,8 @@ function ProfilePage() {
     const search = new URLSearchParams(location.search);
     const requested = params.section ?? (search.has("strava") || search.has("google-health") ? "apps" : "account");
     const section = SECTIONS.find(s => s.id === requested)?.id;
+    // Heart-rate zones belong to Cardio & routes: hidden from the rail while that module is off (the address says so).
+    const cardio = useFeature("cardio");
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -309,7 +315,7 @@ function ProfilePage() {
                         </div>
                     </div>
                     <nav className="profile-nav" aria-label="Profile sections" ref={navRef}>
-                        {SECTIONS.map(s => (
+                        {SECTIONS.filter(s => s.id !== "zones" || cardio || section === "zones").map(s => (
                             <NavLink
                                 key={s.id}
                                 to={sectionPath(s.id)}
@@ -523,6 +529,8 @@ function ProfilePage() {
                         <GoogleHealthCard />
                     </section>
                     </>}
+
+                    {section === "zones" && (cardio ? <ZonesSection /> : <ModuleOffNote title="Heart-rate zones" module="Cardio & routes" />)}
 
                     {section === "tokens" && <AccessTokensSection />}
 
