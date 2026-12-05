@@ -58,14 +58,23 @@
     width: var(--sidebar-width);
     flex-shrink: 0;
     height: 100vh;
+    height: 100dvh;
     background: var(--surface-lighter);
     border-right: 0.0625rem solid var(--border);
-    overflow: hidden;
+    /* On a short window (or zoomed in) the links don't fit: scroll them instead of cutting off
+       the bottom ones (#105). The user block still sits at the bottom when everything fits. */
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
     display: flex;
     flex-direction: column;
     padding: 1.5rem;
     gap: 0.4rem;
 }
+
+/* Keep every item its natural height: overflow scrolls, nothing gets squeezed. */
+.sidebar > * { flex-shrink: 0; }
 
 /* ── Header (logo + close) ──────────────────────────────────────────────────── */
 
