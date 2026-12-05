@@ -327,3 +327,13 @@
     .rx-tool span { display: none; }
     .rx-tool { padding: 0 0.7rem; }
 }
+
+/* A phone on its side (about 390 px tall, minus the tab bar): the page must fit the screen, or the map's lower
+   half, its list drawer and the click targets in it sit below the fold. Compact header, no minimum height. */
+@media (max-height: 480px) {
+    .route-explorer { min-height: 0; }
+    .rx-map-wrap { min-height: 0; }
+    .route-explorer .page-header { padding: 0.35rem 1rem; }
+    .route-explorer .page-header h1 { font-size: var(--text-lg); }
+    .rx-drawer { max-height: 62%; }
+}
