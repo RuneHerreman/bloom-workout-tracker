@@ -9,6 +9,7 @@ import {
     availableMetrics, buildSegments, COLOUR_SCALES, defaultMetric, describeValue, metricInfo, metricValues,
     neutralColour, ROUTE_METRICS, valueRange, type MetricInfo, type RouteMetric,
 } from "../routeColour.ts";
+import type { Range } from "../rangeStats.ts";
 import { RouteLegend, RouteMetricPicker } from "./RouteColourControls.tsx";
 import "../../../assets/css/activity-route.css";
 
@@ -16,6 +17,8 @@ interface Props {
     streams: Streams;
     cursor: number | null;
     onCursor: (index: number | null) => void;
+    /** The selected stretch (#50), drawn as a halo under the route. */
+    selection: Range | null;
 }
 
 function FitBounds({ positions }: { positions: LatLngTuple[] }) {
@@ -41,7 +44,7 @@ function MapCursor({ streams, onCursor }: Pick<Props, "streams" | "onCursor">) {
 }
 
 /** The route on a map, optionally coloured by a metric; the cursor marker's tooltip shows the value there. */
-function ActivityMap({ streams, cursor, onCursor }: Props) {
+function ActivityMap({ streams, cursor, onCursor, selection }: Props) {
     const { dark } = useDarkModeContext();
     const positions = useMemo<LatLngTuple[]>(() => streams.lat.map((la, i) => [la, streams.lon[i]]), [streams]);
     const at = cursor != null ? positions[cursor] : null;
@@ -74,6 +77,14 @@ function ActivityMap({ streams, cursor, onCursor }: Props) {
             <div className="activity-route-map" data-testid="activity-map">
                 <MapContainer center={positions[0]} zoom={13} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
                     <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className={tileClassName(dark)} />
+                    {selection && (
+                        <Polyline
+                            positions={positions.slice(selection.start, selection.end + 1)}
+                            className="activity-map-selection"
+                            pathOptions={{ weight: 12, opacity: 0.55, lineCap: "round", lineJoin: "round" }}
+                            interactive={false}
+                        />
+                    )}
                     {colouring ? (
                         <>
                             <Polyline positions={positions} className="activity-map-casing" pathOptions={{ weight: 7, opacity: 0.7 }} interactive={false} />

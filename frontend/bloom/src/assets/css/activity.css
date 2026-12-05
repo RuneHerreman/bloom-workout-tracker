@@ -188,7 +188,16 @@
 .activity-chart-value strong { color: var(--ink); font-size: var(--text-md); }
 
 .activity-chart-frame { width: 100%; border-radius: var(--radius-sm); }
-.activity-chart-surface { display: block; touch-action: pan-y; cursor: crosshair; max-width: 100%; }
+.activity-chart-surface {
+    display: block;
+    touch-action: pan-y;
+    cursor: crosshair;
+    max-width: 100%;
+    /* A long press starts a selection: no text selection or callout menu on the way. */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
 
 .activity-grid { stroke: var(--act-grid); stroke-width: 1; }
 .activity-grid-x { stroke-dasharray: 2 4; }
@@ -199,6 +208,36 @@
 .activity-backdrop { fill: var(--act-ele); fill-opacity: 0.12; }
 .activity-cursor line { stroke: var(--ink-muted); stroke-width: 1; }
 .activity-cursor circle { fill: var(--chart-color); stroke: var(--surface-lighter); stroke-width: 2; }
+
+/* Selected stretch (#50) */
+
+.activity-selection { fill: var(--accent); fill-opacity: 0.16; stroke: var(--accent); stroke-opacity: 0.5; stroke-width: 1; pointer-events: none; }
+.activity-map-selection { stroke: var(--accent); }
+/* The slot is empty until something is selected, so it adds no gap of its own. */
+.activity-selection-slot:empty { display: none; }
+.activity-selection-slot { scroll-margin-bottom: 5rem; }   /* keeps the card clear of the bottom tab bar when scrolled to */
+.activity-selection-card {
+    background: var(--surface-lighter);
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--widget-border-radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+.activity-selection-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 1rem 0; }
+.activity-selection-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.activity-selection-title span { margin-left: 0.4rem; font-weight: 400; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.activity-selection-clear {
+    padding: 0.35rem 0.75rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-lighter);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--ink);
+    cursor: pointer;
+}
+.activity-selection-clear:hover { background: var(--surface-less-light); }
+.activity-selection-stats { border: none; box-shadow: none; background: none; }
 
 /* Splits */
 
@@ -216,7 +255,24 @@
 .activity-splits tbody th { font-weight: 500; color: var(--ink); }
 .activity-splits tr:last-child th, .activity-splits tr:last-child td { border-bottom: none; }
 .activity-splits th:first-child { text-align: left; }
+.activity-splits tbody tr { cursor: pointer; }
 .activity-splits tbody tr:hover { background: var(--surface-less-light); }
+.activity-splits tbody tr.is-selected { background: var(--primary-faded); }
+.activity-split-select {
+    min-width: 1.75rem;
+    min-height: 1.5rem;
+    padding: 0.1rem 0.4rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    font-weight: 500;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.activity-split-select:hover { text-decoration: underline; }
+.activity-split-select[aria-pressed="true"] { font-weight: 700; }
 .activity-split-bar-col { width: 40%; min-width: 5rem; text-align: left !important; }
 .activity-split-bar { display: block; height: 0.5rem; border-radius: var(--radius-sm); background: var(--act-pace); opacity: 1; }
 
@@ -225,6 +281,8 @@
     .activity-route-map { height: clamp(16rem, 45vh, 24rem); }
     .activity-charts { padding: 0.6rem 0.75rem 0.4rem; }
     .activity-toggle button { padding: 0.5rem 1rem; min-height: 2.75rem; }
+    .activity-selection-clear { min-height: 2.75rem; padding: 0.5rem 1rem; }
+    .activity-split-select { min-height: 2.75rem; min-width: 2.75rem; }
 }
 
 @media (max-width: 480px) {

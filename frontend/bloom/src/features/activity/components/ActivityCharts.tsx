@@ -4,6 +4,7 @@ import {
     type Series, type Streams,
 } from "../activityData.ts";
 import { zoneColourVar } from "../../zones/zones.ts";
+import type { Range } from "../rangeStats.ts";
 import StackedChart, { type ChartBand, type ChartSpec } from "./StackedChart.tsx";
 
 export type XAxisMode = "distance" | "time";
@@ -12,6 +13,8 @@ interface Props {
     streams: Streams;
     cursor: number | null;
     onCursor: (index: number | null) => void;
+    selection: Range | null;
+    onSelect: (range: Range) => void;
 }
 
 function niceTicks(lo: number, hi: number, steps: number[], target = 5): number[] {
@@ -37,9 +40,9 @@ const mean = (s: Series | null) => {
 /**
  * The stacked, synced charts: pace/speed, heart rate, elevation, cadence, power on one shared x axis
  * (distance or time). A chart whose stream has no readings is not drawn at all.
- * Extension points: #50 (range selection) wraps `StackedChart`'s plot area; #49 reads the same cursor.
+ * Dragging across any chart selects a stretch (#50), shaded on all of them.
  */
-function ActivityCharts({ streams, cursor, onCursor }: Props) {
+function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Props) {
     const [mode, setMode] = useState<XAxisMode>("distance");
     const canTime = !!streams.timeS;
     const axis: XAxisMode = canTime ? mode : "distance";
@@ -99,7 +102,7 @@ function ActivityCharts({ streams, cursor, onCursor }: Props) {
                     {cursor != null
                         ? <>{axis === "time" ? formatClock(xs[cursor]) : `${xs[cursor].toFixed(2)} km`}
                             {axis === "time" ? ` · ${(streams.distanceM[cursor] / 1000).toFixed(2)} km` : streams.timeS ? ` · ${formatClock(streams.timeS[cursor])}` : ""}</>
-                        : "Hover or tap a chart to follow along on the map"}
+                        : "Hover or tap a chart to follow along on the map. Drag across it to select a stretch."}
                 </p>
                 {canTime && (
                     <div className="activity-toggle" role="group" aria-label="Chart x axis">
@@ -124,6 +127,8 @@ function ActivityCharts({ streams, cursor, onCursor }: Props) {
                     onCursor={onCursor}
                     backdrop={spec.key === "elevation" ? null : backdrop}
                     showXAxis={i === specs.length - 1}
+                    selection={selection}
+                    onSelect={onSelect}
                 />
             ))}
         </div>

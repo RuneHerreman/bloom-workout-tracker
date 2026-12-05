@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { nearestIndex, type Series } from "../activityData.ts";
+import { toRange, type Range } from "../rangeStats.ts";
 
 /** A horizontal stripe behind the line, between two values of the chart's unit (null = open ended). */
 export interface ChartBand {
@@ -46,6 +47,24 @@ interface Props {
     backdrop?: Series | null;
     /** Only the bottom chart carries x axis labels. */
     showXAxis: boolean;
+    /** The selected stretch (#50), shaded on every chart. */
+    selection: Range | null;
+    /** Dragging across the plot reports the stretch it covers. */
+    onSelect: (range: Range) => void;
+}
+
+/** Mouse: how far to move before a press becomes a drag. Touch: how long to hold before a drag starts. */
+const DRAG_PX = 4;
+const LONG_PRESS_MS = 350;
+const LONG_PRESS_SLOP_PX = 10;
+
+interface Drag {
+    anchor: number;
+    x: number;
+    y: number;
+    touch: boolean;
+    active: boolean;
+    timer?: ReturnType<typeof setTimeout>;
 }
 
 const M = { left: 44, right: 10, top: 8, bottom: 6 };
@@ -97,7 +116,7 @@ function segments(points: (readonly [number, number] | null)[]): string {
  * moving over any of them reports the sample under the pointer, and every chart draws the cursor
  * at that sample. Charts are drawn as SVG so the cursor can sit exactly on the sample.
  */
-function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCursor, backdrop, showXAxis }: Props) {
+function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCursor, backdrop, showXAxis, selection, onSelect }: Props) {
     const [ref, width] = useWidth();
     const height = M.top + PLOT_H + M.bottom + (showXAxis ? AXIS_H : 0);
     const plotW = Math.max(0, width - M.left - M.right);
@@ -148,9 +167,60 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
         const x = xDomain[0] + Math.min(1, Math.max(0, f)) * (xDomain[1] - xDomain[0]);
         return nearestIndex(xs, x);
     };
-    const onPointer = (e: PointerEvent<SVGSVGElement>) => onCursor(pointAt(e.clientX, e.currentTarget));
+    const drag = useRef<Drag | null>(null);
+    const surface = useRef<SVGSVGElement>(null);
+    const endDrag = () => {
+        clearTimeout(drag.current?.timer);
+        drag.current = null;
+    };
+    useEffect(() => () => clearTimeout(drag.current?.timer), []);
+    // Once a long press has started a selection the finger must not scroll the page. React's touch
+    // handlers are passive, so this one is attached by hand.
+    useEffect(() => {
+        const el = surface.current;
+        if (!el) return;
+        const stop = (e: TouchEvent) => { if (drag.current?.active && e.cancelable) e.preventDefault(); };
+        const noMenu = (e: Event) => { if (drag.current?.touch) e.preventDefault(); };
+        el.addEventListener("touchmove", stop, { passive: false });
+        el.addEventListener("contextmenu", noMenu);
+        return () => { el.removeEventListener("touchmove", stop); el.removeEventListener("contextmenu", noMenu); };
+    }, [width]);
+
+    const onDown = (e: PointerEvent<SVGSVGElement>) => {
+        const idx = pointAt(e.clientX, e.currentTarget);
+        onCursor(idx);
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        const d: Drag = { anchor: idx, x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", active: false };
+        if (d.touch) {
+            d.timer = setTimeout(() => { d.active = true; navigator.vibrate?.(10); }, LONG_PRESS_MS);
+        } else {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+        }
+        drag.current = d;
+    };
+    const onMove = (e: PointerEvent<SVGSVGElement>) => {
+        const idx = pointAt(e.clientX, e.currentTarget);
+        const d = drag.current;
+        if (d && !d.active) {
+            if (d.touch) {
+                // Moved before the long press fired: the user is scrolling, not selecting.
+                if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > LONG_PRESS_SLOP_PX) endDrag();
+            } else if (Math.abs(e.clientX - d.x) > DRAG_PX) {
+                d.active = true;
+            }
+        }
+        onCursor(idx);
+        if (drag.current?.active) {
+            const r = toRange(drag.current.anchor, idx, xs.length);
+            if (r) onSelect(r);
+        }
+    };
+    const onUp = (e: PointerEvent<SVGSVGElement>) => {
+        try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* the pointer is already gone */ }
+        endDrag();
+    };
     // A finger lifted off the chart keeps the cursor where it was; a mouse leaving clears it.
-    const onLeave = (e: PointerEvent<SVGSVGElement>) => { if (e.pointerType === "mouse") onCursor(null); };
+    const onLeave = (e: PointerEvent<SVGSVGElement>) => { if (e.pointerType === "mouse" && !drag.current?.active) onCursor(null); };
     const onKey = (e: KeyboardEvent) => {
         const step = e.shiftKey ? 10 : 1;
         const at = cursor ?? 0;
@@ -183,7 +253,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
                 className="activity-chart-frame"
                 role="group"
                 tabIndex={0}
-                aria-label={`${spec.title} by ${xLabel}. Left and right arrow keys move the cursor on every chart.`}
+                aria-label={`${spec.title} by ${xLabel}. Left and right arrow keys move the cursor on every chart. Drag across the chart to select a stretch; Escape clears it.`}
                 onKeyDown={onKey}
             >
                 {width > 0 && (
@@ -192,13 +262,25 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
                         width={width}
                         height={height}
                         aria-hidden="true"
-                        onPointerMove={onPointer}
-                        onPointerDown={onPointer}
+                        ref={surface}
+                        onPointerMove={onMove}
+                        onPointerDown={onDown}
+                        onPointerUp={onUp}
+                        onPointerCancel={onUp}
                         onPointerLeave={onLeave}
                     >
                         {geometry.bandRects.map((b, i) => (
                             <rect key={i} className="activity-band" x={M.left} width={plotW} y={b.y} height={b.height} style={{ fill: b.color }} />
                         ))}
+                        {selection && (
+                            <rect
+                                className="activity-selection"
+                                x={geometry.px(xs[selection.start])}
+                                width={Math.max(1, geometry.px(xs[selection.end]) - geometry.px(xs[selection.start]))}
+                                y={M.top}
+                                height={PLOT_H}
+                            />
+                        )}
                         {geometry.yTicks.map(t => (
                             <g key={t.v}>
                                 <line className="activity-grid" x1={M.left} x2={width - M.right} y1={t.y} y2={t.y} />

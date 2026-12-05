@@ -1,11 +1,20 @@
 import { useMemo } from "react";
+import { sameRange, type Range } from "../rangeStats.ts";
 import { computeSplits, formatClock, formatPaceMinKm, isSpeedSport, paceMinKm, speedKmh, type Streams } from "../activityData.ts";
+
+interface Props {
+    streams: Streams;
+    onCursor: (index: number | null) => void;
+    selection: Range | null;
+    onSelect: (range: Range | null) => void;
+}
 
 /**
  * Per-km splits with a pace bar. The HR and elevation columns are left out when there is no data.
- * Extension point for #50: each split carries `startIdx`/`endIdx`, the sample range it covers.
+ * Clicking a row (or pressing the button in its first cell, which is what keyboards use) selects that
+ * split's stretch (#50); selecting it again clears it.
  */
-function SplitsTable({ streams, onCursor }: { streams: Streams; onCursor: (index: number | null) => void }) {
+function SplitsTable({ streams, onCursor, selection, onSelect }: Props) {
     const splits = useMemo(() => computeSplits(streams), [streams]);
     if (splits.length === 0) return null;
 
@@ -32,10 +41,16 @@ function SplitsTable({ streams, onCursor }: { streams: Streams; onCursor: (index
                         // Bars are honest about differences: a 5 % slower km is a slightly shorter bar, not a tiny one.
                         const share = Math.max(0.15, 1 - (3 * (fastest - s.avgSpeedMps)) / fastest);
                         const partial = s.distanceM < 999;
+                        const range = { start: s.startIdx, end: s.endIdx };
+                        const selected = sameRange(selection, range);
+                        const label = partial ? `${(s.km - 1 + s.distanceM / 1000).toFixed(2)}` : String(s.km);
                         return (
-                            <tr key={s.km} onPointerEnter={e => { if (e.pointerType === "mouse") onCursor(Math.round((s.startIdx + s.endIdx) / 2)); }}
+                            <tr key={s.km} className={selected ? "is-selected" : undefined} onClick={() => onSelect(selected ? null : range)}
+                                onPointerEnter={e => { if (e.pointerType === "mouse") onCursor(Math.round((s.startIdx + s.endIdx) / 2)); }}
                                 onPointerLeave={e => { if (e.pointerType === "mouse") onCursor(null); }}>
-                                <th scope="row">{partial ? `${(s.km - 1 + s.distanceM / 1000).toFixed(2)}` : s.km}</th>
+                                <th scope="row">
+                                    <button type="button" className="activity-split-select" aria-pressed={selected} aria-label={`Select split ${label}`}>{label}</button>
+                                </th>
                                 <td>{ride ? speedKmh(s.avgSpeedMps).toFixed(1) : formatPaceMinKm(paceMinKm(s.avgSpeedMps))}</td>
                                 <td className="activity-split-bar-col" aria-hidden="true">
                                     <span className="activity-split-bar" style={{ width: `${(share * 100).toFixed(0)}%` }} />

@@ -719,6 +719,164 @@ test.describe("activity page", () => {
         await settle(page);
         await expect(page.getByText("This workout has no route to analyse.")).toBeVisible();
     });
+
+    // Range selection (#50)
+    const dragOnPace = async (page: Page, from = 0.25, to = 0.6) => {
+        const surface = page.locator('[data-chart="pace"] .activity-chart-surface');
+        await surface.scrollIntoViewIfNeeded();
+        const box = (await surface.boundingBox())!;
+        await page.mouse.move(box.x + box.width * from, box.y + 30);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width * ((from + to) / 2), box.y + 30, { steps: 4 });
+        await page.mouse.move(box.x + box.width * to, box.y + 30, { steps: 4 });
+        await page.mouse.up();
+        await page.mouse.move(0, 0);   // off the chart: no hover cursor (and no map tooltip) left behind
+    };
+
+    test("dragging across a chart selects a stretch: shaded on every chart, on the map, with its stats", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        await expect(page.getByTestId("selection-stats")).toHaveCount(0);
+
+        await dragOnPace(page);
+        await expect(page.locator(".activity-selection")).toHaveCount(4);
+        await expect(page.locator(".activity-map-selection")).toHaveCount(1);
+        const card = page.getByTestId("selection-stats");
+        await expect(card).toBeVisible();
+        for (const label of ["Distance", "Time", "Avg pace", "Avg HR", "Elev gain", "Elev loss"]) {
+            await expect(card.getByText(label, { exact: true })).toBeVisible();
+        }
+        // About a third of the 5.2 km run.
+        const km = Number((await card.locator(".activity-stat", { hasText: "Distance" }).locator("dd").innerText()).replace(/[^\d.]/g, ""));
+        expect(km).toBeGreaterThan(1.2);
+        expect(km).toBeLessThan(2.4);
+
+        // A plain click on a chart doesn't replace the selection.
+        const surface = page.locator('[data-chart="hr"] .activity-chart-surface');
+        await surface.evaluate(el => el.scrollIntoView({ block: "center" }));
+        const box = (await surface.boundingBox())!;
+        await page.mouse.click(box.x + box.width * 0.9, box.y + 30);
+        await expect(page.locator(".activity-selection")).toHaveCount(4);
+
+        await card.evaluate(el => el.scrollIntoView({ block: "center" }));   // clear of the bottom tab bar
+        await card.getByRole("button", { name: "Clear" }).click();
+        await expect(page.getByTestId("selection-stats")).toHaveCount(0);
+        await expect(page.locator(".activity-selection")).toHaveCount(0);
+        await expect(page.locator(".activity-map-selection")).toHaveCount(0);
+    });
+
+    test("Escape clears the selection", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        await dragOnPace(page);
+        await expect(page.getByTestId("selection-stats")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByTestId("selection-stats")).toHaveCount(0);
+        await expect(page.locator(".activity-selection")).toHaveCount(0);
+    });
+
+    test("clicking a split selects that km; clicking it again clears it", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        const row = page.locator(".activity-splits tbody tr").nth(2);
+        await row.scrollIntoViewIfNeeded();
+        await row.locator("td").first().click();
+        await expect(row).toHaveClass(/is-selected/);
+        await expect(page.locator(".activity-selection")).toHaveCount(4);
+        await expect(page.locator(".activity-map-selection")).toHaveCount(1);
+        const card = page.getByTestId("selection-stats");
+        await expect(card).toBeVisible();
+        await expect(card).toContainText(/(1\.9\d|2\.0\d) – (2\.9\d|3\.0\d) km/);
+        await expect(card.locator(".activity-stat", { hasText: "Distance" })).toContainText(/0\.9\d|1\.0\d/);
+        await row.locator("td").first().click();
+        await expect(page.getByTestId("selection-stats")).toHaveCount(0);
+    });
+
+    test("a split is selected from the keyboard (Tab, Enter, Space)", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        const first = page.getByRole("button", { name: "Select split 1" });
+        const second = page.getByRole("button", { name: "Select split 2" });
+        await first.focus();
+        await page.keyboard.press("Enter");
+        await expect(first).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByTestId("selection-stats")).toContainText(/0\.00 – (0\.9\d|1\.0\d) km/);
+        await page.keyboard.press("Tab");   // Tab only reaches the next split because every row has a button
+        await expect(second).toBeFocused();
+        await page.keyboard.press("Space");
+        await expect(second).toHaveAttribute("aria-pressed", "true");
+        await expect(first).toHaveAttribute("aria-pressed", "false");
+        await expect(page.getByTestId("selection-stats")).toContainText(/(0\.9\d|1\.0\d) – (1\.9\d|2\.0\d) km/);
+    });
+
+    test("touch: a long press then drag selects and holds the page still; a quick swipe doesn't select", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page);
+        await page.goto(path);
+        await settle(page);
+        const surface = page.locator('[data-chart="pace"] .activity-chart-surface');
+        await surface.scrollIntoViewIfNeeded();
+
+        // Pointer events with pointerType "touch", the way a finger produces them; `touchmove` must be
+        // cancelled once the long press has fired (that is what stops the page scrolling) and not before.
+        // Fixed viewport coordinates: the cursor readout above the charts changes height and moves them.
+        const box = (await surface.boundingBox())!;
+        const touch = (type: string, f: number, dy = 0) => surface.evaluate((el, [t, x, y]) => {
+            el.dispatchEvent(new PointerEvent(t as string, { pointerType: "touch", pointerId: 7, isPrimary: true, bubbles: true, clientX: x as number, clientY: y as number }));
+        }, [type, box.x + box.width * f, box.y + 30 + dy] as const);
+        const moveCancelled = () => surface.evaluate(el => {
+            const e = new TouchEvent("touchmove", { cancelable: true, bubbles: true });
+            el.dispatchEvent(e);
+            return e.defaultPrevented;
+        });
+
+        // Swipe: moves far before the long-press time has passed.
+        await touch("pointerdown", 0.25);
+        await touch("pointermove", 0.25, 40);
+        await page.waitForTimeout(500);
+        await touch("pointermove", 0.6, 40);
+        expect(await moveCancelled()).toBe(false);
+        await touch("pointerup", 0.6, 40);
+        await expect(page.locator(".activity-selection")).toHaveCount(0);
+
+        // Long press, then drag.
+        await touch("pointerdown", 0.25);
+        await page.waitForTimeout(500);
+        expect(await moveCancelled()).toBe(true);
+        await touch("pointermove", 0.4);
+        await touch("pointermove", 0.6);
+        await touch("pointerup", 0.6);
+        await expect(page.locator(".activity-selection")).toHaveCount(4);
+        await expect(page.getByTestId("selection-stats")).toBeVisible();
+        expect(await moveCancelled(), "released: scrolling works again").toBe(false);
+    });
+
+    test("/activities/:id (a selection, dark)", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        await mock(page, true, true);
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await checkPage(page, path, info, async p => {
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await dragOnPace(p);
+            await expect(p.getByTestId("selection-stats")).toBeVisible();
+            for (const [name, section] of [["selection-route", "map"], ["selection-analysis", "charts"]] as const) {
+                const el = p.locator(`section[aria-labelledby="activity-${section}"]`);
+                await el.scrollIntoViewIfNeeded();
+                await info.attach(name, { body: await p.screenshot(), contentType: "image/png" });
+            }
+            await p.locator(".activity-splits tbody tr").nth(1).locator("td").first().click();
+            await expect(p.locator(".activity-splits tbody tr.is-selected")).toHaveCount(1);
+            await p.mouse.move(0, 0);   // no hover cursor: its map tooltip has no accessible name (axe aria-tooltip-name, from #49)
+        });
+    });
 });
 
 // Heart-rate zones in the profile (#51). The zones endpoint is mocked, so the suite never writes to the database.
