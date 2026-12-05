@@ -69,6 +69,8 @@ export type ApiContract = [
     Assert<Fits<Wire<S["SleepSessionData"]>, Loose<T.SleepSessionData>>>,
     Assert<Fits<Wire<S["HeartMetricsData"]>, Loose<T.HeartMetricsData>>>,
     Assert<Fits<Wire<S["GetHealthDataOutput"]>, Loose<T.GetHealthDataOutput>>>,
+    Assert<Fits<Wire<S["GoogleHealthStatusResponse"]>, Loose<T.GoogleHealthStatusResponse>>>,
+    Assert<Fits<Wire<S["SyncGoogleHealthResponse"]>, Loose<T.SyncGoogleHealthResponse>>>,
     Assert<Fits<T.RegisterUserBody, Wire<S["RegisterUserBody"]>>>,
     Assert<Fits<T.LoginUserBody, Wire<S["LoginUserBody"]>>>,
     Assert<Fits<T.UpdateUserInfoBody, Wire<S["UpdateUserInfoBody"]>>>,

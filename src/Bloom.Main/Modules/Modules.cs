@@ -1,5 +1,6 @@
 using Bloom.Main.Modules.Application;
 using Bloom.Main.Modules.Auth;
+using Bloom.Main.Modules.GoogleHealth;
 using Bloom.Main.Modules.Persistence.EntityFramework;
 using Bloom.Main.Modules.Strava;
 using Bloom.Main.Modules.WebApi;
@@ -19,6 +20,7 @@ public static class Modules
             .AddAuthModule(configuration)
             .AddEFCoreModule(configuration)
             .AddStravaModule(configuration)
+            .AddGoogleHealthModule(configuration)
             .AddWebApiModule(configuration);
     }
 

@@ -1,0 +1,57 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Application.GoogleHealth;
+using Bloom.Infrastructure.GoogleHealth;
+using Bloom.Infrastructure.Webhooks;
+
+namespace Bloom.Main.Modules.GoogleHealth;
+
+public static class Module
+{
+    public static IServiceCollection AddGoogleHealthModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<GoogleHealthOptions>(configuration.GetSection(GoogleHealthOptions.SectionName));
+        services.TryAddTimeProvider();
+
+        // One instance caches the project's access token across requests.
+        services.AddHttpClient(nameof(GoogleServiceAccountToken));
+        services.AddSingleton(sp => new GoogleServiceAccountToken(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GoogleServiceAccountToken)),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GoogleHealthOptions>>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddHttpClient<IGoogleHealthClient, GoogleHealthApiClient>();
+        services.AddScoped<GoogleHealthImportService>();
+
+        // The inbox is always there (the webhook endpoint depends on it); it is only drained when webhooks are on.
+        services.AddSingleton<GoogleHealthNotificationInbox>();
+        services.AddSingleton<IGoogleHealthNotificationInbox>(sp => sp.GetRequiredService<GoogleHealthNotificationInbox>());
+
+        var options = configuration.GetSection(GoogleHealthOptions.SectionName).Get<GoogleHealthOptions>() ?? new GoogleHealthOptions();
+        if (options.IsConfigured && options.DailySyncEnabled)
+            services.AddHostedService<GoogleHealthDailySync>();
+
+        if (options.WebhooksEnabled)
+        {
+            services.AddOptions<WebhookOptions>()
+                .Validate(WebhookOptions.IsValid,
+                    $"{WebhookOptions.SectionName}:PublicBaseUrl must be the public https base URL (no path) when Google Health webhooks are enabled.")
+                .ValidateOnStart();
+            services.AddOptions<GoogleHealthOptions>()
+                .Validate(o => o.IsConfigured && !string.IsNullOrWhiteSpace(o.ProjectNumber) && o.WebhookSecret.Length >= 16
+                               && File.Exists(o.ServiceAccountKeyPath),
+                    $"{GoogleHealthOptions.SectionName}: webhooks need ClientId, ProjectNumber, a WebhookSecret of 16+ characters and an existing ServiceAccountKeyPath.")
+                .ValidateOnStart();
+
+            services.AddHttpClient<GoogleHealthWebhookRegistrationService>();
+            services.AddHostedService(sp => sp.GetRequiredService<GoogleHealthWebhookRegistrationService>());
+            services.AddHostedService<GoogleHealthNotificationProcessor>();
+        }
+
+        return services;
+    }
+
+    private static void TryAddTimeProvider(this IServiceCollection services)
+    {
+        if (services.All(d => d.ServiceType != typeof(TimeProvider)))
+            services.AddSingleton(TimeProvider.System);
+    }
+}

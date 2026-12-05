@@ -282,6 +282,24 @@ export interface GetHealthDataOutput {
     heart: HeartMetricsData[];
 }
 
+/** `available`: this Bloom instance has a Google OAuth client; without one there's nothing to connect. */
+export interface GoogleHealthStatusResponse {
+    available: boolean;
+    connected: boolean;
+    connectedAt: string | null;
+    lastSyncedAt: string | null;
+    /** New data arrives within a minute; otherwise once a day. */
+    webhooks: boolean;
+}
+export type GoogleHealthStatus = GoogleHealthStatusResponse;
+
+export interface SyncGoogleHealthResponse {
+    steps: number;
+    sleep: number;
+    heart: number;
+}
+export type GoogleHealthSyncResult = SyncGoogleHealthResponse;
+
 // ── Body log ──────────────────────────────────────────────────────────────────
 
 export interface BodyEntry {

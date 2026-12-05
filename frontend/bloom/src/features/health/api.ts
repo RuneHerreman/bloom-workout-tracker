@@ -20,3 +20,8 @@ export function getHealth(from: string, to: string): Promise<HealthData> {
 export function peekHealth(from: string, to: string): HealthData | undefined {
     return peek(cache.get(`${from}|${to}`) ?? null);
 }
+
+/** Drop every cached range after something changed the data (a sync or a disconnect). */
+export function forgetHealth(): void {
+    cache.clear();
+}

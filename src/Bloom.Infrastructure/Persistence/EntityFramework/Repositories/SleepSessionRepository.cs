@@ -23,6 +23,9 @@ public class SleepSessionRepository(DomainDbContext context)
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<SleepSession>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default) =>
+        await Context.Set<SleepSession>().Where(m => m.UserId == userId && m.Source == source).ToListAsync(ct);
+
     public async Task<IReadOnlyList<SleepSession>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         await Context.Set<SleepSession>()
             .Where(m => m.UserId == userId && m.Date >= from && m.Date <= to)

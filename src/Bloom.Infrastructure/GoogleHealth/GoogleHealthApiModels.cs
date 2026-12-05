@@ -1,0 +1,68 @@
+using System.Text.Json.Serialization;
+
+namespace Bloom.Infrastructure.GoogleHealth;
+
+// The JSON the Google Health API (v4) and Google's OAuth endpoint send, as far as Bloom reads it.
+// int64 values arrive as strings; the serializer options allow reading numbers from strings.
+
+internal sealed record GoogleTokenResponse(
+    [property: JsonPropertyName("access_token")] string AccessToken,
+    [property: JsonPropertyName("expires_in")] int ExpiresIn,
+    [property: JsonPropertyName("refresh_token")] string? RefreshToken,
+    [property: JsonPropertyName("scope")] string? Scope
+);
+
+internal sealed record GoogleIdentity(string? Name, string? HealthUserId);
+
+internal sealed record GoogleDate(int Year, int Month, int Day)
+{
+    public DateOnly ToDateOnly() => new(Year, Month, Day);
+    public static GoogleDate From(DateOnly d) => new(d.Year, d.Month, d.Day);
+}
+
+internal sealed record GoogleTimeOfDay(int Hours = 0, int Minutes = 0, int Seconds = 0, int Nanos = 0);
+
+internal sealed record GoogleCivilDateTime(GoogleDate Date, GoogleTimeOfDay? Time = null);
+
+internal sealed record GoogleCivilTimeInterval(GoogleCivilDateTime Start, GoogleCivilDateTime End);
+
+internal sealed record GoogleDailyRollUpRequest(GoogleCivilTimeInterval Range, int WindowSizeDays, int PageSize, string? PageToken);
+
+internal sealed record GoogleStepsRollupValue(long? CountSum);
+
+internal sealed record GoogleDailyRollupDataPoint(GoogleCivilDateTime? CivilStartTime, GoogleStepsRollupValue? Steps);
+
+internal sealed record GoogleDailyRollUpResponse(List<GoogleDailyRollupDataPoint>? RollupDataPoints, string? NextPageToken);
+
+internal sealed record GoogleSessionTimeInterval(DateTimeOffset StartTime, string? StartUtcOffset, DateTimeOffset EndTime, string? EndUtcOffset);
+
+internal sealed record GoogleSleepStageDto(DateTimeOffset StartTime, DateTimeOffset EndTime, string? Type);
+
+internal sealed record GoogleSleepDto(GoogleSessionTimeInterval? Interval, string? Type, List<GoogleSleepStageDto>? Stages);
+
+internal sealed record GoogleDailyRestingHeartRate(GoogleDate? Date, long? BeatsPerMinute);
+
+internal sealed record GoogleDailyHeartRateVariability(
+    GoogleDate? Date,
+    double? AverageHeartRateVariabilityMilliseconds,
+    double? DeepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds
+);
+
+internal sealed record GoogleDataPoint(
+    string? Name,
+    GoogleSleepDto? Sleep,
+    GoogleDailyRestingHeartRate? DailyRestingHeartRate,
+    GoogleDailyHeartRateVariability? DailyHeartRateVariability
+);
+
+internal sealed record GoogleListDataPointsResponse(List<GoogleDataPoint>? DataPoints, string? NextPageToken);
+
+internal sealed record GoogleSubscriberConfig(List<string> DataTypes, string SubscriptionCreatePolicy);
+
+internal sealed record GoogleEndpointAuthorization(string? Secret, bool? SecretSet = null);
+
+internal sealed record GoogleSubscriber(string? Name, string? EndpointUri, List<GoogleSubscriberConfig>? SubscriberConfigs, GoogleEndpointAuthorization? EndpointAuthorization);
+
+internal sealed record GoogleListSubscribersResponse(List<GoogleSubscriber>? Subscribers, string? NextPageToken);
+
+internal sealed record GoogleCreateSubscriptionPayload(string User, List<string> DataTypes);

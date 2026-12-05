@@ -1592,6 +1592,158 @@
         ]
       }
     },
+    "/api/google-health/status": {
+      "get": {
+        "tags": [
+          "Google Health"
+        ],
+        "description": "Whether Google Health can be connected on this instance, is connected, when it last synced and whether new data arrives by webhook.",
+        "operationId": "GetGoogleHealthStatusController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleHealthStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/google-health/auth-url": {
+      "get": {
+        "tags": [
+          "Google Health"
+        ],
+        "description": "The Google consent URL for reading steps, sleep and heart metrics.",
+        "operationId": "GetGoogleHealthAuthUrlController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetGoogleHealthAuthUrlResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/google-health/callback": {
+      "get": {
+        "tags": [
+          "Google Health"
+        ],
+        "description": "Google\u0027s OAuth redirect: stores the connection, imports the last 90 days and redirects to the profile.",
+        "operationId": "GoogleHealthCallbackController",
+        "parameters": [
+          {
+            "name": "Code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "State",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/google-health/sync": {
+      "post": {
+        "tags": [
+          "Google Health"
+        ],
+        "description": "Import what is new in Google Health since the last sync.",
+        "operationId": "SyncGoogleHealthController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncGoogleHealthResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/google-health/disconnect": {
+      "delete": {
+        "tags": [
+          "Google Health"
+        ],
+        "description": "Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true.",
+        "operationId": "DisconnectGoogleHealthController",
+        "parameters": [
+          {
+            "name": "DeleteData",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisconnectGoogleHealthResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/leaderboard": {
       "get": {
         "tags": [
@@ -2382,6 +2534,22 @@
           }
         }
       },
+      "DisconnectGoogleHealthResponse": {
+        "required": [
+          "deletedRecords"
+        ],
+        "type": "object",
+        "properties": {
+          "deletedRecords": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "Exercise": {
         "required": [
           "id",
@@ -2580,6 +2748,17 @@
           }
         }
       },
+      "GetGoogleHealthAuthUrlResponse": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "GetHealthDataOutput": {
         "required": [
           "activity",
@@ -2642,6 +2821,41 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GoogleHealthStatusResponse": {
+        "required": [
+          "available",
+          "connected",
+          "connectedAt",
+          "lastSyncedAt",
+          "webhooks"
+        ],
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "connectedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastSyncedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "webhooks": {
+            "type": "boolean"
           }
         }
       },
@@ -4581,6 +4795,40 @@
           }
         }
       },
+      "SyncGoogleHealthResponse": {
+        "required": [
+          "steps",
+          "sleep",
+          "heart"
+        ],
+        "type": "object",
+        "properties": {
+          "steps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sleep": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "heart": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SyncStravaResponse": {
         "required": [
           "imported"
@@ -5180,6 +5428,9 @@
     },
     {
       "name": "Strava"
+    },
+    {
+      "name": "Google Health"
     },
     {
       "name": "Leaderboard"

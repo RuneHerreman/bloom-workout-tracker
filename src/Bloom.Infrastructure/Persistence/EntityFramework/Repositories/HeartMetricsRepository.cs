@@ -23,6 +23,9 @@ public class HeartMetricsRepository(DomainDbContext context)
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<HeartMetrics>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default) =>
+        await Context.Set<HeartMetrics>().Where(m => m.UserId == userId && m.Source == source).ToListAsync(ct);
+
     public async Task<IReadOnlyList<HeartMetrics>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         await Context.Set<HeartMetrics>()
             .Where(m => m.UserId == userId && m.Date >= from && m.Date <= to)

@@ -39,6 +39,9 @@ public sealed class InMemoryDailyActivityRepository : IDailyActivityRepository
             .ToList());
     }
 
+    public Task<IReadOnlyList<DailyActivity>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<DailyActivity>>(_store.Values.Where(m => m.UserId == userId && m.Source == source).ToList());
+
     public Task<IReadOnlyList<DailyActivity>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<DailyActivity>>(_store.Values
             .Where(m => m.UserId == userId && m.Date >= from && m.Date <= to)

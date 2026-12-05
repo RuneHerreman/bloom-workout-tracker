@@ -39,6 +39,9 @@ public sealed class InMemoryHeartMetricsRepository : IHeartMetricsRepository
             .ToList());
     }
 
+    public Task<IReadOnlyList<HeartMetrics>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<HeartMetrics>>(_store.Values.Where(m => m.UserId == userId && m.Source == source).ToList());
+
     public Task<IReadOnlyList<HeartMetrics>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<HeartMetrics>>(_store.Values
             .Where(m => m.UserId == userId && m.Date >= from && m.Date <= to)

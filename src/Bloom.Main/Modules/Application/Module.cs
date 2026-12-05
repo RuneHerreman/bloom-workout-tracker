@@ -2,6 +2,7 @@ using Bloom.Application.AccessTokens;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
+using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
@@ -125,6 +126,13 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SyncStravaActivitiesInput, SyncStravaActivitiesOutput>, SyncStravaActivities>();
         services.AddScoped<IUseCase<HandleStravaActivityEventInput, HandleStravaActivityEventOutput>, HandleStravaActivityEvent>();
         services.AddScoped<IUseCase<HandleStravaDeauthorizationInput, HandleStravaDeauthorizationOutput>, HandleStravaDeauthorization>();
+        //      GOOGLE HEALTH
+        services.AddScoped<IUseCase<GetGoogleHealthStatusInput, GetGoogleHealthStatusOutput>, GetGoogleHealthStatus>();
+        services.AddScoped<IUseCase<ConnectGoogleHealthInput, ConnectGoogleHealthOutput>, ConnectGoogleHealth>();
+        services.AddScoped<IUseCase<SyncGoogleHealthInput, SyncGoogleHealthOutput>, SyncGoogleHealth>();
+        services.AddScoped<IUseCase<SyncAllGoogleHealthInput, SyncAllGoogleHealthOutput>, SyncAllGoogleHealth>();
+        services.AddScoped<IUseCase<HandleGoogleHealthNotificationInput, HandleGoogleHealthNotificationOutput>, HandleGoogleHealthNotification>();
+        services.AddScoped<IUseCase<DisconnectGoogleHealthInput, DisconnectGoogleHealthOutput>, DisconnectGoogleHealth>();
 
         return services;
     }

@@ -39,6 +39,9 @@ public sealed class InMemorySleepSessionRepository : ISleepSessionRepository
             .ToList());
     }
 
+    public Task<IReadOnlyList<SleepSession>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<SleepSession>>(_store.Values.Where(m => m.UserId == userId && m.Source == source).ToList());
+
     public Task<IReadOnlyList<SleepSession>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<SleepSession>>(_store.Values
             .Where(m => m.UserId == userId && m.Date >= from && m.Date <= to)

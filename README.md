@@ -135,6 +135,7 @@ the app, the API and the login stay private.
 |---|---|
 | `GET /webhooks/health` | Anonymous liveness probe (`200 ok`). Use it to check the ingress from outside. |
 | `GET/POST /webhooks/strava` | Strava subscription validation and events. Only exists when `Strava__WebhooksEnabled=true`. |
+| `POST /webhooks/google-health` | Google Health data-change notifications. Only exists when `GoogleHealth__WebhooksEnabled=true`; requires the configured secret. |
 
 Webhook endpoints are anonymous, rate limited (60 requests per minute per client IP, `429` beyond that) and logged
 (method, path, status; never query strings or bodies, which carry verify tokens).
@@ -149,6 +150,16 @@ Webhook endpoints are anonymous, rate limited (60 requests per minute per client
   so there is nothing to register by hand. Strava allows one subscription per app: if one exists for another callback
   URL, Bloom logs an error and leaves it alone (delete it at Strava to switch). While a subscription is active the
   sync-on-app-load only runs every 6 hours instead of every 5 minutes, as a safety net for missed events.
+- **Google Health** (steps, sleep, resting heart rate, HRV) needs an OAuth client of type *Web application* in a Google
+  Cloud project with the Google Health API enabled: `GoogleHealth__ClientId`, `GoogleHealth__ClientSecret` and
+  `GoogleHealth__RedirectUri=<your Bloom URL>/api/google-health/callback` (registered on the client). Without them the
+  Google Health card is hidden. Connected accounts are synced once a day at `GoogleHealth__DailySyncHourUtc` (default 4).
+  While the OAuth client is in *Testing*, Google expires refresh tokens after 7 days; people then reconnect.
+- `GoogleHealth__WebhooksEnabled=true` adds near-real-time updates. It also needs `GoogleHealth__ProjectNumber` (the
+  project **number**), `GoogleHealth__WebhookSecret=<16+ random characters>` and `GoogleHealth__ServiceAccountKeyPath`
+  (a service account JSON key with access to the project). On every start Bloom creates or updates its subscriber
+  (`GoogleHealth__SubscriberId`, default `bloom`) for `<PublicBaseUrl>/webhooks/google-health`; Google verifies the
+  endpoint while doing so. Each person is subscribed when they connect and unsubscribed when they disconnect.
 
 **Option A: Tailscale Funnel**
 

@@ -23,6 +23,9 @@ public class DailyActivityRepository(DomainDbContext context)
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<DailyActivity>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default) =>
+        await Context.Set<DailyActivity>().Where(m => m.UserId == userId && m.Source == source).ToListAsync(ct);
+
     public async Task<IReadOnlyList<DailyActivity>> ForUser(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         await Context.Set<DailyActivity>()
             .Where(m => m.UserId == userId && m.Date >= from && m.Date <= to)

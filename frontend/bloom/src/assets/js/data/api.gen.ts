@@ -561,6 +561,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/google-health/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether Google Health can be connected on this instance, is connected, when it last synced and whether new data arrives by webhook. */
+        get: operations["GetGoogleHealthStatusController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/auth-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The Google consent URL for reading steps, sleep and heart metrics. */
+        get: operations["GetGoogleHealthAuthUrlController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Google's OAuth redirect: stores the connection, imports the last 90 days and redirects to the profile. */
+        get: operations["GoogleHealthCallbackController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Import what is new in Google Health since the last sync. */
+        post: operations["SyncGoogleHealthController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google-health/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true. */
+        delete: operations["DisconnectGoogleHealthController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leaderboard": {
         parameters: {
             query?: never;
@@ -808,6 +893,10 @@ export interface components {
             /** Format: int32 */
             activeMinutes?: null | number | string;
         };
+        DisconnectGoogleHealthResponse: {
+            /** Format: int32 */
+            deletedRecords: number | string;
+        };
         Exercise: {
             /** Format: uuid */
             id: string;
@@ -853,6 +942,9 @@ export interface components {
             lastSessionPlaceholders: boolean;
             adjustedWeightSuggestions: boolean;
         };
+        GetGoogleHealthAuthUrlResponse: {
+            url: string;
+        };
         GetHealthDataOutput: {
             activity: components["schemas"]["DailyActivityData"][];
             sleep: components["schemas"]["SleepSessionData"][];
@@ -866,6 +958,15 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        GoogleHealthStatusResponse: {
+            available: boolean;
+            connected: boolean;
+            /** Format: date-time */
+            connectedAt: null | string;
+            /** Format: date-time */
+            lastSyncedAt: null | string;
+            webhooks: boolean;
         };
         HealthIngestFailure: {
             /** Format: int32 */
@@ -1304,6 +1405,14 @@ export interface components {
             efficiencyPct?: null | number | string;
             /** Format: int32 */
             score?: null | number | string;
+        };
+        SyncGoogleHealthResponse: {
+            /** Format: int32 */
+            steps: number | string;
+            /** Format: int32 */
+            sleep: number | string;
+            /** Format: int32 */
+            heart: number | string;
         };
         SyncStravaResponse: {
             /** Format: int32 */
@@ -2608,6 +2717,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncStravaResponse"];
+                };
+            };
+        };
+    };
+    GetGoogleHealthStatusController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleHealthStatusResponse"];
+                };
+            };
+        };
+    };
+    GetGoogleHealthAuthUrlController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetGoogleHealthAuthUrlResponse"];
+                };
+            };
+        };
+    };
+    GoogleHealthCallbackController: {
+        parameters: {
+            query?: {
+                Code?: string;
+                State?: string;
+                Error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    SyncGoogleHealthController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncGoogleHealthResponse"];
+                };
+            };
+        };
+    };
+    DisconnectGoogleHealthController: {
+        parameters: {
+            query?: {
+                DeleteData?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectGoogleHealthResponse"];
                 };
             };
         };
