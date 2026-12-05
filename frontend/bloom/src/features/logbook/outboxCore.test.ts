@@ -173,6 +173,34 @@ describe("outbox", () => {
         expect(await store.all("outbox")).toEqual([]);
     });
 
+    it("two outboxes on one store only see and send their own kind", async () => {
+        const store = createMemoryStore();
+        const logs = fakeServer({ online: false });
+        const food = fakeServer({ online: false });
+        const logOutbox = createOutbox({ store, isTransient, send: logs.send });
+        const foodOutbox = createOutbox({ store, isTransient, send: food.send, kind: "food" });
+        await logOutbox.submit(request("log-1"));
+        await foodOutbox.submit(request("food-1"));
+
+        // A restart: fresh outboxes over the same store, now online.
+        logs.state.online = food.state.online = true;
+        const restartedLogs = createOutbox({ store, isTransient, send: logs.send });
+        const restartedFood = createOutbox({ store, isTransient, send: food.send, kind: "food" });
+        await restartedLogs.load();
+        await restartedFood.load();
+        expect(restartedLogs.snapshot().map(e => e.clientId)).toEqual(["log-1"]);
+        expect(restartedFood.snapshot().map(e => e.clientId)).toEqual(["food-1"]);
+
+        await restartedLogs.flush();
+        expect([...logs.state.created.keys()]).toEqual(["log-1"]);
+        expect(food.state.created.size).toBe(0);
+        expect((await store.all<OutboxEntry>("outbox")).map(e => e.clientId)).toEqual(["food-1"]);
+
+        await restartedFood.flush();
+        expect([...food.state.created.keys()]).toEqual(["food-1"]);
+        expect(await store.all("outbox")).toEqual([]);
+    });
+
     it("tells subscribers when entries change, with a new snapshot each time", async () => {
         const outbox = createOutbox({ store: createMemoryStore(), isTransient, send: fakeServer({ online: false }).send });
         const snapshots: unknown[] = [];

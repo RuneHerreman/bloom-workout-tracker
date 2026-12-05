@@ -1,0 +1,13 @@
+using Bloom.Domain.Shared;
+using Bloom.Domain.Users;
+
+namespace Bloom.Domain.Nutrition;
+
+public interface IFoodRepository : IRepository<Food, FoodId>
+{
+    /// <summary>The user's foods, by name; with <paramref name="search"/>, those whose name or brand contains it.</summary>
+    Task<IReadOnlyList<Food>> ForUser(UserId userId, string? search = null, int limit = 200, CancellationToken ct = default);
+
+    /// <summary>The user's copy of a food from an outside source, if they already have one.</summary>
+    Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default);
+}

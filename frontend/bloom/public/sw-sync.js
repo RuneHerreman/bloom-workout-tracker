@@ -1,8 +1,9 @@
 /*
- * Background Sync for sessions logged offline (#74). Loaded into the service worker with importScripts (vite.config.ts).
+ * Background Sync for sessions (#74) and food entries (#107) logged offline. Loaded into the service worker with importScripts (vite.config.ts).
  *
  * The page registers the "bloom-outbox" sync when it saves a session it couldn't send. When the browser says there is
- * a connection again, this runs, even if Bloom isn't open: it POSTs what the page left in IndexedDB.
+ * a connection again, this runs, even if Bloom isn't open: it POSTs what the page left in IndexedDB (each entry
+ * carries its own url, so workouts and food entries replay the same way).
  * Only Chromium browsers have Background Sync; everywhere else the app replays the outbox itself (online event,
  * next visit), see src/features/logbook/outbox.ts. Both paths are safe to run together: every entry carries the
  * client id the server uses to recognise a retry.

@@ -40,7 +40,9 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or ImportBatchNotFoundException
                 or BodyMeasurementNotFoundException
                 or AccessTokenNotFoundException
-                or GoogleHealthConnectionNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
+                or GoogleHealthConnectionNotFoundException
+                or FoodNotFoundException
+                or FoodEntryNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
             GoogleHealthReconnectRequiredException e => (StatusCodes.Status409Conflict, e.Message),
             GoogleHealthApiException => (StatusCodes.Status502BadGateway, "Google Health refused the request; try again later."),
