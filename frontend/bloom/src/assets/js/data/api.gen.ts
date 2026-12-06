@@ -1051,11 +1051,80 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The user's daily calorie and macro targets; null until set. */
+        /** @description The user's daily calorie and macro targets: the latest, or with date the ones that applied that day. Null until set. */
         get: operations["GetNutritionTargetsController"];
-        /** @description Set the user's daily calorie and macro targets. */
+        /** @description Set the user's daily calorie and macro targets from a day on; earlier days keep theirs. */
         put: operations["SetNutritionTargetsController"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The user's weight goal and the weekly check-in waiting for an answer. enabled is false (and the rest null) when the check-in is switched off. */
+        get: operations["GetWeeklyCheckInController"];
+        put?: never;
+        /** @description Work out this week's check-in now. A pending one is worked out again; one already answered comes back as it is. */
+        post: operations["RunCheckInController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Set the weight goal, rate, protein, carb/fat split and check-in weekday. */
+        put: operations["SetNutritionGoalController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/check-ins/{CheckInId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Take a check-in's suggestion, or edited values, as the targets from a day on. Earlier days keep their targets. */
+        post: operations["AcceptCheckInController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/check-ins/{CheckInId}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Leave the targets as they are this week. */
+        post: operations["SkipCheckInController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1219,6 +1288,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptCheckInBody: {
+            /** Format: date */
+            from: string;
+            edited?: null | components["schemas"]["EditedTargetsBody"];
+        };
         AccessTokenData: {
             /** Format: uuid */
             id: string;
@@ -1301,6 +1375,27 @@ export interface components {
         ChangeUserPasswordBody: {
             oldPassword: string;
             newPassword: string;
+        };
+        CheckInData: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            weekStart: string;
+            /** Format: int32 */
+            expenditureKcal: number | string;
+            /** Format: int32 */
+            previousKcal: null | number | string;
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            proteinG: number | string;
+            /** Format: int32 */
+            carbsG: number | string;
+            /** Format: int32 */
+            fatG: number | string;
+            floorApplied: boolean;
+            limited: boolean;
+            status: string;
         };
         CopyFoodEntriesBody: {
             /** Format: date */
@@ -1404,6 +1499,16 @@ export interface components {
             /** Format: int32 */
             deletedRecords: number | string;
         };
+        EditedTargetsBody: {
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            proteinG: number | string;
+            /** Format: int32 */
+            carbsG: number | string;
+            /** Format: int32 */
+            fatG: number | string;
+        };
         Exercise: {
             /** Format: uuid */
             id: string;
@@ -1471,6 +1576,7 @@ export interface components {
             lastSessionPlaceholders?: null | boolean;
             adjustedWeightSuggestions?: null | boolean;
             expenditureEstimate?: null | boolean;
+            weeklyCheckIn?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -1481,6 +1587,7 @@ export interface components {
             lastSessionPlaceholders: boolean;
             adjustedWeightSuggestions: boolean;
             expenditureEstimate: boolean;
+            weeklyCheckIn: boolean;
         };
         FoodBody: {
             name: string;
@@ -1600,6 +1707,11 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        GetWeeklyCheckInOutput: {
+            enabled: boolean;
+            goal: null | components["schemas"]["NutritionGoalData"];
+            checkIn: null | components["schemas"]["CheckInData"];
         };
         GetYearInReviewOutput: {
             /** Format: int32 */
@@ -2021,6 +2133,7 @@ export interface components {
             weeklyRecapEmail?: null | boolean;
             monthlyRecapEmail?: null | boolean;
             yearInReviewEmail?: null | boolean;
+            checkInEmail?: null | boolean;
             goalReached?: null | boolean;
             connectionProblems?: null | boolean;
         };
@@ -2028,6 +2141,7 @@ export interface components {
             weeklyRecapEmail: boolean;
             monthlyRecapEmail: boolean;
             yearInReviewEmail: boolean;
+            checkInEmail: boolean;
             goalReached: boolean;
             connectionProblems: boolean;
         };
@@ -2043,7 +2157,18 @@ export interface components {
             /** Format: double */
             fibreG?: null | number | string;
         };
+        NutritionGoalData: {
+            goal: string;
+            /** Format: double */
+            ratePct: number | string;
+            /** Format: double */
+            proteinPerKg: number | string;
+            split: string;
+            checkInDay: string;
+        };
         NutritionTargetsData: {
+            /** Format: date */
+            from: string;
             /** Format: int32 */
             kcal: number | string;
             /** Format: int32 */
@@ -2271,6 +2396,15 @@ export interface components {
         SetFoodDayStatusBody: {
             status: string;
         };
+        SetNutritionGoalBody: {
+            goal: string;
+            /** Format: double */
+            ratePct: number | string;
+            /** Format: double */
+            proteinPerKg: number | string;
+            split: string;
+            checkInDay: string;
+        };
         SetNutritionTargetsBody: {
             /** Format: int32 */
             kcal: number | string;
@@ -2280,6 +2414,8 @@ export interface components {
             carbsG: number | string;
             /** Format: int32 */
             fatG: number | string;
+            /** Format: date */
+            from?: null | string;
         };
         SleepSessionData: {
             /** Format: date */
@@ -4510,7 +4646,9 @@ export interface operations {
     };
     GetNutritionTargetsController: {
         parameters: {
-            query?: never;
+            query?: {
+                Date?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4548,6 +4686,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NutritionTargetsData"];
+                };
+            };
+        };
+    };
+    GetWeeklyCheckInController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWeeklyCheckInOutput"];
+                };
+            };
+        };
+    };
+    RunCheckInController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInData"];
+                };
+            };
+        };
+    };
+    SetNutritionGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNutritionGoalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutritionGoalData"];
+                };
+            };
+        };
+    };
+    AcceptCheckInController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                CheckInId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptCheckInBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutritionTargetsData"];
+                };
+            };
+        };
+    };
+    SkipCheckInController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                CheckInId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInData"];
                 };
             };
         };

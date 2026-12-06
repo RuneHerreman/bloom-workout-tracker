@@ -41,6 +41,8 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<NutritionTargets> NutritionTargets { get; set; } = null!;
     public DbSet<SavedMeal> SavedMeals { get; set; } = null!;
     public DbSet<ExpenditureHistory> ExpenditureHistories { get; set; } = null!;
+    public DbSet<NutritionGoal> NutritionGoals { get; set; } = null!;
+    public DbSet<CheckIn> CheckIns { get; set; } = null!;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -69,6 +71,8 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new FoodDayConfiguration())
             .ApplyConfiguration(new NutritionTargetsConfiguration())
             .ApplyConfiguration(new ExpenditureHistoryConfiguration())
+            .ApplyConfiguration(new NutritionGoalConfiguration())
+            .ApplyConfiguration(new CheckInConfiguration())
             .ApplyConfiguration(new SavedMealConfiguration())
             .ApplyConfiguration(new StravaConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("Strava.Tokens")))

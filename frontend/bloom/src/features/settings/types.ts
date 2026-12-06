@@ -14,10 +14,11 @@ export interface PreferencesResponse {
         lastSessionPlaceholders: boolean;
         adjustedWeightSuggestions: boolean;
         expenditureEstimate: boolean;
+        weeklyCheckIn: boolean;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
     loggingAids: { quickLog: boolean; voiceLogging: boolean; recentFoodsFirst: boolean };
-    notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; goalReached: boolean; connectionProblems: boolean };
+    notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
 }
 

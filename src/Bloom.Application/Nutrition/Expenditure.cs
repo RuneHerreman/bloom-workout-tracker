@@ -50,13 +50,12 @@ public static class Expenditure
     /// Resting energy (Katch-McArdle with a body fat reading, Mifflin-St Jeor otherwise) × the activity factor for your
     /// training sessions per week. Without sex or body fat, Mifflin-St Jeor's two constants are averaged.
     /// </summary>
-    public static double Formula(FormulaInputs i)
-    {
-        var bmr = i.BodyFatPct is > 0 and var bf
-            ? 370 + 21.6 * i.WeightKg * (1 - bf / 100)
-            : 10 * i.WeightKg + 6.25 * i.HeightCm - 5 * i.Age + i.Sex switch { Sex.Male => 5, Sex.Female => -161, _ => -78 };
-        return bmr * ActivityFactor(i.SessionsPerWeek);
-    }
+    public static double Formula(FormulaInputs i) => Bmr(i) * ActivityFactor(i.SessionsPerWeek);
+
+    /// <summary>Resting energy: Katch-McArdle with a body fat reading, Mifflin-St Jeor otherwise.</summary>
+    public static double Bmr(FormulaInputs i) => i.BodyFatPct is > 0 and var bf
+        ? 370 + 21.6 * i.WeightKg * (1 - bf / 100)
+        : 10 * i.WeightKg + 6.25 * i.HeightCm - 5 * i.Age + i.Sex switch { Sex.Male => 5, Sex.Female => -161, _ => -78 };
 
     /// <summary>Same thresholds as <c>activityFromSessions</c> in bodyMath.ts.</summary>
     public static double ActivityFactor(double sessionsPerWeek) => sessionsPerWeek switch

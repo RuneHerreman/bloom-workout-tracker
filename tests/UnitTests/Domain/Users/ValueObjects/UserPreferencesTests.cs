@@ -21,11 +21,13 @@ public sealed class UserPreferencesTests
         Assert.Equal(PromptFrequency.Always, d.SessionRpePrompt);
         Assert.False(d.HideSensitiveNumbers);
         Assert.True(d.ExpenditureEstimate);
+        Assert.True(d.WeeklyCheckIn);
 
         // The opt-in ones.
         Assert.False(d.WeeklyRecapEmail);
         Assert.False(d.MonthlyRecapEmail);
         Assert.False(d.YearInReviewEmail);
+        Assert.False(d.CheckInEmail);
         Assert.Equal(PromptFrequency.Never, d.ReadinessCheckIn);
         Assert.False(d.AdjustedWeightSuggestions);
     }

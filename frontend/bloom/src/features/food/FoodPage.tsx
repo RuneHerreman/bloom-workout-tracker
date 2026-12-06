@@ -5,9 +5,9 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
-import type { FoodDayData, FoodDayStatus, ExpenditureData, FoodEntryData, NutritionTargetsData } from "./types.ts";
+import type { CheckInData, FoodDayData, FoodDayStatus, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NutritionTargetsData } from "./types.ts";
 import { localToday } from "../body/api.ts";
-import { getExpenditure, getFoodDay, getTargets, setFoodDayStatus } from "./api.ts";
+import { acceptCheckIn, getExpenditure, getFoodDay, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
 import DaySummary from "./components/DaySummary.tsx";
@@ -16,6 +16,8 @@ import AddFoodDialog from "./components/AddFoodDialog.tsx";
 import EntryDialog from "./components/EntryDialog.tsx";
 import TargetsDialog from "./components/TargetsDialog.tsx";
 import CopySaveDialog from "./components/CopySaveDialog.tsx";
+import GoalDialog from "./components/GoalDialog.tsx";
+import CheckInBlock from "./components/CheckInBlock.tsx";
 import "../../assets/css/insights-shared.css";
 import "../../assets/css/tools-shared.css";
 import "./food.css";
@@ -24,6 +26,8 @@ type Dialog =
     | { kind: "add"; quick?: boolean }
     | { kind: "edit"; entry: FoodEntryData }
     | { kind: "targets" }
+    | { kind: "goal" }
+    | { kind: "edit-check-in"; checkIn: CheckInData }
     | { kind: "actions"; entries: FoodEntryData[]; all: boolean }
     | null;
 
@@ -58,6 +62,9 @@ function FoodContent() {
     const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);
     const showExpenditure = usePreferences().preferences.feedback.expenditureEstimate;
     const [notice, setNotice] = useState<string | null>(null);
+    const showCheckIn = usePreferences().preferences.feedback.weeklyCheckIn;
+    const [weekly, setWeekly] = useState<GetWeeklyCheckInOutput | null>(null);
+    const [checkInBusy, setCheckInBusy] = useState(false);
     const pending = usePendingFoodEntries();
 
     const load = useCallback((d: string) => {
@@ -67,7 +74,16 @@ function FoodContent() {
     }, []);
 
     useEffect(() => { load(date); }, [date, load]);
-    useEffect(() => { getTargets().then(setTargetsState).catch(() => {}); }, []);
+    const loadTargets = useCallback((d: string) => {
+        getTargets(d).then(t => setTargetsState(t)).catch(() => {});
+    }, []);
+    useEffect(() => { loadTargets(date); }, [date, loadTargets]);
+    useEffect(() => {
+        if (!showCheckIn) return;
+        let live = true;
+        getWeeklyCheckIn().then(w => { if (live) setWeekly(w); }).catch(() => {});
+        return () => { live = false; };
+    }, [showCheckIn]);
     // An entry saved offline reached the server: show the server's version of the day.
     useEffect(() => foodOutbox.onSynced(entry => { if (entry.date === date) load(date); }), [date, load]);
 
@@ -103,6 +119,38 @@ function FoodContent() {
     }
 
     const add = (quick = false) => { setNotice(null); setDialog({ kind: "add", quick }); };
+
+    /** A check-in was answered: today's targets changed (or not), and nothing waits any more. */
+    function checkInDone(message: string) {
+        setWeekly(w => w && { ...w, checkIn: null });
+        loadTargets(date);
+        setNotice(message);
+    }
+
+    async function answer(checkIn: CheckInData, how: "accept" | "skip") {
+        setCheckInBusy(true);
+        try {
+            if (how === "accept") {
+                await acceptCheckIn(checkIn.id, { from: today });
+                checkInDone("New targets from today; earlier days keep theirs.");
+            } else {
+                await skipCheckIn(checkIn.id);
+                checkInDone("Skipped; your targets stay as they are.");
+            }
+        } catch (e) {
+            setNotice((e as { error?: string })?.error ?? "Couldn't save the check-in, try again.");
+        }
+        setCheckInBusy(false);
+    }
+
+    const pendingCheckIn = weekly?.checkIn ?? null;
+    const checkInBlock = showCheckIn && weekly?.enabled && date === today ? (
+        <CheckInBlock goal={weekly.goal} checkIn={pendingCheckIn} busy={checkInBusy}
+            onGoal={() => { setNotice(null); setDialog({ kind: "goal" }); }}
+            onAccept={() => { if (pendingCheckIn) void answer(pendingCheckIn, "accept"); }}
+            onSkip={() => { if (pendingCheckIn) void answer(pendingCheckIn, "skip"); }}
+            onEdit={() => { if (pendingCheckIn) setDialog({ kind: "edit-check-in", checkIn: pendingCheckIn }); }} />
+    ) : null;
     const label = dayLabel(date, today);
 
     return (
@@ -147,6 +195,7 @@ function FoodContent() {
                             onAdd={() => add()}
                             onQuickAdd={() => add(true)}
                             expenditure={showExpenditure ? expenditure : null}
+                            checkIn={checkInBlock}
                         />
                         <div className="food-meals">
                             <FoodDayList entries={entries} kcal={totals.kcal} onAdd={() => add()}
@@ -179,8 +228,21 @@ function FoodContent() {
                     onSaved={name => { setDialog(null); setNotice(`Saved “${name}”. Find it under Add.`); }} />
             )}
             {dialog?.kind === "targets" && (
-                <TargetsDialog targets={targets} onClose={() => setDialog(null)}
-                    onSaved={t => { setTargetsState(t); setDialog(null); }} />
+                <TargetsDialog targets={targets} from={today} onClose={() => setDialog(null)}
+                    onSaved={() => { setDialog(null); loadTargets(date); }} />
+            )}
+            {dialog?.kind === "goal" && (
+                <GoalDialog goal={weekly?.goal ?? null} today={today} onClose={() => setDialog(null)}
+                    onSaved={(goal, checkIn) => {
+                        setDialog(null);
+                        setWeekly(w => ({ enabled: true, ...w, goal, checkIn: checkIn?.status === "Pending" ? checkIn : null }));
+                    }} />
+            )}
+            {dialog?.kind === "edit-check-in" && (
+                <TargetsDialog targets={dialog.checkIn} from={today} title="Edit this week's targets" saveLabel="Accept"
+                    save={edited => acceptCheckIn(dialog.checkIn.id, { from: today, edited })}
+                    onClose={() => setDialog(null)}
+                    onSaved={() => { setDialog(null); checkInDone("New targets from today; earlier days keep theirs."); }} />
             )}
         </div>
     );

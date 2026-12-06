@@ -3,17 +3,19 @@ using Bloom.Domain.Nutrition;
 
 namespace Bloom.Application.Nutrition;
 
-public sealed record GetNutritionTargetsInput;
+/// <param name="Date">The day to show targets for; null for the latest targets.</param>
+public sealed record GetNutritionTargetsInput(DateOnly? Date = null);
 
-/// <param name="Targets">Null until targets were set.</param>
+/// <param name="Targets">Null until targets were set (or, for a date, when none applied yet that day).</param>
 public sealed record GetNutritionTargetsOutput(NutritionTargetsData? Targets);
 
-/// <summary>Your daily calorie and macro targets, if you set them.</summary>
+/// <summary>Your daily calorie and macro targets, if you set them: the latest, or the ones that applied on a day.</summary>
 public class GetNutritionTargets(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>
 {
     public async Task<GetNutritionTargetsOutput> Execute(GetNutritionTargetsInput input, CancellationToken ct = default)
     {
         var targets = await uow.Repo<INutritionTargetsRepository>().ForUser(currentUser.UserId, ct);
-        return new GetNutritionTargetsOutput(targets?.ToData());
+        var applying = targets is null ? null : input.Date is { } date ? targets.On(date) : targets.Current;
+        return new GetNutritionTargetsOutput(applying?.ToData());
     }
 }

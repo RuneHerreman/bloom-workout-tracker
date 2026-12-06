@@ -1,5 +1,4 @@
 using Bloom.Domain.Nutrition;
-using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -16,11 +15,18 @@ public class NutritionTargetsConfiguration : IEntityTypeConfiguration<NutritionT
         builder.Property(t => t.Id).ValueGeneratedNever();
         builder.Property(t => t.UserId).IsRequired();
         builder.HasIndex(t => t.UserId).IsUnique();
-        builder.Property(t => t.Kcal).IsRequired();
-        builder.Property(t => t.ProteinG).IsRequired();
-        builder.Property(t => t.CarbsG).IsRequired();
-        builder.Property(t => t.FatG).IsRequired();
         builder.Property(t => t.UpdatedAt).IsRequired();
+        builder.Ignore(t => t.Current);
+
+        builder.OwnsMany(t => t.History, h =>
+        {
+            h.ToJson();
+            h.Property(p => p.From);
+            h.Property(p => p.Kcal);
+            h.Property(p => p.ProteinG);
+            h.Property(p => p.CarbsG);
+            h.Property(p => p.FatG);
+        });
 
         builder.HasOne<User>()
             .WithMany()

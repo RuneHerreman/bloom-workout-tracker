@@ -201,15 +201,56 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
-    public async Task Nutrition_targets_round_trip_and_are_found_per_user()
+    public async Task Nutrition_targets_round_trip_with_their_history_and_are_found_per_user()
     {
         db.SkipIfUnavailable();
         var (user, _) = await TestData.SeedUserWithExercise(db);
-        await TestData.Save(db, ctx => new NutritionTargetsRepository(ctx).Save(NutritionTargets.Create(user.Id, 2400, 170, 260, 75)));
+        var targets = NutritionTargets.Create(user.Id, new DateOnly(2026, 11, 1), 2400, 170, 260, 75);
+        targets.Set(new DateOnly(2026, 12, 1), 2300, 170, 240, 70);
+        await TestData.Save(db, ctx => new NutritionTargetsRepository(ctx).Save(targets));
 
         await using var ctx = db.NewDomainContext();
         var loaded = await new NutritionTargetsRepository(ctx).ForUser(user.Id);
 
-        Assert.Equal((2400, 170, 260, 75), (loaded!.Kcal, loaded.ProteinG, loaded.CarbsG, loaded.FatG));
+        Assert.Equal(2, loaded!.History.Count);
+        Assert.Equal(2400, loaded.On(new DateOnly(2026, 11, 30))!.Kcal);
+        Assert.Equal((2300, 170, 240, 70), (loaded.Current.Kcal, loaded.Current.ProteinG, loaded.Current.CarbsG, loaded.Current.FatG));
+    }
+
+    [SkippableFact]
+    public async Task Goal_and_check_ins_round_trip_one_check_in_per_week()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var now = new DateTime(2026, 12, 7, 6, 0, 0, DateTimeKind.Utc);
+        var monday = new DateOnly(2026, 12, 7);
+        var suggestion = new CheckInSuggestion(2800, 2500, 2360, 175, 255, 65, FloorApplied: false, Limited: true);
+        await TestData.Save(db, async ctx =>
+        {
+            await new NutritionGoalRepository(ctx).Save(
+                NutritionGoal.Create(user.Id, WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.LowCarb, DayOfWeek.Monday, now));
+            await new CheckInRepository(ctx).Save(CheckIn.Create(user.Id, monday.AddDays(-7), now.AddDays(-7), suggestion));
+            await new CheckInRepository(ctx).Save(CheckIn.Create(user.Id, monday, now, suggestion));
+        });
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var goal = await new NutritionGoalRepository(ctx).ForUser(user.Id);
+            Assert.Equal((WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.LowCarb, DayOfWeek.Monday),
+                (goal!.Goal, goal.RatePct, goal.ProteinPerKg, goal.Split, goal.CheckInDay));
+            Assert.Single(await new NutritionGoalRepository(ctx).ForUsers([user.Id]));
+
+            var checkIns = new CheckInRepository(ctx);
+            var latest = await checkIns.LatestPending(user.Id);
+            Assert.Equal(monday, latest!.WeekStart);
+            Assert.Equal((2360, 2500, true), (latest.Kcal, latest.PreviousKcal, latest.Limited));
+            Assert.Equal(monday.AddDays(-7), (await checkIns.LastBefore(user.Id, monday))!.WeekStart);
+            Assert.Contains(user.Id, await checkIns.UsersWithCheckIn([user.Id], monday));
+            Assert.NotNull(await checkIns.ForWeek(user.Id, monday));
+        }
+
+        // A second check-in for the same week is refused by the database too.
+        await Assert.ThrowsAnyAsync<Exception>(() => TestData.Save(db,
+            ctx => new CheckInRepository(ctx).Save(CheckIn.Create(user.Id, monday, now, suggestion))));
     }
 }

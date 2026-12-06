@@ -61,4 +61,32 @@ public sealed class MigrationTests(PostgresFixture db)
         Assert.Equal(day.Totals, loaded.Totals);
         await ctx.Database.EnsureDeletedAsync();
     }
+
+    [SkippableFact]
+    public async Task Targets_set_before_the_check_in_apply_from_the_start()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = await db.NewDomainContextOnDatabase($"targets_{Guid.NewGuid():N}");
+        var migrator = ctx.GetService<IMigrator>();
+        var before = ctx.Database.GetMigrations().Single(m => m.EndsWith("_ExpenditureEstimate", StringComparison.Ordinal));
+        await migrator.MigrateAsync(before);
+
+        var user = TestData.NewUser();
+        await new UserRepository(ctx).Save(user);
+        await ctx.SaveChangesAsync();
+        // As #107 stored them: one set of targets, no date.
+        await ctx.Database.ExecuteSqlAsync($"""
+            INSERT INTO "NutritionTargets" ("Id", "UserId", "Kcal", "ProteinG", "CarbsG", "FatG", "UpdatedAt")
+            VALUES ({Guid.NewGuid()}, {user.Id.Value}, 2400, 170, 260, 75, {DateTime.UtcNow})
+            """);
+
+        await migrator.MigrateAsync();
+
+        ctx.ChangeTracker.Clear();
+        var targets = await new NutritionTargetsRepository(ctx).ForUser(user.Id);
+        var only = Assert.Single(targets!.History);
+        Assert.Equal((DateOnly.MinValue, 2400, 170, 260, 75), (only.From, only.Kcal, only.ProteinG, only.CarbsG, only.FatG));
+        Assert.Equal(2400, targets.On(new DateOnly(2020, 1, 1))!.Kcal);
+        await ctx.Database.EnsureDeletedAsync();
+    }
 }

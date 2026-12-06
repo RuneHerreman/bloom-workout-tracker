@@ -22,7 +22,8 @@ public sealed record FeedbackPreferences(
     bool ReadinessCard,
     bool LastSessionPlaceholders,
     bool AdjustedWeightSuggestions,
-    bool ExpenditureEstimate);
+    bool ExpenditureEstimate,
+    bool WeeklyCheckIn);
 
 public sealed record PromptPreferences(
     PromptFrequency SessionRpe,
@@ -30,7 +31,7 @@ public sealed record PromptPreferences(
 
 public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceLogging, bool RecentFoodsFirst);
 
-public sealed record NotificationPreferences(bool WeeklyRecapEmail, bool MonthlyRecapEmail, bool YearInReviewEmail, bool GoalReached, bool ConnectionProblems);
+public sealed record NotificationPreferences(bool WeeklyRecapEmail, bool MonthlyRecapEmail, bool YearInReviewEmail, bool CheckInEmail, bool GoalReached, bool ConnectionProblems);
 
 public sealed record PrivacyPreferences(bool HideSensitiveNumbers, bool ShowOnLeaderboard);
 
@@ -38,9 +39,9 @@ internal static class PreferencesMapping
 {
     public static PreferencesResponse ToResponse(UserPreferences p, bool showOnLeaderboard) => new(
         new ModulePreferences(p.CardioModule, p.HealthDataModule, p.NutritionModule, p.TrainingScienceModule, p.GoalsModule, p.ProgressPhotosModule, p.LeaderboardModule),
-        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate),
+        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate, p.WeeklyCheckIn),
         new PromptPreferences(p.SessionRpePrompt, p.ReadinessCheckIn),
         new LoggingAidPreferences(p.QuickLog, p.VoiceLogging, p.RecentFoodsFirst),
-        new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
+        new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.CheckInEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
         new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard));
 }

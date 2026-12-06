@@ -96,11 +96,31 @@ public static class NutritionEndpoints
 
         food.MapGet("/targets", GetNutritionTargetsController.Invoke)
             .WithName(nameof(GetNutritionTargetsController))
-            .WithDescription("The user's daily calorie and macro targets; null until set.");
+            .WithDescription("The user's daily calorie and macro targets: the latest, or with date the ones that applied that day. Null until set.");
 
         food.MapPut("/targets", SetNutritionTargetsController.Invoke)
             .WithName(nameof(SetNutritionTargetsController))
-            .WithDescription("Set the user's daily calorie and macro targets.");
+            .WithDescription("Set the user's daily calorie and macro targets from a day on; earlier days keep theirs.");
+
+        food.MapGet("/check-in", GetWeeklyCheckInController.Invoke)
+            .WithName(nameof(GetWeeklyCheckInController))
+            .WithDescription("The user's weight goal and the weekly check-in waiting for an answer. enabled is false (and the rest null) when the check-in is switched off.");
+
+        food.MapPut("/goal", SetNutritionGoalController.Invoke)
+            .WithName(nameof(SetNutritionGoalController))
+            .WithDescription("Set the weight goal, rate, protein, carb/fat split and check-in weekday.");
+
+        food.MapPost("/check-in", RunCheckInController.Invoke)
+            .WithName(nameof(RunCheckInController))
+            .WithDescription("Work out this week's check-in now. A pending one is worked out again; one already answered comes back as it is.");
+
+        food.MapPost("/check-ins/{CheckInId:guid}/accept", AcceptCheckInController.Invoke)
+            .WithName(nameof(AcceptCheckInController))
+            .WithDescription("Take a check-in's suggestion, or edited values, as the targets from a day on. Earlier days keep their targets.");
+
+        food.MapPost("/check-ins/{CheckInId:guid}/skip", SkipCheckInController.Invoke)
+            .WithName(nameof(SkipCheckInController))
+            .WithDescription("Leave the targets as they are this week.");
 
         return food;
     }

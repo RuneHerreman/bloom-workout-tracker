@@ -11,7 +11,7 @@ import { buildSeries, dayIndex } from "../../insights/bodySeries.ts";
 import {
     ACTIVITY_LEVELS, KCAL_PER_KG, activityFactor, activityFromSessions, ageInYears, weeklyRate, type ActivityKey, type Goal,
 } from "../../../utils/bodyMath.ts";
-import { DEFAULT_RATE, PROTEIN_OPTIONS, RATES, macroPlan } from "./macroPlan.ts";
+import { DEFAULT_RATE, MACRO_STORE, PROTEIN_OPTIONS, RATES, macroPlan } from "./macroPlan.ts";
 import PlanChart from "./PlanChart.tsx";
 import LogWeightButton from "../../body/LogWeightButton.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
@@ -26,7 +26,7 @@ const BODY_FAT_MAX_AGE_DAYS = 60;
 const STALE_WEIGHT_DAYS = 14;
 /** How much weight history the plan chart shows. */
 const HISTORY_DAYS = 56;
-const STORE = "bloom.macros";
+const STORE = MACRO_STORE;
 const MEALS = [3, 4, 5];
 /** How far ahead the plan looks: far enough to mean something, short enough that 7700 kcal/kg still holds. */
 const PROJECTION_WEEKS = 12;

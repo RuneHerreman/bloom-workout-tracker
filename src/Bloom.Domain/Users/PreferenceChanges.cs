@@ -22,6 +22,7 @@ public sealed record PreferenceChanges
     public bool? LastSessionPlaceholders { get; init; }
     public bool? AdjustedWeightSuggestions { get; init; }
     public bool? ExpenditureEstimate { get; init; }
+    public bool? WeeklyCheckIn { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }
@@ -30,6 +31,7 @@ public sealed record PreferenceChanges
     public bool? WeeklyRecapEmail { get; init; }
     public bool? MonthlyRecapEmail { get; init; }
     public bool? YearInReviewEmail { get; init; }
+    public bool? CheckInEmail { get; init; }
     public bool? GoalReachedNotification { get; init; }
     public bool? ConnectionProblemNotification { get; init; }
     public bool? HideSensitiveNumbers { get; init; }

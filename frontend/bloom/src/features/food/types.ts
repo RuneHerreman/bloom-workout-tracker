@@ -173,6 +173,8 @@ export interface FoodDayData {
 }
 
 export interface NutritionTargetsData {
+    /** The first day these targets apply to (yyyy-MM-dd). */
+    from: string;
     kcal: number;
     proteinG: number;
     carbsG: number;
@@ -271,4 +273,59 @@ export interface SetNutritionTargetsBody {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** The client's date: the targets apply from this day on. */
+    from?: string | null;
+}
+
+// ── Weekly check-in (#111) ────────────────────────────────────────────────────
+
+export type WeightGoal = "Lose" | "Maintain" | "Gain";
+export type MacroSplit = "Balanced" | "LowFat" | "LowCarb";
+export type Weekday = "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
+export type CheckInStatus = "Pending" | "Accepted" | "Skipped";
+
+export interface NutritionGoalData {
+    goal: WeightGoal;
+    /** % of body weight per week, always positive; 0 when maintaining. */
+    ratePct: number;
+    proteinPerKg: number;
+    split: MacroSplit;
+    checkInDay: Weekday;
+}
+
+export interface CheckInData {
+    id: string;
+    weekStart: string;
+    expenditureKcal: number;
+    previousKcal: number | null;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+    /** The goal would have gone under the safe minimum, so the minimum is suggested. */
+    floorApplied: boolean;
+    /** The change was held to 150 kcal this week. */
+    limited: boolean;
+    status: CheckInStatus;
+}
+
+export interface GetWeeklyCheckInOutput {
+    /** False when Nutrition or Weekly check-in is off; the rest is then null. */
+    enabled: boolean;
+    goal: NutritionGoalData | null;
+    checkIn: CheckInData | null;
+}
+
+export type SetNutritionGoalBody = NutritionGoalData;
+
+export interface EditedTargetsBody {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+}
+
+export interface AcceptCheckInBody {
+    from: string;
+    edited?: EditedTargetsBody | null;
 }

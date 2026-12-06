@@ -20,6 +20,7 @@ public sealed class SendYearInReviewEmailsTests : ApplicationTestBase
     {
         public bool IsConfigured => baseUrl is not null;
         public string? YearInReview(int year) => baseUrl is null ? null : $"{baseUrl}/year/{year}";
+        public string? Food() => baseUrl is null ? null : $"{baseUrl}/food";
     }
 
     private sealed class FlakySender : IEmailSender

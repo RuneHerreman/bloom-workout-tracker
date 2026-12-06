@@ -1,5 +1,5 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
-import type { ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 
 export type { FoodData, FoodDayData, NutritionTargetsData };
@@ -59,20 +59,56 @@ export function setFoodDayStatus(date: string, status: FoodDayStatus): Promise<F
     return fetchFromServer<FoodDayData>(`food/days/${date}/status`, "PUT", { status });
 }
 
-let _targets: Promise<NutritionTargetsData | null> | null = null;
+const _targets = new Map<string, Promise<NutritionTargetsData | null>>();
 
-/** Your daily targets, or null until you set them. */
-export function getTargets(): Promise<NutritionTargetsData | null> {
-    _targets ??= remember(offlineCache.withFallback("food:targets", () => fetchFromServer<GetNutritionTargetsOutput>("food/targets", "GET"))
-        .then(o => o.targets)
-        .catch(e => { _targets = null; throw e; }));
-    return _targets;
+/**
+ * The targets that applied on a day (yyyy-MM-dd), or null when none were set by then. Targets have a history (#111):
+ * accepting a check-in changes today and later, earlier days keep theirs. Remembered per day, also on the device.
+ */
+export function getTargets(date: string): Promise<NutritionTargetsData | null> {
+    let found = _targets.get(date);
+    if (!found) {
+        found = remember(offlineCache.withFallback(`food:targets:${date}`,
+            () => fetchFromServer<GetNutritionTargetsOutput>(`food/targets?date=${date}`, "GET"))
+            .then(o => o.targets)
+            .catch(e => { _targets.delete(date); throw e; }));
+        _targets.set(date, found);
+    }
+    return found;
 }
 
+/** Sets the targets from a day on. */
 export async function setTargets(body: SetNutritionTargetsBody): Promise<NutritionTargetsData> {
     const targets = await fetchFromServer<NutritionTargetsData>("food/targets", "PUT", body);
-    _targets = Promise.resolve(targets);
+    _targets.clear();
     return targets;
+}
+
+// ── Weekly check-in (#111) ────────────────────────────────────────────────────
+
+/** Your goal and the check-in waiting for an answer; `enabled` is false when the check-in is switched off. */
+export function getWeeklyCheckIn(): Promise<GetWeeklyCheckInOutput> {
+    return fetchFromServer<GetWeeklyCheckInOutput>("food/check-in", "GET");
+}
+
+export function setGoal(body: SetNutritionGoalBody): Promise<NutritionGoalData> {
+    return fetchFromServer<NutritionGoalData>("food/goal", "PUT", body);
+}
+
+/** Works out this week's check-in now instead of waiting for the weekday. */
+export function checkInNow(today: string): Promise<CheckInData> {
+    return fetchFromServer<CheckInData>(`food/check-in?today=${today}`, "POST");
+}
+
+/** Takes the suggestion (or your edit) as your targets from `from` on. */
+export async function acceptCheckIn(id: string, body: AcceptCheckInBody): Promise<NutritionTargetsData> {
+    const targets = await fetchFromServer<NutritionTargetsData>(`food/check-ins/${id}/accept`, "POST", body);
+    _targets.clear();
+    return targets;
+}
+
+export function skipCheckIn(id: string): Promise<CheckInData> {
+    return fetchFromServer<CheckInData>(`food/check-ins/${id}/skip`, "POST");
 }
 
 // ── Faster logging (#109) ─────────────────────────────────────────────────────

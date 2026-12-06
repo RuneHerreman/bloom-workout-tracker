@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ExpenditureData, FoodDayStatus, NutrientsData, NutritionTargetsData } from "../types.ts";
 import { fill, formatGrams, formatKcal } from "../foodMath.ts";
 import ExpenditureLine from "./ExpenditureLine.tsx";
@@ -14,6 +15,8 @@ interface DaySummaryProps {
     statusBusy: boolean;
     /** Null while loading or when the estimate is switched off. */
     expenditure: ExpenditureData | null;
+    /** The weekly check-in (#111), when it's on and this is today. */
+    checkIn?: ReactNode;
 }
 
 const MACROS = [
@@ -26,7 +29,7 @@ const MACROS = [
  * The day against its targets: calories first, then the three macros as plain bars. Going over just fills the bar:
  * no red, no warnings (Bloom learns from what you ate, it doesn't grade it).
  */
-function DaySummary({ totals, targets, status, empty, onEditTargets, onStatus, onAdd, onQuickAdd, statusBusy, expenditure }: DaySummaryProps) {
+function DaySummary({ totals, targets, status, empty, onEditTargets, onStatus, onAdd, onQuickAdd, statusBusy, expenditure, checkIn }: DaySummaryProps) {
     const left = targets ? targets.kcal - totals.kcal : null;
     return (
         <section className="panel food-summary" aria-label="Day total">
@@ -68,6 +71,7 @@ function DaySummary({ totals, targets, status, empty, onEditTargets, onStatus, o
             )}
 
             {expenditure && <ExpenditureLine expenditure={expenditure} />}
+            {checkIn}
 
             <div className="food-summary-foot">
                 <label className="food-check">

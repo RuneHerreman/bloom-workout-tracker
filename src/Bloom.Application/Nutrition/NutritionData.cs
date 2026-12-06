@@ -41,7 +41,25 @@ public sealed record FoodEntryData(
 /// <param name="Entries">In the order they were logged.</param>
 public sealed record FoodDayData(DateOnly Date, string Status, IReadOnlyList<FoodEntryData> Entries, NutrientsData Totals);
 
-public sealed record NutritionTargetsData(int Kcal, int ProteinG, int CarbsG, int FatG);
+/// <param name="From">The first day these targets apply to.</param>
+public sealed record NutritionTargetsData(DateOnly From, int Kcal, int ProteinG, int CarbsG, int FatG);
+
+/// <param name="Goal">Lose, Maintain or Gain.</param>
+/// <param name="RatePct">% of body weight per week (always positive; 0 when maintaining).</param>
+/// <param name="Split">Balanced, LowFat or LowCarb: how the calories after protein split between carbs and fat.</param>
+/// <param name="CheckInDay">Monday … Sunday.</param>
+public sealed record NutritionGoalData(string Goal, decimal RatePct, decimal ProteinPerKg, string Split, string CheckInDay);
+
+/// <summary>A weekly check-in's suggestion (#111).</summary>
+/// <param name="WeekStart">The Monday of its week.</param>
+/// <param name="ExpenditureKcal">The expenditure estimate it started from.</param>
+/// <param name="PreviousKcal">The calorie target when it ran; null without targets.</param>
+/// <param name="FloorApplied">The goal would have gone below the safe minimum (resting energy × 1.1), so the minimum is suggested.</param>
+/// <param name="Limited">The change was held to <see cref="CheckInMath.MaxWeeklyChange"/> kcal.</param>
+/// <param name="Status">Pending, Accepted or Skipped.</param>
+public sealed record CheckInData(
+    Guid Id, DateOnly WeekStart, int ExpenditureKcal, int? PreviousKcal, int Kcal, int ProteinG, int CarbsG, int FatG,
+    bool FloorApplied, bool Limited, string Status);
 
 /// <summary>Nutrients per 100 g of a product from a food database; any value can be missing.</summary>
 public sealed record ProductNutrientsData(decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG);
@@ -81,7 +99,14 @@ internal static class NutritionMapping
     public static FoodDayData EmptyDay(DateOnly date) =>
         new(date, nameof(FoodDayStatus.Complete), [], Nutrients.Zero.ToData());
 
-    public static NutritionTargetsData ToData(this NutritionTargets t) => new(t.Kcal, t.ProteinG, t.CarbsG, t.FatG);
+    public static NutritionTargetsData ToData(this DailyTargets t) => new(t.From, t.Kcal, t.ProteinG, t.CarbsG, t.FatG);
+
+    public static NutritionGoalData ToData(this NutritionGoal g) =>
+        new(g.Goal.ToString(), g.RatePct, g.ProteinPerKg, g.Split.ToString(), g.CheckInDay.ToString());
+
+    public static CheckInData ToData(this CheckIn c) =>
+        new(c.Id.Value, c.WeekStart, c.ExpenditureKcal, c.PreviousKcal, c.Kcal, c.ProteinG, c.CarbsG, c.FatG,
+            c.FloorApplied, c.Limited, c.Status.ToString());
 
     public static ProductData ToData(this FoodCandidate c)
     {
