@@ -1,7 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { type ReactNode, forwardRef, createElement as h } from "react";
 import { type LucideIcon } from "lucide-react";
-import { useTranslations } from "../../context/TranslationsContext.tsx";
 import { UserRound, Scale, HeartPulse, Link2, KeySquare, Database, Rows3, ToggleRight, MessageSquareText, ShieldCheck } from "lucide-react";
 
 export const SECTIONS = [
@@ -22,12 +21,11 @@ export const sectionPath = (id: SectionId) => id === "account" ? "/profile" : `/
 
 /** Scroll-to-top section header with icon. */
 const SectionHeader = forwardRef<HTMLDivElement, { id: string; icon?: LucideIcon; children?: ReactNode }>(function SectionHeader({ id, icon, children, ...props }, ref) {
-    const t = useTranslations();
     const label = id.charAt(0).toUpperCase() + id.slice(1);
     return (
         <div className="profile-section-header" ref={ref} {...props}>
             <div className="profile-section-head">
-                <h2 className="profile-section-title">{t(id) || label}</h2>
+                <h2 className="profile-section-title">{label}</h2>
                 {children}
             </div>
             {icon ? h(icon, { size: 18, "aria-hidden": true }) : null}
