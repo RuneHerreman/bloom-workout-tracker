@@ -1,5 +1,6 @@
 import type { LoggedWorkout, LoggedSet, LoggedExercise } from "./api.ts";
 import type { SetMarker, SetHint } from "./api.ts";
+import type { PlannedSet, WorkoutTemplate } from "../templates/api.ts";
 import {
     dominantType as _dominantType,
     formatDate,
@@ -166,6 +167,44 @@ export function findMissingReps(exercises: LoggedExercise[]): { exercise: Logged
 
 function fmtNum(n: number): string {
     return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+// ── Sorting ──────────────────────────────────────────────────────────────────
+
+export const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();
+
+// ── Template → logged conversion ──────────────────────────────────────────────
+
+/**
+ * Template sets become empty logged sets whose placeholders show the plan, else
+ * what you did last time (same set position, else the first set). Exercises
+ * you've never logged and have no plan for start fully empty.
+ */
+export function plannedToLogged(s: PlannedSet, order: number, previous: LoggedSet[] | undefined): LoggedSet {
+    const ref = previous?.[order - 1] ?? previous?.[0];
+    const set = hintedSet(s.type, order, ref);
+    const hint = set.hint ?? {};
+    return s.type === "Cardio"
+        ? { ...set, distanceUnit: s.distanceUnit ?? set.distanceUnit,
+            hint: { ...hint, duration: s.duration ?? hint.duration ?? null, distance: s.distance ?? hint.distance ?? null } }
+        : { ...set, hint: { ...hint, reps: s.reps ?? hint.reps ?? null } };
+}
+
+export function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSetsLookup): LoggedExercise[] {
+    return [...template.exercises]
+        .sort((a, b) => a.order - b.order)
+        .map((ex, i) => {
+            const previous = previousSets(ex.exerciseId);
+            return {
+                exerciseId: ex.exerciseId,
+                order: i + 1,
+                gpxData: null,
+                note: ex.note ?? null,
+                gear: ex.gear ?? [],
+                group: ex.group ?? null,
+                sets: [...ex.sets].sort((a, b) => a.order - b.order).map((s, j) => plannedToLogged(s, j + 1, previous)),
+            };
+        });
 }
 
 /** One set in parts for the compact view: "80" "kg" "× 4 @2", "5.56" "km" "50m 0s", "12" "reps" "". */

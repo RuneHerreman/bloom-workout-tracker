@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate } from "react-router-dom";
 import { getLogs, createLog, deleteLog, peekLogs } from "./api.ts";
 import type { LoggedWorkout } from "./api.ts";
-import type { LoggedExercise, LoggedSet } from "./api.ts";
+import type { LoggedExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { WorkoutTemplate, PlannedSet, TemplateExercise } from "../templates/api.ts";
@@ -19,54 +19,14 @@ import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.
 import { useToast } from "../../context/ToastContext.tsx";
 import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
 import { useShortcut } from "../../hooks/useShortcut.ts";
-import { buildPreviousSetsLookup, hintedSet, type PreviousSetsLookup } from "./logbookUtils.ts";
+import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises } from "./logbookUtils.ts";
 import { entryToLog, logOutbox, useOutboxEntries } from "./outbox.ts";
 import type { SyncState } from "./components/SyncBadge.tsx";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
 import { shouldPromptSessionRpe } from "./sessionRpe.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
-import { below } from "../../utils/breakpoints.ts";
+import { type NavState, SEPARATE_SCREENS } from "./logbookTypes.ts";
 import "./logbook.css";
-
-const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();
-
-/**
- * Template sets become empty logged sets whose placeholders show the plan, else
- * what you did last time (same set position, else the first set). Exercises
- * you've never logged and have no plan for start fully empty.
- */
-function plannedToLogged(s: PlannedSet, order: number, previous: LoggedSet[] | undefined): LoggedSet {
-    const ref = previous?.[order - 1] ?? previous?.[0];
-    const set = hintedSet(s.type, order, ref);
-    const hint = set.hint ?? {};
-    return s.type === "Cardio"
-        ? { ...set, distanceUnit: s.distanceUnit ?? set.distanceUnit,
-            hint: { ...hint, duration: s.duration ?? hint.duration ?? null, distance: s.distance ?? hint.distance ?? null } }
-        : { ...set, hint: { ...hint, reps: s.reps ?? hint.reps ?? null } };
-}
-
-function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSetsLookup): LoggedExercise[] {
-    return [...template.exercises]
-        .sort((a, b) => a.order - b.order)
-        .map((ex, i) => {
-            const previous = previousSets(ex.exerciseId);
-            return {
-                exerciseId: ex.exerciseId,
-                order: i + 1,
-                gpxData: null,
-                note: ex.note ?? null,
-                gear: ex.gear ?? [],
-                group: ex.group ?? null,
-                sets: [...ex.sets].sort((a, b) => a.order - b.order).map((s, j) => plannedToLogged(s, j + 1, previous)),
-            };
-        });
-}
-
-/** `fromList`: this history entry was added by opening a log from the list (phones), so back returns to the list. */
-type NavState = { selectedLogId?: string; fromList?: boolean; openStart?: boolean; startTemplateId?: string } | null;
-
-/** Where the list and the open log are separate screens (see .panel-body in shared.css). */
-const SEPARATE_SCREENS = below("md");
 
 const LogbookPage = () => {
     const location = useLocation();
