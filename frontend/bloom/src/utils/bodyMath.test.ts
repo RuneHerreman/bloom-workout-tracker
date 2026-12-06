@@ -3,7 +3,11 @@ import {
     activityFromSessions, ageInYears, bodyComposition, bodyFatRatePerMonth, bmrKatch, bmrMifflin, calorieTarget, e1rm, estimateOneRepMax,
     macroTargets, roundDownToStep, weeklyRate, weightForReps, weightTrend, type WeighIn,
 } from "./bodyMath.ts";
-import trendFixture from "../../../../tests/Fixtures/weight-trend.json";
+import trendFixtureJson from "../../../../tests/Fixtures/weight-trend.json?raw";
+
+// Read as text (like gpxFixture.test.ts): the fixture sits outside the frontend, so the Docker build only sees a string type.
+interface TrendCase { name: string; points: WeighIn[]; trend: number[]; rate: { kgPerWeek: number; pctPerWeek: number } | null }
+const trendFixture = JSON.parse(trendFixtureJson) as { alpha: number; cases: TrendCase[] };
 
 describe("estimateOneRepMax", () => {
     it.each([
