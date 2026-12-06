@@ -116,70 +116,16 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
   constructors and a validating static `Create(...)`.
 - **Domain events** implement `IDomainEvent` (via `BaseDomainEvent`), live in `<Aggregate>.DomainEvents`, are immutable,
   and are raised with `RaiseDomainEvent`; EF publishes them after save.
-- **Supersets and circuits**: `TemplateExercise` and `LoggedExercise` carry an optional `ExerciseGroup` (letter + position,
-  A1/A2). `ExerciseGroups.EnsureValid` runs in both aggregates: a group is a run of neighbouring exercises, at least two,
-  positions 1..n in exercise order **(tested: `ExerciseGroupTests`)**. The frontend keeps lists valid with
-  `utils/exerciseGroups.ts` (`normalizeGroups`); in the logger, Enter on a set's last cell follows the group.
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
 
-### Personal access tokens **(tested: `AccessTokenTests`, `AccessTokenAuthTests`)**
-- `Authorization: Bearer bloom_pat_…` signs a request in as the token's owner (`Infrastructure/Auth/AccessTokenAuthentication.cs`);
-  anything else goes to the cookie/JWT session. Only a SHA-256 of the secret is stored.
-- `RequireAuthorization()` also checks a token's scope: GET/HEAD need `read`, other methods `write`. An endpoint for
-  something narrower says so with `.RequireScope("ingest:write")`. Account-critical endpoints (managing tokens,
-  password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
-
-### Webhooks (third-party callbacks) **(tested: `WebhookTests`)**
-- Provider callbacks live under `/webhooks/<provider>` (never `/api`): that prefix is the only thing the deployment
-  exposes to the internet (README, "Public webhooks"). They are anonymous, so the group is rate limited and kept out of
-  OpenAPI; verify tokens/subscription ids in the adapter/use case, and re-fetch from the provider instead of trusting payloads.
-- Answer within the provider's deadline and hand work to a background inbox port (see `IStravaEventInbox`); a provider
-  adapter builds its callback URL from `WebhookOptions.PublicBaseUrl`. Name such ports `*Inbox`, not `*Queue` (CA1711).
-
-### Email and scheduled jobs **(tested: `LayerDependencyTests`, `AdapterTests`, `ScheduledJobHostTests`)**
-- Anything that mails goes through `IEmailSender` (port); the MailKit adapter is `Infrastructure/Emailing`. MailKit/MimeKit
-  never appear in Domain or Application. Not configured = log a warning and skip (`Send` returns false), never fail the
-  request; only a deliberate "send a test" action reports `EmailNotConfiguredException` (409).
-- Build messages with `EmailTemplate` (HTML + text, `{{placeholders}}`, values HTML-encoded in the HTML body).
-- Work on a schedule is an `IScheduledJob` (port, implemented in Application next to its use case) registered **scoped** in
-  the composition root; `ScheduledJobHost` runs it in its own scope when `NextRunAfter` has passed. Due times are in
-  memory, so a job makes its own work idempotent. Jobs must also honour the feature toggle (off = no background work).
-- Feature folders named `Email` clash with the `Email` value object, so the namespaces are `Emailing`.
-
-### Routes (GPX/TCX processed on the server) **(tested: `RouteAnalyzerTests`, `WorkoutRoutesTests`, `RouteTests`)**
-- A workout's GPX/TCX stays on `LoggedExercise.GpxData` (the original, for download). What Bloom derives from it lives in
-  its own table, `ActivityRoute` (one per workout; a route is addressed by its **workout id**): summary stats, resampled
-  streams (jsonb, columnar, at most 1000 samples, same index = same moment) and a Douglas-Peucker polyline (Google encoded, at most 200 points).
-- Every path that saves a workout (create, update, import, Strava) calls `WorkoutRouteSync.Sync(uow, workout)` before it
-  commits, so the route is stored in the same transaction. A corrupt file never fails the save: the route is stored as
-  `Unprocessable` with the reason. Same file + same `ActivityRoute.CurrentVersion` = nothing to do (idempotent).
-  Change what processing stores? Bump `CurrentVersion`; `BackfillRoutes` (an `IScheduledJob`) rebuilds older routes.
-- Cardio & routes module off = no processing at save time and the backfill skips the user; a stale route is dropped (it is
-  derived data), the workout and its file never are.
-- The distance, elevation gain and elapsed-time maths deliberately equals `frontend/bloom/src/features/logbook/gpxUtils.ts`;
-  `tests/Fixtures/run-with-hr.gpx` is run through both (`RouteAnalyzerTests`, `gpxFixture.test.ts`) and must give the same numbers.
-- Read side: `GET /api/routes/{workoutId}/streams` and `GET /api/routes/polylines?from&to&sport`.
-- **Heart-rate zones** **(tested: `ZoneTimeTests`, `HeartRateZonesTests`, `zones.test.ts`)**: `User.HeartRateZones` (value object: method,
-  figures, the four upper bounds; jsonb) is set through `/api/users/me/heart-rate-zones`. Time in zone is stored per route
-  (`ActivityRoute.ZoneTimes`: moving seconds per zone, scaled to add up to moving time, with the bounds' fingerprint).
-  Saved at workout save time, and `RecalculateZoneTimes` (an `IScheduledJob`, module-aware) recounts every route whose
-  fingerprint differs from the user's zones; `GetRouteStreams` counts on the spot when the stored one is stale, never writing.
-  Zone colours live in `--zone-1..5` (`shared.css`) and `features/zones/zones.ts` (`zoneColour`, `zoneColourVar`, `zoneOf`); a test keeps them equal.
-
-### Expenditure estimate **(tested: `ExpenditureTests`, `ExpenditureUseCaseTests`, `WeightTrendTests`, `bodyMath.test.ts`)**
-- The maths is one pure module, `Application/Nutrition/Expenditure.cs`: formula start (the macro calculator's numbers),
-  then each day a blend toward intake − weight slope × 7700 over 21 days, capped at 50 kcal/day. Only **complete** food
-  days count. The weight trend is `Application/Body/WeightTrend.cs`, a port of `bodyMath.ts`; both run
-  `tests/Fixtures/weight-trend.json` (generated from the TypeScript), so the chart and the estimate can't drift apart.
-- Every path that changes a food day or a weigh-in calls `ExpenditureSync.MarkStale(uow, userId)` before it commits;
-  `RecalculateExpenditure` (an `IScheduledJob`, toggle-aware) stores the daily estimates for stale users and nightly.
-  `GET /api/food/expenditure` works it out on the spot with the same maths and never writes.
-
-### Adding a health data source
-Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
-port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,
-idempotent imports via `ExternalId`, tokens encrypted at rest (see `StravaConnectionConfiguration`).
+### Feature notes (read the one you need)
+Feature-specific rules live in `.agents/docs/`, so they're only loaded when you work on that area:
+- `routes-and-zones.md`: GPX/TCX processing (`ActivityRoute`, `WorkoutRouteSync`, backfill), heart-rate zones, best efforts.
+- `logging.md`: offline outbox and client ids, supersets/circuits (`ExerciseGroup`).
+- `nutrition.md`: food log and the expenditure estimate.
+- `auth-and-integrations.md`: personal access tokens and scopes, webhooks, email, scheduled jobs (`IScheduledJob`),
+  adding a health data source.
 
 ## Feature toggles **(tested)**
 
@@ -223,22 +169,6 @@ that run every route as a user with everything off.
   (don't put `role="table"` around a real `<table>`).
 - Respect `prefers-reduced-motion`; keyboard: popups trap Tab and close on Escape (existing pattern).
 
-### Offline logging **(tested: `outboxCore.test.ts`, `offlineCache.test.ts`, `OfflineSyncApiTests`, e2e "offline logging")**
-- A finished draft is saved to the **outbox** (IndexedDB, `src/offline/offlineStore.ts`, `features/logbook/outbox*.ts`) before
-  any request is made, then sent. Online it syncs at once; offline it stays as "Saved on device" and is replayed when the
-  connection is back (`online` event, tab visible, every 30 s, app start, and Background Sync via `public/sw-sync.js` where
-  the browser has it: Chromium only). A session the server refuses for good (4xx) is marked "Couldn't sync", never dropped.
-- Every create carries a **client id** (`CreateLoggedWorkoutBody.ClientId`, unique per user in `LoggedWorkouts`). The use case
-  returns the existing workout for a repeated id, so a retried or doubly replayed sync never duplicates a session. Keep
-  new write endpoints that the outbox may replay idempotent the same way.
-- Exercises, templates, past logs (without GPX), the user and the settings are cached on the device after each successful
-  fetch (`offlineCache.withFallback`) and served when the server can't be reached, so a cold start offline still has
-  placeholders. The cache is cleared on login and logout.
-- Out of scope, by design: editing templates offline; editing or deleting saved logs offline; conflicts between two devices
-  (the last write wins, there is no merge). Sessions waiting to sync are read-only and can be discarded.
-- The service worker only exists in production builds; the e2e suite runs on the dev server, so it covers the app logic
-  (offline via `context.setOffline` and aborted API routes), not the service-worker replay.
-
 ### Adding a page
 Add it to `App.tsx` **and** `e2e/routes.ts` so the layout suite covers it at every viewport.
 
@@ -260,6 +190,15 @@ don't rerun suites that can't have changed: that's where the time goes.
 4. The issue's acceptance criteria are each covered by a test; nothing from "out of scope" slipped in.
 5. New rule worth keeping? Encode it as a test (architecture/breakpoint/e2e) and mention it here.
 6. Small follow-up fixes (typo, style tweak, one-line bug): the relevant test or a type check, commit, push. CI catches the rest.
+
+## Working as a subagent (keep it lean)
+- **No progress updates.** Don't send "still running" / "verify is on step X" messages or set progress monitors; run long
+  commands in the foreground (or wait silently) and report once, at the end.
+- **Short final report, at most ~150 words**: the commit hash, what's done, what's not verified or not done, and anything
+  surprising the next person must know. No file-by-file tour or pasted logs; the diff and the commit message hold that.
+- **Read only what you need**: the `.agents/docs/` note for your area, the spec file for your feature
+  (`e2e/<feature>.spec.ts`), and `grep` before opening big files. Never read generated files (`openapi.json`,
+  `api.gen.ts`, migration `*.Designer.cs`); read the C# request/response records instead, and regenerate with the commands above.
 
 ## Reviewer agents
 - `.agents/agents/architecture-reviewer.md`: backend diffs against the rules above.

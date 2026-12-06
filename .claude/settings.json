@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/frontend/bloom/openapi.json)",
+      "Read(**/src/assets/js/data/api.gen.ts)",
+      "Read(**/Migrations/**/*.Designer.cs)",
+      "Read(**/e2e/.results/**)",
+      "Read(**/e2e/.report/**)",
+      "Read(**/bin/**)",
+      "Read(**/obj/**)",
+      "Read(**/dist/**)"
+    ]
+  }
+}
