@@ -35,27 +35,4 @@ const SectionHeader = forwardRef<HTMLDivElement, { id: string; icon?: LucideIcon
     );
 });
 
-interface SectionFormProps {
-    id: string;
-    saving?: boolean | string;
-    children: ReactNode;
-    error?: string | null;
-    onSubmit?: () => void;
-    pwError?: string | null;
-    pwSuccess?: string | null;
-}
-
-/** Form wrapper shared across all sections. */
-function SectionForm({ id, saving, children, error, pwError, pwSuccess, onSubmit }: SectionFormProps) {
-    return (
-        <form className="profile-grid" data-section={id} style={{ marginBottom: "1.5rem" }} onSubmit={e => { e.preventDefault(); onSubmit?.(); }}>
-            {pwError && <div className="error-banner">{pwError}</div>}
-            {pwSuccess && <div className="profile-success-banner">Password changed successfully.</div>}
-            {error && <div className="error-banner">{error}</div>}
-            {children}
-            {saving && <span className="profile-saving">{saving}</span>}
-        </form>
-    );
-}
-
-export { SectionHeader, SectionForm };
+export { SectionHeader };
