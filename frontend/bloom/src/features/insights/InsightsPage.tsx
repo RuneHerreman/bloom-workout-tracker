@@ -31,7 +31,8 @@ import MuscleBalance from "./components/MuscleBalance.tsx";
 import { AXIS_TICK, VizTooltip } from "./components/ChartParts.tsx";
 import type { Highlight } from "./analysis.ts";
 import PageLoader from "../../components/general/PageLoader.tsx";
-import "../../assets/css/insights.css";
+import "../../assets/css/insights-shared.css";
+import "./insights.css";
 
 const InsightsHeatmap = lazy(() => import("./InsightsHeatmap.tsx"));
 

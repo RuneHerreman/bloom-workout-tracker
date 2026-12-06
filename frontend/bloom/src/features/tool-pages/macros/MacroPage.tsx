@@ -15,8 +15,9 @@ import { DEFAULT_RATE, PROTEIN_OPTIONS, RATES, macroPlan } from "./macroPlan.ts"
 import PlanChart from "./PlanChart.tsx";
 import LogWeightButton from "../../body/LogWeightButton.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
-import "../../../assets/css/insights.css";
-import "../../../assets/css/tools.css";
+import "../../../assets/css/insights-shared.css";
+import "../../../assets/css/tools-shared.css";
+import "../tool-pages.css";
 
 const DAY = 86_400_000;
 /** A body fat reading older than this isn't used for resting energy. */

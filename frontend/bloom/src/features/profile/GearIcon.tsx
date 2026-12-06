@@ -1,4 +1,6 @@
 import type { GearKind } from "./gearKinds.ts";
+import "../../assets/css/profile-shared.css";
+import "./profile.css";
 
 const PATHS: Record<GearKind, string> = {
     shoe: "M3 16.5V13l3.5-1 2.5-4 2 .5-.5 3 3 1.5 4.5 1A3 3 0 0 1 21 17v.5H4a1 1 0 0 1-1-1Z M3 17.5h18 M11.5 11.5l1.5-.5 M13 12.5l1.5-.5",

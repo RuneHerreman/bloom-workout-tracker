@@ -9,7 +9,8 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { getPeriodSummary, type PeriodSummary } from "./api.ts";
 import { against, formatKg, formatMinutes, formatNumber, percentChange, signed } from "./format.ts";
 import { addDays, formatWeekRange, isoWeekId, startOfWeek, toIsoDate, weekFromParam, weekName } from "./weeks.ts";
-import "../../assets/css/review.css";
+import "../../assets/css/review-shared.css";
+import "./review.css";
 
 type Groups = PeriodSummary["current"]["setsByMuscleGroup"];
 

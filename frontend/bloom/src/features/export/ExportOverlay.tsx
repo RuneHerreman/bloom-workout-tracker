@@ -14,6 +14,7 @@ import {
     type ExportFormat, type ExportRange, RANGE_LABELS,
     filterByRange, filterBodyByRange, buildCsv, buildWorkbook, buildJson, downloadBlob, exportFilename,
 } from "./exportData.ts";
+import "./export.css";
 
 const FORMATS: { value: ExportFormat; label: string; ext: string; desc: string; icon: typeof FileText }[] = [
     { value: "xlsx", label: "Excel",  ext: ".xlsx", desc: "Sets & workout summary sheets", icon: FileSpreadsheet },

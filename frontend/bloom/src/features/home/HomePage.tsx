@@ -1,4 +1,3 @@
-import '../../assets/css/homePage.css';
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.tsx";
 import NavbarComponent from "./components/NavbarComponent.tsx";
@@ -8,6 +7,7 @@ import ExerciseTypeImageComponent from "./components/ExerciseTypeImageComponent.
 import FeaturesComponent from "./components/FeaturesComponent.tsx";
 import FooterComponent from "./components/FooterComponent.tsx";
 import TestimonialsComponent from "./components/TestimonialsComponent.tsx";
+import "./home.css";
 
 const HomePage = () => {
     const { isAuthenticated, isLoading } = useAuth();

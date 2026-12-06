@@ -8,6 +8,8 @@ import { useRecentExercises } from "../hooks/useRecentExercises.ts";
 import { useLoggedExerciseUsage } from "../hooks/useLoggedExerciseUsage.ts";
 import { matchScore } from "../exerciseSearch.ts";
 import { MUSCLE_TREE, areaOf, canonicalMuscle, inTree, isArea, musclesOf } from "../../exercises/muscles.ts";
+import "../../../assets/css/templates-shared.css";
+import "../templates.css";
 
 /**
  * Picked areas and muscles: with only an area picked, any exercise using it matches;

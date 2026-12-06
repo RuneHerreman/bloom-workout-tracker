@@ -23,7 +23,8 @@ import ZonesSection from "../zones/ZonesSection.tsx";
 import ModuleOffNote from "../../components/general/ModuleOffNote.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import TestEmailSection from "../settings/TestEmailSection.tsx";
-import "../../assets/css/profile.css";
+import "../../assets/css/profile-shared.css";
+import "./profile.css";
 
 /**
  * The settings screens, in order. Each is its own address (/profile/<id>; Account is /profile itself) and shows only

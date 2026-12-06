@@ -17,7 +17,7 @@ import ActivityZones from "./components/ActivityZones.tsx";
 import ActivityBestEfforts from "./components/ActivityBestEfforts.tsx";
 import ActivityPrs from "./components/ActivityPrs.tsx";
 import { useRouteBestEfforts } from "./useRouteBestEfforts.ts";
-import "../../assets/css/activity.css";
+import "./activity.css";
 
 /** A titled block of the page. Later sections (best efforts #52) are added as more of these. */
 function ActivitySection({ id, title, children }: { id: string; title: string; children: ReactNode }) {

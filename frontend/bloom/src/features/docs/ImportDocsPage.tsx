@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, Copy, Download } from "lucide-react";
-import "../../assets/css/docs.css";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import { searchExercises, peekExercises, type Exercise } from "../exercises/api.ts";
 import ExerciseList from "./ExerciseList.tsx";
 import { downloadBlob } from "../export/exportData.ts";
 import { exampleBlob, exampleCsvGrid, exampleCsvText, exampleJsonText } from "../export/importData.ts";
+import "./docs.css";
 
 // ── Field reference data ──────────────────────────────────────────────────────
 

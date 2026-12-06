@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import "../dashboard.css";
 
 function GeneralWidget({content, header, className}: { content: ReactNode, header?: ReactNode, className?: string }) {
     return (

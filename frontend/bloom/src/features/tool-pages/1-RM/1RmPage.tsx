@@ -10,8 +10,9 @@ import LiftPicker, { type LiftOption } from "./LiftPicker.tsx";
 import E1rmChart, { RANGES, type RangeKey } from "./E1rmChart.tsx";
 import StepInput from "../StepInput.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
-import "../../../assets/css/insights.css";
-import "../../../assets/css/tools.css";
+import "../../../assets/css/insights-shared.css";
+import "../../../assets/css/tools-shared.css";
+import "../tool-pages.css";
 
 const TABLE_REPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
 /** Rows most people rarely plan for: still shown, but quieter. */

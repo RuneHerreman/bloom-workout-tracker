@@ -4,7 +4,6 @@ import {
     AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Braces, Calendar, Check, Download, FileSpreadsheet,
     FileText, Loader2, RotateCcw, Scale, Undo2, Upload,
 } from "lucide-react";
-import "../../assets/css/import.css";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import { getImportHistory, getLogs, importLogs, undoImportBatch, type ImportBatchSummary, type ImportResult } from "../logbook/api.ts";
 import { createTemplate, getTemplates } from "../templates/api.ts";
@@ -24,6 +23,7 @@ import ImportHistory from "./ImportHistory.tsx";
 import {
     choiceProblem, evidenceByKey, initialChoices, keyOf, prepareWorkouts, statusOf, timesLogged, type Choice, type Fixes, type Prepared,
 } from "./importSession.ts";
+import "./import.css";
 
 type Step = "file" | "exercises" | "review" | "importing" | "done";
 const STEPS: { id: Step; label: string }[] = [

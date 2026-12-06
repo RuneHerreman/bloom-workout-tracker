@@ -1,4 +1,4 @@
-﻿/*         HOME HEADER         */
+/*         HOME HEADER         */
 #home-navbar {
     position: absolute;
     top: 2rem;
@@ -80,7 +80,6 @@
     height: auto;
 }
 
-
 /*         OUR MISSION         */
 .general-main-section h2 {
     font-size: 3.5rem;
@@ -88,7 +87,6 @@
     font-weight: 500;
     margin-bottom: 1rem;
 }
-
 
 #our-mission{
     margin: 5rem auto 8rem auto;
@@ -163,7 +161,6 @@
     background: url('/media/Strength.png') no-repeat center/cover;
 }
 
-
 /*         FEATURES         */
 #features ul {
     padding-top: 2rem;
@@ -194,7 +191,6 @@
     font-size: 1.25rem;
     margin-bottom: 0.5rem;
 }
-
 
 /*         TESTIMONIALS         */
 #testimonials {
@@ -260,10 +256,6 @@
 .bloom-bullet-grey {
     filter: contrast(0);
 }
-
-
-
-
 
 /*          FOOTER          */
 footer {
@@ -336,9 +328,6 @@ footer:last-child p{
     border-top: var(--surface-lighter) 0.1rem solid;
 }
 
-
-
-
 /*         MEDIA QUERIES         */
 @media (max-width: 1500px) {
     #exercise-type-image-section {
@@ -367,7 +356,6 @@ footer:last-child p{
     }
 }
 
-
 @media (max-width: 1300px) {
     #home-navbar{
         position: relative;
@@ -392,7 +380,6 @@ footer:last-child p{
         width: 80%;
     }
 }
-
 
 @media (max-width: 1024px) {
     #exercise-type-image-section {

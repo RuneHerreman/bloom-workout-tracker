@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { HeartPulse } from "lucide-react";
 import { formatClock, type Streams } from "../activityData.ts";
 import { ZONE_NAMES, calculateBounds, formatRange, percentages, zoneColourVar, zoneRanges } from "../../zones/zones.ts";
-import "../../../assets/css/zones.css";
+import "../../../assets/css/zones-shared.css";
 
 /**
  * Time in each heart-rate zone for this activity: one bar, and a table with the range, the time and the share per zone.

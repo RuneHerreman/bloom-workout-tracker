@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate } from "react-router-dom";
-import "../../assets/css/logbook.css";
 import { getLogs, createLog, deleteLog, peekLogs } from "./api.ts";
 import type { LoggedWorkout } from "./api.ts";
 import type { LoggedExercise, LoggedSet } from "./api.ts";
@@ -27,6 +26,7 @@ import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, sav
 import { shouldPromptSessionRpe } from "./sessionRpe.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { below } from "../../utils/breakpoints.ts";
+import "./logbook.css";
 
 const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate } from "react-router-dom";
-import "../../assets/css/templates.css";
+import "../../assets/css/templates-shared.css";
 import { getTemplates, getTemplate, createTemplate, deleteTemplate, peekTemplates } from "./api.ts";
 import type { WorkoutTemplate, TemplateExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
@@ -18,6 +18,7 @@ import AddExerciseButton from "./components/AddExerciseButton.tsx";
 import ExerciseLibrary from "./components/ExerciseLibrary.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { useToast } from "../../context/ToastContext.tsx";
+import "./templates.css";
 
 const TemplatePage = () => {
     const location = useLocation();

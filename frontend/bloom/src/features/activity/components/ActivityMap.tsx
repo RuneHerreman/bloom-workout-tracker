@@ -11,7 +11,6 @@ import {
 } from "../routeColour.ts";
 import type { Range } from "../rangeStats.ts";
 import { RouteLegend, RouteMetricPicker } from "./RouteColourControls.tsx";
-import "../../../assets/css/activity-route.css";
 
 interface Props {
     streams: Streams;

@@ -1,4 +1,6 @@
 import { GripVertical } from "lucide-react";
+import "../../../assets/css/templates-shared.css";
+import "../templates.css";
 
 /** What follows the pointer while reordering exercises: just the name, not the whole card. */
 function ExerciseDragChip({ name, sets }: { name: string; sets: number }) {

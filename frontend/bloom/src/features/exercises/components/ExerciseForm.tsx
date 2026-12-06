@@ -5,6 +5,7 @@ import type { Exercise } from "../api.ts";
 import { createCustomExercise, updateCustomExercise, deleteCustomExercise } from "../api.ts";
 import { normalizeMuscles } from "../muscles.ts";
 import MuscleTreePicker from "./MuscleTreePicker.tsx";
+import "../exercises.css";
 
 const TYPES: { value: ExerciseType; label: string; hint: string }[] = [
     { value: "Strength",   label: "Strength",   hint: "Reps × weight" },

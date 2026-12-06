@@ -23,7 +23,7 @@ the domain doesn't know where data came from.
 | `tests/UnitTests` | Domain + use-case tests with in-memory test doubles (`Application/Mocks`). |
 | `tests/ArchitectureTests` | Layering, ports & adapters and DDD rules (NetArchTest + reflection). |
 | `tests/IntegrationTests` | Real Postgres (Testcontainers): migrations, repository round-trips, query side. |
-| `frontend/bloom` | React 19 + Vite. Feature folders in `src/features/<feature>/`, global CSS in `src/assets/css/`. |
+| `frontend/bloom` | React 19 + Vite. Feature folders in `src/features/<feature>/` (feature styles live in `features/<feature>/<feature>.css`, imported by its top components), shared CSS only in `src/assets/css/`. |
 | `frontend/bloom/e2e` | Playwright layout + accessibility suite over every page at 8 viewports. |
 
 ## Commands

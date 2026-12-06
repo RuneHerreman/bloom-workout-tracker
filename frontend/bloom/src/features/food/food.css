@@ -187,7 +187,8 @@
 .overlay-panel.food-dialog { width: 32rem; min-width: 0; max-width: calc(100vw - 2rem); }
 
 .food-dialog .overlay-content { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; overflow-y: auto; }
-.food-dialog .overlay-content > * { flex-shrink: 0; }   /* the content scrolls; nothing in it gets squashed */
+.food-dialog .overlay-content > * { flex-shrink: 0; }
+/* the content scrolls; nothing in it gets squashed */
 .food-tabs { align-self: flex-start; }
 
 .food-form { display: flex; flex-direction: column; gap: 1rem; }
@@ -199,7 +200,6 @@
 
 .food-serving-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.5rem; align-items: center; }
 .food-fieldset > .food-text-btn { align-self: flex-start; margin-left: -0.6rem; }
-
 
 .food-preview { margin: 0; min-height: 1.25rem; font-size: var(--text-sm); }
 .food-preview .food-nutrient-line { gap: 0.8rem; }

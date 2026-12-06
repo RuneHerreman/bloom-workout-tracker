@@ -97,7 +97,6 @@
     }
 }
 
-
 /* =============================================================================
    DARK MODE
    ============================================================================= */
@@ -155,7 +154,6 @@
     --skeleton-base:  #222222;
     --skeleton-shine: #2d2d2d;
 }
-
 
 /* =============================================================================
    LAYOUT — OVERLAY
@@ -259,7 +257,6 @@
     padding: 0;
 }
 
-
 /* =============================================================================
    LAYOUT — PANEL PAGE
    ============================================================================= */
@@ -315,7 +312,6 @@
     min-width: 0;
 }
 
-
 /* =============================================================================
    LAYOUT — FEATURE SIDEBAR
    ============================================================================= */
@@ -349,18 +345,6 @@
     color: var(--ink);
 }
 
-.feature-sidebar-count {
-    font-size: var(--text-2xs);
-    background: var(--grey-light);
-    border-radius: 100rem;
-    min-width: 1.35rem;
-    height: 1.35rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--ink-muted);
-}
-
 .feature-sidebar-list {
     flex: 1;
     overflow-y: auto;
@@ -378,7 +362,6 @@
     color: var(--ink-muted);
     text-align: center;
 }
-
 
 /* =============================================================================
    COMPONENT — SIDEBAR CARD
@@ -410,13 +393,6 @@
 .sidebar-card:hover {
     background: var(--surface-light);
 }
-
-
-
-
-
-
-
 
 .sidebar-card.active {
     transform: translateY(-1px);
@@ -482,7 +458,6 @@
     .sidebar-card-meta { grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
-
 /* =============================================================================
    COMPONENT — TYPE SYSTEM (dot + badge)
    ============================================================================= */
@@ -535,7 +510,6 @@
     background: linear-gradient(to right, color-mix(in srgb, var(--primary) 10%, transparent), color-mix(in srgb, var(--accent) 12%, transparent));
     color: var(--ink-muted);
 }
-
 
 /* =============================================================================
    COMPONENT — CHIPS
@@ -591,7 +565,6 @@
 .filter-chip.plyometric.active,
 .focus-chip.active             { background: color-mix(in srgb, var(--primary-light) 8%, transparent); border-color: var(--primary-light); color: var(--primary-light); }
 
-
 /* =============================================================================
    COMPONENT — TOOLTIPS
    ============================================================================= */
@@ -621,26 +594,6 @@
 }
 
 .tooltip-anchor:hover .tooltip { opacity: 1; }
-
-/* JS-driven description tooltip — position set inline via getBoundingClientRect */
-.exercise-library-row-tooltip {
-    position: fixed;
-    transform: translate(calc(-100% - 0.75rem), -50%);
-    background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 0.5rem 0.75rem;
-    font-size: var(--text-sm);
-    color: var(--ink);
-    min-width: min(50vw, 16rem);
-    max-width: 16rem;
-    white-space: normal;
-    line-height: 1.4;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
-    z-index: 9999;
-    pointer-events: none;
-}
-
 
 /* =============================================================================
    COMPONENT — SHORTCUTS
@@ -680,17 +633,9 @@
     color: var(--ink-muted);
 }
 
-
 /* =============================================================================
    COMPONENT — EXERCISE LIBRARY
    ============================================================================= */
-
-.exercise-library {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-height: 0;
-}
 
 /* Search */
 
@@ -724,89 +669,7 @@
 
 .exercise-library-search:focus { border-color: var(--primary-light); }
 
-.exercise-library-clear {
-    position: absolute;
-    right: 0.5rem;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: var(--text-2xs);
-    color: var(--ink-muted);
-    padding: 0.3rem;
-    border-radius: 0.2rem;
-    transition: color var(--transition);
-}
-
-.exercise-library-clear:hover { color: var(--ink); }
-
-/* Muscle filter chips */
-
-.exercise-library-chips {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 0.35rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.exercise-library-chips::-webkit-scrollbar { display: none; }
-
 .exercise-library-chip { white-space: nowrap; }
-
-/* Divider */
-
-.exercise-library-divider {
-    border: none;
-    border-top: 0.0625rem solid var(--border);
-    margin: 0;
-}
-
-/* List */
-
-.exercise-library-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    gap: 0.1rem;
-}
-
-.exercise-library-recents { margin-bottom: 0.25rem; }
-
-.exercise-library-section-label {
-    font-size: var(--text-2xs);
-    font-weight: 550;
-    color: var(--ink-muted);
-}
-
-.exercise-library-empty {
-    font-size: var(--text-sm);
-    color: var(--ink-muted);
-    text-align: center;
-    padding: 1.5rem 0;
-}
-
-/* Row */
-
-.exercise-library-row {
-    display: grid;
-    grid-template-columns: 1.25rem auto 1.25rem;
-    gap: 1rem;
-    padding: 0.6rem 0.5rem;
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    /* No fade: a highlight that trails the cursor makes the list feel slow. */
-}
-
-.exercise-library-row:hover,
-.exercise-library-row.highlighted { background: var(--surface-less-light); }
-
-.exercise-library-row .type-dot {
-    justify-self: center;
-    align-self: center;
-}
 
 .exercise-library-row .type-badge {
     height: fit-content;
@@ -815,31 +678,6 @@
     font-size: var(--text-xs);
     padding: 0.5rem 0.75rem;
 }
-
-.exercise-library-name {
-    font-size: var(--text-base);
-    font-weight: 500;
-    color: var(--ink);
-    line-height: 1.3;
-}
-
-.exercise-library-muscles {
-    font-size: var(--text-xs);
-    color: var(--ink-muted);
-    margin-top: 0.2rem;
-}
-
-/* Info icon */
-
-.exercise-library-row-info {
-    position: relative;
-    justify-self: center;
-    align-self: center;
-    color: var(--ink-muted);
-    display: flex;
-    align-items: center;
-}
-
 
 /* =============================================================================
    COMPONENT — EXERCISE CARD
@@ -928,7 +766,6 @@
 
 .exercise-card:hover .exercise-delete-btn { opacity: 0.5; }
 .exercise-card-actions .exercise-delete-btn:hover { opacity: 1; color: var(--danger); }
-
 
 /* =============================================================================
    COMPONENT — SET GRID
@@ -1061,7 +898,6 @@
 .set-row:hover .set-drag-handle { opacity: 0.65; }
 .set-drag-handle:active { cursor: grabbing; }
 
-
 /* =============================================================================
    COMPONENT — INPUT CELLS (distance / duration / weight)
    ============================================================================= */
@@ -1092,159 +928,23 @@
     padding-right: 0.25rem;
 }
 
-.duration-input {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.1rem;
-    padding: 0 0.25rem;
-}
-
 .duration-input input {
     width: 2rem;
     padding: 0;
 }
 
-.duration-sep {
-    font-size: var(--text-base);
-    font-weight: 550;
-    color: var(--ink-muted);
-    line-height: 1;
-    user-select: none;
-}
-
-/* Number centred, unit pinned right; the whole cell (a <label>) takes the tap. */
-.weight-cell {
-    position: relative;
-    display: flex;
-    align-items: stretch;
-    justify-content: center;
-    padding: 0 0.25rem;
-    cursor: text;
-}
-
 /* Equal padding both sides keeps the number centred and clear of the unit. */
 .weight-cell input { padding: 0 1.1rem; }
-
-.weight-cell .unit-label {
-    position: absolute;
-    top: 50%;
-    right: 0.35rem;
-    line-height: 1;
-    transform: translateY(-50%);
-    pointer-events: none;
-}
-
-
-/* =============================================================================
-   COMPONENT — GPX STATS
-   ============================================================================= */
-
-.gpx-stats {
-    display: flex;
-    align-items: center;
-    align-self: stretch;
-    gap: 0.45rem;
-    font-size: var(--text-base);
-    color: var(--ink-muted);
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--widget-border-radius);
-    padding: 0.5rem 0.75rem;
-}
-
-.gpx-stats-clickable { cursor: pointer; transition: background var(--transition), border-color var(--transition); }
-.gpx-stats-clickable:hover { background: var(--surface-less-light); border-color: var(--primary-light); }
-
-.gpx-stats-icon { color: var(--primary-light); flex-shrink: 0; }
-
-.gpx-stats span { white-space: nowrap; }
-
-.gpx-stats-link {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex: 1;
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-}
-
-.gpx-stats span + span:not(.gpx-activity-link)::before {
-    content: "·";
-    margin-right: 0.45rem;
-    color: var(--border);
-}
-
-.gpx-remove {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    line-height: 0;
-    color: var(--ink-muted);
-    margin-left: 0.1rem;
-    transition: color var(--transition);
-}
-
-.gpx-remove:hover { color: var(--danger); }
-
-.gpx-activity-link { margin-left: auto; font-size: var(--text-sm); color: var(--primary); white-space: nowrap; }
-.gpx-stats-link:hover .gpx-activity-link { text-decoration: underline; }
-
 
 /* =============================================================================
    COMPONENT — GENERAL WIDGET (reusable card shell)
    ============================================================================= */
-
-.general-widget {
-    background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--widget-border-radius);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.general-widget-header {
-    padding: 1rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 0.0625rem solid var(--border);
-    font-size: var(--text-sm);
-}
 
 .general-widget-header div {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
 }
-
-.general-widget-titles { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-
-/* Card headings: green sans-serif. The serif face is kept for page titles. */
-.general-widget-title {
-    font-family: var(--sans), sans-serif;
-    font-size: var(--text-md);
-    font-weight: 550;
-    color: var(--dark-text);
-    line-height: 1.2;
-}
-
-.general-widget-desc {
-    font-size: var(--text-xs);
-    color: var(--ink-muted);
-}
-
-.general-widget-content {
-    flex: 1;
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 0;
-}
-
 
 /* =============================================================================
    UTILITY
@@ -1274,78 +974,12 @@
     align-self: start;
 }
 
-.overflow-menu {
-    position: relative;
-}
-
-.overflow-menu-trigger {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: none;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    color: var(--ink-muted);
-    cursor: pointer;
-    padding: 0.4rem 0.5rem;
-    min-width: var(--btn-height); /* as wide as it is tall, like the icon buttons */
-    transition: background var(--transition), color var(--transition), border-color var(--transition);
-    height: 100%;
-}
-
-.overflow-menu-trigger:hover {
-    background: var(--surface-less-light);
-    color: var(--ink);
-    border-color: var(--grey);
-}
-
-.overflow-menu-dropdown {
-    position: absolute;
-    top: calc(100% + 0.35rem);
-    right: 0;
-    min-width: 15rem;
-    background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.10);
-    z-index: 200;
-    padding: 0.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-}
-
-.overflow-menu-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    background: none;
-    border: none;
-    border-radius: var(--radius-sm);
-    min-height: var(--btn-height);
-    padding: 0.5rem 0.7rem;
-    white-space: nowrap;
-    font-family: var(--sans), sans-serif;
-    font-size: var(--text-base);
-    color: var(--ink);
-    cursor: pointer;
-    text-align: left;
-    transition: background var(--transition), color var(--transition);
-}
-
 .overflow-menu-item svg { width: 1.15em; height: 1.15em; flex-shrink: 0; }
 
 /* Phones: the trigger sits mid-row, so a menu hanging off its right edge runs off the screen;
    hang it from the row's left edge instead. */
 @media (max-width: 768px) {
-    .actions-row { position: relative; }
-    .overflow-menu { position: static; }
-    .overflow-menu-dropdown { left: 0; right: auto; max-width: 100%; }
-}
-
-.overflow-menu-item:hover {
-    background: var(--surface-less-light);
+  .actions-row { position: relative; }
 }
 
 .overflow-menu-item.danger {
@@ -1430,7 +1064,6 @@
 .unsaved-dialog-save:hover:not(:disabled) { background: var(--primary-muted); }
 .unsaved-dialog-save:disabled { opacity: 0.6; cursor: not-allowed; }
 
-
 /* =============================================================================
    RESPONSIVE
    ============================================================================= */
@@ -1456,14 +1089,12 @@
 }
 
 @media (max-width: 768px) {
-    .shortcuts-info { display: none; }
-    .tooltip-anchor { display: none; }
-
-    .overlay-backdrop {
+  .shortcuts-info { display: none; }
+  .tooltip-anchor { display: none; }
+  .overlay-backdrop {
         align-items: flex-end;
     }
-
-    .overlay-panel,
+  .overlay-panel,
     .overlay-panel-wide {
         width: 100%;
         max-width: 100%;
@@ -1474,39 +1105,32 @@
         border-bottom: none;
         animation: overlay-slide-up 0.2s ease-out both;
     }
-
-    @keyframes overlay-slide-up {
+  @keyframes overlay-slide-up {
         from { opacity: 0; transform: translateY(2rem); }
         to   { opacity: 1; transform: translateY(0); }
     }
-
-    .panel-body {
+  .panel-body {
         flex-direction: column;
     }
-
-    .feature-sidebar {
+  .feature-sidebar {
         flex: 1;
         width: 100%;
         flex-shrink: 1;
         border-right: none;
         overflow-y: auto;
     }
-
-    .panel-detail {
+  .panel-detail {
         padding: 1.75rem;
         display: none;
     }
-
-    .panel-body.has-selection .feature-sidebar {
+  .panel-body.has-selection .feature-sidebar {
         display: none;
     }
-
-    .panel-body.has-selection .panel-detail {
+  .panel-body.has-selection .panel-detail {
         display: flex;
         flex-direction: column;
     }
-
-    .panel-back-btn {
+  .panel-back-btn {
         display: flex;
         align-items: center;
         gap: 0.2rem;
@@ -1520,21 +1144,14 @@
         font-weight: 500;
         width: fit-content;
     }
-
-    .panel-back-btn:hover {
+  .panel-back-btn:hover {
         color: var(--primary-muted);
     }
-
-    .exercise-footer {
+  .exercise-footer {
         flex-wrap: wrap;
     }
-
-    .exercise-delete-btn {
+  .exercise-delete-btn {
         opacity: 0.5;
-    }
-
-    .gpx-stats {
-        align-self: flex-start;
     }
 }
 
@@ -1548,16 +1165,8 @@
 .dark .lb-month-label,
 .dark .dash-prompt-title,
 .dark .up-next-name { color: var(--dark-text); }
-
-/* Exercise library: the mouse highlight is pure CSS (no re-render per row), and
-   while the pointer is over the list the keyboard highlight steps aside. */
-.exercise-library-list:hover .exercise-library-row.highlighted:not(:hover) { background: transparent; }
-/* Off-screen rows skip layout and paint until they're scrolled into view. */
-.exercise-library-list .exercise-library-row { content-visibility: auto; contain-intrinsic-size: auto 3.25rem; }
 /* The list is catching up with what was typed. */
 .exercise-library-list.is-stale { opacity: 0.7; }
-.exercise-library-more { height: 1px; list-style: none; }
-.feature-sidebar-more { height: 1px; flex-shrink: 0; }
 .feature-sidebar-list.is-stale { opacity: 0.7; }
 
 /* The reset sets body line-height to 1, so any single-line text that also clips
@@ -1623,21 +1232,4 @@
     background: var(--group-color);
 }
 .exercise-list.is-dragging .exercise-card.group-linked-next::after { display: none; }
-
-.exercise-drag-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    max-width: 22rem;
-    padding: 0.5rem 0.875rem 0.5rem 0.625rem;
-    border: 0.0625rem solid var(--primary-light);
-    border-radius: 999px;
-    background: var(--surface-lighter);
-    color: var(--ink);
-    box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--ink) 18%, transparent);
-    cursor: grabbing;
-    white-space: nowrap;
-}
 .exercise-drag-chip svg { color: var(--ink-muted); flex: none; }
-.exercise-drag-chip-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
-.exercise-drag-chip-meta { color: var(--ink-muted); font-size: var(--text-xs); }

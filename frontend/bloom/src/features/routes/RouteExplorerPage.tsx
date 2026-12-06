@@ -22,7 +22,7 @@ import {
     decodeRoutes, formatKm, mergeBounds, routeAreas, routesNear, uniqueTiles,
     type ExplorerRoute, type LatLon,
 } from "./routeGeometry.ts";
-import "../../assets/css/route-explorer.css";
+import "./routes.css";
 
 const PHONE = below("md");
 const subscribe = (cb: () => void) => {

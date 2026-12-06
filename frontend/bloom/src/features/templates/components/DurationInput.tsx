@@ -1,4 +1,6 @@
 import { parseDuration, formatDuration } from "../templateUtils.ts";
+import "../../../assets/css/templates-shared.css";
+import "../templates.css";
 
 interface DurationInputProps {
     value: string | null;

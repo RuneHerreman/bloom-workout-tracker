@@ -1,7 +1,3 @@
-/* ── Log weight popover ─────────────────────────────────────────────────────
-   Reuses the tool-page fields (label above, unit inside the input). */
-@import "./tools.css";
-
 .log-weight { position: relative; display: inline-flex; }
 
 /* Secondary to "Log workout": same size, outline only. */

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "../../assets/css/insights.css";
-import "../../assets/css/dashboard.css";
+import "../../assets/css/insights-shared.css";
+import "../../assets/css/dashboard-shared.css";
 import { getMe, peekMe, updateTechnicalPoints } from "../auth/api.ts";
 import type { User } from "../auth/api.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";
@@ -26,6 +26,7 @@ import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
 import {
     buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, calculateDashboardStats, formatVolume, suggestNext,
 } from "./transforms.ts";
+import "./dashboard.css";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 

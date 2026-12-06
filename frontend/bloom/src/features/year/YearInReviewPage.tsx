@@ -11,8 +11,8 @@ import { against, formatKg, formatMinutes, formatNumber, percentChange, signed }
 import { getYearInReview, type YearInReview } from "./api.ts";
 import { buildHeatmap } from "./heatmap.ts";
 import { buildShareCard, monthName, renderShareCardPng } from "./shareCard.ts";
-import "../../assets/css/review.css";
-import "../../assets/css/year.css";
+import "../../assets/css/review-shared.css";
+import "./year.css";
 
 const MIN_YEAR = 2000;
 const WEEKDAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];

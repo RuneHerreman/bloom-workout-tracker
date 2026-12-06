@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import "../../../assets/css/insights-shared.css";
+import "../insights.css";
 
 /** Tooltip body shared by every Insights chart; styled by .viz-tooltip in insights.css. */
 export function VizTooltip({ title, rows }: { title: string; rows: { label: string; value: ReactNode; color?: string }[] }) {

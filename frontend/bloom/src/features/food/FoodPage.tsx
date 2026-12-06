@@ -16,9 +16,9 @@ import AddFoodDialog from "./components/AddFoodDialog.tsx";
 import EntryDialog from "./components/EntryDialog.tsx";
 import TargetsDialog from "./components/TargetsDialog.tsx";
 import CopySaveDialog from "./components/CopySaveDialog.tsx";
-import "../../assets/css/insights.css";
-import "../../assets/css/tools.css";
-import "../../assets/css/food.css";
+import "../../assets/css/insights-shared.css";
+import "../../assets/css/tools-shared.css";
+import "./food.css";
 
 type Dialog =
     | { kind: "add"; quick?: boolean }

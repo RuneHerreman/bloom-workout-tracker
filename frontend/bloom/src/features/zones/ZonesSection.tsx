@@ -5,7 +5,8 @@ import {
     METHODS, ZONE_COUNT, ZONE_NAMES, boundsProblem, calculateBounds, formatRange, zoneColourVar, zoneRanges,
     type HeartRateZones, type ZoneMethod,
 } from "./zones.ts";
-import "../../assets/css/zones.css";
+import "../../assets/css/zones-shared.css";
+import "./zones.css";
 
 const errorText = (e: unknown, fallback: string) => (e as { error?: string } | null)?.error ?? fallback;
 

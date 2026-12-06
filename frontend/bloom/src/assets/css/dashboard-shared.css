@@ -1,0 +1,8 @@
+.widget-link { font-size: var(--text-xs); color: var(--primary); font-weight: 500; white-space: nowrap; }
+.dark .widget-link { color: var(--primary-muted); }
+.widget-link:hover { text-decoration: underline; }
+.muscle-row { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 1.75rem; align-items: center; gap: 0.5rem; }
+.muscle-name { font-size: var(--text-xs); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muscle-track { position: relative; height: 0.7rem; border-radius: 2px; background: var(--cal-empty); overflow: hidden; }
+.muscle-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--cal-strength) 16%, transparent); }
+.muscle-value { font-size: var(--text-xs); color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; }

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Scale } from "lucide-react";
 import { getBody, logBody, localToday, formatEntryDate, type BodyEntry } from "./api.ts";
-import "../../assets/css/body.css";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
+import "../../assets/css/tools-shared.css";
+import "./body.css";
 
 const MIN_KG = 20, MAX_KG = 400, MIN_BF = 3, MAX_BF = 70;
 

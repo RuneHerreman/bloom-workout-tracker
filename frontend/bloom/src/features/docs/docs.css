@@ -1,3 +1,14 @@
+/* =============================================================================
+   MAP TILES (shared by every Leaflet map)
+   ============================================================================= */
+
+.import-sheet { overflow-x: auto; border: 0.0625rem solid var(--border); border-radius: var(--radius-md); background: var(--surface-lighter); }
+.import-sheet tr.head td { background: var(--surface-light); font-weight: 550; }
+.import-sheet tr.head td.required { color: var(--primary-muted); }
+.import-sheet .gutter { position: sticky; left: 0; background: var(--surface-light); color: var(--ink-muted); text-align: center; min-width: 1.6rem; }
+.import-sheet tr:first-child td, .import-sheet tr:first-child th { border-top: none; }
+.import-sheet tr td:last-child { border-right: none; }
+.import-sheet tr:last-child td, .import-sheet tr:last-child th { border-bottom: none; }
 /* Documentation pages: a reference article with a sticky table of contents. */
 
 .docs { display: flex; flex-direction: column; padding-bottom: 4rem; }

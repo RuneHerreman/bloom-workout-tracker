@@ -1,7 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { CornerDownLeft, Zap } from "lucide-react";
-import "../../assets/css/quicklog.css";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import type { LoggedSet } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
@@ -9,6 +8,7 @@ import type { PreviousSetsLookup } from "../logbook/logbookUtils.ts";
 import { parseQuickLog, type Span } from "./parse.ts";
 import { matchExercises } from "./match.ts";
 import { buildSets, FALLBACK_DEFAULTS, summarizeSets, type SetDefaults } from "./buildSets.ts";
+import "./quicklog.css";
 
 interface QuickLogFieldProps {
     exercises: readonly Exercise[];

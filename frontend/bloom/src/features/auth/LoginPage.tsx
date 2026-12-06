@@ -1,6 +1,6 @@
-import "../../assets/css/loginSignup.css";
 import { useNavigate } from "react-router-dom";
 import LoginCredentials from "./components/LoginCredentials.tsx";
+import "./auth.css";
 
 const LoginPage = () => {
     const navigate = useNavigate();
