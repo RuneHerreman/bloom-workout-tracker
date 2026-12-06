@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
-    AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Braces, Calendar, Check, Download, FileSpreadsheet,
-    FileText, Loader2, RotateCcw, Scale, Undo2, Upload,
+    ArrowLeft, ArrowRight, BookOpen, Check, FileText, Loader2,
 } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import { getImportHistory, getLogs, importLogs, undoImportBatch, type ImportBatchSummary, type ImportResult } from "../logbook/api.ts";
@@ -11,9 +10,8 @@ import { createCustomExercise, searchExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
-import { downloadBlob } from "../export/exportData.ts";
 import {
-    ImportFileError, exampleBlob, parseImportFile, planImport, toImportBodies, toTemplateExercises,
+    ImportFileError, parseImportFile, planImport, toImportBodies, toTemplateExercises,
     type DateOrder, type ParsedExerciseRef, type ParsedFile,
 } from "../export/importData.ts";
 import ExercisesStep from "./ExercisesStep.tsx";
@@ -22,10 +20,9 @@ import BodyReview from "./BodyReview.tsx";
 import ReviewStep from "./ReviewStep.tsx";
 import DoneStep from "./DoneStep.tsx";
 import { getBody } from "../body/api.ts";
-import { LB, type BodyUnit, type ParsedBody } from "../export/bodyImport.ts";
-import ImportHistory from "./ImportHistory.tsx";
+import { type BodyUnit } from "../export/bodyImport.ts";
 import {
-    choiceProblem, evidenceByKey, initialChoices, keyOf, prepareWorkouts, statusOf, timesLogged, type Choice, type Fixes, type Prepared,
+    choiceProblem, evidenceByKey, initialChoices, keyOf, prepareWorkouts, timesLogged, type Choice, type Fixes,
 } from "./importSession.ts";
 import "./import.css";
 
@@ -40,7 +37,6 @@ const STEPS: { id: Step; label: string }[] = [
 const BODY_STEPS = STEPS.filter(s => s.id !== "exercises");
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 interface Done {
     result: ImportResult;

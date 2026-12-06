@@ -5,7 +5,7 @@ import type { ParsedFile, ParsedExerciseRef } from "../export/importData.ts";
 import type { Prepared } from "./importSession.ts";
 import type { Fixes, Choice } from "./importSession.ts";
 import { keyOf, statusOf } from "./importSession.ts";
-import { LB, type ParsedBody } from "../export/bodyImport.ts";
+import type { ParsedBody } from "../export/bodyImport.ts";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
