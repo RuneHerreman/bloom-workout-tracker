@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Ban, Check, CheckCheck, ChevronRight, CircleHelp, Plus, Search, Sparkles, CircleCheck, CirclePlus } from "lucide-react";
-import type { Exercise } from "../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../exercises/api.ts";
 import type { ExerciseType } from "../../types.ts";
 import { nameSimilarity, rankExercises } from "../export/importData.ts";
 import { candidatesFor, choiceProblem, statusOf, type Choice, type Evidence, type Status } from "./importSession.ts";

@@ -1,9 +1,11 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
-import type { PreferencesResponse, SendTestEmailResponse, UpdatePreferencesBody } from "../../assets/js/data/apiTypes.ts";
+import type { Preferences, PreferencesPatch } from "./types.ts";
 
-export type Preferences = PreferencesResponse;
-export type PreferencesPatch = UpdatePreferencesBody;
+export interface SendTestEmailResponse {
+    /** The address the test email went to. */
+    recipient: string;
+}
 
 export function getPreferences(): Promise<Preferences> {
     return offlineCache.withFallback("preferences", () => fetchFromServer<Preferences>("users/me/preferences", "GET"));

@@ -1,5 +1,5 @@
 import type { LoggedWorkout, LoggedSet, LoggedExercise } from "./api.ts";
-import type { SetMarker, SetHint } from "../../assets/js/data/apiTypes.ts";
+import type { SetMarker, SetHint } from "./api.ts";
 import {
     dominantType as _dominantType,
     formatDate,

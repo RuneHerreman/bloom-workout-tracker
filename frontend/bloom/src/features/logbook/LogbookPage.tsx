@@ -3,7 +3,7 @@ import { useLocation, useBlocker, useNavigate } from "react-router-dom";
 import "../../assets/css/logbook.css";
 import { getLogs, createLog, deleteLog, peekLogs } from "./api.ts";
 import type { LoggedWorkout } from "./api.ts";
-import type { LoggedExercise, LoggedSet } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedExercise, LoggedSet } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { WorkoutTemplate, PlannedSet, TemplateExercise } from "../templates/api.ts";

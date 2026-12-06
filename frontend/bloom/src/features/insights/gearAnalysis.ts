@@ -1,4 +1,4 @@
-import type { LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { buckets, inRange, isWorkingStrengthSet, toKg, toKm, toMinutes, type Range } from "./analysis.ts";
 

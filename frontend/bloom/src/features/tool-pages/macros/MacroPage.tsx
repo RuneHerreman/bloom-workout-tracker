@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
-import type { BodyEntry, LoggedWorkout, Sex, User } from "../../../assets/js/data/apiTypes.ts";
+import type { BodyEntry } from "../../body/api.ts";
+import type { LoggedWorkout } from "../../logbook/api.ts";
+import type { Sex, User } from "../../auth/api.ts";
 import { getMe, peekMe, updateSex } from "../../auth/api.ts";
 import { getBody, peekBody, localToday, formatEntryDate } from "../../body/api.ts";
 import { getLogs, peekLogs } from "../../logbook/api.ts";

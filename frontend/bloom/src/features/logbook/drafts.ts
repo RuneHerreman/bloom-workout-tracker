@@ -1,4 +1,4 @@
-import type { LoggedExercise, LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedExercise, LoggedWorkout } from "./api.ts";
 
 // A new log lives only in this browser until the user saves it, so abandoned
 // sessions never create "Untitled Log" rows on the server. It is kept in

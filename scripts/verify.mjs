@@ -85,7 +85,7 @@ const frontendLane = !frontend && !apiTouched ? [] : [[
     ] : []),
     ...(!quick && apiTouched ? [{
         name: "frontend: generated API types are current", cwd: web,
-        cmd: "npm run api:types && git diff --exit-code -- openapi.json src/assets/js/data/api.gen.ts src/assets/js/data/apiTypes.contract.ts",
+        cmd: "npm run api:types && git diff --exit-code -- openapi.json src/assets/js/data/api.gen.ts src/assets/js/data/api.contract.ts",
     }] : []),
     ...(!quick && frontend ? [{ name: "frontend: type-check + build", cwd: web, cmd: "npm run build" }] : []),
 ]];

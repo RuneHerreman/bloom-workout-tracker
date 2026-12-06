@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { setParts } from "./logbookUtils.ts";
-import type { LoggedSet } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedSet } from "./api.ts";
 
 const base: LoggedSet = { type: "Strength", order: 1, reps: 8, weight: 60, weightUnit: "Kg", rir: null, duration: null, distance: null, distanceUnit: null };
 

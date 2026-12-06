@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { clearLeaderboardCache } from "../leaderboard/api.ts";
-import type { PromptFrequency } from "../../assets/js/data/apiTypes.ts";
+import type { PromptFrequency } from "./types.ts";
 import { FREQUENCIES, SETTING_GROUPS, SETTINGS, patchFor, readSetting } from "./registry.ts";
 import type { SettingDef } from "./registry.ts";
 

@@ -1,5 +1,49 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
-import type { GetHealthDataOutput } from "../../assets/js/data/apiTypes.ts";
+
+/** One day of movement from the preferred source. */
+export interface DailyActivityData {
+    /** yyyy-MM-dd */
+    date: string;
+    source: string;
+    steps: number | null;
+    activeKcal: number | null;
+    distanceM: number | null;
+    floors: number | null;
+    activeMinutes: number | null;
+}
+
+/** One sleep; `date` is the local date of waking up. */
+export interface SleepSessionData {
+    date: string;
+    source: string;
+    startUtc: string;
+    endUtc: string;
+    utcOffsetMinutes: number;
+    asleepMin: number;
+    awakeMin: number | null;
+    lightMin: number | null;
+    deepMin: number | null;
+    remMin: number | null;
+    efficiencyPct: number | null;
+    score: number | null;
+}
+
+export interface HeartMetricsData {
+    date: string;
+    source: string;
+    restingHr: number | null;
+    hrvRmssdMs: number | null;
+    spO2Pct: number | null;
+    respiratoryRate: number | null;
+    skinTempDeltaC: number | null;
+}
+
+export interface GetHealthDataOutput {
+    activity: DailyActivityData[];
+    sleep: SleepSessionData[];
+    heart: HeartMetricsData[];
+}
+
 
 export type HealthData = GetHealthDataOutput;
 

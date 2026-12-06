@@ -1,4 +1,4 @@
-import type { PromptFrequency } from "../../assets/js/data/apiTypes.ts";
+import type { PromptFrequency } from "../settings/types.ts";
 
 /** Foster's CR-10 verbal anchors; the numbers in between are left unlabelled, as in the original scale. */
 export const SESSION_RPE_ANCHORS: Readonly<Record<number, string>> = {

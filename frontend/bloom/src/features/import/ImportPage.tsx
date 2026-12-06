@@ -9,7 +9,9 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import { getImportHistory, getLogs, importLogs, undoImportBatch, type ImportBatchSummary, type ImportResult } from "../logbook/api.ts";
 import { createTemplate, getTemplates } from "../templates/api.ts";
 import { createCustomExercise, searchExercises } from "../exercises/api.ts";
-import type { Exercise, LoggedWorkout, WorkoutTemplate } from "../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../exercises/api.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
 import { downloadBlob } from "../export/exportData.ts";
 import {
     ImportFileError, exampleBlob, parseImportFile, planImport, toImportBodies, toTemplateExercises,

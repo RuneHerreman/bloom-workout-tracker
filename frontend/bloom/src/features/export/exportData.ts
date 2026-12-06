@@ -1,4 +1,7 @@
-import type { BodyEntry, LoggedWorkout, WorkoutTemplate, Exercise } from "../../assets/js/data/apiTypes.ts";
+import type { BodyEntry } from "../body/api.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
+import type { Exercise } from "../exercises/api.ts";
 import { parseDuration } from "../../utils/workoutUtils.ts";
 import { markerLabel, workingSetNumbers } from "../logbook/logbookUtils.ts";
 import { groupLabel } from "../../utils/exerciseGroups.ts";

@@ -1,4 +1,4 @@
-import type { FoodEntryData, NutrientsData, ServingSizeData } from "../../assets/js/data/apiTypes.ts";
+import type { FoodEntryData, NutrientsData, ServingSizeData } from "./types.ts";
 
 /** Accepts "150", "1.5" and "1,5"; empty is null, junk is NaN. */
 export function parseAmount(v: string): number | null {

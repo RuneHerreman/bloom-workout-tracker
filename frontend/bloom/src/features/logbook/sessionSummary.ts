@@ -1,4 +1,4 @@
-import type { LoggedExercise, LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedExercise, LoggedWorkout } from "./api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { isWorkingStrengthSet, toKg, toKm, toMinutes } from "../insights/analysis.ts";
 import { areaOf, areaOrder, musclesOf } from "../exercises/muscles.ts";

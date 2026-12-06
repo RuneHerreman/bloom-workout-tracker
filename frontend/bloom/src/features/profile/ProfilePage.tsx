@@ -3,7 +3,7 @@ import { Navigate, NavLink, useLocation, useParams } from "react-router-dom";
 import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Database, Rows3, ToggleRight, MessageSquareText, KeySquare, HeartPulse } from "lucide-react";
 import { readOpenReadOnly, writeOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
-import type { Sex } from "../../assets/js/data/apiTypes.ts";
+import type { Sex } from "../auth/api.ts";
 import { getBody, formatEntryDate, localToday, type BodyEntry } from "../body/api.ts";
 import LogWeightButton from "../body/LogWeightButton.tsx";
 import type { User } from "../auth/api.ts";

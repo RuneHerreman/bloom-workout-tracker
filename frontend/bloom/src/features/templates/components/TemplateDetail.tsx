@@ -3,7 +3,7 @@ import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { WorkoutTemplate } from "../api.ts";
 import { updateTemplate } from "../api.ts";
-import type { TemplateExercise, PlannedSet } from "../../../assets/js/data/apiTypes.ts";
+import type { TemplateExercise, PlannedSet } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import ExerciseDragChip from "./ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../hooks/useExerciseDnd.ts";

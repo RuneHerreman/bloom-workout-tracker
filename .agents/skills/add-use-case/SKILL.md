@@ -36,6 +36,6 @@ Work inside-out; each step compiles on its own.
 5. **Composition root**: register the use case in `Main/Modules/Application/Module.cs`.
 6. **API contract**: the endpoint changed `/openapi/v1.json`, so `OpenApiContractTests` fails. Regenerate:
    `UPDATE_OPENAPI=1 dotnet test tests/IntegrationTests --filter OpenApiContractTests`, then `npm run api:types` in
-   `frontend/bloom`. Add or update the matching type in `apiTypes.ts` (same name as the C# record) and commit all of it.
+   `frontend/bloom`. Add or update the matching type in the feature's `api.ts` (same name as the C# record) and commit all of it.
 7. **Verify**: `node scripts/verify.mjs` with Docker running. Architecture tests tell you if a dependency points the
    wrong way. Read the failure message, it names the rule and the type.

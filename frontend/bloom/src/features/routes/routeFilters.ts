@@ -1,4 +1,4 @@
-import type { LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
 import { toMinutes } from "../insights/analysis.ts";
 import type { ExplorerRoute } from "./routeGeometry.ts";
 

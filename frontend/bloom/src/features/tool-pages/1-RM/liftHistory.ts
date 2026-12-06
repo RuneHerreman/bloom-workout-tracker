@@ -1,4 +1,4 @@
-import type { LoggedWorkout } from "../../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../../logbook/api.ts";
 import { e1rm, repsToFailure, RELIABLE_REPS } from "../../../utils/bodyMath.ts";
 import { toKg } from "../../insights/analysis.ts";
 

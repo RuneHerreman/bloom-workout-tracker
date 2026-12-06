@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Search, X } from "lucide-react";
-import type { FoodData, NutrientsData } from "../../../assets/js/data/apiTypes.ts";
+import type { FoodData, NutrientsData } from "../types.ts";
 import { createRecipe, updateRecipe } from "../api.ts";
 import { formatKcal, parseAmount, recipePer100G } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";

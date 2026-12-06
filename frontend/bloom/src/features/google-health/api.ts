@@ -1,8 +1,27 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { GoogleHealthStatus, GoogleHealthSyncResult } from "../../assets/js/data/apiTypes.ts";
 import { forgetHealth } from "../health/api.ts";
 
-export type { GoogleHealthStatus };
+/** `available`: this Bloom instance has a Google OAuth client; without one there's nothing to connect. */
+export interface GoogleHealthStatusResponse {
+    available: boolean;
+    connected: boolean;
+    connectedAt: string | null;
+    lastSyncedAt: string | null;
+    /** New data arrives within a minute; otherwise once a day. */
+    webhooks: boolean;
+}
+
+export type GoogleHealthStatus = GoogleHealthStatusResponse;
+
+export interface SyncGoogleHealthResponse {
+    steps: number;
+    sleep: number;
+    heart: number;
+}
+
+export type GoogleHealthSyncResult = SyncGoogleHealthResponse;
+
+
 
 export function getGoogleHealthStatus(): Promise<GoogleHealthStatus> {
     return fetchFromServer<GoogleHealthStatus>("google-health/status", "GET");

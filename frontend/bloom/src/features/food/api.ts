@@ -1,10 +1,5 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
-import type {
-    ExpenditureData, GetExpenditureOutput,
-    CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput,
-    GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody,
-    SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput,
-} from "../../assets/js/data/apiTypes.ts";
+import type { ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 
 export type { FoodData, FoodDayData, NutritionTargetsData };

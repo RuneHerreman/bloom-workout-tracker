@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
-import type { SetMarker } from "../../../assets/js/data/apiTypes.ts";
+import type { SetMarker } from "../api.ts";
 import { MARKERS, markerShort } from "../logbookUtils.ts";
 
 interface SetMarkerButtonProps {

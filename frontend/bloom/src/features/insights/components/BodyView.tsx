@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import type { BodyEntry } from "../../../assets/js/data/apiTypes.ts";
+import type { BodyEntry } from "../../body/api.ts";
 import { getBody, peekBody, logBody, deleteBody, formatEntryDate } from "../../body/api.ts";
 import LogWeightButton from "../../body/LogWeightButton.tsx";
 import BodyChart from "./BodyChart.tsx";

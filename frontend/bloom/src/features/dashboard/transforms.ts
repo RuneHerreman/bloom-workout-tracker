@@ -2,7 +2,8 @@
 // this month against the same point last month, key lifts, records, a year of
 // activity and where the last four weeks of sets went.
 
-import type { LoggedWorkout, WorkoutTemplate } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { areaOf, covers, isArea, musclesOf, MUSCLE_TREE } from "../exercises/muscles.ts";
 import { exerciseProgress, muscleBalance, toKg, type MuscleVolume, type Range } from "../insights/analysis.ts";

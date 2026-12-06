@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { ExpenditureData } from "../../../assets/js/data/apiTypes.ts";
+import type { ExpenditureData } from "../../food/types.ts";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
 import { getExpenditure } from "../../food/api.ts";

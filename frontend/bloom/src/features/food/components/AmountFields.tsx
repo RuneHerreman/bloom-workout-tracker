@@ -1,4 +1,4 @@
-import type { ServingSizeData } from "../../../assets/js/data/apiTypes.ts";
+import type { ServingSizeData } from "../types.ts";
 import type { AmountUnit } from "../foodMath.ts";
 
 interface AmountFieldsProps {

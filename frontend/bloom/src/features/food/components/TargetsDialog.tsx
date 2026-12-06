@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { NutritionTargetsData } from "../../../assets/js/data/apiTypes.ts";
+import type { NutritionTargetsData } from "../types.ts";
 import { setTargets } from "../api.ts";
 import { parseAmount } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";

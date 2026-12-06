@@ -1,7 +1,8 @@
 // Pure logic behind the import page: the decision for each exercise name in the
 // file, its status, and the evidence shown next to it.
 
-import type { Exercise, LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../exercises/api.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
 import type { ExerciseType } from "../../types.ts";
 import {
     exerciseUsage, rankExercises, workoutProblems,

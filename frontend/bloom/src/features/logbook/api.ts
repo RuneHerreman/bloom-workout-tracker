@@ -5,16 +5,121 @@ import { newId } from "../../utils/id.ts";
 import { forgetExercises } from "../exercises/api.ts";
 import { forgetTemplates } from "../templates/api.ts";
 import type { ExerciseType, WeightUnit, DistanceUnit } from "../../types.ts";
-import type {
-    LoggedSet,
-    LoggedExercise,
-    LoggedWorkout,
-    ExercisePrResponse,
-    ExerciseVolumeResponse,
-    CreateLoggedWorkoutBody,
-} from "../../assets/js/data/apiTypes.ts";
+import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
 
-export type { LoggedSet, LoggedExercise, LoggedWorkout, ExercisePrResponse, ExerciseVolumeResponse };
+export interface MonthlyVolumeResponse {
+    year: number;
+    month: number;
+    maxWeight: number;
+    weightUnit: string;
+}
+
+export interface ExercisePrResponse {
+    exerciseId: string;
+    exerciseName: string;
+    exerciseType: string;
+    targetMuscles: string[];
+    weight: number;
+    weightUnit: string;
+}
+
+export interface ExerciseVolumeResponse {
+    exerciseId: string;
+    exerciseName: string;
+    exerciseType: string;
+    targetMuscles: string[];
+    monthlyVolume: MonthlyVolumeResponse[];
+}
+
+export interface LoggedSet {
+    type: string;
+    order: number;
+    duration: string | null;
+    distance: number | null;
+    distanceUnit: DistanceUnit | null;
+    reps: number | null;
+    weight: number | null;
+    weightUnit: string | null;
+    rir: number | null;
+    /** Set type marker — warm-up, drop set, failure. Null/absent for a regular working set. */
+    marker?: SetMarker | null;
+    /**
+     * Client-only: what you did last time, shown as greyed placeholders while logging.
+     * An empty field takes this value when the log is saved; never sent to the server.
+     */
+    hint?: SetHint | null;
+}
+
+export interface SetHint {
+    reps?: number | null;
+    weight?: number | null;
+    duration?: string | null;
+    distance?: number | null;
+}
+
+export type SetMarker = "WarmUp" | "DropSet" | "Failure";
+
+export type LoggedSetBody = LoggedSet;
+
+export interface LoggedExercise {
+    exerciseId: string;
+    order: number;
+    gpxData: string | null;
+    note?: string | null;
+    gear?: string[];
+    /** Null/absent = a normal exercise. */
+    group?: ExerciseGroup | null;
+    sets: LoggedSet[];
+}
+
+export interface LoggedExerciseBody {
+    exerciseId: string;
+    order: number;
+    sets: LoggedSetBody[];
+    gpxData?: string | null;
+    note?: string | null;
+    gear?: string[];
+    group?: ExerciseGroup | null;
+}
+
+export interface LoggedWorkout {
+    id: string;
+    userId: string;
+    loggedAt: string;
+    name: string;
+    note: string | null;
+    /** Foster CR-10, 0-10. Null (or absent on old drafts) = not rated, never 0. */
+    sessionRpe?: number | null;
+    exercises: LoggedExercise[];
+}
+
+export interface CreateLoggedWorkoutBody {
+    name: string;
+    exercises: LoggedExerciseBody[];
+    note?: string | null;
+    loggedAt?: string | null;
+    sessionRpe?: number | null;
+    /** Made up by the client; a retry with the same one returns the workout it already created. */
+    clientId?: string | null;
+}
+
+export interface CreateLoggedWorkoutResponse {
+    loggedWorkoutId: string;
+}
+
+export interface UpdateLoggedWorkoutBody {
+    name: string;
+    loggedAt: string;
+    exercises: LoggedExerciseBody[];
+    note?: string | null;
+    sessionRpe?: number | null;
+}
+
+export interface UpdateLoggedWorkoutResponse {
+    loggedWorkoutId: string;
+}
+
+
 
 // ── Filter types ──────────────────────────────────────────────────────────────
 

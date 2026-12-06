@@ -1,6 +1,6 @@
 // The calendar heatmap of the year in review: one column per week (Monday first), one row per weekday.
 
-import type { YearActiveDay } from "../../assets/js/data/apiTypes.ts";
+import type { YearActiveDay } from "./api.ts";
 
 export interface HeatCell {
     /** yyyy-MM-dd, or null for the padding before 1 January and after 31 December. */

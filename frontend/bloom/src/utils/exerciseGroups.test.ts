@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { ExerciseGroup } from "../assets/js/data/apiTypes.ts";
+import type { ExerciseGroup } from "../assets/js/data/apiShared.ts";
 import { canLinkWithNext, groupLabel, linkWithNext, nextInRound, normalizeGroups, parseGroup, unlinkExercise } from "./exerciseGroups.ts";
 
 interface Item { id: string; group?: ExerciseGroup | null }

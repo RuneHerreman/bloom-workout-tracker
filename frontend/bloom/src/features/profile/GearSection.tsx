@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { renameGear, setGearIcon, updateGear } from "../auth/api.ts";
 import { forgetLogs, getLogs } from "../logbook/api.ts";
 import { forgetTemplates } from "../templates/api.ts";
-import type { LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
 import { relativeDate } from "../../utils/workoutUtils.ts";
 import { computeGearUsage } from "./gearStats.ts";
 import { SHOE_LIFE_KM, gearKind, resolveKind, type GearKind } from "./gearKinds.ts";

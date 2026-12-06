@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { FoodEntryData } from "../../../assets/js/data/apiTypes.ts";
+import type { FoodEntryData } from "../types.ts";
 import { createSavedMeal } from "../api.ts";
 import { copyFoodEntries } from "../outbox.ts";
 

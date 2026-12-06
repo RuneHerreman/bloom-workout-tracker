@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GetHealthDataOutput } from "../../assets/js/data/apiTypes.ts";
+import type { GetHealthDataOutput } from "../health/api.ts";
 import { buildMetric, fetchWindow, formatHours, hasHealthData, isoDate, sleepDetails, sourceLabel, STEPS_GOAL } from "./healthSeries.ts";
 import type { Range } from "./analysis.ts";
 

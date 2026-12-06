@@ -1,7 +1,30 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType, DistanceUnit } from "../../types.ts";
-import type { ExerciseGroup } from "../../assets/js/data/apiTypes.ts";
+import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
+
+export type PlannedSetBody = PlannedSet;
+
+export type TemplateExerciseBody = TemplateExercise;
+
+export interface CreateWorkoutTemplateBody {
+    name: string;
+    exercises: TemplateExerciseBody[];
+}
+
+export interface CreateWorkoutTemplateResponse {
+    workoutTemplateId: string;
+}
+
+export interface UpdateWorkoutTemplateBody {
+    name: string;
+    exercises: TemplateExerciseBody[];
+}
+
+export interface UpdateWorkoutTemplateResponse {
+    workoutTemplateId: string;
+}
+
 
 // ── Response types ────────────────────────────────────────────────────────────
 

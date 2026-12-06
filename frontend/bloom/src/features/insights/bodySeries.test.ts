@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BodyEntry } from "../../assets/js/data/apiTypes.ts";
+import type { BodyEntry } from "../body/api.ts";
 import { buildSeries, dayIndex, seriesStats } from "./bodySeries.ts";
 
 const entry = (date: string, weightKg: number, bodyFatPct: number | null = null): BodyEntry =>

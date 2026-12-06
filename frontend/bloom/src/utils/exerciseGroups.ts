@@ -1,4 +1,4 @@
-import type { ExerciseGroup } from "../assets/js/data/apiTypes.ts";
+import type { ExerciseGroup } from "../assets/js/data/apiShared.ts";
 
 /** Anything in a template or log that can sit in a superset or circuit. */
 export interface Groupable {

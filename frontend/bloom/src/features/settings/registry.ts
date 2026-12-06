@@ -1,5 +1,5 @@
-import type { Preferences, PreferencesPatch } from "./api.ts";
-import type { PromptFrequency } from "../../assets/js/data/apiTypes.ts";
+import type { Preferences, PreferencesPatch } from "./types.ts";
+import type { PromptFrequency } from "./types.ts";
 
 type Group = Exclude<keyof Preferences, "feedback"> | "feedback";
 

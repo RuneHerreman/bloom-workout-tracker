@@ -1,8 +1,78 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
-import type { Sex, User, UpdateUserInfoBody, UpdateTechnicalPointsBody } from "../../assets/js/data/apiTypes.ts";
 
-export type { User };
+export interface User {
+    id: string;
+    email: string;
+    username: string;
+    firstName: string;
+    lastName: string;
+    weight: number;
+    height: number;
+    activeDays: number;
+    birthDate: string;
+    technicalPoints: string | null;
+    gear?: string[];
+    /** Icons picked for gear items, by name; items without one get an icon guessed from the name. */
+    gearIcons?: Record<string, string>;
+    /** Whether other users can see you on the monthly leaderboard. */
+    showOnLeaderboard: boolean;
+    /** Only used for resting-energy estimates. */
+    sex?: Sex | null;
+}
+
+export type Sex = "Male" | "Female";
+
+export interface RegisterUserBody {
+    email: string;
+    username: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    weight: number;
+    height: number;
+    activeDays: number;
+    birthDate: string;
+}
+
+export interface RegisterUserResponse {
+    token: string;
+}
+
+export interface LoginUserBody {
+    email: string;
+    password: string;
+}
+
+export interface LoginUserResponse {
+    token: string;
+}
+
+export interface UpdateUserInfoBody {
+    email: string;
+    username: string;
+    firstName: string;
+    lastName: string;
+    weight: number;
+    height: number;
+    activeDays: number;
+    birthDate: string;
+}
+
+export interface UpdateUserInfoResponse {
+    userId: string;
+}
+
+export interface ChangeUserPasswordBody {
+    oldPassword: string;
+    newPassword: string;
+}
+
+export interface UpdateTechnicalPointsBody {
+    technicalPoints: string | null;
+}
+
+
 
 export async function login(email: string, password: string): Promise<void> {
     await fetchFromServer<void>("users/login", "POST", { email, password });

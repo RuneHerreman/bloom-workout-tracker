@@ -1,7 +1,7 @@
 // Health data as chart series: one point per calendar day with the 7-day average and
 // a personal baseline band, plus the numbers for each panel's stat row.
 
-import type { GetHealthDataOutput } from "../../assets/js/data/apiTypes.ts";
+import type { GetHealthDataOutput } from "../health/api.ts";
 import { localTime } from "./bodySeries.ts";
 import type { Range } from "./analysis.ts";
 

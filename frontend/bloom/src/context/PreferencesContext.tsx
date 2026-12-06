@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { applyPatch, getPreferences, updatePreferences } from "../features/settings/api.ts";
 import { DEFAULT_PREFERENCES } from "../features/settings/defaults.ts";
-import type { Preferences, PreferencesPatch } from "../features/settings/api.ts";
+import type { Preferences, PreferencesPatch } from "../features/settings/types.ts";
 
 interface PreferencesContextType {
     preferences: Preferences;

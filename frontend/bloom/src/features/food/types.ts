@@ -1,0 +1,274 @@
+export type FoodDayStatus = "Complete" | "Incomplete";
+
+export interface NutrientsData {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+    fibreG?: number | null;
+}
+
+export interface ServingSizeData {
+    name: string;
+    grams: number;
+}
+
+export interface FoodData {
+    id: string;
+    name: string;
+    brand: string | null;
+    per100G: NutrientsData;
+    servings: ServingSizeData[];
+    source: "Manual" | "OpenFoodFacts" | "Import" | "Recipe";
+    externalId: string | null;
+    /** Set when the food is a recipe; its per100G is worked out from these. */
+    recipe?: RecipeData | null;
+}
+
+export interface RecipeIngredientData {
+    foodId: string;
+    name: string;
+    grams: number;
+}
+
+export interface RecipeData {
+    ingredients: RecipeIngredientData[];
+    /** The weight once made; null = the ingredients' weight together. */
+    cookedGrams: number | null;
+    /** How many servings it makes; adds a "serving" portion. */
+    servings: number | null;
+    /** The weight the values per 100 g are spread over. */
+    totalGrams: number;
+}
+
+export interface RecipeIngredientInput {
+    foodId: string;
+    grams: number;
+}
+
+export interface RecipeBody {
+    name: string;
+    ingredients: RecipeIngredientInput[];
+    cookedGrams?: number | null;
+    servings?: number | null;
+}
+
+/** One thing in a saved meal: a food and amount, or a quick add (no foodId). */
+export interface MealItemData {
+    foodId: string | null;
+    name: string;
+    brand: string | null;
+    grams: number | null;
+    servingName: string | null;
+    servingCount: number | null;
+    nutrients: NutrientsData;
+}
+
+export interface SavedMealData {
+    id: string;
+    name: string;
+    items: MealItemData[];
+    totals: NutrientsData;
+}
+
+export interface ListSavedMealsOutput {
+    meals: SavedMealData[];
+}
+
+export interface CreateSavedMealBody {
+    name: string;
+    /** yyyy-MM-dd */
+    date: string;
+    /** The entries to save; leave it out to save the whole day. */
+    entryIds?: string[] | null;
+}
+
+export interface LogSavedMealBody {
+    savedMealId: string;
+    clientId?: string | null;
+}
+
+export interface LogSavedMealOutput {
+    entries: FoodEntryData[];
+    day: FoodDayData;
+}
+
+/** A food logged lately, with the amount logged last time. */
+export interface RecentFoodData {
+    food: FoodData;
+    grams: number;
+    servingName: string | null;
+    servingCount: number | null;
+    timesLogged: number;
+}
+
+export interface GetRecentFoodsOutput {
+    foods: RecentFoodData[];
+}
+
+/** One week (Monday to Sunday) of the expenditure chart. */
+export interface ExpenditureWeekData {
+    /** yyyy-MM-dd, a Monday */
+    weekStart: string;
+    /** Average of the week's complete food days; null without any. */
+    intakeKcal: number | null;
+    completeDays: number;
+    /** Average daily estimate; null before anything was logged. */
+    expenditureKcal: number | null;
+    /** The weight trend at the week's last weigh-in (or the latest before it). */
+    trendKg: number | null;
+}
+
+/** What Bloom thinks you burn a day (#110). */
+export interface ExpenditureData {
+    kcal: number;
+    /** How sure: Formula (not enough data yet), Low, Medium or High. */
+    quality: string;
+    /** Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is. */
+    reason: string | null;
+    /** Resting energy × activity, what it starts from. */
+    formulaKcal: number;
+    weeks: ExpenditureWeekData[];
+}
+
+export interface GetExpenditureOutput {
+    /** Null when Nutrition or Expenditure estimate is switched off. */
+    expenditure: ExpenditureData | null;
+}
+
+export interface CopyFoodEntriesBody {
+    /** yyyy-MM-dd */
+    fromDate: string;
+    /** Only these entries; leave it out to copy the whole day. */
+    entryIds?: string[] | null;
+    clientId?: string | null;
+}
+
+export interface CopyFoodEntriesOutput {
+    entries: FoodEntryData[];
+    day: FoodDayData;
+}
+
+export interface FoodEntryData {
+    id: string;
+    clientId: string | null;
+    name: string;
+    brand: string | null;
+    /** The food it was logged from; null for a quick add. */
+    foodId: string | null;
+    grams: number | null;
+    servingName: string | null;
+    servingCount: number | null;
+    nutrients: NutrientsData;
+    /** The food's values when it was logged; null for a quick add. */
+    per100G: NutrientsData | null;
+}
+
+export interface FoodDayData {
+    /** yyyy-MM-dd */
+    date: string;
+    status: FoodDayStatus;
+    entries: FoodEntryData[];
+    totals: NutrientsData;
+}
+
+export interface NutritionTargetsData {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+}
+
+export interface GetNutritionTargetsOutput {
+    targets: NutritionTargetsData | null;
+}
+
+export interface LogFoodEntryOutput {
+    entry: FoodEntryData;
+    day: FoodDayData;
+}
+
+export interface UpdateFoodEntryOutput {
+    entry: FoodEntryData;
+    day: FoodDayData;
+}
+
+/** Per 100 g of a product from the food database; any value can be missing. */
+export interface ProductNutrientsData {
+    kcal: number | null;
+    proteinG: number | null;
+    carbsG: number | null;
+    fatG: number | null;
+    fibreG: number | null;
+}
+
+/** A product from Open Food Facts, not yet in the user's foods. */
+export interface ProductData {
+    barcode: string;
+    name: string;
+    brand: string | null;
+    per100G: ProductNutrientsData;
+    servings: ServingSizeData[];
+    /** Calories and macros are all there and plausible; otherwise ask the user to fill them in before saving. */
+    complete: boolean;
+}
+
+export interface SearchFoodsOutput {
+    /** Own foods first, including saved copies of the products found. */
+    foods: FoodData[];
+    products: ProductData[];
+    /** The food database couldn't be reached; own foods are still complete. */
+    onlineUnavailable: boolean;
+}
+
+export interface SaveDatabaseFoodOutput {
+    food: FoodData;
+    /** False when the product was saved before and that copy came back. */
+    created: boolean;
+}
+
+/** A product from the food database, saved by barcode, with the values the user checked or filled in. */
+export interface DatabaseFoodBody {
+    barcode: string;
+    name: string;
+    brand: string | null;
+    per100G: NutrientsData;
+    servings?: ServingSizeData[] | null;
+}
+
+export interface FoodBody {
+    name: string;
+    brand: string | null;
+    per100G: NutrientsData;
+    servings?: ServingSizeData[] | null;
+}
+
+/** A food and an amount (foodId + grams), or a quick add (nutrients, optionally name). */
+export interface LogFoodEntryBody {
+    clientId?: string | null;
+    foodId?: string | null;
+    grams?: number | null;
+    servingName?: string | null;
+    servingCount?: number | null;
+    name?: string | null;
+    nutrients?: NutrientsData | null;
+}
+
+export interface UpdateFoodEntryBody {
+    grams?: number | null;
+    servingName?: string | null;
+    servingCount?: number | null;
+    name?: string | null;
+    nutrients?: NutrientsData | null;
+}
+
+export interface SetFoodDayStatusBody {
+    status: FoodDayStatus;
+}
+
+export interface SetNutritionTargetsBody {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+}

@@ -1,4 +1,5 @@
-import type { Exercise, LoggedExercise } from "../../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../../exercises/api.ts";
+import type { LoggedExercise } from "../api.ts";
 import { setParts, workingSetNumbers } from "../logbookUtils.ts";
 import { MapPin } from "lucide-react";
 import { groupAttrs, groupFlags, groupLabel } from "../../../utils/exerciseGroups.ts";

@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildTemplatesJson, templatesFilename } from "./exportData.ts";
 import { parseImportFile } from "./importData.ts";
-import type { Exercise, WorkoutTemplate } from "../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../exercises/api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
 
 const exercises: Record<string, Exercise> = {
     squat: { id: "squat", name: "Squat", description: "", type: "Strength", targetMuscles: ["Quads"] },

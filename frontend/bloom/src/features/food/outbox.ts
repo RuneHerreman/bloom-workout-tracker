@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { API_BASE_URL, fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { CopyFoodEntriesBody, FoodEntryData, LogFoodEntryBody, LogSavedMealBody } from "../../assets/js/data/apiTypes.ts";
+import type { CopyFoodEntriesBody, FoodEntryData, LogFoodEntryBody, LogSavedMealBody } from "./types.ts";
 import { offlineStore } from "../../offline/offlineStore.ts";
 import { newId } from "../../utils/id.ts";
 import { isTransient, requestBackgroundSync } from "../logbook/outbox.ts";

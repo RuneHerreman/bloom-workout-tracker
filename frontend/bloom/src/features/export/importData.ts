@@ -2,10 +2,10 @@
 // templates and custom exercises, and plans how they map onto this account.
 
 import type { ExerciseType } from "../../types.ts";
-import type {
-    Exercise, ExerciseGroup, LoggedExercise, LoggedSet, LoggedWorkout, PlannedSet, SetMarker,
-    TemplateExercise, WorkoutTemplate,
-} from "../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../exercises/api.ts";
+import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
+import type { LoggedExercise, LoggedSet, LoggedWorkout, SetMarker } from "../logbook/api.ts";
+import type { PlannedSet, TemplateExercise, WorkoutTemplate } from "../templates/api.ts";
 import { MARKERS } from "../logbook/logbookUtils.ts";
 import { normalizeGroups, parseGroup } from "../../utils/exerciseGroups.ts";
 import { SET_COLUMNS } from "./exportData.ts";

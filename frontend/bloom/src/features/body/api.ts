@@ -1,8 +1,22 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
-import type { BodyEntry, LogBodyBody } from "../../assets/js/data/apiTypes.ts";
 import { invalidateMe } from "../auth/api.ts";
 
-export type { BodyEntry };
+export interface BodyEntry {
+    /** yyyy-MM-dd */
+    date: string;
+    weightKg: number;
+    bodyFatPct: number | null;
+    source: "Manual" | "Import" | "Signup";
+}
+
+export interface LogBodyBody {
+    weightKg: number;
+    /** A new reading; leave out to keep the day's existing one. */
+    bodyFatPct?: number | null;
+    clearBodyFat?: boolean;
+}
+
+
 
 let _bodyCache: Promise<BodyEntry[]> | null = null;
 

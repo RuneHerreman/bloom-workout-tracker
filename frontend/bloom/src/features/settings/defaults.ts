@@ -1,4 +1,4 @@
-import type { PreferencesResponse } from "../../assets/js/data/apiTypes.ts";
+import type { PreferencesResponse } from "./types.ts";
 
 /**
  * What a new account starts with. Mirrors `UserPreferences.Default` on the server and is only used

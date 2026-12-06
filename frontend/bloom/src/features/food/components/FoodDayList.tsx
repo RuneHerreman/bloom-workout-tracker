@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CloudOff, Plus } from "lucide-react";
-import type { FoodEntryData } from "../../../assets/js/data/apiTypes.ts";
+import type { FoodEntryData } from "../types.ts";
 import { describeAmount, formatKcal } from "../foodMath.ts";
 import NutrientLine from "./NutrientLine.tsx";
 

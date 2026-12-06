@@ -1,4 +1,4 @@
-import type { NutrientsData } from "../../../assets/js/data/apiTypes.ts";
+import type { NutrientsData } from "../types.ts";
 import { formatGrams, formatKcal } from "../foodMath.ts";
 
 /** "375 kcal · P 15 · C 60 · F 6": one quiet line, macros in grams. */

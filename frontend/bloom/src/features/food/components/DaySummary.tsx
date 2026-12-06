@@ -1,4 +1,4 @@
-import type { ExpenditureData, FoodDayStatus, NutrientsData, NutritionTargetsData } from "../../../assets/js/data/apiTypes.ts";
+import type { ExpenditureData, FoodDayStatus, NutrientsData, NutritionTargetsData } from "../types.ts";
 import { fill, formatGrams, formatKcal } from "../foodMath.ts";
 import ExpenditureLine from "./ExpenditureLine.tsx";
 

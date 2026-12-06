@@ -1,5 +1,5 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { AccessTokenData, AccessTokenScope, CreateAccessTokenBody, CreateAccessTokenResponse } from "../../assets/js/data/apiTypes.ts";
+import type { AccessTokenData, AccessTokenScope, CreateAccessTokenBody, CreateAccessTokenResponse } from "./types.ts";
 
 export type { AccessTokenData, AccessTokenScope };
 

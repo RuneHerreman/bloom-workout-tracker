@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
-import type { FoodBody, FoodData, ServingSizeData } from "../../../assets/js/data/apiTypes.ts";
+import type { FoodBody, FoodData, ServingSizeData } from "../types.ts";
 import { parseAmount } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
 

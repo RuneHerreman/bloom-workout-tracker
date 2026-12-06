@@ -1,4 +1,4 @@
-import type { ExpenditureData } from "../../../assets/js/data/apiTypes.ts";
+import type { ExpenditureData } from "../types.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import { formatKcal } from "../foodMath.ts";
 

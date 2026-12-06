@@ -66,8 +66,8 @@ New EF migration:
   lints staged TS and scans for secrets (gitleaks, if installed); pre-push runs `verify.mjs --quick` (only the side you
   changed). CI runs everything again, so don't skip hooks to "save time".
 - **API contract** **(tested)**: `frontend/bloom/openapi.json` must match what the API serves (`OpenApiContractTests`).
-  The TypeScript in `api.gen.ts` is generated from it, and `apiTypes.contract.ts` makes `npm run build` fail when a
-  handwritten type in `apiTypes.ts` no longer matches its schema. After an API change:
+  The TypeScript in `api.gen.ts` is generated from it, and `api.contract.ts` makes `npm run build` fail when a
+  handwritten type (declared in its feature's `api.ts`/`types.ts`, or `apiShared.ts`) no longer matches its schema. After an API change:
   `UPDATE_OPENAPI=1 dotnet test tests/IntegrationTests --filter OpenApiContractTests`, then `npm run api:types`.
 - **Request validation** **(tested: `ApiValidationTests`)**: DataAnnotations on requests are enforced. `AddValidation()`
   is called from Infrastructure (`WebApi/RequestValidation.cs`) because the generator only sees endpoints in its own

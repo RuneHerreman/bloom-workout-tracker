@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
 import { NO_FILTERS, activityMeta, applyFilters, filterOptions, type RouteFilters } from "./routeFilters.ts";
 import { decodeRoutes, encodePolyline } from "./routeGeometry.ts";
 

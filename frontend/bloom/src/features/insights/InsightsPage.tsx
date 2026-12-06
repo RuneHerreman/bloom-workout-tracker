@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { LoggedWorkout, User } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
+import type { User } from "../auth/api.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";

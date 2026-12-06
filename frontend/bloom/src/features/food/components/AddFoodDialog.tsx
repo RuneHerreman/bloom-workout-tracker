@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ChevronLeft, CookingPot, Pencil, Plus, ScanBarcode, Search, X } from "lucide-react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type {
-    DatabaseFoodBody, FoodData, ProductData, RecentFoodData, SavedMealData, SearchFoodsOutput,
-} from "../../../assets/js/data/apiTypes.ts";
+import type { DatabaseFoodBody, FoodData, ProductData, RecentFoodData, SavedMealData, SearchFoodsOutput } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
 import {

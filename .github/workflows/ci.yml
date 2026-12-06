@@ -81,7 +81,7 @@ jobs:
       - name: Generated API types are current
         run: |
           npm run api:types
-          git diff --exit-code -- openapi.json src/assets/js/data/api.gen.ts src/assets/js/data/apiTypes.contract.ts             || { echo "::error::Generated API types are stale. Run 'npm run api:types' in frontend/bloom and commit."; exit 1; }
+          git diff --exit-code -- openapi.json src/assets/js/data/api.gen.ts src/assets/js/data/api.contract.ts             || { echo "::error::Generated API types are stale. Run 'npm run api:types' in frontend/bloom and commit."; exit 1; }
 
       - name: Type-check and build
         run: npm run build

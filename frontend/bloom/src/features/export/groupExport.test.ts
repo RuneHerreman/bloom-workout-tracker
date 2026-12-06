@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { buildCsv, buildJson, buildTemplatesJson, SET_COLUMNS, setRows } from "./exportData.ts";
 import { parseImportFile, toImportBodies, toTemplateExercises } from "./importData.ts";
-import type { Exercise, LoggedWorkout, WorkoutTemplate } from "../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../exercises/api.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
 
 const exercises: Record<string, Exercise> = {
     curl: { id: "curl", name: "Curl", description: "", type: "Strength", targetMuscles: ["Biceps"] },

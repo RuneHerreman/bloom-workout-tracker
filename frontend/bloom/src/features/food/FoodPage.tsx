@@ -5,7 +5,7 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
-import type { FoodDayData, FoodDayStatus, ExpenditureData, FoodEntryData, NutritionTargetsData } from "../../assets/js/data/apiTypes.ts";
+import type { FoodDayData, FoodDayStatus, ExpenditureData, FoodEntryData, NutritionTargetsData } from "./types.ts";
 import { localToday } from "../body/api.ts";
 import { getExpenditure, getFoodDay, getTargets, setFoodDayStatus } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";

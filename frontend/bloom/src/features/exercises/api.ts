@@ -1,10 +1,16 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType } from "../../types.ts";
-import type { CustomExerciseBody } from "../../assets/js/data/apiTypes.ts";
 import { normalizeMuscles } from "./muscles.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 
-export type { CustomExerciseBody };
+export interface CustomExerciseBody {
+    name: string;
+    description: string;
+    type: ExerciseType;
+    targetMuscles: string[];
+}
+
+
 
 export interface Exercise {
     id: string;

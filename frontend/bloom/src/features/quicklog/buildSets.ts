@@ -1,4 +1,4 @@
-import type { LoggedSet } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedSet } from "../logbook/api.ts";
 import { secondsToDuration, type ParsedSet } from "./parse.ts";
 
 export interface SetDefaults {

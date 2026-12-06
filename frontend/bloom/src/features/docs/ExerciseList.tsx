@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Download, Search } from "lucide-react";
-import type { Exercise } from "../../assets/js/data/apiTypes.ts";
+import type { Exercise } from "../exercises/api.ts";
 import { downloadBlob } from "../export/exportData.ts";
 
 const PAGE = 60;

@@ -1,4 +1,4 @@
-import type { LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
 
 export interface GearUsage {
     sessions: number;

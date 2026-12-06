@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LoggedSet, LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedSet, LoggedWorkout } from "../logbook/api.ts";
 import { cumulativeKm, gearUsage } from "./gearAnalysis.ts";
 import type { Range } from "./analysis.ts";
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { searchExercises, peekExercises, type Exercise } from "../exercises/api.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";
-import type { LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
 import ExerciseForm from "../exercises/components/ExerciseForm.tsx";
 
 const ICON = {

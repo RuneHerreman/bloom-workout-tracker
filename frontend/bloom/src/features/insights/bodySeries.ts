@@ -1,7 +1,7 @@
 // The body log as chart series: raw readings, their smoothed trend, and the
 // numbers for the stat row. All maths comes from utils/bodyMath.
 
-import type { BodyEntry } from "../../assets/js/data/apiTypes.ts";
+import type { BodyEntry } from "../body/api.ts";
 import {
     BODY_FAT_RATE_MIN, BODY_FAT_TREND_ALPHA, TREND_ALPHA, bodyComposition, bodyFatRatePerMonth, weeklyRate, weightTrend,
     type WeighIn,

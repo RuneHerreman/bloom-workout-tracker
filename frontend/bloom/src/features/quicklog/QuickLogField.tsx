@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { CornerDownLeft, Zap } from "lucide-react";
 import "../../assets/css/quicklog.css";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
-import type { LoggedSet } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedSet } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { PreviousSetsLookup } from "../logbook/logbookUtils.ts";
 import { parseQuickLog, type Span } from "./parse.ts";

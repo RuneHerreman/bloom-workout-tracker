@@ -1,7 +1,7 @@
 // Turns raw logs into answers: am I getting stronger, am I consistent,
 // is my training balanced, and what needs attention.
 
-import type { LoggedSet, LoggedWorkout } from "../../assets/js/data/apiTypes.ts";
+import type { LoggedSet, LoggedWorkout } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { areaOf, musclesOf } from "../exercises/muscles.ts";
 import { e1rm, round1 } from "../../utils/bodyMath.ts";

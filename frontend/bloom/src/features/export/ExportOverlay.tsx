@@ -6,7 +6,10 @@ import { getLogs } from "../logbook/api.ts";
 import { getBody } from "../body/api.ts";
 import { getTemplates } from "../templates/api.ts";
 import { searchExercises } from "../exercises/api.ts";
-import type { BodyEntry, Exercise, LoggedWorkout, WorkoutTemplate } from "../../assets/js/data/apiTypes.ts";
+import type { BodyEntry } from "../body/api.ts";
+import type { Exercise } from "../exercises/api.ts";
+import type { LoggedWorkout } from "../logbook/api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
 import {
     type ExportFormat, type ExportRange, RANGE_LABELS,
     filterByRange, filterBodyByRange, buildCsv, buildWorkbook, buildJson, downloadBlob, exportFilename,

@@ -15,8 +15,6 @@
   "exports src/features/templates/api.ts createCardioPlannedSet",
   "exports src/features/templates/api.ts createPlyometricPlannedSet",
   "exports src/features/templates/api.ts createStrengthPlannedSet",
-  "types src/assets/js/data/apiTypes.ts LoginUserResponse",
-  "types src/assets/js/data/apiTypes.ts RegisterUserResponse",
-  "types src/features/logbook/api.ts ExercisePrResponse",
-  "types src/features/logbook/api.ts ExerciseVolumeResponse"
+  "types src/features/auth/api.ts LoginUserResponse",
+  "types src/features/auth/api.ts RegisterUserResponse"
 ]
