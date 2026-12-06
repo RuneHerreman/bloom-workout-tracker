@@ -1,21 +1,22 @@
-import { LogWeightButton } from "../body/LogWeightButton.tsx";
+import LogWeightButton from "../body/LogWeightButton.tsx";
+import type { Sex } from "../auth/api.ts";
 import { localToday, formatEntryDate, type BodyEntry } from "../body/api.ts";
 
 interface BodySectionProps {
     weight: number;
     height: number;
     birthDate: string;
-    sex: string;
+    sex: Sex | "";
     activeDays: number;
     lastWeighIn: BodyEntry | null;
     setHeight: (v: number) => void;
     setBirthDate: (v: string) => void;
-    setSex: (v: string) => void;
+    setSex: (v: Sex | "") => void;
     setActiveDays: (v: number) => void;
     handleLogged: (entry: BodyEntry) => void;
 }
 
-const SEXES: { value: string; label: string }[] = [
+const SEXES: { value: Sex | ""; label: string }[] = [
     { value: "Male", label: "Male" },
     { value: "Female", label: "Female" },
     { value: "", label: "Not set" },
