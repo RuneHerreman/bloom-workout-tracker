@@ -106,7 +106,7 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
   `Application/<Feature>/<UseCase>.cs` holds the use case and its Input/Output records; likewise one controller per
   file, `WebApi/Controllers/<Feature>/<Name>Controller.cs`, with its request records. **(tested: `UseCaseTests.cs`)**
 - Register in the composition root: use cases in `Main/Modules/Application/Module.cs`, adapters in their own module
-  (`Main/Modules/<Adapter>/Module.cs`), routes in `Infrastructure/WebApi/Routes.cs`.
+  (`Main/Modules/<Adapter>/Module.cs`), each feature maps its endpoints in `Controllers/<Feature>/<Feature>Endpoints.cs` (called from `Infrastructure/WebApi/Routes.cs`).
 
 ### DDD building blocks **(tested: `DomainModelTests.cs`)**
 - **Aggregates** derive from `AggregateRoot<TId>` and are the unit of persistence; each has an `I<Aggregate>Repository`.

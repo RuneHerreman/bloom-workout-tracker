@@ -1,0 +1,39 @@
+using Bloom.Infrastructure.Auth;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.WorkoutTemplates;
+
+public static class WorkoutTemplatesEndpoints
+{
+    public static RouteGroupBuilder MapWorkoutTemplatesEndpoints(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder templateGroup = app.MapGroup("/templates")
+            .WithTags("Templates")
+            .RequireAuthorization();
+
+        templateGroup.MapGet("", GetUserWorkoutTemplatesController.Invoke)
+            .WithName(nameof(GetUserWorkoutTemplatesController))
+            .WithDescription("Get workout templates for the authenticated user with optional name search.");
+
+        templateGroup.MapGet("/{TemplateId:guid}", FindWorkoutTemplateByIdController.Invoke)
+            .WithName(nameof(FindWorkoutTemplateByIdController))
+            .WithDescription("Find a workout template by its unique identifier.");
+
+        templateGroup.MapPost("", CreateWorkoutTemplateController.Invoke)
+            .WithName(nameof(CreateWorkoutTemplateController))
+            .WithDescription("Create a new workout template.");
+
+        templateGroup.MapPut("/{TemplateId:guid}", UpdateWorkoutTemplateController.Invoke)
+            .WithName(nameof(UpdateWorkoutTemplateController))
+            .WithDescription("Update an existing workout template by id (full overwrite).");
+
+        templateGroup.MapDelete("/{TemplateId:guid}", DeleteWorkoutTemplateController.Invoke)
+            .WithName(nameof(DeleteWorkoutTemplateController))
+            .WithDescription("Delete a workout template by id.");
+
+        return templateGroup;
+    }
+}

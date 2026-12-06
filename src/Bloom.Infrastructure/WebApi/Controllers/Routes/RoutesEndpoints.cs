@@ -1,0 +1,35 @@
+using Bloom.Infrastructure.Auth;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.Routes;
+
+public static class RoutesEndpoints
+{
+    public static RouteGroupBuilder MapRoutesEndpoints(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder routeGroup = app.MapGroup("/routes")
+            .WithTags("Routes")
+            .RequireAuthorization();
+
+        routeGroup.MapGet("/polylines", GetRoutePolylinesController.Invoke)
+            .WithName(nameof(GetRoutePolylinesController))
+            .WithDescription("Simplified tracks (encoded polylines) of your GPS activities between from and to (inclusive, yyyy-MM-dd), optionally for one sport, for heatmaps.");
+
+        routeGroup.MapGet("/best-efforts", GetBestEffortsController.Invoke)
+            .WithName(nameof(GetBestEffortsController))
+            .WithDescription("The user's personal records over all activities: fastest 400 m, 1 k, 5 k, 10 k, half and full marathon, best 5/20/60-minute power or speed, with how each record progressed.");
+
+        routeGroup.MapGet("/{WorkoutId:guid}/best-efforts", GetRouteBestEffortsController.Invoke)
+            .WithName(nameof(GetRouteBestEffortsController))
+            .WithDescription("The fastest stretches inside one activity (where they start, how long they took), flagged as PR where they beat every earlier effort. The route id is the workout id.");
+
+        routeGroup.MapGet("/{WorkoutId:guid}/streams", GetRouteStreamsController.Invoke)
+            .WithName(nameof(GetRouteStreamsController))
+            .WithDescription("Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id.");
+
+        return routeGroup;
+    }
+}

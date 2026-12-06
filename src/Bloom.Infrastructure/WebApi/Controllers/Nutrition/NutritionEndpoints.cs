@@ -1,0 +1,107 @@
+using Bloom.Infrastructure.Auth;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.Nutrition;
+
+public static class NutritionEndpoints
+{
+    public static RouteGroupBuilder MapNutritionEndpoints(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder food = app.MapGroup("/food")
+            .WithTags("Food")
+            .RequireAuthorization();
+
+        food.MapGet("/foods", ListFoodsController.Invoke)
+            .WithName(nameof(ListFoodsController))
+            .WithDescription("The authenticated user's foods, by name. Optional search on name and brand.");
+
+        food.MapPost("/foods", CreateFoodController.Invoke)
+            .WithName(nameof(CreateFoodController))
+            .WithDescription("Add a food (nutrients per 100 g, optional serving sizes) to the user's list.");
+
+        food.MapPost("/foods/from-database", SaveDatabaseFoodController.Invoke)
+            .WithName(nameof(SaveDatabaseFoodController))
+            .WithDescription("Save a product from the food database (by barcode) to the user's foods. A product saved before returns that copy.");
+
+        food.MapGet("/search", SearchFoodsController.Invoke)
+            .WithName(nameof(SearchFoodsController))
+            .WithDescription("Search the user's foods and Open Food Facts by name, brand or barcode. Own foods come first; when the database can't be reached, onlineUnavailable is true and own foods still come back.");
+
+        food.MapPut("/foods/{FoodId:guid}", UpdateFoodController.Invoke)
+            .WithName(nameof(UpdateFoodController))
+            .WithDescription("Change a food. Entries already logged keep the values they were logged with.");
+
+        food.MapDelete("/foods/{FoodId:guid}", DeleteFoodController.Invoke)
+            .WithName(nameof(DeleteFoodController))
+            .WithDescription("Remove a food from the list. Entries logged from it stay.");
+
+        food.MapGet("/days/{Date}", GetFoodDayController.Invoke)
+            .WithName(nameof(GetFoodDayController))
+            .WithDescription("What the user logged on a day (yyyy-MM-dd), with totals. A day without entries comes back empty.");
+
+        food.MapPost("/days/{Date}/entries", LogFoodEntryController.Invoke)
+            .WithName(nameof(LogFoodEntryController))
+            .WithDescription("Log a food and amount, or a quick add, on a day. A repeated clientId returns the entry already logged.");
+
+        food.MapPut("/days/{Date}/entries/{EntryId:guid}", UpdateFoodEntryController.Invoke)
+            .WithName(nameof(UpdateFoodEntryController))
+            .WithDescription("Change a logged entry's amount, or a quick add's totals.");
+
+        food.MapDelete("/days/{Date}/entries/{EntryId:guid}", DeleteFoodEntryController.Invoke)
+            .WithName(nameof(DeleteFoodEntryController))
+            .WithDescription("Remove an entry from a day; returns the day.");
+
+        food.MapPut("/days/{Date}/status", SetFoodDayStatusController.Invoke)
+            .WithName(nameof(SetFoodDayStatusController))
+            .WithDescription("Mark a day Complete or Incomplete (not everything was logged).");
+
+        food.MapGet("/recent", GetRecentFoodsController.Invoke)
+            .WithName(nameof(GetRecentFoodsController))
+            .WithDescription("Foods logged in the 30 days up to today, most often logged first, each with the amount logged last time.");
+
+        food.MapGet("/expenditure", GetExpenditureController.Invoke)
+            .WithName(nameof(GetExpenditureController))
+            .WithDescription("Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off.");
+
+        food.MapPost("/days/{Date}/copy", CopyFoodEntriesController.Invoke)
+            .WithName(nameof(CopyFoodEntriesController))
+            .WithDescription("Copy entries (or a whole day) from fromDate to this day, as new entries with the foods' current values. A repeated clientId copies nothing twice.");
+
+        food.MapPost("/days/{Date}/saved-meal", LogSavedMealController.Invoke)
+            .WithName(nameof(LogSavedMealController))
+            .WithDescription("Log every food of a saved meal on this day, each as its own entry. A repeated clientId logs nothing twice.");
+
+        food.MapGet("/saved-meals", ListSavedMealsController.Invoke)
+            .WithName(nameof(ListSavedMealsController))
+            .WithDescription("The user's saved meals, by name.");
+
+        food.MapPost("/saved-meals", CreateSavedMealController.Invoke)
+            .WithName(nameof(CreateSavedMealController))
+            .WithDescription("Save entries logged on a day (or the whole day) as a named meal.");
+
+        food.MapDelete("/saved-meals/{SavedMealId:guid}", DeleteSavedMealController.Invoke)
+            .WithName(nameof(DeleteSavedMealController))
+            .WithDescription("Remove a saved meal. Entries logged from it stay.");
+
+        food.MapPost("/recipes", CreateRecipeController.Invoke)
+            .WithName(nameof(CreateRecipeController))
+            .WithDescription("Add a recipe: a food made of the user's foods, with a cooked weight or a number of servings. Its values per 100 g are worked out from the ingredients.");
+
+        food.MapPut("/recipes/{FoodId:guid}", UpdateRecipeController.Invoke)
+            .WithName(nameof(UpdateRecipeController))
+            .WithDescription("Change a recipe's ingredients, cooked weight or servings. Entries already logged keep their values.");
+
+        food.MapGet("/targets", GetNutritionTargetsController.Invoke)
+            .WithName(nameof(GetNutritionTargetsController))
+            .WithDescription("The user's daily calorie and macro targets; null until set.");
+
+        food.MapPut("/targets", SetNutritionTargetsController.Invoke)
+            .WithName(nameof(SetNutritionTargetsController))
+            .WithDescription("Set the user's daily calorie and macro targets.");
+
+        return food;
+    }
+}
