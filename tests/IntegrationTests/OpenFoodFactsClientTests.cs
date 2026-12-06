@@ -115,13 +115,20 @@ public class OpenFoodFactsClientTests
         var found = await client.Search("skyr", 5);
 
         Assert.Equal(5, found.Count);
-        Assert.Equal(new FoodCandidate("6111246721261", "Fromage Blanc Nature", "Milky Food Professional",
-            new FoodCandidateNutrients(80.6m, 7.3m, 6.1m, 12m, null), null), found[0]);
-        Assert.Equal(90m, found[1].ServingGrams);
-        Assert.Contains(found, p => p is { Name: "Skyr nature 0%", Brand: "Yoplait" });
-        var query = handler.Requests.Single().RequestUri!.Query;
-        Assert.Contains("search_terms=skyr", query, StringComparison.Ordinal);
-        Assert.Contains("page_size=5", query, StringComparison.Ordinal);
+        Assert.Equal(new FoodCandidate("5400119538442", "SKYR", "DELHAIZE",
+            new FoodCandidateNutrients(62m, 11m, 4m, 0.5m, 0.5m), 100m), found[0]);
+        // Long decimals from the database are rounded to one decimal; a product without serving has none.
+        Assert.Equal(new FoodCandidateNutrients(62.9m, 12m, 4.6m, 0m, 0m), found[1].Per100G);
+        Assert.Null(found[1].ServingGrams);
+        Assert.Equal("western-family", found[1].Brand);
+        Assert.Equal(3.7m, found[4].Per100G.CarbsG);
+
+        // Search-a-licious, not the legacy /cgi/search.pl (rate limited to ~10 requests a minute, 503 beyond).
+        var uri = handler.Requests.Single().RequestUri!;
+        Assert.Equal("search.openfoodfacts.org", uri.Host);
+        Assert.Equal("/search", uri.AbsolutePath);
+        Assert.Contains("q=skyr", uri.Query, StringComparison.Ordinal);
+        Assert.Contains("page_size=5", uri.Query, StringComparison.Ordinal);
     }
 
     [Fact]

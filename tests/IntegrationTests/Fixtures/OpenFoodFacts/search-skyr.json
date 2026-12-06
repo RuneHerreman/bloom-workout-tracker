@@ -1,90 +1,98 @@
 {
-  "count": 4495,
-  "page": 1,
-  "page_count": 5,
-  "page_size": 5,
-  "products": [
+  "hits": [
     {
-      "code": "6111246721261",
-      "product_name": "Fromage Blanc Nature",
-      "brands": "Milky Food Professional, SODIPOL",
+      "code": "5400119538442",
+      "brands": [
+        "xx:DELHAIZE"
+      ],
+      "serving_quantity": 100.0,
       "nutriments": {
-        "carbohydrates_100g": 6.1,
-        "energy-kcal_100g": 80.6,
-        "energy-kj_100g": 671.8,
-        "energy_100g": 671.8,
-        "fat_100g": 12,
-        "proteins_100g": 7.3,
-        "salt_100g": 0.1,
-        "sugars_100g": 4
-      }
-    },
-    {
-      "code": "6111242100985",
-      "product_name": "بيرلي جبن طازج سادة",
-      "brands": "Jaouda",
-      "nutriments": {
-        "carbohydrates_100g": 4.2,
-        "energy-kcal_100g": 101,
-        "energy-kj_100g": 423,
-        "energy_100g": 423,
-        "fat_100g": 6,
-        "fiber_100g": 0,
-        "proteins_100g": 7.6,
-        "salt_100g": 0,
-        "sugars_100g": 0
-      },
-      "serving_size": "90g",
-      "serving_quantity": 90
-    },
-    {
-      "code": "3329770077003",
-      "product_name": "Skyr nature 0%",
-      "brands": "Yoplait",
-      "nutriments": {
-        "carbohydrates_100g": 3.6,
-        "energy-kcal_100g": 57,
-        "energy-kj_100g": 241,
-        "energy_100g": 241,
+        "energy-kcal_100g": 62.0,
+        "energy-kj_100g": 277.5,
         "fat_100g": 0.5,
-        "fiber_100g": 0,
-        "proteins_100g": 9.5,
-        "salt_100g": 0.14,
-        "sugars_100g": 3.6
+        "carbohydrates_100g": 4.0,
+        "sugars_100g": 4.0,
+        "proteins_100g": 11.0,
+        "fiber_100g": 0.5,
+        "salt_100g": 0.2
       },
-      "serving_size": "100 gram",
-      "serving_quantity": 100
+      "product_name": "SKYR",
+      "_score": 12.248896
     },
     {
-      "code": "6111032008583",
-      "product_name": "Gervais fromage frais nature sucré",
-      "brands": "Gervais",
+      "code": "0062639356859",
+      "brands": [
+        "xx:western-family"
+      ],
       "nutriments": {
-        "carbohydrates_100g": 11.7,
-        "energy-kcal_100g": 137,
-        "energy-kj_100g": 576.9,
-        "energy_100g": 576.9,
-        "fat_100g": 7,
-        "proteins_100g": 7,
-        "salt_100g": 0.5,
-        "sugars_100g": 7.2
-      }
+        "energy-kcal_100g": 62.857142857143,
+        "energy-kj_100g": 281.714285714286,
+        "fat_100g": 0.0,
+        "carbohydrates_100g": 4.5714285714286,
+        "sugars_100g": 2.2857142857143,
+        "proteins_100g": 12.0,
+        "fiber_100g": 0.0
+      },
+      "product_name": "SKYR",
+      "_score": 12.2316475
     },
     {
-      "code": "6111246721940",
-      "product_name": "le blanc nature 900g araai",
-      "brands": "le berger",
+      "code": "4316268627979",
+      "brands": [
+        "xx:skyr"
+      ],
+      "serving_quantity": 500.0,
       "nutriments": {
-        "carbohydrates_100g": 4.9,
-        "energy-kcal_100g": 234.7,
-        "energy-kj_100g": 991.6,
-        "energy_100g": 991.6,
-        "fat_100g": 23.5,
-        "fiber_100g": 0,
-        "proteins_100g": 4.9,
-        "salt_100g": 0,
-        "sugars_100g": 0
-      }
+        "energy-kcal_100g": 65.0,
+        "energy-kj_100g": 275.0,
+        "fat_100g": 0.2,
+        "carbohydrates_100g": 4.4,
+        "sugars_100g": 4.4,
+        "proteins_100g": 10.6,
+        "salt_100g": 0.19
+      },
+      "product_name": "Compote",
+      "_score": 10.697432
+    },
+    {
+      "code": "0003405030603",
+      "brands": [
+        "xx:arla"
+      ],
+      "serving_quantity": 100.0,
+      "nutriments": {
+        "energy-kcal_100g": 61.0,
+        "fat_100g": 0.200000002980232,
+        "carbohydrates_100g": 4.0,
+        "sugars_100g": 4.0,
+        "proteins_100g": 10.0,
+        "fiber_100g": 0.200000002980232
+      },
+      "product_name": "SKYR",
+      "_score": 9.988924
+    },
+    {
+      "code": "0050331048929",
+      "brands": [
+        "xx:Paturage"
+      ],
+      "serving_quantity": 100.0,
+      "nutriments": {
+        "energy-kcal_100g": 50.0,
+        "fat_100g": 0.5,
+        "carbohydrates_100g": 3.70000004768372,
+        "sugars_100g": 3.40000009536743,
+        "proteins_100g": 8.5,
+        "fiber_100g": 0.5
+      },
+      "product_name": "Skyr",
+      "_score": 9.988924
     }
-  ]
+  ],
+  "page": 1,
+  "page_size": 5,
+  "page_count": 364,
+  "count": 1818,
+  "took": 7,
+  "timed_out": false
 }

@@ -7,7 +7,14 @@ public sealed class OpenFoodFactsOptions
     /// <summary>Off = no outside calls; search then returns the user's own foods with a note.</summary>
     public bool Enabled { get; set; } = true;
 
+    /// <summary>Product lookups by barcode.</summary>
     public string BaseUrl { get; set; } = "https://world.openfoodfacts.org";
+
+    /// <summary>
+    /// Text search (Search-a-licious). The older /cgi/search.pl on BaseUrl is limited to about 10 requests a minute
+    /// and answers 503 beyond that, which search-as-you-type reaches quickly.
+    /// </summary>
+    public string SearchUrl { get; set; } = "https://search.openfoodfacts.org";
 
     /// <summary>Open Food Facts asks every client to name itself. Generic on purpose: no personal data.</summary>
     public string UserAgent { get; set; } = "Bloom/1.0 (self-hosted health tracker)";

@@ -9,9 +9,9 @@ using Microsoft.Extensions.Options;
 namespace Bloom.Infrastructure.OpenFoodFacts;
 
 /// <summary>
-/// Open Food Facts over its public API: product by barcode (v2) and full-text search (the cgi search, which the
-/// v2 API doesn't offer). Only the fields Bloom uses are asked for. Values come as numbers or strings depending on
-/// who entered the product, so everything is parsed leniently and missing values stay null.
+/// Open Food Facts over its public APIs: product by barcode (v2 on world.openfoodfacts.org) and full-text search
+/// (Search-a-licious on search.openfoodfacts.org). Only the fields Bloom uses are asked for. Values come as numbers or
+/// strings depending on who entered the product, so everything is parsed leniently and missing values stay null.
 /// </summary>
 public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsOptions> options, ILogger<OpenFoodFactsClient> logger)
     : IFoodDatabase
@@ -23,12 +23,11 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
 
     public async Task<IReadOnlyList<FoodCandidate>> Search(string query, int limit, CancellationToken ct = default)
     {
-        var url = $"{BaseUrl}/cgi/search.pl?search_terms={Uri.EscapeDataString(query)}&search_simple=1&action=process&json=1" +
-                  $"&page_size={limit}&fields={Fields}";
+        var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(query)}&page_size={limit}&fields={Fields}";
         using var doc = await Get(url, ct);
-        if (doc is null || !doc.RootElement.TryGetProperty("products", out var products) || products.ValueKind != JsonValueKind.Array)
+        if (doc is null || !doc.RootElement.TryGetProperty("hits", out var hits) || hits.ValueKind != JsonValueKind.Array)
             return [];
-        return products.EnumerateArray().Select(Map).OfType<FoodCandidate>().Take(limit).ToList();
+        return hits.EnumerateArray().Select(Map).OfType<FoodCandidate>().Take(limit).ToList();
     }
 
     public async Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default)
@@ -76,7 +75,7 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
 
         var n = p.TryGetProperty("nutriments", out var nutriments) && nutriments.ValueKind == JsonValueKind.Object ? nutriments : default;
         var kcal = Number(n, "energy-kcal_100g") ?? (Number(n, "energy_100g") is { } kj ? Math.Round(kj / KilojoulesPerKcal, 1) : null);
-        var brand = Text(p, "brands")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+        var brand = FirstBrand(p);
 
         return new FoodCandidate(
             code,
@@ -89,6 +88,25 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
                 NonNegative(Number(n, "fat_100g")),
                 NonNegative(Number(n, "fiber_100g"))),
             Number(p, "serving_quantity") is > 0 and var grams ? grams : null);
+    }
+
+    /// <summary>
+    /// The first brand. The product API sends "Ferrero, Nutella"; search sends tags like ["xx:nutella"], where the
+    /// prefix is a language code.
+    /// </summary>
+    private static string? FirstBrand(JsonElement p)
+    {
+        if (!p.TryGetProperty("brands", out var brands)) return null;
+        var first = brands.ValueKind switch
+        {
+            JsonValueKind.String => brands.GetString()?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault(),
+            JsonValueKind.Array => brands.EnumerateArray().Where(b => b.ValueKind == JsonValueKind.String).Select(b => b.GetString()).FirstOrDefault(),
+            _ => null,
+        };
+        if (string.IsNullOrWhiteSpace(first)) return null;
+        var colon = first.IndexOf(':', StringComparison.Ordinal);
+        var name = (colon is 2 && first[..2].All(char.IsAsciiLetterLower) ? first[3..] : first).Trim();
+        return name.Length == 0 ? null : name;
     }
 
     private static string? Text(JsonElement e, string name) =>
