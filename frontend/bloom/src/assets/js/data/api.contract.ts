@@ -16,7 +16,6 @@ import type * as T6 from "../../../features/food/types.ts";
 import type * as T7 from "../../../features/google-health/api.ts";
 import type * as T8 from "../../../features/health/api.ts";
 import type * as T10 from "../../../features/logbook/api.ts";
-import type * as T11 from "../../../features/profile/types.ts";
 import type * as T12 from "../../../features/review/api.ts";
 import type * as T13 from "../../../features/routes/api.ts";
 import type * as T14 from "../../../features/settings/api.ts";
@@ -123,9 +122,6 @@ export type ApiContract = [
     Assert<Fits<Wire<S["UpdateLoggedWorkoutResponse"]>, Loose<T10.UpdateLoggedWorkoutResponse>>>,
     Assert<Fits<T10.ImportWorkoutBody, Wire<S["ImportWorkoutBody"]>>>,
     Assert<Fits<Wire<S["ImportBatchSummary"]>, Loose<T10.ImportBatchSummary>>>,
-    Assert<Fits<Wire<S["AccessTokenData"]>, Loose<T11.AccessTokenData>>>,
-    Assert<Fits<T11.CreateAccessTokenBody, Wire<S["CreateAccessTokenBody"]>>>,
-    Assert<Fits<Wire<S["CreateAccessTokenResponse"]>, Loose<T11.CreateAccessTokenResponse>>>,
     Assert<Fits<Wire<S["MuscleGroupSets"]>, Loose<T12.MuscleGroupSets>>>,
     Assert<Fits<Wire<S["CardioSummary"]>, Loose<T12.CardioSummary>>>,
     Assert<Fits<Wire<S["HealthSummary"]>, Loose<T12.HealthSummary>>>,
