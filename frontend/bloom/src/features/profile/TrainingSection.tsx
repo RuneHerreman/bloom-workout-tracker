@@ -4,10 +4,12 @@ import { writeOpenReadOnly } from "../logbook/logViewPref.ts";
 
 interface TrainingSectionProps {
     openReadOnly: boolean;
+    gear: string[];
+    gearIcons: Record<string, string>;
     setOpenReadOnly: (v: boolean) => void;
 }
 
-function TrainingSection({ openReadOnly, setOpenReadOnly }: TrainingSectionProps) {
+function TrainingSection({ openReadOnly, gear, gearIcons, setOpenReadOnly }: TrainingSectionProps) {
     return (
         <>
             <section className="profile-section" id="logbook">
@@ -31,7 +33,7 @@ function TrainingSection({ openReadOnly, setOpenReadOnly }: TrainingSectionProps
                     </button>
                 </div>
             </section>
-            <GearSection />
+            <GearSection initialGear={gear} initialIcons={gearIcons} />
             <CustomExercisesSection />
         </>
     );

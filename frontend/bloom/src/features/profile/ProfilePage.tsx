@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { Save } from "lucide-react";
 import { readOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
 import { getBody, type BodyEntry } from "../body/api.ts";
-import type { User } from "../auth/api.ts";
+import type { Sex, User } from "../auth/api.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import Button from "../../components/general/ButtonComponent.tsx";
@@ -18,6 +18,7 @@ import { useFeature } from "../../context/PreferencesContext.tsx";
 import TestEmailSection from "../settings/TestEmailSection.tsx";
 import ProfileSkeleton from "./ProfileSkeleton.tsx";
 import ProfileRail from "./ProfileRail.tsx";
+import AccessTokensSection from "./AccessTokensSection.tsx";
 import AccountSection from "./AccountSection.tsx";
 import BodySection from "./BodySection.tsx";
 import AppsSection from "./AppsSection.tsx";
@@ -31,8 +32,8 @@ function ProfilePage() {
     const { logout } = useAuth();
     const location = useLocation();
     const search = useMemo(() => new URLSearchParams(location.search), [location.search]);
-    const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
-    const requested = params.get("section") ?? (search.has("strava") || search.has("google-health") ? "apps" : "account");
+    const { section: sectionParam } = useParams<{ section?: string }>();
+    const requested = sectionParam ?? (search.has("strava") || search.has("google-health") ? "apps" : "account");
 
     const section = ["account", "body", "zones", "apps", "tokens", "features", "feedback", "privacy", "training", "data"].includes(requested) ? requested : "account";
 
@@ -49,7 +50,7 @@ function ProfilePage() {
     const [weight, setWeight] = useState(0);
     const [height, setHeight] = useState(0);
     const [activeDays, setActiveDays] = useState(0);
-    const [sex, setSex] = useState("");
+    const [sex, setSex] = useState<Sex | "">("");
     const [lastWeighIn, setLastWeighIn] = useState<BodyEntry | null>(null);
 
     const [oldPassword, setOldPassword] = useState("");
@@ -115,7 +116,7 @@ function ProfilePage() {
             setLastWeighIn(body.at(-1) ?? null);
             if (s) setStrava(s);
             // Drop the ?strava=... the OAuth redirect leaves behind
-            const stravaResult = params.get("strava");
+            const stravaResult = search.get("strava");
             if (stravaResult === "missing-scope") {
                 setStravaError("Strava wasn't connected — tick \"View data about your activities\" when approving");
             }
@@ -123,7 +124,7 @@ function ProfilePage() {
                 window.history.replaceState({}, "", window.location.pathname);
             }
         }).finally(() => setLoading(false));
-    }, [params]);
+    }, [search]);
 
     const isDirty = user != null && (
         firstName !== user.firstName ||
@@ -267,13 +268,12 @@ function ProfilePage() {
 
                     {section === "account" && <AccountSection
                         firstName={firstName} lastName={lastName} username={username} email={email}
-                        birthDate={birthDate}
-                        saving={saving} savingPw={savingPw} error={error} pwError={pwError} pwSuccess={pwSuccess}
+                        savingPw={savingPw} pwError={pwError} pwSuccess={pwSuccess}
                         oldPassword={oldPassword} newPassword={newPassword} confirmPassword={confirmPassword}
-                        showOldPw={showOldPw} showNewPw={showNewPw} showDeleteConfirm={showDeleteConfirm} deleteConfirmText={deleteConfirmText}
+                        showOldPw={showOldPw} showNewPw={showNewPw}
                         setFirstName={setFirstName} setLastName={setLastName} setUsername={setUsername} setEmail={setEmail}
-                        setBirthDate={setBirthDate}
-                        handleSave={handleSave} handleSavePassword={handleSavePassword} handleDeleteAccount={handleDeleteAccount}
+                        setOldPassword={setOldPassword} setNewPassword={setNewPassword} setConfirmPassword={setConfirmPassword}
+                        handleSavePassword={handleSavePassword}
                         setShowDeleteConfirm={setShowDeleteConfirm} setDeleteConfirmText={setDeleteConfirmText}
                         setShowOldPw={setShowOldPw} setShowNewPw={setShowNewPw}
                     />}
@@ -296,7 +296,7 @@ function ProfilePage() {
 
                     {section === "zones" && (cardio ? <ZonesSection /> : <ModuleOffNote title="Heart-rate zones" module="Cardio & routes" />)}
 
-                    {section === "tokens" && <div className="profile-section"><SettingsSection group="tokens" id="access-tokens" /></div>}
+                    {section === "tokens" && <AccessTokensSection />}
 
                     {section === "features" && <SettingsSection group="modules" id="features" />}
 
@@ -311,7 +311,7 @@ function ProfilePage() {
                     {section === "privacy" && <SettingsSection group="privacy" id="privacy" />}
 
                     {section === "training" && <TrainingSection
-                        openReadOnly={openReadOnly} setOpenReadOnly={setOpenReadOnly}
+                        openReadOnly={openReadOnly} gear={user?.gear ?? []} gearIcons={user?.gearIcons ?? {}} setOpenReadOnly={setOpenReadOnly}
                     />}
 
                     {section === "data" && <DataSection
