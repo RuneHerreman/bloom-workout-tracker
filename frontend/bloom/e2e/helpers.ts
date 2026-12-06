@@ -1,0 +1,40 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, type TestInfo } from "@playwright/test";
+import { findLayoutIssues, formatIssues, settle } from "./layout.ts";
+
+/**
+ * For every page × every viewport project:
+ *   1. nothing is clipped or scrolls sideways, text isn't cut, touch targets are big enough (layout.ts)
+ *   2. no serious/critical WCAG 2.2 AA violations (axe-core)
+ *   3. a full-page screenshot is attached to the HTML report, for eyeballing the flow per band
+ */
+export async function checkPage(page: Page, path: string, testInfo: TestInfo, interact?: (page: Page) => Promise<void>) {
+    const errors: string[] = [];
+    page.on("pageerror", e => errors.push(e.message));
+
+    await page.goto(path);
+    await settle(page);
+    expect(new URL(page.url()).pathname, "page redirected; is the seed user logged in?").toBe(path);
+
+    if (interact) {
+        await interact(page);
+        await settle(page);
+    }
+
+    await testInfo.attach("full-page", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+
+    const touch = !!testInfo.project.use.hasTouch;
+    const issues = await findLayoutIssues(page, { touch });
+    // Soft assertions: one run reports layout, a11y and runtime errors together. Counts keep the output
+    // to our own readable message instead of a deep-equality dump.
+    expect.soft(issues.length, `Layout issues on ${path} at ${testInfo.project.name}:\n${formatIssues(issues)}\n`).toBe(0);
+
+    const axe = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+    const blocking = axe.violations.filter(v => v.impact === "serious" || v.impact === "critical");
+    const summary = blocking.map(v => `  [axe:${v.id}] ${v.help}\n      ${v.nodes.slice(0, 4).map(n => n.target.join(" ")).join("\n      ")}`).join("\n");
+    expect.soft(blocking.length, `Accessibility violations on ${path} at ${testInfo.project.name}:\n${summary}\n`).toBe(0);
+
+    expect.soft(errors, "uncaught errors in the page").toEqual([]);
+}

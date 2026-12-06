@@ -1,0 +1,210 @@
+import { expect, test, type Page } from "@playwright/test";
+import { checkPage } from "./helpers.ts";
+import { settle } from "./layout.ts";
+
+// #108: the add-food dialog searches your foods and Open Food Facts. The e2e API runs with Open Food Facts off (no
+// live calls), so the search answer is supplied here: one complete product and one without calories.
+test.describe("food search", () => {
+    const searchAnswer = {
+        foods: [],
+        products: [
+            { barcode: "3329770077003", name: "Skyr nature 0%", brand: "Yoplait", complete: true,
+              per100G: { kcal: 57, proteinG: 9.5, carbsG: 3.6, fatG: 0.5, fibreG: 0 }, servings: [{ name: "serving", grams: 150 }] },
+            { barcode: "6111246721261", name: "Skyr drink with a rather long product name from the database", brand: null, complete: false,
+              per100G: { kcal: null, proteinG: 7.3, carbsG: 6.1, fatG: 12, fibreG: null }, servings: [] },
+        ],
+        onlineUnavailable: false,
+    };
+
+    async function openSearch(page: Page) {
+        await page.route(url => url.pathname.endsWith("/api/food/search"),
+            route => route.fulfill({ json: searchAnswer }));
+        await page.getByRole("button", { name: "Add food" }).click();
+        await page.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("skyr");
+        await expect(page.getByRole("button", { name: /Skyr nature 0%/ })).toBeVisible();
+    }
+
+    test("/food (search: own foods and Open Food Facts, no camera)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await checkPage(page, "/food", info, async p => {
+            await openSearch(p);
+            await expect(p.getByRole("heading", { name: "Open Food Facts" })).toBeVisible();
+            await expect(p.getByText("values missing")).toBeVisible();
+            // Headless Chromium has no BarcodeDetector: no camera button, the search field takes the number.
+            await expect(p.getByRole("button", { name: "Scan" })).toHaveCount(0);
+        });
+    });
+
+    test("/food (search: a product without calories asks for them)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await checkPage(page, "/food", info, async p => {
+            await openSearch(p);
+            await p.getByRole("button", { name: /Skyr drink/ }).click();
+            await expect(p.getByText("Open Food Facts has no calories for this product. Fill in what's missing from the label.")).toBeVisible();
+            await expect(p.getByRole("textbox", { name: /^Protein/ })).toHaveValue("7.3");
+            await expect(p.getByRole("textbox", { name: /^Calories/ })).toHaveValue("");
+        });
+    });
+
+    test("/food (search: Open Food Facts unavailable)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await checkPage(page, "/food", info, async p => {
+            // The real e2e API: Open Food Facts is switched off there, like a service that is down.
+            await p.getByRole("button", { name: "Add food" }).click();
+            await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("skyr");
+            await expect(p.getByText("Online search isn't available right now. Your own foods still work.")).toBeVisible();
+        });
+    });
+});
+
+// #109: the add-food sheet opens on what was eaten lately and the saved meals; the day, or entries picked from it, can
+// be copied or saved as a meal. The answers are supplied here so the screenshots don't depend on what other tests logged.
+test.describe("faster food logging", () => {
+    const per100G = { kcal: 370, proteinG: 13, carbsG: 60, fatG: 7, fibreG: 10 };
+    const oats = { id: "0193a000-0000-7000-8000-000000000001", name: "Rolled oats", brand: "Store brand", per100G,
+        servings: [], source: "Manual", externalId: null, recipe: null };
+    const recent = { foods: [
+        { food: oats, grams: 200, servingName: null, servingCount: null, timesLogged: 3 },
+        { food: { ...oats, id: "0193a000-0000-7000-8000-000000000002", name: "Semi-skimmed milk", brand: null,
+            per100G: { kcal: 47, proteinG: 3.5, carbsG: 4.8, fatG: 1.5, fibreG: null } }, grams: 250, servingName: null, servingCount: null, timesLogged: 2 },
+    ] };
+    const savedMeals = { meals: [{ id: "0193a000-0000-7000-8000-0000000000aa", name: "Usual breakfast with a fairly long name", totals: { kcal: 857.5, proteinG: 34.8, carbsG: 132, fatG: 17.8, fibreG: 20 },
+        items: [{ foodId: oats.id, name: oats.name, brand: oats.brand, grams: 200, servingName: null, servingCount: null, nutrients: { kcal: 740, proteinG: 26, carbsG: 120, fatG: 14, fibreG: 20 } }] }] };
+
+    async function mockFood(page: Page, recentFoodsFirst = true) {
+        await page.route(url => url.pathname.endsWith("/api/food/recent"), route => route.fulfill({ json: recent }));
+        await page.route(url => url.pathname.endsWith("/api/food/saved-meals"),
+            route => (route.request().method() === "GET" ? route.fulfill({ json: savedMeals }) : route.fallback()));
+        if (!recentFoodsFirst) {
+            await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+                if (route.request().method() !== "GET") return route.fallback();
+                const response = await route.fetch();
+                const json = await response.json();
+                json.loggingAids.recentFoodsFirst = false;
+                await route.fulfill({ response, json });
+            });
+        }
+    }
+
+    test("/food (add: recent foods first, with last time's amount)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockFood(page);
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Add food" }).click();
+            const recentList = p.getByRole("region", { name: "Recent" });
+            await expect(recentList.getByRole("button").first()).toContainText("Rolled oats");
+            await expect(recentList.getByRole("button").first()).toContainText("200 g");
+            await expect(p.getByRole("region", { name: "Saved meals" })).toContainText("Usual breakfast");
+            await recentList.getByRole("button").first().click();
+            await expect(p.getByRole("textbox", { name: "Amount" })).toHaveValue("200");
+        });
+    });
+
+    test("/food (add: Recent foods first off opens on search)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockFood(page, false);
+        await page.goto("/food");
+        await settle(page);
+        await page.getByRole("button", { name: "Add food" }).click();
+        await expect(page.getByRole("searchbox", { name: "Search foods or type a barcode" })).toBeFocused();
+        await expect(page.getByRole("region", { name: "Saved meals" })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Recent" })).toHaveCount(0);
+    });
+
+    test("/food (new recipe)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.route(url => url.pathname.endsWith("/api/food/foods"),
+            route => (route.request().method() === "GET" ? route.fulfill({ json: [oats] }) : route.fallback()));
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Add food" }).click();
+            await p.getByRole("button", { name: "New recipe" }).click();
+            await p.getByRole("textbox", { name: "Name" }).fill("Overnight oats");
+            await p.getByRole("searchbox", { name: "Add an ingredient from your foods" }).fill("oats");
+            await p.getByRole("button", { name: /Rolled oats/ }).click();
+            await p.getByRole("textbox", { name: "Grams of Rolled oats" }).fill("400");
+            await p.getByRole("textbox", { name: /^Weight once cooked/ }).fill("1000");
+            await p.getByRole("textbox", { name: /^Servings/ }).fill("4");
+            await expect(p.locator(".food-preview")).toContainText("148");          // 1480 kcal over 1000 g
+            await expect(p.locator(".food-preview")).toContainText("one serving is 250 g");
+        });
+    });
+
+    test("/food (copy or save picked entries)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const entry = (id: string, name: string, grams: number) => ({
+            id, clientId: null, name, brand: null, foodId: oats.id, grams, servingName: null, servingCount: null,
+            nutrients: { kcal: grams * 3.7, proteinG: 13, carbsG: 60, fatG: 7, fibreG: null }, per100G,
+        });
+        await page.route(url => /\/api\/food\/days\/\d{4}-\d{2}-\d{2}$/.test(url.pathname), route => route.fulfill({ json: {
+            date: "2026-12-05", status: "Complete", totals: { kcal: 1110, proteinG: 26, carbsG: 120, fatG: 14, fibreG: null },
+            entries: [entry("0193a000-0000-7000-8000-0000000000e1", "Rolled oats", 200), entry("0193a000-0000-7000-8000-0000000000e2", "Rolled oats again", 100)],
+        } }));
+        await checkPage(page, "/food", info, async p => {
+            await expect(p.getByRole("button", { name: "Copy or save the day" })).toBeVisible();
+            await p.getByRole("button", { name: "Select" }).click();
+            await p.getByRole("checkbox", { name: /Rolled oats again/ }).check();
+            await expect(p.getByText("1 selected")).toBeVisible();
+            await p.getByRole("button", { name: "Copy or save", exact: true }).click();
+            const dialog = p.getByRole("dialog");
+            await expect(dialog.getByLabel("Copy the entry to")).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+            await expect(dialog.getByRole("textbox", { name: "Save as a meal" })).toBeVisible();
+        });
+    });
+});
+
+// #110: the expenditure estimate on the Food page and the energy balance chart on Insights → Body. The answers are
+// supplied here so the screenshots show a full 12 weeks whatever other tests logged.
+test.describe("expenditure estimate", () => {
+    const formula = { kcal: 2710, quality: "Formula", reason: "needs a week of logging", formulaKcal: 2710, weeks: [] };
+    function twelveWeeks() {
+        const monday = new Date();
+        monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+        return Array.from({ length: 12 }, (_, i) => {
+            const d = new Date(monday);
+            d.setDate(d.getDate() - 7 * (11 - i));
+            const weekStart = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            return { weekStart, intakeKcal: i === 3 ? null : 2450 + ((i * 137) % 240), completeDays: i === 3 ? 0 : 6,
+                expenditureKcal: 2700 + i * 25, trendKg: Math.round((84 - i * 0.35) * 100) / 100 };
+        });
+    }
+    const mockExpenditure = (page: Page, body: unknown) =>
+        page.route(url => url.pathname.endsWith("/api/food/expenditure"), route => route.fulfill({ json: { expenditure: body } }));
+
+    test("/food (expenditure: the formula until a week is logged)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockExpenditure(page, formula);
+        await checkPage(page, "/food", info, async p => {
+            const line = p.locator(".food-expenditure");
+            await expect(line).toContainText("~2,710 kcal");
+            await expect(line).toContainText("formula, needs a week of logging");
+        });
+    });
+
+    test("/insights (body, energy balance)", async ({ page }, info) => {
+        const allOff = info.project.name.endsWith("-all-off");
+        await mockExpenditure(page, { kcal: 2980, quality: "High", reason: null, formulaKcal: 2710, weeks: twelveWeeks() });
+        await checkPage(page, "/insights", info, async p => {
+            await p.getByRole("tab", { name: "Body" }).click();
+            const heading = p.getByRole("heading", { name: "Energy balance" });
+            if (allOff) {
+                // Nutrition off: no panel, and nothing is fetched or worked out for it.
+                await expect(heading).toHaveCount(0);
+                return;
+            }
+            await expect(heading).toBeVisible();
+            await expect(p.locator(".energy-chart .recharts-bar-rectangle").first()).toBeVisible();
+            await expect(p.getByText("how sure: high")).toBeVisible();
+        });
+    });
+
+    test("/insights (body, energy balance, dark)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await mockExpenditure(page, { kcal: 2980, quality: "Medium", reason: null, formulaKcal: 2710, weeks: twelveWeeks() });
+        await checkPage(page, "/insights", info, async p => {
+            await p.getByRole("tab", { name: "Body" }).click();
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.getByRole("heading", { name: "Energy balance" })).toBeVisible();
+        });
+    });
+});
