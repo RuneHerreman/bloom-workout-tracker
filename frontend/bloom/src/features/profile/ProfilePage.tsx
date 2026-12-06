@@ -1,66 +1,41 @@
-import { useState, useEffect, useRef } from "react";
-import { Navigate, NavLink, useLocation, useParams } from "react-router-dom";
-import { Save, Trash2, Eye, EyeOff, KeyRound, X, Download, Upload, UserRound, Scale, Link2, ShieldCheck, Database, Rows3, ToggleRight, MessageSquareText, KeySquare, HeartPulse } from "lucide-react";
-import { readOpenReadOnly, writeOpenReadOnly } from "../logbook/logViewPref.ts";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { Save } from "lucide-react";
+import { readOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
-import type { Sex } from "../auth/api.ts";
-import { getBody, formatEntryDate, localToday, type BodyEntry } from "../body/api.ts";
-import LogWeightButton from "../body/LogWeightButton.tsx";
+import { getBody, type BodyEntry } from "../body/api.ts";
 import type { User } from "../auth/api.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import Button from "../../components/general/ButtonComponent.tsx";
 import { getStravaStatus, getStravaAuthUrl, disconnectStrava, importStravaHistory } from "../strava/api.ts";
 import type { StravaStatus } from "../strava/api.ts";
-import GearSection from "./GearSection.tsx";
-import CustomExercisesSection from "./CustomExercisesSection.tsx";
-import AccessTokensSection from "./AccessTokensSection.tsx";
-import GoogleHealthCard from "./GoogleHealthCard.tsx";
 import ExportOverlay from "../export/ExportOverlay.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
 import ZonesSection from "../zones/ZonesSection.tsx";
 import ModuleOffNote from "../../components/general/ModuleOffNote.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import TestEmailSection from "../settings/TestEmailSection.tsx";
+import ProfileSkeleton from "./ProfileSkeleton.tsx";
+import ProfileRail from "./ProfileRail.tsx";
+import AccountSection from "./AccountSection.tsx";
+import BodySection from "./BodySection.tsx";
+import AppsSection from "./AppsSection.tsx";
+import TrainingSection from "./TrainingSection.tsx";
+import DataSection from "./DataSection.tsx";
+import DeleteAccountDialog from "./DeleteAccountDialog.tsx";
 import "../../assets/css/profile-shared.css";
 import "./profile.css";
 
-/**
- * The settings screens, in order. Each is its own address (/profile/<id>; Account is /profile itself) and shows only
- * its own sections, so the page never turns into one long scroll. The rail (a chip row on phones) links between them.
- */
-const SECTIONS = [
-    { id: "account", label: "Account", icon: UserRound },
-    { id: "body", label: "Body", icon: Scale },
-    { id: "zones", label: "Heart-rate zones", icon: HeartPulse },
-    { id: "apps", label: "Connected apps", icon: Link2 },
-    { id: "tokens", label: "Access tokens", icon: KeySquare },
-    { id: "features", label: "Features", icon: ToggleRight },
-    { id: "feedback", label: "Feedback & prompts", icon: MessageSquareText },
-    { id: "privacy", label: "Privacy", icon: ShieldCheck },
-    { id: "training", label: "Logbook & gear", icon: Rows3 },
-    { id: "data", label: "Your data", icon: Database },
-] as const;
-type SectionId = (typeof SECTIONS)[number]["id"];
-
-const sectionPath = (id: SectionId) => id === "account" ? "/profile" : `/profile/${id}`;
-
-const SEXES: { value: Sex | ""; label: string }[] = [
-    { value: "Male", label: "Male" },
-    { value: "Female", label: "Female" },
-    { value: "", label: "Not set" },
-];
-const ACTIVE_DAYS = [0, 1, 2, 3, 4, 5, 6, 7];
-
 function ProfilePage() {
     const { logout } = useAuth();
-    const params = useParams<{ section?: string }>();
     const location = useLocation();
-    // An OAuth redirect (Strava, Google Health) comes back to /profile?strava=…: show the connection it was about.
-    const search = new URLSearchParams(location.search);
-    const requested = params.section ?? (search.has("strava") || search.has("google-health") ? "apps" : "account");
-    const section = SECTIONS.find(s => s.id === requested)?.id;
+    const search = useMemo(() => new URLSearchParams(location.search), [location.search]);
+    const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
+    const requested = params.get("section") ?? (search.has("strava") || search.has("google-health") ? "apps" : "account");
+
+    const section = ["account", "body", "zones", "apps", "tokens", "features", "feedback", "privacy", "training", "data"].includes(requested) ? requested : "account";
+
     // Heart-rate zones belong to Cardio & routes: hidden from the rail while that module is off (the address says so).
     const cardio = useFeature("cardio");
     const [user, setUser] = useState<User | null>(null);
@@ -74,7 +49,7 @@ function ProfilePage() {
     const [weight, setWeight] = useState(0);
     const [height, setHeight] = useState(0);
     const [activeDays, setActiveDays] = useState(0);
-    const [sex, setSex] = useState<Sex | "">("");
+    const [sex, setSex] = useState("");
     const [lastWeighIn, setLastWeighIn] = useState<BodyEntry | null>(null);
 
     const [oldPassword, setOldPassword] = useState("");
@@ -104,13 +79,13 @@ function ProfilePage() {
     // On phones the nav is a sideways row of chips: keep the current one in view.
     useEffect(() => {
         const nav = navRef.current;
-        const item = nav?.querySelector<HTMLElement>(".profile-nav-item.active");
+        const item = nav?.querySelector<HTMLElement>(`.profile-nav-item.active`);
         if (!nav || !item || nav.scrollWidth <= nav.clientWidth) return;
         const left = item.offsetLeft - (nav.clientWidth - item.offsetWidth) / 2;
         nav.scrollTo({ left: Math.max(0, left) });
     }, [section, loading]);
 
-    // A new screen starts at its top (the page scrolls inside the app's main column, not the window).
+    // A new screen starts at its top.
     const firstScreen = useRef(true);
     useEffect(() => {
         if (firstScreen.current) { firstScreen.current = false; return; }
@@ -140,7 +115,6 @@ function ProfilePage() {
             setLastWeighIn(body.at(-1) ?? null);
             if (s) setStrava(s);
             // Drop the ?strava=... the OAuth redirect leaves behind
-            const params = new URLSearchParams(window.location.search);
             const stravaResult = params.get("strava");
             if (stravaResult === "missing-scope") {
                 setStravaError("Strava wasn't connected — tick \"View data about your activities\" when approving");
@@ -149,7 +123,7 @@ function ProfilePage() {
                 window.history.replaceState({}, "", window.location.pathname);
             }
         }).finally(() => setLoading(false));
-    }, []);
+    }, [params]);
 
     const isDirty = user != null && (
         firstName !== user.firstName ||
@@ -264,34 +238,7 @@ function ProfilePage() {
     if (!section) return <Navigate to="/profile" replace />;
 
     if (loading) {
-        return (
-            <div className="profile-page">
-                <header className="page-header">
-                    <div className="page-header-titles"><h1>Profile</h1></div>
-                </header>
-                <div className="profile-body" role="status" aria-label="Loading profile">
-                    <div className="profile-rail">
-                        <div className="profile-card profile-skeleton">
-                            <Skeleton width="3rem" height="3rem" radius="50%" />
-                            <Skeleton width="9rem" height="1.1rem" />
-                            <Skeleton width="12rem" height="0.9rem" />
-                        </div>
-                    </div>
-                    <div className="profile-main">
-                        {[0, 1].map(i => (
-                            <div key={i} className="profile-section profile-skeleton">
-                                <Skeleton width="11rem" height="1.35rem" />
-                                <div className="profile-grid">
-                                    <Skeleton height="2.5rem" radius="var(--radius-md)" />
-                                    <Skeleton height="2.5rem" radius="var(--radius-md)" />
-                                </div>
-                                <Skeleton height="2.5rem" radius="var(--radius-md)" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        );
+        return <ProfileSkeleton />;
     }
 
     const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
@@ -306,236 +253,53 @@ function ProfilePage() {
             </header>
 
             <div className="profile-body">
-                <aside className="profile-rail">
-                    <div className="profile-card profile-id">
-                        <span className="profile-avatar" aria-hidden><UserRound size={22} /></span>
-                        <div className="profile-id-text">
-                            <strong>{fullName || user?.username}</strong>
-                            <span>@{user?.username}</span>
-                            <span>{user?.email}</span>
-                        </div>
-                    </div>
-                    <nav className="profile-nav" aria-label="Profile sections" ref={navRef}>
-                        {SECTIONS.filter(s => s.id !== "zones" || cardio || section === "zones").map(s => (
-                            <NavLink
-                                key={s.id}
-                                to={sectionPath(s.id)}
-                                end
-                                replace
-                                // Active by section, not URL: /profile?strava=… shows Connected apps.
-                                className={() => `profile-nav-item${section === s.id ? " active" : ""}`}
-                                aria-current={section === s.id ? "page" : undefined}
-                            >
-                                <s.icon size={18} aria-hidden />
-                                {s.label}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </aside>
+                <ProfileRail
+                    section={section}
+                    fullName={fullName}
+                    username={user?.username ?? ""}
+                    email={user?.email}
+                    cardio={cardio}
+                    navRef={navRef}
+                />
 
                 <div className="profile-main">
                     {error && <div className="error-banner">{error}</div>}
 
-                    {section === "account" && <>
-                    <section className="profile-section" id="account">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Account</h2>
-                            <p className="profile-section-desc">Your username is what others see on the leaderboard. Email is for signing in.</p>
-                        </div>
-                        <div className="profile-grid">
-                            <div className="profile-field">
-                                <label htmlFor="firstName">First name</label>
-                                <input type="text" id="firstName" value={firstName} maxLength={100} onChange={e => setFirstName(e.target.value)} />
-                            </div>
-                            <div className="profile-field">
-                                <label htmlFor="lastName">Last name</label>
-                                <input type="text" id="lastName" value={lastName} maxLength={100} onChange={e => setLastName(e.target.value)} />
-                            </div>
-                            <div className="profile-field">
-                                <label htmlFor="username">Username</label>
-                                <input type="text" id="username" value={username} maxLength={128} onChange={e => setUsername(e.target.value)} />
-                            </div>
-                            <div className="profile-field">
-                                <label htmlFor="email">Email</label>
-                                <input type="email" id="email" value={email} onChange={e => setEmail(e.target.value)} />
-                            </div>
-                        </div>
-                    </section>
+                    {section === "account" && <AccountSection
+                        firstName={firstName} lastName={lastName} username={username} email={email}
+                        birthDate={birthDate}
+                        saving={saving} savingPw={savingPw} error={error} pwError={pwError} pwSuccess={pwSuccess}
+                        oldPassword={oldPassword} newPassword={newPassword} confirmPassword={confirmPassword}
+                        showOldPw={showOldPw} showNewPw={showNewPw} showDeleteConfirm={showDeleteConfirm} deleteConfirmText={deleteConfirmText}
+                        setFirstName={setFirstName} setLastName={setLastName} setUsername={setUsername} setEmail={setEmail}
+                        setBirthDate={setBirthDate}
+                        handleSave={handleSave} handleSavePassword={handleSavePassword} handleDeleteAccount={handleDeleteAccount}
+                        setShowDeleteConfirm={setShowDeleteConfirm} setDeleteConfirmText={setDeleteConfirmText}
+                        setShowOldPw={setShowOldPw} setShowNewPw={setShowNewPw}
+                    />}
 
-                    <section className="profile-section" id="password">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Password</h2>
-                            <p className="profile-section-desc">At least 8 characters.</p>
-                        </div>
+                    {section === "body" && <BodySection
+                        weight={weight} height={height} birthDate={birthDate} sex={sex} activeDays={activeDays}
+                        lastWeighIn={lastWeighIn}
+                        setHeight={setHeight} setBirthDate={setBirthDate}
+                        setSex={setSex} setActiveDays={setActiveDays}
+                        handleLogged={handleLogged}
+                    />}
 
-                        <form onSubmit={handleSavePassword} className="profile-fields">
-                            {pwError && <div className="error-banner">{pwError}</div>}
-                            {pwSuccess && <div className="profile-success-banner">Password changed successfully.</div>}
-
-                            <div className="profile-grid profile-grid-3">
-                                <div className="profile-field">
-                                    <label htmlFor="oldPassword">Current password</label>
-                                    <div className="profile-pw-wrap">
-                                        <input type={showOldPw ? "text" : "password"} id="oldPassword" value={oldPassword} required autoComplete="current-password" onChange={e => setOldPassword(e.target.value)} />
-                                        <button type="button" className="profile-pw-toggle" aria-label={showOldPw ? "Hide password" : "Show password"} onClick={() => setShowOldPw(v => !v)}>
-                                            {showOldPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="profile-field">
-                                    <label htmlFor="newPassword">New password</label>
-                                    <div className="profile-pw-wrap">
-                                        <input type={showNewPw ? "text" : "password"} id="newPassword" value={newPassword} minLength={8} required autoComplete="new-password" onChange={e => setNewPassword(e.target.value)} />
-                                        <button type="button" className="profile-pw-toggle" aria-label={showNewPw ? "Hide password" : "Show password"} onClick={() => setShowNewPw(v => !v)}>
-                                            {showNewPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="profile-field">
-                                    <label htmlFor="confirmPassword">Confirm new password</label>
-                                    <div className="profile-pw-wrap">
-                                        <input type={showNewPw ? "text" : "password"} id="confirmPassword" value={confirmPassword} required autoComplete="new-password" onChange={e => setConfirmPassword(e.target.value)} />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="profile-section-actions">
-                                <button type="submit" className="button-component white" disabled={savingPw || !oldPassword || !newPassword || !confirmPassword}>
-                                    <KeyRound size={14} />
-                                    Change password
-                                </button>
-                            </div>
-                        </form>
-                    </section>
-
-                    <section className="profile-section profile-danger-section" id="danger">
-                        <div className="profile-danger-row">
-                            <div className="profile-section-head">
-                                <h2 className="profile-section-title profile-danger-title">Delete account</h2>
-                                <p className="profile-danger-desc">Permanently delete your account and all its data. This cannot be undone.</p>
-                            </div>
-                            <button type="button" className="button-component red" onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); }}>
-                                <Trash2 size={14} />
-                                Delete account
-                            </button>
-                        </div>
-                    </section>
-                    </>}
-
-                    {section === "body" && <>
-                    <section className="profile-section" id="body">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Body</h2>
-                            <p className="profile-section-desc">Used for calorie and macro targets. Weight comes from your body log.</p>
-                        </div>
-                        <div className="profile-grid">
-                            <div className="profile-field">
-                                <span className="profile-field-label">Weight</span>
-                                <div className="profile-weight">
-                                    <p className="profile-weight-value">
-                                        <b>{weight.toLocaleString("en-GB", { maximumFractionDigits: 2 })} kg</b>
-                                        {lastWeighIn && (
-                                            <span>{lastWeighIn.date === localToday() ? "logged today" : `logged ${formatEntryDate(lastWeighIn.date)}`}</span>
-                                        )}
-                                    </p>
-                                    <LogWeightButton onLogged={handleLogged} />
-                                </div>
-                            </div>
-                            <div className="profile-field">
-                                <label htmlFor="height">Height</label>
-                                <span className="profile-unit">
-                                    <input type="number" id="height" value={height} min={1} max={300} onChange={e => setHeight(Number(e.target.value))} />
-                                    <span aria-hidden>cm</span>
-                                </span>
-                            </div>
-                            <div className="profile-field">
-                                <label htmlFor="birthDate">Date of birth</label>
-                                <input type="date" id="birthDate" value={birthDate} max={new Date().toISOString().split("T")[0]} onChange={e => setBirthDate(e.target.value)} />
-                            </div>
-                            <div className="profile-field">
-                                <span className="profile-field-label" id="sexLabel">Sex</span>
-                                <div className="profile-segmented" role="radiogroup" aria-labelledby="sexLabel">
-                                    {SEXES.map(s => (
-                                        <button key={s.label} type="button" role="radio" aria-checked={sex === s.value}
-                                            className={sex === s.value ? "active" : undefined} onClick={() => setSex(s.value)}>
-                                            {s.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="profile-field profile-field-wide">
-                                <span className="profile-field-label" id="activeDaysLabel">Active days per week <span className="profile-label-hint">your training goal</span></span>
-                                <div className="profile-segmented" role="radiogroup" aria-labelledby="activeDaysLabel">
-                                    {ACTIVE_DAYS.map(d => (
-                                        <button key={d} type="button" role="radio" aria-checked={activeDays === d}
-                                            className={activeDays === d ? "active" : undefined} onClick={() => setActiveDays(d)}>
-                                            {d}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                    </>}
-
-                    {section === "apps" && <>
-                    <section className="profile-section" id="apps">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Connected apps</h2>
-                            <p className="profile-section-desc">Bring runs and rides in from Strava, and steps, sleep and heart data from Google Health.</p>
-                        </div>
-
-                        {stravaError && <div className="error-banner">{stravaError}</div>}
-
-                        <div className="strava-connection">
-                            <div className="strava-connection-info">
-                                <div className="strava-logo">STR</div>
-                                <div className="strava-connection-text">
-                                    {strava?.connected ? (
-                                        <>
-                                            <span className="strava-connection-name">{strava.athleteName ?? "Strava"}</span>
-                                            <span className="strava-connection-date">
-                                                Connected {strava.connectedAt ? new Date(strava.connectedAt).toLocaleDateString() : ""}
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span className="strava-connection-name">Strava</span>
-                                            <span className="strava-connection-date">Not connected</span>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="strava-connection-actions">
-                                {strava?.connected ? (
-                                    <>
-                                        <Button text={stravaImporting ? "Importing…" : "Import history"} style="white" icon={<Download size={14} />} disabled={stravaImporting} onClick={handleStravaImport} />
-                                        <button type="button" className="button-component red" onClick={handleStravaDisconnect}>Disconnect</button>
-                                    </>
-                                ) : (
-                                    <Button text="Connect Strava" style="white" onClick={handleStravaConnect} />
-                                )}
-                            </div>
-                        </div>
-
-                        {stravaImportResult !== null && (
-                            <p className="strava-import-success">
-                                {stravaImportResult === 0
-                                    ? "No new activities to import."
-                                    : `Imported ${stravaImportResult} activit${stravaImportResult === 1 ? "y" : "ies"} from Strava.`}
-                            </p>
-                        )}
-
-                        <GoogleHealthCard />
-                    </section>
-                    </>}
+                    {section === "apps" && <AppsSection
+                        strava={strava} stravaError={stravaError}
+                        stravaImporting={stravaImporting} stravaImportResult={stravaImportResult}
+                        handleStravaConnect={handleStravaConnect}
+                        handleStravaDisconnect={handleStravaDisconnect}
+                        handleStravaImport={handleStravaImport}
+                    />}
 
                     {section === "zones" && (cardio ? <ZonesSection /> : <ModuleOffNote title="Heart-rate zones" module="Cardio & routes" />)}
 
-                    {section === "tokens" && <AccessTokensSection />}
+                    {section === "tokens" && <div className="profile-section"><SettingsSection group="tokens" id="access-tokens" /></div>}
 
                     {section === "features" && <SettingsSection group="modules" id="features" />}
+
                     {section === "feedback" && <>
                         <SettingsSection group="feedback" id="feedback" />
                         <SettingsSection group="prompts" id="prompts" />
@@ -543,49 +307,18 @@ function ProfilePage() {
                         <SettingsSection group="notifications" id="notifications" />
                         <TestEmailSection />
                     </>}
+
                     {section === "privacy" && <SettingsSection group="privacy" id="privacy" />}
 
-                    {section === "training" && <>
-                    <section className="profile-section" id="logbook">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Logbook</h2>
-                            <p className="profile-section-desc">How saved workouts open. Saved on this device.</p>
-                        </div>
-                        <div className="profile-toggle-row">
-                            <div className="profile-toggle-text">
-                                <span id="openReadOnlyLabel" className="profile-toggle-label">Open logs in compact view</span>
-                                <span className="profile-toggle-hint">
-                                    {openReadOnly
-                                        ? "Logs open read-only and dense; press Edit to change one."
-                                        : "Logs open in the editor. Switch a log to compact view from its header."}
-                                </span>
-                            </div>
-                            <button type="button" role="switch" className="profile-switch" aria-checked={openReadOnly}
-                                aria-labelledby="openReadOnlyLabel"
-                                onClick={() => { setOpenReadOnly(!openReadOnly); writeOpenReadOnly(!openReadOnly); }}>
-                                <span className="profile-switch-thumb" aria-hidden />
-                            </button>
-                        </div>
-                    </section>
+                    {section === "training" && <TrainingSection
+                        openReadOnly={openReadOnly} setOpenReadOnly={setOpenReadOnly}
+                    />}
 
-                    <GearSection initialGear={user?.gear ?? []} initialIcons={user?.gearIcons ?? {}} />
-                    <CustomExercisesSection />
-                    </>}
-
-                    {section === "data" && <>
-                    <section className="profile-section" id="data">
-                        <div className="profile-section-head">
-                            <h2 className="profile-section-title">Your data</h2>
-                            <p className="profile-section-desc">
-                                Download your workouts as an Excel workbook, CSV, or a full JSON backup, or import a file you exported before.
-                            </p>
-                        </div>
-                        <div className="profile-section-actions">
-                            <Button text="Export data" style="white" icon={<Download size={14} />} onClick={() => setExportOpen(true)} />
-                            <Button text="Import data" style="white" icon={<Upload size={14} />} target="/import" />
-                        </div>
-                    </section>
-                    </>}
+                    {section === "data" && <DataSection
+                        saving={saving} error={error}
+                        exportProgress={exportOpen ? "Preparing export..." : ""}
+                        handleExport={() => setExportOpen(true)} handleImport={() => {}}
+                    />}
 
                     {isDirty && (
                         <div className="profile-save-bar" role="region" aria-label="Unsaved changes">
@@ -601,51 +334,13 @@ function ProfilePage() {
 
             {exportOpen && <ExportOverlay onClose={() => setExportOpen(false)} />}
 
-            {showDeleteConfirm && (
-                <div className="overlay-backdrop" onClick={() => setShowDeleteConfirm(false)}>
-                    <div className="overlay-panel" onClick={e => e.stopPropagation()}>
-                        <div className="overlay-header">
-                            <div>
-                                <strong>Delete Account</strong>
-                                <span>This action is permanent and cannot be undone.</span>
-                            </div>
-                            <button className="overlay-close" onClick={() => setShowDeleteConfirm(false)}>
-                                <X size={16} />
-                            </button>
-                        </div>
-                        <div className="overlay-content">
-                            <div className="unsaved-dialog">
-                                <p className="unsaved-dialog-body">
-                                    All your workouts, templates, and personal data will be permanently deleted.
-                                    Type <strong>delete</strong> to confirm.
-                                </p>
-                                <input
-                                    type="text"
-                                    className="profile-confirm-input"
-                                    placeholder={`Type "delete" to confirm`}
-                                    value={deleteConfirmText}
-                                    onChange={e => setDeleteConfirmText(e.target.value)}
-                                    autoFocus
-                                />
-                                <div className="unsaved-dialog-actions">
-                                    <button className="unsaved-dialog-discard" onClick={() => setShowDeleteConfirm(false)}>
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="button-component red"
-                                        disabled={deleteConfirmText.toLowerCase() !== "delete"}
-                                        onClick={handleDeleteAccount}
-                                    >
-                                        <Trash2 size={14} />
-                                        Delete Forever
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <DeleteAccountDialog
+                showDeleteConfirm={showDeleteConfirm}
+                deleteConfirmText={deleteConfirmText}
+                setShowDeleteConfirm={setShowDeleteConfirm}
+                setDeleteConfirmText={setDeleteConfirmText}
+                handleDeleteAccount={handleDeleteAccount}
+            />
         </div>
     );
 }
