@@ -30,7 +30,16 @@ public sealed class UserPreferencesTests
         Assert.False(d.CheckInEmail);
         Assert.Equal(PromptFrequency.Never, d.ReadinessCheckIn);
         Assert.False(d.AdjustedWeightSuggestions);
+        Assert.Equal((6, 23), (d.FoodTimelineFrom, d.FoodTimelineTo));
     }
+
+    [Theory]
+    [InlineData(23, null)]
+    [InlineData(null, 3)]
+    [InlineData(-1, null)]
+    [InlineData(null, 24)]
+    public void The_food_timeline_starts_before_it_ends_within_the_day(int? from, int? to) =>
+        Assert.Throws<ArgumentException>(() => UserPreferences.Default.Apply(new PreferenceChanges { FoodTimelineFrom = from, FoodTimelineTo = to }));
 
     [Fact]
     public void Apply_changes_only_the_settings_that_are_present()
@@ -106,6 +115,7 @@ public sealed class UserPreferencesTests
         {
             bool b => !b,
             PromptFrequency f => f == PromptFrequency.Never ? PromptFrequency.Always : PromptFrequency.Never,
+            int hour => name == nameof(UserPreferences.FoodTimelineFrom) ? hour + 1 : hour - 1,
             IReadOnlySet<InsightTopic> => new List<InsightTopic> { InsightTopic.Sleep },
             _ => throw new InvalidOperationException($"Add a case for {name} ({before.GetType().Name}) to this test."),
         };

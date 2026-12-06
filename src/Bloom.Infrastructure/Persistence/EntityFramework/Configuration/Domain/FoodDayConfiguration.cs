@@ -35,6 +35,7 @@ public class FoodDayConfiguration : IEntityTypeConfiguration<FoodDay>
             e.Property(p => p.ServingName);
             e.Property(p => p.ServingCount);
             e.Property(p => p.LoggedAt);
+            e.Property(p => p.Imported);
             e.Ignore(p => p.IsQuickAdd);
             e.OwnsOne(p => p.Nutrients, n => NutrientColumns.Map(n, json: true));
             e.OwnsOne(p => p.Per100G, n => NutrientColumns.Map(n, json: true));

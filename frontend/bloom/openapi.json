@@ -2300,6 +2300,59 @@
         ]
       }
     },
+    "/api/food/days": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Totals against that day\u0027s targets for a run of days (from=yyyy-MM-dd, days=1-42), logged or not.",
+        "operationId": "GetFoodDaysController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Days",
+            "in": "query",
+            "schema": {
+              "maximum": 42,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoodDaySummaryData"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/days/{Date}": {
       "get": {
         "tags": [
@@ -2536,6 +2589,14 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "At",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -3086,6 +3147,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CheckInData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/import/macrofactor": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Import a MacroFactor export as one undoable import: food log, scale weights and expenditure estimates. A newer export updates the days an earlier one added; what you logged in Bloom is never touched. 409 while Nutrition is switched off.",
+        "operationId": "ImportMacroFactorController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportMacroFactorBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportMacroFactorOutput"
                 }
               }
             }
@@ -4812,6 +4907,46 @@
           }
         }
       },
+      "FoodDaySummaryData": {
+        "required": [
+          "date",
+          "status",
+          "entries",
+          "totals",
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "entries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "targets": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutritionTargetsData"
+              }
+            ]
+          }
+        }
+      },
       "FoodEntryData": {
         "required": [
           "id",
@@ -4823,7 +4958,8 @@
           "servingName",
           "servingCount",
           "nutrients",
-          "per100G"
+          "per100G",
+          "loggedAt"
         ],
         "type": "object",
         "properties": {
@@ -4890,6 +5026,14 @@
                 "$ref": "#/components/schemas/NutrientsData"
               }
             ]
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "imported": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -6014,6 +6158,24 @@
             ],
             "format": "int32",
             "default": 0
+          },
+          "foodDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "expenditureDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -6104,6 +6266,60 @@
           }
         }
       },
+      "ImportCounts": {
+        "required": [
+          "added",
+          "updated",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "updated": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ImportDayFailure": {
+        "required": [
+          "date",
+          "kind",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "ImportExerciseBody": {
         "required": [
           "exerciseId",
@@ -6163,6 +6379,27 @@
           }
         }
       },
+      "ImportExpenditureBody": {
+        "required": [
+          "date",
+          "kcal"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ImportFailureResponse": {
         "required": [
           "index",
@@ -6189,6 +6426,110 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "ImportFoodBody": {
+        "required": [
+          "name",
+          "loggedAt",
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fibreG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ImportFoodDayBody": {
+        "required": [
+          "date",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFoodBody"
+            }
           }
         }
       },
@@ -6293,6 +6634,92 @@
           }
         }
       },
+      "ImportMacroFactorBody": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "food": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImportFoodDayBody"
+            }
+          },
+          "weights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImportWeightBody"
+            }
+          },
+          "expenditure": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImportExpenditureBody"
+            }
+          }
+        }
+      },
+      "ImportMacroFactorOutput": {
+        "required": [
+          "batchId",
+          "foodDays",
+          "foodEntries",
+          "weights",
+          "expenditureDays",
+          "failures"
+        ],
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "foodDays": {
+            "$ref": "#/components/schemas/ImportCounts"
+          },
+          "foodEntries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/ImportCounts"
+          },
+          "expenditureDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportDayFailure"
+            }
+          }
+        }
+      },
       "ImportSetBody": {
         "required": [
           "type",
@@ -6394,6 +6821,27 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ImportWeightBody": {
+        "required": [
+          "date",
+          "weightKg"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -6627,6 +7075,13 @@
                 "$ref": "#/components/schemas/NutrientsData"
               }
             ]
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -7011,6 +7466,28 @@
               "null",
               "boolean"
             ]
+          },
+          "foodTimelineFrom": {
+            "maximum": 23,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foodTimelineTo": {
+            "maximum": 23,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -7019,7 +7496,9 @@
         "required": [
           "quickLog",
           "voiceLogging",
-          "recentFoodsFirst"
+          "recentFoodsFirst",
+          "foodTimelineFrom",
+          "foodTimelineTo"
         ],
         "type": "object",
         "properties": {
@@ -7031,6 +7510,22 @@
           },
           "recentFoodsFirst": {
             "type": "boolean"
+          },
+          "foodTimelineFrom": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foodTimelineTo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7065,6 +7560,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -7967,6 +8469,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "timesAround": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -8921,6 +9432,24 @@
             ],
             "format": "int32",
             "default": 0
+          },
+          "foodEntries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "expenditureDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -8978,6 +9507,13 @@
                 "$ref": "#/components/schemas/NutrientsData"
               }
             ]
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

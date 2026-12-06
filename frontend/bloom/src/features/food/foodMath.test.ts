@@ -34,6 +34,8 @@ describe("foodMath", () => {
         expect(describeAmount({ foodId: "f", grams: 60, servingName: "slice", servingCount: 2 })).toBe("2 × slice · 60 g");
         expect(describeAmount({ foodId: "f", grams: 150, servingName: null, servingCount: null })).toBe("150 g");
         expect(describeAmount({ foodId: null, grams: null, servingName: null, servingCount: null })).toBe("Quick add");
+        expect(describeAmount({ foodId: null, grams: 30, servingName: "serving", servingCount: 2, imported: true })).toBe("2 × serving · 30 g · MacroFactor");
+        expect(describeAmount({ foodId: null, grams: null, servingName: null, servingCount: null, imported: true })).toBe("MacroFactor");
     });
 
     it("fills a bar up to the target and no further", () => {

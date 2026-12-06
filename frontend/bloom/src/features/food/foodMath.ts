@@ -44,8 +44,19 @@ export function gramsFor(quantity: number, unit: AmountUnit): number {
 
 const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
 
-/** "2 × slice · 60 g", "150 g", or "Quick add". */
-export function describeAmount(e: Pick<FoodEntryData, "grams" | "servingName" | "servingCount" | "foodId">): string {
+/**
+ * "2 × slice · 60 g", "150 g", "Quick add", or for an imported entry its amount and where it came from (just the
+ * amount with `source: false`, where a badge says where it's from).
+ */
+export function describeAmount(
+    e: Pick<FoodEntryData, "grams" | "servingName" | "servingCount" | "foodId" | "imported">, { source = true } = {},
+): string {
+    if (e.imported) {
+        const amount = e.grams == null ? null
+            : e.servingName && e.servingCount ? `${num(e.servingCount)} × ${e.servingName} · ${num(e.grams)} g` : `${num(e.grams)} g`;
+        if (!source) return amount ?? "Imported";
+        return amount ? `${amount} · MacroFactor` : "MacroFactor";
+    }
     if (e.foodId == null || e.grams == null) return "Quick add";
     if (e.servingName && e.servingCount) return `${num(e.servingCount)} × ${e.servingName} · ${num(e.grams)} g`;
     return `${num(e.grams)} g`;

@@ -394,6 +394,9 @@ export interface ImportBatchSummary {
     templates: number;
     undoneAt: string | null;
     bodyEntries: number;
+    /** Food log days and expenditure estimates a MacroFactor import added (#68). */
+    foodDays: number;
+    expenditureDays: number;
 }
 
 /** Your import history, newest first. */

@@ -1,6 +1,8 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
+import { forgetBody } from "../body/api.ts";
 
 export type { FoodData, FoodDayData, NutritionTargetsData };
 
@@ -45,6 +47,12 @@ export async function deleteFood(id: string): Promise<void> {
 /** A day's log. Remembered on the device per date, so a day seen before opens offline. */
 export function getFoodDay(date: string): Promise<FoodDayData> {
     return offlineCache.withFallback(`food:day:${date}`, () => fetchFromServer<FoodDayData>(`food/days/${date}`, "GET"));
+}
+
+/** Totals against each day's targets for `days` days from `from` (the week strip). Remembered on the device. */
+export function getFoodDays(from: string, days = 7): Promise<FoodDaySummaryData[]> {
+    return offlineCache.withFallback(`food:days:${from}:${days}`,
+        () => fetchFromServer<FoodDaySummaryData[]>(`food/days?from=${from}&days=${days}`, "GET"));
 }
 
 export function updateFoodEntry(date: string, entryId: string, body: UpdateFoodEntryBody): Promise<UpdateFoodEntryOutput> {
@@ -113,10 +121,14 @@ export function skipCheckIn(id: string): Promise<CheckInData> {
 
 // ── Faster logging (#109) ─────────────────────────────────────────────────────
 
-/** Foods logged lately, most often first, with last time's amount. Remembered on the device for offline use. */
-export async function getRecentFoods(today: string): Promise<RecentFoodData[]> {
-    const out = await offlineCache.withFallback("food:recent",
-        () => fetchFromServer<GetRecentFoodsOutput>(`food/recent?today=${today}`, "GET"));
+/**
+ * Foods logged lately, most often first, with last time's amount. With `at`, the ones you usually eat around that
+ * time of day come first (the add sheet's picks for an hour). Remembered on the device for offline use.
+ */
+export async function getRecentFoods(today: string, at?: Date): Promise<RecentFoodData[]> {
+    const query = at ? `&at=${encodeURIComponent(at.toISOString())}` : "";
+    const out = await offlineCache.withFallback(at ? `food:recent:${at.getHours()}` : "food:recent",
+        () => fetchFromServer<GetRecentFoodsOutput>(`food/recent?today=${today}${query}`, "GET"));
     return out.foods;
 }
 
@@ -161,4 +173,13 @@ export async function updateRecipe(id: string, body: RecipeBody): Promise<FoodDa
     const food = await fetchFromServer<FoodData>(`food/recipes/${id}`, "PUT", body);
     _foods = null;
     return food;
+}
+
+// ── MacroFactor import (#68) ──────────────────────────────────────────────────
+
+/** Imports what was read from a MacroFactor export as one undoable import; a newer export updates the days it shares. */
+export async function importMacroFactor(body: ImportMacroFactorBody): Promise<ImportMacroFactorOutput> {
+    const out = await fetchFromServer<ImportMacroFactorOutput>("food/import/macrofactor", "POST", body);
+    if (body.weights.length) forgetBody();
+    return out;
 }

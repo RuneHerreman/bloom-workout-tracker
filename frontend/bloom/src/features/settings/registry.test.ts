@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyPatch } from "./api.ts";
 import { DEFAULT_PREFERENCES } from "./defaults.ts";
-import { SETTINGS, SETTING_GROUPS, patchFor, readSetting } from "./registry.ts";
+import { SETTINGS, SETTING_GROUPS, isOn, patchFor, readSetting } from "./registry.ts";
 
 const allKeys = Object.entries(DEFAULT_PREFERENCES)
     .flatMap(([group, values]) => Object.keys(values).map(key => `${group}.${key}`))
@@ -25,9 +25,13 @@ describe("settings registry", () => {
             "prompts.readinessCheckIn", "feedback.adjustedWeightSuggestions", "privacy.hideSensitiveNumbers"];
         for (const def of SETTINGS) {
             const value = readSetting(DEFAULT_PREFERENCES, def);
-            const on = def.kind === "switch" ? value === true : value !== "Never";
+            const on = isOn(def, value);
             expect(on, `${def.group}.${def.key}`).toBe(!optIn.includes(`${def.group}.${def.key}`));
         }
+    });
+
+    it("food timeline: 06:00 to 23:00 by default", () => {
+        expect([DEFAULT_PREFERENCES.loggingAids.foodTimelineFrom, DEFAULT_PREFERENCES.loggingAids.foodTimelineTo]).toEqual([6, 23]);
     });
 
     it("patches one setting without touching the others", () => {

@@ -12,6 +12,7 @@ import { SET_COLUMNS } from "./exportData.ts";
 import { readXlsxSheet } from "./xlsxRead.ts";
 import { isBodyTable, parseBodyJson, parseBodyTable, type BodyUnit, type ParsedBody } from "./bodyImport.ts";
 import { dayOf, detectDateOrder, timeOf, type DateOrder } from "./dates.ts";
+import { isMacroFactorTable, MACROFACTOR_EXPECTED, parseMacroFactor, type ParsedMacroFactor } from "./macroFactorImport.ts";
 
 /** Example rows in the CSV layout. Exercise names should match ones in your account (or they're created as custom exercises). */
 const EXAMPLE_ROWS: string[][] = [
@@ -114,11 +115,14 @@ export interface ParsedFile {
      * `ambiguous` when the header has no unit and the values could be kg or lb.
      */
     bodyUnit: { used: BodyUnit; ambiguous: boolean; median: number } | null;
+    /** A MacroFactor export (#68): food log, weights and expenditure, imported on their own. */
+    macroFactor?: ParsedMacroFactor;
 }
 
 export type { DateOrder };
 
-export interface ParseOptions { dateOrder?: DateOrder; bodyUnit?: BodyUnit }
+/** `expect: "macrofactor"`: the file must be a MacroFactor export (the error then says what was expected). */
+export interface ParseOptions { dateOrder?: DateOrder; bodyUnit?: BodyUnit; expect?: "macrofactor" }
 
 export class ImportFileError extends Error {}
 
@@ -181,9 +185,16 @@ function asMarker(setType: unknown, setNumber: unknown): SetMarker | null {
 
 export async function parseImportFile(file: File, options: ParseOptions = {}): Promise<ParsedFile> {
     const ext = file.name.toLowerCase().split(".").pop();
+    if (options.expect === "macrofactor") {
+        if (ext !== "xlsx" && ext !== "csv") throw new ImportFileError(`Choose the .xlsx file MacroFactor exported. ${MACROFACTOR_EXPECTED}`);
+        const rows = ext === "csv" ? parseCsv(await file.text()) : await readXlsxSheet(await file.arrayBuffer(), "");
+        if (!rows.length || !isMacroFactorTable(rows[0])) throw new ImportFileError(`This isn't a MacroFactor export. ${MACROFACTOR_EXPECTED}`);
+        return macroFactorFile(rows, ext, file.name, options);
+    }
     if (ext === "json") return parseJson(await file.text(), file.name);
     if (ext === "csv") {
         const rows = parseCsv(await file.text());
+        if (rows.length && isMacroFactorTable(rows[0])) return macroFactorFile(rows, "csv", file.name, options);
         return rows.length && isBodyTable(rows[0]) ? bodyFile(rows, "csv", file.name, options) : parseTable(rows, "csv", file.name, options);
     }
     if (ext === "xlsx") {
@@ -192,6 +203,7 @@ export async function parseImportFile(file: File, options: ParseOptions = {}): P
         if (!sets) {
             // Not a Bloom workbook: its first sheet is either a body log or sets in Bloom's columns.
             const first = await readXlsxSheet(buf, "", { fallback: true });
+            if (first?.length && isMacroFactorTable(first[0])) return macroFactorFile(first, "xlsx", file.name, options);
             return first?.length && isBodyTable(first[0]) ? bodyFile(first, "xlsx", file.name, options) : parseTable(first ?? [], "xlsx", file.name, options);
         }
         const parsed = parseTable(sets, "xlsx", file.name, options);
@@ -203,6 +215,18 @@ export async function parseImportFile(file: File, options: ParseOptions = {}): P
         return parsed;
     }
     throw new ImportFileError("Choose a .json, .csv or .xlsx file.");
+}
+
+/** A MacroFactor export: nothing for the workout importer, everything for the food log. */
+function macroFactorFile(rows: (string | number)[][], format: "csv" | "xlsx", fileName: string, options: ParseOptions): ParsedFile {
+    const mf = parseMacroFactor(rows, { dateOrder: options.dateOrder });
+    if (mf.food.length === 0 && mf.weights.length === 0 && mf.expenditure.length === 0) {
+        throw new ImportFileError("This MacroFactor export has no days in it. Export a longer period and try again.");
+    }
+    return {
+        format, fileName, workouts: [], templates: [], customExercises: [], warnings: mf.warnings,
+        dateOrder: { used: options.dateOrder ?? "dmy", ambiguous: false }, body: [], bodyUnit: null, macroFactor: mf,
+    };
 }
 
 /** A file that is only a body log (a scale or health app's export, or a weight spreadsheet). */

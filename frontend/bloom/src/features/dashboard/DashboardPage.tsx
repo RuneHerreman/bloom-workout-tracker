@@ -23,6 +23,8 @@ import UpNextWidget from "./components/UpNextWidget.tsx";
 import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
+import NutritionWidget from "./components/NutritionWidget.tsx";
+import { useFeature } from "../../context/PreferencesContext.tsx";
 import {
     buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, calculateDashboardStats, formatVolume, suggestNext,
 } from "./transforms.ts";
@@ -65,6 +67,7 @@ function DashboardSkeleton() {
 
 function DashboardPage() {
     const navigate = useNavigate();
+    const nutrition = useFeature("nutrition");
     const [user, setUser] = useState<User | null>(() => peekMe() ?? null);
     const [logs, setLogs] = useState<LoggedWorkout[] | null>(() => peekLogs() ?? null);
     const [exerciseList, setExerciseList] = useState<Exercise[] | null>(() => peekExercises() ?? null);
@@ -184,8 +187,9 @@ function DashboardPage() {
                         <div className="dash-activity"><ActivityWidget data={activity} /></div>
                         <div className="dash-focus"><MuscleFocusWidget focus={focus} /></div>
                     </div>
-                    <div className="dash-side">
+                    <div className={`dash-side${nutrition ? " has-food" : ""}`}>
                         <div className="dash-next"><UpNextWidget next={next} hasTemplates={templates.length > 0} /></div>
+                        {nutrition && <div className="dash-food"><NutritionWidget /></div>}
                         <div className="dash-notes">
                             <TechnicalPointsWidget initialContent={user?.technicalPoints} onSave={updateTechnicalPoints} />
                         </div>

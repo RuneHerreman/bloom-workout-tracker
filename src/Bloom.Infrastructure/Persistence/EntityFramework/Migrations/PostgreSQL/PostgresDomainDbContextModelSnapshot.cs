@@ -354,10 +354,22 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsRequired()
                         .HasColumnType("uuid[]");
 
+                    b.PrimitiveCollection<List<DateOnly>>("ExpenditureDates")
+                        .IsRequired()
+                        .HasColumnType("date[]");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.PrimitiveCollection<List<DateOnly>>("FoodDates")
+                        .IsRequired()
+                        .HasColumnType("date[]");
+
+                    b.PrimitiveCollection<List<Guid>>("FoodEntryIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
 
                     b.Property<DateTime>("ImportedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1260,7 +1272,32 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .HasForeignKey("ExpenditureHistoryId");
                         });
 
+                    b.OwnsMany("Bloom.Domain.Nutrition.ValueObjects.ImportedExpenditure", "Imported", b1 =>
+                        {
+                            b1.Property<Guid>("ExpenditureHistoryId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("Date");
+
+                            b1.Property<int>("Kcal");
+
+                            b1.HasKey("ExpenditureHistoryId", "__synthesizedOrdinal");
+
+                            b1.ToTable("ExpenditureHistories");
+
+                            b1
+                                .ToJson("Imported")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExpenditureHistoryId");
+                        });
+
                     b.Navigation("Estimates");
+
+                    b.Navigation("Imported");
                 });
 
             modelBuilder.Entity("Bloom.Domain.Nutrition.Food", b =>
@@ -1413,6 +1450,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<decimal?>("Grams");
 
                             b1.Property<Guid>("Id");
+
+                            b1.Property<bool>("Imported");
 
                             b1.Property<DateTime>("LoggedAt");
 

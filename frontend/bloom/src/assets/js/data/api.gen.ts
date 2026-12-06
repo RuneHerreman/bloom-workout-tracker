@@ -838,6 +838,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Totals against that day's targets for a run of days (from=yyyy-MM-dd, days=1-42), logged or not. */
+        get: operations["GetFoodDaysController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/days/{Date}": {
         parameters: {
             query?: never;
@@ -1125,6 +1142,23 @@ export interface paths {
         put?: never;
         /** @description Leave the targets as they are this week. */
         post: operations["SkipCheckInController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/import/macrofactor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Import a MacroFactor export as one undoable import: food log, scale weights and expenditure estimates. A newer export updates the days an earlier one added; what you logged in Bloom is never touched. 409 while Nutrition is switched off. */
+        post: operations["ImportMacroFactorController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1613,6 +1647,15 @@ export interface components {
             entries: components["schemas"]["FoodEntryData"][];
             totals: components["schemas"]["NutrientsData"];
         };
+        FoodDaySummaryData: {
+            /** Format: date */
+            date: string;
+            status: string;
+            /** Format: int32 */
+            entries: number | string;
+            totals: components["schemas"]["NutrientsData"];
+            targets: null | components["schemas"]["NutritionTargetsData"];
+        };
         FoodEntryData: {
             /** Format: uuid */
             id: string;
@@ -1629,6 +1672,10 @@ export interface components {
             servingCount: null | number | string;
             nutrients: components["schemas"]["NutrientsData"];
             per100G: null | components["schemas"]["NutrientsData"];
+            /** Format: date-time */
+            loggedAt: string;
+            /** @default false */
+            imported: boolean;
         };
         GetBestEffortsOutput: {
             records: components["schemas"]["BestEffortRecordData"][];
@@ -1853,6 +1900,16 @@ export interface components {
              * @default 0
              */
             bodyEntries: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            foodDays: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            expenditureDays: number | string;
         };
         ImportBodyBody: {
             /** Format: date */
@@ -1876,6 +1933,20 @@ export interface components {
             droppedBodyFat: number | string;
             failures: components["schemas"]["ImportBodyFailure"][];
         };
+        ImportCounts: {
+            /** Format: int32 */
+            added: number | string;
+            /** Format: int32 */
+            updated: number | string;
+            /** Format: int32 */
+            skipped: number | string;
+        };
+        ImportDayFailure: {
+            /** Format: date */
+            date: string;
+            kind: string;
+            reason: string;
+        };
         ImportExerciseBody: {
             /** Format: uuid */
             exerciseId: string;
@@ -1887,6 +1958,12 @@ export interface components {
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
         };
+        ImportExpenditureBody: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            kcal: number | string;
+        };
         ImportFailureResponse: {
             /** Format: int32 */
             index: number | string;
@@ -1894,6 +1971,31 @@ export interface components {
             /** Format: date-time */
             loggedAt: string;
             reason: string;
+        };
+        ImportFoodBody: {
+            name: string;
+            /** Format: date-time */
+            loggedAt: string;
+            /** Format: double */
+            kcal: number | string;
+            /** Format: double */
+            proteinG: number | string;
+            /** Format: double */
+            carbsG: number | string;
+            /** Format: double */
+            fatG: number | string;
+            /** Format: double */
+            fibreG?: null | number | string;
+            /** Format: double */
+            grams?: null | number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+        };
+        ImportFoodDayBody: {
+            /** Format: date */
+            date: string;
+            entries: components["schemas"]["ImportFoodBody"][];
         };
         ImportLoggedWorkoutsBody: {
             workouts: components["schemas"]["ImportWorkoutBody"][];
@@ -1912,6 +2014,23 @@ export interface components {
             /** Format: uuid */
             batchId: null | string;
             body: components["schemas"]["ImportBodyResponse"];
+        };
+        ImportMacroFactorBody: {
+            fileName?: null | string;
+            food?: null | components["schemas"]["ImportFoodDayBody"][];
+            weights?: null | components["schemas"]["ImportWeightBody"][];
+            expenditure?: null | components["schemas"]["ImportExpenditureBody"][];
+        };
+        ImportMacroFactorOutput: {
+            /** Format: uuid */
+            batchId: null | string;
+            foodDays: components["schemas"]["ImportCounts"];
+            /** Format: int32 */
+            foodEntries: number | string;
+            weights: components["schemas"]["ImportCounts"];
+            /** Format: int32 */
+            expenditureDays: number | string;
+            failures: components["schemas"]["ImportDayFailure"][];
         };
         ImportSetBody: {
             type: string;
@@ -1933,6 +2052,12 @@ export interface components {
         ImportStravaHistoryResponse: {
             /** Format: int32 */
             imported: number | string;
+        };
+        ImportWeightBody: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            weightKg: number | string;
         };
         ImportWorkoutBody: {
             name: string;
@@ -1987,6 +2112,8 @@ export interface components {
             servingCount?: null | number | string;
             name?: null | string;
             nutrients?: null | components["schemas"]["NutrientsData"];
+            /** Format: date-time */
+            loggedAt?: null | string;
         };
         LogFoodEntryOutput: {
             entry: components["schemas"]["FoodEntryData"];
@@ -2065,11 +2192,19 @@ export interface components {
             quickLog?: null | boolean;
             voiceLogging?: null | boolean;
             recentFoodsFirst?: null | boolean;
+            /** Format: int32 */
+            foodTimelineFrom?: null | number | string;
+            /** Format: int32 */
+            foodTimelineTo?: null | number | string;
         };
         LoggingAidPreferences: {
             quickLog: boolean;
             voiceLogging: boolean;
             recentFoodsFirst: boolean;
+            /** Format: int32 */
+            foodTimelineFrom: number | string;
+            /** Format: int32 */
+            foodTimelineTo: number | string;
         };
         LoginUserBody: {
             email: string;
@@ -2080,6 +2215,8 @@ export interface components {
             savedMealId: string;
             /** Format: uuid */
             clientId?: null | string;
+            /** Format: date-time */
+            loggedAt?: null | string;
         };
         LogSavedMealOutput: {
             entries: components["schemas"]["FoodEntryData"][];
@@ -2283,6 +2420,11 @@ export interface components {
             servingCount: null | number | string;
             /** Format: int32 */
             timesLogged: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            timesAround: number | string;
         };
         RecipeBody: {
             name: string;
@@ -2510,6 +2652,16 @@ export interface components {
              * @default 0
              */
             bodyEntries: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            foodEntries: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            expenditureDays: number | string;
         };
         UpdateCustomExerciseResponse: {
             /** Format: uuid */
@@ -2523,6 +2675,8 @@ export interface components {
             servingCount?: null | number | string;
             name?: null | string;
             nutrients?: null | components["schemas"]["NutrientsData"];
+            /** Format: date-time */
+            loggedAt?: null | string;
         };
         UpdateFoodEntryOutput: {
             entry: components["schemas"]["FoodEntryData"];
@@ -4309,6 +4463,29 @@ export interface operations {
             };
         };
     };
+    GetFoodDaysController: {
+        parameters: {
+            query: {
+                From: string;
+                Days?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodDaySummaryData"][];
+                };
+            };
+        };
+    };
     GetFoodDayController: {
         parameters: {
             query?: never;
@@ -4437,6 +4614,7 @@ export interface operations {
         parameters: {
             query: {
                 Today: string;
+                At?: string;
             };
             header?: never;
             path?: never;
@@ -4800,6 +4978,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckInData"];
+                };
+            };
+        };
+    };
+    ImportMacroFactorController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMacroFactorBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMacroFactorOutput"];
                 };
             };
         };

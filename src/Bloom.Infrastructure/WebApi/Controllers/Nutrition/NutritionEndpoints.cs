@@ -38,6 +38,10 @@ public static class NutritionEndpoints
             .WithName(nameof(DeleteFoodController))
             .WithDescription("Remove a food from the list. Entries logged from it stay.");
 
+        food.MapGet("/days", GetFoodDaysController.Invoke)
+            .WithName(nameof(GetFoodDaysController))
+            .WithDescription("Totals against that day's targets for a run of days (from=yyyy-MM-dd, days=1-42), logged or not.");
+
         food.MapGet("/days/{Date}", GetFoodDayController.Invoke)
             .WithName(nameof(GetFoodDayController))
             .WithDescription("What the user logged on a day (yyyy-MM-dd), with totals. A day without entries comes back empty.");
@@ -121,6 +125,10 @@ public static class NutritionEndpoints
         food.MapPost("/check-ins/{CheckInId:guid}/skip", SkipCheckInController.Invoke)
             .WithName(nameof(SkipCheckInController))
             .WithDescription("Leave the targets as they are this week.");
+
+        food.MapPost("/import/macrofactor", ImportMacroFactorController.Invoke)
+            .WithName(nameof(ImportMacroFactorController))
+            .WithDescription("Import a MacroFactor export as one undoable import: food log, scale weights and expenditure estimates. A newer export updates the days an earlier one added; what you logged in Bloom is never touched. 409 while Nutrition is switched off.");
 
         return food;
     }

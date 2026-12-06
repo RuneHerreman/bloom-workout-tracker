@@ -59,6 +59,10 @@ public record UserPreferences : ValueObject
     public bool VoiceLogging { get; init; } = true;
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
     public bool RecentFoodsFirst { get; init; } = true;
+    /// <summary>The food timeline shows every hour from this one (0-23)...</summary>
+    public int FoodTimelineFrom { get; init; } = 6;
+    /// <summary>...to this one; hours outside it only show when something was eaten then.</summary>
+    public int FoodTimelineTo { get; init; } = 23;
 
     // ── Notifications ──
     public bool WeeklyRecapEmail { get; init; }
@@ -85,6 +89,9 @@ public record UserPreferences : ValueObject
             Asserts.EnsureTrue(Enum.IsDefined(topic));
         if (changes.SessionRpePrompt is { } rpe) Asserts.EnsureTrue(Enum.IsDefined(rpe));
         if (changes.ReadinessCheckIn is { } checkIn) Asserts.EnsureTrue(Enum.IsDefined(checkIn));
+        var from = changes.FoodTimelineFrom ?? FoodTimelineFrom;
+        var to = changes.FoodTimelineTo ?? FoodTimelineTo;
+        Asserts.EnsureTrue(from is >= 0 and <= 23 && to is >= 0 and <= 23 && from < to);
 
         return this with
         {
@@ -109,6 +116,8 @@ public record UserPreferences : ValueObject
             QuickLog = changes.QuickLog ?? QuickLog,
             VoiceLogging = changes.VoiceLogging ?? VoiceLogging,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,
+            FoodTimelineFrom = from,
+            FoodTimelineTo = to,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
             MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
             YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,

@@ -13,10 +13,13 @@ public readonly record struct ExpenditureHistoryId(Guid Value) : IEntityId;
 public class ExpenditureHistory : AggregateRoot<ExpenditureHistoryId>
 {
     private readonly List<ExpenditureEstimate> _estimates = [];
+    private readonly List<ImportedExpenditure> _imported = [];
 
     public UserId UserId { get; private set; }
     /// <summary>Oldest first, at most one per date.</summary>
     public IReadOnlyList<ExpenditureEstimate> Estimates => _estimates.AsReadOnly();
+    /// <summary>Estimates from an imported export (MacroFactor), oldest first; <see cref="Replace"/> leaves them alone.</summary>
+    public IReadOnlyList<ImportedExpenditure> Imported => _imported.AsReadOnly();
     /// <summary>Food or weight changed since the last calculation.</summary>
     public bool IsStale { get; private set; }
     public DateTime? CalculatedAt { get; private set; }
@@ -49,6 +52,18 @@ public class ExpenditureHistory : AggregateRoot<ExpenditureHistoryId>
         CalculatedAt = calculatedAt;
         IsStale = false;
     }
+
+    /// <summary>Adds an import's estimates; a day already imported takes the newer value.</summary>
+    public void SetImported(IEnumerable<ImportedExpenditure> days)
+    {
+        var byDate = _imported.ToDictionary(d => d.Date);
+        foreach (var d in days) byDate[d.Date] = d with { };
+        _imported.Clear();
+        _imported.AddRange(byDate.Values.OrderBy(d => d.Date));
+    }
+
+    /// <summary>Takes out the imported estimates for these days (an undone import). Returns how many went.</summary>
+    public int RemoveImported(IReadOnlySet<DateOnly> dates) => _imported.RemoveAll(d => dates.Contains(d.Date));
 
     /// <summary>The latest estimate on or before <paramref name="date"/>.</summary>
     public ExpenditureEstimate? On(DateOnly date) => _estimates.LastOrDefault(e => e.Date <= date);

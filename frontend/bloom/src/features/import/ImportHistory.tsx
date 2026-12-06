@@ -22,6 +22,8 @@ function ImportHistory({ history, onUndo }: { history: ImportBatchSummary[] | nu
                         b.exercises ? plural(b.exercises, "new exercise") : null,
                         b.templates ? plural(b.templates, "template") : null,
                         b.bodyEntries ? plural(b.bodyEntries, "weigh-in") : null,
+                        b.foodDays ? `${plural(b.foodDays, "day")} of food` : null,
+                        b.expenditureDays ? `${plural(b.expenditureDays, "day")} of expenditure` : null,
                     ].filter(Boolean).join(" · ");
                     return (
                         <li key={b.id} className={b.undoneAt ? "undone" : ""}>
@@ -49,7 +51,7 @@ function ImportHistory({ history, onUndo }: { history: ImportBatchSummary[] | nu
                     );
                 })}
             </ul>
-            <p className="imp-muted small">Undo removes the workouts, templates and weigh-ins an import added, and new exercises nothing else uses. What you logged yourself isn't touched.</p>
+            <p className="imp-muted small">Undo removes the workouts, templates, weigh-ins and food an import added, and new exercises nothing else uses. What you logged yourself isn't touched.</p>
         </section>
     );
 }

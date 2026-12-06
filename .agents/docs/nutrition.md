@@ -22,3 +22,33 @@ Read this when you touch the food log, weigh-ins or the expenditure estimate.
 - `RunWeeklyCheckIns` (`IScheduledJob`, hourly, UTC weekday) makes one `CheckIn` per user and week (unique index on
   `UserId, WeekStart`); "check in now" (`POST /api/food/check-in`) shares `CheckIns.Prepare`. The email goes out after
   the check-in is committed; email or `App:BaseUrl` missing only logs a warning.
+
+## MacroFactor import **(tested: `MacroFactorImportTests`, `MacroFactorImportApiTests`, `macroFactorImport.test.ts`, `e2e/macrofactor.spec.ts`)**
+- The browser reads the export (`export/macroFactorImport.ts`): the **food log** (one row per food; dates are Excel
+  serials, times day fractions, the first header cell starts with a BOM stored as text) and the **quick export** (a row
+  per day with weight and expenditure; its layout is matched by header keywords). MacroFactor is detected before the
+  body-table check, because `Serving Weight (g)` looks like a weight log. Opened from the food page as
+  `/import?from=macrofactor`, the file must be a MacroFactor export and the error names the expected columns.
+- `POST /api/food/import/macrofactor` (`ImportMacroFactor`) refuses with 409 when Nutrition is off. Each food becomes an
+  **imported** `FoodEntry` (a quick add with its time, totals and amount for display). A re-import replaces a day's
+  imported entries (`FoodDay.ReplaceImported`); a day with entries logged in Bloom is skipped, never mixed.
+- Weigh-ins get source `MacroFactor` and are updated on re-import; other sources win. MacroFactor's expenditure goes in
+  `ExpenditureHistory.Imported`, apart from Bloom's estimate (stored, not shown yet).
+- One `ImportBatch` per import records the food entry ids and food/expenditure dates, so `UndoImportBatch` removes
+  exactly what it added.
+
+## Food timeline **(tested: `FoodTimelineTests`, `UserPreferencesTests`, `timeline.test.ts`, `e2e/food.spec.ts`)**
+- Every `FoodEntry` has a `LoggedAt` (UTC). Logging, updating and saved meals take an optional `LoggedAt`; it must fall on
+  the entry's day (`FoodDay.IsTimeOnDay`: within 26 h of noon UTC, so every time zone fits), else
+  `InvalidNutritionException`. Changing only the time moves the entry (`FoodDay.MoveTo`). Copies keep their time of
+  day, shifted to the target day.
+- The food page shows the day hour by hour (`food/timeline.ts`): the waking hours from the settings
+  (`loggingAids.foodTimelineFrom`/`To`, default 06–23; from < to) always, other hours only when food was eaten then.
+  Hours are local to the browser.
+- `GET /api/food/days?from=&days=` (`GetFoodDays`, at most 42 days) feeds the week strip: each day's totals against
+  the targets that applied.
+- `GET /api/food/recent?at=` ranks foods eaten within 90 minutes of that time of day first ("Picks for HH:00"), with
+  the amount from those times; the window wraps past midnight.
+- Adding goes through a plate: foods are collected, then logged together at the time picked. Over target only fills
+  the bars and rings: no red.
+- The dashboard's "Today's food" card is hidden when Nutrition is off.

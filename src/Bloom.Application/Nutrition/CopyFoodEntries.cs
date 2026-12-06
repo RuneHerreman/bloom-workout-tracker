@@ -28,12 +28,16 @@ public class CopyFoodEntries(IUnitOfWork uow, ICurrentUser currentUser, ILogger<
 
         var days = uow.Repo<IFoodDayRepository>();
         var from = await days.OnDate(userId, input.FromDate, ct);
-        var items = NutritionInput.Picked(from, input.EntryIds).Select(MealItem.From).ToList();
+        var picked = NutritionInput.Picked(from, input.EntryIds);
+        var items = picked.Select(MealItem.From).ToList();
         if (items.Count == 0) throw new InvalidNutritionException("There's nothing logged there to copy.");
 
         var foods = await FoodLogging.CurrentFoods(uow.Repo<IFoodRepository>(), userId, items.Select(i => i.FoodId), ct);
         var to = input.ToDate == input.FromDate ? from! : await days.OnDate(userId, input.ToDate, ct) ?? FoodDay.Create(userId, input.ToDate);
-        var copied = FoodLogging.LogItems(to, input.ClientId, items, foods);
+        // Copies keep their time of day (entries logged on another day than their own, before #120, go in at now).
+        var shift = TimeSpan.FromDays(input.ToDate.DayNumber - input.FromDate.DayNumber);
+        DateTime? At(int i) => picked[i].LoggedAt + shift is var t && to.IsTimeOnDay(t) ? t : null;
+        var copied = FoodLogging.LogItems(to, input.ClientId, items, foods, At);
 
         await days.Save(to);
         await ExpenditureSync.MarkStale(uow, userId, ct);

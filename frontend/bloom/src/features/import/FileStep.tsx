@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Scale, ArrowLeft, Calendar, Upload, FileText, FileSpreadsheet, Braces, Download, BookOpen } from "lucide-react";
+import { Scale, ArrowLeft, Calendar, Upload, FileText, FileSpreadsheet, Braces, Download, BookOpen, Utensils } from "lucide-react";
 import type { ImportBatchSummary } from "../logbook/api.ts";
 import { LB, type BodyUnit } from "../export/bodyImport.ts";
 import type { DateOrder, ParsedFile } from "../export/importData.ts";
@@ -14,7 +14,7 @@ const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", mon
 
 // ── Step 1: file ──────────────────────────────────────────────────────────────
 
-function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onDateOrder, onUnit, onCancel }: {
+function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onDateOrder, onUnit, onCancel, macroFactor = false, nutrition = true }: {
     history: ImportBatchSummary[] | null;
     onUndoHistory: (id: string) => Promise<void>;
     ready: boolean;
@@ -24,6 +24,10 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
     onDateOrder: (o: DateOrder) => void;
     onUnit: (u: BodyUnit) => void;
     onCancel: () => void;
+    /** Opened from the food page for a MacroFactor export. */
+    macroFactor?: boolean;
+    /** Nutrition is on: MacroFactor exports are mentioned. */
+    nutrition?: boolean;
 }) {
     const input = useRef<HTMLInputElement>(null);
     const [dragging, setDragging] = useState(false);
@@ -86,14 +90,30 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
                 onDrop={e => { e.preventDefault(); setDragging(false); if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]); }}
             >
                 <span className="imp-drop-icon"><Upload size={26} /></span>
-                <h2>Drop your file here</h2>
-                <p className="imp-muted">Your own spreadsheet, another app's export, a scale's weight log, or a Bloom backup.</p>
+                <h2>{macroFactor ? "Drop your MacroFactor export here" : "Drop your file here"}</h2>
+                <p className="imp-muted">{macroFactor
+                    ? "The .xlsx file MacroFactor made: its food log, or its quick export for weigh-ins and expenditure."
+                    : "Your own spreadsheet, another app's export, a scale's weight log, or a Bloom backup."}</p>
                 <button type="button" className="imp-btn primary" disabled={!ready} onClick={() => input.current?.click()}>
                     {ready ? "Choose file" : "Loading your account…"}
                 </button>
                 <input ref={input} type="file" accept=".csv,.xlsx,.json" hidden onChange={e => { if (e.target.files?.[0]) onFile(e.target.files[0]); e.target.value = ""; }} />
             </div>
 
+            {macroFactor ? (
+                <div className="imp-formats">
+                    <div className="imp-format">
+                        <Utensils size={18} />
+                        <b>Food log</b>
+                        <p>In MacroFactor: <b>More → Data management → Data export → Granular</b>, then the food log. Every food, with its time and amount.</p>
+                    </div>
+                    <div className="imp-format">
+                        <Scale size={18} />
+                        <b>Quick export</b>
+                        <p>The <b>Quick export</b> on the same screen has your scale weights and MacroFactor's expenditure. Import it too, in any order.</p>
+                    </div>
+                </div>
+            ) : (<>
             <div className="imp-formats">
                 <div className="imp-format">
                     <FileText size={18} />
@@ -115,11 +135,19 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
                     <b>Weight log</b>
                     <p>A CSV or Excel file from a scale or health app: a <b>Date</b> and a <b>Weight</b> column, body fat if you have it.</p>
                 </div>
+                {nutrition && (
+                    <div className="imp-format">
+                        <Utensils size={18} />
+                        <b>MacroFactor</b>
+                        <p>Its food log or quick export (.xlsx): your food, weigh-ins and expenditure go to the food log and body log.</p>
+                    </div>
+                )}
             </div>
             <p className="imp-file-links">
                 <button type="button" className="imp-link" onClick={() => downloadBlob(exampleBlob("csv"), "bloom-import-example.csv")}><Download size={14} /> Example CSV</button>
                 <Link className="imp-link" to="/docs/import" target="_blank"><BookOpen size={14} /> Every column and value</Link>
             </p>
+            </>)}
 
             <ImportHistory history={history} onUndo={onUndoHistory} />
         </div>

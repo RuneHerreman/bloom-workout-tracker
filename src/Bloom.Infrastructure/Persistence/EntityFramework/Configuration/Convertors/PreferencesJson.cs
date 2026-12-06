@@ -42,6 +42,8 @@ internal static class PreferencesJson
         QuickLog = p.QuickLog,
         VoiceLogging = p.VoiceLogging,
         RecentFoodsFirst = p.RecentFoodsFirst,
+        FoodTimelineFrom = p.FoodTimelineFrom,
+        FoodTimelineTo = p.FoodTimelineTo,
         WeeklyRecapEmail = p.WeeklyRecapEmail,
         MonthlyRecapEmail = p.MonthlyRecapEmail,
         YearInReviewEmail = p.YearInReviewEmail,

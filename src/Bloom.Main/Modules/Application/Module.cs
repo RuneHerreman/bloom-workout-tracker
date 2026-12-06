@@ -145,6 +145,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<UpdateFoodInput, UpdateFoodOutput>, UpdateFood>();
         services.AddScoped<IUseCase<DeleteFoodInput>, DeleteFood>();
         services.AddScoped<IUseCase<GetFoodDayInput, GetFoodDayOutput>, GetFoodDay>();
+        services.AddScoped<IUseCase<GetFoodDaysInput, GetFoodDaysOutput>, GetFoodDays>();
         services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();
         services.AddScoped<IUseCase<UpdateFoodEntryInput, UpdateFoodEntryOutput>, UpdateFoodEntry>();
         services.AddScoped<IUseCase<DeleteFoodEntryInput, DeleteFoodEntryOutput>, DeleteFoodEntry>();
@@ -156,6 +157,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<RunCheckInInput, RunCheckInOutput>, RunCheckIn>();
         services.AddScoped<IUseCase<AcceptCheckInInput, AcceptCheckInOutput>, AcceptCheckIn>();
         services.AddScoped<IUseCase<SkipCheckInInput, SkipCheckInOutput>, SkipCheckIn>();
+        services.AddScoped<IUseCase<ImportMacroFactorInput, ImportMacroFactorOutput>, ImportMacroFactor>();
         services.AddScoped<IUseCase<SearchFoodsInput, SearchFoodsOutput>, SearchFoods>();
         services.AddScoped<IUseCase<SaveDatabaseFoodInput, SaveDatabaseFoodOutput>, SaveDatabaseFood>();
         services.AddScoped<IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput>, GetRecentFoods>();

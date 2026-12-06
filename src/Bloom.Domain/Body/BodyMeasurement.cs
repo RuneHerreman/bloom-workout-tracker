@@ -9,7 +9,9 @@ public enum BodyMeasurementSource
 {
     Manual,
     Import,
-    Signup
+    Signup,
+    /// <summary>From a MacroFactor export: a later export of the same day updates it.</summary>
+    MacroFactor
 }
 
 /// <summary>
