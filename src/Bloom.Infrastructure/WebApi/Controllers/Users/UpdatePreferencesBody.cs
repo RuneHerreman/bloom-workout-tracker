@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using Bloom.Domain.Users.ValueObjects;
 
@@ -35,7 +36,12 @@ public sealed record PromptPatch(
     PromptFrequency? ReadinessCheckIn = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record LoggingAidPatch(bool? QuickLog = null, bool? VoiceLogging = null, bool? RecentFoodsFirst = null);
+public sealed record LoggingAidPatch(
+    bool? QuickLog = null,
+    bool? VoiceLogging = null,
+    bool? RecentFoodsFirst = null,
+    [property: Range(0, 23)] int? FoodTimelineFrom = null,
+    [property: Range(0, 23)] int? FoodTimelineTo = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NotificationPatch(bool? WeeklyRecapEmail = null, bool? MonthlyRecapEmail = null, bool? YearInReviewEmail = null, bool? CheckInEmail = null, bool? GoalReached = null, bool? ConnectionProblems = null);

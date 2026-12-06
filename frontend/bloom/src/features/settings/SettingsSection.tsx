@@ -2,8 +2,13 @@ import { useId, useState } from "react";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { clearLeaderboardCache } from "../leaderboard/api.ts";
 import type { PromptFrequency } from "./types.ts";
-import { FREQUENCIES, SETTING_GROUPS, SETTINGS, patchFor, readSetting } from "./registry.ts";
+import { FREQUENCIES, SETTING_GROUPS, SETTINGS, hourLabel, isOn, patchFor, readSetting } from "./registry.ts";
 import type { SettingDef } from "./registry.ts";
+
+/** The timeline starts before it ends: the other end of the range limits the hours you can pick. */
+function hourAllowed(key: string, hour: number, range: { foodTimelineFrom: number; foodTimelineTo: number }) {
+    return key === "foodTimelineFrom" ? hour < range.foodTimelineTo : hour > range.foodTimelineFrom;
+}
 
 function SettingRow({ def }: { def: SettingDef }) {
     const { preferences, loaded, update } = usePreferences();
@@ -31,13 +36,20 @@ function SettingRow({ def }: { def: SettingDef }) {
             <div className="profile-toggle-row">
                 <div className="profile-toggle-text">
                     <span id={labelId} className="profile-toggle-label">{def.label}</span>
-                    <span className="profile-toggle-hint">{def.hint(def.kind === "switch" ? value === true : value !== "Never")}</span>
+                    <span className="profile-toggle-hint">{def.hint(isOn(def, value))}</span>
                 </div>
                 {def.kind === "switch" ? (
                     <button type="button" role="switch" className="profile-switch" aria-checked={value === true}
                         aria-labelledby={labelId} disabled={!loaded || saving} onClick={() => save(!(value === true))}>
                         <span className="profile-switch-thumb" aria-hidden />
                     </button>
+                ) : def.kind === "hour" ? (
+                    <select className="profile-select" aria-labelledby={labelId} value={String(value)}
+                        disabled={!loaded || saving} onChange={e => save(Number(e.target.value))}>
+                        {Array.from({ length: 24 }, (_, h) => h).map(h => (
+                            <option key={h} value={h} disabled={!hourAllowed(def.key, h, preferences.loggingAids)}>{hourLabel(h)}</option>
+                        ))}
+                    </select>
                 ) : (
                     <select className="profile-select" aria-labelledby={labelId} value={value as PromptFrequency}
                         disabled={!loaded || saving} onChange={e => save(e.target.value)}>

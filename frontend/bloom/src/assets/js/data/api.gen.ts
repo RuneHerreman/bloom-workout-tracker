@@ -838,6 +838,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Totals against that day's targets for a run of days (from=yyyy-MM-dd, days=1-42), logged or not. */
+        get: operations["GetFoodDaysController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/days/{Date}": {
         parameters: {
             query?: never;
@@ -1630,6 +1647,15 @@ export interface components {
             entries: components["schemas"]["FoodEntryData"][];
             totals: components["schemas"]["NutrientsData"];
         };
+        FoodDaySummaryData: {
+            /** Format: date */
+            date: string;
+            status: string;
+            /** Format: int32 */
+            entries: number | string;
+            totals: components["schemas"]["NutrientsData"];
+            targets: null | components["schemas"]["NutritionTargetsData"];
+        };
         FoodEntryData: {
             /** Format: uuid */
             id: string;
@@ -1646,6 +1672,8 @@ export interface components {
             servingCount: null | number | string;
             nutrients: components["schemas"]["NutrientsData"];
             per100G: null | components["schemas"]["NutrientsData"];
+            /** Format: date-time */
+            loggedAt: string;
             /** @default false */
             imported: boolean;
         };
@@ -2084,6 +2112,8 @@ export interface components {
             servingCount?: null | number | string;
             name?: null | string;
             nutrients?: null | components["schemas"]["NutrientsData"];
+            /** Format: date-time */
+            loggedAt?: null | string;
         };
         LogFoodEntryOutput: {
             entry: components["schemas"]["FoodEntryData"];
@@ -2162,11 +2192,19 @@ export interface components {
             quickLog?: null | boolean;
             voiceLogging?: null | boolean;
             recentFoodsFirst?: null | boolean;
+            /** Format: int32 */
+            foodTimelineFrom?: null | number | string;
+            /** Format: int32 */
+            foodTimelineTo?: null | number | string;
         };
         LoggingAidPreferences: {
             quickLog: boolean;
             voiceLogging: boolean;
             recentFoodsFirst: boolean;
+            /** Format: int32 */
+            foodTimelineFrom: number | string;
+            /** Format: int32 */
+            foodTimelineTo: number | string;
         };
         LoginUserBody: {
             email: string;
@@ -2177,6 +2215,8 @@ export interface components {
             savedMealId: string;
             /** Format: uuid */
             clientId?: null | string;
+            /** Format: date-time */
+            loggedAt?: null | string;
         };
         LogSavedMealOutput: {
             entries: components["schemas"]["FoodEntryData"][];
@@ -2380,6 +2420,11 @@ export interface components {
             servingCount: null | number | string;
             /** Format: int32 */
             timesLogged: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            timesAround: number | string;
         };
         RecipeBody: {
             name: string;
@@ -2630,6 +2675,8 @@ export interface components {
             servingCount?: null | number | string;
             name?: null | string;
             nutrients?: null | components["schemas"]["NutrientsData"];
+            /** Format: date-time */
+            loggedAt?: null | string;
         };
         UpdateFoodEntryOutput: {
             entry: components["schemas"]["FoodEntryData"];
@@ -4416,6 +4463,29 @@ export interface operations {
             };
         };
     };
+    GetFoodDaysController: {
+        parameters: {
+            query: {
+                From: string;
+                Days?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodDaySummaryData"][];
+                };
+            };
+        };
+    };
     GetFoodDayController: {
         parameters: {
             query?: never;
@@ -4544,6 +4614,7 @@ export interface operations {
         parameters: {
             query: {
                 Today: string;
+                At?: string;
             };
             header?: never;
             path?: never;

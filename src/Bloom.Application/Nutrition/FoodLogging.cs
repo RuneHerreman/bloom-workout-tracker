@@ -43,16 +43,16 @@ public static class FoodLogging
         await repo.Save(food);
     }
 
-    /// <summary>Logs the items in order on <paramref name="day"/>.</summary>
+    /// <summary>Logs the items in order on <paramref name="day"/>, each at the time <paramref name="at"/> gives (null: now).</summary>
     internal static List<FoodEntry> LogItems(
-        FoodDay day, Guid? clientId, IReadOnlyList<MealItem> items, IReadOnlyDictionary<FoodId, Food> foods)
+        FoodDay day, Guid? clientId, IReadOnlyList<MealItem> items, IReadOnlyDictionary<FoodId, Food> foods, Func<int, DateTime?>? at = null)
     {
         var logged = new List<FoodEntry>(items.Count);
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
             var food = item.FoodId is { } id && foods.TryGetValue(id, out var f) ? f : null;
-            logged.Add(day.Repeat(ItemClientId(clientId, i), item, food));
+            logged.Add(day.Repeat(ItemClientId(clientId, i), item, food, at?.Invoke(i)));
         }
         return logged;
     }

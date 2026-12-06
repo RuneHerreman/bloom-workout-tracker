@@ -94,6 +94,8 @@ public class FoodEntry : Entity<FoodEntryId>
         ValidateState();
     }
 
+    internal void SetLoggedAt(DateTime at) => LoggedAt = at;
+
     internal void SetQuick(string name, Nutrients nutrients)
     {
         if (!IsQuickAdd) throw new InvalidOperationException("Only a quick add has its totals set directly.");

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 
 /// <summary>A food and an amount (foodId + grams), or a quick add (nutrients, optionally name).</summary>
+/// <param name="LoggedAt">When it was eaten; now when left out.</param>
 /// <param name="ClientId">Made up by the client; sending the same id again returns the entry already logged.</param>
 public sealed record LogFoodEntryBody(
     Guid? ClientId = null,
@@ -16,7 +17,8 @@ public sealed record LogFoodEntryBody(
     [MaxLength(40)] string? ServingName = null,
     decimal? ServingCount = null,
     [MaxLength(120)] string? Name = null,
-    NutrientsData? Nutrients = null);
+    NutrientsData? Nutrients = null,
+    DateTime? LoggedAt = null);
 
 public sealed record LogFoodEntryRequest(
     [FromRoute] DateOnly Date,
@@ -30,7 +32,7 @@ public static class LogFoodEntryController
     {
         var b = request.Body;
         var output = await request.UseCase.Execute(new LogFoodEntryInput(
-            request.Date, b.ClientId, b.FoodId, b.Grams, b.ServingName, b.ServingCount, b.Name, b.Nutrients), ct);
+            request.Date, b.ClientId, b.FoodId, b.Grams, b.ServingName, b.ServingCount, b.Name, b.Nutrients, b.LoggedAt), ct);
         return TypedResults.Ok(output);
     }
 }

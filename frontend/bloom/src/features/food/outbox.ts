@@ -91,10 +91,11 @@ export function copyFoodEntries(
 
 /** Logs every item of a saved meal on `date`, through the outbox. */
 export function logSavedMeal(
-    date: string, savedMealId: string, items: readonly Omit<Preview, "per100G">[],
+    date: string, savedMealId: string, items: readonly Omit<Preview, "per100G" | "loggedAt">[], loggedAt?: string,
 ): Promise<SubmitResult<FoodEntryRequest>> {
-    return submit(`food/days/${date}/saved-meal`, date, { savedMealId },
-        id => asPreviews(id, items.map(i => ({ ...i, per100G: null }))));
+    const at = loggedAt ?? new Date().toISOString();
+    return submit(`food/days/${date}/saved-meal`, date, { savedMealId, loggedAt: at },
+        id => asPreviews(id, items.map(i => ({ ...i, per100G: null, loggedAt: at }))));
 }
 
 /** Entries saved on this device that the server doesn't have yet. */

@@ -36,3 +36,19 @@ Read this when you touch the food log, weigh-ins or the expenditure estimate.
   `ExpenditureHistory.Imported`, apart from Bloom's estimate (stored, not shown yet).
 - One `ImportBatch` per import records the food entry ids and food/expenditure dates, so `UndoImportBatch` removes
   exactly what it added.
+
+## Food timeline **(tested: `FoodTimelineTests`, `UserPreferencesTests`, `timeline.test.ts`, `e2e/food.spec.ts`)**
+- Every `FoodEntry` has a `LoggedAt` (UTC). Logging, updating and saved meals take an optional `LoggedAt`; it must fall on
+  the entry's day (`FoodDay.IsTimeOnDay`: within 26 h of noon UTC, so every time zone fits), else
+  `InvalidNutritionException`. Changing only the time moves the entry (`FoodDay.MoveTo`). Copies keep their time of
+  day, shifted to the target day.
+- The food page shows the day hour by hour (`food/timeline.ts`): the waking hours from the settings
+  (`loggingAids.foodTimelineFrom`/`To`, default 06–23; from < to) always, other hours only when food was eaten then.
+  Hours are local to the browser.
+- `GET /api/food/days?from=&days=` (`GetFoodDays`, at most 42 days) feeds the week strip: each day's totals against
+  the targets that applied.
+- `GET /api/food/recent?at=` ranks foods eaten within 90 minutes of that time of day first ("Picks for HH:00"), with
+  the amount from those times; the window wraps past midnight.
+- Adding goes through a plate: foods are collected, then logged together at the time picked. Over target only fills
+  the bars and rings: no red.
+- The dashboard's "Today's food" card is hidden when Nutrition is off.

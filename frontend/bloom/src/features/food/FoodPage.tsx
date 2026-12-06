@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Upload } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
-import type { CheckInData, FoodDayData, FoodDayStatus, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NutritionTargetsData } from "./types.ts";
+import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NutritionTargetsData } from "./types.ts";
 import { localToday } from "../body/api.ts";
-import { acceptCheckIn, getExpenditure, getFoodDay, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
+import { acceptCheckIn, getExpenditure, getFoodDay, getFoodDays, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
-import DaySummary from "./components/DaySummary.tsx";
-import FoodDayList, { type DayEntry } from "./components/FoodDayList.tsx";
+import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
+import WeekStrip from "./components/WeekStrip.tsx";
+import DayBars from "./components/DayBars.tsx";
+import DayDetails from "./components/DayDetails.tsx";
+import FoodTimeline, { type DayEntry } from "./components/FoodTimeline.tsx";
 import AddFoodDialog from "./components/AddFoodDialog.tsx";
 import EntryDialog from "./components/EntryDialog.tsx";
 import TargetsDialog from "./components/TargetsDialog.tsx";
@@ -23,7 +26,7 @@ import "../../assets/css/tools-shared.css";
 import "./food.css";
 
 type Dialog =
-    | { kind: "add"; quick?: boolean }
+    | { kind: "add"; at: Date }
     | { kind: "edit"; entry: FoodEntryData }
     | { kind: "targets" }
     | { kind: "goal" }
@@ -32,12 +35,6 @@ type Dialog =
     | null;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function shiftDate(date: string, days: number): string {
-    const [y, m, d] = date.split("-").map(Number);
-    const at = new Date(y, m - 1, d + days);
-    return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
-}
 
 function dayLabel(date: string, today: string): string {
     if (date === today) return "Today";
@@ -66,6 +63,10 @@ function FoodContent() {
     const [weekly, setWeekly] = useState<GetWeeklyCheckInOutput | null>(null);
     const [checkInBusy, setCheckInBusy] = useState(false);
     const pending = usePendingFoodEntries();
+    const { foodTimelineFrom, foodTimelineTo } = usePreferences().preferences.loggingAids;
+    const [week, setWeek] = useState(() => mondayOf(date));
+    const [weekDays, setWeekDays] = useState<{ week: string; days: FoodDaySummaryData[] } | null>(null);
+    useEffect(() => { setWeek(mondayOf(date)); }, [date]);
 
     const load = useCallback((d: string) => {
         getFoodDay(d)
@@ -89,6 +90,13 @@ function FoodContent() {
 
     const settled = result?.date === date ? result : null;
     const day = settled?.day ?? null;
+    // The strip's rings follow what's logged: ask again when the day changes.
+    useEffect(() => {
+        let live = true;
+        getFoodDays(week, 7).then(days => { if (live) setWeekDays({ week, days }); }).catch(() => {});
+        return () => { live = false; };
+    }, [week, day]);
+
     // Recalculated on the server from what's logged, so ask again whenever the day changes.
     useEffect(() => {
         if (!showExpenditure) return;
@@ -118,7 +126,10 @@ function FoodContent() {
         setStatusBusy(false);
     }
 
-    const add = (quick = false) => { setNotice(null); setDialog({ kind: "add", quick }); };
+    const add = (hour: number | null) => {
+        setNotice(null);
+        setDialog({ kind: "add", at: hour == null ? defaultTime(date, today) : atTime(date, hour) });
+    };
 
     /** A check-in was answered: today's targets changed (or not), and nothing waits any more. */
     function checkInDone(message: string) {
@@ -152,6 +163,12 @@ function FoodContent() {
             onEdit={() => { if (pendingCheckIn) setDialog({ kind: "edit-check-in", checkIn: pendingCheckIn }); }} />
     ) : null;
     const label = dayLabel(date, today);
+    const dateInput = useRef<HTMLInputElement>(null);
+    function openPicker() {
+        const input = dateInput.current;
+        if (!input) return;
+        try { input.showPicker(); } catch { input.focus(); }
+    }
 
     return (
         <div className="insights-page tool-page food-page">
@@ -159,64 +176,58 @@ function FoodContent() {
                 title="Food"
                 subtitle={label === "Today" || label === "Yesterday" ? `${label}, ${new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : label}
                 action={
-                    <div className="food-day-nav">
-                        <button type="button" className="food-icon-btn" aria-label="Previous day" onClick={() => setDate(shiftDate(date, -1))}>
-                            <ChevronLeft size={16} />
+                    <span className="food-date-picker">
+                        <button type="button" className="food-icon-btn food-date-btn" onClick={openPicker}>
+                            <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
                         </button>
-                        <label className="sr-only" htmlFor="food-date">Day</label>
-                        <input id="food-date" type="date" className="food-date" value={date} max={today}
+                        <input ref={dateInput} type="date" className="food-date" value={date} max={today} tabIndex={-1} aria-hidden
                             onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
-                        <button type="button" className="food-icon-btn" aria-label="Next day" disabled={date >= today}
-                            onClick={() => setDate(shiftDate(date, 1))}>
-                            <ChevronRight size={16} />
-                        </button>
-                    </div>
+                    </span>
                 }
             />
 
             <div className="food-body">
+                <div className="panel food-top">
+                    <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
+                        onSelect={setDate} onWeek={setWeek} />
+                    {settled || entries.length > 0
+                        ? <DayBars totals={totals} targets={targets} />
+                        : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
+                </div>
+
                 {settled?.error && !day ? (
                     <p className="food-error food-load-error" role="alert">{settled.error}</p>
                 ) : !settled && entries.length === 0 ? (
-                    <>
-                        <Skeleton className="food-skeleton-summary" height="16rem" radius="var(--widget-border-radius)" />
-                        <div className="food-meals"><Skeleton className="food-skeleton-meal" height="12rem" radius="var(--widget-border-radius)" /></div>
-                    </>
+                    <div className="food-log"><Skeleton className="food-skeleton-meal" height="24rem" radius="var(--widget-border-radius)" /></div>
                 ) : (
-                    <>
-                        <DaySummary
-                            totals={totals}
-                            targets={targets}
-                            status={day?.status ?? "Complete"}
-                            empty={entries.length === 0}
-                            statusBusy={statusBusy}
-                            onStatus={changeStatus}
-                            onEditTargets={() => setDialog({ kind: "targets" })}
-                            onAdd={() => add()}
-                            onQuickAdd={() => add(true)}
-                            expenditure={showExpenditure ? expenditure : null}
-                            checkIn={checkInBlock}
-                        />
-                        <div className="food-meals">
-                            <FoodDayList entries={entries} kcal={totals.kcal} onAdd={() => add()}
-                                onOpen={entry => setDialog({ kind: "edit", entry })}
-                                onDiscard={clientId => { void foodOutbox.discard(clientId); }}
-                                onActions={(picked, all) => { setNotice(null); setDialog({ kind: "actions", entries: picked, all }); }} />
-                            <p className="food-notice-line" role="status">{notice}</p>
-                            <p className="food-import-line">
-                                <Link to="/import?from=macrofactor" className="food-import-link"><Upload size={14} aria-hidden /> Import from MacroFactor</Link>
-                            </p>
-                        </div>
-                    </>
+                    <div className="food-log">
+                        <FoodTimeline entries={entries} from={foodTimelineFrom} to={foodTimelineTo}
+                            nowHour={date === today ? new Date().getHours() : null}
+                            onAdd={add}
+                            onOpen={entry => setDialog({ kind: "edit", entry })}
+                            onDiscard={clientId => { void foodOutbox.discard(clientId); }}
+                            onActions={(picked, all) => { setNotice(null); setDialog({ kind: "actions", entries: picked, all }); }} />
+                        <p className="food-notice-line" role="status">{notice}</p>
+                    </div>
                 )}
+
+                <DayDetails
+                    targets={targets}
+                    status={day?.status ?? "Complete"}
+                    statusBusy={statusBusy}
+                    onStatus={changeStatus}
+                    onEditTargets={() => setDialog({ kind: "targets" })}
+                    expenditure={showExpenditure ? expenditure : null}
+                    checkIn={checkInBlock}
+                />
             </div>
 
             {dialog?.kind === "add" && (
-                <AddFoodDialog date={date} startWithQuickAdd={dialog.quick} onClose={() => setDialog(null)}
+                <AddFoodDialog date={date} at={dialog.at} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
                     onLogged={status => { setDialog(null); if (status === "synced") load(date); }} />
             )}
             {dialog?.kind === "edit" && (
-                <EntryDialog date={date} entry={dialog.entry} onClose={() => setDialog(null)}
+                <EntryDialog date={date} entry={dialog.entry} targets={targets} onClose={() => setDialog(null)}
                     onChanged={updated => { setDialog(null); setResult({ date, day: updated }); }} />
             )}
             {dialog?.kind === "actions" && (

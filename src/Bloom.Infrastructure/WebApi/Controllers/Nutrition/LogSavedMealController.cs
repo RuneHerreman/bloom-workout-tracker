@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 
 /// <param name="ClientId">Made up by the client; sending the same id again logs nothing twice.</param>
-public sealed record LogSavedMealBody(Guid SavedMealId, Guid? ClientId = null);
+public sealed record LogSavedMealBody(Guid SavedMealId, Guid? ClientId = null, DateTime? LoggedAt = null);
 
 public sealed record LogSavedMealRequest(
     [FromRoute] DateOnly Date,
@@ -21,6 +21,6 @@ public static class LogSavedMealController
     public static async Task<Ok<LogSavedMealOutput>> Invoke([AsParameters] LogSavedMealRequest request, CancellationToken ct)
     {
         var b = request.Body;
-        return TypedResults.Ok(await request.UseCase.Execute(new LogSavedMealInput(b.SavedMealId, request.Date, b.ClientId), ct));
+        return TypedResults.Ok(await request.UseCase.Execute(new LogSavedMealInput(b.SavedMealId, request.Date, b.ClientId, b.LoggedAt), ct));
     }
 }

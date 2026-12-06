@@ -38,6 +38,10 @@ public static class NutritionEndpoints
             .WithName(nameof(DeleteFoodController))
             .WithDescription("Remove a food from the list. Entries logged from it stay.");
 
+        food.MapGet("/days", GetFoodDaysController.Invoke)
+            .WithName(nameof(GetFoodDaysController))
+            .WithDescription("Totals against that day's targets for a run of days (from=yyyy-MM-dd, days=1-42), logged or not.");
+
         food.MapGet("/days/{Date}", GetFoodDayController.Invoke)
             .WithName(nameof(GetFoodDayController))
             .WithDescription("What the user logged on a day (yyyy-MM-dd), with totals. A day without entries comes back empty.");

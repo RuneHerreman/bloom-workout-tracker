@@ -86,6 +86,8 @@ export interface CreateSavedMealBody {
 export interface LogSavedMealBody {
     savedMealId: string;
     clientId?: string | null;
+    /** When it was eaten (ISO 8601); now when left out. */
+    loggedAt?: string | null;
 }
 
 export interface LogSavedMealOutput {
@@ -100,6 +102,8 @@ export interface RecentFoodData {
     servingName: string | null;
     servingCount: number | null;
     timesLogged: number;
+    /** How often it was logged around the time asked for (0 without one). */
+    timesAround: number;
 }
 
 export interface GetRecentFoodsOutput {
@@ -164,6 +168,8 @@ export interface FoodEntryData {
     per100G: NutrientsData | null;
     /** From an import (a MacroFactor export): a quick add whose amount is only shown. */
     imported?: boolean;
+    /** When it was eaten (ISO 8601, UTC): its place on the day's timeline. */
+    loggedAt: string;
 }
 
 export interface FoodDayData {
@@ -172,6 +178,16 @@ export interface FoodDayData {
     status: FoodDayStatus;
     entries: FoodEntryData[];
     totals: NutrientsData;
+}
+
+/** One day of the week strip: its totals against the targets that applied (null when none did). */
+export interface FoodDaySummaryData {
+    /** yyyy-MM-dd */
+    date: string;
+    status: FoodDayStatus;
+    entries: number;
+    totals: NutrientsData;
+    targets: NutritionTargetsData | null;
 }
 
 export interface NutritionTargetsData {
@@ -256,14 +272,18 @@ export interface LogFoodEntryBody {
     servingCount?: number | null;
     name?: string | null;
     nutrients?: NutrientsData | null;
+    /** When it was eaten (ISO 8601); now when left out. */
+    loggedAt?: string | null;
 }
 
+/** Leave out the amount and send only `loggedAt` to move an entry to another time. */
 export interface UpdateFoodEntryBody {
     grams?: number | null;
     servingName?: string | null;
     servingCount?: number | null;
     name?: string | null;
     nutrients?: NutrientsData | null;
+    loggedAt?: string | null;
 }
 
 export interface SetFoodDayStatusBody {

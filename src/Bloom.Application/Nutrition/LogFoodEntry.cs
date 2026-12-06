@@ -11,6 +11,7 @@ namespace Bloom.Application.Nutrition;
 /// </summary>
 /// <param name="ClientId">Made up by the client; sending the same id again returns the entry already logged.</param>
 /// <param name="ServingName">The portion it was entered in, only to show it the same way again.</param>
+/// <param name="LoggedAt">When it was eaten (the timeline's hour); now when left out.</param>
 public sealed record LogFoodEntryInput(
     DateOnly Date,
     Guid? ClientId = null,
@@ -19,7 +20,8 @@ public sealed record LogFoodEntryInput(
     string? ServingName = null,
     decimal? ServingCount = null,
     string? Name = null,
-    NutrientsData? Nutrients = null);
+    NutrientsData? Nutrients = null,
+    DateTime? LoggedAt = null);
 
 public sealed record LogFoodEntryOutput(FoodEntryData Entry, FoodDayData Day);
 
@@ -37,6 +39,7 @@ public class LogFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Log
 
         var days = uow.Repo<IFoodDayRepository>();
         var day = await days.OnDate(userId, input.Date, ct) ?? FoodDay.Create(userId, input.Date);
+        var at = NutritionInput.LoggedAt(day, input.LoggedAt);
 
         FoodEntry entry;
         if (input.FoodId is { } foodId)
@@ -46,12 +49,12 @@ public class LogFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Log
             var foods = uow.Repo<IFoodRepository>();
             var food = await OwnFood.Load(foods, currentUser, foodId);
             await FoodLogging.Refresh(foods, food, ct);
-            entry = day.LogFood(input.ClientId, food, grams, input.ServingName, input.ServingCount);
+            entry = day.LogFood(input.ClientId, food, grams, input.ServingName, input.ServingCount, at);
         }
         else if (input.Nutrients is { } nutrients)
         {
             NutritionInput.QuickName(input.Name);
-            entry = day.QuickAdd(input.ClientId, input.Name ?? "", NutritionInput.Nutrients(nutrients, per100G: false));
+            entry = day.QuickAdd(input.ClientId, input.Name ?? "", NutritionInput.Nutrients(nutrients, per100G: false), at);
         }
         else
         {

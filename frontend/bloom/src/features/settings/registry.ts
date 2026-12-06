@@ -10,7 +10,8 @@ export interface SettingDef {
     label: string;
     /** What it does, and what keeps happening behind the scenes when it's off. */
     hint: (on: boolean) => string;
-    kind: "switch" | "frequency";
+    /** `hour`: an hour of the day (0-23), picked from a list. */
+    kind: "switch" | "frequency" | "hour";
     /**
      * Whether the feature behind it exists yet. Settings for features that aren't built are kept
      * (with their default) but not shown, so the page never has switches that do nothing.
@@ -77,6 +78,10 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Speak your sets; recognised on your device." : "The microphone button is hidden." },
     { group: "loggingAids", key: "recentFoodsFirst", label: "Recent foods first", kind: "switch", available: true,
       hint: on => on ? "Adding food opens on what you ate lately, with last time's amount." : "Adding food opens on search." },
+    { group: "loggingAids", key: "foodTimelineFrom", label: "Food timeline starts at", kind: "hour", available: true,
+      hint: () => "The first hour the food log shows. Food eaten earlier still shows in its own hour." },
+    { group: "loggingAids", key: "foodTimelineTo", label: "Food timeline ends at", kind: "hour", available: true,
+      hint: () => "The last hour the food log shows. Food eaten later still shows in its own hour." },
 
     // Notifications
     { group: "notifications", key: "weeklyRecapEmail", label: "Weekly recap email", kind: "switch", available: false, hint: () => "Every Monday morning." },
@@ -98,6 +103,13 @@ export const FREQUENCIES: { value: PromptFrequency; label: string }[] = [
     { value: "TemplateSessionsOnly", label: "Only for template sessions" },
     { value: "Never", label: "Never" },
 ];
+
+/** Whether a setting counts as on (for its hint and the defaults test); an hour is always on. */
+export function isOn(def: SettingDef, value: unknown): boolean {
+    return def.kind === "switch" ? value === true : def.kind === "hour" ? true : value !== "Never";
+}
+
+export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 export function readSetting(prefs: Preferences, def: SettingDef): unknown {
     return (prefs[def.group] as Record<string, unknown>)[def.key];

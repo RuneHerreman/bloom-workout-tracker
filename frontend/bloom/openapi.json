@@ -2300,6 +2300,59 @@
         ]
       }
     },
+    "/api/food/days": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Totals against that day\u0027s targets for a run of days (from=yyyy-MM-dd, days=1-42), logged or not.",
+        "operationId": "GetFoodDaysController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Days",
+            "in": "query",
+            "schema": {
+              "maximum": 42,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoodDaySummaryData"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/days/{Date}": {
       "get": {
         "tags": [
@@ -2536,6 +2589,14 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "At",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           }
         ],
@@ -4846,6 +4907,46 @@
           }
         }
       },
+      "FoodDaySummaryData": {
+        "required": [
+          "date",
+          "status",
+          "entries",
+          "totals",
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "entries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "targets": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutritionTargetsData"
+              }
+            ]
+          }
+        }
+      },
       "FoodEntryData": {
         "required": [
           "id",
@@ -4857,7 +4958,8 @@
           "servingName",
           "servingCount",
           "nutrients",
-          "per100G"
+          "per100G",
+          "loggedAt"
         ],
         "type": "object",
         "properties": {
@@ -4924,6 +5026,10 @@
                 "$ref": "#/components/schemas/NutrientsData"
               }
             ]
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "imported": {
             "type": "boolean",
@@ -6969,6 +7075,13 @@
                 "$ref": "#/components/schemas/NutrientsData"
               }
             ]
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -7353,6 +7466,28 @@
               "null",
               "boolean"
             ]
+          },
+          "foodTimelineFrom": {
+            "maximum": 23,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foodTimelineTo": {
+            "maximum": 23,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -7361,7 +7496,9 @@
         "required": [
           "quickLog",
           "voiceLogging",
-          "recentFoodsFirst"
+          "recentFoodsFirst",
+          "foodTimelineFrom",
+          "foodTimelineTo"
         ],
         "type": "object",
         "properties": {
@@ -7373,6 +7510,22 @@
           },
           "recentFoodsFirst": {
             "type": "boolean"
+          },
+          "foodTimelineFrom": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foodTimelineTo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7407,6 +7560,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -8309,6 +8469,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "timesAround": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -9338,6 +9507,13 @@
                 "$ref": "#/components/schemas/NutrientsData"
               }
             ]
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

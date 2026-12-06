@@ -29,17 +29,18 @@ public sealed record MealItemData(
 public sealed record SavedMealData(Guid Id, string Name, IReadOnlyList<MealItemData> Items, NutrientsData Totals);
 
 /// <summary>A food logged lately, with the amount logged last time.</summary>
-public sealed record RecentFoodData(FoodData Food, decimal Grams, string? ServingName, decimal? ServingCount, int TimesLogged);
+/// <param name="TimesAround">How often it was logged around the time asked for (0 without one).</param>
+public sealed record RecentFoodData(FoodData Food, decimal Grams, string? ServingName, decimal? ServingCount, int TimesLogged, int TimesAround = 0);
 
 /// <param name="FoodId">The food it was logged from; null for a quick add.</param>
 /// <param name="Per100G">The food's values when it was logged; null for a quick add.</param>
 /// <param name="Imported">From an import (a MacroFactor export): a quick add whose amount is only shown.</param>
 public sealed record FoodEntryData(
     Guid Id, Guid? ClientId, string Name, string? Brand, Guid? FoodId,
-    decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients, NutrientsData? Per100G, bool Imported = false);
+    decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients, NutrientsData? Per100G, DateTime LoggedAt, bool Imported = false);
 
 /// <param name="Status">Complete, or Incomplete when not everything eaten was logged.</param>
-/// <param name="Entries">In the order they were logged.</param>
+/// <param name="Entries">By time eaten (LoggedAt).</param>
 public sealed record FoodDayData(DateOnly Date, string Status, IReadOnlyList<FoodEntryData> Entries, NutrientsData Totals);
 
 /// <param name="From">The first day these targets apply to.</param>
@@ -91,10 +92,11 @@ internal static class NutritionMapping
 
     public static FoodEntryData ToData(this FoodEntry e) => new(
         e.Id.Value, e.ClientId, e.Name, e.Brand, e.FoodId?.Value,
-        e.Grams, e.ServingName, e.ServingCount, e.Nutrients.ToData(), e.Per100G?.ToData(), e.Imported);
+        e.Grams, e.ServingName, e.ServingCount, e.Nutrients.ToData(), e.Per100G?.ToData(),
+        DateTime.SpecifyKind(e.LoggedAt, DateTimeKind.Utc), e.Imported);
 
     public static FoodDayData ToData(this FoodDay d) =>
-        new(d.Date, d.Status.ToString(), d.Entries.Select(e => e.ToData()).ToList(), d.Totals.ToData());
+        new(d.Date, d.Status.ToString(), d.Entries.OrderBy(e => e.LoggedAt).Select(e => e.ToData()).ToList(), d.Totals.ToData());
 
     /// <summary>A day nothing was logged on yet: complete, empty.</summary>
     public static FoodDayData EmptyDay(DateOnly date) =>
@@ -138,6 +140,14 @@ internal static class NutritionInput
     {
         if (date > LatestAllowedDate()) throw new InvalidNutritionException("The date can't be in the future.");
         if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
+    }
+
+    /// <summary>A time to log at must fall on the day (in some time zone); null means now.</summary>
+    public static DateTime? LoggedAt(FoodDay day, DateTime? at)
+    {
+        if (at is not { } time) return null;
+        var utc = time.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(time, DateTimeKind.Utc) : time.ToUniversalTime();
+        return day.IsTimeOnDay(utc) ? utc : throw new InvalidNutritionException("That time isn't on this day.");
     }
 
     public static FoodDayStatus Status(string status) =>
