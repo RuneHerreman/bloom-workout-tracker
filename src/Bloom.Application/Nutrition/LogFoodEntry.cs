@@ -13,7 +13,6 @@ namespace Bloom.Application.Nutrition;
 /// <param name="ServingName">The portion it was entered in, only to show it the same way again.</param>
 public sealed record LogFoodEntryInput(
     DateOnly Date,
-    string Meal,
     Guid? ClientId = null,
     Guid? FoodId = null,
     decimal? Grams = null,
@@ -34,7 +33,6 @@ public class LogFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Log
     public async Task<LogFoodEntryOutput> Execute(LogFoodEntryInput input, CancellationToken ct = default)
     {
         NutritionInput.Date(input.Date);
-        var meal = NutritionInput.Meal(input.Meal);
         var userId = currentUser.UserId;
 
         var days = uow.Repo<IFoodDayRepository>();
@@ -45,13 +43,15 @@ public class LogFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Log
         {
             if (input.Grams is not { } grams) throw new InvalidNutritionException("Say how much of the food you had.");
             NutritionInput.Grams(grams);
-            var food = await OwnFood.Load(uow.Repo<IFoodRepository>(), currentUser, foodId);
-            entry = day.LogFood(input.ClientId, meal, food, grams, input.ServingName, input.ServingCount);
+            var foods = uow.Repo<IFoodRepository>();
+            var food = await OwnFood.Load(foods, currentUser, foodId);
+            await FoodLogging.Refresh(foods, food, ct);
+            entry = day.LogFood(input.ClientId, food, grams, input.ServingName, input.ServingCount);
         }
         else if (input.Nutrients is { } nutrients)
         {
             NutritionInput.QuickName(input.Name);
-            entry = day.QuickAdd(input.ClientId, meal, input.Name ?? "", NutritionInput.Nutrients(nutrients, per100G: false));
+            entry = day.QuickAdd(input.ClientId, input.Name ?? "", NutritionInput.Nutrients(nutrients, per100G: false));
         }
         else
         {
@@ -59,6 +59,7 @@ public class LogFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Log
         }
 
         await days.Save(day);
+        await ExpenditureSync.MarkStale(uow, userId, ct);
         await uow.Do(ct);
 
         logger.LogInformation("Food entry logged | User: {UserId} - Date: {Date} - Entry: {EntryId}", userId, input.Date, entry.Id);

@@ -32,6 +32,9 @@ public sealed class InMemoryUserRepository : IUserRepository
     public Task<IReadOnlyList<User>> WithCardioModuleOn(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<User>>(_store.Values.Where(u => u.Preferences.CardioModule).ToList());
 
+    public Task<IReadOnlyList<User>> WithExpenditureEstimateOn(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<User>>(_store.Values.Where(u => u.Preferences is { NutritionModule: true, ExpenditureEstimate: true }).ToList());
+
     public Task Save(User aggregateRoot)
     {
         _store[aggregateRoot.Id] = aggregateRoot;

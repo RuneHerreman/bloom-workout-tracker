@@ -28,7 +28,6 @@ public class FoodDayConfiguration : IEntityTypeConfiguration<FoodDay>
             e.ToJson();
             e.Property(p => p.Id).IsRequired();
             e.Property(p => p.ClientId);
-            e.Property(p => p.Meal).HasConversion<string>();
             e.Property(p => p.Name);
             e.Property(p => p.Brand);
             e.Property(p => p.FoodId);

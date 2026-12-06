@@ -1,52 +1,100 @@
 import { useSyncExternalStore } from "react";
 import { API_BASE_URL, fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { FoodEntryData, LogFoodEntryBody, LogFoodEntryOutput } from "../../assets/js/data/apiTypes.ts";
+import type { CopyFoodEntriesBody, FoodEntryData, LogFoodEntryBody, LogSavedMealBody } from "../../assets/js/data/apiTypes.ts";
 import { offlineStore } from "../../offline/offlineStore.ts";
 import { newId } from "../../utils/id.ts";
 import { isTransient, requestBackgroundSync } from "../logbook/outbox.ts";
 import { createOutbox, type OutboxEntry, type OutboxRequest, type SubmitResult } from "../logbook/outboxCore.ts";
 
 /**
- * A food entry on its way to the server. Saved on the device first, like a workout (AGENTS.md "Offline logging"):
- * the client id makes a replay harmless, and `preview` is what the day shows until the server has it.
+ * Food on its way to the server: one entry, a copied meal or day, or a saved meal. Saved on the device first, like a
+ * workout (AGENTS.md "Offline logging"): the client id makes a replay harmless, and the previews are what the day
+ * shows until the server has it.
  */
 export interface FoodEntryRequest extends OutboxRequest {
-    body: LogFoodEntryBody & { clientId: string };
-    /** yyyy-MM-dd */
+    body: (LogFoodEntryBody | CopyFoodEntriesBody | LogSavedMealBody) & { clientId: string };
+    /** yyyy-MM-dd: the day it goes on. */
     date: string;
-    preview: FoodEntryData;
+    /** One entry (what was saved before copying and saved meals existed). */
+    preview?: FoodEntryData;
+    /** Several entries, ids from {@link itemClientId}. */
+    previews?: FoodEntryData[];
 }
 
 export type PendingFoodEntry = OutboxEntry<FoodEntryRequest>;
+
+/** What a request shows on the day while it waits. */
+export const previewsOf = (r: Pick<FoodEntryRequest, "preview" | "previews">): FoodEntryData[] =>
+    r.previews ?? (r.preview ? [r.preview] : []);
 
 export const foodOutbox = createOutbox<FoodEntryRequest>({
     store: offlineStore,
     kind: "food",
     refusedMessage: "The server refused this entry.",
-    send: async entry => (await fetchFromServer<LogFoodEntryOutput>(entry.path, "POST", entry.body)).entry.id,
+    send: async entry => {
+        const out = await fetchFromServer<{ entry?: FoodEntryData }>(entry.path, "POST", entry.body);
+        return out.entry?.id ?? entry.clientId;
+    },
     isTransient,
     canTry: () => navigator.onLine,
 });
 
 /**
- * Logs an entry: on the device first, then to the server if it can be reached. `preview` is how it shows on the day
- * meanwhile (the server works out the real numbers the same way).
+ * The client id of the `index`th entry one request logs: the request's id with its last four hex digits XOR
+ * (index + 1). The server works it out the same way (FoodLogging.ItemClientId), so the day can tell which entries
+ * it already has.
  */
-export async function saveFoodEntry(
-    date: string, body: Omit<LogFoodEntryBody, "clientId">, preview: Omit<FoodEntryData, "id" | "clientId">,
-): Promise<SubmitResult<FoodEntryRequest>> {
+export function itemClientId(group: string, index: number): string {
+    const last = (parseInt(group.slice(-4), 16) ^ (index + 1)).toString(16).padStart(4, "0");
+    return group.slice(0, -4) + last;
+}
+
+async function submit(path: string, date: string, body: object, previews: (clientId: string) => FoodEntryData[]) {
     const clientId = newId();
-    const path = `food/days/${date}/entries`;
     const result = await foodOutbox.submit({
         clientId,
         path,
         url: `${API_BASE_URL}${path}`,
-        body: { ...body, clientId },
+        body: { ...body, clientId } as FoodEntryRequest["body"],
         date,
-        preview: { ...preview, id: clientId, clientId },
+        previews: previews(clientId),
     });
     if (result.status === "queued") requestBackgroundSync();
     return result;
+}
+
+type Preview = Omit<FoodEntryData, "id" | "clientId">;
+
+/**
+ * Logs an entry: on the device first, then to the server if it can be reached. `preview` is how it shows on the day
+ * meanwhile (the server works out the real numbers the same way).
+ */
+export function saveFoodEntry(
+    date: string, body: Omit<LogFoodEntryBody, "clientId">, preview: Preview,
+): Promise<SubmitResult<FoodEntryRequest>> {
+    return submit(`food/days/${date}/entries`, date, body, id => [{ ...preview, id, clientId: id }]);
+}
+
+const asPreviews = (group: string, items: readonly Preview[]) =>
+    items.map((p, i) => { const id = itemClientId(group, i); return { ...p, id, clientId: id }; });
+
+/**
+ * Copies entries of `fromDate` to `toDate`, through the outbox: `entries` in the day's order, `all` when they are the
+ * whole day (then the server copies whatever the day holds).
+ */
+export function copyFoodEntries(
+    fromDate: string, toDate: string, entries: readonly FoodEntryData[], all: boolean,
+): Promise<SubmitResult<FoodEntryRequest>> {
+    return submit(`food/days/${toDate}/copy`, toDate, { fromDate, entryIds: all ? null : entries.map(e => e.id) },
+        id => asPreviews(id, entries));
+}
+
+/** Logs every item of a saved meal on `date`, through the outbox. */
+export function logSavedMeal(
+    date: string, savedMealId: string, items: readonly Omit<Preview, "per100G">[],
+): Promise<SubmitResult<FoodEntryRequest>> {
+    return submit(`food/days/${date}/saved-meal`, date, { savedMealId },
+        id => asPreviews(id, items.map(i => ({ ...i, per100G: null }))));
 }
 
 /** Entries saved on this device that the server doesn't have yet. */

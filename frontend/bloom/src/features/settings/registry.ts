@@ -57,6 +57,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "A badge when you set a personal record." : "PRs are still recorded, just not celebrated." },
     { group: "feedback", key: "readinessCard", label: "Readiness card", kind: "switch", available: false,
       hint: on => on ? "Today's readiness on the dashboard." : "No readiness card; the data is still collected." },
+    { group: "feedback", key: "expenditureEstimate", label: "Expenditure estimate", kind: "switch", available: true,
+      hint: on => on ? "Bloom works out what you burn from your intake and weight trend." : "No expenditure estimate; your food and weight are still logged." },
     { group: "feedback", key: "adjustedWeightSuggestions", label: "Readiness-adjusted weights", kind: "switch", available: false,
       hint: on => on ? "Suggested weights adapt to your readiness." : "Suggestions don't take readiness into account." },
 
@@ -71,6 +73,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Type \"bench 3x8 80\" to log an exercise." : "The quick-log field is hidden." },
     { group: "loggingAids", key: "voiceLogging", label: "Voice logging", kind: "switch", available: false,
       hint: on => on ? "Speak your sets; recognised on your device." : "The microphone button is hidden." },
+    { group: "loggingAids", key: "recentFoodsFirst", label: "Recent foods first", kind: "switch", available: true,
+      hint: on => on ? "Adding food opens on what you ate lately, with last time's amount." : "Adding food opens on search." },
 
     // Notifications
     { group: "notifications", key: "weeklyRecapEmail", label: "Weekly recap email", kind: "switch", available: false, hint: () => "Every Monday morning." },

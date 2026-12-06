@@ -287,8 +287,8 @@ public sealed class RepositoryTests(PostgresFixture db)
         var bread = Food.Create(user.Id, "Bread", null, Nutrients.Create(250, 10, 40, 4, 7), [ServingSize.Create("slice", 30)]);
         var day = FoodDay.Create(user.Id, date);
         var clientId = Guid.NewGuid();
-        var fromFood = day.LogFood(clientId, Meal.Breakfast, bread, 60, "slice", 2);
-        var quick = day.QuickAdd(null, Meal.Dinner, "Restaurant", Nutrients.Create(900, 40, 80, 40));
+        var fromFood = day.LogFood(clientId, bread, 60, "slice", 2);
+        var quick = day.QuickAdd(null, "Restaurant", Nutrients.Create(900, 40, 80, 40));
         day.SetStatus(FoodDayStatus.Incomplete);
         await TestData.Save(db, ctx => new FoodDayRepository(ctx).Save(day));
 
@@ -306,7 +306,6 @@ public sealed class RepositoryTests(PostgresFixture db)
             var e2 = loaded.Entries.Single(e => e.Id == quick.Id);
             Assert.True(e2.IsQuickAdd);
             Assert.Null(e2.Per100G);
-            Assert.Equal(Meal.Dinner, e2.Meal);
             Assert.Equal(day.Totals, loaded.Totals);
 
             // A change to the entries is saved too (the JSON column is tracked).
@@ -319,6 +318,113 @@ public sealed class RepositoryTests(PostgresFixture db)
         var reloaded = await new FoodDayRepository(after).OnDate(user.Id, date);
         Assert.Single(reloaded!.Entries);
         Assert.Single(await new FoodDayRepository(after).ForUser(user.Id, date, date));
+    }
+
+    [SkippableFact]
+    public async Task Recipe_round_trips_its_ingredients_and_foods_are_found_by_id_per_user()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var (other, _) = await TestData.SeedUserWithExercise(db);
+        var pasta = Food.Create(user.Id, "Pasta", null, Nutrients.Create(350, 12, 70, 2));
+        var mince = Food.Create(user.Id, "Mince", null, Nutrients.Create(250, 20, 0, 18, 1));
+        var recipe = Food.CreateRecipe(user.Id, "Bolognese",
+            [RecipeIngredient.Create(pasta, 500), RecipeIngredient.Create(mince, 400)], cookedGrams: 1200, servings: 4);
+        var othersFood = Food.Create(other.Id, "Other", null, Nutrients.Create(100, 1, 1, 1));
+        await TestData.Save(db, async ctx =>
+        {
+            var repo = new FoodRepository(ctx);
+            foreach (var f in new[] { pasta, mince, recipe, othersFood }) await repo.Save(f);
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var repo = new FoodRepository(ctx);
+        var loaded = (await repo.ById(recipe.Id)).Value;
+
+        Assert.True(loaded.IsRecipe);
+        Assert.Equal(recipe.Ingredients, loaded.Ingredients);
+        Assert.Equal((1200m, 4), (loaded.CookedGrams!.Value, loaded.RecipeServings!.Value));
+        Assert.Equal(recipe.Per100G, loaded.Per100G);
+        Assert.Equal(recipe.Servings, loaded.Servings);
+        Assert.Empty((await repo.ById(pasta.Id)).Value.Ingredients);
+        Assert.Equal([pasta.Id, mince.Id],
+            (await repo.WithIds(user.Id, [pasta.Id, mince.Id, othersFood.Id])).Select(f => f.Id).OrderBy(id => id == mince.Id));
+    }
+
+    [SkippableFact]
+    public async Task Saved_meal_round_trips_its_items_and_is_listed_per_user_by_name()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var (other, _) = await TestData.SeedUserWithExercise(db);
+        var yoghurt = Food.Create(user.Id, "Yoghurt", "Farm", Nutrients.Create(60, 10, 4, 0.2m));
+        var day = FoodDay.Create(user.Id, new DateOnly(2026, 12, 5));
+        var fromFood = day.LogFood(null, yoghurt, 250, "pot", 2);
+        var quick = day.QuickAdd(null, "Coffee", Nutrients.Create(5, 0, 1, 0));
+        var meal = SavedMeal.Create(user.Id, "Usual breakfast", [MealItem.From(fromFood), MealItem.From(quick)]);
+        await TestData.Save(db, async ctx =>
+        {
+            var repo = new SavedMealRepository(ctx);
+            await repo.Save(meal);
+            await repo.Save(SavedMeal.Create(user.Id, "Another", [MealItem.From(quick)]));
+            await repo.Save(SavedMeal.Create(other.Id, "Theirs", [MealItem.From(quick)]));
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var repo = new SavedMealRepository(ctx);
+        var loaded = (await repo.ById(meal.Id)).Value;
+
+        Assert.Equal(meal.Items, loaded.Items);
+        Assert.Equal(meal.Totals, loaded.Totals);
+        Assert.Equal(["Another", "Usual breakfast"], (await repo.ForUser(user.Id)).Select(m => m.Name));
+    }
+
+    [SkippableFact]
+    public async Task Expenditure_history_round_trips_and_says_who_needs_calculating()
+    {
+        db.SkipIfUnavailable();
+        var (fresh, _) = await TestData.SeedUserWithExercise(db);
+        var (stale, _) = await TestData.SeedUserWithExercise(db);
+        var (old, _) = await TestData.SeedUserWithExercise(db);
+        var (newcomer, _) = await TestData.SeedUserWithExercise(db);
+        var (nothingLogged, _) = await TestData.SeedUserWithExercise(db);
+        var today = new DateTime(2026, 12, 6, 0, 0, 0, DateTimeKind.Utc);
+        var estimates = new[]
+        {
+            ExpenditureEstimate.Create(new DateOnly(2026, 12, 5), 2_480, EstimateQuality.Medium),
+            ExpenditureEstimate.Create(new DateOnly(2026, 12, 6), 2_510, EstimateQuality.High),
+        };
+        ExpenditureHistory Calculated(UserId user, DateTime at)
+        {
+            var h = ExpenditureHistory.Create(user);
+            h.Replace(estimates, at);
+            return h;
+        }
+        var freshHistory = Calculated(fresh.Id, today.AddHours(2));
+        var staleHistory = Calculated(stale.Id, today.AddHours(2));
+        staleHistory.MarkStale();
+        var newcomerDay = FoodDay.Create(newcomer.Id, new DateOnly(2026, 12, 6));
+        newcomerDay.QuickAdd(null, "Toast", Nutrients.Create(300, 10, 40, 8));
+        await TestData.Save(db, async ctx =>
+        {
+            var repo = new ExpenditureHistoryRepository(ctx);
+            await repo.Save(freshHistory);
+            await repo.Save(staleHistory);
+            await repo.Save(Calculated(old.Id, today.AddDays(-1)));
+            await new FoodDayRepository(ctx).Save(newcomerDay);
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var repo = new ExpenditureHistoryRepository(ctx);
+        var loaded = (await repo.ForUser(fresh.Id))!;
+        var due = await repo.NeedingCalculation([fresh.Id, stale.Id, old.Id, newcomer.Id, nothingLogged.Id], today, 10);
+
+        Assert.Equal(estimates, loaded.Estimates);
+        Assert.False(loaded.IsStale);
+        Assert.Equal(today.AddHours(2), loaded.CalculatedAt);
+        Assert.Equal(new DateOnly(2026, 12, 6), loaded.On(new DateOnly(2026, 12, 20))!.Date);
+        Assert.Equal(new[] { stale.Id, old.Id, newcomer.Id }.OrderBy(id => id.Value), due.OrderBy(id => id.Value));
+        Assert.Single(await repo.NeedingCalculation([stale.Id, old.Id, newcomer.Id], today, 1));
     }
 
     [SkippableFact]

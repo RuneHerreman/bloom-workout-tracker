@@ -21,6 +21,7 @@ public class UpdateFood(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Updat
 
         var repo = uow.Repo<IFoodRepository>();
         var food = await OwnFood.Load(repo, currentUser, input.FoodId);
+        if (food.IsRecipe) throw new InvalidNutritionException("A recipe's values come from its ingredients; change those instead.");
         food.Update(input.Name, input.Brand, per100G, servings);
         await repo.Save(food);
         await uow.Do(ct);

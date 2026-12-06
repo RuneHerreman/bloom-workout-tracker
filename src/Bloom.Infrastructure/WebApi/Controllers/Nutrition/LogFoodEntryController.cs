@@ -8,10 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 
 /// <summary>A food and an amount (foodId + grams), or a quick add (nutrients, optionally name).</summary>
-/// <param name="Meal">Breakfast, Lunch, Dinner or Snacks.</param>
 /// <param name="ClientId">Made up by the client; sending the same id again returns the entry already logged.</param>
 public sealed record LogFoodEntryBody(
-    [Required, MaxLength(16)] string Meal,
     Guid? ClientId = null,
     Guid? FoodId = null,
     decimal? Grams = null,
@@ -32,7 +30,7 @@ public static class LogFoodEntryController
     {
         var b = request.Body;
         var output = await request.UseCase.Execute(new LogFoodEntryInput(
-            request.Date, b.Meal, b.ClientId, b.FoodId, b.Grams, b.ServingName, b.ServingCount, b.Name, b.Nutrients), ct);
+            request.Date, b.ClientId, b.FoodId, b.Grams, b.ServingName, b.ServingCount, b.Name, b.Nutrients), ct);
         return TypedResults.Ok(output);
     }
 }

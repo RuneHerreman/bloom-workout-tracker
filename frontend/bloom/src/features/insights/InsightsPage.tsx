@@ -21,6 +21,7 @@ import PersonalRecords from "./components/PersonalRecords.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import BodyView from "./components/BodyView.tsx";
 import HealthView from "./components/HealthView.tsx";
+import EnergyPanel from "./components/EnergyPanel.tsx";
 import GearDetail from "./components/GearDetail.tsx";
 import { gearUsage, gearByBucket, type GearUse } from "./gearAnalysis.ts";
 import { SHOE_LIFE_KM, resolveKind } from "../profile/gearKinds.ts";
@@ -297,7 +298,7 @@ function InsightsPage() {
                     )
                 )}
 
-                {!loading && !error && tab === "body" && <BodyView range={range} period={period} />}
+                {!loading && !error && tab === "body" && <><BodyView range={range} period={period} /><EnergyPanel range={range} /></>}
 
                 {!loading && !error && tab === "health" && <HealthView range={range} />}
 

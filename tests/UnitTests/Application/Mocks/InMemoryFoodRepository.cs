@@ -39,6 +39,9 @@ public sealed class InMemoryFoodRepository : IFoodRepository
             .Take(limit)
             .ToList());
 
+    public Task<IReadOnlyList<Food>> WithIds(UserId userId, IReadOnlyCollection<FoodId> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Food>>(_store.Values.Where(f => f.UserId == userId && ids.Contains(f.Id)).ToList());
+
     public Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default) =>
         Task.FromResult(_store.Values.FirstOrDefault(f => f.UserId == userId && f.Source == source && f.ExternalId == externalId));
 

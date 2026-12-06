@@ -21,10 +21,12 @@ public sealed record PreferenceChanges
     public bool? ReadinessCard { get; init; }
     public bool? LastSessionPlaceholders { get; init; }
     public bool? AdjustedWeightSuggestions { get; init; }
+    public bool? ExpenditureEstimate { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }
     public bool? VoiceLogging { get; init; }
+    public bool? RecentFoodsFirst { get; init; }
     public bool? WeeklyRecapEmail { get; init; }
     public bool? MonthlyRecapEmail { get; init; }
     public bool? YearInReviewEmail { get; init; }

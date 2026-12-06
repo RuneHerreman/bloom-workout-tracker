@@ -435,7 +435,6 @@ export interface LogBodyBody {
 
 // ── Food log ──────────────────────────────────────────────────────────────────
 
-export type MealName = "Breakfast" | "Lunch" | "Dinner" | "Snacks";
 export type FoodDayStatus = "Complete" | "Incomplete";
 
 export interface NutrientsData {
@@ -457,14 +456,139 @@ export interface FoodData {
     brand: string | null;
     per100G: NutrientsData;
     servings: ServingSizeData[];
-    source: "Manual" | "OpenFoodFacts" | "Import";
+    source: "Manual" | "OpenFoodFacts" | "Import" | "Recipe";
     externalId: string | null;
+    /** Set when the food is a recipe; its per100G is worked out from these. */
+    recipe?: RecipeData | null;
+}
+
+export interface RecipeIngredientData {
+    foodId: string;
+    name: string;
+    grams: number;
+}
+
+export interface RecipeData {
+    ingredients: RecipeIngredientData[];
+    /** The weight once made; null = the ingredients' weight together. */
+    cookedGrams: number | null;
+    /** How many servings it makes; adds a "serving" portion. */
+    servings: number | null;
+    /** The weight the values per 100 g are spread over. */
+    totalGrams: number;
+}
+
+export interface RecipeIngredientInput {
+    foodId: string;
+    grams: number;
+}
+
+export interface RecipeBody {
+    name: string;
+    ingredients: RecipeIngredientInput[];
+    cookedGrams?: number | null;
+    servings?: number | null;
+}
+
+/** One thing in a saved meal: a food and amount, or a quick add (no foodId). */
+export interface MealItemData {
+    foodId: string | null;
+    name: string;
+    brand: string | null;
+    grams: number | null;
+    servingName: string | null;
+    servingCount: number | null;
+    nutrients: NutrientsData;
+}
+
+export interface SavedMealData {
+    id: string;
+    name: string;
+    items: MealItemData[];
+    totals: NutrientsData;
+}
+
+export interface ListSavedMealsOutput {
+    meals: SavedMealData[];
+}
+
+export interface CreateSavedMealBody {
+    name: string;
+    /** yyyy-MM-dd */
+    date: string;
+    /** The entries to save; leave it out to save the whole day. */
+    entryIds?: string[] | null;
+}
+
+export interface LogSavedMealBody {
+    savedMealId: string;
+    clientId?: string | null;
+}
+
+export interface LogSavedMealOutput {
+    entries: FoodEntryData[];
+    day: FoodDayData;
+}
+
+/** A food logged lately, with the amount logged last time. */
+export interface RecentFoodData {
+    food: FoodData;
+    grams: number;
+    servingName: string | null;
+    servingCount: number | null;
+    timesLogged: number;
+}
+
+export interface GetRecentFoodsOutput {
+    foods: RecentFoodData[];
+}
+
+/** One week (Monday to Sunday) of the expenditure chart. */
+export interface ExpenditureWeekData {
+    /** yyyy-MM-dd, a Monday */
+    weekStart: string;
+    /** Average of the week's complete food days; null without any. */
+    intakeKcal: number | null;
+    completeDays: number;
+    /** Average daily estimate; null before anything was logged. */
+    expenditureKcal: number | null;
+    /** The weight trend at the week's last weigh-in (or the latest before it). */
+    trendKg: number | null;
+}
+
+/** What Bloom thinks you burn a day (#110). */
+export interface ExpenditureData {
+    kcal: number;
+    /** How sure: Formula (not enough data yet), Low, Medium or High. */
+    quality: string;
+    /** Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is. */
+    reason: string | null;
+    /** Resting energy × activity, what it starts from. */
+    formulaKcal: number;
+    weeks: ExpenditureWeekData[];
+}
+
+export interface GetExpenditureOutput {
+    /** Null when Nutrition or Expenditure estimate is switched off. */
+    expenditure: ExpenditureData | null;
+}
+
+export interface CopyFoodEntriesBody {
+    /** yyyy-MM-dd */
+    fromDate: string;
+    /** Only these entries; leave it out to copy the whole day. */
+    entryIds?: string[] | null;
+    clientId?: string | null;
+}
+
+export interface CopyFoodEntriesOutput {
+    entries: FoodEntryData[];
+    day: FoodDayData;
 }
 
 export interface FoodEntryData {
     id: string;
     clientId: string | null;
-    meal: MealName;
     name: string;
     brand: string | null;
     /** The food it was logged from; null for a quick add. */
@@ -558,7 +682,6 @@ export interface FoodBody {
 
 /** A food and an amount (foodId + grams), or a quick add (nutrients, optionally name). */
 export interface LogFoodEntryBody {
-    meal: MealName;
     clientId?: string | null;
     foodId?: string | null;
     grams?: number | null;
@@ -569,7 +692,6 @@ export interface LogFoodEntryBody {
 }
 
 export interface UpdateFoodEntryBody {
-    meal: MealName;
     grams?: number | null;
     servingName?: string | null;
     servingCount?: number | null;
@@ -653,9 +775,10 @@ export interface PreferencesResponse {
         readinessCard: boolean;
         lastSessionPlaceholders: boolean;
         adjustedWeightSuggestions: boolean;
+        expenditureEstimate: boolean;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
-    loggingAids: { quickLog: boolean; voiceLogging: boolean };
+    loggingAids: { quickLog: boolean; voiceLogging: boolean; recentFoodsFirst: boolean };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
 }

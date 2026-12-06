@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addNutrients, describeAmount, fill, formatKcal, gramsFor, groupByMeal, mealForHour, nutrientsFor, parseAmount, sumNutrients } from "./foodMath.ts";
+import { addNutrients, describeAmount, fill, formatKcal, gramsFor, nutrientsFor, parseAmount, recipePer100G, sumNutrients } from "./foodMath.ts";
 
 const bread = { kcal: 250, proteinG: 10, carbsG: 40, fatG: 4, fibreG: 7 };
 
@@ -30,13 +30,6 @@ describe("foodMath", () => {
         expect(gramsFor(150, { kind: "grams" })).toBe(150);
     });
 
-    it("groups entries by meal, every meal present, logging order kept", () => {
-        const g = groupByMeal([{ meal: "Dinner" as const, id: "a" }, { meal: "Breakfast" as const, id: "b" }, { meal: "Dinner" as const, id: "c" }]);
-        expect(Object.keys(g)).toEqual(["Breakfast", "Lunch", "Dinner", "Snacks"]);
-        expect(g.Dinner.map(e => e.id)).toEqual(["a", "c"]);
-        expect(g.Lunch).toEqual([]);
-    });
-
     it("describes the amount the way it was entered", () => {
         expect(describeAmount({ foodId: "f", grams: 60, servingName: "slice", servingCount: 2 })).toBe("2 × slice · 60 g");
         expect(describeAmount({ foodId: "f", grams: 150, servingName: null, servingCount: null })).toBe("150 g");
@@ -49,8 +42,23 @@ describe("foodMath", () => {
         expect(fill(500, null)).toBe(0);
     });
 
-    it("formats kcal and suggests a meal by the hour", () => {
+    it("formats kcal", () => {
         expect(formatKcal(1240.4)).toBe("1,240");
-        expect([7, 12, 19, 23].map(mealForHour)).toEqual(["Breakfast", "Lunch", "Dinner", "Snacks"]);
+    });
+});
+
+describe("recipePer100G", () => {
+    it("spreads the ingredients over the cooked weight, so 300 g of 1200 g is a quarter", () => {
+        const per100G = recipePer100G([
+            { per100G: { kcal: 350, proteinG: 12, carbsG: 70, fatG: 2 }, grams: 500 },
+            { per100G: { kcal: 250, proteinG: 20, carbsG: 0, fatG: 18 }, grams: 400 },
+            { per100G: { kcal: 20, proteinG: 1, carbsG: 4, fatG: 0 }, grams: 800 },
+            { per100G: { kcal: 900, proteinG: 0, carbsG: 0, fatG: 100 }, grams: 10 },
+        ], 1200);
+        expect(nutrientsFor(per100G, 300).kcal).toBe(750);
+    });
+
+    it("uses the ingredients' weight without a cooked weight", () => {
+        expect(recipePer100G([{ per100G: { kcal: 130, proteinG: 2.7, carbsG: 28, fatG: 0.3 }, grams: 600 }], 600).kcal).toBe(130);
     });
 });

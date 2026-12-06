@@ -2385,7 +2385,7 @@
         "tags": [
           "Food"
         ],
-        "description": "Change a logged entry\u0027s amount and meal, or a quick add\u0027s totals.",
+        "description": "Change a logged entry\u0027s amount, or a quick add\u0027s totals.",
         "operationId": "UpdateFoodEntryController",
         "parameters": [
           {
@@ -2511,6 +2511,344 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FoodDayData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/recent": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Foods logged in the 30 days up to today, most often logged first, each with the amount logged last time.",
+        "operationId": "GetRecentFoodsController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetRecentFoodsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/expenditure": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off.",
+        "operationId": "GetExpenditureController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Weeks",
+            "in": "query",
+            "schema": {
+              "maximum": 104,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetExpenditureOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/days/{Date}/copy": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Copy entries (or a whole day) from fromDate to this day, as new entries with the foods\u0027 current values. A repeated clientId copies nothing twice.",
+        "operationId": "CopyFoodEntriesController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyFoodEntriesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyFoodEntriesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/days/{Date}/saved-meal": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Log every food of a saved meal on this day, each as its own entry. A repeated clientId logs nothing twice.",
+        "operationId": "LogSavedMealController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogSavedMealBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogSavedMealOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/saved-meals": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "The user\u0027s saved meals, by name.",
+        "operationId": "ListSavedMealsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListSavedMealsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Save entries logged on a day (or the whole day) as a named meal.",
+        "operationId": "CreateSavedMealController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSavedMealBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedMealData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/saved-meals/{SavedMealId}": {
+      "delete": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Remove a saved meal. Entries logged from it stay.",
+        "operationId": "DeleteSavedMealController",
+        "parameters": [
+          {
+            "name": "SavedMealId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/recipes": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Add a recipe: a food made of the user\u0027s foods, with a cooked weight or a number of servings. Its values per 100 g are worked out from the ingredients.",
+        "operationId": "CreateRecipeController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/recipes/{FoodId}": {
+      "put": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Change a recipe\u0027s ingredients, cooked weight or servings. Entries already logged keep their values.",
+        "operationId": "UpdateRecipeController",
+        "parameters": [
+          {
+            "name": "FoodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodData"
                 }
               }
             }
@@ -3251,6 +3589,53 @@
           }
         }
       },
+      "CopyFoodEntriesBody": {
+        "required": [
+          "fromDate"
+        ],
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "entryIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CopyFoodEntriesOutput": {
+        "required": [
+          "entries",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryData"
+            }
+          },
+          "day": {
+            "$ref": "#/components/schemas/FoodDayData"
+          }
+        }
+      },
       "CreateAccessTokenBody": {
         "required": [
           "name",
@@ -3361,6 +3746,32 @@
           "loggedWorkoutId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CreateSavedMealBody": {
+        "required": [
+          "name",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "entryIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -3755,6 +4166,100 @@
           }
         }
       },
+      "ExpenditureData": {
+        "required": [
+          "kcal",
+          "quality",
+          "reason",
+          "formulaKcal",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quality": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "formulaKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenditureWeekData"
+            }
+          }
+        }
+      },
+      "ExpenditureWeekData": {
+        "required": [
+          "weekStart",
+          "intakeKcal",
+          "completeDays",
+          "expenditureKcal",
+          "trendKg"
+        ],
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "intakeKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "completeDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "expenditureKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "trendKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "FeedbackPatch": {
         "type": "object",
         "properties": {
@@ -3802,6 +4307,12 @@
               "null",
               "boolean"
             ]
+          },
+          "expenditureEstimate": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -3814,7 +4325,8 @@
           "prCelebrations",
           "readinessCard",
           "lastSessionPlaceholders",
-          "adjustedWeightSuggestions"
+          "adjustedWeightSuggestions",
+          "expenditureEstimate"
         ],
         "type": "object",
         "properties": {
@@ -3840,6 +4352,9 @@
             "type": "boolean"
           },
           "adjustedWeightSuggestions": {
+            "type": "boolean"
+          },
+          "expenditureEstimate": {
             "type": "boolean"
           }
         }
@@ -3917,6 +4432,16 @@
               "null",
               "string"
             ]
+          },
+          "recipe": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecipeData"
+              }
+            ]
           }
         }
       },
@@ -3951,7 +4476,6 @@
         "required": [
           "id",
           "clientId",
-          "meal",
           "name",
           "brand",
           "foodId",
@@ -3973,9 +4497,6 @@
               "string"
             ],
             "format": "uuid"
-          },
-          "meal": {
-            "type": "string"
           },
           "name": {
             "type": "string"
@@ -4043,6 +4564,24 @@
             "items": {
               "$ref": "#/components/schemas/BestEffortRecordData"
             }
+          }
+        }
+      },
+      "GetExpenditureOutput": {
+        "required": [
+          "expenditure"
+        ],
+        "type": "object",
+        "properties": {
+          "expenditure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExpenditureData"
+              }
+            ]
           }
         }
       },
@@ -4187,6 +4726,20 @@
                 "$ref": "#/components/schemas/GoalProgress"
               }
             ]
+          }
+        }
+      },
+      "GetRecentFoodsOutput": {
+        "required": [
+          "foods"
+        ],
+        "type": "object",
+        "properties": {
+          "foods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentFoodData"
+            }
           }
         }
       },
@@ -5602,6 +6155,20 @@
           }
         }
       },
+      "ListSavedMealsOutput": {
+        "required": [
+          "meals"
+        ],
+        "type": "object",
+        "properties": {
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedMealData"
+            }
+          }
+        }
+      },
       "LogBodyMeasurementBody": {
         "required": [
           "weightKg"
@@ -5632,14 +6199,8 @@
         }
       },
       "LogFoodEntryBody": {
-        "required": [
-          "meal"
-        ],
         "type": "object",
         "properties": {
-          "meal": {
-            "type": "string"
-          },
           "clientId": {
             "type": [
               "null",
@@ -6071,6 +6632,12 @@
               "null",
               "boolean"
             ]
+          },
+          "recentFoodsFirst": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -6078,7 +6645,8 @@
       "LoggingAidPreferences": {
         "required": [
           "quickLog",
-          "voiceLogging"
+          "voiceLogging",
+          "recentFoodsFirst"
         ],
         "type": "object",
         "properties": {
@@ -6086,6 +6654,9 @@
             "type": "boolean"
           },
           "voiceLogging": {
+            "type": "boolean"
+          },
+          "recentFoodsFirst": {
             "type": "boolean"
           }
         }
@@ -6102,6 +6673,100 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "LogSavedMealBody": {
+        "required": [
+          "savedMealId"
+        ],
+        "type": "object",
+        "properties": {
+          "savedMealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "LogSavedMealOutput": {
+        "required": [
+          "entries",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryData"
+            }
+          },
+          "day": {
+            "$ref": "#/components/schemas/FoodDayData"
+          }
+        }
+      },
+      "MealItemData": {
+        "required": [
+          "foodId",
+          "name",
+          "brand",
+          "grams",
+          "servingName",
+          "servingCount",
+          "nutrients"
+        ],
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "nutrients": {
+            "$ref": "#/components/schemas/NutrientsData"
           }
         }
       },
@@ -6834,6 +7499,177 @@
           }
         }
       },
+      "RecentFoodData": {
+        "required": [
+          "food",
+          "grams",
+          "servingName",
+          "servingCount",
+          "timesLogged"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/FoodData"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "timesLogged": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecipeBody": {
+        "required": [
+          "name",
+          "ingredients"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientInput"
+            }
+          },
+          "cookedGrams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecipeData": {
+        "required": [
+          "ingredients",
+          "cookedGrams",
+          "servings",
+          "totalGrams"
+        ],
+        "type": "object",
+        "properties": {
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredientData"
+            }
+          },
+          "cookedGrams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalGrams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "RecipeIngredientData": {
+        "required": [
+          "foodId",
+          "name",
+          "grams"
+        ],
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "RecipeIngredientInput": {
+        "required": [
+          "foodId",
+          "grams"
+        ],
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "RegisterUserBody": {
         "required": [
           "email",
@@ -7075,6 +7911,33 @@
           },
           "created": {
             "type": "boolean"
+          }
+        }
+      },
+      "SavedMealData": {
+        "required": [
+          "id",
+          "name",
+          "items",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MealItemData"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutrientsData"
           }
         }
       },
@@ -7605,14 +8468,8 @@
         }
       },
       "UpdateFoodEntryBody": {
-        "required": [
-          "meal"
-        ],
         "type": "object",
         "properties": {
-          "meal": {
-            "type": "string"
-          },
           "grams": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [

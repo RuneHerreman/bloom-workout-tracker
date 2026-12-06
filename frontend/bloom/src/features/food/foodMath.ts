@@ -1,15 +1,4 @@
-import type { FoodEntryData, MealName, NutrientsData, ServingSizeData } from "../../assets/js/data/apiTypes.ts";
-
-/** Meals in the order a day goes. */
-export const MEALS: readonly MealName[] = ["Breakfast", "Lunch", "Dinner", "Snacks"];
-
-/** The meal to suggest for a new entry, by the time of day it's logged. */
-export function mealForHour(hour: number): MealName {
-    if (hour < 11) return "Breakfast";
-    if (hour < 15) return "Lunch";
-    if (hour < 21) return "Dinner";
-    return "Snacks";
-}
+import type { FoodEntryData, NutrientsData, ServingSizeData } from "../../assets/js/data/apiTypes.ts";
 
 /** Accepts "150", "1.5" and "1,5"; empty is null, junk is NaN. */
 export function parseAmount(v: string): number | null {
@@ -46,13 +35,6 @@ export function addNutrients(a: NutrientsData, b: NutrientsData): NutrientsData 
 
 export const sumNutrients = (list: NutrientsData[]) => list.reduce(addNutrients, ZERO);
 
-/** Entries per meal, each meal in logging order. Every meal is present, possibly empty. */
-export function groupByMeal<E extends Pick<FoodEntryData, "meal">>(entries: readonly E[]): Record<MealName, E[]> {
-    const groups = Object.fromEntries(MEALS.map(m => [m, [] as E[]])) as Record<MealName, E[]>;
-    for (const e of entries) groups[e.meal]?.push(e);
-    return groups;
-}
-
 /** A unit to enter an amount in: grams, or one of the food's serving sizes. */
 export type AmountUnit = { kind: "grams" } | { kind: "serving"; serving: ServingSizeData };
 
@@ -79,4 +61,13 @@ export const formatGrams = (g: number) => String(Math.round(g));
 export function fill(value: number, target: number | null | undefined): number {
     if (!target || target <= 0) return 0;
     return Math.max(0, Math.min(1, value / target));
+}
+
+/**
+ * What 100 g of a recipe holds: its ingredients' nutrients together, spread over `totalGrams` (the cooked weight, or
+ * the ingredients' weight). The server works it out the same way (Food.RecipePer100G), rounded to one decimal.
+ */
+export function recipePer100G(ingredients: readonly { per100G: NutrientsData; grams: number }[], totalGrams: number): NutrientsData {
+    const sum = sumNutrients(ingredients.map(i => nutrientsFor(i.per100G, i.grams)));
+    return nutrientsFor(sum, 100 * 100 / totalGrams);
 }

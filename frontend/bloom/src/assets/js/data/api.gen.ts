@@ -880,7 +880,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Change a logged entry's amount and meal, or a quick add's totals. */
+        /** @description Change a logged entry's amount, or a quick add's totals. */
         put: operations["UpdateFoodEntryController"];
         post?: never;
         /** @description Remove an entry from a day; returns the day. */
@@ -900,6 +900,143 @@ export interface paths {
         get?: never;
         /** @description Mark a day Complete or Incomplete (not everything was logged). */
         put: operations["SetFoodDayStatusController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Foods logged in the 30 days up to today, most often logged first, each with the amount logged last time. */
+        get: operations["GetRecentFoodsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/expenditure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off. */
+        get: operations["GetExpenditureController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/days/{Date}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copy entries (or a whole day) from fromDate to this day, as new entries with the foods' current values. A repeated clientId copies nothing twice. */
+        post: operations["CopyFoodEntriesController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/days/{Date}/saved-meal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Log every food of a saved meal on this day, each as its own entry. A repeated clientId logs nothing twice. */
+        post: operations["LogSavedMealController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/saved-meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The user's saved meals, by name. */
+        get: operations["ListSavedMealsController"];
+        put?: never;
+        /** @description Save entries logged on a day (or the whole day) as a named meal. */
+        post: operations["CreateSavedMealController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/saved-meals/{SavedMealId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove a saved meal. Entries logged from it stay. */
+        delete: operations["DeleteSavedMealController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add a recipe: a food made of the user's foods, with a cooked weight or a number of servings. Its values per 100 g are worked out from the ingredients. */
+        post: operations["CreateRecipeController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/recipes/{FoodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change a recipe's ingredients, cooked weight or servings. Entries already logged keep their values. */
+        put: operations["UpdateRecipeController"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1165,6 +1302,17 @@ export interface components {
             oldPassword: string;
             newPassword: string;
         };
+        CopyFoodEntriesBody: {
+            /** Format: date */
+            fromDate: string;
+            entryIds?: null | string[];
+            /** Format: uuid */
+            clientId?: null | string;
+        };
+        CopyFoodEntriesOutput: {
+            entries: components["schemas"]["FoodEntryData"][];
+            day: components["schemas"]["FoodDayData"];
+        };
         CreateAccessTokenBody: {
             name: string;
             scopes: string[];
@@ -1193,6 +1341,12 @@ export interface components {
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */
             loggedWorkoutId: string;
+        };
+        CreateSavedMealBody: {
+            name: string;
+            /** Format: date */
+            date: string;
+            entryIds?: null | string[];
         };
         CreateWorkoutTemplateBody: {
             name: string;
@@ -1287,6 +1441,27 @@ export interface components {
             targetMuscles: string[];
             monthlyVolume: components["schemas"]["MonthlyVolumeResponse"][];
         };
+        ExpenditureData: {
+            /** Format: int32 */
+            kcal: number | string;
+            quality: string;
+            reason: null | string;
+            /** Format: int32 */
+            formulaKcal: number | string;
+            weeks: components["schemas"]["ExpenditureWeekData"][];
+        };
+        ExpenditureWeekData: {
+            /** Format: date */
+            weekStart: string;
+            /** Format: int32 */
+            intakeKcal: null | number | string;
+            /** Format: int32 */
+            completeDays: number | string;
+            /** Format: int32 */
+            expenditureKcal: null | number | string;
+            /** Format: double */
+            trendKg: null | number | string;
+        };
         FeedbackPatch: {
             insights?: null | boolean;
             mutedInsightTopics?: null | components["schemas"]["InsightTopic"][];
@@ -1295,6 +1470,7 @@ export interface components {
             readinessCard?: null | boolean;
             lastSessionPlaceholders?: null | boolean;
             adjustedWeightSuggestions?: null | boolean;
+            expenditureEstimate?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -1304,6 +1480,7 @@ export interface components {
             readinessCard: boolean;
             lastSessionPlaceholders: boolean;
             adjustedWeightSuggestions: boolean;
+            expenditureEstimate: boolean;
         };
         FoodBody: {
             name: string;
@@ -1320,6 +1497,7 @@ export interface components {
             servings: components["schemas"]["ServingSizeData"][];
             source: string;
             externalId: null | string;
+            recipe?: null | components["schemas"]["RecipeData"];
         };
         FoodDayData: {
             /** Format: date */
@@ -1333,7 +1511,6 @@ export interface components {
             id: string;
             /** Format: uuid */
             clientId: null | string;
-            meal: string;
             name: string;
             brand: null | string;
             /** Format: uuid */
@@ -1348,6 +1525,9 @@ export interface components {
         };
         GetBestEffortsOutput: {
             records: components["schemas"]["BestEffortRecordData"][];
+        };
+        GetExpenditureOutput: {
+            expenditure: null | components["schemas"]["ExpenditureData"];
         };
         GetGoogleHealthAuthUrlResponse: {
             url: string;
@@ -1378,6 +1558,9 @@ export interface components {
             averagePeriods: number | string;
             prs: components["schemas"]["PeriodPr"][];
             goal: null | components["schemas"]["GoalProgress"];
+        };
+        GetRecentFoodsOutput: {
+            foods: components["schemas"]["RecentFoodData"][];
         };
         GetRouteBestEffortsOutput: {
             /** Format: uuid */
@@ -1669,6 +1852,9 @@ export interface components {
             month: number | string;
             entries: components["schemas"]["LeaderboardEntryResponse"][];
         };
+        ListSavedMealsOutput: {
+            meals: components["schemas"]["SavedMealData"][];
+        };
         LogBodyMeasurementBody: {
             /** Format: double */
             weightKg: number | string;
@@ -1678,7 +1864,6 @@ export interface components {
             clearBodyFat: boolean;
         };
         LogFoodEntryBody: {
-            meal: string;
             /** Format: uuid */
             clientId?: null | string;
             /** Format: uuid */
@@ -1767,14 +1952,38 @@ export interface components {
         LoggingAidPatch: {
             quickLog?: null | boolean;
             voiceLogging?: null | boolean;
+            recentFoodsFirst?: null | boolean;
         };
         LoggingAidPreferences: {
             quickLog: boolean;
             voiceLogging: boolean;
+            recentFoodsFirst: boolean;
         };
         LoginUserBody: {
             email: string;
             password: string;
+        };
+        LogSavedMealBody: {
+            /** Format: uuid */
+            savedMealId: string;
+            /** Format: uuid */
+            clientId?: null | string;
+        };
+        LogSavedMealOutput: {
+            entries: components["schemas"]["FoodEntryData"][];
+            day: components["schemas"]["FoodDayData"];
+        };
+        MealItemData: {
+            /** Format: uuid */
+            foodId: null | string;
+            name: string;
+            brand: null | string;
+            /** Format: double */
+            grams: null | number | string;
+            servingName: null | string;
+            /** Format: double */
+            servingCount: null | number | string;
+            nutrients: components["schemas"]["NutrientsData"];
         };
         ModulePatch: {
             cardio?: null | boolean;
@@ -1940,6 +2149,46 @@ export interface components {
             /** Format: int32 */
             sessionRpe: null | number | string;
         };
+        RecentFoodData: {
+            food: components["schemas"]["FoodData"];
+            /** Format: double */
+            grams: number | string;
+            servingName: null | string;
+            /** Format: double */
+            servingCount: null | number | string;
+            /** Format: int32 */
+            timesLogged: number | string;
+        };
+        RecipeBody: {
+            name: string;
+            ingredients: components["schemas"]["RecipeIngredientInput"][];
+            /** Format: double */
+            cookedGrams?: null | number | string;
+            /** Format: int32 */
+            servings?: null | number | string;
+        };
+        RecipeData: {
+            ingredients: components["schemas"]["RecipeIngredientData"][];
+            /** Format: double */
+            cookedGrams: null | number | string;
+            /** Format: int32 */
+            servings: null | number | string;
+            /** Format: double */
+            totalGrams: number | string;
+        };
+        RecipeIngredientData: {
+            /** Format: uuid */
+            foodId: string;
+            name: string;
+            /** Format: double */
+            grams: number | string;
+        };
+        RecipeIngredientInput: {
+            /** Format: uuid */
+            foodId: string;
+            /** Format: double */
+            grams: number | string;
+        };
         RegisterUserBody: {
             email: string;
             username: string;
@@ -1998,6 +2247,13 @@ export interface components {
         SaveDatabaseFoodOutput: {
             food: components["schemas"]["FoodData"];
             created: boolean;
+        };
+        SavedMealData: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            items: components["schemas"]["MealItemData"][];
+            totals: components["schemas"]["NutrientsData"];
         };
         SearchFoodsOutput: {
             foods: components["schemas"]["FoodData"][];
@@ -2124,7 +2380,6 @@ export interface components {
             exerciseId: string;
         };
         UpdateFoodEntryBody: {
-            meal: string;
             /** Format: double */
             grams?: null | number | string;
             servingName?: null | string;
@@ -4038,6 +4293,217 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodDayData"];
+                };
+            };
+        };
+    };
+    GetRecentFoodsController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRecentFoodsOutput"];
+                };
+            };
+        };
+    };
+    GetExpenditureController: {
+        parameters: {
+            query: {
+                Today: string;
+                Weeks?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetExpenditureOutput"];
+                };
+            };
+        };
+    };
+    CopyFoodEntriesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyFoodEntriesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopyFoodEntriesOutput"];
+                };
+            };
+        };
+    };
+    LogSavedMealController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogSavedMealBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogSavedMealOutput"];
+                };
+            };
+        };
+    };
+    ListSavedMealsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListSavedMealsOutput"];
+                };
+            };
+        };
+    };
+    CreateSavedMealController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSavedMealBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedMealData"];
+                };
+            };
+        };
+    };
+    DeleteSavedMealController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                SavedMealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreateRecipeController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodData"];
+                };
+            };
+        };
+    };
+    UpdateRecipeController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                FoodId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodData"];
                 };
             };
         };

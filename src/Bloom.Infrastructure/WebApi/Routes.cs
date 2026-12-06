@@ -356,7 +356,7 @@ public static class Routes
 
         food.MapPut("/days/{Date}/entries/{EntryId:guid}", UpdateFoodEntryController.Invoke)
             .WithName(nameof(UpdateFoodEntryController))
-            .WithDescription("Change a logged entry's amount and meal, or a quick add's totals.");
+            .WithDescription("Change a logged entry's amount, or a quick add's totals.");
 
         food.MapDelete("/days/{Date}/entries/{EntryId:guid}", DeleteFoodEntryController.Invoke)
             .WithName(nameof(DeleteFoodEntryController))
@@ -365,6 +365,42 @@ public static class Routes
         food.MapPut("/days/{Date}/status", SetFoodDayStatusController.Invoke)
             .WithName(nameof(SetFoodDayStatusController))
             .WithDescription("Mark a day Complete or Incomplete (not everything was logged).");
+
+        food.MapGet("/recent", GetRecentFoodsController.Invoke)
+            .WithName(nameof(GetRecentFoodsController))
+            .WithDescription("Foods logged in the 30 days up to today, most often logged first, each with the amount logged last time.");
+
+        food.MapGet("/expenditure", GetExpenditureController.Invoke)
+            .WithName(nameof(GetExpenditureController))
+            .WithDescription("Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off.");
+
+        food.MapPost("/days/{Date}/copy", CopyFoodEntriesController.Invoke)
+            .WithName(nameof(CopyFoodEntriesController))
+            .WithDescription("Copy entries (or a whole day) from fromDate to this day, as new entries with the foods' current values. A repeated clientId copies nothing twice.");
+
+        food.MapPost("/days/{Date}/saved-meal", LogSavedMealController.Invoke)
+            .WithName(nameof(LogSavedMealController))
+            .WithDescription("Log every food of a saved meal on this day, each as its own entry. A repeated clientId logs nothing twice.");
+
+        food.MapGet("/saved-meals", ListSavedMealsController.Invoke)
+            .WithName(nameof(ListSavedMealsController))
+            .WithDescription("The user's saved meals, by name.");
+
+        food.MapPost("/saved-meals", CreateSavedMealController.Invoke)
+            .WithName(nameof(CreateSavedMealController))
+            .WithDescription("Save entries logged on a day (or the whole day) as a named meal.");
+
+        food.MapDelete("/saved-meals/{SavedMealId:guid}", DeleteSavedMealController.Invoke)
+            .WithName(nameof(DeleteSavedMealController))
+            .WithDescription("Remove a saved meal. Entries logged from it stay.");
+
+        food.MapPost("/recipes", CreateRecipeController.Invoke)
+            .WithName(nameof(CreateRecipeController))
+            .WithDescription("Add a recipe: a food made of the user's foods, with a cooked weight or a number of servings. Its values per 100 g are worked out from the ingredients.");
+
+        food.MapPut("/recipes/{FoodId:guid}", UpdateRecipeController.Invoke)
+            .WithName(nameof(UpdateRecipeController))
+            .WithDescription("Change a recipe's ingredients, cooked weight or servings. Entries already logged keep their values.");
 
         food.MapGet("/targets", GetNutritionTargetsController.Invoke)
             .WithName(nameof(GetNutritionTargetsController))

@@ -3,6 +3,7 @@ import {
     activityFromSessions, ageInYears, bodyComposition, bodyFatRatePerMonth, bmrKatch, bmrMifflin, calorieTarget, e1rm, estimateOneRepMax,
     macroTargets, roundDownToStep, weeklyRate, weightForReps, weightTrend, type WeighIn,
 } from "./bodyMath.ts";
+import trendFixture from "../../../../tests/Fixtures/weight-trend.json";
 
 describe("estimateOneRepMax", () => {
     it.each([
@@ -242,5 +243,26 @@ describe("body fat", () => {
         const c = bodyComposition(80, 20);
         expect(c.fatKg).toBeCloseTo(16, 9);
         expect(c.leanKg).toBeCloseTo(64, 9);
+    });
+});
+
+// The server runs the same cases (tests/UnitTests/Application/Body/WeightTrendTests.cs) through its port of these two
+// functions, which the expenditure estimate uses: if either side's maths changes, a test fails.
+
+describe("weight trend fixtures shared with the server", () => {
+    it("uses the alpha the fixtures were made with", () => {
+        expect(trendFixture.alpha).toBe(0.1);
+    });
+
+    it.each(trendFixture.cases.map(c => [c.name, c] as const))("%s", (_, c) => {
+        const trend = weightTrend(c.points);
+        expect(trend).toHaveLength(c.trend.length);
+        trend.forEach((t, i) => expect(t).toBeCloseTo(c.trend[i], 5));
+        const rate = weeklyRate(c.points);
+        if (c.rate === null) expect(rate).toBeNull();
+        else {
+            expect(rate!.kgPerWeek).toBeCloseTo(c.rate.kgPerWeek, 5);
+            expect(rate!.pctPerWeek).toBeCloseTo(c.rate.pctPerWeek, 5);
+        }
     });
 });

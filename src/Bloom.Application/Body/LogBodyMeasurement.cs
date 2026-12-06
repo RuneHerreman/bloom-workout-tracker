@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Nutrition;
 using Bloom.Domain.Body;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -56,6 +57,7 @@ public class LogBodyMeasurement(
             await userRepo.Save(user.Value);
         }
 
+        await ExpenditureSync.MarkStale(uow, userId, ct);
         await uow.Do(ct);
 
         logger.LogInformation("Body measurement {Action} | User: {UserId} - Date: {Date}",

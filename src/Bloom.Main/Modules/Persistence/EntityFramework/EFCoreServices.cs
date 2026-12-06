@@ -67,6 +67,8 @@ public static class EFCoreServices
                 IFoodRepository foodRepository = sp.GetRequiredService<IFoodRepository>();
                 IFoodDayRepository foodDayRepository = sp.GetRequiredService<IFoodDayRepository>();
                 INutritionTargetsRepository nutritionTargetsRepository = sp.GetRequiredService<INutritionTargetsRepository>();
+                ISavedMealRepository savedMealRepository = sp.GetRequiredService<ISavedMealRepository>();
+                IExpenditureHistoryRepository expenditureHistoryRepository = sp.GetRequiredService<IExpenditureHistoryRepository>();
 
                 EfCoreUnitOfWork uow = new(context, logger);
 
@@ -88,6 +90,8 @@ public static class EFCoreServices
                 uow.RegisterRepository(foodRepository);
                 uow.RegisterRepository(foodDayRepository);
                 uow.RegisterRepository(nutritionTargetsRepository);
+                uow.RegisterRepository(savedMealRepository);
+                uow.RegisterRepository(expenditureHistoryRepository);
 
                 return uow;
             });
@@ -112,7 +116,9 @@ public static class EFCoreServices
             .AddScoped<IActivityRouteRepository, ActivityRouteRepository>()
             .AddScoped<IFoodRepository, FoodRepository>()
             .AddScoped<IFoodDayRepository, FoodDayRepository>()
-            .AddScoped<INutritionTargetsRepository, NutritionTargetsRepository>();
+            .AddScoped<INutritionTargetsRepository, NutritionTargetsRepository>()
+            .AddScoped<ISavedMealRepository, SavedMealRepository>()
+            .AddScoped<IExpenditureHistoryRepository, ExpenditureHistoryRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)

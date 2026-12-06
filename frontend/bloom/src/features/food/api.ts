@@ -1,7 +1,9 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
 import type {
-    DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, NutritionTargetsData,
-    SaveDatabaseFoodOutput, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput,
+    ExpenditureData, GetExpenditureOutput,
+    CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput,
+    GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody,
+    SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput,
 } from "../../assets/js/data/apiTypes.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 
@@ -76,4 +78,56 @@ export async function setTargets(body: SetNutritionTargetsBody): Promise<Nutriti
     const targets = await fetchFromServer<NutritionTargetsData>("food/targets", "PUT", body);
     _targets = Promise.resolve(targets);
     return targets;
+}
+
+// ── Faster logging (#109) ─────────────────────────────────────────────────────
+
+/** Foods logged lately, most often first, with last time's amount. Remembered on the device for offline use. */
+export async function getRecentFoods(today: string): Promise<RecentFoodData[]> {
+    const out = await offlineCache.withFallback("food:recent",
+        () => fetchFromServer<GetRecentFoodsOutput>(`food/recent?today=${today}`, "GET"));
+    return out.foods;
+}
+
+/**
+ * What Bloom thinks you burn a day, with the weekly intake, expenditure and weight trend behind it (#110). Null when
+ * Nutrition or Expenditure estimate is off. Kept on the device for offline starts.
+ */
+export async function getExpenditure(today: string, weeks = 12): Promise<ExpenditureData | null> {
+    const out = await offlineCache.withFallback(`food:expenditure:${weeks}`,
+        () => fetchFromServer<GetExpenditureOutput>(`food/expenditure?today=${today}&weeks=${weeks}`, "GET"));
+    return out.expenditure;
+}
+
+let _savedMeals: Promise<SavedMealData[]> | null = null;
+
+/** Your saved meals, by name. Cached for the visit and on the device. */
+export function getSavedMeals(): Promise<SavedMealData[]> {
+    _savedMeals ??= remember(offlineCache.withFallback("food:saved-meals", () => fetchFromServer<ListSavedMealsOutput>("food/saved-meals", "GET"))
+        .then(o => o.meals)
+        .catch(e => { _savedMeals = null; throw e; }));
+    return _savedMeals;
+}
+
+export async function createSavedMeal(body: CreateSavedMealBody): Promise<SavedMealData> {
+    const meal = await fetchFromServer<SavedMealData>("food/saved-meals", "POST", body);
+    _savedMeals = null;
+    return meal;
+}
+
+export async function deleteSavedMeal(id: string): Promise<void> {
+    await fetchFromServer<void>(`food/saved-meals/${id}`, "DELETE");
+    _savedMeals = null;
+}
+
+export async function createRecipe(body: RecipeBody): Promise<FoodData> {
+    const food = await fetchFromServer<FoodData>("food/recipes", "POST", body);
+    _foods = null;
+    return food;
+}
+
+export async function updateRecipe(id: string, body: RecipeBody): Promise<FoodData> {
+    const food = await fetchFromServer<FoodData>(`food/recipes/${id}`, "PUT", body);
+    _foods = null;
+    return food;
 }

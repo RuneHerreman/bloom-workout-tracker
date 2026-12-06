@@ -46,4 +46,7 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
             .ToHashSet();
         return Task.FromResult<IReadOnlySet<string>>(existing);
     }
+
+    public Task<int> CountBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default)
+        => Task.FromResult(_store.Values.Count(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to));
 }

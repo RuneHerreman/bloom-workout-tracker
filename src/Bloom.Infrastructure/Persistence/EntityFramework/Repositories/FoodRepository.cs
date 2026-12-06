@@ -19,6 +19,13 @@ public class FoodRepository(DomainDbContext context)
         return await q.OrderBy(f => f.Name).Take(limit).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<Food>> WithIds(UserId userId, IReadOnlyCollection<FoodId> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0) return [];
+        var list = ids.Distinct().ToList();
+        return await Context.Foods.Where(f => f.UserId == userId && list.Contains(f.Id)).ToListAsync(ct);
+    }
+
     public Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default) =>
         Context.Foods.FirstOrDefaultAsync(f => f.UserId == userId && f.Source == source && f.ExternalId == externalId, ct);
 

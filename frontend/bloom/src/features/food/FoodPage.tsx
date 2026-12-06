@@ -4,25 +4,27 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
-import { useFeature } from "../../context/PreferencesContext.tsx";
-import type { FoodDayData, FoodDayStatus, FoodEntryData, MealName, NutritionTargetsData } from "../../assets/js/data/apiTypes.ts";
+import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
+import type { FoodDayData, FoodDayStatus, ExpenditureData, FoodEntryData, NutritionTargetsData } from "../../assets/js/data/apiTypes.ts";
 import { localToday } from "../body/api.ts";
-import { getFoodDay, getTargets, setFoodDayStatus } from "./api.ts";
-import { foodOutbox, usePendingFoodEntries } from "./outbox.ts";
-import { addNutrients, groupByMeal, mealForHour, MEALS, sumNutrients } from "./foodMath.ts";
+import { getExpenditure, getFoodDay, getTargets, setFoodDayStatus } from "./api.ts";
+import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
+import { addNutrients, sumNutrients } from "./foodMath.ts";
 import DaySummary from "./components/DaySummary.tsx";
-import MealSection, { type DayEntry } from "./components/MealSection.tsx";
+import FoodDayList, { type DayEntry } from "./components/FoodDayList.tsx";
 import AddFoodDialog from "./components/AddFoodDialog.tsx";
 import EntryDialog from "./components/EntryDialog.tsx";
 import TargetsDialog from "./components/TargetsDialog.tsx";
+import CopySaveDialog from "./components/CopySaveDialog.tsx";
 import "../../assets/css/insights.css";
 import "../../assets/css/tools.css";
 import "../../assets/css/food.css";
 
 type Dialog =
-    | { kind: "add"; meal: MealName; quick?: boolean }
+    | { kind: "add"; quick?: boolean }
     | { kind: "edit"; entry: FoodEntryData }
     | { kind: "targets" }
+    | { kind: "actions"; entries: FoodEntryData[]; all: boolean }
     | null;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,6 +55,9 @@ function FoodContent() {
     const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
     const [dialog, setDialog] = useState<Dialog>(null);
     const [statusBusy, setStatusBusy] = useState(false);
+    const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);
+    const showExpenditure = usePreferences().preferences.feedback.expenditureEstimate;
+    const [notice, setNotice] = useState<string | null>(null);
     const pending = usePendingFoodEntries();
 
     const load = useCallback((d: string) => {
@@ -68,18 +73,25 @@ function FoodContent() {
 
     const settled = result?.date === date ? result : null;
     const day = settled?.day ?? null;
+    // Recalculated on the server from what's logged, so ask again whenever the day changes.
+    useEffect(() => {
+        if (!showExpenditure) return;
+        let live = true;
+        getExpenditure(today, 1).then(e => { if (live) setExpenditure(e); }).catch(() => {});
+        return () => { live = false; };
+    }, [showExpenditure, today, day]);
 
     const entries: DayEntry[] = useMemo(() => {
         const waiting = pending
-            .filter(p => p.date === date && !(day?.entries.some(e => e.clientId === p.clientId)))
-            .map(p => ({ ...p.preview, pending: p.status }));
+            .filter(p => p.date === date)
+            .flatMap(p => previewsOf(p).map(e => ({ ...e, pending: p.status, outboxId: p.clientId })))
+            .filter(e => !(day?.entries.some(d => d.clientId === e.clientId)));
         return [...(day?.entries ?? []), ...waiting];
     }, [day, pending, date]);
     const totals = useMemo(
         () => addNutrients(day?.totals ?? sumNutrients([]), sumNutrients(entries.filter(e => e.pending).map(e => e.nutrients))),
         [day, entries],
     );
-    const byMeal = groupByMeal(entries);
 
     async function changeStatus(status: FoodDayStatus) {
         setStatusBusy(true);
@@ -90,7 +102,7 @@ function FoodContent() {
         setStatusBusy(false);
     }
 
-    const add = (meal: MealName, quick = false) => setDialog({ kind: "add", meal, quick });
+    const add = (quick = false) => { setNotice(null); setDialog({ kind: "add", quick }); };
     const label = dayLabel(date, today);
 
     return (
@@ -120,7 +132,7 @@ function FoodContent() {
                 ) : !settled && entries.length === 0 ? (
                     <>
                         <Skeleton className="food-skeleton-summary" height="16rem" radius="var(--widget-border-radius)" />
-                        <div className="food-meals"><Skeleton className="food-skeleton-meal" height="6rem" radius="var(--widget-border-radius)" /><Skeleton className="food-skeleton-meal" height="6rem" radius="var(--widget-border-radius)" /></div>
+                        <div className="food-meals"><Skeleton className="food-skeleton-meal" height="12rem" radius="var(--widget-border-radius)" /></div>
                     </>
                 ) : (
                     <>
@@ -132,27 +144,39 @@ function FoodContent() {
                             statusBusy={statusBusy}
                             onStatus={changeStatus}
                             onEditTargets={() => setDialog({ kind: "targets" })}
-                            onAdd={() => add(mealForHour(new Date().getHours()))}
-                            onQuickAdd={() => add(mealForHour(new Date().getHours()), true)}
+                            onAdd={() => add()}
+                            onQuickAdd={() => add(true)}
+                            expenditure={showExpenditure ? expenditure : null}
                         />
                         <div className="food-meals">
-                            {MEALS.map(meal => (
-                                <MealSection key={meal} meal={meal} entries={byMeal[meal]} onAdd={m => add(m)}
-                                    onOpen={entry => setDialog({ kind: "edit", entry })}
-                                    onDiscard={clientId => { void foodOutbox.discard(clientId); }} />
-                            ))}
+                            <FoodDayList entries={entries} kcal={totals.kcal} onAdd={() => add()}
+                                onOpen={entry => setDialog({ kind: "edit", entry })}
+                                onDiscard={clientId => { void foodOutbox.discard(clientId); }}
+                                onActions={(picked, all) => { setNotice(null); setDialog({ kind: "actions", entries: picked, all }); }} />
+                            <p className="food-notice-line" role="status">{notice}</p>
                         </div>
                     </>
                 )}
             </div>
 
             {dialog?.kind === "add" && (
-                <AddFoodDialog date={date} meal={dialog.meal} startWithQuickAdd={dialog.quick} onClose={() => setDialog(null)}
+                <AddFoodDialog date={date} startWithQuickAdd={dialog.quick} onClose={() => setDialog(null)}
                     onLogged={status => { setDialog(null); if (status === "synced") load(date); }} />
             )}
             {dialog?.kind === "edit" && (
                 <EntryDialog date={date} entry={dialog.entry} onClose={() => setDialog(null)}
                     onChanged={updated => { setDialog(null); setResult({ date, day: updated }); }} />
+            )}
+            {dialog?.kind === "actions" && (
+                <CopySaveDialog date={date} today={today} entries={dialog.entries} all={dialog.all}
+                    onClose={() => setDialog(null)}
+                    onCopied={(to, status) => {
+                        setDialog(null);
+                        const where = dayLabel(to, today);
+                        setNotice(`Copied to ${where === "Today" || where === "Yesterday" ? where.toLowerCase() : where}${status === "queued" ? ", saved on this device until it syncs" : ""}.`);
+                        if (to === date) { if (status === "synced") load(date); } else setDate(to);
+                    }}
+                    onSaved={name => { setDialog(null); setNotice(`Saved “${name}”. Find it under Add.`); }} />
             )}
             {dialog?.kind === "targets" && (
                 <TargetsDialog targets={targets} onClose={() => setDialog(null)}
@@ -162,7 +186,7 @@ function FoodContent() {
     );
 }
 
-/** The food log (#107): a day's meals against your targets. */
+/** The food log (#107): a day's food against your targets. */
 function FoodPage() {
     const on = useFeature("nutrition");
     return on ? <FoodContent /> : <ModuleOffPage title="Food" />;

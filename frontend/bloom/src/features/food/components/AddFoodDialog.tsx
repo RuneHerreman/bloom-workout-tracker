@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ChevronLeft, Pencil, Plus, ScanBarcode, Search } from "lucide-react";
+import { ChevronLeft, CookingPot, Pencil, Plus, ScanBarcode, Search, X } from "lucide-react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { DatabaseFoodBody, FoodData, MealName, ProductData, SearchFoodsOutput } from "../../../assets/js/data/apiTypes.ts";
-import { createFood, deleteFood, getFoods, saveDatabaseFood, searchFoods, updateFood } from "../api.ts";
+import type {
+    DatabaseFoodBody, FoodData, ProductData, RecentFoodData, SavedMealData, SearchFoodsOutput,
+} from "../../../assets/js/data/apiTypes.ts";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { localToday } from "../../body/api.ts";
+import {
+    createFood, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
+} from "../api.ts";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
-import { saveFoodEntry } from "../outbox.ts";
-import { formatKcal, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
+import { logSavedMeal, saveFoodEntry } from "../outbox.ts";
+import { describeAmount, formatKcal, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
+import RecipeForm from "./RecipeForm.tsx";
 import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm from "./FoodForm.tsx";
-import MealPicker from "./MealPicker.tsx";
 import NumberField from "./NumberField.tsx";
 import NutrientLine from "./NutrientLine.tsx";
 
 interface AddFoodDialogProps {
     date: string;
-    meal: MealName;
     /** Open on quick add instead of the food list. */
     startWithQuickAdd?: boolean;
     onClose: () => void;
@@ -28,8 +33,9 @@ type Step =
     | { kind: "new" }
     | { kind: "scan" }
     | { kind: "product"; product: ProductData }
-    | { kind: "amount"; food: FoodData }
-    | { kind: "edit"; food: FoodData };
+    | { kind: "amount"; food: FoodData; last?: RecentFoodData }
+    | { kind: "edit"; food: FoodData }
+    | { kind: "recipe"; food?: FoodData };
 
 /** What the online search last answered for a query; `result` null = the food database couldn't be reached. */
 type OnlineSearch = { query: string; result: SearchFoodsOutput | null };
@@ -59,21 +65,35 @@ function productNotice(p: ProductData): string {
 }
 
 /** Pick one of your foods, a product from Open Food Facts (search or barcode) or make one, then say how much; or quick add. */
-function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onClose, onLogged }: AddFoodDialogProps) {
+function AddFoodDialog({ date, startWithQuickAdd = false, onClose, onLogged }: AddFoodDialogProps) {
     const [tab, setTab] = useState<"foods" | "quick">(startWithQuickAdd ? "quick" : "foods");
     const [step, setStep] = useState<Step>({ kind: "pick" });
-    const [meal, setMeal] = useState(initialMeal);
     const [foods, setFoods] = useState<FoodData[] | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [online, setOnline] = useState<OnlineSearch | null>(null);
     const [saving, setSaving] = useState<string | null>(null);
     const [pickError, setPickError] = useState<string | null>(null);
+    const [savedMeals, setSavedMeals] = useState<SavedMealData[]>([]);
+    const [recent, setRecent] = useState<RecentFoodData[] | null>(null);
+    const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const scanning = useMemo(canScanBarcodes, []);
+    const recentFirst = usePreferences().preferences.loggingAids.recentFoodsFirst;
 
     useEffect(() => {
         getFoods().then(setFoods).catch(e => { setFoods([]); setLoadError((e as { error?: string })?.error ?? "Couldn't load your foods."); });
+        getSavedMeals().then(setSavedMeals).catch(() => {});
     }, []);
+
+    // What was eaten lately, unless "Recent foods first" is off.
+    useEffect(() => {
+        if (!recentFirst) return;
+        let live = true;
+        getRecentFoods(localToday())
+            .then(foods => { if (live) setRecent(foods); })
+            .catch(() => { if (live) setRecent([]); });
+        return () => { live = false; };
+    }, [recentFirst]);
 
     const q = query.trim().toLowerCase();
 
@@ -101,6 +121,32 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
         return [...local, ...fromServer];
     }, [foods, q, current]);
 
+    const recents = recentFirst && !q ? recent ?? [] : [];
+    const meals = savedMeals.filter(m => !q || m.name.toLowerCase().includes(q));
+
+    async function logMeal(saved: SavedMealData) {
+        if (saving) return;
+        setPickError(null);
+        setSaving(saved.id);
+        try {
+            onLogged((await logSavedMeal(date, saved.id, saved.items)).status);
+        } catch (err) {
+            setPickError((err as { error?: string })?.error ?? "Couldn't log that meal, try again.");
+            setSaving(null);
+        }
+    }
+
+    async function removeMeal(saved: SavedMealData) {
+        if (confirmDelete !== saved.id) { setConfirmDelete(saved.id); return; }
+        setConfirmDelete(null);
+        try {
+            await deleteSavedMeal(saved.id);
+            setSavedMeals(list => list.filter(m => m.id !== saved.id));
+        } catch (err) {
+            setPickError((err as { error?: string })?.error ?? "Couldn't delete that meal, try again.");
+        }
+    }
+
     async function pickProduct(product: ProductData) {
         if (saving) return;
         if (!product.complete) { setStep({ kind: "product", product }); return; }
@@ -119,11 +165,12 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
 
     const title =
         step.kind === "new" ? "New food"
+        : step.kind === "recipe" ? (step.food ? `Edit ${step.food.name}` : "New recipe")
         : step.kind === "scan" ? "Scan a barcode"
         : step.kind === "product" ? step.product.name
         : step.kind === "edit" ? `Edit ${step.food.name}`
         : step.kind === "amount" ? step.food.name
-        : `Add to ${initialMeal.toLowerCase()}`;
+        : "Add food";
     const subtitle = step.kind === "amount" ? step.food.brand ?? undefined : step.kind === "product" ? step.product.brand ?? undefined : undefined;
     const typedBarcode = isBarcode(q);
 
@@ -158,9 +205,50 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
                         <p className="tool-hint">Loading your foods…</p>
                     ) : (
                         <div className="food-pick-results">
+                            {recents.length > 0 && (
+                                <section aria-label="Recent">
+                                    <h3 className="food-pick-heading">Recent</h3>
+                                    <ul className="food-pick-list">
+                                        {recents.map(r => (
+                                            <li key={r.food.id}>
+                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: r.food, last: r })}>
+                                                    <span className="food-pick-name">{r.food.name}{r.food.brand && <span className="food-muted"> · {r.food.brand}</span>}</span>
+                                                    <span className="food-muted">
+                                                        {describeAmount({ ...r, foodId: r.food.id })} · {formatKcal(nutrientsFor(r.food.per100G, r.grams).kcal)} kcal
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+
+                            {meals.length > 0 && (
+                                <section aria-label="Saved meals">
+                                    <h3 className="food-pick-heading">Saved meals</h3>
+                                    <ul className="food-pick-list">
+                                        {meals.map(m => (
+                                            <li key={m.id} className="food-saved-meal">
+                                                <button type="button" className="food-pick-item" disabled={saving === m.id} onClick={() => logMeal(m)}>
+                                                    <span className="food-pick-name">{m.name}</span>
+                                                    <span className="food-muted">
+                                                        {saving === m.id ? "Logging…" : `${m.items.length} ${m.items.length === 1 ? "food" : "foods"} · ${formatKcal(m.totals.kcal)} kcal`}
+                                                    </span>
+                                                </button>
+                                                <button type="button" className={`food-text-btn food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
+                                                    onClick={() => removeMeal(m)} onBlur={() => setConfirmDelete(c => (c === m.id ? null : c))}
+                                                    aria-label={confirmDelete === m.id ? `Delete ${m.name}? Tap again` : `Delete ${m.name}`}>
+                                                    {confirmDelete === m.id ? "Delete?" : <X size={14} aria-hidden />}
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+
                             {own.length > 0 && (
                                 <section aria-label="Your foods">
-                                    {products.length > 0 && <h3 className="food-pick-heading">Your foods</h3>}
+                                    {(products.length > 0 || recents.length > 0 || meals.length > 0) && <h3 className="food-pick-heading">Your foods</h3>}
                                     <ul className="food-pick-list">
                                         {own.map(f => (
                                             <li key={f.id}>
@@ -192,7 +280,7 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
                                 </section>
                             )}
 
-                            {own.length === 0 && products.length === 0 && !searching && (
+                            {own.length === 0 && products.length === 0 && meals.length === 0 && !searching && (
                                 <p className="tool-hint food-pick-empty">
                                     {!q ? (foods.length === 0 ? "You have no foods yet. Search Open Food Facts, or add one with its label values." : "")
                                         : typedBarcode && current && !unavailable ? `No product with barcode ${q}. Add it with its label values.`
@@ -208,14 +296,19 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
                             : ""}
                     </p>
 
-                    <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "new" })}>
-                        <Plus size={14} aria-hidden /> New food{q && !typedBarcode && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}
-                    </button>
+                    <div className="food-new-row">
+                        <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "new" })}>
+                            <Plus size={14} aria-hidden /> New food{q && !typedBarcode && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}
+                        </button>
+                        <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "recipe" })}>
+                            <CookingPot size={14} aria-hidden /> New recipe
+                        </button>
+                    </div>
                 </div>
             )}
 
             {step.kind === "pick" && tab === "quick" && (
-                <QuickAddForm date={date} meal={meal} onMeal={setMeal} onLogged={onLogged} onCancel={onClose} />
+                <QuickAddForm date={date} onLogged={onLogged} onCancel={onClose} />
             )}
 
             {step.kind === "scan" && (
@@ -269,9 +362,27 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
                 />
             )}
 
+            {step.kind === "recipe" && (
+                <RecipeForm
+                    recipe={step.food}
+                    foods={(foods ?? []).filter(f => !f.recipe)}
+                    onCancel={() => setStep(step.food ? { kind: "amount", food: step.food } : { kind: "pick" })}
+                    onSaved={food => {
+                        setFoods(list => (list?.some(f => f.id === food.id) ? list.map(f => (f.id === food.id ? food : f)) : [...(list ?? []), food]));
+                        setStep({ kind: "amount", food });
+                    }}
+                    onDelete={step.food ? async () => {
+                        await deleteFood(step.food!.id);
+                        setFoods(list => (list ?? []).filter(f => f.id !== step.food!.id));
+                        setStep({ kind: "pick" });
+                    } : undefined}
+                />
+            )}
+
             {step.kind === "amount" && (
-                <AmountForm food={step.food} date={date} meal={meal} onMeal={setMeal} onLogged={onLogged}
-                    onBack={() => setStep({ kind: "pick" })} onEdit={() => setStep({ kind: "edit", food: step.food })} />
+                <AmountForm key={step.food.id} food={step.food} last={step.last} date={date} onLogged={onLogged}
+                    onBack={() => setStep({ kind: "pick" })}
+                    onEdit={() => setStep(step.food.recipe ? { kind: "recipe", food: step.food } : { kind: "edit", food: step.food })} />
             )}
         </Overlay>
     );
@@ -279,18 +390,21 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
 
 interface AmountFormProps {
     food: FoodData;
+    /** Last time's amount, to start from. */
+    last?: RecentFoodData;
     date: string;
-    meal: MealName;
-    onMeal: (meal: MealName) => void;
     onLogged: (status: "synced" | "queued") => void;
     onBack: () => void;
     onEdit: () => void;
 }
 
-function AmountForm({ food, date, meal, onMeal, onLogged, onBack, onEdit }: AmountFormProps) {
+function AmountForm({ food, last, date, onLogged, onBack, onEdit }: AmountFormProps) {
     const first = food.servings[0];
-    const [unit, setUnit] = useState<AmountUnit>(first ? { kind: "serving", serving: first } : { kind: "grams" });
-    const [quantity, setQuantity] = useState(first ? "1" : "100");
+    const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
+    const [unit, setUnit] = useState<AmountUnit>(
+        lastServing ? { kind: "serving", serving: lastServing } : last ? { kind: "grams" } : first ? { kind: "serving", serving: first } : { kind: "grams" });
+    const [quantity, setQuantity] = useState(
+        lastServing && last?.servingCount ? String(last.servingCount) : last ? String(last.grams) : first ? "1" : "100");
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
@@ -306,8 +420,8 @@ function AmountForm({ food, date, meal, onMeal, onLogged, onBack, onEdit }: Amou
         setError(null);
         setSaving(true);
         try {
-            const result = await saveFoodEntry(date, { meal, foodId: food.id, grams, ...serving }, {
-                meal, name: food.name, brand: food.brand, foodId: food.id, grams, ...serving,
+            const result = await saveFoodEntry(date, { foodId: food.id, grams, ...serving }, {
+                name: food.name, brand: food.brand, foodId: food.id, grams, ...serving,
                 nutrients: preview!, per100G: food.per100G,
             });
             onLogged(result.status);
@@ -324,14 +438,13 @@ function AmountForm({ food, date, meal, onMeal, onLogged, onBack, onEdit }: Amou
                 setUnit(u);
                 setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
             }} servings={food.servings} />
-            <MealPicker value={meal} onChange={onMeal} />
             <p className="food-preview" aria-live="polite">
                 {preview ? <NutrientLine n={preview} /> : <span className="food-muted">Enter an amount to see what it adds.</span>}
             </p>
             {error && <p className="food-error" role="alert">{error}</p>}
             <div className="food-actions">
                 <button type="button" className="food-text-btn" onClick={onBack}><ChevronLeft size={14} aria-hidden /> Back</button>
-                <button type="button" className="food-text-btn" onClick={onEdit}><Pencil size={14} aria-hidden /> Edit food</button>
+                <button type="button" className="food-text-btn" onClick={onEdit}><Pencil size={14} aria-hidden /> {food.recipe ? "Edit recipe" : "Edit food"}</button>
                 <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? "Saving…" : "Log it"}</button>
             </div>
         </form>
@@ -340,13 +453,11 @@ function AmountForm({ food, date, meal, onMeal, onLogged, onBack, onEdit }: Amou
 
 interface QuickAddFormProps {
     date: string;
-    meal: MealName;
-    onMeal: (meal: MealName) => void;
     onLogged: (status: "synced" | "queued") => void;
     onCancel: () => void;
 }
 
-function QuickAddForm({ date, meal, onMeal, onLogged, onCancel }: QuickAddFormProps) {
+function QuickAddForm({ date, onLogged, onCancel }: QuickAddFormProps) {
     const [name, setName] = useState("");
     const [kcal, setKcal] = useState("");
     const [protein, setProtein] = useState("");
@@ -366,8 +477,8 @@ function QuickAddForm({ date, meal, onMeal, onLogged, onCancel }: QuickAddFormPr
         setError(null);
         setSaving(true);
         try {
-            const result = await saveFoodEntry(date, { meal, name: name.trim() || null, nutrients }, {
-                meal, name: name.trim() || "Quick add", brand: null, foodId: null, grams: null,
+            const result = await saveFoodEntry(date, { name: name.trim() || null, nutrients }, {
+                name: name.trim() || "Quick add", brand: null, foodId: null, grams: null,
                 servingName: null, servingCount: null, nutrients, per100G: null,
             });
             onLogged(result.status);
@@ -389,7 +500,6 @@ function QuickAddForm({ date, meal, onMeal, onLogged, onCancel }: QuickAddFormPr
                 <NumberField label="Carbs" note="optional" unit="g" value={carbs} onChange={setCarbs} />
                 <NumberField label="Fat" note="optional" unit="g" value={fat} onChange={setFat} />
             </div>
-            <MealPicker value={meal} onChange={onMeal} />
             {error && <p className="food-error" role="alert">{error}</p>}
             <div className="food-actions">
                 <button type="button" className="food-text-btn" onClick={onCancel}>Cancel</button>

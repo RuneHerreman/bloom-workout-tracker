@@ -18,6 +18,7 @@ public class DeleteFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<
         var (day, entryId) = await OwnEntry.Load(days, currentUser, input.Date, input.EntryId, ct);
         day.Remove(entryId);
         await days.Save(day);
+        await ExpenditureSync.MarkStale(uow, currentUser.UserId, ct);
         await uow.Do(ct);
 
         logger.LogInformation("Food entry deleted | User: {UserId} - Date: {Date} - Entry: {EntryId}", currentUser.UserId, input.Date, entryId);
