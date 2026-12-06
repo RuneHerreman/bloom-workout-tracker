@@ -69,7 +69,7 @@ public class AdapterTests
     private static readonly Type[] DrivenPorts =
     [
         typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IAccessTokenSecrets), typeof(IStravaClient), typeof(IStravaEventInbox), typeof(IStravaWebhookState),
-        typeof(IGoogleHealthClient), typeof(IGoogleHealthNotificationInbox), typeof(IEmailSender), typeof(IAppLinks),
+        typeof(IGoogleHealthClient), typeof(IGoogleHealthNotificationInbox), typeof(IEmailSender), typeof(IAppLinks), typeof(IFoodDatabase),
         typeof(ISearchExerciseCatalogQuery), typeof(IFindWorkoutTemplatesQuery), typeof(IFindLoggedWorkoutsQuery), typeof(IFindUsersQuery), typeof(ITrainingHistoryQuery),
     ];
 

@@ -69,6 +69,7 @@ export default defineConfig({
                 Jwt__Audience: "bloom-client",
                 Jwt__Key: "e2e-only-key-not-used-anywhere-else-32+",
                 Jwt__ExpiryMinutes: "60",
+                OpenFoodFacts__Enabled: "false",   // no live calls; the food search tests answer /api/food/search themselves
             },
         },
         {

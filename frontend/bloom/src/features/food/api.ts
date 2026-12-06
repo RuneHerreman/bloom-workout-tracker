@@ -1,7 +1,7 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
 import type {
-    FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, NutritionTargetsData,
-    SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput,
+    DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, NutritionTargetsData,
+    SaveDatabaseFoodOutput, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput,
 } from "../../assets/js/data/apiTypes.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 
@@ -18,6 +18,18 @@ export function getFoods(): Promise<FoodData[]> {
 
 export async function createFood(body: FoodBody): Promise<FoodData> {
     const food = await fetchFromServer<FoodData>("food/foods", "POST", body);
+    _foods = null;
+    return food;
+}
+
+/** Your foods and Open Food Facts products for a name, brand or barcode. Needs the server (and it the internet). */
+export function searchFoods(query: string): Promise<SearchFoodsOutput> {
+    return fetchFromServer<SearchFoodsOutput>(`food/search?q=${encodeURIComponent(query)}`, "GET");
+}
+
+/** Saves a product to your foods; a product saved before returns that copy. */
+export async function saveDatabaseFood(body: DatabaseFoodBody): Promise<FoodData> {
+    const { food } = await fetchFromServer<SaveDatabaseFoodOutput>("food/foods/from-database", "POST", body);
     _foods = null;
     return food;
 }

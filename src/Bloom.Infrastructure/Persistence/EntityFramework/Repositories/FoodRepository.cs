@@ -21,4 +21,13 @@ public class FoodRepository(DomainDbContext context)
 
     public Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default) =>
         Context.Foods.FirstOrDefaultAsync(f => f.UserId == userId && f.Source == source && f.ExternalId == externalId, ct);
+
+    public async Task<IReadOnlyList<Food>> WithExternalIds(UserId userId, FoodSource source, IReadOnlyCollection<string> externalIds, CancellationToken ct = default)
+    {
+        if (externalIds.Count == 0) return [];
+        var ids = externalIds.ToList();
+        return await Context.Foods
+            .Where(f => f.UserId == userId && f.Source == source && f.ExternalId != null && ids.Contains(f.ExternalId))
+            .ToListAsync(ct);
+    }
 }

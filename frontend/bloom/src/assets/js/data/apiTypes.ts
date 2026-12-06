@@ -506,6 +506,49 @@ export interface UpdateFoodEntryOutput {
     day: FoodDayData;
 }
 
+/** Per 100 g of a product from the food database; any value can be missing. */
+export interface ProductNutrientsData {
+    kcal: number | null;
+    proteinG: number | null;
+    carbsG: number | null;
+    fatG: number | null;
+    fibreG: number | null;
+}
+
+/** A product from Open Food Facts, not yet in the user's foods. */
+export interface ProductData {
+    barcode: string;
+    name: string;
+    brand: string | null;
+    per100G: ProductNutrientsData;
+    servings: ServingSizeData[];
+    /** Calories and macros are all there and plausible; otherwise ask the user to fill them in before saving. */
+    complete: boolean;
+}
+
+export interface SearchFoodsOutput {
+    /** Own foods first, including saved copies of the products found. */
+    foods: FoodData[];
+    products: ProductData[];
+    /** The food database couldn't be reached; own foods are still complete. */
+    onlineUnavailable: boolean;
+}
+
+export interface SaveDatabaseFoodOutput {
+    food: FoodData;
+    /** False when the product was saved before and that copy came back. */
+    created: boolean;
+}
+
+/** A product from the food database, saved by barcode, with the values the user checked or filled in. */
+export interface DatabaseFoodBody {
+    barcode: string;
+    name: string;
+    brand: string | null;
+    per100G: NutrientsData;
+    servings?: ServingSizeData[] | null;
+}
+
 export interface FoodBody {
     name: string;
     brand: string | null;

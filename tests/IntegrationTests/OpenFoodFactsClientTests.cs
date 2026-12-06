@@ -1,0 +1,160 @@
+using System.Net;
+using System.Text;
+using Bloom.Application.Contracts.Ports;
+using Bloom.Infrastructure.OpenFoodFacts;
+using Bloom.Shared.Exceptions;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace IntegrationTests;
+
+/// <summary>
+/// The Open Food Facts adapter (#108) against responses recorded from the real API (Fixtures/OpenFoodFacts, trimmed
+/// to the fields Bloom reads). No live calls: a fake handler answers every request.
+/// </summary>
+public class OpenFoodFactsClientTests
+{
+    private static string Fixture(string name) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "OpenFoodFacts", name));
+
+    private sealed class FakeOpenFoodFacts(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler
+    {
+        public List<HttpRequestMessage> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Requests.Add(request);
+            return answer(request, ct);
+        }
+    }
+
+    private static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK) =>
+        new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private static (OpenFoodFactsClient Client, FakeOpenFoodFacts Handler) Client(
+        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer, bool enabled = true, int timeoutMs = 2000)
+    {
+        var options = new OpenFoodFactsOptions { Enabled = enabled };
+        var handler = new FakeOpenFoodFacts(answer);
+        var http = new HttpClient(handler) { Timeout = TimeSpan.FromMilliseconds(timeoutMs) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+        return (new OpenFoodFactsClient(http, Options.Create(options), NullLogger<OpenFoodFactsClient>.Instance), handler);
+    }
+
+    private static (OpenFoodFactsClient Client, FakeOpenFoodFacts Handler) Serving(string fixture, HttpStatusCode status = HttpStatusCode.OK) =>
+        Client((_, _) => Task.FromResult(Json(Fixture(fixture), status)));
+
+    [Fact]
+    public async Task A_known_barcode_comes_back_with_its_values_per_100_g()
+    {
+        var (client, handler) = Serving("product-nutella.json");
+
+        var product = await client.ByBarcode("3017620422003");
+
+        Assert.NotNull(product);
+        Assert.Equal("3017620422003", product.Barcode);
+        Assert.Equal("Nutella", product.Name);
+        Assert.Equal("Ferrero", product.Brand);
+        Assert.Equal(new FoodCandidateNutrients(539m, 6.3m, 57.5m, 30.9m, 0m), product.Per100G);
+        Assert.Null(product.ServingGrams);
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal("/api/v2/product/3017620422003", request.RequestUri!.AbsolutePath);
+        Assert.Contains("fields=", request.RequestUri.Query, StringComparison.Ordinal);
+        Assert.Equal("Bloom/1.0 (self-hosted health tracker)", request.Headers.UserAgent.ToString());
+    }
+
+    [Fact]
+    public async Task A_product_with_a_serving_size_brings_its_grams()
+    {
+        var (client, _) = Serving("product-mars.json");
+
+        var product = await client.ByBarcode("5000159407236");
+
+        Assert.Equal(100m, product!.ServingGrams);
+        Assert.Equal(450m, product.Per100G.Kcal);
+    }
+
+    [Fact]
+    public async Task An_unknown_barcode_is_null_whether_it_is_status_0_or_a_404()
+    {
+        Assert.Null(await Serving("product-not-found.json").Client.ByBarcode("00000000"));
+        Assert.Null(await Serving("product-not-found.json", HttpStatusCode.NotFound).Client.ByBarcode("00000000"));
+    }
+
+    [Fact]
+    public async Task A_product_without_energy_keeps_kcal_empty_instead_of_guessing()
+    {
+        var (client, _) = Serving("product-without-energy.json");
+
+        var product = await client.ByBarcode("6111246721261");
+
+        Assert.Null(product!.Per100G.Kcal);
+        Assert.Equal(7.3m, product.Per100G.ProteinG);
+    }
+
+    [Fact]
+    public async Task Kilojoules_only_are_turned_into_kcal()
+    {
+        var (client, _) = Client((_, _) => Task.FromResult(Json("""
+            {"status":1,"product":{"code":"12345678","product_name":"Oats","nutriments":
+              {"energy_100g":"1569","proteins_100g":"13,5","carbohydrates_100g":58.7,"fat_100g":7}}}
+            """)));
+
+        var product = await client.ByBarcode("12345678");
+
+        Assert.Equal(new FoodCandidateNutrients(375m, 13.5m, 58.7m, 7m, null), product!.Per100G);
+    }
+
+    [Fact]
+    public async Task A_search_returns_the_products_with_their_values()
+    {
+        var (client, handler) = Serving("search-skyr.json");
+
+        var found = await client.Search("skyr", 5);
+
+        Assert.Equal(5, found.Count);
+        Assert.Equal(new FoodCandidate("6111246721261", "Fromage Blanc Nature", "Milky Food Professional",
+            new FoodCandidateNutrients(80.6m, 7.3m, 6.1m, 12m, null), null), found[0]);
+        Assert.Equal(90m, found[1].ServingGrams);
+        Assert.Contains(found, p => p is { Name: "Skyr nature 0%", Brand: "Yoplait" });
+        var query = handler.Requests.Single().RequestUri!.Query;
+        Assert.Contains("search_terms=skyr", query, StringComparison.Ordinal);
+        Assert.Contains("page_size=5", query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Down_slow_or_switched_off_means_unavailable()
+    {
+        var down = Client((_, _) => Task.FromResult(Json("{}", HttpStatusCode.ServiceUnavailable))).Client;
+        var refused = Client((_, _) => throw new HttpRequestException("connection refused")).Client;
+        var slow = Client(async (_, ct) => { await Task.Delay(5000, ct); return Json("{}"); }, timeoutMs: 100).Client;
+        var off = Client((_, _) => throw new InvalidOperationException("must not be called"), enabled: false);
+
+        await Assert.ThrowsAsync<FoodDatabaseUnavailableException>(() => down.Search("skyr", 5));
+        await Assert.ThrowsAsync<FoodDatabaseUnavailableException>(() => refused.ByBarcode("3017620422003"));
+        await Assert.ThrowsAsync<FoodDatabaseUnavailableException>(() => slow.Search("skyr", 5));
+        await Assert.ThrowsAsync<FoodDatabaseUnavailableException>(() => off.Client.Search("skyr", 5));
+        Assert.Empty(off.Handler.Requests);
+    }
+
+    [Fact]
+    public async Task Answers_are_cached_but_failures_are_not()
+    {
+        var fail = true;
+        var (client, handler) = Client((_, _) => fail
+            ? Task.FromResult(Json("{}", HttpStatusCode.BadGateway))
+            : Task.FromResult(Json(Fixture("product-nutella.json"))));
+        using var memory = new MemoryCache(new MemoryCacheOptions());
+        var cached = new CachedFoodDatabase(client, memory);
+
+        await Assert.ThrowsAsync<FoodDatabaseUnavailableException>(() => cached.ByBarcode("3017620422003"));
+        fail = false;
+        var first = await cached.ByBarcode("3017620422003");
+        var second = await cached.ByBarcode("3017620422003");
+
+        Assert.Equal(first, second);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+}
