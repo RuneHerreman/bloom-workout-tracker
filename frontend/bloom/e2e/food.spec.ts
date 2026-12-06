@@ -337,6 +337,10 @@ test.describe("food timeline", () => {
     test("/food (timeline: a food's detail with its share of the day)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockDay(page);
+        // The share of the day needs targets; the seed user has none.
+        await page.route(url => url.pathname.endsWith("/api/food/targets"), route => (route.request().method() === "GET"
+            ? route.fulfill({ json: { targets: { from: "2026-01-01", kcal: 2100, proteinG: 160, carbsG: 220, fatG: 70 } } })
+            : route.fallback()));
         await checkPage(page, "/food", info, async p => {
             await p.getByRole("button", { name: /Overnight oats/ }).click();
             const dialog = p.getByRole("dialog", { name: /Overnight oats/ });
