@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Upload } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
@@ -203,6 +203,9 @@ function FoodContent() {
                                 onDiscard={clientId => { void foodOutbox.discard(clientId); }}
                                 onActions={(picked, all) => { setNotice(null); setDialog({ kind: "actions", entries: picked, all }); }} />
                             <p className="food-notice-line" role="status">{notice}</p>
+                            <p className="food-import-line">
+                                <Link to="/import?from=macrofactor" className="food-import-link"><Upload size={14} aria-hidden /> Import from MacroFactor</Link>
+                            </p>
                         </div>
                     </>
                 )}

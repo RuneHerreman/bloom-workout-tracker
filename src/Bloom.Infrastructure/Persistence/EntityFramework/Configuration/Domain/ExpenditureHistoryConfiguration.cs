@@ -26,6 +26,14 @@ public class ExpenditureHistoryConfiguration : IEntityTypeConfiguration<Expendit
             e.Property(p => p.Quality).HasConversion<string>();
         });
 
+        // Another app's estimates (a MacroFactor export), kept apart from Bloom's own.
+        builder.OwnsMany(h => h.Imported, e =>
+        {
+            e.ToJson();
+            e.Property(p => p.Date);
+            e.Property(p => p.Kcal);
+        });
+
         builder.HasOne<User>()
             .WithMany()
             .HasForeignKey(h => h.UserId)

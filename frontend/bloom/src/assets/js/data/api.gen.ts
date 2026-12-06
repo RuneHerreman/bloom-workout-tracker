@@ -1131,6 +1131,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/import/macrofactor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Import a MacroFactor export as one undoable import: food log, scale weights and expenditure estimates. A newer export updates the days an earlier one added; what you logged in Bloom is never touched. 409 while Nutrition is switched off. */
+        post: operations["ImportMacroFactorController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingest/daily-activity": {
         parameters: {
             query?: never;
@@ -1629,6 +1646,8 @@ export interface components {
             servingCount: null | number | string;
             nutrients: components["schemas"]["NutrientsData"];
             per100G: null | components["schemas"]["NutrientsData"];
+            /** @default false */
+            imported: boolean;
         };
         GetBestEffortsOutput: {
             records: components["schemas"]["BestEffortRecordData"][];
@@ -1853,6 +1872,16 @@ export interface components {
              * @default 0
              */
             bodyEntries: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            foodDays: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            expenditureDays: number | string;
         };
         ImportBodyBody: {
             /** Format: date */
@@ -1876,6 +1905,20 @@ export interface components {
             droppedBodyFat: number | string;
             failures: components["schemas"]["ImportBodyFailure"][];
         };
+        ImportCounts: {
+            /** Format: int32 */
+            added: number | string;
+            /** Format: int32 */
+            updated: number | string;
+            /** Format: int32 */
+            skipped: number | string;
+        };
+        ImportDayFailure: {
+            /** Format: date */
+            date: string;
+            kind: string;
+            reason: string;
+        };
         ImportExerciseBody: {
             /** Format: uuid */
             exerciseId: string;
@@ -1887,6 +1930,12 @@ export interface components {
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
         };
+        ImportExpenditureBody: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            kcal: number | string;
+        };
         ImportFailureResponse: {
             /** Format: int32 */
             index: number | string;
@@ -1894,6 +1943,31 @@ export interface components {
             /** Format: date-time */
             loggedAt: string;
             reason: string;
+        };
+        ImportFoodBody: {
+            name: string;
+            /** Format: date-time */
+            loggedAt: string;
+            /** Format: double */
+            kcal: number | string;
+            /** Format: double */
+            proteinG: number | string;
+            /** Format: double */
+            carbsG: number | string;
+            /** Format: double */
+            fatG: number | string;
+            /** Format: double */
+            fibreG?: null | number | string;
+            /** Format: double */
+            grams?: null | number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+        };
+        ImportFoodDayBody: {
+            /** Format: date */
+            date: string;
+            entries: components["schemas"]["ImportFoodBody"][];
         };
         ImportLoggedWorkoutsBody: {
             workouts: components["schemas"]["ImportWorkoutBody"][];
@@ -1912,6 +1986,23 @@ export interface components {
             /** Format: uuid */
             batchId: null | string;
             body: components["schemas"]["ImportBodyResponse"];
+        };
+        ImportMacroFactorBody: {
+            fileName?: null | string;
+            food?: null | components["schemas"]["ImportFoodDayBody"][];
+            weights?: null | components["schemas"]["ImportWeightBody"][];
+            expenditure?: null | components["schemas"]["ImportExpenditureBody"][];
+        };
+        ImportMacroFactorOutput: {
+            /** Format: uuid */
+            batchId: null | string;
+            foodDays: components["schemas"]["ImportCounts"];
+            /** Format: int32 */
+            foodEntries: number | string;
+            weights: components["schemas"]["ImportCounts"];
+            /** Format: int32 */
+            expenditureDays: number | string;
+            failures: components["schemas"]["ImportDayFailure"][];
         };
         ImportSetBody: {
             type: string;
@@ -1933,6 +2024,12 @@ export interface components {
         ImportStravaHistoryResponse: {
             /** Format: int32 */
             imported: number | string;
+        };
+        ImportWeightBody: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            weightKg: number | string;
         };
         ImportWorkoutBody: {
             name: string;
@@ -2510,6 +2607,16 @@ export interface components {
              * @default 0
              */
             bodyEntries: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            foodEntries: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            expenditureDays: number | string;
         };
         UpdateCustomExerciseResponse: {
             /** Format: uuid */
@@ -4800,6 +4907,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckInData"];
+                };
+            };
+        };
+    };
+    ImportMacroFactorController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMacroFactorBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMacroFactorOutput"];
                 };
             };
         };

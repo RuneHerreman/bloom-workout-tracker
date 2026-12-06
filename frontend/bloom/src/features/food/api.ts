@@ -1,6 +1,8 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { ImportMacroFactorBody, ImportMacroFactorOutput } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
+import { forgetBody } from "../body/api.ts";
 
 export type { FoodData, FoodDayData, NutritionTargetsData };
 
@@ -161,4 +163,13 @@ export async function updateRecipe(id: string, body: RecipeBody): Promise<FoodDa
     const food = await fetchFromServer<FoodData>(`food/recipes/${id}`, "PUT", body);
     _foods = null;
     return food;
+}
+
+// ── MacroFactor import (#68) ──────────────────────────────────────────────────
+
+/** Imports what was read from a MacroFactor export as one undoable import; a newer export updates the days it shares. */
+export async function importMacroFactor(body: ImportMacroFactorBody): Promise<ImportMacroFactorOutput> {
+    const out = await fetchFromServer<ImportMacroFactorOutput>("food/import/macrofactor", "POST", body);
+    if (body.weights.length) forgetBody();
+    return out;
 }

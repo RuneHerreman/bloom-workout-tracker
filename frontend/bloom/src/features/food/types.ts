@@ -162,6 +162,8 @@ export interface FoodEntryData {
     nutrients: NutrientsData;
     /** The food's values when it was logged; null for a quick add. */
     per100G: NutrientsData | null;
+    /** From an import (a MacroFactor export): a quick add whose amount is only shown. */
+    imported?: boolean;
 }
 
 export interface FoodDayData {
@@ -328,4 +330,46 @@ export interface EditedTargetsBody {
 export interface AcceptCheckInBody {
     from: string;
     edited?: EditedTargetsBody | null;
+}
+
+// ── MacroFactor import (#68) ──────────────────────────────────────────────────
+
+/** One food from the export: totals for the amount eaten, and when (UTC). */
+export interface ImportFoodBody {
+    name: string;
+    loggedAt: string;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+    fibreG: number | null;
+    grams: number | null;
+    servingName: string | null;
+    servingCount: number | null;
+}
+
+export interface ImportFoodDayBody { date: string; entries: ImportFoodBody[] }
+export interface ImportWeightBody { date: string; weightKg: number }
+export interface ImportExpenditureBody { date: string; kcal: number }
+
+export interface ImportMacroFactorBody {
+    fileName: string;
+    food: ImportFoodDayBody[];
+    weights: ImportWeightBody[];
+    expenditure: ImportExpenditureBody[];
+}
+
+/** `skipped`: days left as they were (logged in Bloom, or a weigh-in that isn't MacroFactor's). */
+export interface ImportCounts { added: number; updated: number; skipped: number }
+
+export interface ImportDayFailure { date: string; kind: "food" | "weight" | "expenditure"; reason: string }
+
+export interface ImportMacroFactorOutput {
+    /** The import in the history, for undo (null when nothing changed). */
+    batchId: string | null;
+    foodDays: ImportCounts;
+    foodEntries: number;
+    weights: ImportCounts;
+    expenditureDays: number;
+    failures: ImportDayFailure[];
 }

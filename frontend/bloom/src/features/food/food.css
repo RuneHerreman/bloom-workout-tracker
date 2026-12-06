@@ -406,3 +406,14 @@
 @media (max-width: 768px) {
     .food-checkin-actions .button-component { flex: 1; }
 }
+
+/* ── MacroFactor import (#68) ─────────────────────────────────────────────── */
+.food-import-line { margin: 0.25rem 0 0; text-align: center; }
+.food-import-link {
+    display: inline-flex; align-items: center; gap: 0.375rem; min-height: 1.5rem;
+    font-size: var(--text-sm); color: var(--ink-muted); text-decoration: none;
+}
+.food-import-link:hover, .food-import-link:focus-visible { color: var(--ink); text-decoration: underline; }
+@media (pointer: coarse) {
+    .food-import-link { padding: 0.625rem 0.75rem; margin: -0.625rem -0.75rem; }
+}

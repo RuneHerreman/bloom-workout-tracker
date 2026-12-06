@@ -29,6 +29,8 @@ public class FoodEntry : Entity<FoodEntryId>
     /// <summary>What this entry adds to the day.</summary>
     public Nutrients Nutrients { get; private set; } = Nutrients.Zero;
     public DateTime LoggedAt { get; private set; }
+    /// <summary>Came from a file import (a MacroFactor export): a later import of the same day replaces it.</summary>
+    public bool Imported { get; private set; }
 
     public bool IsQuickAdd => FoodId is null;
 
@@ -60,6 +62,24 @@ public class FoodEntry : Entity<FoodEntryId>
     {
         var e = new FoodEntry(EntityId.New<FoodEntryId>(), clientId);
         e.SetQuick(name, nutrients);
+        return e;
+    }
+
+    /// <summary>
+    /// An entry from an import: totals like a quick add, with the amount the other app logged kept for display
+    /// (it isn't linked to a food, so it can't be rescaled).
+    /// </summary>
+    internal static FoodEntry FromImport(string name, Nutrients nutrients, DateTime loggedAt, decimal? grams, string? servingName, decimal? servingCount)
+    {
+        var e = new FoodEntry(EntityId.New<FoodEntryId>(), null) { Imported = true, LoggedAt = loggedAt };
+        e.SetQuick(name, nutrients);
+        if (grams is > 0 and <= MaxGrams)
+        {
+            e.Grams = Math.Round(grams.Value, 1, MidpointRounding.AwayFromZero);
+            var hasServing = !string.IsNullOrWhiteSpace(servingName) && servingCount is > 0 && servingName.Trim().Length <= MaxNameLength;
+            e.ServingName = hasServing ? servingName!.Trim() : null;
+            e.ServingCount = hasServing ? servingCount : null;
+        }
         return e;
     }
 

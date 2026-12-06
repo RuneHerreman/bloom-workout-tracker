@@ -122,6 +122,10 @@ public static class NutritionEndpoints
             .WithName(nameof(SkipCheckInController))
             .WithDescription("Leave the targets as they are this week.");
 
+        food.MapPost("/import/macrofactor", ImportMacroFactorController.Invoke)
+            .WithName(nameof(ImportMacroFactorController))
+            .WithDescription("Import a MacroFactor export as one undoable import: food log, scale weights and expenditure estimates. A newer export updates the days an earlier one added; what you logged in Bloom is never touched. 409 while Nutrition is switched off.");
+
         return food;
     }
 }

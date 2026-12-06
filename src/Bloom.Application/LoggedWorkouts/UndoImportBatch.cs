@@ -3,6 +3,7 @@ using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Nutrition;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
@@ -14,12 +15,13 @@ namespace Bloom.Application.LoggedWorkouts;
 public sealed record UndoImportBatchInput(Guid ImportBatchId);
 
 /// <param name="KeptExercises">New exercises from the import that stay because other workouts or templates now use them.</param>
-public sealed record UndoImportBatchOutput(int Workouts, int Templates, int Exercises, int KeptExercises, int BodyEntries = 0);
+public sealed record UndoImportBatchOutput(int Workouts, int Templates, int Exercises, int KeptExercises, int BodyEntries = 0, int FoodEntries = 0, int ExpenditureDays = 0);
 
 /// <summary>
 /// Undoes one import from the history: removes the workouts and templates it
 /// added, and the exercises it created unless something outside the import now
-/// uses them. Workouts already deleted by hand are skipped. Undoing twice is
+/// uses them, and the food entries, weigh-ins and expenditure estimates a nutrition import put there (an entry a
+/// later import replaced is already gone). Workouts already deleted by hand are skipped. Undoing twice is
 /// harmless: the second call changes nothing.
 /// </summary>
 public class UndoImportBatch(
@@ -39,7 +41,7 @@ public class UndoImportBatch(
             throw new ImportBatchNotFoundException($"Import not found | Id: {input.ImportBatchId}");
 
         var batch = found.Value;
-        if (batch.IsUndone) return new UndoImportBatchOutput(0, 0, 0, 0, 0);
+        if (batch.IsUndone) return new UndoImportBatchOutput(0, 0, 0, 0);
 
         var workoutRepo = uow.Repo<ILoggedWorkoutRepository>();
         var workouts = 0;
@@ -107,6 +109,8 @@ public class UndoImportBatch(
             }
         }
 
+        var (foodEntries, expenditureDays) = await UndoNutrition(batch, ct);
+
         batch.MarkUndone();
         await batches.Save(batch);
         await uow.Do(ct);
@@ -114,6 +118,37 @@ public class UndoImportBatch(
         logger.LogInformation(
             "Import undone | Batch: {BatchId} - User: {UserId} - Workouts: {Workouts}, Templates: {Templates}, Exercises: {Exercises} (kept {Kept})",
             batch.Id, userId, workouts, templates, exercises, kept);
-        return new UndoImportBatchOutput(workouts, templates, exercises, kept, bodyEntries);
+        return new UndoImportBatchOutput(workouts, templates, exercises, kept, bodyEntries, foodEntries, expenditureDays);
+    }
+
+    private async Task<(int FoodEntries, int ExpenditureDays)> UndoNutrition(ImportBatch batch, CancellationToken ct)
+    {
+        var foodEntries = 0;
+        if (batch.FoodEntryIds.Count > 0)
+        {
+            var ids = batch.FoodEntryIds.ToHashSet();
+            var days = uow.Repo<IFoodDayRepository>();
+            foreach (var date in batch.FoodDates)
+            {
+                var day = await days.OnDate(batch.UserId, date, ct);
+                if (day is null) continue;
+                var removed = day.RemoveImported(ids);
+                if (removed == 0) continue;
+                foodEntries += removed;
+                if (day.IsEmpty) await days.Remove(day); else await days.Save(day);
+            }
+        }
+
+        var expenditureDays = 0;
+        var history = batch.ExpenditureDates.Count > 0 || foodEntries > 0
+            ? await uow.Repo<IExpenditureHistoryRepository>().ForUser(batch.UserId, ct)
+            : null;
+        if (history is not null)
+        {
+            expenditureDays = history.RemoveImported(batch.ExpenditureDates.ToHashSet());
+            if (foodEntries > 0) history.MarkStale();
+            await uow.Repo<IExpenditureHistoryRepository>().Save(history);
+        }
+        return (foodEntries, expenditureDays);
     }
 }

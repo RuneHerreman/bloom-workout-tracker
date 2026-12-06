@@ -57,6 +57,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
 
             HealthDataOffException e => (StatusCodes.Status409Conflict, e.Message),
             CheckInConflictException e => (StatusCodes.Status409Conflict, e.Message),
+            NutritionModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
 
             StravaRateLimitedException => (StatusCodes.Status429TooManyRequests, "Strava rate limit reached; try again later."),
 

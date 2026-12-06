@@ -89,4 +89,30 @@ public sealed class MigrationTests(PostgresFixture db)
         Assert.Equal(2400, targets.On(new DateOnly(2020, 1, 1))!.Kcal);
         await ctx.Database.EnsureDeletedAsync();
     }
+
+    [SkippableFact]
+    public async Task Entries_logged_before_imports_read_as_logged_in_Bloom()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = await db.NewDomainContextOnDatabase($"imported_{Guid.NewGuid():N}");
+        await ctx.Database.MigrateAsync();
+
+        var user = TestData.NewUser();
+        var day = FoodDay.Create(user.Id, new DateOnly(2026, 12, 1));
+        var entry = day.QuickAdd(null, "Restaurant", Nutrients.Create(900, 40, 80, 40));
+        await new UserRepository(ctx).Save(user);
+        await new FoodDayRepository(ctx).Save(day);
+        await ctx.SaveChangesAsync();
+        // As entries were stored before #68: no Imported flag in the JSON.
+        await ctx.Database.ExecuteSqlRawAsync("""
+            UPDATE "FoodDays" SET "Entries" = (SELECT jsonb_agg(e - 'Imported') FROM jsonb_array_elements("Entries") e)
+            """);
+
+        ctx.ChangeTracker.Clear();
+        var loaded = await new FoodDayRepository(ctx).OnDate(user.Id, day.Date);
+        Assert.False(Assert.Single(loaded!.Entries).Imported);
+        Assert.True(loaded.HasOwnEntries);
+        Assert.Equal(entry.Id, loaded.Entries[0].Id);
+        await ctx.Database.EnsureDeletedAsync();
+    }
 }

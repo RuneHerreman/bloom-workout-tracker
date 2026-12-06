@@ -33,9 +33,10 @@ public sealed record RecentFoodData(FoodData Food, decimal Grams, string? Servin
 
 /// <param name="FoodId">The food it was logged from; null for a quick add.</param>
 /// <param name="Per100G">The food's values when it was logged; null for a quick add.</param>
+/// <param name="Imported">From an import (a MacroFactor export): a quick add whose amount is only shown.</param>
 public sealed record FoodEntryData(
     Guid Id, Guid? ClientId, string Name, string? Brand, Guid? FoodId,
-    decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients, NutrientsData? Per100G);
+    decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients, NutrientsData? Per100G, bool Imported = false);
 
 /// <param name="Status">Complete, or Incomplete when not everything eaten was logged.</param>
 /// <param name="Entries">In the order they were logged.</param>
@@ -90,7 +91,7 @@ internal static class NutritionMapping
 
     public static FoodEntryData ToData(this FoodEntry e) => new(
         e.Id.Value, e.ClientId, e.Name, e.Brand, e.FoodId?.Value,
-        e.Grams, e.ServingName, e.ServingCount, e.Nutrients.ToData(), e.Per100G?.ToData());
+        e.Grams, e.ServingName, e.ServingCount, e.Nutrients.ToData(), e.Per100G?.ToData(), e.Imported);
 
     public static FoodDayData ToData(this FoodDay d) =>
         new(d.Date, d.Status.ToString(), d.Entries.Select(e => e.ToData()).ToList(), d.Totals.ToData());

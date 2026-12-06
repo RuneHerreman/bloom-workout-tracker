@@ -156,6 +156,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<RunCheckInInput, RunCheckInOutput>, RunCheckIn>();
         services.AddScoped<IUseCase<AcceptCheckInInput, AcceptCheckInOutput>, AcceptCheckIn>();
         services.AddScoped<IUseCase<SkipCheckInInput, SkipCheckInOutput>, SkipCheckIn>();
+        services.AddScoped<IUseCase<ImportMacroFactorInput, ImportMacroFactorOutput>, ImportMacroFactor>();
         services.AddScoped<IUseCase<SearchFoodsInput, SearchFoodsOutput>, SearchFoods>();
         services.AddScoped<IUseCase<SaveDatabaseFoodInput, SaveDatabaseFoodOutput>, SaveDatabaseFood>();
         services.AddScoped<IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput>, GetRecentFoods>();

@@ -11,3 +11,6 @@ public sealed class CheckInNotFoundException(string message) : Exception(message
 
 /// <summary>A check-in can't run or be answered now: no goal yet, already answered, or switched off.</summary>
 public sealed class CheckInConflictException(string message) : Exception(message) { }
+
+/// <summary>Nutrition is switched off in the settings: its imports are refused (the data already there is kept).</summary>
+public sealed class NutritionModuleOffException(string message) : Exception(message) { }

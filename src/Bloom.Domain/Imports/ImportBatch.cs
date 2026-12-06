@@ -20,6 +20,12 @@ public class ImportBatch : AggregateRoot<ImportBatchId>
     public List<Guid> ExerciseIds { get; private set; } = [];
     public List<Guid> TemplateIds { get; private set; } = [];
     public List<Guid> BodyMeasurementIds { get; private set; } = [];
+    /// <summary>Food log entries the import added (they live inside their day).</summary>
+    public List<Guid> FoodEntryIds { get; private set; } = [];
+    /// <summary>The days those entries are on, so undo finds them.</summary>
+    public List<DateOnly> FoodDates { get; private set; } = [];
+    /// <summary>Days with an imported expenditure estimate.</summary>
+    public List<DateOnly> ExpenditureDates { get; private set; } = [];
     public DateTime? UndoneAt { get; private set; }
 
     public bool IsUndone => UndoneAt is not null;
@@ -46,6 +52,14 @@ public class ImportBatch : AggregateRoot<ImportBatchId>
         var batch = new ImportBatch(EntityId.New<ImportBatchId>(), userId, name, workoutIds, exerciseIds, templateIds, bodyMeasurementIds ?? []);
         batch.ValidateState();
         return batch;
+    }
+
+    /// <summary>Records what a nutrition import added to the food log and the expenditure estimates.</summary>
+    public void AddNutrition(IEnumerable<DateOnly> foodDates, IEnumerable<Guid> foodEntryIds, IEnumerable<DateOnly> expenditureDates)
+    {
+        FoodDates = FoodDates.Concat(foodDates).Distinct().Order().ToList();
+        FoodEntryIds = FoodEntryIds.Concat(foodEntryIds).Distinct().ToList();
+        ExpenditureDates = ExpenditureDates.Concat(expenditureDates).Distinct().Order().ToList();
     }
 
     public void MarkUndone()

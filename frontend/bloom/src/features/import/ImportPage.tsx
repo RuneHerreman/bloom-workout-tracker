@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
     ArrowLeft, ArrowRight, BookOpen, Check, FileText, Loader2,
 } from "lucide-react";
@@ -19,6 +19,10 @@ import FileStep from "./FileStep.tsx";
 import BodyReview from "./BodyReview.tsx";
 import ReviewStep from "./ReviewStep.tsx";
 import DoneStep, { type Done } from "./DoneStep.tsx";
+import MacroFactorReview from "./MacroFactorReview.tsx";
+import MacroFactorDone, { type MacroFactorImportDone } from "./MacroFactorDone.tsx";
+import { importMacroFactor } from "../food/api.ts";
+import { useFeature } from "../../context/PreferencesContext.tsx";
 import { getBody } from "../body/api.ts";
 import { type BodyUnit } from "../export/bodyImport.ts";
 import {
@@ -40,6 +44,11 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 function ImportPage() {
     const navigate = useNavigate();
+    // From the food page: a MacroFactor export (#68). Hidden, like the rest of nutrition, while the module is off.
+    const nutrition = useFeature("nutrition");
+    const [params] = useSearchParams();
+    const macroFactor = nutrition && params.get("from") === "macrofactor";
+    const [mfDone, setMfDone] = useState<MacroFactorImportDone | null>(null);
     const [step, setStep] = useState<Step>("file");
     const [error, setError] = useState<string | null>(null);
 
@@ -87,6 +96,7 @@ function ImportPage() {
 
     const plan = useMemo(() => (parsed ? planImport(parsed, catalog, logs, templates) : null), [parsed, catalog, logs, templates]);
     const bodyOnly = !!parsed && parsed.workouts.length === 0 && parsed.templates.length === 0;
+    const mf = parsed?.macroFactor ?? null;
     // Days already in the body log keep what's there; only new days are sent.
     const bodyPlan = useMemo(() => {
         const days = parsed?.body ?? [];
@@ -107,8 +117,11 @@ function ImportPage() {
     async function read(f: File, order?: DateOrder, unit?: BodyUnit) {
         setError(null);
         try {
-            const p = await parseImportFile(f, { dateOrder: order, bodyUnit: unit });
-            if (p.workouts.length === 0 && p.templates.length === 0 && p.body.length === 0) {
+            const p = await parseImportFile(f, { dateOrder: order, bodyUnit: unit, expect: macroFactor ? "macrofactor" : undefined });
+            if (p.macroFactor && !nutrition) {
+                throw new ImportFileError("This is a MacroFactor export. Turn on Nutrition in your settings to import it.");
+            }
+            if (p.workouts.length === 0 && p.templates.length === 0 && p.body.length === 0 && !p.macroFactor) {
                 throw new ImportFileError("No workouts, templates or weigh-ins found in this file.");
             }
             const pl = planImport(p, catalog, logs, templates);
@@ -128,7 +141,7 @@ function ImportPage() {
     }
 
     function reset() {
-        setFile(null); setParsed(null); setChoices(new Map()); setDone(null); setError(null); setStep("file");
+        setFile(null); setParsed(null); setChoices(new Map()); setDone(null); setMfDone(null); setError(null); setStep("file");
         setDateOrder(undefined); setBodyUnit(undefined);
         loadHistory();
         loadBody();
@@ -180,6 +193,36 @@ function ImportPage() {
         }
     }
 
+    async function runMacroFactor() {
+        if (!parsed?.macroFactor) return;
+        const m = parsed.macroFactor;
+        setStep("importing");
+        setError(null);
+        setProgress(m.food.length ? `Importing ${m.food.length.toLocaleString("en-GB")} days of food` : "Importing your MacroFactor data");
+        try {
+            const result = await importMacroFactor({ fileName: parsed.fileName, food: m.food, weights: m.weights, expenditure: m.expenditure });
+            setMfDone({ result, undone: false });
+            setStep("done");
+        } catch (e) {
+            const message = (e as { error?: string } | null)?.error;
+            setError(message ?? "The import was interrupted. Try again: importing the same export twice doesn't add anything twice.");
+            setStep("review");
+        }
+    }
+
+    async function undoMacroFactor() {
+        if (!mfDone?.result.batchId) return;
+        setStep("importing");
+        setProgress("Removing the imported food and weigh-ins");
+        try {
+            await undoImportBatch(mfDone.result.batchId);
+            setMfDone({ ...mfDone, undone: true });
+        } catch {
+            setError("Couldn't undo everything. Try again; what was already removed stays removed.");
+        }
+        setStep("done");
+    }
+
     async function undo() {
         if (!done) return;
         setStep("importing");
@@ -199,8 +242,8 @@ function ImportPage() {
     return (
         <div className="imp">
             <HeaderComponent
-                title="Import"
-                subtitle="Bring your training history and weigh-ins into Bloom"
+                title={macroFactor ? "Import from MacroFactor" : "Import"}
+                subtitle={macroFactor ? "Bring your MacroFactor food log, weigh-ins and expenditure into Bloom" : "Bring your training history and weigh-ins into Bloom"}
                 action={<Link className="imp-btn ghost" to="/docs/import" target="_blank"><BookOpen size={15} /> Import format</Link>}
             />
 
@@ -230,6 +273,8 @@ function ImportPage() {
                         onDateOrder={order => file && read(file, order, bodyUnit)}
                         onUnit={unit => file && read(file, dateOrder, unit)}
                         onCancel={reset}
+                        macroFactor={macroFactor}
+                        nutrition={nutrition}
                     />
                 )}
 
@@ -257,7 +302,11 @@ function ImportPage() {
                     )
                 )}
 
-                {step === "review" && plan && parsed && bodyOnly && (
+                {step === "review" && parsed && mf && (
+                    <MacroFactorReview mf={mf} onBack={reset} onImport={runMacroFactor} />
+                )}
+
+                {step === "review" && plan && parsed && bodyOnly && !mf && (
                     <BodyReview parsed={parsed} fresh={bodyPlan.fresh} already={bodyPlan.already} onBack={reset} onImport={run} />
                 )}
 
@@ -289,6 +338,10 @@ function ImportPage() {
                         <p>{progress}…</p>
                         <p className="imp-muted small">Keep this page open.</p>
                     </div>
+                )}
+
+                {step === "done" && mfDone && (
+                    <MacroFactorDone done={mfDone} onUndo={undoMacroFactor} onAgain={reset} onOpen={path => navigate(path)} />
                 )}
 
                 {step === "done" && done && (

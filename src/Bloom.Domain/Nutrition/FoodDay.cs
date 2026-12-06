@@ -6,6 +6,9 @@ namespace Bloom.Domain.Nutrition;
 
 public readonly record struct FoodDayId(Guid Value) : IEntityId;
 
+/// <summary>One entry of an import for <see cref="FoodDay.ReplaceImported"/>: totals, time, and the amount as the other app logged it.</summary>
+public sealed record ImportedFoodEntry(string Name, Nutrients Nutrients, DateTime LoggedAt, decimal? Grams = null, string? ServingName = null, decimal? ServingCount = null);
+
 /// <summary>
 /// Whether a day's log is the whole story. <see cref="Incomplete"/> means "I didn't log everything", so anything that
 /// learns from intake (the expenditure estimate) leaves the day out instead of reading it as a big deficit.
@@ -99,6 +102,30 @@ public class FoodDay : AggregateRoot<FoodDayId>
     public void Remove(FoodEntryId entryId) => _entries.Remove(Find(entryId));
 
     public void SetStatus(FoodDayStatus status) => Status = status;
+
+    /// <summary>Something was logged in Bloom itself (not by an import).</summary>
+    public bool HasOwnEntries => _entries.Any(e => !e.Imported);
+
+    /// <summary>
+    /// Puts an import's entries on this day, replacing what an earlier import put there, so importing a newer export
+    /// updates the day instead of adding it twice. A day with entries of your own is left to you.
+    /// </summary>
+    public IReadOnlyList<FoodEntry> ReplaceImported(IReadOnlyList<ImportedFoodEntry> entries)
+    {
+        if (HasOwnEntries) throw new InvalidOperationException("This day has food logged in Bloom.");
+        if (entries.Count > MaxEntries) throw new ArgumentException($"A day holds at most {MaxEntries} entries.", nameof(entries));
+        var added = entries.Select(e => FoodEntry.FromImport(e.Name, e.Nutrients, e.LoggedAt, e.Grams, e.ServingName, e.ServingCount)).ToList();
+        _entries.Clear();
+        _entries.AddRange(added.OrderBy(e => e.LoggedAt));
+        ValidateState();
+        return added;
+    }
+
+    /// <summary>Takes out the imported entries with these ids (an undone import). Returns how many went.</summary>
+    public int RemoveImported(IReadOnlySet<Guid> entryIds) =>
+        _entries.RemoveAll(e => e.Imported && entryIds.Contains(e.Id.Value));
+
+    public bool IsEmpty => _entries.Count == 0;
 
     public bool HasEntry(FoodEntryId entryId) => _entries.Any(e => e.Id == entryId);
 
