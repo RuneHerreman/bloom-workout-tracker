@@ -21,7 +21,7 @@ describe("settings registry", () => {
     });
 
     it("defaults: everything on except recap emails, the check-in and adjusted suggestions", () => {
-        const optIn = ["notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail",
+        const optIn = ["notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail", "notifications.checkInEmail",
             "prompts.readinessCheckIn", "feedback.adjustedWeightSuggestions", "privacy.hideSensitiveNumbers"];
         for (const def of SETTINGS) {
             const value = readSetting(DEFAULT_PREFERENCES, def);

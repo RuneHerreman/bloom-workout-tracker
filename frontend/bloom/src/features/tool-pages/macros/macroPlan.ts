@@ -68,3 +68,20 @@ export function macroPlan(i: MacroInputs): MacroPlan | null {
         macros,
     };
 }
+
+/** Where the macro calculator remembers your goal, rate and protein on this device. */
+export const MACRO_STORE = "bloom.macros";
+
+/** The goal last picked in the macro calculator, so the weekly check-in can start from it; null when there's none. */
+export function savedMacroGoal(): { goal: Goal; rate: number; protein: number | null } | null {
+    try {
+        const s = JSON.parse(localStorage.getItem(MACRO_STORE) ?? "null") as { goal?: unknown; rate?: unknown; protein?: unknown } | null;
+        if (!s || (s.goal !== "lose" && s.goal !== "maintain" && s.goal !== "gain")) return null;
+        const goal = s.goal;
+        const rate = typeof s.rate === "number" && RATES[goal].includes(s.rate) ? s.rate : DEFAULT_RATE[goal];
+        const protein = typeof s.protein === "number" && PROTEIN_OPTIONS.includes(s.protein) ? s.protein : null;
+        return { goal, rate, protein };
+    } catch {
+        return null;
+    }
+}

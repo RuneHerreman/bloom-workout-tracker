@@ -422,6 +422,60 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("LoggedWorkouts", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Nutrition.CheckIn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CarbsG")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ExpenditureKcal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FatG")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("FloorApplied")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kcal")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Limited")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("PreviousKcal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProteinG")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "WeekStart")
+                        .IsUnique();
+
+                    b.ToTable("CheckIns", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Nutrition.ExpenditureHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -518,22 +572,52 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("FoodDays", (string)null);
                 });
 
-            modelBuilder.Entity("Bloom.Domain.Nutrition.NutritionTargets", b =>
+            modelBuilder.Entity("Bloom.Domain.Nutrition.NutritionGoal", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("CarbsG")
-                        .HasColumnType("integer");
+                    b.Property<string>("CheckInDay")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
-                    b.Property<int>("FatG")
-                        .HasColumnType("integer");
+                    b.Property<string>("Goal")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
-                    b.Property<int>("Kcal")
-                        .HasColumnType("integer");
+                    b.Property<DateTime>("GoalChangedAt")
+                        .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("ProteinG")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("ProteinPerKg")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<decimal>("RatePct")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("numeric(4,2)");
+
+                    b.Property<string>("Split")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("NutritionGoals", (string)null);
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Nutrition.NutritionTargets", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1133,6 +1217,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Navigation("LoggedExercises");
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Nutrition.CheckIn", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bloom.Domain.Nutrition.ExpenditureHistory", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
@@ -1398,6 +1491,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Navigation("Entries");
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Nutrition.NutritionGoal", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bloom.Domain.Nutrition.NutritionTargets", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
@@ -1405,6 +1507,37 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsMany("Bloom.Domain.Nutrition.ValueObjects.DailyTargets", "History", b1 =>
+                        {
+                            b1.Property<Guid>("NutritionTargetsId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("CarbsG");
+
+                            b1.Property<int>("FatG");
+
+                            b1.Property<DateOnly>("From");
+
+                            b1.Property<int>("Kcal");
+
+                            b1.Property<int>("ProteinG");
+
+                            b1.HasKey("NutritionTargetsId", "__synthesizedOrdinal");
+
+                            b1.ToTable("NutritionTargets");
+
+                            b1
+                                .ToJson("History")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("NutritionTargetsId");
+                        });
+
+                    b.Navigation("History");
                 });
 
             modelBuilder.Entity("Bloom.Domain.Nutrition.SavedMeal", b =>

@@ -8,4 +8,7 @@ public interface IAppLinks
 
     /// <summary>Absolute link to the year-in-review page, or null when <see cref="IsConfigured"/> is false.</summary>
     string? YearInReview(int year);
+
+    /// <summary>Absolute link to the food log, or null when <see cref="IsConfigured"/> is false.</summary>
+    string? Food();
 }

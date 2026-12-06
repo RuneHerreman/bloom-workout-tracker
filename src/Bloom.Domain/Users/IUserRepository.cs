@@ -17,4 +17,7 @@ public interface IUserRepository : IRepository<User, UserId>
 
     /// <summary>Users with Nutrition and Expenditure estimate both on.</summary>
     Task<IReadOnlyList<User>> WithExpenditureEstimateOn(CancellationToken ct = default);
+
+    /// <summary>Users with Nutrition and Weekly check-in both on.</summary>
+    Task<IReadOnlyList<User>> WithWeeklyCheckInOn(CancellationToken ct = default);
 }

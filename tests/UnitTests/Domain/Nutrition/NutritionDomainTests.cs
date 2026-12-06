@@ -153,5 +153,52 @@ public sealed class NutritionDomainTests
 
     [Fact]
     public void Targets_OutOfRange_ShouldThrow() =>
-        Assert.Throws<ArgumentException>(() => NutritionTargets.Create(Owner, 300, 100, 100, 50));
+        Assert.Throws<ArgumentException>(() => NutritionTargets.Create(Owner, Day, 300, 100, 100, 50));
+
+    [Fact]
+    public void Targets_KeepTheirHistory_SoPastDaysKeepTheTargetsTheyHad()
+    {
+        var targets = NutritionTargets.Create(Owner, Day, 2500, 170, 300, 70);
+        targets.Set(Day.AddDays(7), 2360, 175, 255, 65);
+
+        Assert.Null(targets.On(Day.AddDays(-1)));
+        Assert.Equal(2500, targets.On(Day.AddDays(6))!.Kcal);
+        Assert.Equal(2360, targets.On(Day.AddDays(7))!.Kcal);
+        Assert.Equal(2360, targets.Current.Kcal);
+
+        // Setting again from an earlier day replaces what came after it.
+        targets.Set(Day.AddDays(3), 2400, 170, 270, 70);
+        Assert.Equal(2, targets.History.Count);
+        Assert.Equal(2400, targets.On(Day.AddDays(10))!.Kcal);
+    }
+
+    [Fact]
+    public void CheckIn_IsAnsweredOnce()
+    {
+        var checkIn = CheckIn.Create(Owner, new DateOnly(2026, 12, 7), DateTime.UtcNow,
+            new CheckInSuggestion(2800, null, 2360, 175, 255, 65, false, false));
+        checkIn.Skip(DateTime.UtcNow);
+
+        Assert.Equal(CheckInStatus.Skipped, checkIn.Status);
+        Assert.Throws<InvalidOperationException>(() => checkIn.Accept(DateTime.UtcNow));
+    }
+
+    [Fact]
+    public void CheckIn_WeekStartsOnMonday() =>
+        Assert.Throws<ArgumentException>(() => CheckIn.Create(Owner, new DateOnly(2026, 12, 6), DateTime.UtcNow,
+            new CheckInSuggestion(2800, null, 2360, 175, 255, 65, false, false)));
+
+    [Fact]
+    public void Goal_ChangedAt_MovesOnlyWhenTheGoalOrRateChanges()
+    {
+        var start = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        var goal = NutritionGoal.Create(Owner, WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, start);
+
+        goal.Change(WeightGoal.Lose, 0.5m, 2.0m, MacroSplit.LowFat, DayOfWeek.Friday, start.AddDays(3));
+        Assert.Equal(start, goal.GoalChangedAt);
+
+        goal.Change(WeightGoal.Maintain, 0.5m, 2.0m, MacroSplit.LowFat, DayOfWeek.Friday, start.AddDays(5));
+        Assert.Equal(start.AddDays(5), goal.GoalChangedAt);
+        Assert.Equal(0, goal.RatePct);
+    }
 }

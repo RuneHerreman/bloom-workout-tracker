@@ -44,7 +44,8 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or GoogleHealthConnectionNotFoundException
                 or FoodNotFoundException
                 or FoodEntryNotFoundException
-                or SavedMealNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
+                or SavedMealNotFoundException
+                or CheckInNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
             RouteUnprocessableException e => (StatusCodes.Status422UnprocessableEntity, e.Message),
 
@@ -55,6 +56,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             EmailDeliveryException => (StatusCodes.Status502BadGateway, "The mail server didn't accept the email. Check the SMTP settings and the server log."),
 
             HealthDataOffException e => (StatusCodes.Status409Conflict, e.Message),
+            CheckInConflictException e => (StatusCodes.Status409Conflict, e.Message),
 
             StravaRateLimitedException => (StatusCodes.Status429TooManyRequests, "Strava rate limit reached; try again later."),
 

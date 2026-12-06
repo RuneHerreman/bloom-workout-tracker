@@ -28,7 +28,17 @@ public static class ExpenditureSync
 
     /// <summary>Everything the estimate is worked out from, up to <paramref name="through"/>.</summary>
     internal sealed record Inputs(
-        IReadOnlyList<IntakeDay> Intake, IReadOnlyList<BodyMeasurement> Weighins, double FormulaKcal, IReadOnlyList<DailyExpenditure> Daily);
+        IReadOnlyList<IntakeDay> Intake,
+        IReadOnlyList<BodyMeasurement> Weighins,
+        FormulaInputs Person,
+        double FormulaKcal,
+        IReadOnlyList<DailyExpenditure> Daily)
+    {
+        /// <summary>The latest estimate, or the formula before there is one.</summary>
+        public double LatestKcal => Daily.Count > 0
+            ? Daily[^1].Kcal
+            : Math.Clamp(FormulaKcal, Domain.Nutrition.ValueObjects.ExpenditureEstimate.MinKcal, Domain.Nutrition.ValueObjects.ExpenditureEstimate.MaxKcal);
+    }
 
     internal static async Task<Inputs> Load(IUnitOfWork uow, User user, DateOnly through, CancellationToken ct)
     {
@@ -40,9 +50,10 @@ public static class ExpenditureSync
             .ToList();
         var weighIns = await uow.Repo<IBodyMeasurementRepository>().ForUser(user.Id, from, through, ct);
 
-        var formula = Expenditure.Formula(await FormulaInputs(uow, user, weighIns, through, ct));
+        var person = await FormulaInputs(uow, user, weighIns, through, ct);
+        var formula = Expenditure.Formula(person);
         var daily = Expenditure.Calculate(intake, weighIns.Select(w => (w.Date, (double)w.WeightKg)), formula, through);
-        return new Inputs(intake, weighIns, formula, daily);
+        return new Inputs(intake, weighIns, person, formula, daily);
     }
 
     private static async Task<FormulaInputs> FormulaInputs(

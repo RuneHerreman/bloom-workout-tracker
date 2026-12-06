@@ -59,6 +59,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Today's readiness on the dashboard." : "No readiness card; the data is still collected." },
     { group: "feedback", key: "expenditureEstimate", label: "Expenditure estimate", kind: "switch", available: true,
       hint: on => on ? "Bloom works out what you burn from your intake and weight trend." : "No expenditure estimate; your food and weight are still logged." },
+    { group: "feedback", key: "weeklyCheckIn", label: "Weekly check-in", kind: "switch", available: true,
+      hint: on => on ? "Once a week Bloom suggests new calorie and macro targets for your goal." : "No check-ins; your goal and targets stay as they are." },
     { group: "feedback", key: "adjustedWeightSuggestions", label: "Readiness-adjusted weights", kind: "switch", available: false,
       hint: on => on ? "Suggested weights adapt to your readiness." : "Suggestions don't take readiness into account." },
 
@@ -80,6 +82,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "notifications", key: "weeklyRecapEmail", label: "Weekly recap email", kind: "switch", available: false, hint: () => "Every Monday morning." },
     { group: "notifications", key: "monthlyRecapEmail", label: "Monthly recap email", kind: "switch", available: false, hint: () => "On the 1st of each month." },
     { group: "notifications", key: "yearInReviewEmail", label: "Year in review email", kind: "switch", available: true, hint: () => "On 1 January, with a link to your year." },
+    { group: "notifications", key: "checkInEmail", label: "Check-in email", kind: "switch", available: true, hint: () => "When your weekly check-in is ready." },
     { group: "notifications", key: "goalReached", label: "Goal reached", kind: "switch", available: false, hint: () => "When you reach a goal." },
     { group: "notifications", key: "connectionProblems", label: "Connection problems", kind: "switch", available: false, hint: () => "When a connected app needs reconnecting." },
 

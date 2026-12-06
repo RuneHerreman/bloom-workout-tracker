@@ -7,3 +7,7 @@ public sealed class FoodEntryNotFoundException(string message) : Exception(messa
 /// <summary>The outside food database didn't answer (down, slow, switched off). Callers fall back to the user's own foods.</summary>
 public sealed class FoodDatabaseUnavailableException(string message, Exception? inner = null) : Exception(message, inner) { }
 public sealed class SavedMealNotFoundException(string message) : Exception(message) { }
+public sealed class CheckInNotFoundException(string message) : Exception(message) { }
+
+/// <summary>A check-in can't run or be answered now: no goal yet, already answered, or switched off.</summary>
+public sealed class CheckInConflictException(string message) : Exception(message) { }

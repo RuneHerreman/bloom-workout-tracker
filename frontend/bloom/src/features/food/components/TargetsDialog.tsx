@@ -1,19 +1,26 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { NutritionTargetsData } from "../types.ts";
+import type { EditedTargetsBody, NutritionTargetsData } from "../types.ts";
 import { setTargets } from "../api.ts";
 import { parseAmount } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
 
 interface TargetsDialogProps {
-    targets: NutritionTargetsData | null;
+    /** What the fields start with. */
+    targets: EditedTargetsBody | null;
+    /** The client's date: targets saved here apply from this day on. */
+    from: string;
     onClose: () => void;
     onSaved: (targets: NutritionTargetsData) => void;
+    title?: string;
+    saveLabel?: string;
+    /** Saves the values some other way (accepting an edited check-in); the default sets your targets. */
+    save?: (targets: EditedTargetsBody) => Promise<NutritionTargetsData>;
 }
 
 /** The daily calories and macros to aim for, typed in (the macro calculator can work them out). */
-function TargetsDialog({ targets, onClose, onSaved }: TargetsDialogProps) {
+function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets", saveLabel = "Save targets", save }: TargetsDialogProps) {
     const [kcal, setKcal] = useState(targets ? String(targets.kcal) : "");
     const [protein, setProtein] = useState(targets ? String(targets.proteinG) : "");
     const [carbs, setCarbs] = useState(targets ? String(targets.carbsG) : "");
@@ -31,8 +38,9 @@ function TargetsDialog({ targets, onClose, onSaved }: TargetsDialogProps) {
         if ([p, c, f].some(g => g > 1500)) { setError("A macro target is at most 1,500 g."); return; }
         setError(null);
         setSaving(true);
+        const body = { kcal: k, proteinG: p, carbsG: c, fatG: f };
         try {
-            onSaved(await setTargets({ kcal: k, proteinG: p, carbsG: c, fatG: f }));
+            onSaved(await (save ? save(body) : setTargets({ ...body, from })));
         } catch (err) {
             setError((err as { error?: string })?.error ?? "Couldn't save, try again.");
             setSaving(false);
@@ -40,7 +48,7 @@ function TargetsDialog({ targets, onClose, onSaved }: TargetsDialogProps) {
     }
 
     return (
-        <Overlay title="Daily targets" onClose={onClose} panelClassName="food-dialog">
+        <Overlay title={title} onClose={onClose} panelClassName="food-dialog">
             <form className="food-form" onSubmit={submit} noValidate>
                 <div className="food-macro-fields">
                     <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} />
@@ -49,12 +57,14 @@ function TargetsDialog({ targets, onClose, onSaved }: TargetsDialogProps) {
                     <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
                 </div>
                 <p className="tool-hint">
-                    Not sure? The <Link to="/tools/macro-calculator">macro calculator</Link> works them out from your weight trend and goal.
+                    {save
+                        ? "These apply from today; earlier days keep their targets."
+                        : <>Not sure? The <Link to="/tools/macro-calculator">macro calculator</Link> works them out from your weight trend and goal.</>}
                 </p>
                 {error && <p className="food-error" role="alert">{error}</p>}
                 <div className="food-actions">
                     <button type="button" className="food-text-btn" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? "Saving…" : "Save targets"}</button>
+                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? "Saving…" : saveLabel}</button>
                 </div>
             </form>
         </Overlay>

@@ -208,3 +208,65 @@ test.describe("expenditure estimate", () => {
         });
     });
 });
+
+// #111: the weekly check-in on the Food page. The answers are supplied here so every viewport shows the same
+// suggestion, whatever other tests logged.
+test.describe("weekly check-in", () => {
+    const goal = { goal: "Lose", ratePct: 0.5, proteinPerKg: 2.2, split: "Balanced", checkInDay: "Monday" };
+    const checkIn = {
+        id: "6f1b8f5e-1d3a-4b7e-9a51-3c2f0f6f2a11", weekStart: "2026-12-07", expenditureKcal: 2800, previousKcal: 2510,
+        kcal: 2360, proteinG: 175, carbsG: 270, fatG: 65, floorApplied: false, limited: true, status: "Pending",
+    };
+    const mockCheckIn = (page: Page, body: unknown) =>
+        page.route(url => url.pathname.endsWith("/api/food/check-in"), route =>
+            route.request().method() === "GET" ? route.fulfill({ json: body }) : route.fallback());
+
+    test("/food (weekly check-in waiting)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockCheckIn(page, { enabled: true, goal, checkIn });
+        await checkPage(page, "/food", info, async p => {
+            const block = p.getByRole("region", { name: "Weekly check-in" });
+            await expect(block).toContainText("2,360 kcal");
+            await expect(block).toContainText("−150 from now");
+            await expect(block).toContainText("Held to 150 kcal");
+            await expect(block.getByRole("button", { name: "Accept" })).toBeVisible();
+        });
+    });
+
+    test("/food (weekly check-in waiting, dark)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await mockCheckIn(page, { enabled: true, goal, checkIn: { ...checkIn, limited: false, floorApplied: true } });
+        await checkPage(page, "/food", info, async p => {
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.getByRole("region", { name: "Weekly check-in" })).toContainText("safe minimum");
+        });
+    });
+
+    test("/food (weekly check-in accepted)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        await mockCheckIn(page, { enabled: true, goal, checkIn });
+        let accepted: unknown = null;
+        await page.route(url => url.pathname.endsWith(`/api/food/check-ins/${checkIn.id}/accept`), route => {
+            accepted = route.request().postDataJSON();
+            return route.fulfill({ json: { from: "2026-12-07", kcal: 2360, proteinG: 175, carbsG: 270, fatG: 65 } });
+        });
+        await page.goto("/food");
+        await page.getByRole("region", { name: "Weekly check-in" }).getByRole("button", { name: "Accept" }).click();
+
+        await expect(page.getByText("New targets from today; earlier days keep theirs.")).toBeVisible();
+        await expect(page.getByRole("region", { name: "Weekly check-in" })).toHaveCount(0);
+        expect(accepted).toMatchObject({ from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    });
+
+    test("/food (goal and weekly check-in dialog)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockCheckIn(page, { enabled: true, goal: null, checkIn: null });
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Set a goal" }).click();
+            const dialog = p.getByRole("dialog", { name: "Goal and weekly check-in" });
+            await expect(dialog.getByRole("radiogroup", { name: "Goal" })).toBeVisible();
+            await expect(dialog.getByRole("button", { name: "Save goal" })).toBeVisible();
+        });
+    });
+});

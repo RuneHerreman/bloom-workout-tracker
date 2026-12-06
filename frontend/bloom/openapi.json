@@ -2864,8 +2864,18 @@
         "tags": [
           "Food"
         ],
-        "description": "The user\u0027s daily calorie and macro targets; null until set.",
+        "description": "The user\u0027s daily calorie and macro targets: the latest, or with date the ones that applied that day. Null until set.",
         "operationId": "GetNutritionTargetsController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2886,7 +2896,7 @@
         "tags": [
           "Food"
         ],
-        "description": "Set the user\u0027s daily calorie and macro targets.",
+        "description": "Set the user\u0027s daily calorie and macro targets from a day on; earlier days keep theirs.",
         "operationId": "SetNutritionTargetsController",
         "requestBody": {
           "content": {
@@ -2905,6 +2915,177 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NutritionTargetsData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/check-in": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "The user\u0027s weight goal and the weekly check-in waiting for an answer. enabled is false (and the rest null) when the check-in is switched off.",
+        "operationId": "GetWeeklyCheckInController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWeeklyCheckInOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Work out this week\u0027s check-in now. A pending one is worked out again; one already answered comes back as it is.",
+        "operationId": "RunCheckInController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/goal": {
+      "put": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Set the weight goal, rate, protein, carb/fat split and check-in weekday.",
+        "operationId": "SetNutritionGoalController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNutritionGoalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionGoalData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/check-ins/{CheckInId}/accept": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Take a check-in\u0027s suggestion, or edited values, as the targets from a day on. Earlier days keep their targets.",
+        "operationId": "AcceptCheckInController",
+        "parameters": [
+          {
+            "name": "CheckInId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptCheckInBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionTargetsData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/check-ins/{CheckInId}/skip": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Leave the targets as they are this week.",
+        "operationId": "SkipCheckInController",
+        "parameters": [
+          {
+            "name": "CheckInId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInData"
                 }
               }
             }
@@ -3259,6 +3440,28 @@
   },
   "components": {
     "schemas": {
+      "AcceptCheckInBody": {
+        "required": [
+          "from"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "edited": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EditedTargetsBody"
+              }
+            ]
+          }
+        }
+      },
       "AccessTokenData": {
         "required": [
           "id",
@@ -3585,6 +3788,90 @@
             "type": "string"
           },
           "newPassword": {
+            "type": "string"
+          }
+        }
+      },
+      "CheckInData": {
+        "required": [
+          "id",
+          "weekStart",
+          "expenditureKcal",
+          "previousKcal",
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG",
+          "floorApplied",
+          "limited",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "expenditureKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "previousKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "floorApplied": {
+            "type": "boolean"
+          },
+          "limited": {
+            "type": "boolean"
+          },
+          "status": {
             "type": "string"
           }
         }
@@ -4017,6 +4304,49 @@
           }
         }
       },
+      "EditedTargetsBody": {
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "Exercise": {
         "required": [
           "id",
@@ -4313,6 +4643,12 @@
               "null",
               "boolean"
             ]
+          },
+          "weeklyCheckIn": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -4326,7 +4662,8 @@
           "readinessCard",
           "lastSessionPlaceholders",
           "adjustedWeightSuggestions",
-          "expenditureEstimate"
+          "expenditureEstimate",
+          "weeklyCheckIn"
         ],
         "type": "object",
         "properties": {
@@ -4355,6 +4692,9 @@
             "type": "boolean"
           },
           "expenditureEstimate": {
+            "type": "boolean"
+          },
+          "weeklyCheckIn": {
             "type": "boolean"
           }
         }
@@ -5006,6 +5346,39 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GetWeeklyCheckInOutput": {
+        "required": [
+          "enabled",
+          "goal",
+          "checkIn"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "goal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutritionGoalData"
+              }
+            ]
+          },
+          "checkIn": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CheckInData"
+              }
+            ]
           }
         }
       },
@@ -6932,6 +7305,12 @@
               "boolean"
             ]
           },
+          "checkInEmail": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "goalReached": {
             "type": [
               "null",
@@ -6952,6 +7331,7 @@
           "weeklyRecapEmail",
           "monthlyRecapEmail",
           "yearInReviewEmail",
+          "checkInEmail",
           "goalReached",
           "connectionProblems"
         ],
@@ -6964,6 +7344,9 @@
             "type": "boolean"
           },
           "yearInReviewEmail": {
+            "type": "boolean"
+          },
+          "checkInEmail": {
             "type": "boolean"
           },
           "goalReached": {
@@ -7026,8 +7409,46 @@
           }
         }
       },
+      "NutritionGoalData": {
+        "required": [
+          "goal",
+          "ratePct",
+          "proteinPerKg",
+          "split",
+          "checkInDay"
+        ],
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "ratePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "proteinPerKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "split": {
+            "type": "string"
+          },
+          "checkInDay": {
+            "type": "string"
+          }
+        }
+      },
       "NutritionTargetsData": {
         "required": [
+          "from",
           "kcal",
           "proteinG",
           "carbsG",
@@ -7035,6 +7456,10 @@
         ],
         "type": "object",
         "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
           "kcal": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -8008,6 +8433,43 @@
           }
         }
       },
+      "SetNutritionGoalBody": {
+        "required": [
+          "goal",
+          "ratePct",
+          "proteinPerKg",
+          "split",
+          "checkInDay"
+        ],
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "ratePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "proteinPerKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "split": {
+            "type": "string"
+          },
+          "checkInDay": {
+            "type": "string"
+          }
+        }
+      },
       "SetNutritionTargetsBody": {
         "required": [
           "kcal",
@@ -8048,6 +8510,13 @@
               "string"
             ],
             "format": "int32"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

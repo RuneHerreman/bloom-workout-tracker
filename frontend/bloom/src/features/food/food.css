@@ -367,3 +367,42 @@
 @media (prefers-reduced-motion: reduce) {
     .food-bar > span { transition: none; }
 }
+
+/* ── Weekly check-in (#111) ── */
+
+.food-checkin-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+.food-checkin-line .food-text-btn { padding-inline: 0.3rem; margin-inline: -0.3rem; }
+.food-checkin {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.85rem 1rem;
+    border: 0.0625rem solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: var(--surface-less-light);
+}
+.food-checkin p { margin: 0; }
+.food-checkin-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.food-checkin-head .food-text-btn { padding-inline: 0.3rem; margin-inline: -0.3rem; font-size: var(--text-xs); }
+.food-checkin-title { margin: 0; font-size: var(--text-sm); font-weight: 550; color: var(--ink); }
+.food-checkin-kcal { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.food-checkin-kcal b { font-family: var(--serif), serif; font-size: var(--text-xl); font-weight: 400; color: var(--dark-text); }
+.food-checkin-kcal span, .food-checkin-macros, .food-checkin-why { font-size: var(--text-xs); line-height: 1.4; }
+.food-checkin-macros { font-variant-numeric: tabular-nums; }
+.food-checkin-why > :last-child { margin-left: 0.25rem; vertical-align: middle; }
+.food-checkin-note { font-size: var(--text-xs); line-height: 1.4; color: var(--ink); }
+.food-checkin-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.35rem; }
+.food-checkin-actions .food-text-btn { margin-right: auto; }
+.food-checkin-actions .button-component { width: auto; margin: 0; }
+
+@media (max-width: 768px) {
+    .food-checkin-actions .button-component { flex: 1; }
+}

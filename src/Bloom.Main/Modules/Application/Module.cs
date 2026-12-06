@@ -69,6 +69,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, RecalculateZoneTimes>();
         services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
+        services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
@@ -150,6 +151,11 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SetFoodDayStatusInput, SetFoodDayStatusOutput>, SetFoodDayStatus>();
         services.AddScoped<IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>, GetNutritionTargets>();
         services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
+        services.AddScoped<IUseCase<GetWeeklyCheckInInput, GetWeeklyCheckInOutput>, GetWeeklyCheckIn>();
+        services.AddScoped<IUseCase<SetNutritionGoalInput, SetNutritionGoalOutput>, SetNutritionGoal>();
+        services.AddScoped<IUseCase<RunCheckInInput, RunCheckInOutput>, RunCheckIn>();
+        services.AddScoped<IUseCase<AcceptCheckInInput, AcceptCheckInOutput>, AcceptCheckIn>();
+        services.AddScoped<IUseCase<SkipCheckInInput, SkipCheckInOutput>, SkipCheckIn>();
         services.AddScoped<IUseCase<SearchFoodsInput, SearchFoodsOutput>, SearchFoods>();
         services.AddScoped<IUseCase<SaveDatabaseFoodInput, SaveDatabaseFoodOutput>, SaveDatabaseFood>();
         services.AddScoped<IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput>, GetRecentFoods>();

@@ -47,6 +47,8 @@ public record UserPreferences : ValueObject
     public bool AdjustedWeightSuggestions { get; init; }
     /// <summary>Bloom estimates what you burn from your intake and weight trend (#110).</summary>
     public bool ExpenditureEstimate { get; init; } = true;
+    /// <summary>A weekly check-in suggests new calorie and macro targets from your expenditure and goal (#111).</summary>
+    public bool WeeklyCheckIn { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -62,6 +64,8 @@ public record UserPreferences : ValueObject
     public bool WeeklyRecapEmail { get; init; }
     public bool MonthlyRecapEmail { get; init; }
     public bool YearInReviewEmail { get; init; }
+    /// <summary>"Your weekly check-in is ready" (#111).</summary>
+    public bool CheckInEmail { get; init; }
     public bool GoalReachedNotification { get; init; } = true;
     public bool ConnectionProblemNotification { get; init; } = true;
 
@@ -99,6 +103,7 @@ public record UserPreferences : ValueObject
             LastSessionPlaceholders = changes.LastSessionPlaceholders ?? LastSessionPlaceholders,
             AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
             ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
+            WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,
@@ -107,6 +112,7 @@ public record UserPreferences : ValueObject
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
             MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
             YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,
+            CheckInEmail = changes.CheckInEmail ?? CheckInEmail,
             GoalReachedNotification = changes.GoalReachedNotification ?? GoalReachedNotification,
             ConnectionProblemNotification = changes.ConnectionProblemNotification ?? ConnectionProblemNotification,
             HideSensitiveNumbers = changes.HideSensitiveNumbers ?? HideSensitiveNumbers,
