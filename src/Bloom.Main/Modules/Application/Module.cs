@@ -136,6 +136,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SetFoodDayStatusInput, SetFoodDayStatusOutput>, SetFoodDayStatus>();
         services.AddScoped<IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>, GetNutritionTargets>();
         services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
+        services.AddScoped<IUseCase<SearchFoodsInput, SearchFoodsOutput>, SearchFoods>();
+        services.AddScoped<IUseCase<SaveDatabaseFoodInput, SaveDatabaseFoodOutput>, SaveDatabaseFood>();
         //      LEADERBOARD
         services.AddScoped<IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>, GetMonthlyLeaderboard>();
         //      STRAVA

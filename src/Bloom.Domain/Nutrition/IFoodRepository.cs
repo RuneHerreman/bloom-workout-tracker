@@ -10,4 +10,7 @@ public interface IFoodRepository : IRepository<Food, FoodId>
 
     /// <summary>The user's copy of a food from an outside source, if they already have one.</summary>
     Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default);
+
+    /// <summary>The user's copies of these outside foods (those they have).</summary>
+    Task<IReadOnlyList<Food>> WithExternalIds(UserId userId, FoodSource source, IReadOnlyCollection<string> externalIds, CancellationToken ct = default);
 }

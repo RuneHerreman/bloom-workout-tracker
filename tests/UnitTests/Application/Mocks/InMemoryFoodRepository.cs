@@ -29,6 +29,7 @@ public sealed class InMemoryFoodRepository : IFoodRepository
         _store.Remove(aggregateRoot.Id);
         return Task.CompletedTask;
     }
+
     public Task<IReadOnlyList<Food>> ForUser(UserId userId, string? search = null, int limit = 200, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Food>>(_store.Values
             .Where(f => f.UserId == userId && (string.IsNullOrWhiteSpace(search)
@@ -40,4 +41,9 @@ public sealed class InMemoryFoodRepository : IFoodRepository
 
     public Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default) =>
         Task.FromResult(_store.Values.FirstOrDefault(f => f.UserId == userId && f.Source == source && f.ExternalId == externalId));
+
+    public Task<IReadOnlyList<Food>> WithExternalIds(UserId userId, FoodSource source, IReadOnlyCollection<string> externalIds, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Food>>(_store.Values
+            .Where(f => f.UserId == userId && f.Source == source && f.ExternalId != null && externalIds.Contains(f.ExternalId))
+            .ToList());
 }

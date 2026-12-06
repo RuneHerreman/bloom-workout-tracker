@@ -1,0 +1,23 @@
+{
+  "code": "5000159407236",
+  "product": {
+    "code": "5000159407236",
+    "product_name": "Mars",
+    "brands": "Mars, Mars Wrigley",
+    "nutriments": {
+      "carbohydrates_100g": 70,
+      "energy-kcal_100g": 450,
+      "energy-kj_100g": 1890,
+      "energy_100g": 1890,
+      "fat_100g": 16.8,
+      "fiber_100g": 1.24,
+      "proteins_100g": 4.04,
+      "salt_100g": 0.42,
+      "sugars_100g": 61.6
+    },
+    "serving_size": "100 g",
+    "serving_quantity": 100
+  },
+  "status": 1,
+  "status_verbose": "product found"
+}

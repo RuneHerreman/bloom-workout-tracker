@@ -1,0 +1,152 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Nutrition;
+using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
+using UnitTests.Application.Mocks;
+using UnitTests.Application.Shared;
+
+namespace UnitTests.Application.Nutrition;
+
+/// <summary>Food search across your own foods and the food database, and saving products (#108).</summary>
+public sealed class FoodSearchTests : ApplicationTestBase
+{
+    private static readonly FoodCandidate Skyr = new("3329770077003", "Skyr nature 0%", "Yoplait",
+        new FoodCandidateNutrients(57, 9.5m, 3.6m, 0.5m, 0), 150);
+    private static readonly FoodCandidate SkyrNoKcal = new("6111246721261", "Skyr drink", null,
+        new FoodCandidateNutrients(null, 7.3m, 6.1m, 12, null), null);
+    private static readonly FoodCandidate Nutella = new("3017620422003", "Nutella", "Ferrero",
+        new FoodCandidateNutrients(539, 6.3m, 57.5m, 30.9m, 0), null);
+
+    private readonly UserId _alice = Bloom.Domain.Shared.EntityId.New<UserId>();
+    private readonly UserId _bob = Bloom.Domain.Shared.EntityId.New<UserId>();
+    private readonly StubFoodDatabase _database = new(Skyr, SkyrNoKcal, Nutella);
+
+    private SearchFoods Search(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), _database, CreateLogger<SearchFoods>());
+    private SaveDatabaseFood Save(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<SaveDatabaseFood>());
+    private CreateFood Create(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<CreateFood>());
+
+    private static SaveDatabaseFoodInput AsInput(ProductData p) => new(p.Barcode, p.Name, p.Brand,
+        new NutrientsData(p.Per100G.Kcal ?? 0, p.Per100G.ProteinG ?? 0, p.Per100G.CarbsG ?? 0, p.Per100G.FatG ?? 0, p.Per100G.FibreG),
+        p.Servings);
+
+    [Fact]
+    public async Task Search_ShouldListOwnFoodsFirst_ThenDatabaseProducts()
+    {
+        await Create(_alice).Execute(new CreateFoodInput("Homemade skyr bowl", null, new NutrientsData(90, 8, 10, 2)));
+
+        var result = await Search(_alice).Execute(new SearchFoodsInput("skyr"));
+
+        Assert.Equal(["Homemade skyr bowl"], result.Foods.Select(f => f.Name));
+        Assert.Equal(["Skyr nature 0%", "Skyr drink"], result.Products.Select(p => p.Name));
+        Assert.False(result.OnlineUnavailable);
+    }
+
+    [Fact]
+    public async Task Search_ByBarcode_ShouldShowTheProductWithItsValuesPer100G_AndServing()
+    {
+        var result = await Search(_alice).Execute(new SearchFoodsInput(" 3329770077003 "));
+
+        var product = Assert.Single(result.Products);
+        Assert.Equal(new ProductNutrientsData(57, 9.5m, 3.6m, 0.5m, 0), product.Per100G);
+        Assert.Equal([new ServingSizeData("serving", 150)], product.Servings);
+        Assert.True(product.Complete);
+        Assert.Empty(result.Foods);
+    }
+
+    [Fact]
+    public async Task SavingTheSameProductTwice_ShouldKeepOneCopy_AndSearchShouldReturnThatCopy()
+    {
+        var product = (await Search(_alice).Execute(new SearchFoodsInput("3329770077003"))).Products.Single();
+
+        var first = await Save(_alice).Execute(AsInput(product));
+        var second = await Save(_alice).Execute(AsInput(product) with { Name = "Something else" });
+        var again = await Search(_alice).Execute(new SearchFoodsInput("3329770077003"));
+        var byName = await Search(_alice).Execute(new SearchFoodsInput("skyr"));
+
+        Assert.True(first.Created);
+        Assert.False(second.Created);
+        Assert.Equal(first.Food.Id, second.Food.Id);
+        Assert.Equal("Skyr nature 0%", second.Food.Name);
+        Assert.Equal("OpenFoodFacts", first.Food.Source);
+        Assert.Equal("3329770077003", first.Food.ExternalId);
+        Assert.Single(FoodRepository.All);
+        Assert.Equal(first.Food.Id, Assert.Single(again.Foods).Id);
+        Assert.Empty(again.Products);
+        Assert.Equal([first.Food.Id], byName.Foods.Select(f => f.Id));
+        Assert.Equal(["Skyr drink"], byName.Products.Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task AnotherUsersCopy_ShouldNotCountAsYours()
+    {
+        var product = (await Search(_bob).Execute(new SearchFoodsInput("3329770077003"))).Products.Single();
+        await Save(_bob).Execute(AsInput(product));
+
+        var result = await Search(_alice).Execute(new SearchFoodsInput("3329770077003"));
+
+        Assert.Empty(result.Foods);
+        Assert.Single(result.Products);
+    }
+
+    [Fact]
+    public async Task DatabaseDown_ShouldStillReturnOwnFoods_AndSaySo()
+    {
+        await Create(_alice).Execute(new CreateFoodInput("Skyr with honey", null, new NutrientsData(110, 9, 15, 1)));
+        var product = (await Search(_alice).Execute(new SearchFoodsInput("3017620422003"))).Products.Single();
+        await Save(_alice).Execute(AsInput(product));
+        _database.Down = true;
+
+        var byName = await Search(_alice).Execute(new SearchFoodsInput("skyr"));
+        var byBarcode = await Search(_alice).Execute(new SearchFoodsInput("3017620422003"));
+
+        Assert.True(byName.OnlineUnavailable);
+        Assert.Equal(["Skyr with honey"], byName.Foods.Select(f => f.Name));
+        Assert.Empty(byName.Products);
+        Assert.True(byBarcode.OnlineUnavailable);
+        Assert.Equal(["Nutella"], byBarcode.Foods.Select(f => f.Name));
+    }
+
+    [Fact]
+    public async Task AProductWithoutKcal_ShouldBeIncomplete_AndCantBeSavedHalfEmpty()
+    {
+        var product = (await Search(_alice).Execute(new SearchFoodsInput("6111246721261"))).Products.Single();
+
+        Assert.False(product.Complete);
+        Assert.Null(product.Per100G.Kcal);
+        // Saving needs every value: the API's required kcal makes the client ask for it first; filled in, it saves.
+        var saved = await Save(_alice).Execute(AsInput(product) with { Per100G = new NutrientsData(150, 7.3m, 6.1m, 12) });
+        Assert.Equal(150, saved.Food.Per100G.Kcal);
+    }
+
+    [Fact]
+    public async Task ImplausibleProductValues_ShouldBeIncomplete()
+    {
+        var odd = new FoodCandidate("12345678", "Typo bar", null, new FoodCandidateNutrients(4500, 6, 57, 31, null), null);
+        var search = new SearchFoods(UnitOfWork, StubCurrentUser.With(_alice), new StubFoodDatabase(odd), CreateLogger<SearchFoods>());
+
+        var product = (await search.Execute(new SearchFoodsInput("12345678"))).Products.Single();
+
+        Assert.False(product.Complete);
+    }
+
+    [Theory]
+    [InlineData("a")]
+    [InlineData(" ")]
+    public async Task Search_TooShort_ShouldSayWhy(string query)
+    {
+        var e = await Assert.ThrowsAsync<InvalidNutritionException>(() => Search(_alice).Execute(new SearchFoodsInput(query)));
+        Assert.Equal("Type at least 2 characters to search.", e.Message);
+        Assert.Equal(0, _database.Calls);
+    }
+
+    [Theory]
+    [InlineData("12345")]
+    [InlineData("12345678901234567")]
+    [InlineData("abc12345")]
+    public async Task Save_WithAnInvalidBarcode_ShouldSayWhy(string barcode)
+    {
+        var e = await Assert.ThrowsAsync<InvalidNutritionException>(() =>
+            Save(_alice).Execute(new SaveDatabaseFoodInput(barcode, "Thing", null, new NutrientsData(100, 1, 1, 1))));
+        Assert.Equal("A barcode is 6 to 14 digits.", e.Message);
+    }
+}

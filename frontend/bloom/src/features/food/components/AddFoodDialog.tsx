@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ChevronLeft, Pencil, Plus, Search } from "lucide-react";
+import { ChevronLeft, Pencil, Plus, ScanBarcode, Search } from "lucide-react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { FoodData, MealName } from "../../../assets/js/data/apiTypes.ts";
-import { createFood, deleteFood, getFoods, updateFood } from "../api.ts";
+import type { DatabaseFoodBody, FoodData, MealName, ProductData, SearchFoodsOutput } from "../../../assets/js/data/apiTypes.ts";
+import { createFood, deleteFood, getFoods, saveDatabaseFood, searchFoods, updateFood } from "../api.ts";
+import { canScanBarcodes, isBarcode } from "../barcode.ts";
 import { saveFoodEntry } from "../outbox.ts";
 import { formatKcal, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
 import AmountFields from "./AmountFields.tsx";
+import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm from "./FoodForm.tsx";
 import MealPicker from "./MealPicker.tsx";
 import NumberField from "./NumberField.tsx";
@@ -21,12 +23,42 @@ interface AddFoodDialogProps {
     onLogged: (status: "synced" | "queued") => void;
 }
 
-type Step = { kind: "pick" } | { kind: "new" } | { kind: "amount"; food: FoodData } | { kind: "edit"; food: FoodData };
+type Step =
+    | { kind: "pick" }
+    | { kind: "new" }
+    | { kind: "scan" }
+    | { kind: "product"; product: ProductData }
+    | { kind: "amount"; food: FoodData }
+    | { kind: "edit"; food: FoodData };
+
+/** What the online search last answered for a query; `result` null = the food database couldn't be reached. */
+type OnlineSearch = { query: string; result: SearchFoodsOutput | null };
+
+const SEARCH_DELAY_MS = 350;
+const NUTRIENT_NAMES = { kcal: "calories", proteinG: "protein", carbsG: "carbs", fatG: "fat" } as const;
 
 const matches = (f: FoodData, q: string) =>
-    f.name.toLowerCase().includes(q) || (f.brand?.toLowerCase().includes(q) ?? false);
+    isBarcode(q) ? f.externalId === q : f.name.toLowerCase().includes(q) || (f.brand?.toLowerCase().includes(q) ?? false);
 
-/** Pick one of your foods (or make one) and say how much, or quick add the totals. */
+/** A product's values as a request; only called for complete products or after the user filled in the gaps. */
+function productBody(p: ProductData): DatabaseFoodBody {
+    const n = p.per100G;
+    return {
+        barcode: p.barcode, name: p.name, brand: p.brand, servings: p.servings,
+        per100G: { kcal: n.kcal ?? 0, proteinG: n.proteinG ?? 0, carbsG: n.carbsG ?? 0, fatG: n.fatG ?? 0, fibreG: n.fibreG },
+    };
+}
+
+/** "Open Food Facts has no calories for this product." or a hint that the values look off. */
+function productNotice(p: ProductData): string {
+    const missing = (Object.keys(NUTRIENT_NAMES) as (keyof typeof NUTRIENT_NAMES)[])
+        .filter(k => p.per100G[k] == null).map(k => NUTRIENT_NAMES[k]);
+    if (missing.length === 0) return "Some values from Open Food Facts look off. Check them against the label before saving.";
+    const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}`;
+    return `Open Food Facts has no ${list} for this product. Fill in what's missing from the label.`;
+}
+
+/** Pick one of your foods, a product from Open Food Facts (search or barcode) or make one, then say how much; or quick add. */
 function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onClose, onLogged }: AddFoodDialogProps) {
     const [tab, setTab] = useState<"foods" | "quick">(startWithQuickAdd ? "quick" : "foods");
     const [step, setStep] = useState<Step>({ kind: "pick" });
@@ -34,54 +66,150 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
     const [foods, setFoods] = useState<FoodData[] | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
+    const [online, setOnline] = useState<OnlineSearch | null>(null);
+    const [saving, setSaving] = useState<string | null>(null);
+    const [pickError, setPickError] = useState<string | null>(null);
+    const scanning = useMemo(canScanBarcodes, []);
 
     useEffect(() => {
         getFoods().then(setFoods).catch(e => { setFoods([]); setLoadError((e as { error?: string })?.error ?? "Couldn't load your foods."); });
     }, []);
 
     const q = query.trim().toLowerCase();
-    const shown = useMemo(() => (foods ?? []).filter(f => !q || matches(f, q)), [foods, q]);
 
-    const title = step.kind === "new" ? "New food" : step.kind === "edit" ? `Edit ${step.food.name}` : step.kind === "amount" ? step.food.name : `Add to ${initialMeal.toLowerCase()}`;
-    const subtitle = step.kind === "amount" && step.food.brand ? step.food.brand : undefined;
+    // Open Food Facts (through the server) once typing pauses. Offline, own foods are all there is.
+    useEffect(() => {
+        if (q.length < 2) return;
+        let live = true;
+        const timer = window.setTimeout(() => {
+            if (!navigator.onLine) { setOnline({ query: q, result: null }); return; }
+            searchFoods(q)
+                .then(result => { if (live) setOnline({ query: q, result }); })
+                .catch(() => { if (live) setOnline({ query: q, result: null }); });
+        }, SEARCH_DELAY_MS);
+        return () => { live = false; window.clearTimeout(timer); };
+    }, [q]);
+
+    const current = q.length >= 2 && online?.query === q ? online : null;
+    const searching = q.length >= 2 && !current;
+    const unavailable = !!current && (current.result === null || current.result.onlineUnavailable);
+    const products = current?.result?.products ?? [];
+
+    const own = useMemo(() => {
+        const local = (foods ?? []).filter(f => !q || matches(f, q));
+        const fromServer = (current?.result?.foods ?? []).filter(f => !local.some(l => l.id === f.id));
+        return [...local, ...fromServer];
+    }, [foods, q, current]);
+
+    async function pickProduct(product: ProductData) {
+        if (saving) return;
+        if (!product.complete) { setStep({ kind: "product", product }); return; }
+        setPickError(null);
+        setSaving(product.barcode);
+        try {
+            const food = await saveDatabaseFood(productBody(product));
+            setFoods(list => (list?.some(f => f.id === food.id) ? list : [...(list ?? []), food]));
+            setStep({ kind: "amount", food });
+        } catch (err) {
+            setPickError((err as { error?: string })?.error ?? "Couldn't save that product, try again.");
+        } finally {
+            setSaving(null);
+        }
+    }
+
+    const title =
+        step.kind === "new" ? "New food"
+        : step.kind === "scan" ? "Scan a barcode"
+        : step.kind === "product" ? step.product.name
+        : step.kind === "edit" ? `Edit ${step.food.name}`
+        : step.kind === "amount" ? step.food.name
+        : `Add to ${initialMeal.toLowerCase()}`;
+    const subtitle = step.kind === "amount" ? step.food.brand ?? undefined : step.kind === "product" ? step.product.brand ?? undefined : undefined;
+    const typedBarcode = isBarcode(q);
 
     return (
         <Overlay title={title} subtitle={subtitle} onClose={onClose} panelClassName="food-dialog">
             {step.kind === "pick" && (
                 <div className="segmented food-tabs" role="tablist" aria-label="How to add">
-                    <button type="button" role="tab" aria-selected={tab === "foods"} className={`segmented-item${tab === "foods" ? " active" : ""}`} onClick={() => setTab("foods")}>Your foods</button>
+                    <button type="button" role="tab" aria-selected={tab === "foods"} className={`segmented-item${tab === "foods" ? " active" : ""}`} onClick={() => setTab("foods")}>Search</button>
                     <button type="button" role="tab" aria-selected={tab === "quick"} className={`segmented-item${tab === "quick" ? " active" : ""}`} onClick={() => setTab("quick")}>Quick add</button>
                 </div>
             )}
 
             {step.kind === "pick" && tab === "foods" && (
                 <div className="food-pick">
-                    <label className="food-search">
-                        <Search size={15} aria-hidden />
-                        <span className="sr-only">Search your foods</span>
-                        <input type="search" value={query} placeholder="Search your foods" autoFocus onChange={e => setQuery(e.target.value)} />
-                    </label>
+                    <div className="food-search-row">
+                        <label className="food-search">
+                            <Search size={15} aria-hidden />
+                            <span className="sr-only">Search foods or type a barcode</span>
+                            <input type="search" value={query} placeholder="Search foods or type a barcode" autoFocus
+                                onChange={e => { setQuery(e.target.value); setPickError(null); }} />
+                        </label>
+                        {scanning && (
+                            <button type="button" className="button-component modern food-scan-btn" onClick={() => setStep({ kind: "scan" })}>
+                                <ScanBarcode size={16} aria-hidden /> Scan
+                            </button>
+                        )}
+                    </div>
                     {loadError && <p className="food-error" role="alert">{loadError}</p>}
+                    {pickError && <p className="food-error" role="alert">{pickError}</p>}
+
                     {foods === null ? (
                         <p className="tool-hint">Loading your foods…</p>
-                    ) : shown.length === 0 ? (
-                        <p className="tool-hint food-pick-empty">
-                            {foods.length === 0 ? "You have no foods yet. Add the first one with its label values." : `No food matches “${query.trim()}”.`}
-                        </p>
                     ) : (
-                        <ul className="food-pick-list">
-                            {shown.map(f => (
-                                <li key={f.id}>
-                                    <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f })}>
-                                        <span className="food-pick-name">{f.name}{f.brand && <span className="food-muted"> · {f.brand}</span>}</span>
-                                        <span className="food-muted">{formatKcal(f.per100G.kcal)} kcal / 100 g</span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="food-pick-results">
+                            {own.length > 0 && (
+                                <section aria-label="Your foods">
+                                    {products.length > 0 && <h3 className="food-pick-heading">Your foods</h3>}
+                                    <ul className="food-pick-list">
+                                        {own.map(f => (
+                                            <li key={f.id}>
+                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f })}>
+                                                    <span className="food-pick-name">{f.name}{f.brand && <span className="food-muted"> · {f.brand}</span>}</span>
+                                                    <span className="food-muted">{formatKcal(f.per100G.kcal)} kcal / 100 g</span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+
+                            {products.length > 0 && (
+                                <section aria-label="Open Food Facts">
+                                    <h3 className="food-pick-heading">Open Food Facts</h3>
+                                    <ul className="food-pick-list">
+                                        {products.map(p => (
+                                            <li key={p.barcode}>
+                                                <button type="button" className="food-pick-item" disabled={saving === p.barcode} onClick={() => pickProduct(p)}>
+                                                    <span className="food-pick-name">{p.name}{p.brand && <span className="food-muted"> · {p.brand}</span>}</span>
+                                                    <span className="food-muted">
+                                                        {saving === p.barcode ? "Saving…" : p.per100G.kcal != null ? `${formatKcal(p.per100G.kcal)} kcal / 100 g` : "values missing"}
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+
+                            {own.length === 0 && products.length === 0 && !searching && (
+                                <p className="tool-hint food-pick-empty">
+                                    {!q ? (foods.length === 0 ? "You have no foods yet. Search Open Food Facts, or add one with its label values." : "")
+                                        : typedBarcode && current && !unavailable ? `No product with barcode ${q}. Add it with its label values.`
+                                        : `No food matches “${query.trim()}”.`}
+                                </p>
+                            )}
+                        </div>
                     )}
+
+                    <p className="food-online-status" role="status">
+                        {searching ? "Searching Open Food Facts…"
+                            : unavailable ? "Online search isn't available right now. Your own foods still work."
+                            : ""}
+                    </p>
+
                     <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "new" })}>
-                        <Plus size={14} aria-hidden /> New food{q && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}
+                        <Plus size={14} aria-hidden /> New food{q && !typedBarcode && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}
                     </button>
                 </div>
             )}
@@ -90,13 +218,35 @@ function AddFoodDialog({ date, meal: initialMeal, startWithQuickAdd = false, onC
                 <QuickAddForm date={date} meal={meal} onMeal={setMeal} onLogged={onLogged} onCancel={onClose} />
             )}
 
+            {step.kind === "scan" && (
+                <BarcodeScanner
+                    onCancel={() => setStep({ kind: "pick" })}
+                    onDetected={code => { setQuery(code); setStep({ kind: "pick" }); }}
+                />
+            )}
+
             {step.kind === "new" && (
                 <FoodForm
-                    initialName={query.trim()}
+                    initialName={typedBarcode ? "" : query.trim()}
                     onCancel={() => setStep({ kind: "pick" })}
                     onSave={async body => {
-                        const food = await createFood(body);
+                        const food = typedBarcode
+                            ? await saveDatabaseFood({ ...body, barcode: q })
+                            : await createFood(body);
                         setFoods(list => [...(list ?? []), food]);
+                        setStep({ kind: "amount", food });
+                    }}
+                />
+            )}
+
+            {step.kind === "product" && (
+                <FoodForm
+                    draft={{ name: step.product.name, brand: step.product.brand, per100G: step.product.per100G, servings: step.product.servings }}
+                    notice={productNotice(step.product)}
+                    onCancel={() => setStep({ kind: "pick" })}
+                    onSave={async body => {
+                        const food = await saveDatabaseFood({ ...body, barcode: step.product.barcode });
+                        setFoods(list => (list?.some(f => f.id === food.id) ? list : [...(list ?? []), food]));
                         setStep({ kind: "amount", food });
                     }}
                 />
@@ -169,6 +319,7 @@ function AmountForm({ food, date, meal, onMeal, onLogged, onBack, onEdit }: Amou
 
     return (
         <form className="food-form" onSubmit={submit} noValidate>
+            <p className="food-per100"><span className="food-muted">Per 100 g</span> <NutrientLine n={food.per100G} /></p>
             <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} onUnit={u => {
                 setUnit(u);
                 setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
