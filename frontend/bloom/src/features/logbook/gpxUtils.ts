@@ -12,13 +12,6 @@ export interface GpxTrackPoint {
     grade?: number;
 }
 
-export interface KmSplit {
-    km: number;
-    durationMs: number;
-    pace: number; // min/km
-    avgHr?: number;
-}
-
 export interface GpxStats {
     distanceKm: number;
     elevationGainM: number;
@@ -250,46 +243,6 @@ export function formatDuration(ms: number): string {
     if (h > 0) return `${h}h ${m}m`;
     if (m > 0) return `${m}m ${sec}s`;
     return `${sec}s`;
-}
-
-export function formatPace(minPerKm: number): string {
-    if (!isFinite(minPerKm) || minPerKm <= 0 || minPerKm > 60) return "--";
-    const min = Math.floor(minPerKm);
-    const sec = Math.round((minPerKm - min) * 60);
-    return `${min}:${sec.toString().padStart(2, "0")}`;
-}
-
-export function computeKmSplits(points: GpxTrackPoint[]): KmSplit[] {
-    if (points.length < 2) return [];
-    const maxKm = Math.floor(points[points.length - 1].distanceKm);
-    const splits: KmSplit[] = [];
-
-    for (let k = 1; k <= maxKm; k++) {
-        const seg = points.filter(p => p.distanceKm >= k - 1 && p.distanceKm < k);
-        if (seg.length < 2) continue;
-
-        const first = seg[0], last = seg[seg.length - 1];
-        const actualDist = last.distanceKm - first.distanceKm;
-        if (actualDist <= 0) continue;
-
-        let durationMs: number;
-        if (first.elapsedMs !== undefined && last.elapsedMs !== undefined) {
-            durationMs = last.elapsedMs - first.elapsedMs;
-        } else {
-            const speeds = seg.map(p => p.speedKph).filter((v): v is number => v !== undefined && v > 0.5);
-            if (speeds.length === 0) continue;
-            const avgKph = speeds.reduce((a, b) => a + b, 0) / speeds.length;
-            durationMs = (actualDist / avgKph) * 3_600_000;
-        }
-
-        if (durationMs <= 0) continue;
-        const pace = (durationMs / 60000) / actualDist;
-        const hrs = seg.map(p => p.hr).filter((v): v is number => v !== undefined);
-        const avgHr = hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : undefined;
-
-        splits.push({ km: k, durationMs, pace, avgHr });
-    }
-    return splits;
 }
 
 /** Fills a cardio set's empty distance and duration from a GPX track; fields already filled in are kept. */

@@ -1,6 +1,5 @@
 import { newId } from "../../../utils/id.ts";
 import { useState, useRef } from "react";
-import { createPortal } from "react-dom";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -8,8 +7,7 @@ import type { LoggedExercise, LoggedSet } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import LogSortableSetRow, { type LogRowItem } from "./LogSortableSetRow.tsx";
-import { parseGpx, parseGpxTrackPoints, formatDuration, prefillSetFromGpx, type GpxStats } from "../gpxUtils.ts";
-import GpxMapOverlay from "./GpxMapOverlay.tsx";
+import { parseGpx, formatDuration, prefillSetFromGpx, type GpxStats } from "../gpxUtils.ts";
 import { workingSetNumbers, duplicateSet, defaultSet } from "../logbookUtils.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
@@ -33,7 +31,6 @@ interface LogExerciseCardProps {
     /** The user's gear closet, offered in the gear picker. */
     userGear?: string[];
     autoFocus?: boolean;
-    autoOpenMap?: boolean;
     /** Id of the saved workout; when set, the route links to its full activity page. */
     activityId?: string;
     /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
@@ -75,7 +72,7 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, autoOpenMap, activityId, groupFlags, onLinkNext, onUnlink }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, groupFlags, onLinkNext, onUnlink }: LogExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -90,7 +87,6 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const [gpxStats, setGpxStats] = useState<GpxStats | null>(() =>
         exercise.gpxData ? parseGpx(exercise.gpxData) : null
     );
-    const [mapOpen, setMapOpen] = useState(() => !!(autoOpenMap && exercise.gpxData));
     const [noteOpen, setNoteOpen] = useState(() => !!exercise.note);
     const [noteAutoFocus, setNoteAutoFocus] = useState(false);
 
@@ -256,24 +252,18 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 )}
                 {isCardio && cardioModule && (
                     gpxStats ? (
-                        <>
-                            {mapOpen && exercise.gpxData && createPortal(
-                                <GpxMapOverlay
-                                    points={parseGpxTrackPoints(exercise.gpxData)}
-                                    stats={gpxStats}
-                                    onClose={() => setMapOpen(false)}
-                                />,
-                                document.body
+                        // A saved workout opens its analysis page; a draft has no route on the server yet, so it only shows the numbers.
+                        <div className={`gpx-stats${activityId ? " gpx-stats-clickable" : ""}`}>
+                            {activityId ? (
+                                <Link to={`/activities/${activityId}`} className="gpx-stats-link">
+                                    <GpxSummary stats={gpxStats} />
+                                    <span className="gpx-activity-link">Analysis</span>
+                                </Link>
+                            ) : (
+                                <GpxSummary stats={gpxStats} />
                             )}
-                            <div className="gpx-stats gpx-stats-clickable" onClick={() => setMapOpen(true)}>
-                                <MapPin size={12} className="gpx-stats-icon" />
-                                <span>{gpxStats.distanceKm.toFixed(2)} km</span>
-                                {gpxStats.elevationGainM > 0 && <span>+{Math.round(gpxStats.elevationGainM)} m</span>}
-                                {gpxStats.durationMs > 0 && <span>{formatDuration(gpxStats.durationMs)}</span>}
-                                {activityId && <Link to={`/activities/${activityId}`} className="gpx-activity-link" onClick={e => e.stopPropagation()}>Full analysis</Link>}
-                                <button className="gpx-remove" onClick={e => { e.stopPropagation(); handleRemoveGpx(); }} aria-label="Remove GPX"><X size={11} /></button>
-                            </div>
-                        </>
+                            <button className="gpx-remove" onClick={handleRemoveGpx} aria-label="Remove GPX"><X size={11} /></button>
+                        </div>
                     ) : (
                         <>
                             <input ref={fileInputRef} type="file" accept=".gpx,.tcx" style={{ display: "none" }} onChange={handleGpxFile} />
@@ -283,6 +273,17 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 )}
             </section>
         </div>
+    );
+}
+
+function GpxSummary({ stats }: { stats: GpxStats }) {
+    return (
+        <>
+            <MapPin size={12} className="gpx-stats-icon" aria-hidden />
+            <span>{stats.distanceKm.toFixed(2)} km</span>
+            {stats.elevationGainM > 0 && <span>+{Math.round(stats.elevationGainM)} m</span>}
+            {stats.durationMs > 0 && <span>{formatDuration(stats.durationMs)}</span>}
+        </>
     );
 }
 

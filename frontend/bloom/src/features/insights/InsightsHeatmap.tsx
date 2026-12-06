@@ -173,8 +173,8 @@ export default function InsightsHeatmap({ routes }: InsightsHeatmapProps) {
                     {selectedRoute && (
                         <button
                             className="insights-heatmap-picker-btn"
-                            onClick={() => navigate("/logbook", { state: { selectedLogId: selectedRoute.logId, openMap: true } })}
-                            title="View this log"
+                            onClick={() => navigate(`/activities/${selectedRoute.logId}`)}
+                            title="Open the analysis"
                         >
                             <ArrowUpRight size={13} />
                         </button>
@@ -199,8 +199,8 @@ export default function InsightsHeatmap({ routes }: InsightsHeatmapProps) {
                                 </div>
                                 <button
                                     className="insights-heatmap-picker-goto"
-                                    title="Open log"
-                                    onClick={e => { e.stopPropagation(); navigate("/logbook", { state: { selectedLogId: r.logId, openMap: true } }); }}
+                                    title="Open the analysis"
+                                    onClick={e => { e.stopPropagation(); navigate(`/activities/${r.logId}`); }}
                                 >
                                     <ArrowUpRight size={12} />
                                 </button>

@@ -1159,7 +1159,17 @@
 
 .gpx-stats span { white-space: nowrap; }
 
-.gpx-stats span + span::before {
+.gpx-stats-link {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.gpx-stats span + span:not(.gpx-activity-link)::before {
     content: "·";
     margin-right: 0.45rem;
     color: var(--border);
@@ -1179,7 +1189,7 @@
 .gpx-remove:hover { color: var(--danger); }
 
 .gpx-activity-link { margin-left: auto; font-size: var(--text-sm); color: var(--primary); white-space: nowrap; }
-.gpx-activity-link:hover { text-decoration: underline; }
+.gpx-stats-link:hover .gpx-activity-link { text-decoration: underline; }
 
 
 /* =============================================================================
