@@ -152,7 +152,7 @@ that run every route as a user with everything off.
 - Only the scale in `src/utils/breakpoints.ts`: **480 · 640 · 768 · 1024 · 1300 · 1500** (`breakpoints.test.ts`).
   768 is where the sidebar becomes the bottom nav and controls become thumb-sized.
 - At every viewport (320 → 1920) no page scrolls sideways, nothing sticks out of the screen unless it's inside a
-  container that scrolls/clips on purpose, and text is never cut without an ellipsis (`e2e/layout.spec.ts`).
+  container that scrolls/clips on purpose, and text is never cut without an ellipsis (`e2e/layout.spec.ts`; feature interactions in `e2e/<feature>.spec.ts`).
   Wide content (tables, sheets, code) goes in an `overflow-x: auto` wrapper.
 - Use `rem` for sizes (root stays 16px), the CSS custom properties in `shared.css` (`--text-*`, `--radius-*`,
   colours) and the shared button system in `screen.css`. Don't hard-code colours or sizes in components.

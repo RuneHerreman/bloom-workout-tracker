@@ -57,7 +57,7 @@ than the rest of the app, and "done" said before anyone looked at it on a real s
   `features/settings/registry.ts` and `defaults.ts`; a link to a setting points at its own screen
   (e.g. `/profile/features`), not `/profile`.
 - New route: `App.tsx` **and** `e2e/routes.ts`. Replacing a component an e2e interaction test clicks
-  (`e2e/layout.spec.ts`)? Update that test in the same change.
+  (`e2e/<feature>.spec.ts`; shared helpers in `e2e/helpers.ts`)? Update that test in the same change.
 - Components live in their feature folder (`features/<feature>/components`); shared ones in `components/general`.
 
 ## 6. Done
