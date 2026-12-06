@@ -176,6 +176,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/heart-rate-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The authenticated user's five heart-rate zones (null until set), plus what their data suggests for max and resting heart rate. */
+        get: operations["GetHeartRateZonesController"];
+        /** @description Set the heart-rate zones from a method (max HR, heart-rate reserve or LTHR) and its figures; bounds are calculated unless given. Time in zone is recounted for every activity in the background. */
+        put: operations["UpdateHeartRateZonesController"];
+        post?: never;
+        /** @description Remove the heart-rate zones; the time in zone stored on activities is dropped in the background. */
+        delete: operations["ClearHeartRateZonesController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/preferences": {
         parameters: {
             query?: never;
@@ -991,6 +1010,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/routes/polylines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Simplified tracks (encoded polylines) of your GPS activities between from and to (inclusive, yyyy-MM-dd), optionally for one sport, for heatmaps. */
+        get: operations["GetRoutePolylinesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/best-efforts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The user's personal records over all activities: fastest 400 m, 1 k, 5 k, 10 k, half and full marathon, best 5/20/60-minute power or speed, with how each record progressed. */
+        get: operations["GetBestEffortsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/{WorkoutId}/best-efforts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The fastest stretches inside one activity (where they start, how long they took), flagged as PR where they beat every earlier effort. The route id is the workout id. */
+        get: operations["GetRouteBestEffortsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/{WorkoutId}/streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id. */
+        get: operations["GetRouteStreamsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1007,6 +1094,47 @@ export interface components {
             /** Format: date-time */
             lastUsedAt: null | string;
             expired: boolean;
+        };
+        BestEffortData: {
+            key: string;
+            label: string;
+            kind: string;
+            /** Format: double */
+            distanceM: number | string;
+            /** Format: double */
+            durationS: number | string;
+            /** Format: double */
+            startDistanceM: number | string;
+            /** Format: double */
+            startTimeS: number | string;
+            /** Format: int32 */
+            startIndex: number | string;
+            /** Format: int32 */
+            endIndex: number | string;
+            /** Format: double */
+            avgSpeedMps: number | string;
+            /** Format: int32 */
+            avgPowerW: null | number | string;
+            isPr: boolean;
+            isRecord: boolean;
+        };
+        BestEffortEntryData: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: date-time */
+            startedAt: string;
+            sport: string;
+            effort: components["schemas"]["BestEffortData"];
+        };
+        BestEffortRecordData: {
+            key: string;
+            label: string;
+            kind: string;
+            sport: string;
+            /** Format: int32 */
+            activities: number | string;
+            best: components["schemas"]["BestEffortEntryData"];
+            progression: components["schemas"]["BestEffortEntryData"][];
         };
         BodyMeasurementData: {
             /** Format: date */
@@ -1218,6 +1346,9 @@ export interface components {
             nutrients: components["schemas"]["NutrientsData"];
             per100G: null | components["schemas"]["NutrientsData"];
         };
+        GetBestEffortsOutput: {
+            records: components["schemas"]["BestEffortRecordData"][];
+        };
         GetGoogleHealthAuthUrlResponse: {
             url: string;
         };
@@ -1225,6 +1356,10 @@ export interface components {
             activity: components["schemas"]["DailyActivityData"][];
             sleep: components["schemas"]["SleepSessionData"][];
             heart: components["schemas"]["HeartMetricsData"][];
+        };
+        GetHeartRateZonesOutput: {
+            zones: null | components["schemas"]["HeartRateZonesData"];
+            suggestion: components["schemas"]["HeartRateSuggestion"];
         };
         GetNutritionTargetsOutput: {
             targets: null | components["schemas"]["NutritionTargetsData"];
@@ -1243,6 +1378,36 @@ export interface components {
             averagePeriods: number | string;
             prs: components["schemas"]["PeriodPr"][];
             goal: null | components["schemas"]["GoalProgress"];
+        };
+        GetRouteBestEffortsOutput: {
+            /** Format: uuid */
+            workoutId: string;
+            efforts: components["schemas"]["BestEffortData"][];
+        };
+        GetRoutePolylinesOutput: {
+            routes: components["schemas"]["RoutePolylineData"][];
+        };
+        GetRouteStreamsOutput: {
+            /** Format: uuid */
+            workoutId: string;
+            sport: string;
+            /** Format: date-time */
+            startedAt: string;
+            stats: components["schemas"]["RouteStatsData"];
+            /** Format: int32 */
+            count: number | string;
+            distanceM: (number | string)[];
+            timeS: null | (null | number | string)[];
+            lat: (number | string)[];
+            lon: (number | string)[];
+            eleM: null | (null | number | string)[];
+            hr: null | (null | number | string)[];
+            cadence: null | (null | number | string)[];
+            powerW: null | (null | number | string)[];
+            speedMps: null | (null | number | string)[];
+            polyline: string;
+            zones: null | components["schemas"]["HeartRateZonesData"];
+            zoneSeconds: null | (number | string)[];
         };
         GetStravaAuthUrlResponse: {
             url: string;
@@ -1344,6 +1509,24 @@ export interface components {
             respiratoryRate?: null | number | string;
             /** Format: double */
             skinTempDeltaC?: null | number | string;
+        };
+        HeartRateSuggestion: {
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+        };
+        /** @enum {unknown} */
+        HeartRateZoneMethod: "MaxHr" | "HeartRateReserve" | "Lthr";
+        HeartRateZonesData: {
+            method: components["schemas"]["HeartRateZoneMethod"];
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+            /** Format: int32 */
+            lthr: null | number | string;
+            upperBounds: (number | string)[];
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -1782,6 +1965,36 @@ export interface components {
             /** Format: int32 */
             templates: number | string;
         };
+        RoutePolylineData: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: date-time */
+            startedAt: string;
+            sport: string;
+            /** Format: double */
+            distanceM: number | string;
+            polyline: string;
+        };
+        RouteStatsData: {
+            /** Format: double */
+            distanceM: number | string;
+            /** Format: double */
+            elapsedSeconds: null | number | string;
+            /** Format: double */
+            movingSeconds: null | number | string;
+            /** Format: double */
+            elevationGainM: null | number | string;
+            /** Format: double */
+            elevationLossM: null | number | string;
+            /** Format: double */
+            avgHr: null | number | string;
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: double */
+            avgCadence: null | number | string;
+            /** Format: double */
+            avgPowerW: null | number | string;
+        };
         SaveDatabaseFoodOutput: {
             food: components["schemas"]["FoodData"];
             created: boolean;
@@ -1927,6 +2140,19 @@ export interface components {
         UpdateGearIconBody: {
             name: string;
             kind: null | string;
+        };
+        UpdateHeartRateZonesBody: {
+            method: components["schemas"]["HeartRateZoneMethod"];
+            /** Format: int32 */
+            maxHr: null | number | string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+            /** Format: int32 */
+            lthr: null | number | string;
+            upperBounds: null | (number | string)[];
+        };
+        UpdateHeartRateZonesOutput: {
+            zones: components["schemas"]["HeartRateZonesData"];
         };
         UpdateLeaderboardVisibilityBody: {
             showOnLeaderboard: null | boolean;
@@ -2342,6 +2568,68 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateUserSexBody"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetHeartRateZonesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetHeartRateZonesOutput"];
+                };
+            };
+        };
+    };
+    UpdateHeartRateZonesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHeartRateZonesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateHeartRateZonesOutput"];
+                };
+            };
+        };
+    };
+    ClearHeartRateZonesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {
@@ -3913,6 +4201,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetHealthDataOutput"];
+                };
+            };
+        };
+    };
+    GetRoutePolylinesController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+                Sport?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRoutePolylinesOutput"];
+                };
+            };
+        };
+    };
+    GetBestEffortsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetBestEffortsOutput"];
+                };
+            };
+        };
+    };
+    GetRouteBestEffortsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                WorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRouteBestEffortsOutput"];
+                };
+            };
+        };
+    };
+    GetRouteStreamsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                WorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRouteStreamsOutput"];
                 };
             };
         };

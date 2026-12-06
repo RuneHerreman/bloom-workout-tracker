@@ -17,7 +17,7 @@ public sealed class ImportBodyTests : ApplicationTestBase
         var user = User.Create("scale@example.com", "sam", "hash", "Sam", "Lee", weight, 175, 3, new DateOnly(1991, 4, 4));
         await UserRepository.Save(user);
         var useCase = new ImportLoggedWorkouts(UnitOfWork, StubCurrentUser.With(user.Id),
-            new MockFindLoggedWorkoutsQuery([]), new MockSearchExerciseCatalogQuery([]), CreateLogger<ImportLoggedWorkouts>());
+            new MockFindLoggedWorkoutsQuery([]), new MockSearchExerciseCatalogQuery([]), CreateLogger<ImportLoggedWorkouts>(), Routes);
         return (user, useCase);
     }
 

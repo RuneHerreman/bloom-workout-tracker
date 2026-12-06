@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Strava;
@@ -21,7 +22,8 @@ public enum UpsertResult
 public class StravaImportService(
     IStravaClient stravaClient,
     IStravaActivityMapper mapper,
-    ILogger<StravaImportService> logger
+    ILogger<StravaImportService> logger,
+    WorkoutRouteSync routes
 )
 {
     public async Task<string> EnsureValidToken(
@@ -96,7 +98,10 @@ public class StravaImportService(
             }
 
             foreach (var log in logsThisPage)
+            {
                 await logRepo.Save(log);
+                await routes.Sync(uow, log, ct);
+            }
 
             if (logsThisPage.Count > 0)
                 await uow.Do(ct);
@@ -133,6 +138,7 @@ public class StravaImportService(
             existing.Value.Update(workoutInput.Name, workoutInput.Note, workoutInput.LoggedAt ?? existing.Value.LoggedAt, exercises,
                 ToSessionRpe(workoutInput) ?? existing.Value.SessionRpe);
             await logRepo.Save(existing.Value);
+            await routes.Sync(uow, existing.Value, ct);
             result = UpsertResult.Updated;
         }
         else
@@ -140,6 +146,7 @@ public class StravaImportService(
             var log = LoggedWorkout.Create(userId, workoutInput.Name, exercises, workoutInput.Note, workoutInput.LoggedAt, externalId,
                 ToSessionRpe(workoutInput));
             await logRepo.Save(log);
+            await routes.Sync(uow, log, ct);
             result = UpsertResult.Created;
         }
 

@@ -542,6 +542,167 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("YearInReviewDeliveries", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Routes.ActivityRoute", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("LoggedWorkoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Polyline")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Sport")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "BestEfforts", "Bloom.Domain.Routes.ActivityRoute.BestEfforts#BestEfforts", b1 =>
+                        {
+                            b1.Property<string>("Basis")
+                                .IsRequired();
+
+                            b1.Property<int>("Version");
+
+                            b1.ComplexCollection(typeof(List<Dictionary<string, object>>), "Efforts", "Bloom.Domain.Routes.ActivityRoute.BestEfforts#BestEfforts.Efforts#BestEffort", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<int?>("AvgPowerW");
+
+                                    b2.Property<double>("AvgSpeedMps");
+
+                                    b2.Property<double>("DistanceM");
+
+                                    b2.Property<double>("DurationS");
+
+                                    b2.Property<int>("EndIndex");
+
+                                    b2.Property<string>("Key")
+                                        .IsRequired();
+
+                                    b2.Property<double>("StartDistanceM");
+
+                                    b2.Property<int>("StartIndex");
+
+                                    b2.Property<double>("StartTimeS");
+                                });
+
+                            b1
+                                .ToJson("BestEfforts")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Stats", "Bloom.Domain.Routes.ActivityRoute.Stats#RouteStats", b1 =>
+                        {
+                            b1.Property<double?>("AvgCadence")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double?>("AvgHr")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double?>("AvgPowerW")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double>("DistanceM")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double?>("ElapsedSeconds")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double?>("ElevationGainM")
+                                .HasColumnType("double precision");
+
+                            b1.Property<double?>("ElevationLossM")
+                                .HasColumnType("double precision");
+
+                            b1.Property<int?>("MaxHr")
+                                .HasColumnType("integer");
+
+                            b1.Property<double?>("MovingSeconds")
+                                .HasColumnType("double precision");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Streams", "Bloom.Domain.Routes.ActivityRoute.Streams#RouteStreams", b1 =>
+                        {
+                            b1.PrimitiveCollection<string>("Cadence");
+
+                            b1.Property<int>("Count");
+
+                            b1.PrimitiveCollection<string>("DistanceM")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("EleM");
+
+                            b1.PrimitiveCollection<string>("Hr");
+
+                            b1.PrimitiveCollection<string>("Lat")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("Lon")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("PowerW");
+
+                            b1.PrimitiveCollection<string>("SpeedMps");
+
+                            b1.PrimitiveCollection<string>("TimeS");
+
+                            b1
+                                .ToJson("Streams")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ZoneTimes", "Bloom.Domain.Routes.ActivityRoute.ZoneTimes#ZoneTimes", b1 =>
+                        {
+                            b1.Property<string>("Fingerprint")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("Seconds")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("ZoneTimes")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoggedWorkoutId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.ToTable("ActivityRoutes", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Strava.StravaConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -620,6 +781,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<string>("HashedPassword")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("HeartRateZones")
+                        .HasColumnType("jsonb");
 
                     b.Property<int>("Height")
                         .HasColumnType("integer");
@@ -1104,6 +1268,21 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
             modelBuilder.Entity("Bloom.Domain.Reviews.YearInReviewDelivery", b =>
                 {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Routes.ActivityRoute", b =>
+                {
+                    b.HasOne("Bloom.Domain.LoggedWorkouts.LoggedWorkout", null)
+                        .WithMany()
+                        .HasForeignKey("LoggedWorkoutId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Bloom.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")

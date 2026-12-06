@@ -8,6 +8,7 @@ using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Reviews;
+using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
@@ -62,6 +63,7 @@ public static class EFCoreServices
                 IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
                 IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
                 IYearInReviewDeliveryRepository yearInReviewDeliveryRepository = sp.GetRequiredService<IYearInReviewDeliveryRepository>();
+                IActivityRouteRepository activityRouteRepository = sp.GetRequiredService<IActivityRouteRepository>();
                 IFoodRepository foodRepository = sp.GetRequiredService<IFoodRepository>();
                 IFoodDayRepository foodDayRepository = sp.GetRequiredService<IFoodDayRepository>();
                 INutritionTargetsRepository nutritionTargetsRepository = sp.GetRequiredService<INutritionTargetsRepository>();
@@ -82,6 +84,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(accessTokenRepository);
                 uow.RegisterRepository(googleHealthConnectionRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
+                uow.RegisterRepository(activityRouteRepository);
                 uow.RegisterRepository(foodRepository);
                 uow.RegisterRepository(foodDayRepository);
                 uow.RegisterRepository(nutritionTargetsRepository);
@@ -106,6 +109,7 @@ public static class EFCoreServices
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>()
             .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()
+            .AddScoped<IActivityRouteRepository, ActivityRouteRepository>()
             .AddScoped<IFoodRepository, FoodRepository>()
             .AddScoped<IFoodDayRepository, FoodDayRepository>()
             .AddScoped<INutritionTargetsRepository, NutritionTargetsRepository>();

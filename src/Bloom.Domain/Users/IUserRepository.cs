@@ -11,4 +11,7 @@ public interface IUserRepository : IRepository<User, UserId>
 
     /// <summary>The users who turned on Notifications → Year in review email. Preferences are stored as one document, so this filters after loading.</summary>
     Task<IReadOnlyList<User>> OptedInToYearInReviewEmail(CancellationToken ct = default);
+
+    /// <summary>The users with the Cardio &amp; routes module on (the default). Preferences are one document, so this filters after loading.</summary>
+    Task<IReadOnlyList<User>> WithCardioModuleOn(CancellationToken ct = default);
 }

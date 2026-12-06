@@ -63,7 +63,7 @@ function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSe
 }
 
 /** `fromList`: this history entry was added by opening a log from the list (phones), so back returns to the list. */
-type NavState = { selectedLogId?: string; fromList?: boolean; openMap?: boolean; openStart?: boolean; startTemplateId?: string } | null;
+type NavState = { selectedLogId?: string; fromList?: boolean; openStart?: boolean; startTemplateId?: string } | null;
 
 /** Where the list and the open log are separate screens (see .panel-body in shared.css). */
 const SEPARATE_SCREENS = below("md");
@@ -100,7 +100,6 @@ const LogbookPage = () => {
         if (navState?.openStart) setStartOpen(true);
     }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const openMap = !!navState?.openMap;
     const [loading, setLoading] = useState(() => peekLogs() === undefined);
     const [startOpen, setStartOpen] = useState(() => !!navState?.openStart);
     const [newlyCreatedId, setNewlyCreatedId] = useState<string | null>(null);
@@ -475,7 +474,6 @@ const LogbookPage = () => {
                             onExerciseCreated={handleExerciseCreated}
                             userGear={userGear}
                             autoFocusTitle={isDraftId(selectedLog.id) && !selectedLog.name}
-                            openMap={openMap}
                             isDraft={isDraftId(selectedLog.id)}
                             onDraftChange={handleDraftChange}
                             onDraftSaved={handleDraftSaved}

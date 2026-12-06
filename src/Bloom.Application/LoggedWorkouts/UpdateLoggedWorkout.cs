@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
@@ -21,7 +22,8 @@ public sealed record UpdateLoggedWorkoutOutput(Guid LoggedWorkoutId);
 public class UpdateLoggedWorkout(
     IUnitOfWork uow,
     ICurrentUser currentUser,
-    ILogger<UpdateLoggedWorkout> logger
+    ILogger<UpdateLoggedWorkout> logger,
+    WorkoutRouteSync routes
 ) : IUseCase<UpdateLoggedWorkoutInput, UpdateLoggedWorkoutOutput>
 {
     public async Task<UpdateLoggedWorkoutOutput> Execute(UpdateLoggedWorkoutInput input, CancellationToken ct = default)
@@ -43,6 +45,7 @@ public class UpdateLoggedWorkout(
             input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null);
 
         await logRepo.Save(log.Value);
+        await routes.Sync(uow, log.Value, ct);
         await uow.Do(ct);
 
         logger.LogInformation("LoggedWorkout updated | Id: {Id} - User: {UserId}", log.Value.Id, userId);

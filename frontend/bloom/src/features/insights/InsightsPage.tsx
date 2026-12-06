@@ -17,6 +17,7 @@ import Highlights from "./components/Highlights.tsx";
 import Explorer, { type ExplorerItem } from "./components/Explorer.tsx";
 import StrengthDetail from "./components/StrengthDetail.tsx";
 import CardioDetail from "./components/CardioDetail.tsx";
+import PersonalRecords from "./components/PersonalRecords.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import BodyView from "./components/BodyView.tsx";
 import HealthView from "./components/HealthView.tsx";
@@ -340,6 +341,8 @@ function InsightsPage() {
                                 {cardioDetail && <CardioDetail key={cardioDetail.id} activity={cardioDetail} range={range} />}
                             </Explorer>
 
+                            <PersonalRecords range={range} />
+
                             <div className="insights-grid">
                                 <section className="panel">
                                     <header className="panel-head">
@@ -375,6 +378,7 @@ function InsightsPage() {
                                         <header className="panel-head">
                                             <h2 className="panel-title">Routes</h2>
                                             <p className="panel-desc">{routes.length} GPS track{routes.length !== 1 ? "s" : ""}</p>
+                                            <Link to="/insights/routes" className="widget-link">Open the route explorer</Link>
                                         </header>
                                         <Suspense fallback={<div className="insights-heatmap insights-heatmap-loading" />}>
                                             <InsightsHeatmap routes={routes} />
@@ -384,6 +388,7 @@ function InsightsPage() {
                                     <section className="panel panel-placeholder">
                                         <h2 className="panel-title">Routes</h2>
                                         <p className="panel-desc">Attach a GPX file to a cardio exercise in your logbook to see your routes here.</p>
+                                        <Link to="/insights/routes" className="widget-link">Open the route explorer</Link>
                                     </section>
                                 )}
                             </div>

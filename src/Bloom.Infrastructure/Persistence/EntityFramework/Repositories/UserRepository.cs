@@ -25,4 +25,10 @@ public class UserRepository(DomainDbContext context) : EfCoreGenericRepository<U
         var users = await Context.Users.AsNoTracking().ToListAsync(ct);
         return users.Where(u => u.Preferences.YearInReviewEmail).ToList();
     }
+
+    public async Task<IReadOnlyList<User>> WithCardioModuleOn(CancellationToken ct = default)
+    {
+        var users = await Context.Users.AsNoTracking().ToListAsync(ct);
+        return users.Where(u => u.Preferences.CardioModule).ToList();
+    }
 }

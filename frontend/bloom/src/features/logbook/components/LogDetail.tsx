@@ -38,7 +38,6 @@ interface LogDetailProps {
     onExerciseCreated?: (exercise: Exercise) => void;
     userGear?: string[];
     autoFocusTitle?: boolean;
-    openMap?: boolean;
     /** A local, not-yet-saved log: Save creates it on the server. */
     isDraft?: boolean;
     /** Called on every edit of a draft so it can be kept in local storage. */
@@ -64,7 +63,7 @@ interface LogDetailProps {
 
 function LogDetail({
     log, exercises, onSave, onDelete, onCreateTemplate, onDirtyChange, onExerciseCreated,
-    userGear, autoFocusTitle, openMap, isDraft = false, onDraftChange, onDraftSaved, syncState, previousSets, history = NO_LOGS,
+    userGear, autoFocusTitle, isDraft = false, onDraftChange, onDraftSaved, syncState, previousSets, history = NO_LOGS,
     promptSessionRpe = false, onSessionRpePromptDone, onSessionRpeChange,
 }: LogDetailProps) {
     const initialDate = toDateInputValue(log.loggedAt);
@@ -462,7 +461,7 @@ function LogDetail({
                             onGearChange={handleGearChange}
                             userGear={userGear}
                             autoFocus={ex.order === lastAddedOrder}
-                            autoOpenMap={openMap && i === logExercises.findIndex(e => !!e.gpxData)}
+                            activityId={isDraft || unsynced ? undefined : log.id}
                             groupFlags={groupFlags(logExercises, i)}
                             onLinkNext={handleLinkNext}
                             onUnlink={handleUnlink}

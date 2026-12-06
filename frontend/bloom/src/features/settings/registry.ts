@@ -53,7 +53,7 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Short notes about what's linked to your performance, once there's enough data." : "No insight notes. Your data is still collected; turning this back on shows insights immediately." },
     { group: "feedback", key: "predictions", label: "Predictions", kind: "switch", available: false,
       hint: on => on ? "Race times, strength trends and goal dates with a realistic range." : "No predictions." },
-    { group: "feedback", key: "prCelebrations", label: "PR celebrations", kind: "switch", available: false,
+    { group: "feedback", key: "prCelebrations", label: "PR celebrations", kind: "switch", available: true,
       hint: on => on ? "A badge when you set a personal record." : "PRs are still recorded, just not celebrated." },
     { group: "feedback", key: "readinessCard", label: "Readiness card", kind: "switch", available: false,
       hint: on => on ? "Today's readiness on the dashboard." : "No readiness card; the data is still collected." },

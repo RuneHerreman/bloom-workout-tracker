@@ -22,6 +22,8 @@ export const routeLoaders = {
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),
     "/import":      () => import("./features/import/ImportPage.tsx"),
+    "/insights/routes": () => import("./features/routes/RouteExplorerPage.tsx"),
+    "/activities":  () => import("./features/activity/ActivityPage.tsx"),
     "/tools/macro-calculator": () => import("./features/tool-pages/macros/MacroPage.tsx"),
     "/tools/one-rep-max":      () => import("./features/tool-pages/1-RM/1RmPage.tsx"),
 } as const;

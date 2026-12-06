@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Routes;
 using Bloom.Application.Strava;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
@@ -50,5 +51,23 @@ public sealed class StravaActivityMapperTests : ApplicationTestBase
 
         Assert.NotNull(input);
         Assert.Null(input.SessionRpe);
+    }
+
+    [Fact]
+    public async Task Map_WithSensorStreams_ShouldPutHeartRateCadenceAndPowerInTheGpxForRouteProcessing()
+    {
+        var streams = new StravaActivityStreamsResult(
+            [[50.0, 4.0], [50.001, 4.0], [50.002, 4.0]], [10, 12, 11], [0, 30, 60],
+            HeartRate: [140, 150, 160], Cadence: [80, 82, 84], Watts: [200, 210, 220]);
+
+        var input = await (await NewMapper()).Map(Activity(null), streams);
+
+        var gpx = input!.Exercises[0].GpxData!;
+        var analysis = RouteAnalyzer.Analyze(TrackParser.Parse(TrackPayload.ToXml(gpx)));
+        Assert.Equal(150, analysis.Stats.AvgHr);
+        Assert.Equal(160, analysis.Stats.MaxHr);
+        Assert.Equal(82, analysis.Stats.AvgCadence);
+        Assert.Equal(210, analysis.Stats.AvgPowerW);
+        Assert.Equal(60, analysis.Stats.ElapsedSeconds);
     }
 }

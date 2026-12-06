@@ -35,7 +35,7 @@ public sealed class ImportLoggedWorkoutsTests : ApplicationTestBase
             StubCurrentUser.With(user.Id),
             new MockFindLoggedWorkoutsQuery(existing?.Invoke(user.Id.Value) ?? []),
             new MockSearchExerciseCatalogQuery(catalog ?? Catalog),
-            CreateLogger<ImportLoggedWorkouts>());
+            CreateLogger<ImportLoggedWorkouts>(), Routes);
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public sealed class ImportLoggedWorkoutsTests : ApplicationTestBase
     public async Task Execute_WithMissingUser_ShouldThrow()
     {
         var useCase = new ImportLoggedWorkouts(UnitOfWork, StubCurrentUser.Random(),
-            new MockFindLoggedWorkoutsQuery([]), new MockSearchExerciseCatalogQuery(Catalog), CreateLogger<ImportLoggedWorkouts>());
+            new MockFindLoggedWorkoutsQuery([]), new MockSearchExerciseCatalogQuery(Catalog), CreateLogger<ImportLoggedWorkouts>(), Routes);
 
         await Assert.ThrowsAsync<UserNotFoundException>(() => useCase.Execute(new ImportLoggedWorkoutsInput([Push(Monday)])));
     }

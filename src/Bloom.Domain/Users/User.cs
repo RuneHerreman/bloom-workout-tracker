@@ -30,6 +30,8 @@ public class User : AggregateRoot<UserId>
     public Sex? Sex { get; private set; }
     /// <summary>Which modules, feedback and notifications this user has turned on.</summary>
     public UserPreferences Preferences { get; private set; } = UserPreferences.Default;
+    /// <summary>The five heart-rate zones; null until the user sets them. Time in zone per activity follows them.</summary>
+    public HeartRateZones? HeartRateZones { get; private set; }
 
     private User() { }
 
@@ -148,6 +150,14 @@ public class User : AggregateRoot<UserId>
         var next = Preferences.Apply(changes);
         if (next == Preferences) return;
         Preferences = next;
+        RaiseDomainEvent(new UserUpdated(Id));
+    }
+
+    /// <summary>Sets the zones, or clears them with null. Activities are recounted in the background.</summary>
+    public void SetHeartRateZones(HeartRateZones? zones)
+    {
+        if (zones is null ? HeartRateZones is null : zones.SameAs(HeartRateZones)) return;
+        HeartRateZones = zones;
         RaiseDomainEvent(new UserUpdated(Id));
     }
 

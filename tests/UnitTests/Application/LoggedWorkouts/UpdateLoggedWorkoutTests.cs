@@ -32,7 +32,7 @@ public sealed class UpdateLoggedWorkoutTests : ApplicationTestBase
     {
         UserId userId = EntityId.New<UserId>();
         var workout = await SeedLoggedWorkout(userId);
-        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.With(userId), CreateLogger<UpdateLoggedWorkout>());
+        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.With(userId), CreateLogger<UpdateLoggedWorkout>(), Routes);
 
         DateTime newDate = DateTime.UtcNow.AddDays(-1);
         var input = new UpdateLoggedWorkoutInput(
@@ -59,7 +59,7 @@ public sealed class UpdateLoggedWorkoutTests : ApplicationTestBase
     [Fact]
     public async Task Execute_WithMissingWorkout_ShouldThrow()
     {
-        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.Random(), CreateLogger<UpdateLoggedWorkout>());
+        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.Random(), CreateLogger<UpdateLoggedWorkout>(), Routes);
         var input = new UpdateLoggedWorkoutInput(
             Guid.NewGuid(),
             "Updated Workout",
@@ -78,7 +78,7 @@ public sealed class UpdateLoggedWorkoutTests : ApplicationTestBase
     {
         UserId ownerId = EntityId.New<UserId>();
         var workout = await SeedLoggedWorkout(ownerId);
-        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.Random(), CreateLogger<UpdateLoggedWorkout>());
+        var useCase = new UpdateLoggedWorkout(UnitOfWork, StubCurrentUser.Random(), CreateLogger<UpdateLoggedWorkout>(), Routes);
 
         var input = new UpdateLoggedWorkoutInput(
             workout.Id.Value,

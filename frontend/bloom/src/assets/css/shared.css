@@ -35,6 +35,13 @@
     --danger-base:    rgb(220, 38, 38);
     --danger-text:    #b91c1c;
 
+    /* Heart-rate zones 1-5, calm to hard. The same colours as ZONE_COLOURS in features/zones/zones.ts (a test keeps them equal). */
+    --zone-1: #4f8fbf;
+    --zone-2: #2b8257;
+    --zone-3: #d4a017;
+    --zone-4: #E9762B;
+    --zone-5: #b3261e;
+
     /* Misc */
     --backdrop-bg:  rgb(0 0 0 / 0.35);
     --border-light: #e4ddd0;
@@ -127,6 +134,12 @@
     --danger:         #f28b82;
     --danger-lighter: rgb(120 30 30 / 0.35);
     --danger-text:    #f6aaa3;
+
+    --zone-1: #7fb8d9;
+    --zone-2: #4cc28a;
+    --zone-3: #e8c85a;
+    --zone-4: #ef8a4a;
+    --zone-5: #ff6b5e;
 
     /* Misc */
     --backdrop-bg: rgb(0 0 0 / 0.6);
@@ -1146,7 +1159,17 @@
 
 .gpx-stats span { white-space: nowrap; }
 
-.gpx-stats span + span::before {
+.gpx-stats-link {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.gpx-stats span + span:not(.gpx-activity-link)::before {
     content: "·";
     margin-right: 0.45rem;
     color: var(--border);
@@ -1164,6 +1187,9 @@
 }
 
 .gpx-remove:hover { color: var(--danger); }
+
+.gpx-activity-link { margin-left: auto; font-size: var(--text-sm); color: var(--primary); white-space: nowrap; }
+.gpx-stats-link:hover .gpx-activity-link { text-decoration: underline; }
 
 
 /* =============================================================================

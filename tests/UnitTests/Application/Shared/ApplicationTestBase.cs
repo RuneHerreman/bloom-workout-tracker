@@ -1,3 +1,4 @@
+using Bloom.Application.Routes;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
@@ -7,6 +8,7 @@ using Bloom.Domain.Imports;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Reviews;
+using Bloom.Domain.Routes;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
@@ -30,6 +32,8 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
     protected readonly InMemoryGoogleHealthConnectionRepository GoogleHealthConnectionRepository;
     protected readonly InMemoryYearInReviewDeliveryRepository YearInReviewDeliveryRepository;
+    protected readonly InMemoryActivityRouteRepository ActivityRouteRepository;
+    protected readonly WorkoutRouteSync Routes;
     protected readonly InMemoryFoodRepository FoodRepository;
     protected readonly InMemoryFoodDayRepository FoodDayRepository;
     protected readonly InMemoryNutritionTargetsRepository NutritionTargetsRepository;
@@ -51,6 +55,8 @@ public abstract class ApplicationTestBase
         AccessTokenRepository = new InMemoryAccessTokenRepository();
         GoogleHealthConnectionRepository = new InMemoryGoogleHealthConnectionRepository();
         YearInReviewDeliveryRepository = new InMemoryYearInReviewDeliveryRepository();
+        ActivityRouteRepository = new InMemoryActivityRouteRepository(LoggedWorkoutRepository);
+        Routes = new WorkoutRouteSync(TimeProvider.System, CreateLogger<WorkoutRouteSync>());
 
         FoodRepository = new InMemoryFoodRepository();
         FoodDayRepository = new InMemoryFoodDayRepository();
@@ -73,6 +79,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
         UnitOfWork.RegisterRepository<IGoogleHealthConnectionRepository>(GoogleHealthConnectionRepository);
         UnitOfWork.RegisterRepository<IYearInReviewDeliveryRepository>(YearInReviewDeliveryRepository);
+        UnitOfWork.RegisterRepository<IActivityRouteRepository>(ActivityRouteRepository);
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();
