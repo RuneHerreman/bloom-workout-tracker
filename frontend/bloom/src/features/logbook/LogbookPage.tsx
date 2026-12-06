@@ -25,7 +25,7 @@ import type { SyncState } from "./components/SyncBadge.tsx";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
 import { shouldPromptSessionRpe } from "./sessionRpe.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
-import { NavState, SEPARATE_SCREENS } from "./logbookTypes.ts";
+import { type NavState, SEPARATE_SCREENS } from "./logbookTypes.ts";
 import "./logbook.css";
 
 const LogbookPage = () => {

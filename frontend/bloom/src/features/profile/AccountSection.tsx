@@ -1,3 +1,4 @@
+import type { Dispatch, FormEvent, RefObject, SetStateAction } from "react";
 import { Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
 import { SectionHeader } from "./profileSections.tsx";
 
@@ -5,10 +6,10 @@ interface AccountSectionProps {
     firstName: string;
     lastName: string;
     username: string;
-    email: string | null | undefined;
+    email: string;
     savingPw: boolean;
     pwError: string | null;
-    pwSuccess: string | null;
+    pwSuccess: boolean;
     oldPassword: string;
     newPassword: string;
     confirmPassword: string;
@@ -18,12 +19,15 @@ interface AccountSectionProps {
     setLastName: (v: string) => void;
     setUsername: (v: string) => void;
     setEmail: (v: string) => void;
-    handleSavePassword: () => void;
+    setOldPassword: (v: string) => void;
+    setNewPassword: (v: string) => void;
+    setConfirmPassword: (v: string) => void;
+    handleSavePassword: (e: FormEvent) => void;
     setShowDeleteConfirm: (v: boolean) => void;
     setDeleteConfirmText: (v: string) => void;
-    setShowOldPw: (v: boolean) => void;
-    setShowNewPw: (v: boolean) => void;
-    ref?: React.RefObject<HTMLDivElement | null>;
+    setShowOldPw: Dispatch<SetStateAction<boolean>>;
+    setShowNewPw: Dispatch<SetStateAction<boolean>>;
+    ref?: RefObject<HTMLDivElement | null>;
 }
 
 function AccountSection({
@@ -31,6 +35,8 @@ function AccountSection({
     savingPw, pwError, pwSuccess,
     oldPassword, newPassword, confirmPassword,
     showOldPw, showNewPw, setShowDeleteConfirm, setDeleteConfirmText,
+    setFirstName, setLastName, setUsername, setEmail,
+    setOldPassword, setNewPassword, setConfirmPassword,
     setShowOldPw, setShowNewPw, ref,
     handleSavePassword,
 }: AccountSectionProps) {

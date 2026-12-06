@@ -4,7 +4,7 @@ import {
     ArrowLeft, ArrowRight, BookOpen, Check, FileText, Loader2,
 } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import { getImportHistory, getLogs, importLogs, undoImportBatch, type ImportBatchSummary, type ImportResult } from "../logbook/api.ts";
+import { getImportHistory, getLogs, importLogs, undoImportBatch, type ImportBatchSummary } from "../logbook/api.ts";
 import { createTemplate, getTemplates } from "../templates/api.ts";
 import { createCustomExercise, searchExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
@@ -18,7 +18,7 @@ import ExercisesStep from "./ExercisesStep.tsx";
 import FileStep from "./FileStep.tsx";
 import BodyReview from "./BodyReview.tsx";
 import ReviewStep from "./ReviewStep.tsx";
-import DoneStep from "./DoneStep.tsx";
+import DoneStep, { type Done } from "./DoneStep.tsx";
 import { getBody } from "../body/api.ts";
 import { type BodyUnit } from "../export/bodyImport.ts";
 import {
@@ -37,13 +37,6 @@ const STEPS: { id: Step; label: string }[] = [
 const BODY_STEPS = STEPS.filter(s => s.id !== "exercises");
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-
-interface Done {
-    result: ImportResult;
-    templateIds: string[];
-    exerciseIds: string[];
-    undone: boolean;
-}
 
 function ImportPage() {
     const navigate = useNavigate();

@@ -1,5 +1,13 @@
 import { useState } from "react";
 import { RotateCcw, Check, Undo2, AlertTriangle } from "lucide-react";
+import type { ImportResult } from "../logbook/api.ts";
+
+export interface Done {
+    result: ImportResult;
+    templateIds: string[];
+    exerciseIds: string[];
+    undone: boolean;
+}
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
