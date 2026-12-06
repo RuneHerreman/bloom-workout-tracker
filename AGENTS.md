@@ -29,9 +29,11 @@ the domain doesn't know where data came from.
 ## Commands
 
 ```sh
-node scripts/verify.mjs                              # THE definition-of-done check: what CI runs, in order
-node scripts/verify.mjs --quick                      # format, lint, architecture + unit tests (~1 min)
-node scripts/verify.mjs --e2e                        # plus the layout/a11y suite, for UI changes
+node scripts/verify.mjs                              # the local gate: CI's checks for the side(s) you changed, in parallel
+node scripts/verify.mjs --quick                      # format, build, lint, architecture + unit tests (what pre-push runs)
+node scripts/verify.mjs --e2e                        # plus the layout/a11y suite at phone + desktop
+node scripts/verify.mjs --all-viewports              # e2e at every viewport, like CI (rarely needed locally)
+node scripts/verify.mjs --all                        # both sides, whatever changed
 
 dotnet build BloomWorkoutTracker.slnx
 dotnet test BloomWorkoutTracker.slnx                 # unit + architecture + integration (integration skips without Docker)
@@ -44,6 +46,7 @@ npm run lint
 npm run e2e:db                                       # once: throwaway Postgres on 127.0.0.1:5433 (Docker)
 npm run e2e                                          # starts API + Vite itself, runs layout/a11y suite
 npm run e2e -- --project=phone                       # one viewport
+npm run e2e -- -g "activity page" --project=desktop  # one describe block, one viewport: the fast loop while working
 npm run e2e:report                                   # open the HTML report (screenshots per page × viewport)
 npm run knip                                         # dead code, fails only on findings not in knip-baseline.json
 npm run api:types                                    # regenerate API types from openapi.json
@@ -60,8 +63,8 @@ New EF migration:
 - **Formatting**: `.editorconfig` is the source of truth (LF line endings, pinned in `.gitattributes`).
   `dotnet format` fixes C#; CI runs `dotnet format --verify-no-changes`.
 - **Git hooks** (`lefthook.yml`, installed by `npm install` in `frontend/bloom`): pre-commit formats staged C#,
-  lints staged TS and scans for secrets (gitleaks, if installed); pre-push runs architecture, unit and frontend tests,
-  lint and knip. CI runs everything again, so don't skip hooks to "save time".
+  lints staged TS and scans for secrets (gitleaks, if installed); pre-push runs `verify.mjs --quick` (only the side you
+  changed). CI runs everything again, so don't skip hooks to "save time".
 - **API contract** **(tested)**: `frontend/bloom/openapi.json` must match what the API serves (`OpenApiContractTests`).
   The TypeScript in `api.gen.ts` is generated from it, and `apiTypes.contract.ts` makes `npm run build` fail when a
   handwritten type in `apiTypes.ts` no longer matches its schema. After an API change:
@@ -245,12 +248,18 @@ at phone/tablet/desktop and dark mode, size features by their weight, popups (bo
 popover wider), and the known CSS gotchas.
 
 ## Definition of done
-1. `node scripts/verify.mjs` green, with Docker running so the integration tests actually run. It covers formatting,
-   the warnings-as-errors build, all .NET tests (incl. the OpenAPI contract), lint, unit tests, knip, generated API
-   types and the frontend build.
-2. UI changed → `node scripts/verify.mjs --e2e` green and you looked at the report screenshots for phone, tablet and desktop.
-3. The issue's acceptance criteria are each covered by a test; nothing from "out of scope" slipped in.
-4. New rule worth keeping? Encode it as a test (architecture/breakpoint/e2e) and mention it here.
+**CI on the PR is the full gate** (every check, the e2e suite at every viewport). Locally, check what you touched and
+don't rerun suites that can't have changed: that's where the time goes.
+1. While working: run only the tests for what you changed (`dotnet test tests/UnitTests --filter <Name>`,
+   `npx vitest run src/features/<feature>`, `npm run e2e -- -g "<describe>" --project=desktop`). Fix a failure and rerun
+   **that** test, not the whole suite.
+2. Before committing: `node scripts/verify.mjs` once (`--e2e` when the UI changed: phone + desktop), with Docker running so
+   the integration tests run. It only checks the side(s) you touched and runs them in parallel. Once it's green, commit;
+   for a follow-up change, rerun that change's tests instead of all of verify.
+3. UI changed → look at the phone, tablet and desktop screenshots (`npm run e2e:report`, or a quick `--project=tablet` run).
+4. The issue's acceptance criteria are each covered by a test; nothing from "out of scope" slipped in.
+5. New rule worth keeping? Encode it as a test (architecture/breakpoint/e2e) and mention it here.
+6. Small follow-up fixes (typo, style tweak, one-line bug): the relevant test or a type check, commit, push. CI catches the rest.
 
 ## Reviewer agents
 - `.agents/agents/architecture-reviewer.md`: backend diffs against the rules above.

@@ -27,19 +27,7 @@ pre-commit:
         fi
 
 pre-push:
-  parallel: true
   jobs:
-    - name: architecture-and-unit-tests
-      run: dotnet test tests/ArchitectureTests && dotnet test tests/UnitTests
-
-    - name: frontend-unit-tests
-      root: "frontend/bloom/"
-      run: npm test
-
-    - name: frontend-lint
-      root: "frontend/bloom/"
-      run: npm run lint
-
-    - name: dead-code
-      root: "frontend/bloom/"
-      run: npm run knip
+    # Format, build, lint, architecture + unit tests for the side(s) you changed since origin/main, in parallel.
+    - name: verify-quick
+      run: node scripts/verify.mjs --quick
