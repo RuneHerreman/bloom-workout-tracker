@@ -422,6 +422,28 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("LoggedWorkouts", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Nutrition.ExpenditureHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CalculatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsStale")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("ExpenditureHistories", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Nutrition.Food", b =>
                 {
                     b.Property<Guid>("Id")
@@ -430,6 +452,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<string>("Brand")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
+
+                    b.Property<decimal?>("CookedGrams")
+                        .HasPrecision(8, 1)
+                        .HasColumnType("numeric(8,1)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -442,6 +468,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<int?>("RecipeServings")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -518,6 +547,29 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsUnique();
 
                     b.ToTable("NutritionTargets", (string)null);
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Nutrition.SavedMeal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SavedMeals", (string)null);
                 });
 
             modelBuilder.Entity("Bloom.Domain.Reviews.YearInReviewDelivery", b =>
@@ -1081,6 +1133,43 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Navigation("LoggedExercises");
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Nutrition.ExpenditureHistory", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Bloom.Domain.Nutrition.ValueObjects.ExpenditureEstimate", "Estimates", b1 =>
+                        {
+                            b1.Property<Guid>("ExpenditureHistoryId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("Date");
+
+                            b1.Property<int>("Kcal");
+
+                            b1.Property<string>("Quality")
+                                .IsRequired();
+
+                            b1.HasKey("ExpenditureHistoryId", "__synthesizedOrdinal");
+
+                            b1.ToTable("ExpenditureHistories");
+
+                            b1
+                                .ToJson("Estimates")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExpenditureHistoryId");
+                        });
+
+                    b.Navigation("Estimates");
+                });
+
             modelBuilder.Entity("Bloom.Domain.Nutrition.Food", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
@@ -1146,6 +1235,61 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .HasForeignKey("FoodId");
                         });
 
+                    b.OwnsMany("Bloom.Domain.Nutrition.ValueObjects.RecipeIngredient", "Ingredients", b1 =>
+                        {
+                            b1.Property<Guid>("RecipeId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<Guid>("FoodId");
+
+                            b1.Property<decimal>("Grams");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.HasKey("RecipeId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Foods");
+
+                            b1
+                                .ToJson("Ingredients")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RecipeId");
+
+                            b1.OwnsOne("Bloom.Domain.Nutrition.ValueObjects.Nutrients", "Per100G", b2 =>
+                                {
+                                    b2.Property<Guid>("RecipeIngredientRecipeId");
+
+                                    b2.Property<int>("RecipeIngredient__synthesizedOrdinal");
+
+                                    b2.Property<decimal>("CarbsG");
+
+                                    b2.Property<decimal>("FatG");
+
+                                    b2.Property<decimal?>("FibreG");
+
+                                    b2.Property<decimal>("Kcal");
+
+                                    b2.Property<decimal>("ProteinG");
+
+                                    b2.HasKey("RecipeIngredientRecipeId", "RecipeIngredient__synthesizedOrdinal");
+
+                                    b2.ToTable("Foods");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RecipeIngredientRecipeId", "RecipeIngredient__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Per100G")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Ingredients");
+
                     b.Navigation("Per100G")
                         .IsRequired();
 
@@ -1178,9 +1322,6 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<Guid>("Id");
 
                             b1.Property<DateTime>("LoggedAt");
-
-                            b1.Property<string>("Meal")
-                                .IsRequired();
 
                             b1.Property<string>("Name")
                                 .IsRequired();
@@ -1264,6 +1405,102 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Nutrition.SavedMeal", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Bloom.Domain.Nutrition.ValueObjects.MealItem", "Items", b1 =>
+                        {
+                            b1.Property<Guid>("SavedMealId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Brand");
+
+                            b1.Property<Guid?>("FoodId");
+
+                            b1.Property<decimal?>("Grams");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<decimal?>("ServingCount");
+
+                            b1.Property<string>("ServingName");
+
+                            b1.HasKey("SavedMealId", "__synthesizedOrdinal");
+
+                            b1.ToTable("SavedMeals");
+
+                            b1
+                                .ToJson("Items")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SavedMealId");
+
+                            b1.OwnsOne("Bloom.Domain.Nutrition.ValueObjects.Nutrients", "Nutrients", b2 =>
+                                {
+                                    b2.Property<Guid>("MealItemSavedMealId");
+
+                                    b2.Property<int>("MealItem__synthesizedOrdinal");
+
+                                    b2.Property<decimal>("CarbsG");
+
+                                    b2.Property<decimal>("FatG");
+
+                                    b2.Property<decimal?>("FibreG");
+
+                                    b2.Property<decimal>("Kcal");
+
+                                    b2.Property<decimal>("ProteinG");
+
+                                    b2.HasKey("MealItemSavedMealId", "MealItem__synthesizedOrdinal");
+
+                                    b2.ToTable("SavedMeals");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("MealItemSavedMealId", "MealItem__synthesizedOrdinal");
+                                });
+
+                            b1.OwnsOne("Bloom.Domain.Nutrition.ValueObjects.Nutrients", "Per100G", b2 =>
+                                {
+                                    b2.Property<Guid>("MealItemSavedMealId");
+
+                                    b2.Property<int>("MealItem__synthesizedOrdinal");
+
+                                    b2.Property<decimal>("CarbsG");
+
+                                    b2.Property<decimal>("FatG");
+
+                                    b2.Property<decimal?>("FibreG");
+
+                                    b2.Property<decimal>("Kcal");
+
+                                    b2.Property<decimal>("ProteinG");
+
+                                    b2.HasKey("MealItemSavedMealId", "MealItem__synthesizedOrdinal");
+
+                                    b2.ToTable("SavedMeals");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("MealItemSavedMealId", "MealItem__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Nutrients")
+                                .IsRequired();
+
+                            b1.Navigation("Per100G");
+                        });
+
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Bloom.Domain.Reviews.YearInReviewDelivery", b =>

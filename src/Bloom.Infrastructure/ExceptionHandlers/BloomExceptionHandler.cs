@@ -43,7 +43,8 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or RouteNotFoundException
                 or GoogleHealthConnectionNotFoundException
                 or FoodNotFoundException
-                or FoodEntryNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
+                or FoodEntryNotFoundException
+                or SavedMealNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
             RouteUnprocessableException e => (StatusCodes.Status422UnprocessableEntity, e.Message),
 

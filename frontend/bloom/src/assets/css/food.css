@@ -200,7 +200,6 @@
 .food-serving-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.5rem; align-items: center; }
 .food-fieldset > .food-text-btn { align-self: flex-start; margin-left: -0.6rem; }
 
-.food-meal-picker { align-self: flex-start; }
 
 .food-preview { margin: 0; min-height: 1.25rem; font-size: var(--text-sm); }
 .food-preview .food-nutrient-line { gap: 0.8rem; }
@@ -281,6 +280,56 @@
 }
 .food-new-btn { align-self: flex-start; margin-left: -0.6rem; color: var(--ink); }
 
+/* ── Faster logging: saved meals, recipes, copying (#109) ── */
+
+.food-meal-more { margin-left: auto; }
+.food-meal-more + .food-add-btn { margin-left: 0; }
+
+.food-new-row { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.food-new-row .food-new-btn { margin-left: -0.6rem; }
+.food-new-row .food-new-btn + .food-new-btn { margin-left: 0; }
+
+.food-saved-meal { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.food-saved-meal .food-pick-item { flex: 1; min-width: 0; }
+.food-saved-delete { flex-shrink: 0; min-width: 2rem; justify-content: center; }
+.food-saved-delete.is-confirming { color: var(--danger-text); }
+
+.food-ingredients { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.food-ingredient { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.5rem; align-items: center; }
+.food-ingredient-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--ink); }
+.food-recipe-serving { font-size: var(--text-xs); }
+
+.food-action-row { display: flex; align-items: flex-end; gap: 0.75rem; }
+.food-action-row .tool-field { flex: 1; min-width: 0; }
+.food-action-row .button-component { flex-shrink: 0; min-height: 2.5rem; }
+.food-form + .food-save-meal { padding-top: 1rem; border-top: 0.0625rem solid var(--border-light); }
+.food-form .tool-hint { margin: -0.5rem 0 0; }
+
+.food-copy-day { align-self: flex-start; margin-left: -0.6rem; }
+.food-day-empty { margin: 0; font-size: var(--text-sm); }
+.food-entry-pick { cursor: pointer; }
+.food-entry-pick input { flex-shrink: 0; width: 1rem; height: 1rem; margin: 0; accent-color: var(--primary-light); cursor: pointer; }
+.food-select-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.6rem; border-top: 0.0625rem solid var(--border-light); font-size: var(--text-sm); }
+.food-select-bar .button-component { min-height: 2.5rem; }
+.food-notice-line { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.food-notice-line:empty { display: none; }
+
+/* ── Expenditure (#110) ── */
+
+.food-expenditure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 0.0625rem solid var(--border-light);
+    font-size: var(--text-sm);
+    color: var(--ink);
+}
+.food-expenditure-label { color: var(--ink-muted); }
+.food-expenditure b { font-variant-numeric: tabular-nums; }
+.food-expenditure-note { font-size: var(--text-xs); }
+
 /* ── Narrow ── */
 
 @media (max-width: 1024px) {
@@ -295,20 +344,23 @@
     .food-actions .button-component { flex: 1; }
     .food-add-btn, .food-icon-btn { min-height: 2.75rem; }
     .food-icon-btn { width: 2.75rem; }
-    .food-meal-picker { align-self: stretch; }
-    .food-meal-picker .segmented-item { flex: 1; min-height: 2.75rem; }
+    .food-select-bar .button-component { min-height: 2.75rem; }
 }
 
 @media (max-width: 480px) {
     .food-day-nav .food-date { width: 8.5rem; }
     .food-entry-meta { flex-direction: column; gap: 0.1rem; }
-    .food-serving-row { grid-template-columns: minmax(0, 1fr) 5.5rem auto; }
+    .food-serving-row, .food-ingredient { grid-template-columns: minmax(0, 1fr) 5.5rem auto; }
+    .food-action-row { flex-direction: column; align-items: stretch; }
 }
 
 @media (pointer: coarse) {
     .food-check { min-height: 2.75rem; }
     .food-scan-btn { height: 2.75rem; }
     .food-tabs .segmented-item { min-height: 2.75rem; }
+    .food-saved-delete { min-height: 2.75rem; min-width: 2.75rem; }
+    .food-new-btn, .food-copy-day, .food-meal-head .food-text-btn { min-height: 2.75rem; }
+    .food-entry-pick input { width: 1.25rem; height: 1.25rem; }
     :root .food-summary-foot .food-text-btn { padding-block: 0.5rem; margin-block: -0.5rem; }
 }
 

@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Nutrition;
 using Bloom.Domain.Body;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -44,6 +45,7 @@ public class DeleteBodyMeasurement(
             }
         }
 
+        await ExpenditureSync.MarkStale(uow, userId, ct);
         await uow.Do(ct);
         logger.LogInformation("Body measurement deleted | User: {UserId} - Date: {Date}", userId, input.Date);
     }

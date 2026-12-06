@@ -33,6 +33,20 @@ public class FoodConfiguration : IEntityTypeConfiguration<Food>
             s.Property(p => p.Grams);
         });
 
+        builder.Property(f => f.CookedGrams).HasPrecision(8, 1).IsRequired(false);
+        builder.Property(f => f.RecipeServings).IsRequired(false);
+        builder.OwnsMany(f => f.Ingredients, i =>
+        {
+            i.ToJson();
+            // By convention the key to the owning food would be "FoodId" and swallow the ingredient's own FoodId.
+            i.WithOwner().HasForeignKey("RecipeId");
+            i.Property(p => p.FoodId);
+            i.Property(p => p.Name);
+            i.Property(p => p.Grams);
+            i.Ignore(p => p.Total);
+            i.OwnsOne(p => p.Per100G, n => NutrientColumns.Map(n, json: true));
+        });
+
         builder.HasIndex(f => f.UserId);
         // One copy per outside product and user: picking the same barcode again reuses it.
         builder.HasIndex(f => new { f.UserId, f.Source, f.ExternalId })

@@ -21,13 +21,14 @@ public sealed record FeedbackPreferences(
     bool PrCelebrations,
     bool ReadinessCard,
     bool LastSessionPlaceholders,
-    bool AdjustedWeightSuggestions);
+    bool AdjustedWeightSuggestions,
+    bool ExpenditureEstimate);
 
 public sealed record PromptPreferences(
     PromptFrequency SessionRpe,
     PromptFrequency ReadinessCheckIn);
 
-public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceLogging);
+public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceLogging, bool RecentFoodsFirst);
 
 public sealed record NotificationPreferences(bool WeeklyRecapEmail, bool MonthlyRecapEmail, bool YearInReviewEmail, bool GoalReached, bool ConnectionProblems);
 
@@ -37,9 +38,9 @@ internal static class PreferencesMapping
 {
     public static PreferencesResponse ToResponse(UserPreferences p, bool showOnLeaderboard) => new(
         new ModulePreferences(p.CardioModule, p.HealthDataModule, p.NutritionModule, p.TrainingScienceModule, p.GoalsModule, p.ProgressPhotosModule, p.LeaderboardModule),
-        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions),
+        new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate),
         new PromptPreferences(p.SessionRpePrompt, p.ReadinessCheckIn),
-        new LoggingAidPreferences(p.QuickLog, p.VoiceLogging),
+        new LoggingAidPreferences(p.QuickLog, p.VoiceLogging, p.RecentFoodsFirst),
         new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
         new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard));
 }

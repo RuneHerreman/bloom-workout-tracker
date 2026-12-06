@@ -68,6 +68,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, BackfillRoutes>();
         services.AddScoped<IScheduledJob, RecalculateZoneTimes>();
         services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
+        services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
@@ -151,6 +152,15 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
         services.AddScoped<IUseCase<SearchFoodsInput, SearchFoodsOutput>, SearchFoods>();
         services.AddScoped<IUseCase<SaveDatabaseFoodInput, SaveDatabaseFoodOutput>, SaveDatabaseFood>();
+        services.AddScoped<IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput>, GetRecentFoods>();
+        services.AddScoped<IUseCase<GetExpenditureInput, GetExpenditureOutput>, GetExpenditure>();
+        services.AddScoped<IUseCase<CopyFoodEntriesInput, CopyFoodEntriesOutput>, CopyFoodEntries>();
+        services.AddScoped<IUseCase<CreateSavedMealInput, CreateSavedMealOutput>, CreateSavedMeal>();
+        services.AddScoped<IUseCase<ListSavedMealsInput, ListSavedMealsOutput>, ListSavedMeals>();
+        services.AddScoped<IUseCase<DeleteSavedMealInput>, DeleteSavedMeal>();
+        services.AddScoped<IUseCase<LogSavedMealInput, LogSavedMealOutput>, LogSavedMeal>();
+        services.AddScoped<IUseCase<CreateRecipeInput, CreateRecipeOutput>, CreateRecipe>();
+        services.AddScoped<IUseCase<UpdateRecipeInput, UpdateRecipeOutput>, UpdateRecipe>();
         //      LEADERBOARD
         services.AddScoped<IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>, GetMonthlyLeaderboard>();
         //      STRAVA

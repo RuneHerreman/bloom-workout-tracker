@@ -25,7 +25,8 @@ public sealed record FeedbackPatch(
     bool? PrCelebrations = null,
     bool? ReadinessCard = null,
     bool? LastSessionPlaceholders = null,
-    bool? AdjustedWeightSuggestions = null);
+    bool? AdjustedWeightSuggestions = null,
+    bool? ExpenditureEstimate = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(
@@ -33,7 +34,7 @@ public sealed record PromptPatch(
     PromptFrequency? ReadinessCheckIn = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record LoggingAidPatch(bool? QuickLog = null, bool? VoiceLogging = null);
+public sealed record LoggingAidPatch(bool? QuickLog = null, bool? VoiceLogging = null, bool? RecentFoodsFirst = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NotificationPatch(bool? WeeklyRecapEmail = null, bool? MonthlyRecapEmail = null, bool? YearInReviewEmail = null, bool? GoalReached = null, bool? ConnectionProblems = null);

@@ -64,6 +64,26 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// <summary>A fresh context per unit of work, like one HTTP request in the app.</summary>
     public DomainDbContext NewDomainContext() => new PostgresDomainDbContext(_services, _configuration);
 
+    /// <summary>A context on another (empty) database in the same container, e.g. to migrate it step by step.</summary>
+    public async Task<DomainDbContext> NewDomainContextOnDatabase(string database)
+    {
+        if (!database.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')) throw new ArgumentException("Letters, digits and _ only.", nameof(database));
+        // A database name can't be a parameter; it is checked above.
+        var create = $"CREATE DATABASE \"{database}\"";
+        await using (var ctx = NewDomainContext())
+            await ctx.Database.ExecuteSqlRawAsync(create);
+        var connection = new Npgsql.NpgsqlConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString;
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:ConnectionString"] = connection,
+                ["Database:Username"] = "",
+                ["Database:Password"] = "",
+            })
+            .Build();
+        return new PostgresDomainDbContext(_services, configuration);
+    }
+
     public QueryDbContext NewQueryContext() => new PostgresQueryDbContext(_configuration);
 
     public void SkipIfUnavailable() => Skip.If(SkipReason is not null, SkipReason);

@@ -9,7 +9,6 @@ namespace Bloom.Application.Nutrition;
 public sealed record UpdateFoodEntryInput(
     DateOnly Date,
     Guid EntryId,
-    string Meal,
     decimal? Grams = null,
     string? ServingName = null,
     decimal? ServingCount = null,
@@ -18,13 +17,12 @@ public sealed record UpdateFoodEntryInput(
 
 public sealed record UpdateFoodEntryOutput(FoodEntryData Entry, FoodDayData Day);
 
-/// <summary>Changes the amount or meal of a logged entry, or a quick add's totals. Uses the values it was logged with, not the food's current ones.</summary>
+/// <summary>Changes the amount of a logged entry, or a quick add's totals. Uses the values it was logged with, not the food's current ones.</summary>
 public class UpdateFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<UpdateFoodEntry> logger)
     : IUseCase<UpdateFoodEntryInput, UpdateFoodEntryOutput>
 {
     public async Task<UpdateFoodEntryOutput> Execute(UpdateFoodEntryInput input, CancellationToken ct = default)
     {
-        var meal = NutritionInput.Meal(input.Meal);
         var days = uow.Repo<IFoodDayRepository>();
         var (day, entryId) = await OwnEntry.Load(days, currentUser, input.Date, input.EntryId, ct);
         var current = day.Entries.First(e => e.Id == entryId);
@@ -34,16 +32,17 @@ public class UpdateFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<
         {
             if (input.Nutrients is not { } nutrients) throw new InvalidNutritionException("A quick add needs its calories and macros.");
             NutritionInput.QuickName(input.Name);
-            entry = day.UpdateQuickAdd(entryId, meal, input.Name ?? current.Name, NutritionInput.Nutrients(nutrients, per100G: false));
+            entry = day.UpdateQuickAdd(entryId, input.Name ?? current.Name, NutritionInput.Nutrients(nutrients, per100G: false));
         }
         else
         {
             if (input.Grams is not { } grams) throw new InvalidNutritionException("Say how much of the food you had.");
             NutritionInput.Grams(grams);
-            entry = day.UpdateAmount(entryId, meal, grams, input.ServingName, input.ServingCount);
+            entry = day.UpdateAmount(entryId, grams, input.ServingName, input.ServingCount);
         }
 
         await days.Save(day);
+        await ExpenditureSync.MarkStale(uow, currentUser.UserId, ct);
         await uow.Do(ct);
 
         logger.LogInformation("Food entry updated | User: {UserId} - Date: {Date} - Entry: {EntryId}", currentUser.UserId, input.Date, entryId);

@@ -14,4 +14,7 @@ public interface IUserRepository : IRepository<User, UserId>
 
     /// <summary>The users with the Cardio &amp; routes module on (the default). Preferences are one document, so this filters after loading.</summary>
     Task<IReadOnlyList<User>> WithCardioModuleOn(CancellationToken ct = default);
+
+    /// <summary>Users with Nutrition and Expenditure estimate both on.</summary>
+    Task<IReadOnlyList<User>> WithExpenditureEstimateOn(CancellationToken ct = default);
 }

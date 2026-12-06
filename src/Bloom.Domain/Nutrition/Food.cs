@@ -10,20 +10,27 @@ public enum FoodSource
 {
     Manual,
     OpenFoodFacts,
-    Import
+    Import,
+    /// <summary>Made of other foods; its values per 100 g come from the ingredients.</summary>
+    Recipe
 }
 
 /// <summary>
 /// A food in someone's own list: what it is, its nutrients per 100 g and the portions it comes in.
 /// Logging copies these values into the entry, so changing or deleting a food never rewrites a past day.
+/// A recipe is a food made of ingredients: its values per 100 g are worked out from them and its total weight.
 /// </summary>
 public class Food : AggregateRoot<FoodId>
 {
     public const int MaxNameLength = 120;
     public const int MaxBrandLength = 80;
     public const int MaxServings = 10;
+    public const int MaxIngredients = 50;
+    public const int MaxRecipeServings = 100;
+    public const string RecipeServingName = "serving";
 
     private List<ServingSize> _servings = [];
+    private List<RecipeIngredient> _ingredients = [];
 
     public UserId UserId { get; private set; }
     public string Name { get; private set; } = string.Empty;
@@ -33,6 +40,11 @@ public class Food : AggregateRoot<FoodId>
     public FoodSource Source { get; private set; }
     /// <summary>The food's id where it came from (a barcode for Open Food Facts), so a second import reuses this copy.</summary>
     public string? ExternalId { get; private set; }
+    public IReadOnlyList<RecipeIngredient> Ingredients => _ingredients.AsReadOnly();
+    /// <summary>A recipe's weight once made (cooked); null = the ingredients' weight together.</summary>
+    public decimal? CookedGrams { get; private set; }
+    /// <summary>How many servings a recipe makes; adds a "serving" portion of the total weight divided by this.</summary>
+    public int? RecipeServings { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -55,11 +67,72 @@ public class Food : AggregateRoot<FoodId>
         return food;
     }
 
+    public bool IsRecipe => Source == FoodSource.Recipe;
+
+    /// <summary>The weight the recipe's values per 100 g are spread over.</summary>
+    public decimal RecipeGrams => CookedGrams ?? _ingredients.Sum(i => i.Grams);
+
+    public static Food CreateRecipe(
+        UserId userId, string name, IEnumerable<RecipeIngredient> ingredients, decimal? cookedGrams, int? servings)
+    {
+        var food = new Food(EntityId.New<FoodId>(), userId, FoodSource.Recipe, null);
+        food.ApplyRecipe(name, ingredients, cookedGrams, servings);
+        return food;
+    }
+
     public void Update(string name, string? brand, Nutrients per100G, IEnumerable<ServingSize>? servings)
-        => Apply(name, brand, per100G, servings);
+    {
+        if (IsRecipe) throw new InvalidOperationException("A recipe's values come from its ingredients.");
+        Apply(name, brand, per100G, servings);
+    }
+
+    public void UpdateRecipe(string name, IEnumerable<RecipeIngredient> ingredients, decimal? cookedGrams, int? servings)
+    {
+        if (!IsRecipe) throw new InvalidOperationException("Only a recipe has ingredients.");
+        ApplyRecipe(name, ingredients, cookedGrams, servings);
+    }
+
+    /// <summary>
+    /// Takes the ingredients' current values (those still in the user's list) and works the recipe out again, so a
+    /// changed ingredient applies the next time the recipe is logged. Entries logged before keep their values.
+    /// </summary>
+    public void RefreshRecipe(IEnumerable<Food> currentIngredients)
+    {
+        if (!IsRecipe) return;
+        var current = currentIngredients.Where(f => f.UserId == UserId).ToDictionary(f => f.Id);
+        var refreshed = _ingredients.Select(i => current.TryGetValue(i.FoodId, out var f) ? i.With(f) : i).ToList();
+        // A change that would make the recipe implausible (say, an ingredient's calories typed 10× too high) is left
+        // out until the recipe itself is edited; logging it keeps working with the values it had.
+        if (!RecipePer100G(refreshed, CookedGrams).IsPlausiblePer100G()) return;
+        ApplyRecipe(Name, refreshed, CookedGrams, RecipeServings);
+    }
+
+    /// <summary>
+    /// What 100 g of a recipe holds: the ingredients' nutrients together, spread over the cooked weight (or, without
+    /// one, the ingredients' weight). Cooking away water makes the same nutrients weigh less.
+    /// </summary>
+    public static Nutrients RecipePer100G(IReadOnlyCollection<RecipeIngredient> ingredients, decimal? cookedGrams)
+    {
+        var weight = cookedGrams ?? ingredients.Sum(i => i.Grams);
+        if (weight <= 0) return Nutrients.Zero;
+        var total = ingredients.Aggregate(Nutrients.Zero, (sum, i) => sum.Plus(i.Total));
+        return total.Scale(100m / weight);
+    }
 
     /// <summary>The nutrients in <paramref name="grams"/> of this food.</summary>
     public Nutrients For(decimal grams) => Per100G.Scale(grams / 100m);
+
+    private void ApplyRecipe(string name, IEnumerable<RecipeIngredient> ingredients, decimal? cookedGrams, int? servings)
+    {
+        _ingredients = ingredients.ToList();
+        if (_ingredients.Count == 0) throw new ArgumentException("A recipe needs at least one ingredient.", nameof(ingredients));
+        CookedGrams = cookedGrams is { } g ? Math.Round(g, 1, MidpointRounding.AwayFromZero) : null;
+        RecipeServings = servings;
+        var weight = RecipeGrams;
+        Asserts.EnsureGreaterThan(weight, 0m);
+        var portions = servings is > 0 ? [ServingSize.Create(RecipeServingName, weight / servings.Value)] : new List<ServingSize>();
+        Apply(name, null, RecipePer100G(_ingredients, CookedGrams), portions);
+    }
 
     private void Apply(string name, string? brand, Nutrients per100G, IEnumerable<ServingSize>? servings)
     {
@@ -81,6 +154,13 @@ public class Food : AggregateRoot<FoodId>
         if (!Per100G.IsPlausiblePer100G())
             throw new ArgumentException("Per 100 g a food has at most 900 kcal and 100 g of macros.", nameof(Per100G));
         Asserts.EnsureLessThan(_servings.Count, MaxServings + 1);
+        Asserts.EnsureLessThan(_ingredients.Count, MaxIngredients + 1);
+        if (IsRecipe != (_ingredients.Count > 0))
+            throw new ArgumentException("Only a recipe has ingredients, and a recipe has at least one.", nameof(Ingredients));
+        if (_ingredients.Any(i => i.FoodId == Id))
+            throw new ArgumentException("A recipe can't contain itself.", nameof(Ingredients));
+        if (CookedGrams is { } cooked) Asserts.EnsureGreaterThan(cooked, 0m);
+        if (RecipeServings is { } count) { Asserts.EnsureGreaterThan(count, 0); Asserts.EnsureLessThan(count, MaxRecipeServings + 1); }
         if (_servings.Select(s => s.Name.ToLowerInvariant()).Distinct().Count() != _servings.Count)
             throw new ArgumentException("Each serving size needs its own name.", nameof(Servings));
     }

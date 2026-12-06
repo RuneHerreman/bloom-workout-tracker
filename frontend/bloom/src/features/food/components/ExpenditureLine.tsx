@@ -1,0 +1,30 @@
+import type { ExpenditureData } from "../../../assets/js/data/apiTypes.ts";
+import InfoHint from "../../../components/general/InfoHint.tsx";
+import { formatKcal } from "../foodMath.ts";
+
+const SURE: Record<string, string> = { Low: "low", Medium: "medium", High: "high" };
+
+/**
+ * What Bloom thinks you burn a day (#110), and how sure it is. Until there's enough logging it shows the formula
+ * estimate and what it still needs.
+ */
+function ExpenditureLine({ expenditure }: { expenditure: ExpenditureData }) {
+    const fromFormula = expenditure.quality === "Formula";
+    return (
+        <div className="food-expenditure">
+            <span className="food-expenditure-label">Expenditure</span>
+            <b>~{formatKcal(expenditure.kcal)} kcal</b>
+            <span className="food-muted food-expenditure-note">
+                {fromFormula ? `formula, ${expenditure.reason ?? "needs more data"}` : `how sure: ${SURE[expenditure.quality] ?? "low"}`}
+            </span>
+            <InfoHint title="Expenditure" label="How expenditure is worked out">
+                {fromFormula
+                    ? "For now this is a formula: resting energy from your weight, height, age and sex, times how active you are. With a week of complete food days and regular weigh-ins it starts following your own data."
+                    : "Worked out from what you ate on complete days and how your weight trend moved over the last three weeks. The more you log and weigh in, the surer it gets."}
+                {expenditure.reason && !fromFormula ? ` Right now it ${expenditure.reason}.` : ""}
+            </InfoHint>
+        </div>
+    );
+}
+
+export default ExpenditureLine;

@@ -1,5 +1,6 @@
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Nutrition;
 using Bloom.Domain.Body;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -82,6 +83,7 @@ public class IngestBodyMeasurements(
             await userRepo.Save(user.Value);
         }
 
+        await ExpenditureSync.MarkStale(uow, userId, ct);
         await uow.Do(ct);
         logger.LogInformation("Body measurements ingested | User: {UserId} - Created: {Created} - Updated: {Updated} - Skipped: {Skipped} - Failed: {Failed}",
             userId, created, updated, skipped, failures.Count);

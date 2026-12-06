@@ -16,10 +16,11 @@ public sealed class UserPreferencesTests
                     && d.GoalsModule && d.ProgressPhotosModule && d.LeaderboardModule);
         Assert.True(d.Insights && d.Predictions && d.PrCelebrations && d.ReadinessCard && d.LastSessionPlaceholders);
         Assert.Empty(d.MutedInsightTopics);
-        Assert.True(d.QuickLog && d.VoiceLogging);
+        Assert.True(d.QuickLog && d.VoiceLogging && d.RecentFoodsFirst);
         Assert.True(d.GoalReachedNotification && d.ConnectionProblemNotification);
         Assert.Equal(PromptFrequency.Always, d.SessionRpePrompt);
         Assert.False(d.HideSensitiveNumbers);
+        Assert.True(d.ExpenditureEstimate);
 
         // The opt-in ones.
         Assert.False(d.WeeklyRecapEmail);

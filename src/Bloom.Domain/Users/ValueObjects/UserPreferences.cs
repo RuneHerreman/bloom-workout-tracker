@@ -45,6 +45,8 @@ public record UserPreferences : ValueObject
     public bool ReadinessCard { get; init; } = true;
     public bool LastSessionPlaceholders { get; init; } = true;
     public bool AdjustedWeightSuggestions { get; init; }
+    /// <summary>Bloom estimates what you burn from your intake and weight trend (#110).</summary>
+    public bool ExpenditureEstimate { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -53,6 +55,8 @@ public record UserPreferences : ValueObject
     // ── Logging aids ──
     public bool QuickLog { get; init; } = true;
     public bool VoiceLogging { get; init; } = true;
+    /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
+    public bool RecentFoodsFirst { get; init; } = true;
 
     // ── Notifications ──
     public bool WeeklyRecapEmail { get; init; }
@@ -94,10 +98,12 @@ public record UserPreferences : ValueObject
             ReadinessCard = changes.ReadinessCard ?? ReadinessCard,
             LastSessionPlaceholders = changes.LastSessionPlaceholders ?? LastSessionPlaceholders,
             AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
+            ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,
             VoiceLogging = changes.VoiceLogging ?? VoiceLogging,
+            RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
             MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
             YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,

@@ -662,6 +662,11 @@ button.highlight:hover .highlight-link, button.highlight:focus-visible .highligh
 .body-key-raw { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--viz-axis); opacity: 0.7; }
 .body-panel .detail-note { margin-top: 0; }
 
+.energy-panel { gap: 1rem; }
+.energy-chart { height: 16.25rem; }
+.energy-key-intake { width: 0.6rem; height: 0.75rem; border-radius: 0.15rem; background: var(--viz-2); opacity: 0.55; }
+.energy-key-trend { width: 1.4rem; height: 0.6rem; background: repeating-linear-gradient(90deg, var(--viz-axis) 0 4px, transparent 4px 7px) center / 100% 1.5px no-repeat; }
+
 .body-empty { flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .body-empty p { font-size: var(--text-sm); color: var(--ink-muted); }
 

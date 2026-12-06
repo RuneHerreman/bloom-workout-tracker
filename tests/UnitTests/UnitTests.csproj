@@ -34,6 +34,8 @@
     <ItemGroup>
         <!-- GPX files shared with the frontend tests (frontend/bloom/src/features/logbook/gpxFixture.test.ts). -->
         <Content Include="..\Fixtures\*.gpx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <!-- Weight trend cases shared with frontend/bloom/src/utils/bodyMath.test.ts. -->
+        <Content Include="..\Fixtures\*.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

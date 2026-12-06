@@ -51,34 +51,47 @@ public class FoodDay : AggregateRoot<FoodDayId>
     /// so a replayed offline save never adds it twice.
     /// </summary>
     public FoodEntry LogFood(
-        Guid? clientId, Meal meal, Food food, decimal grams, string? servingName = null, decimal? servingCount = null)
+        Guid? clientId, Food food, decimal grams, string? servingName = null, decimal? servingCount = null)
     {
         if (food.UserId != UserId) throw new ArgumentException("A food can only be logged by its owner.", nameof(food));
         if (Existing(clientId) is { } existing) return existing;
-        return Add(FoodEntry.ForFood(clientId, meal, food.Id, food.Name, food.Brand, food.Per100G, grams, servingName, servingCount));
+        return Add(FoodEntry.ForFood(clientId, food.Id, food.Name, food.Brand, food.Per100G, grams, servingName, servingCount));
     }
 
     /// <summary>Logs totals without a food ("restaurant, ~900 kcal"). Idempotent by <paramref name="clientId"/> like <see cref="LogFood"/>.</summary>
-    public FoodEntry QuickAdd(Guid? clientId, Meal meal, string name, Nutrients nutrients)
+    public FoodEntry QuickAdd(Guid? clientId, string name, Nutrients nutrients)
     {
         if (Existing(clientId) is { } existing) return existing;
-        return Add(FoodEntry.QuickAdd(clientId, meal, name, nutrients));
+        return Add(FoodEntry.QuickAdd(clientId, name, nutrients));
     }
 
-    /// <summary>Changes how much of the food was eaten, and in which meal.</summary>
-    public FoodEntry UpdateAmount(FoodEntryId entryId, Meal meal, decimal grams, string? servingName = null, decimal? servingCount = null)
+    /// <summary>
+    /// Logs a saved or copied item. With <paramref name="food"/> (the item's food, still in
+    /// the user's list) it takes the food's current values; without, the values the item was saved with.
+    /// Idempotent by <paramref name="clientId"/> like <see cref="LogFood"/>.
+    /// </summary>
+    public FoodEntry Repeat(Guid? clientId, MealItem item, Food? food)
+    {
+        if (Existing(clientId) is { } existing) return existing;
+        if (item.IsQuickAdd) return Add(FoodEntry.QuickAdd(clientId, item.Name, item.Nutrients));
+        if (food is not null && food.Id == item.FoodId)
+            return LogFood(clientId, food, item.Grams!.Value, item.ServingName, item.ServingCount);
+        return Add(FoodEntry.ForFood(clientId, item.FoodId!.Value, item.Name, item.Brand, item.Per100G!,
+            item.Grams!.Value, item.ServingName, item.ServingCount));
+    }
+
+    /// <summary>Changes how much of the food was eaten.</summary>
+    public FoodEntry UpdateAmount(FoodEntryId entryId, decimal grams, string? servingName = null, decimal? servingCount = null)
     {
         var entry = Find(entryId);
-        entry.MoveTo(meal);
         entry.SetAmount(grams, servingName, servingCount);
         return entry;
     }
 
-    /// <summary>Changes a quick add's name, totals and meal.</summary>
-    public FoodEntry UpdateQuickAdd(FoodEntryId entryId, Meal meal, string name, Nutrients nutrients)
+    /// <summary>Changes a quick add's name and totals.</summary>
+    public FoodEntry UpdateQuickAdd(FoodEntryId entryId, string name, Nutrients nutrients)
     {
         var entry = Find(entryId);
-        entry.MoveTo(meal);
         entry.SetQuick(name, nutrients);
         return entry;
     }

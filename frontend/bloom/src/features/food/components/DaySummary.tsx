@@ -1,5 +1,6 @@
-import type { FoodDayStatus, NutrientsData, NutritionTargetsData } from "../../../assets/js/data/apiTypes.ts";
+import type { ExpenditureData, FoodDayStatus, NutrientsData, NutritionTargetsData } from "../../../assets/js/data/apiTypes.ts";
 import { fill, formatGrams, formatKcal } from "../foodMath.ts";
+import ExpenditureLine from "./ExpenditureLine.tsx";
 
 interface DaySummaryProps {
     totals: NutrientsData;
@@ -11,6 +12,8 @@ interface DaySummaryProps {
     onAdd: () => void;
     onQuickAdd: () => void;
     statusBusy: boolean;
+    /** Null while loading or when the estimate is switched off. */
+    expenditure: ExpenditureData | null;
 }
 
 const MACROS = [
@@ -23,7 +26,7 @@ const MACROS = [
  * The day against its targets: calories first, then the three macros as plain bars. Going over just fills the bar:
  * no red, no warnings (Bloom learns from what you ate, it doesn't grade it).
  */
-function DaySummary({ totals, targets, status, empty, onEditTargets, onStatus, onAdd, onQuickAdd, statusBusy }: DaySummaryProps) {
+function DaySummary({ totals, targets, status, empty, onEditTargets, onStatus, onAdd, onQuickAdd, statusBusy, expenditure }: DaySummaryProps) {
     const left = targets ? targets.kcal - totals.kcal : null;
     return (
         <section className="panel food-summary" aria-label="Day total">
@@ -63,6 +66,8 @@ function DaySummary({ totals, targets, status, empty, onEditTargets, onStatus, o
                     </div>
                 </div>
             )}
+
+            {expenditure && <ExpenditureLine expenditure={expenditure} />}
 
             <div className="food-summary-foot">
                 <label className="food-check">

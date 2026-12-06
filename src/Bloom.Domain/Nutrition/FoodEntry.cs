@@ -5,14 +5,6 @@ namespace Bloom.Domain.Nutrition;
 
 public readonly record struct FoodEntryId(Guid Value) : IEntityId;
 
-public enum Meal
-{
-    Breakfast,
-    Lunch,
-    Dinner,
-    Snacks
-}
-
 /// <summary>
 /// One thing eaten on a day. Either an amount of a food (its per-100 g values are copied in, so later edits to the
 /// food don't change this entry) or a quick add: a name and the totals, with no food behind it.
@@ -24,7 +16,6 @@ public class FoodEntry : Entity<FoodEntryId>
 
     /// <summary>Id the client made up when it first sent this entry (offline outbox); a retry with it is the same entry.</summary>
     public Guid? ClientId { get; private set; }
-    public Meal Meal { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string? Brand { get; private set; }
     /// <summary>The food it was logged from; null for a quick add. The food may since have been changed or deleted.</summary>
@@ -43,36 +34,34 @@ public class FoodEntry : Entity<FoodEntryId>
 
     private FoodEntry() { }
 
-    private FoodEntry(FoodEntryId id, Guid? clientId, Meal meal) : base(id)
+    private FoodEntry(FoodEntryId id, Guid? clientId) : base(id)
     {
         ClientId = clientId;
-        Meal = meal;
         LoggedAt = DateTime.UtcNow;
     }
 
     internal static FoodEntry ForFood(
-        Guid? clientId, Meal meal, FoodId foodId, string name, string? brand, Nutrients per100G,
+        Guid? clientId, FoodId foodId, string name, string? brand, Nutrients per100G,
         decimal grams, string? servingName, decimal? servingCount)
     {
-        var e = new FoodEntry(EntityId.New<FoodEntryId>(), clientId, meal)
+        var e = new FoodEntry(EntityId.New<FoodEntryId>(), clientId)
         {
             FoodId = foodId,
             Name = name.Trim(),
             Brand = brand,
-            Per100G = per100G,
+            // Its own copy: EF tracks owned values by instance, so one shared with the food (or a saved meal) would be moved.
+            Per100G = per100G with { },
         };
         e.SetAmount(grams, servingName, servingCount);
         return e;
     }
 
-    internal static FoodEntry QuickAdd(Guid? clientId, Meal meal, string name, Nutrients nutrients)
+    internal static FoodEntry QuickAdd(Guid? clientId, string name, Nutrients nutrients)
     {
-        var e = new FoodEntry(EntityId.New<FoodEntryId>(), clientId, meal);
+        var e = new FoodEntry(EntityId.New<FoodEntryId>(), clientId);
         e.SetQuick(name, nutrients);
         return e;
     }
-
-    internal void MoveTo(Meal meal) => Meal = meal;
 
     internal void SetAmount(decimal grams, string? servingName, decimal? servingCount)
     {
@@ -89,7 +78,7 @@ public class FoodEntry : Entity<FoodEntryId>
     {
         if (!IsQuickAdd) throw new InvalidOperationException("Only a quick add has its totals set directly.");
         Name = string.IsNullOrWhiteSpace(name) ? "Quick add" : name.Trim();
-        Nutrients = nutrients;
+        Nutrients = nutrients with { };
         ValidateState();
     }
 

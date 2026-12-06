@@ -64,7 +64,7 @@ public sealed class NutritionDomainTests
         var bread = Bread();
         var day = FoodDay.Create(Owner, Day);
 
-        var entry = day.LogFood(null, Meal.Breakfast, bread, 60, "slice", 2);
+        var entry = day.LogFood(null, bread, 60, "slice", 2);
         bread.Update("Wholegrain bread", null, Nutrients.Create(400, 20, 60, 8), []);
 
         Assert.Equal(Nutrients.Create(150, 6, 24, 2.4m, 4.2m), entry.Nutrients);
@@ -80,8 +80,8 @@ public sealed class NutritionDomainTests
         var day = FoodDay.Create(Owner, Day);
         var clientId = Guid.NewGuid();
 
-        var first = day.LogFood(clientId, Meal.Lunch, Bread(), 60);
-        var second = day.LogFood(clientId, Meal.Lunch, Bread(), 90);
+        var first = day.LogFood(clientId, Bread(), 60);
+        var second = day.LogFood(clientId, Bread(), 90);
 
         Assert.Same(first, second);
         Assert.Single(day.Entries);
@@ -91,15 +91,15 @@ public sealed class NutritionDomainTests
     [Fact]
     public void LogFood_SomeoneElsesFood_ShouldThrow() =>
         Assert.Throws<ArgumentException>(() =>
-            FoodDay.Create(Owner, Day).LogFood(null, Meal.Lunch, Bread(EntityId.New<UserId>()), 60));
+            FoodDay.Create(Owner, Day).LogFood(null, Bread(EntityId.New<UserId>()), 60));
 
     [Fact]
     public void QuickAdd_ShouldCountInTheTotals()
     {
         var day = FoodDay.Create(Owner, Day);
-        day.LogFood(null, Meal.Lunch, Bread(), 100);
+        day.LogFood(null, Bread(), 100);
 
-        var quick = day.QuickAdd(null, Meal.Dinner, "Restaurant", Nutrients.Create(900, 40, 80, 40));
+        var quick = day.QuickAdd(null, "Restaurant", Nutrients.Create(900, 40, 80, 40));
 
         Assert.True(quick.IsQuickAdd);
         Assert.Equal(1150, day.Totals.Kcal);
@@ -108,17 +108,15 @@ public sealed class NutritionDomainTests
 
     [Fact]
     public void QuickAdd_WithoutName_ShouldBeCalledQuickAdd() =>
-        Assert.Equal("Quick add", FoodDay.Create(Owner, Day).QuickAdd(null, Meal.Snacks, " ", Nutrients.Create(100, 0, 0, 0)).Name);
+        Assert.Equal("Quick add", FoodDay.Create(Owner, Day).QuickAdd(null, " ", Nutrients.Create(100, 0, 0, 0)).Name);
 
     [Fact]
-    public void UpdateAmount_ShouldUseTheSnapshotAndMoveMeal()
+    public void UpdateAmount_ShouldUseTheSnapshot()
     {
         var day = FoodDay.Create(Owner, Day);
-        var entry = day.LogFood(null, Meal.Breakfast, Bread(), 60);
+        var entry = day.LogFood(null, Bread(), 60);
 
-        day.UpdateAmount(entry.Id, Meal.Lunch, 120);
-
-        Assert.Equal(Meal.Lunch, entry.Meal);
+        day.UpdateAmount(entry.Id, 120);
         Assert.Equal(300, entry.Nutrients.Kcal);
     }
 
@@ -126,15 +124,15 @@ public sealed class NutritionDomainTests
     public void UpdateAmount_OnAQuickAdd_ShouldThrow()
     {
         var day = FoodDay.Create(Owner, Day);
-        var quick = day.QuickAdd(null, Meal.Snacks, "Bar", Nutrients.Create(200, 10, 20, 8));
-        Assert.Throws<InvalidOperationException>(() => day.UpdateAmount(quick.Id, Meal.Snacks, 50));
+        var quick = day.QuickAdd(null, "Bar", Nutrients.Create(200, 10, 20, 8));
+        Assert.Throws<InvalidOperationException>(() => day.UpdateAmount(quick.Id, 50));
     }
 
     [Fact]
     public void Remove_ShouldTakeTheEntryOutOfTheTotals()
     {
         var day = FoodDay.Create(Owner, Day);
-        var entry = day.LogFood(null, Meal.Breakfast, Bread(), 60);
+        var entry = day.LogFood(null, Bread(), 60);
 
         day.Remove(entry.Id);
 

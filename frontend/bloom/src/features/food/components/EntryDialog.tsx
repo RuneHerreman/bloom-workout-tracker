@@ -4,7 +4,6 @@ import type { FoodDayData, FoodEntryData, ServingSizeData } from "../../../asset
 import { deleteFoodEntry, getFoods, updateFoodEntry } from "../api.ts";
 import { gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
 import AmountFields from "./AmountFields.tsx";
-import MealPicker from "./MealPicker.tsx";
 import NumberField from "./NumberField.tsx";
 import NutrientLine from "./NutrientLine.tsx";
 
@@ -17,10 +16,9 @@ interface EntryDialogProps {
 
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 
-/** Change how much (or which meal), or a quick add's totals; or remove the entry. */
+/** Change how much, or a quick add's totals; or remove the entry. */
 function EntryDialog({ date, entry, onClose, onChanged }: EntryDialogProps) {
     const quick = entry.foodId == null;
-    const [meal, setMeal] = useState(entry.meal);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
@@ -58,12 +56,12 @@ function EntryDialog({ date, entry, onClose, onChanged }: EntryDialogProps) {
             const k = parseAmount(kcal);
             const macros = [protein, carbs, fat].map(v => parseAmount(v) ?? 0);
             if (k === null || Number.isNaN(k) || macros.some(Number.isNaN)) { setError("Enter the calories, and numbers for the macros."); return; }
-            body = { meal, name: name.trim() || null, nutrients: { kcal: k, proteinG: macros[0], carbsG: macros[1], fatG: macros[2], fibreG: entry.nutrients.fibreG ?? null } };
+            body = { name: name.trim() || null, nutrients: { kcal: k, proteinG: macros[0], carbsG: macros[1], fatG: macros[2], fibreG: entry.nutrients.fibreG ?? null } };
         } else {
             if (grams === null || grams > 10_000) { setError("Enter how much you had."); return; }
             body = unit.kind === "serving"
-                ? { meal, grams, servingName: unit.serving.name, servingCount: q }
-                : { meal, grams, servingName: null, servingCount: null };
+                ? { grams, servingName: unit.serving.name, servingCount: q }
+                : { grams, servingName: null, servingCount: null };
         }
         setError(null);
         setBusy(true);
@@ -113,7 +111,6 @@ function EntryDialog({ date, entry, onClose, onChanged }: EntryDialogProps) {
                         </p>
                     </>
                 )}
-                <MealPicker value={meal} onChange={setMeal} />
                 {error && <p className="food-error" role="alert">{error}</p>}
                 <div className="food-actions food-actions-split">
                     <button type="button" className="food-text-btn food-danger" onClick={remove} disabled={busy}>Remove</button>

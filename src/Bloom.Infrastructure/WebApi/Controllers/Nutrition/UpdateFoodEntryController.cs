@@ -9,7 +9,6 @@ namespace Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 
 /// <summary>For an entry from a food: grams (and the portion). For a quick add: nutrients and name.</summary>
 public sealed record UpdateFoodEntryBody(
-    [Required, MaxLength(16)] string Meal,
     decimal? Grams = null,
     [MaxLength(40)] string? ServingName = null,
     decimal? ServingCount = null,
@@ -29,7 +28,7 @@ public static class UpdateFoodEntryController
     {
         var b = request.Body;
         var output = await request.UseCase.Execute(new UpdateFoodEntryInput(
-            request.Date, request.EntryId, b.Meal, b.Grams, b.ServingName, b.ServingCount, b.Name, b.Nutrients), ct);
+            request.Date, request.EntryId, b.Grams, b.ServingName, b.ServingCount, b.Name, b.Nutrients), ct);
         return TypedResults.Ok(output);
     }
 }

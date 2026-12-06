@@ -36,7 +36,9 @@ public abstract class ApplicationTestBase
     protected readonly WorkoutRouteSync Routes;
     protected readonly InMemoryFoodRepository FoodRepository;
     protected readonly InMemoryFoodDayRepository FoodDayRepository;
+    protected readonly InMemorySavedMealRepository SavedMealRepository;
     protected readonly InMemoryNutritionTargetsRepository NutritionTargetsRepository;
+    protected readonly InMemoryExpenditureHistoryRepository ExpenditureHistoryRepository;
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
@@ -60,12 +62,16 @@ public abstract class ApplicationTestBase
 
         FoodRepository = new InMemoryFoodRepository();
         FoodDayRepository = new InMemoryFoodDayRepository();
+        SavedMealRepository = new InMemorySavedMealRepository();
         NutritionTargetsRepository = new InMemoryNutritionTargetsRepository();
+        ExpenditureHistoryRepository = new InMemoryExpenditureHistoryRepository(FoodDayRepository);
 
         UnitOfWork = new InMemoryUnitOfWork(DomainEventPublisher);
         UnitOfWork.RegisterRepository<IFoodRepository>(FoodRepository);
         UnitOfWork.RegisterRepository<IFoodDayRepository>(FoodDayRepository);
+        UnitOfWork.RegisterRepository<ISavedMealRepository>(SavedMealRepository);
         UnitOfWork.RegisterRepository<INutritionTargetsRepository>(NutritionTargetsRepository);
+        UnitOfWork.RegisterRepository<IExpenditureHistoryRepository>(ExpenditureHistoryRepository);
         UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
         UnitOfWork.RegisterRepository<IUserRepository>(UserRepository);
         UnitOfWork.RegisterRepository<IExerciseRepository>(ExerciseRepository);

@@ -24,6 +24,7 @@ public class SetFoodDayStatus(IUnitOfWork uow, ICurrentUser currentUser, ILogger
         var day = await days.OnDate(currentUser.UserId, input.Date, ct) ?? FoodDay.Create(currentUser.UserId, input.Date);
         day.SetStatus(status);
         await days.Save(day);
+        await ExpenditureSync.MarkStale(uow, currentUser.UserId, ct);
         await uow.Do(ct);
 
         logger.LogInformation("Food day marked {Status} | User: {UserId} - Date: {Date}", status, currentUser.UserId, input.Date);

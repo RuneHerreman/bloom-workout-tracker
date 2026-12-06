@@ -10,18 +10,35 @@ public sealed record NutrientsData(decimal Kcal, decimal ProteinG, decimal Carbs
 public sealed record ServingSizeData(string Name, decimal Grams);
 
 /// <summary>A food in the user's list as the API returns it.</summary>
+/// <param name="Recipe">Set when the food is a recipe: what it's made of. Its Per100G is worked out from these.</param>
 public sealed record FoodData(
-    Guid Id, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, string Source, string? ExternalId);
+    Guid Id, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, string Source, string? ExternalId,
+    RecipeData? Recipe = null);
 
-/// <param name="Meal">Breakfast, Lunch, Dinner or Snacks.</param>
+public sealed record RecipeIngredientData(Guid FoodId, string Name, decimal Grams);
+
+/// <param name="CookedGrams">The weight once made; null = the ingredients' weight together.</param>
+/// <param name="Servings">How many servings it makes; adds a "serving" portion.</param>
+/// <param name="TotalGrams">The weight the values per 100 g are spread over.</param>
+public sealed record RecipeData(IReadOnlyList<RecipeIngredientData> Ingredients, decimal? CookedGrams, int? Servings, decimal TotalGrams);
+
+/// <summary>One thing in a saved meal: a food and amount, or a quick add (no foodId).</summary>
+public sealed record MealItemData(
+    Guid? FoodId, string Name, string? Brand, decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients);
+
+public sealed record SavedMealData(Guid Id, string Name, IReadOnlyList<MealItemData> Items, NutrientsData Totals);
+
+/// <summary>A food logged lately, with the amount logged last time.</summary>
+public sealed record RecentFoodData(FoodData Food, decimal Grams, string? ServingName, decimal? ServingCount, int TimesLogged);
+
 /// <param name="FoodId">The food it was logged from; null for a quick add.</param>
 /// <param name="Per100G">The food's values when it was logged; null for a quick add.</param>
 public sealed record FoodEntryData(
-    Guid Id, Guid? ClientId, string Meal, string Name, string? Brand, Guid? FoodId,
+    Guid Id, Guid? ClientId, string Name, string? Brand, Guid? FoodId,
     decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients, NutrientsData? Per100G);
 
 /// <param name="Status">Complete, or Incomplete when not everything eaten was logged.</param>
-/// <param name="Entries">In the order they were logged; group them by meal to show them.</param>
+/// <param name="Entries">In the order they were logged.</param>
 public sealed record FoodDayData(DateOnly Date, string Status, IReadOnlyList<FoodEntryData> Entries, NutrientsData Totals);
 
 public sealed record NutritionTargetsData(int Kcal, int ProteinG, int CarbsG, int FatG);
@@ -41,10 +58,20 @@ internal static class NutritionMapping
 
     public static FoodData ToData(this Food f) => new(
         f.Id.Value, f.Name, f.Brand, f.Per100G.ToData(),
-        f.Servings.Select(s => new ServingSizeData(s.Name, s.Grams)).ToList(), f.Source.ToString(), f.ExternalId);
+        f.Servings.Select(s => new ServingSizeData(s.Name, s.Grams)).ToList(), f.Source.ToString(), f.ExternalId,
+        f.IsRecipe
+            ? new RecipeData(f.Ingredients.Select(i => new RecipeIngredientData(i.FoodId.Value, i.Name, i.Grams)).ToList(),
+                f.CookedGrams, f.RecipeServings, f.RecipeGrams)
+            : null);
+
+    public static MealItemData ToData(this MealItem i) => new(
+        i.FoodId?.Value, i.Name, i.Brand, i.Grams, i.ServingName, i.ServingCount, i.Nutrients.ToData());
+
+    public static SavedMealData ToData(this SavedMeal m) =>
+        new(m.Id.Value, m.Name, m.Items.Select(i => i.ToData()).ToList(), m.Totals.ToData());
 
     public static FoodEntryData ToData(this FoodEntry e) => new(
-        e.Id.Value, e.ClientId, e.Meal.ToString(), e.Name, e.Brand, e.FoodId?.Value,
+        e.Id.Value, e.ClientId, e.Name, e.Brand, e.FoodId?.Value,
         e.Grams, e.ServingName, e.ServingCount, e.Nutrients.ToData(), e.Per100G?.ToData());
 
     public static FoodDayData ToData(this FoodDay d) =>
@@ -86,11 +113,6 @@ internal static class NutritionInput
         if (date > LatestAllowedDate()) throw new InvalidNutritionException("The date can't be in the future.");
         if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
     }
-
-    public static Meal Meal(string meal) =>
-        Enum.TryParse<Meal>(meal, ignoreCase: true, out var m) && Enum.IsDefined(m)
-            ? m
-            : throw new InvalidNutritionException("Meal must be Breakfast, Lunch, Dinner or Snacks.");
 
     public static FoodDayStatus Status(string status) =>
         Enum.TryParse<FoodDayStatus>(status, ignoreCase: true, out var s) && Enum.IsDefined(s)
@@ -146,6 +168,17 @@ internal static class NutritionInput
         return code!;
     }
 
+    /// <summary>The entries of <paramref name="day"/> with these ids, in logging order; all of them when none are given.</summary>
+    public static IReadOnlyList<FoodEntry> Picked(FoodDay? day, IReadOnlyList<Guid>? entryIds)
+    {
+        var entries = day?.Entries ?? [];
+        if (entryIds is not { Count: > 0 }) return entries;
+        var wanted = entryIds.Select(id => new FoodEntryId(id)).ToHashSet();
+        var picked = entries.Where(e => wanted.Contains(e.Id)).ToList();
+        if (picked.Count != wanted.Count) throw new InvalidNutritionException("Some of those entries aren't on that day anymore.");
+        return picked;
+    }
+
     public static void Grams(decimal grams)
     {
         if (grams <= 0 || grams > FoodEntry.MaxGrams)
@@ -158,3 +191,15 @@ internal static class NutritionInput
             throw new InvalidNutritionException($"A name is at most {FoodEntry.MaxNameLength} characters.");
     }
 }
+
+/// <summary>One week (Monday to Sunday) of the expenditure chart.</summary>
+/// <param name="IntakeKcal">Average of the week's complete food days; null without any.</param>
+/// <param name="ExpenditureKcal">Average daily estimate; null before anything was logged.</param>
+/// <param name="TrendKg">The weight trend at the week's last weigh-in (or the latest before it).</param>
+public sealed record ExpenditureWeekData(DateOnly WeekStart, int? IntakeKcal, int CompleteDays, int? ExpenditureKcal, decimal? TrendKg);
+
+/// <summary>What Bloom thinks you burn a day (#110).</summary>
+/// <param name="Quality">How sure: Formula (not enough data yet), Low, Medium or High.</param>
+/// <param name="Reason">Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is.</param>
+/// <param name="FormulaKcal">Resting energy × activity, what it starts from.</param>
+public sealed record ExpenditureData(int Kcal, string Quality, string? Reason, int FormulaKcal, IReadOnlyList<ExpenditureWeekData> Weeks);
