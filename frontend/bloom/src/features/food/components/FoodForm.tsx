@@ -1,12 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
-import type { FoodBody, FoodData } from "../../../assets/js/data/apiTypes.ts";
+import type { FoodBody, FoodData, ServingSizeData } from "../../../assets/js/data/apiTypes.ts";
 import { parseAmount } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
+
+/** Starting values for a new food, e.g. a product from the food database with gaps (null = not known). */
+export interface FoodDraft {
+    name: string;
+    brand: string | null;
+    per100G: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; fibreG?: number | null };
+    servings: ServingSizeData[];
+}
 
 interface FoodFormProps {
     /** The food to change; empty for a new one. */
     food?: FoodData;
+    /** Starting values for a new food. */
+    draft?: FoodDraft;
+    /** A note above the form, e.g. what the food database didn't have. */
+    notice?: string;
     /** Prefills the name of a new food (what was typed in the search). */
     initialName?: string;
     onSave: (body: FoodBody) => Promise<void>;
@@ -18,15 +30,16 @@ interface FoodFormProps {
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 
 /** Name, brand, nutrients per 100 g and the portions a food comes in. */
-function FoodForm({ food, initialName = "", onSave, onCancel, onDelete }: FoodFormProps) {
-    const [name, setName] = useState(food?.name ?? initialName);
-    const [brand, setBrand] = useState(food?.brand ?? "");
-    const [kcal, setKcal] = useState(str(food?.per100G.kcal));
-    const [protein, setProtein] = useState(str(food?.per100G.proteinG));
-    const [carbs, setCarbs] = useState(str(food?.per100G.carbsG));
-    const [fat, setFat] = useState(str(food?.per100G.fatG));
-    const [fibre, setFibre] = useState(str(food?.per100G.fibreG));
-    const [servings, setServings] = useState(food?.servings.map(s => ({ name: s.name, grams: String(s.grams) })) ?? []);
+function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onDelete }: FoodFormProps) {
+    const start: FoodDraft | undefined = food ?? draft;
+    const [name, setName] = useState(start?.name ?? initialName);
+    const [brand, setBrand] = useState(start?.brand ?? "");
+    const [kcal, setKcal] = useState(str(start?.per100G.kcal));
+    const [protein, setProtein] = useState(str(start?.per100G.proteinG));
+    const [carbs, setCarbs] = useState(str(start?.per100G.carbsG));
+    const [fat, setFat] = useState(str(start?.per100G.fatG));
+    const [fibre, setFibre] = useState(str(start?.per100G.fibreG));
+    const [servings, setServings] = useState(start?.servings.map(s => ({ name: s.name, grams: String(s.grams) })) ?? []);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -76,6 +89,7 @@ function FoodForm({ food, initialName = "", onSave, onCancel, onDelete }: FoodFo
 
     return (
         <form className="food-form" onSubmit={submit} noValidate>
+            {notice && <p className="food-notice" role="status">{notice}</p>}
             <div className="tool-field-row">
                 <label className="tool-field">
                     <span>Name</span>

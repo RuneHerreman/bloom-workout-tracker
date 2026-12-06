@@ -786,6 +786,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/foods/from-database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Save a product from the food database (by barcode) to the user's foods. A product saved before returns that copy. */
+        post: operations["SaveDatabaseFoodController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Search the user's foods and Open Food Facts by name, brand or barcode. Own foods come first; when the database can't be reached, onlineUnavailable is true and own foods still come back. */
+        get: operations["SearchFoodsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/foods/{FoodId}": {
         parameters: {
             query?: never;
@@ -1204,6 +1238,13 @@ export interface components {
             floors?: null | number | string;
             /** Format: int32 */
             activeMinutes?: null | number | string;
+        };
+        DatabaseFoodBody: {
+            barcode: string;
+            name: string;
+            brand: null | string;
+            per100G: components["schemas"]["NutrientsData"];
+            servings?: null | components["schemas"]["ServingSizeData"][];
         };
         DisconnectGoogleHealthResponse: {
             /** Format: int32 */
@@ -1865,6 +1906,26 @@ export interface components {
             hideSensitiveNumbers: boolean;
             showOnLeaderboard: boolean;
         };
+        ProductData: {
+            barcode: string;
+            name: string;
+            brand: null | string;
+            per100G: components["schemas"]["ProductNutrientsData"];
+            servings: components["schemas"]["ServingSizeData"][];
+            complete: boolean;
+        };
+        ProductNutrientsData: {
+            /** Format: double */
+            kcal: null | number | string;
+            /** Format: double */
+            proteinG: null | number | string;
+            /** Format: double */
+            carbsG: null | number | string;
+            /** Format: double */
+            fatG: null | number | string;
+            /** Format: double */
+            fibreG: null | number | string;
+        };
         /** @enum {unknown} */
         PromptFrequency: "Always" | "TemplateSessionsOnly" | "Never";
         PromptPatch: {
@@ -1933,6 +1994,15 @@ export interface components {
             avgCadence: null | number | string;
             /** Format: double */
             avgPowerW: null | number | string;
+        };
+        SaveDatabaseFoodOutput: {
+            food: components["schemas"]["FoodData"];
+            created: boolean;
+        };
+        SearchFoodsOutput: {
+            foods: components["schemas"]["FoodData"][];
+            products: components["schemas"]["ProductData"][];
+            onlineUnavailable: boolean;
         };
         SendTestEmailResponse: {
             recipient: string;
@@ -3752,6 +3822,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodData"];
+                };
+            };
+        };
+    };
+    SaveDatabaseFoodController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatabaseFoodBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveDatabaseFoodOutput"];
+                };
+            };
+        };
+    };
+    SearchFoodsController: {
+        parameters: {
+            query: {
+                Q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchFoodsOutput"];
                 };
             };
         };

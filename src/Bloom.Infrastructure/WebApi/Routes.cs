@@ -330,6 +330,14 @@ public static class Routes
             .WithName(nameof(CreateFoodController))
             .WithDescription("Add a food (nutrients per 100 g, optional serving sizes) to the user's list.");
 
+        food.MapPost("/foods/from-database", SaveDatabaseFoodController.Invoke)
+            .WithName(nameof(SaveDatabaseFoodController))
+            .WithDescription("Save a product from the food database (by barcode) to the user's foods. A product saved before returns that copy.");
+
+        food.MapGet("/search", SearchFoodsController.Invoke)
+            .WithName(nameof(SearchFoodsController))
+            .WithDescription("Search the user's foods and Open Food Facts by name, brand or barcode. Own foods come first; when the database can't be reached, onlineUnavailable is true and own foods still come back.");
+
         food.MapPut("/foods/{FoodId:guid}", UpdateFoodController.Invoke)
             .WithName(nameof(UpdateFoodController))
             .WithDescription("Change a food. Entries already logged keep the values they were logged with.");

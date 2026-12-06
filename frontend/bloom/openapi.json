@@ -2159,6 +2159,76 @@
         ]
       }
     },
+    "/api/food/foods/from-database": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Save a product from the food database (by barcode) to the user\u0027s foods. A product saved before returns that copy.",
+        "operationId": "SaveDatabaseFoodController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatabaseFoodBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveDatabaseFoodOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/search": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Search the user\u0027s foods and Open Food Facts by name, brand or barcode. Own foods come first; when the database can\u0027t be reached, onlineUnavailable is true and own foods still come back.",
+        "operationId": "SearchFoodsController",
+        "parameters": [
+          {
+            "name": "Q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFoodsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/foods/{FoodId}": {
       "put": {
         "tags": [
@@ -3482,6 +3552,41 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DatabaseFoodBody": {
+        "required": [
+          "barcode",
+          "name",
+          "brand",
+          "per100G"
+        ],
+        "type": "object",
+        "properties": {
+          "barcode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "per100G": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "servings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ServingSizeData"
+            }
           }
         }
       },
@@ -6570,6 +6675,100 @@
           }
         }
       },
+      "ProductData": {
+        "required": [
+          "barcode",
+          "name",
+          "brand",
+          "per100G",
+          "servings",
+          "complete"
+        ],
+        "type": "object",
+        "properties": {
+          "barcode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "per100G": {
+            "$ref": "#/components/schemas/ProductNutrientsData"
+          },
+          "servings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServingSizeData"
+            }
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProductNutrientsData": {
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG",
+          "fibreG"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fibreG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "PromptFrequency": {
         "enum": [
           "Always",
@@ -6861,6 +7060,46 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "SaveDatabaseFoodOutput": {
+        "required": [
+          "food",
+          "created"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/FoodData"
+          },
+          "created": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SearchFoodsOutput": {
+        "required": [
+          "foods",
+          "products",
+          "onlineUnavailable"
+        ],
+        "type": "object",
+        "properties": {
+          "foods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodData"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductData"
+            }
+          },
+          "onlineUnavailable": {
+            "type": "boolean"
           }
         }
       },

@@ -1236,3 +1236,58 @@ test.describe("sidebar on a short window", () => {
         });
     });
 });
+
+// #108: the add-food dialog searches your foods and Open Food Facts. The e2e API runs with Open Food Facts off (no
+// live calls), so the search answer is supplied here: one complete product and one without calories.
+test.describe("food search", () => {
+    const searchAnswer = {
+        foods: [],
+        products: [
+            { barcode: "3329770077003", name: "Skyr nature 0%", brand: "Yoplait", complete: true,
+              per100G: { kcal: 57, proteinG: 9.5, carbsG: 3.6, fatG: 0.5, fibreG: 0 }, servings: [{ name: "serving", grams: 150 }] },
+            { barcode: "6111246721261", name: "Skyr drink with a rather long product name from the database", brand: null, complete: false,
+              per100G: { kcal: null, proteinG: 7.3, carbsG: 6.1, fatG: 12, fibreG: null }, servings: [] },
+        ],
+        onlineUnavailable: false,
+    };
+
+    async function openSearch(page: Page) {
+        await page.route(url => url.pathname.endsWith("/api/food/search"),
+            route => route.fulfill({ json: searchAnswer }));
+        await page.getByRole("button", { name: "Add to breakfast" }).click();
+        await page.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("skyr");
+        await expect(page.getByRole("button", { name: /Skyr nature 0%/ })).toBeVisible();
+    }
+
+    test("/food (search: own foods and Open Food Facts, no camera)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await checkPage(page, "/food", info, async p => {
+            await openSearch(p);
+            await expect(p.getByRole("heading", { name: "Open Food Facts" })).toBeVisible();
+            await expect(p.getByText("values missing")).toBeVisible();
+            // Headless Chromium has no BarcodeDetector: no camera button, the search field takes the number.
+            await expect(p.getByRole("button", { name: "Scan" })).toHaveCount(0);
+        });
+    });
+
+    test("/food (search: a product without calories asks for them)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await checkPage(page, "/food", info, async p => {
+            await openSearch(p);
+            await p.getByRole("button", { name: /Skyr drink/ }).click();
+            await expect(p.getByText("Open Food Facts has no calories for this product. Fill in what's missing from the label.")).toBeVisible();
+            await expect(p.getByRole("textbox", { name: /^Protein/ })).toHaveValue("7.3");
+            await expect(p.getByRole("textbox", { name: /^Calories/ })).toHaveValue("");
+        });
+    });
+
+    test("/food (search: Open Food Facts unavailable)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await checkPage(page, "/food", info, async p => {
+            // The real e2e API: Open Food Facts is switched off there, like a service that is down.
+            await p.getByRole("button", { name: "Add to breakfast" }).click();
+            await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("skyr");
+            await expect(p.getByText("Online search isn't available right now. Your own foods still work.")).toBeVisible();
+        });
+    });
+});

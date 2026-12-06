@@ -27,6 +27,7 @@
     <ItemGroup>
         <!-- GPX files shared with the frontend tests (frontend/bloom/src/features/logbook/gpxFixture.test.ts). -->
         <Content Include="..\Fixtures\*.gpx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\OpenFoodFacts\*" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

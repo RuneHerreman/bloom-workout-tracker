@@ -1,3 +1,4 @@
+using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Shared.Exceptions;
@@ -25,6 +26,15 @@ public sealed record FoodDayData(DateOnly Date, string Status, IReadOnlyList<Foo
 
 public sealed record NutritionTargetsData(int Kcal, int ProteinG, int CarbsG, int FatG);
 
+/// <summary>Nutrients per 100 g of a product from a food database; any value can be missing.</summary>
+public sealed record ProductNutrientsData(decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG);
+
+/// <summary>A product from the public food database, not yet in the user's foods.</summary>
+/// <param name="Complete">Calories and macros are all there and plausible, so it can be saved as it is.
+/// When false, ask the user to fill in or correct the values before saving.</param>
+public sealed record ProductData(
+    string Barcode, string Name, string? Brand, ProductNutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, bool Complete);
+
 internal static class NutritionMapping
 {
     public static NutrientsData ToData(this Nutrients n) => new(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG);
@@ -45,6 +55,23 @@ internal static class NutritionMapping
         new(date, nameof(FoodDayStatus.Complete), [], Nutrients.Zero.ToData());
 
     public static NutritionTargetsData ToData(this NutritionTargets t) => new(t.Kcal, t.ProteinG, t.CarbsG, t.FatG);
+
+    public static ProductData ToData(this FoodCandidate c)
+    {
+        var n = c.Per100G;
+        var servings = c.ServingGrams is > 0 and <= ServingSize.MaxGrams
+            ? new List<ServingSizeData> { new("serving", c.ServingGrams.Value) }
+            : [];
+        return new ProductData(c.Barcode, c.Name, c.Brand,
+            new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG), servings, IsComplete(n));
+    }
+
+    private static bool IsComplete(FoodCandidateNutrients n)
+    {
+        if (n.Kcal is not { } k || n.ProteinG is not { } p || n.CarbsG is not { } c || n.FatG is not { } f) return false;
+        if (new[] { k, p, c, f, n.FibreG ?? 0 }.Any(v => v < 0)) return false;
+        return Nutrients.Create(k, p, c, f, n.FibreG).IsPlausiblePer100G();
+    }
 }
 
 /// <summary>Turns API input into domain values, so a bad value is a 400 with a reason instead of a domain exception.</summary>
@@ -106,6 +133,17 @@ internal static class NutritionInput
             throw new InvalidNutritionException($"A food's name is at most {Food.MaxNameLength} characters.");
         if (brand is not null && brand.Trim().Length > Food.MaxBrandLength)
             throw new InvalidNutritionException($"A brand is at most {Food.MaxBrandLength} characters.");
+    }
+
+    /// <summary>EAN-8, UPC-A, EAN-13 or GTIN-14 and the shorter store codes: digits only.</summary>
+    public static bool IsBarcode(string? text) =>
+        text is { Length: >= 6 and <= 14 } && text.All(char.IsAsciiDigit);
+
+    public static string Barcode(string? barcode)
+    {
+        var code = barcode?.Trim();
+        if (!IsBarcode(code)) throw new InvalidNutritionException("A barcode is 6 to 14 digits.");
+        return code!;
     }
 
     public static void Grams(decimal grams)
