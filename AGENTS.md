@@ -72,6 +72,8 @@ New EF migration:
 - **Request validation** **(tested: `ApiValidationTests`)**: DataAnnotations on requests are enforced. `AddValidation()`
   is called from Infrastructure (`WebApi/RequestValidation.cs`) because the generator only sees endpoints in its own
   project. On `[AsParameters]` records put validation attributes on the property (`[property: Range(1, 12)]`).
+  A `Range` with string bounds (`typeof(decimal)`, …) sets `ParseLimitsInInvariantCulture` and
+  `ConvertValueInInvariantCulture`, or it breaks on decimal-comma machines **(tested: `RequestValidationTests`)**.
 - **Dead code**: knip with a baseline; new unused files/exports/dependencies fail CI. Shrink the baseline when you
   delete dead code (`npm run knip:baseline`).
 - **Secrets**: gitleaks in CI on every push; allowances in `.gitleaks.toml`.
