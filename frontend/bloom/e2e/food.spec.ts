@@ -358,3 +358,87 @@ test.describe("dashboard food card", () => {
         await expect(page.getByRole("heading", { name: "Today's food" })).toHaveCount(off ? 0 : 1);
     });
 });
+
+// #121: setting targets. Targets live on the seed user for good, so these answer /api/food/targets themselves:
+// none until the test saves, then the saved ones.
+test.describe("setting targets", () => {
+    const saved = { from: "2026-12-08", kcal: 2400, proteinG: 150, carbsG: 250, fatG: 80 };
+
+    async function mockTargets(page: Page) {
+        let current: typeof saved | null = null;
+        const put: unknown[] = [];
+        await page.route(url => url.pathname.endsWith("/api/food/targets"), route => {
+            if (route.request().method() === "PUT") {
+                put.push(route.request().postDataJSON());
+                current = saved;
+                return route.fulfill({ json: saved });
+            }
+            return route.fulfill({ json: { targets: current } });
+        });
+        return put;
+    }
+
+    async function fillTargets(page: Page) {
+        const dialog = page.getByRole("dialog", { name: "Daily targets" });
+        await dialog.getByRole("textbox", { name: /^Calories/ }).fill("2400");
+        await dialog.getByRole("textbox", { name: /^Protein/ }).fill("150");
+        await dialog.getByRole("textbox", { name: /^Carbs/ }).fill("250");
+        await dialog.getByRole("textbox", { name: /^Fat/ }).fill("80");
+        await dialog.getByRole("button", { name: "Save targets" }).click();
+        await expect(dialog).toHaveCount(0);
+    }
+
+    test("/food (targets saved on a past day show on today)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        const put = await mockTargets(page);
+        const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("sv-SE");
+        await page.goto(`/food?date=${yesterday}`);
+
+        // The bars offer to set targets when the day has none.
+        const bars = page.getByRole("region", { name: "Day total" });
+        await bars.getByRole("button", { name: "Set targets" }).click();
+        await fillTargets(page);
+
+        // Saved from today on: the page goes to today, where they show, and says so.
+        expect(put[0]).toMatchObject({ kcal: 2400, from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+        await expect(page).toHaveURL(/\/food$/);
+        await expect(page.getByRole("status").filter({ hasText: "New targets from today; earlier days keep theirs." })).toBeVisible();
+        await expect(bars).toContainText("/ 2,400");
+        await expect(bars.getByRole("button", { name: "Set targets" })).toHaveCount(0);
+    });
+
+    test("/food (the week strip follows new targets)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        await mockTargets(page);
+        let stripLoads = 0;
+        await page.route(url => url.pathname.endsWith("/api/food/days"), route => { stripLoads++; return route.fallback(); });
+        await page.goto("/food");
+        await expect.poll(() => stripLoads).toBeGreaterThan(0);
+        const before = stripLoads;
+
+        await page.getByRole("region", { name: "Day total" }).getByRole("button", { name: "Set targets" }).click();
+        await fillTargets(page);
+        await expect.poll(() => stripLoads).toBeGreaterThan(before);
+    });
+
+    test("/dashboard (Set targets opens the dialog on the Food page)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        await mockTargets(page);
+        await page.goto("/dashboard");
+        await page.getByRole("link", { name: "Set targets" }).click();
+
+        await expect(page.getByRole("dialog", { name: "Daily targets" })).toBeVisible();
+        // The query is dropped, so a reload or Back doesn't open it again.
+        await expect(page).toHaveURL(/\/food$/);
+    });
+
+    test("/food (week rings fit side by side)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.goto("/food");
+        await expect(page.locator(".food-week-ring")).toHaveCount(7);
+        const rings = await page.locator(".food-week-ring").evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => ({ left: r.left, right: r.right })));
+        const days = await page.locator(".food-week-day").evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => ({ width: r.width, height: r.height })));
+        for (let i = 1; i < rings.length; i++) expect(rings[i].left, `ring ${i} overlaps ring ${i - 1}`).toBeGreaterThanOrEqual(rings[i - 1].right);
+        for (const d of days) expect(Math.min(d.width, d.height)).toBeGreaterThanOrEqual(24);
+    });
+});

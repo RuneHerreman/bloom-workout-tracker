@@ -11,8 +11,9 @@ const BARS = [
 /**
  * The day against its targets in one row: calories and the three macros, eaten / target with a thin bar each.
  * Going over just fills the bar: no red, no warnings (Bloom learns from what you ate, it doesn't grade it).
+ * Without targets it offers to set them right there (#121), so nobody has to find the button at the bottom.
  */
-function DayBars({ totals, targets }: { totals: NutrientsData; targets: NutritionTargetsData | null }) {
+function DayBars({ totals, targets, onSetTargets }: { totals: NutrientsData; targets: NutritionTargetsData | null; onSetTargets: () => void }) {
     const left = targets ? targets.kcal - totals.kcal : null;
     return (
         <section className="food-bars" aria-label="Day total">
@@ -32,8 +33,13 @@ function DayBars({ totals, targets }: { totals: NutrientsData; targets: Nutritio
                     );
                 })}
             </ul>
-            {left != null && (
+            {left != null ? (
                 <p className="food-muted food-left">{left >= 0 ? `${formatKcal(left)} kcal left` : `${formatKcal(-left)} kcal over`}</p>
+            ) : (
+                <p className="food-left food-left-unset">
+                    <span className="food-muted">No targets for this day.</span>
+                    <button type="button" className="food-text-btn" onClick={onSetTargets}>Set targets</button>
+                </p>
             )}
         </section>
     );
