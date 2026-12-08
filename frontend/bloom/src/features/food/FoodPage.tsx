@@ -54,7 +54,8 @@ function FoodContent() {
 
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
     const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
-    const [dialog, setDialog] = useState<Dialog>(null);
+    // `/food?targets=set` (the dashboard's "Set targets") opens the targets dialog straight away.
+    const [dialog, setDialog] = useState<Dialog>(() => params.get("targets") === "set" ? { kind: "targets" } : null);
     const [statusBusy, setStatusBusy] = useState(false);
     const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);
     const showExpenditure = usePreferences().preferences.feedback.expenditureEstimate;
@@ -66,6 +67,8 @@ function FoodContent() {
     const { foodTimelineFrom, foodTimelineTo } = usePreferences().preferences.loggingAids;
     const [week, setWeek] = useState(() => mondayOf(date));
     const [weekDays, setWeekDays] = useState<{ week: string; days: FoodDaySummaryData[] } | null>(null);
+    /** Bumped when the targets change, so the strip's rings follow them (#121). */
+    const [targetsChanged, setTargetsChanged] = useState(0);
     useEffect(() => { setWeek(mondayOf(date)); }, [date]);
 
     const load = useCallback((d: string) => {
@@ -79,6 +82,10 @@ function FoodContent() {
         getTargets(d).then(t => setTargetsState(t)).catch(() => {});
     }, []);
     useEffect(() => { loadTargets(date); }, [date, loadTargets]);
+    // The dialog is open now; drop the query so a reload or Back doesn't open it again.
+    useEffect(() => {
+        if (params.has("targets")) setParams(p => { p.delete("targets"); return p; }, { replace: true });
+    }, [params, setParams]);
     useEffect(() => {
         if (!showCheckIn) return;
         let live = true;
@@ -95,7 +102,7 @@ function FoodContent() {
         let live = true;
         getFoodDays(week, 7).then(days => { if (live) setWeekDays({ week, days }); }).catch(() => {});
         return () => { live = false; };
-    }, [week, day]);
+    }, [week, day, targetsChanged]);
 
     // Recalculated on the server from what's logged, so ask again whenever the day changes.
     useEffect(() => {
@@ -131,11 +138,22 @@ function FoodContent() {
         setDialog({ kind: "add", at: hour == null ? defaultTime(date, today) : atTime(date, hour) });
     };
 
-    /** A check-in was answered: today's targets changed (or not), and nothing waits any more. */
-    function checkInDone(message: string) {
-        setWeekly(w => w && { ...w, checkIn: null });
-        loadTargets(date);
+    function openTargets() { setNotice(null); setDialog({ kind: "targets" }); }
+
+    /**
+     * New targets apply from today on and earlier days keep theirs, so a past day would look unchanged: go to today,
+     * where they show, and say so (#121).
+     */
+    function targetsSaved(message = "New targets from today; earlier days keep theirs.") {
+        setTargetsChanged(n => n + 1);
+        if (date === today) loadTargets(date); else setDate(today);
         setNotice(message);
+    }
+
+    /** A check-in was answered: today's targets changed (or not), and nothing waits any more. */
+    function checkInDone(message: string, changed: boolean) {
+        setWeekly(w => w && { ...w, checkIn: null });
+        if (changed) targetsSaved(message); else setNotice(message);
     }
 
     async function answer(checkIn: CheckInData, how: "accept" | "skip") {
@@ -143,10 +161,10 @@ function FoodContent() {
         try {
             if (how === "accept") {
                 await acceptCheckIn(checkIn.id, { from: today });
-                checkInDone("New targets from today; earlier days keep theirs.");
+                checkInDone("New targets from today; earlier days keep theirs.", true);
             } else {
                 await skipCheckIn(checkIn.id);
-                checkInDone("Skipped; your targets stay as they are.");
+                checkInDone("Skipped; your targets stay as they are.", false);
             }
         } catch (e) {
             setNotice((e as { error?: string })?.error ?? "Couldn't save the check-in, try again.");
@@ -191,8 +209,10 @@ function FoodContent() {
                     <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
                         onSelect={setDate} onWeek={setWeek} />
                     {settled || entries.length > 0
-                        ? <DayBars totals={totals} targets={targets} />
+                        ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets} />
                         : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
+                    {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
+                    <p className="food-notice-line" role="status">{notice}</p>
                 </div>
 
                 {settled?.error && !day ? (
@@ -207,7 +227,6 @@ function FoodContent() {
                             onOpen={entry => setDialog({ kind: "edit", entry })}
                             onDiscard={clientId => { void foodOutbox.discard(clientId); }}
                             onActions={(picked, all) => { setNotice(null); setDialog({ kind: "actions", entries: picked, all }); }} />
-                        <p className="food-notice-line" role="status">{notice}</p>
                     </div>
                 )}
 
@@ -216,7 +235,7 @@ function FoodContent() {
                     status={day?.status ?? "Complete"}
                     statusBusy={statusBusy}
                     onStatus={changeStatus}
-                    onEditTargets={() => setDialog({ kind: "targets" })}
+                    onEditTargets={openTargets}
                     expenditure={showExpenditure ? expenditure : null}
                     checkIn={checkInBlock}
                 />
@@ -243,7 +262,7 @@ function FoodContent() {
             )}
             {dialog?.kind === "targets" && (
                 <TargetsDialog targets={targets} from={today} onClose={() => setDialog(null)}
-                    onSaved={() => { setDialog(null); loadTargets(date); }} />
+                    onSaved={() => { setDialog(null); targetsSaved(); }} />
             )}
             {dialog?.kind === "goal" && (
                 <GoalDialog goal={weekly?.goal ?? null} today={today} onClose={() => setDialog(null)}
@@ -256,7 +275,7 @@ function FoodContent() {
                 <TargetsDialog targets={dialog.checkIn} from={today} title="Edit this week's targets" saveLabel="Accept"
                     save={edited => acceptCheckIn(dialog.checkIn.id, { from: today, edited })}
                     onClose={() => setDialog(null)}
-                    onSaved={() => { setDialog(null); checkInDone("New targets from today; earlier days keep theirs."); }} />
+                    onSaved={() => { setDialog(null); checkInDone("New targets from today; earlier days keep theirs.", true); }} />
             )}
         </div>
     );
