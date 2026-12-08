@@ -53,7 +53,7 @@ public class OpenFoodFactsClientTests
         var product = await client.ByBarcode("3017620422003");
 
         Assert.NotNull(product);
-        Assert.Equal("3017620422003", product.Barcode);
+        Assert.Equal("3017620422003", product.ExternalId);
         Assert.Equal("Nutella", product.Name);
         Assert.Equal("Ferrero", product.Brand);
         Assert.Equal(new FoodCandidateNutrients(539m, 6.3m, 57.5m, 30.9m, 0m), product.Per100G);
@@ -112,7 +112,7 @@ public class OpenFoodFactsClientTests
     {
         var (client, handler) = Serving("search-skyr.json");
 
-        var found = await client.Search("skyr", 5);
+        var found = (await client.Search("skyr", 5)).Found;
 
         Assert.Equal(5, found.Count);
         Assert.Equal(new FoodCandidate("5400119538442", "SKYR", "DELHAIZE",

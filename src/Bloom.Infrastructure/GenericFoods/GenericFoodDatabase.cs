@@ -1,0 +1,102 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Nutrition;
+using Bloom.Domain.Nutrition.ValueObjects;
+using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
+using Microsoft.EntityFrameworkCore;
+
+namespace Bloom.Infrastructure.GenericFoods;
+
+/// <summary>
+/// Generic whole foods ("Bananas, raw") from the local table the import fills. Never calls out, so it's always up;
+/// an empty table (import not run) just finds nothing. Has no barcodes.
+/// </summary>
+public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
+{
+    /// <summary>How many rows matching every word are ranked; the shortest names, since those are the plain foods.</summary>
+    private const int Pool = 300;
+
+    public async Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default)
+    {
+        var words = Words(query);
+        if (words.Count == 0 || limit <= 0) return new FoodSearchResult([]);
+
+        var q = context.GenericFoods.AsNoTracking();
+        foreach (var word in words)
+        {
+            var pattern = $"%{word.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            q = q.Where(f => EF.Functions.ILike(f.Name, pattern, "\\"));
+        }
+        var pool = await q.OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(Pool).ToListAsync(ct);
+
+        var ranked = pool
+            .Select(f => (Food: f, Rank: Rank(f.Name, words)))
+            .OrderBy(x => x.Rank)
+            .ThenBy(x => x.Food.Name.Length)
+            .ThenBy(x => x.Food.Name, StringComparer.Ordinal)
+            .Take(limit)
+            .Select(x => ToCandidate(x.Food))
+            .ToList();
+        return new FoodSearchResult(ranked);
+    }
+
+    public Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default) => Task.FromResult<FoodCandidate?>(null);
+
+    /// <summary>
+    /// How well a name fits the query, best first:
+    /// <list type="number">
+    /// <item>every word is a whole word of the name, plurals included ("egg" in "Egg, whole"; "apple" in "Apples"),
+    /// before a word that only starts one ("Eggnog"), before one inside another ("Peanut butter" for "nut");</item>
+    /// <item>plain foods before restaurant and branded ones, which USDA writes in capitals ("APPLEBEE'S, chili");</item>
+    /// <item>the first word leads the name, or follows a USDA category ("Bananas, raw", "Fish, salmon", "Cheese, cheddar"),
+    /// before names where it comes later ("Babyfood, fruit, bananas", "Crackers, milk");</item>
+    /// <item>raw before prepared ("Fish, salmon, chum, raw" before "Salmon nuggets, breaded").</item>
+    /// </list>
+    /// </summary>
+    public static (int Match, int Branded, int Lead, int NotRaw) Rank(string name, IReadOnlyList<string> words)
+    {
+        var nameWords = Words(name);
+        var match = words.Max(w => nameWords.Count == 0 ? 3 : nameWords.Min(n => Fit(n, w)));
+        var lead = nameWords.Count == 0 || words.Count == 0 ? 3
+            : Fit(nameWords[0], words[0]) == 0 || (Categories.Contains(nameWords[0]) && nameWords.Count > 1 && Fit(nameWords[1], words[0]) == 0) ? 0
+            : Fit(nameWords[0], words[0]) == 1 ? 1
+            : 2;
+        var branded = name.Split(' ', ',', '(', ')').Any(w => w.Length >= 4 && w != "USDA" && w.Count(char.IsLetter) >= 3
+                                                             && w.Where(char.IsLetter).All(char.IsUpper)) ? 1 : 0;
+        var notRaw = nameWords.Contains("raw") ? 0 : 1;
+        return (match, branded, lead, notRaw);
+    }
+
+    /// <summary>Words USDA puts before the food itself ("Fish, salmon, pink, raw").</summary>
+    private static readonly HashSet<string> Categories =
+        ["fish", "cheese", "nuts", "seeds", "spices", "beverages", "crustaceans", "mollusks", "game", "cereals", "alcoholic"];
+
+    /// <summary>0: the same word, or its plural; 1: the name's word starts with it; 2: it's inside; 3: not there.</summary>
+    private static int Fit(string nameWord, string word) =>
+        nameWord == word || nameWord == word + "s" || nameWord == word + "es" || word == nameWord + "s"
+        || (word.EndsWith('y') && nameWord == word[..^1] + "ies") ? 0
+        : nameWord.StartsWith(word, StringComparison.Ordinal) ? 1
+        : nameWord.Contains(word, StringComparison.Ordinal) ? 2
+        : 3;
+
+    public static List<string> Words(string text) =>
+        text.ToLowerInvariant()
+            .Split(text.Where(c => !char.IsLetterOrDigit(c)).Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => w.Length >= 2)
+            .Distinct()
+            .ToList();
+
+    public static FoodCandidate ToCandidate(GenericFood f) => new(
+        f.Id,
+        f.Name.Length <= Food.MaxNameLength ? f.Name : f.Name[..(Food.MaxNameLength - 1)].TrimEnd() + "…",
+        Brand: null,
+        new FoodCandidateNutrients(f.Kcal, f.ProteinG, f.CarbsG, f.FatG, f.FibreG),
+        ServingGrams: null,
+        FoodSource.Generic,
+        f.Dataset,
+        f.Portions
+            .Where(p => p.Grams is > 0 and <= ServingSize.MaxGrams && p.Name.Length is > 0 and <= ServingSize.MaxNameLength)
+            .DistinctBy(p => p.Name)
+            .Take(Food.MaxServings)
+            .Select(p => new FoodCandidatePortion(p.Name, p.Grams))
+            .ToList());
+}

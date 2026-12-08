@@ -148,6 +148,24 @@ remembers per user which year was sent in the database, so a restart on New Year
 exactly one email per person and year. If email isn't configured nothing is sent and nothing is marked, so the mail
 goes out once you fix the configuration (as long as it is still January).
 
+### Generic foods (USDA)
+
+Food search lists plain foods ("Bananas, raw", "Chicken, breast, boneless, skinless, raw") from
+[USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets) (public domain) before Open Food Facts products,
+with their common portions as servings. The data isn't bundled: download the **Foundation Foods** and **SR Legacy**
+JSON zips and import them once (about 8,200 foods, a few seconds). Bloom never calls USDA itself.
+
+```sh
+curl -LO https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_json_2026-10-29.zip
+curl -LO https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip
+docker compose cp FoodData_Central_foundation_food_json_2026-10-29.zip bloom-api:/tmp/
+docker compose cp FoodData_Central_sr_legacy_food_json_2018-04.zip bloom-api:/tmp/
+docker compose exec bloom-api dotnet Bloom.Main.dll import-generic-foods /tmp/FoodData_Central_foundation_food_json_2026-10-29.zip /tmp/FoodData_Central_sr_legacy_food_json_2018-04.zip
+```
+
+Outside Docker: `dotnet run --project src/Bloom.Main -- import-generic-foods <files>`. Running it again with a newer
+download updates the foods; copies people already saved keep their values. Without the import, search works as before.
+
 ### Public webhooks
 
 Providers such as Strava push events to Bloom, so they need a public HTTPS URL. Bloom serves every third-party

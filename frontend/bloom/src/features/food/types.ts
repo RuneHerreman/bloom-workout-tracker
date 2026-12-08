@@ -19,7 +19,7 @@ export interface FoodData {
     brand: string | null;
     per100G: NutrientsData;
     servings: ServingSizeData[];
-    source: "Manual" | "OpenFoodFacts" | "Import" | "Recipe";
+    source: "Manual" | "OpenFoodFacts" | "Import" | "Recipe" | "Generic";
     externalId: string | null;
     /** Set when the food is a recipe; its per100G is worked out from these. */
     recipe?: RecipeData | null;
@@ -222,12 +222,20 @@ export interface ProductNutrientsData {
     fibreG: number | null;
 }
 
-/** A product from Open Food Facts, not yet in the user's foods. */
+/** Where a food from a database comes from: a branded product, or a curated whole food (USDA). */
+export type ProductSource = "OpenFoodFacts" | "Generic";
+
+/** A product from Open Food Facts or a generic food (USDA), not yet in the user's foods. */
 export interface ProductData {
-    barcode: string;
+    /** A barcode for Open Food Facts, the dataset's code ("usda:173944") for a generic food. */
+    externalId: string;
+    source: ProductSource;
+    /** For generic foods, the dataset ("USDA"). */
+    dataset: string | null;
     name: string;
     brand: string | null;
     per100G: ProductNutrientsData;
+    /** The serving and the common portions ("1 medium (7\" to 7-7/8\" long)" = 118 g). */
     servings: ServingSizeData[];
     /** Calories and macros are all there and plausible; otherwise ask the user to fill them in before saving. */
     complete: boolean;
@@ -237,7 +245,7 @@ export interface SearchFoodsOutput {
     /** Own foods first, including saved copies of the products found. */
     foods: FoodData[];
     products: ProductData[];
-    /** The food database couldn't be reached; own foods are still complete. */
+    /** Open Food Facts couldn't be reached; own foods and generic foods are still complete. */
     onlineUnavailable: boolean;
 }
 
@@ -247,9 +255,11 @@ export interface SaveDatabaseFoodOutput {
     created: boolean;
 }
 
-/** A product from the food database, saved by barcode, with the values the user checked or filled in. */
+/** A food from a database, saved by its id there, with the values the user checked or filled in. */
 export interface DatabaseFoodBody {
-    barcode: string;
+    externalId: string;
+    /** Defaults to OpenFoodFacts. */
+    source?: ProductSource | null;
     name: string;
     brand: string | null;
     per100G: NutrientsData;

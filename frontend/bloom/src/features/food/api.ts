@@ -21,12 +21,12 @@ export async function createFood(body: FoodBody): Promise<FoodData> {
     return food;
 }
 
-/** Your foods and Open Food Facts products for a name, brand or barcode. Needs the server (and it the internet). */
+/** Your foods, generic foods (USDA) and Open Food Facts products for a name, brand or barcode. Needs the server (and Open Food Facts the internet). */
 export function searchFoods(query: string): Promise<SearchFoodsOutput> {
     return fetchFromServer<SearchFoodsOutput>(`food/search?q=${encodeURIComponent(query)}`, "GET");
 }
 
-/** Saves a product to your foods; a product saved before returns that copy. */
+/** Saves a product or generic food to your foods; one saved before returns that copy. */
 export async function saveDatabaseFood(body: DatabaseFoodBody): Promise<FoodData> {
     const { food } = await fetchFromServer<SaveDatabaseFoodOutput>("food/foods/from-database", "POST", body);
     _foods = null;
