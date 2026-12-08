@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { EditedTargetsBody, NutritionTargetsData } from "../types.ts";
+import type { EditedTargetsBody, NutritionGoalData, NutritionTargetsData } from "../types.ts";
 import { setTargets } from "../api.ts";
-import { parseAmount } from "../foodMath.ts";
+import { getBody } from "../../body/api.ts";
+import { formatKcal, parseAmount, suggestTargets } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
 
 interface TargetsDialogProps {
@@ -17,16 +18,42 @@ interface TargetsDialogProps {
     saveLabel?: string;
     /** Saves the values some other way (accepting an edited check-in); the default sets your targets. */
     save?: (targets: EditedTargetsBody) => Promise<NutritionTargetsData>;
+    /**
+     * Offer numbers to start from (#122): the expenditure estimate (null when it's off or unknown) and the weekly
+     * goal, with the macro calculator's split for the latest weigh-in.
+     */
+    suggest?: { expenditureKcal: number | null; goal: NutritionGoalData | null };
 }
 
 /** The daily calories and macros to aim for, typed in (the macro calculator can work them out). */
-function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets", saveLabel = "Save targets", save }: TargetsDialogProps) {
+function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets", saveLabel = "Save targets", save, suggest }: TargetsDialogProps) {
     const [kcal, setKcal] = useState(targets ? String(targets.kcal) : "");
     const [protein, setProtein] = useState(targets ? String(targets.proteinG) : "");
     const [carbs, setCarbs] = useState(targets ? String(targets.carbsG) : "");
     const [fat, setFat] = useState(targets ? String(targets.fatG) : "");
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const weightKg = useLatestWeight(!!suggest);
+
+    // With calories typed, fill the macros for them; with none, start from the expenditure estimate.
+    const typedKcal = parseAmount(kcal);
+    const startKcal = typedKcal != null && typedKcal >= 500 && typedKcal <= 10_000 ? typedKcal
+        : kcal.trim() === "" ? suggest?.expenditureKcal ?? null : null;
+    const suggested = suggest && weightKg && startKcal
+        ? suggestTargets({ kcal: startKcal, weightKg, goal: suggest.goal?.goal, proteinPerKg: suggest.goal?.proteinPerKg })
+        : null;
+    // Nothing to offer once the fields already hold it.
+    const filled = suggested && [protein, carbs, fat].map(parseAmount).join() === [suggested.proteinG, suggested.carbsG, suggested.fatG].join();
+    const suggestion = filled ? null : suggested;
+
+    function useSuggestion() {
+        if (!suggestion) return;
+        if (kcal.trim() === "") setKcal(String(suggestion.kcal));
+        setProtein(String(suggestion.proteinG));
+        setCarbs(String(suggestion.carbsG));
+        setFat(String(suggestion.fatG));
+        setError(null);
+    }
 
     async function submit(e: FormEvent) {
         e.preventDefault();
@@ -56,6 +83,11 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
                     <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
                     <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
                 </div>
+                {suggestion && (
+                    <button type="button" className="food-text-btn food-action-btn food-suggest-btn" onClick={useSuggestion}>
+                        {kcal.trim() === "" ? `Start from your expenditure (~${formatKcal(suggestion.kcal)} kcal)` : "Fill in macros for these calories"}
+                    </button>
+                )}
                 <p className="tool-hint">
                     {save
                         ? "These apply from today; earlier days keep their targets."
@@ -69,6 +101,23 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
             </form>
         </Overlay>
     );
+}
+
+/** The latest weigh-in, for the macro split; null until loaded or when there is none. */
+function useLatestWeight(enabled: boolean): number | null {
+    const [kg, setKg] = useState<number | null>(null);
+    useEffect(() => {
+        if (!enabled) return;
+        let live = true;
+        getBody()
+            .then(entries => {
+                const latest = entries.reduce<(typeof entries)[number] | null>((a, e) => (!a || e.date > a.date ? e : a), null);
+                if (live) setKg(latest?.weightKg ?? null);
+            })
+            .catch(() => {});
+        return () => { live = false; };
+    }, [enabled]);
+    return kg;
 }
 
 export default TargetsDialog;

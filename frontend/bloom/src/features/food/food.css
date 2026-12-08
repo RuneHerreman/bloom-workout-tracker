@@ -140,8 +140,8 @@
 
 .food-timeline { gap: 0.6rem; padding: 0.9rem 1rem; }
 .food-timeline-head { display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
-.food-timeline-head .panel-title { margin: 0; }
-.food-timeline-count { font-size: var(--text-sm); }
+.food-timeline-head .panel-title { margin: 0; flex-shrink: 0; white-space: nowrap; }
+.food-timeline-count { min-width: 0; font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .food-timeline-more { margin-left: auto; }
 .food-timeline-more + .food-add-btn { margin-left: 0; }
 
@@ -261,6 +261,7 @@
     color: var(--ink);
 }
 .food-entry-meta { font-size: var(--text-xs); line-height: 1.5; }
+.food-entry-amount { white-space: nowrap; }
 .food-entry-macros { display: inline-flex; gap: 0.55rem; font-variant-numeric: tabular-nums; }
 .food-entry-kcal { flex-shrink: 0; font-size: var(--text-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .food-entry-kcal b { font-size: var(--text-base); font-weight: 600; color: var(--ink); }
@@ -306,6 +307,11 @@
 }
 .food-text-btn:hover:not(:disabled) { color: var(--ink); }
 .food-text-btn.food-danger { color: var(--danger-text); }
+/* A text button that does something on the page (set targets, set a goal), not Cancel or Select: in the primary
+   colour so it reads as an action (#122). --primary is dark green on light and mint on dark, both AA on surfaces. */
+.food-text-btn.food-action-btn { color: var(--primary); font-weight: 550; }
+.food-text-btn.food-action-btn:hover:not(:disabled) { color: var(--primary); text-decoration: underline; text-underline-offset: 0.2em; }
+.food-suggest-btn { align-self: flex-start; margin: -0.25rem 0 0 -0.6rem; }
 
 .button-component.food-primary { width: auto; margin: 0; }
 
@@ -657,6 +663,9 @@
 @media (max-width: 480px) {
     .food-bars ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; }
     .food-week-arrow { width: 2rem; }
+    /* The count goes under the title rather than squeezing "Food log" onto two lines (#122). */
+    .food-timeline-head { flex-wrap: wrap; row-gap: 0.25rem; }
+    .food-timeline-count { order: 1; flex-basis: 100%; font-size: var(--text-xs); }
     .food-week-num { font-size: var(--text-xs); }
     .food-timeline { padding: 0.75rem; }
     .food-hours::before { left: 1.6rem; }

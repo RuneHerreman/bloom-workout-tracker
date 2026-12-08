@@ -262,6 +262,7 @@ function FoodContent() {
             )}
             {dialog?.kind === "targets" && (
                 <TargetsDialog targets={targets} from={today} onClose={() => setDialog(null)}
+                    suggest={{ expenditureKcal: showExpenditure ? expenditure?.kcal ?? null : null, goal: showCheckIn ? weekly?.goal ?? null : null }}
                     onSaved={() => { setDialog(null); targetsSaved(); }} />
             )}
             {dialog?.kind === "goal" && (

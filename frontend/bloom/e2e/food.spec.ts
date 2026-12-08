@@ -442,3 +442,101 @@ test.describe("setting targets", () => {
         for (const d of days) expect(Math.min(d.width, d.height)).toBeGreaterThanOrEqual(24);
     });
 });
+
+// #122: the targets dialog suggests numbers (expenditure + the macro calculator's split for the latest weigh-in), and
+// the page's actions read as actions. Expenditure, weigh-ins and targets are answered here.
+test.describe("suggested targets", () => {
+    const one = (page: Page, path: string, json: unknown) =>
+        page.route(url => url.pathname.endsWith(path), route => route.request().method() === "GET" ? route.fulfill({ json }) : route.fallback());
+    const expenditure = { kcal: 2584, quality: "Medium", reason: null, formulaKcal: 2500, weeks: [] };
+    const weighIn = [{ date: "2026-12-01", weightKg: 80, bodyFatPct: null, source: "Manual" }];
+
+    async function openDialog(page: Page) {
+        await page.goto("/food");
+        await page.getByRole("region", { name: "Day total" }).getByRole("button", { name: "Set targets" }).click();
+        return page.getByRole("dialog", { name: "Daily targets" });
+    }
+    const field = (dialog: ReturnType<Page["getByRole"]>, name: string) => dialog.getByRole("textbox", { name: new RegExp(`^${name}`) });
+
+    test.beforeEach(async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        await one(page, "/api/food/targets", { targets: null });
+    });
+
+    test("/food (targets: start from the expenditure)", async ({ page }) => {
+        await one(page, "/api/food/expenditure", { expenditure });
+        await one(page, "/api/body", weighIn);
+        const dialog = await openDialog(page);
+        await dialog.getByRole("button", { name: "Start from your expenditure (~2,580 kcal)" }).click();
+
+        await expect(field(dialog, "Calories")).toHaveValue("2580");
+        await expect(field(dialog, "Protein")).toHaveValue("130");
+        await expect(field(dialog, "Carbs")).toHaveValue("360");
+        await expect(field(dialog, "Fat")).toHaveValue("70");
+        // Filled in: nothing left to offer.
+        await expect(dialog.getByRole("button", { name: /Start from|Fill in macros/ })).toHaveCount(0);
+    });
+
+    test("/food (targets: fill in macros for typed calories)", async ({ page }) => {
+        await one(page, "/api/food/expenditure", { expenditure });
+        await one(page, "/api/body", weighIn);
+        const dialog = await openDialog(page);
+        await field(dialog, "Calories").fill("2000");
+        await dialog.getByRole("button", { name: "Fill in macros for these calories" }).click();
+
+        await expect(field(dialog, "Calories")).toHaveValue("2000");
+        await expect(field(dialog, "Protein")).toHaveValue("130");
+        await expect(field(dialog, "Carbs")).toHaveValue("245");
+        await expect(field(dialog, "Fat")).toHaveValue("55");
+    });
+
+    test("/food (targets: no weigh-in, no suggestion)", async ({ page }) => {
+        await one(page, "/api/food/expenditure", { expenditure });
+        await one(page, "/api/body", []);
+        const dialog = await openDialog(page);
+        await expect(dialog.getByText("macro calculator")).toBeVisible();
+        await expect(dialog.getByRole("button", { name: /Start from|Fill in macros/ })).toHaveCount(0);
+    });
+
+    test("/food (targets: expenditure estimate off, nothing to start from)", async ({ page }) => {
+        await one(page, "/api/food/expenditure", { expenditure: null });
+        await one(page, "/api/body", weighIn);
+        const dialog = await openDialog(page);
+        await expect(dialog.getByRole("button", { name: /Start from/ })).toHaveCount(0);
+        // Typed calories still get their macros.
+        await field(dialog, "Calories").fill("2000");
+        await expect(dialog.getByRole("button", { name: "Fill in macros for these calories" })).toBeVisible();
+    });
+});
+
+test.describe("food page actions", () => {
+    test("/food (no targets, dark)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await page.route(url => url.pathname.endsWith("/api/food/targets"), route => route.fulfill({ json: { targets: null } }));
+        // checkPage runs axe: the primary-coloured actions must keep AA contrast in dark mode too.
+        await checkPage(page, "/food", info, async p => {
+            await expect(p.locator("html")).toHaveClass(/dark/);
+            await expect(p.getByRole("region", { name: "Day total" }).getByRole("button", { name: "Set targets" })).toHaveCSS("font-weight", "550");
+        });
+    });
+
+    test("/food (small phone: title and amounts on one line)", async ({ page }, info) => {
+        test.skip(info.project.name !== "phone-small", "the narrowest phone");
+        const entry = { id: "0193a000-0000-7000-8000-0000000000f1", clientId: null, name: "Skyr with a fairly long name", brand: null,
+            foodId: null, grams: null, servingName: null, servingCount: null, imported: false, loggedAt: new Date().toISOString(),
+            nutrients: { kcal: 150, proteinG: 18, carbsG: 12, fatG: 3, fibreG: null }, per100G: null };
+        await page.route(url => /\/api\/food\/days\/\d{4}-\d{2}-\d{2}$/.test(url.pathname), route => route.fulfill({ json: {
+            date: "2026-12-08", status: "Open", totals: entry.nutrients, entries: [entry] } }));
+        await page.goto("/food");
+
+        const oneLine = async (el: ReturnType<Page["locator"]>) => {
+            await expect(el).toBeVisible();
+            const { height, lineHeight } = await el.evaluate(e => ({ height: e.getBoundingClientRect().height, lineHeight: parseFloat(getComputedStyle(e).lineHeight) }));
+            expect(height).toBeLessThan(lineHeight * 1.5);
+        };
+        await oneLine(page.getByRole("heading", { name: "Food log" }));
+        await oneLine(page.locator(".food-entry-amount").first());
+        await expect(page.locator(".food-entry-amount").first()).toContainText("Quick add");
+    });
+});
