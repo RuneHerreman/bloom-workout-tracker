@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ChevronLeft, Clock, CookingPot, Pencil, Plus, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
+import { BadgeCheck, ChevronLeft, Clock, CookingPot, Pencil, Plus, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, SavedMealData, SearchFoodsOutput } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
@@ -73,18 +73,44 @@ const matches = (f: FoodData, q: string) =>
 function productBody(p: ProductData): DatabaseFoodBody {
     const n = p.per100G;
     return {
-        barcode: p.barcode, name: p.name, brand: p.brand, servings: p.servings,
+        externalId: p.externalId, source: p.source, name: p.name, brand: p.brand, servings: p.servings,
         per100G: { kcal: n.kcal ?? 0, proteinG: n.proteinG ?? 0, carbsG: n.carbsG ?? 0, fatG: n.fatG ?? 0, fibreG: n.fibreG },
     };
 }
+
+/** Where a database food comes from, as the list and notices name it. */
+const sourceName = (p: ProductData) => (p.source === "Generic" ? (p.dataset ?? "The generic food data") : "Open Food Facts");
 
 /** "Open Food Facts has no calories for this product." or a hint that the values look off. */
 function productNotice(p: ProductData): string {
     const missing = (Object.keys(NUTRIENT_NAMES) as (keyof typeof NUTRIENT_NAMES)[])
         .filter(k => p.per100G[k] == null).map(k => NUTRIENT_NAMES[k]);
-    if (missing.length === 0) return "Some values from Open Food Facts look off. Check them against the label before saving.";
+    if (missing.length === 0) return `Some values from ${sourceName(p)} look off. Check them against the label before saving.`;
     const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}`;
-    return `Open Food Facts has no ${list} for this product. Fill in what's missing from the label.`;
+    return `${sourceName(p)} has no ${list} for this ${p.source === "Generic" ? "food" : "product"}. Fill in what's missing from the label.`;
+}
+
+/** Products grouped by source, keeping the server's order: the source of the best match comes first. */
+function bySource(products: ProductData[]): { source: ProductData["source"]; items: ProductData[] }[] {
+    const groups: { source: ProductData["source"]; items: ProductData[] }[] = [];
+    for (const p of products) {
+        const group = groups.find(g => g.source === p.source);
+        if (group) group.items.push(p); else groups.push({ source: p.source, items: [p] });
+    }
+    return groups;
+}
+
+/** "USDA" for a saved copy of a generic food ("usda:173944"). */
+const datasetOf = (f: FoodData) => f.externalId?.split(":")[0]?.toUpperCase() ?? null;
+
+/** The small "verified" mark of a generic food: curated, lab-derived values (USDA). */
+function VerifiedMark({ dataset }: { dataset: string | null }) {
+    return (
+        <span className="food-verified">
+            <BadgeCheck size={13} aria-hidden />
+            <span className="sr-only">Verified, </span>{dataset ?? "Generic"}
+        </span>
+    );
 }
 
 /**
@@ -219,13 +245,13 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
         if (saving) return;
         if (!product.complete) { setStep({ kind: "product", product }); return; }
         setPickError(null);
-        setSaving(product.barcode);
+        setSaving(product.externalId);
         try {
             const food = await saveDatabaseFood(productBody(product));
             setFoods(list => (list?.some(f => f.id === food.id) ? list : [...(list ?? []), food]));
             setStep({ kind: "amount", food });
         } catch (err) {
-            setPickError((err as { error?: string })?.error ?? "Couldn't save that product, try again.");
+            setPickError((err as { error?: string })?.error ?? "Couldn't save that food, try again.");
         } finally {
             setSaving(null);
         }
@@ -351,24 +377,9 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
                                             <li key={f.id}>
                                                 <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f })}>
                                                     <span className="food-pick-name">{f.name}{f.brand && <span className="food-muted"> · {f.brand}</span>}</span>
-                                                    <span className="food-muted">{formatKcal(f.per100G.kcal)} kcal / 100 g</span>
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            )}
-
-                            {products.length > 0 && (
-                                <section aria-label="Open Food Facts">
-                                    <h3 className="food-pick-heading">Open Food Facts</h3>
-                                    <ul className="food-pick-list">
-                                        {products.map(p => (
-                                            <li key={p.barcode}>
-                                                <button type="button" className="food-pick-item" disabled={saving === p.barcode} onClick={() => pickProduct(p)}>
-                                                    <span className="food-pick-name">{p.name}{p.brand && <span className="food-muted"> · {p.brand}</span>}</span>
-                                                    <span className="food-muted">
-                                                        {saving === p.barcode ? "Saving…" : p.per100G.kcal != null ? `${formatKcal(p.per100G.kcal)} kcal / 100 g` : "values missing"}
+                                                    <span className="food-muted food-pick-meta">
+                                                        {f.source === "Generic" && <VerifiedMark dataset={datasetOf(f)} />}
+                                                        {formatKcal(f.per100G.kcal)} kcal / 100 g
                                                     </span>
                                                 </button>
                                             </li>
@@ -376,6 +387,25 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
                                     </ul>
                                 </section>
                             )}
+
+                            {bySource(products).map(group => (
+                                <section key={group.source} aria-label={group.source === "Generic" ? "Generic foods" : "Open Food Facts"}>
+                                    <h3 className="food-pick-heading">{group.source === "Generic" ? "Generic foods" : "Open Food Facts"}</h3>
+                                    <ul className="food-pick-list">
+                                        {group.items.map(p => (
+                                            <li key={p.externalId}>
+                                                <button type="button" className="food-pick-item" disabled={saving === p.externalId} onClick={() => pickProduct(p)}>
+                                                    <span className="food-pick-name">{p.name}{p.brand && <span className="food-muted"> · {p.brand}</span>}</span>
+                                                    <span className="food-muted food-pick-meta">
+                                                        {p.source === "Generic" && saving !== p.externalId && <VerifiedMark dataset={p.dataset} />}
+                                                        {saving === p.externalId ? "Saving…" : p.per100G.kcal != null ? `${formatKcal(p.per100G.kcal)} kcal / 100 g` : "values missing"}
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            ))}
 
                             {own.length === 0 && products.length === 0 && meals.length === 0 && !searching && (
                                 <p className="tool-hint food-pick-empty">
@@ -389,6 +419,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
 
                     <p className="food-online-status" role="status">
                         {searching ? "Searching Open Food Facts…"
+                            : unavailable && products.length > 0 ? "Open Food Facts isn't available right now. Generic foods and your own foods still work."
                             : unavailable ? "Online search isn't available right now. Your own foods still work."
                             : ""}
                     </p>
@@ -436,7 +467,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
                     onCancel={() => setStep({ kind: "pick" })}
                     onSave={async body => {
                         const food = typedBarcode
-                            ? await saveDatabaseFood({ ...body, barcode: q })
+                            ? await saveDatabaseFood({ ...body, externalId: q })
                             : await createFood(body);
                         setFoods(list => [...(list ?? []), food]);
                         setStep({ kind: "amount", food });
@@ -450,7 +481,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
                     notice={productNotice(step.product)}
                     onCancel={() => setStep({ kind: "pick" })}
                     onSave={async body => {
-                        const food = await saveDatabaseFood({ ...body, barcode: step.product.barcode });
+                        const food = await saveDatabaseFood({ ...body, externalId: step.product.externalId, source: step.product.source });
                         setFoods(list => (list?.some(f => f.id === food.id) ? list : [...(list ?? []), food]));
                         setStep({ kind: "amount", food });
                     }}

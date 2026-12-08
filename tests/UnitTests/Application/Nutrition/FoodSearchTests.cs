@@ -25,9 +25,9 @@ public sealed class FoodSearchTests : ApplicationTestBase
     private SaveDatabaseFood Save(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<SaveDatabaseFood>());
     private CreateFood Create(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<CreateFood>());
 
-    private static SaveDatabaseFoodInput AsInput(ProductData p) => new(p.Barcode, p.Name, p.Brand,
+    private static SaveDatabaseFoodInput AsInput(ProductData p) => new(p.ExternalId, p.Name, p.Brand,
         new NutrientsData(p.Per100G.Kcal ?? 0, p.Per100G.ProteinG ?? 0, p.Per100G.CarbsG ?? 0, p.Per100G.FatG ?? 0, p.Per100G.FibreG),
-        p.Servings);
+        p.Servings, p.Source);
 
     [Fact]
     public async Task Search_ShouldListOwnFoodsFirst_ThenDatabaseProducts()

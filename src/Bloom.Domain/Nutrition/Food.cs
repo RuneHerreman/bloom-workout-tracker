@@ -12,7 +12,9 @@ public enum FoodSource
     OpenFoodFacts,
     Import,
     /// <summary>Made of other foods; its values per 100 g come from the ingredients.</summary>
-    Recipe
+    Recipe,
+    /// <summary>A whole food from a curated dataset (USDA FoodData Central); ExternalId holds the dataset's code.</summary>
+    Generic
 }
 
 /// <summary>

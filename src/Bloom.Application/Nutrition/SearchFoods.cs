@@ -9,13 +9,13 @@ namespace Bloom.Application.Nutrition;
 public sealed record SearchFoodsInput(string Query);
 
 /// <param name="Foods">The user's own foods first: those matching the text, and their copies of products found online.</param>
-/// <param name="Products">Products from the food database the user hasn't saved yet.</param>
-/// <param name="OnlineUnavailable">The food database couldn't be reached; <paramref name="Foods"/> is still complete.</param>
+/// <param name="Products">Generic foods and products from the food databases the user hasn't saved yet, best first.</param>
+/// <param name="OnlineUnavailable">Open Food Facts couldn't be reached; <paramref name="Foods"/> and the generic foods are still complete.</param>
 public sealed record SearchFoodsOutput(IReadOnlyList<FoodData> Foods, IReadOnlyList<ProductData> Products, bool OnlineUnavailable);
 
 /// <summary>
-/// Searches the user's foods and the public food database together. A barcode looks the product up directly.
-/// A product the user already saved comes back as their food, so picking it again reuses that copy.
+/// Searches the user's foods and the public food databases (generic foods, Open Food Facts) together. A barcode looks
+/// the product up directly. A food the user already saved comes back as their food, so picking it again reuses that copy.
 /// </summary>
 public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabase database, ILogger<SearchFoods> logger)
     : IUseCase<SearchFoodsInput, SearchFoodsOutput>
@@ -38,9 +38,10 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         var unavailable = false;
         try
         {
-            found = isBarcode
-                ? await database.ByBarcode(query, ct) is { } product ? [product] : []
-                : await database.Search(query, MaxProducts, ct);
+            if (isBarcode)
+                found = await database.ByBarcode(query, ct) is { } product ? [product] : [];
+            else
+                (found, unavailable) = await database.Search(query, MaxProducts, ct);
         }
         catch (FoodDatabaseUnavailableException e)
         {
@@ -50,15 +51,23 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         }
 
         // Without the database a barcode can still be one of the user's saved products.
-        var barcodes = isBarcode ? [query] : found.Select(p => p.Barcode).Distinct().ToList();
-        var copies = await repo.WithExternalIds(currentUser.UserId, FoodSource.OpenFoodFacts, barcodes, ct);
-        var copied = copies.Select(f => f.ExternalId!).ToHashSet();
-        foreach (var copy in copies.Where(c => own.All(o => o.Id != c.Id)))
-            own.Add(copy);
+        var wanted = isBarcode
+            ? [(FoodSource.OpenFoodFacts, query)]
+            : found.Select(p => (p.Source, p.ExternalId)).Distinct().ToList();
+        var copied = new HashSet<(FoodSource, string)>();
+        foreach (var bySource in wanted.GroupBy(w => w.Item1))
+        {
+            var copies = await repo.WithExternalIds(currentUser.UserId, bySource.Key, bySource.Select(w => w.Item2).ToList(), ct);
+            foreach (var copy in copies)
+            {
+                copied.Add((bySource.Key, copy.ExternalId!));
+                if (own.All(o => o.Id != copy.Id)) own.Add(copy);
+            }
+        }
 
         var products = found
-            .Where(p => !copied.Contains(p.Barcode))
-            .DistinctBy(p => p.Barcode)
+            .Where(p => !copied.Contains((p.Source, p.ExternalId)))
+            .DistinctBy(p => (p.Source, p.ExternalId))
             .Select(p => p.ToData())
             .ToList();
 

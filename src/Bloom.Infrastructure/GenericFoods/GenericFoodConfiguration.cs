@@ -1,0 +1,20 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Bloom.Infrastructure.GenericFoods;
+
+public sealed class GenericFoodConfiguration : IEntityTypeConfiguration<GenericFood>
+{
+    public void Configure(EntityTypeBuilder<GenericFood> builder)
+    {
+        builder.ToTable("GenericFoods");
+        builder.HasKey(f => f.Id);
+        builder.Property(f => f.Id).HasMaxLength(GenericFood.MaxIdLength).ValueGeneratedNever();
+        builder.Property(f => f.Dataset).HasMaxLength(GenericFood.MaxDatasetLength).IsRequired();
+        builder.Property(f => f.Name).HasMaxLength(GenericFood.MaxNameLength).IsRequired();
+        foreach (var p in new[] { nameof(GenericFood.Kcal), nameof(GenericFood.ProteinG), nameof(GenericFood.CarbsG), nameof(GenericFood.FatG), nameof(GenericFood.FibreG) })
+            builder.Property(p).HasPrecision(8, 2);
+        builder.ComplexCollection(f => f.Portions, p => p.ToJson());
+        builder.HasIndex(f => f.Dataset);
+    }
+}

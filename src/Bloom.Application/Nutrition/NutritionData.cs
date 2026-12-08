@@ -66,11 +66,15 @@ public sealed record CheckInData(
 /// <summary>Nutrients per 100 g of a product from a food database; any value can be missing.</summary>
 public sealed record ProductNutrientsData(decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG);
 
-/// <summary>A product from the public food database, not yet in the user's foods.</summary>
+/// <summary>A food from a public food database, not yet in the user's foods.</summary>
+/// <param name="ExternalId">The database's id: a barcode (Open Food Facts) or the dataset's code ("usda:173944"). Send it back with <paramref name="Source"/> to save it.</param>
+/// <param name="Source">"OpenFoodFacts" for branded products, "Generic" for curated whole foods.</param>
+/// <param name="Dataset">For generic foods, the dataset they come from ("USDA").</param>
+/// <param name="Servings">The database's serving and common portions ("1 medium" = 118 g).</param>
 /// <param name="Complete">Calories and macros are all there and plausible, so it can be saved as it is.
 /// When false, ask the user to fill in or correct the values before saving.</param>
 public sealed record ProductData(
-    string Barcode, string Name, string? Brand, ProductNutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, bool Complete);
+    string ExternalId, string Source, string? Dataset, string Name, string? Brand, ProductNutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, bool Complete);
 
 internal static class NutritionMapping
 {
@@ -114,10 +118,13 @@ internal static class NutritionMapping
     public static ProductData ToData(this FoodCandidate c)
     {
         var n = c.Per100G;
-        var servings = c.ServingGrams is > 0 and <= ServingSize.MaxGrams
-            ? new List<ServingSizeData> { new("serving", c.ServingGrams.Value) }
-            : [];
-        return new ProductData(c.Barcode, c.Name, c.Brand,
+        var servings = new List<ServingSizeData>();
+        if (c.ServingGrams is > 0 and <= ServingSize.MaxGrams) servings.Add(new ServingSizeData("serving", c.ServingGrams.Value));
+        servings.AddRange((c.Portions ?? [])
+            .Where(p => p.Grams is > 0 and <= ServingSize.MaxGrams && p.Name.Trim().Length is > 0 and <= ServingSize.MaxNameLength)
+            .Select(p => new ServingSizeData(p.Name.Trim(), p.Grams)));
+        servings = servings.DistinctBy(s => s.Name.ToLowerInvariant()).Take(Food.MaxServings).ToList();
+        return new ProductData(c.ExternalId, c.Source.ToString(), c.Dataset, c.Name, c.Brand,
             new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG), servings, IsComplete(n));
     }
 
@@ -202,6 +209,25 @@ internal static class NutritionInput
         var code = barcode?.Trim();
         if (!IsBarcode(code)) throw new InvalidNutritionException("A barcode is 6 to 14 digits.");
         return code!;
+    }
+
+    /// <summary>A generic food's dataset code: a lowercase prefix, a colon and digits ("usda:173944").</summary>
+    public static bool IsGenericId(string? text) =>
+        text is { Length: <= 32 } && text.IndexOf(':') is > 1 and var colon
+                                  && text[..colon].All(char.IsAsciiLetterLower)
+                                  && text.Length > colon + 1 && text[(colon + 1)..].All(char.IsAsciiDigit);
+
+    /// <summary>Where a food saved from a database comes from, and its id there, checked for that source.</summary>
+    public static (FoodSource Source, string ExternalId) DatabaseFood(string? source, string? externalId)
+    {
+        var id = externalId?.Trim();
+        return source?.Trim() switch
+        {
+            null or "" or nameof(FoodSource.OpenFoodFacts) => (FoodSource.OpenFoodFacts, Barcode(id)),
+            nameof(FoodSource.Generic) when IsGenericId(id) => (FoodSource.Generic, id!),
+            nameof(FoodSource.Generic) => throw new InvalidNutritionException("A generic food's id looks like \"usda:173944\"."),
+            _ => throw new InvalidNutritionException("A food from a database comes from OpenFoodFacts or Generic."),
+        };
     }
 
     /// <summary>The entries of <paramref name="day"/> with these ids, in logging order; all of them when none are given.</summary>

@@ -1523,11 +1523,12 @@ export interface components {
             activeMinutes?: null | number | string;
         };
         DatabaseFoodBody: {
-            barcode: string;
+            externalId: string;
             name: string;
             brand: null | string;
             per100G: components["schemas"]["NutrientsData"];
             servings?: null | components["schemas"]["ServingSizeData"][];
+            source?: null | string;
         };
         DisconnectGoogleHealthResponse: {
             /** Format: int32 */
@@ -2378,7 +2379,9 @@ export interface components {
             showOnLeaderboard: boolean;
         };
         ProductData: {
-            barcode: string;
+            externalId: string;
+            source: string;
+            dataset: null | string;
             name: string;
             brand: null | string;
             per100G: components["schemas"]["ProductNutrientsData"];

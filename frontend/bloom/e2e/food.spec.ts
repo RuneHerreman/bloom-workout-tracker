@@ -8,9 +8,9 @@ test.describe("food search", () => {
     const searchAnswer = {
         foods: [],
         products: [
-            { barcode: "3329770077003", name: "Skyr nature 0%", brand: "Yoplait", complete: true,
+            { externalId: "3329770077003", source: "OpenFoodFacts", dataset: null, name: "Skyr nature 0%", brand: "Yoplait", complete: true,
               per100G: { kcal: 57, proteinG: 9.5, carbsG: 3.6, fatG: 0.5, fibreG: 0 }, servings: [{ name: "serving", grams: 150 }] },
-            { barcode: "6111246721261", name: "Skyr drink with a rather long product name from the database", brand: null, complete: false,
+            { externalId: "6111246721261", source: "OpenFoodFacts", dataset: null, name: "Skyr drink with a rather long product name from the database", brand: null, complete: false,
               per100G: { kcal: null, proteinG: 7.3, carbsG: 6.1, fatG: 12, fibreG: null }, servings: [] },
         ],
         onlineUnavailable: false,
@@ -54,6 +54,48 @@ test.describe("food search", () => {
             await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("skyr");
             await expect(p.getByText("Online search isn't available right now. Your own foods still work.")).toBeVisible();
         });
+    });
+});
+
+// #128: generic foods (USDA) come before Open Food Facts products, with a "verified" mark; their portions become servings.
+// The e2e database has no generic foods (the import isn't run there), so the answers are supplied here.
+test.describe("generic foods", () => {
+    const medium = { name: "1 medium (7\" to 7-7/8\" long)", grams: 118 };
+    const banana = { externalId: "usda:173944", source: "Generic", dataset: "USDA", name: "Bananas, raw", brand: null, complete: true,
+        per100G: { kcal: 89, proteinG: 1.09, carbsG: 22.8, fatG: 0.33, fibreG: 2.6 }, servings: [{ name: "1 cup, sliced", grams: 150 }, medium] };
+    const searchAnswer = {
+        foods: [],
+        products: [
+            banana,
+            { externalId: "4012345678901", source: "OpenFoodFacts", dataset: null, name: "Banana", brand: "Chiquita", complete: true,
+              per100G: { kcal: 90, proteinG: 1.1, carbsG: 20, fatG: 0.3, fibreG: 2 }, servings: [] },
+        ],
+        onlineUnavailable: false,
+    };
+
+    test("/food (search: generic foods first, verified, portions as servings)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        let saved: unknown = null;
+        await page.route(url => url.pathname.endsWith("/api/food/search"), route => route.fulfill({ json: searchAnswer }));
+        await page.route(url => url.pathname.endsWith("/api/food/foods/from-database"), async route => {
+            saved = route.request().postDataJSON();
+            await route.fulfill({ json: { created: true, food: { id: "0193a000-0000-7000-8000-0000000000b1", name: banana.name, brand: null,
+                per100G: { ...banana.per100G }, servings: banana.servings, source: "Generic", externalId: banana.externalId, recipe: null } } });
+        });
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Add food", exact: true }).click();
+            await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("banana");
+            const generic = p.getByRole("region", { name: "Generic foods" });
+            await expect(generic.getByRole("button", { name: /Bananas, raw/ })).toContainText("USDA");
+            await expect(generic.getByRole("button", { name: /Bananas, raw/ })).toHaveAccessibleName(/Verified, USDA/);
+            // The generic section comes first, Open Food Facts after it.
+            const headings = p.getByRole("heading", { level: 3 });
+            await expect(headings.filter({ hasText: /Generic foods|Open Food Facts/ })).toHaveText(["Generic foods", "Open Food Facts"]);
+            await generic.getByRole("button", { name: /Bananas, raw/ }).click();
+            await expect(p.getByRole("textbox", { name: "Amount" })).toBeVisible();
+            await expect(p.getByRole("combobox", { name: "Unit" }).getByRole("option", { name: `${medium.name} (118 g)` })).toHaveCount(1);
+        });
+        expect(saved).toMatchObject({ externalId: "usda:173944", source: "Generic", servings: banana.servings });
     });
 });
 
