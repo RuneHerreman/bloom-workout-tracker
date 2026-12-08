@@ -154,7 +154,7 @@ function EntryText({ entry }: { entry: FoodEntryData }) {
                         <MacroTag value={n.carbsG} letter="C" title="Carbs" cls="carbs" />
                         <MacroTag value={n.fatG} letter="F" title="Fat" cls="fat" />
                     </span>
-                    <span className="food-muted"> · {describeAmount(entry, { source: false })}</span>
+                    <span className="food-muted"> <span className="food-entry-amount">· {describeAmount(entry, { source: false })}</span></span>
                 </span>
             </span>
             <span className="food-entry-kcal"><b>{formatKcal(n.kcal)}</b> kcal</span>

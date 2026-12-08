@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addNutrients, describeAmount, fill, formatKcal, gramsFor, nutrientsFor, parseAmount, recipePer100G, sumNutrients } from "./foodMath.ts";
+import { addNutrients, describeAmount, fill, formatKcal, gramsFor, nutrientsFor, parseAmount, recipePer100G, suggestTargets, sumNutrients } from "./foodMath.ts";
+import { macroTargets } from "../../utils/bodyMath.ts";
 
 const bread = { kcal: 250, proteinG: 10, carbsG: 40, fatG: 4, fibreG: 7 };
 
@@ -63,4 +64,21 @@ describe("recipePer100G", () => {
     it("uses the ingredients' weight without a cooked weight", () => {
         expect(recipePer100G([{ per100G: { kcal: 130, proteinG: 2.7, carbsG: 28, fatG: 0.3 }, grams: 600 }], 600).kcal).toBe(130);
     });
+
+    it("suggests targets from calories with the macro calculator's split (#122)", () => {
+        const s = suggestTargets({ kcal: 2584, weightKg: 80 });
+        expect(s.kcal).toBe(2580);
+        // No goal is maintain: the same macros the calculator gives.
+        expect(s).toEqual({ kcal: 2580, ...pick(macroTargets({ kcal: 2580, weightKg: 80, goal: "maintain" })) });
+        // The weekly goal and its protein carry over.
+        expect(suggestTargets({ kcal: 2200, weightKg: 80, goal: "Lose" }).proteinG).toBe(175);
+        expect(suggestTargets({ kcal: 2200, weightKg: 80, goal: "Gain", proteinPerKg: 2 }).proteinG).toBe(160);
+        // Every calorie is accounted for, within rounding.
+        const { proteinG, carbsG, fatG } = suggestTargets({ kcal: 2500, weightKg: 70 });
+        expect(Math.abs(proteinG * 4 + carbsG * 4 + fatG * 9 - 2500)).toBeLessThanOrEqual(20);
+    });
 });
+
+function pick(m: { proteinG: number; carbsG: number; fatG: number }) {
+    return { proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG };
+}

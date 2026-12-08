@@ -65,7 +65,7 @@ function NutritionWidget() {
                         <div className="nutrition-widget-side">
                             <p className="nutrition-left">
                                 {left == null
-                                    ? <Link to="/food" className="widget-link">Set targets</Link>
+                                    ? <Link to="/food?targets=set" className="widget-link">Set targets</Link>
                                     : left >= 0 ? <><b>{formatKcal(left)}</b> kcal left</> : <><b>{formatKcal(-left)}</b> kcal over</>}
                             </p>
                             <ul className="nutrition-macros">

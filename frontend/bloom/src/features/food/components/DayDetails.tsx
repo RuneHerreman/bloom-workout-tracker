@@ -28,7 +28,7 @@ function DayDetails({ targets, status, statusBusy, onStatus, onEditTargets, expe
                         onChange={e => onStatus(e.target.checked ? "Incomplete" : "Complete")} />
                     <span>Not everything is logged</span>
                 </label>
-                <button type="button" className="food-text-btn" onClick={onEditTargets}>
+                <button type="button" className="food-text-btn food-action-btn" onClick={onEditTargets}>
                     {targets ? "Edit targets" : "Set targets"}
                 </button>
             </div>

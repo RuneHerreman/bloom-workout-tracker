@@ -23,7 +23,7 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
         return (
             <div className="food-checkin-line">
                 <span className="food-muted">Set a goal and Bloom suggests new targets every week.</span>
-                <button type="button" className="food-text-btn" onClick={onGoal}>Set a goal</button>
+                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>Set a goal</button>
             </div>
         );
     }
@@ -33,7 +33,7 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
                 <span className="food-muted">
                     Goal: {GOAL_LABEL[goal.goal] ?? goal.goal}{goal.goal !== "Maintain" ? ` ${goal.ratePct}% a week` : ""}. Next check-in on {goal.checkInDay}.
                 </span>
-                <button type="button" className="food-text-btn" onClick={onGoal}>Change goal</button>
+                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>Change goal</button>
             </div>
         );
     }
@@ -43,7 +43,7 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
         <section className="food-checkin" aria-labelledby="food-checkin-title">
             <div className="food-checkin-head">
                 <h3 id="food-checkin-title" className="food-checkin-title">Weekly check-in</h3>
-                <button type="button" className="food-text-btn" onClick={onGoal}>Change goal</button>
+                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>Change goal</button>
             </div>
             <p className="food-checkin-kcal">
                 <b>{formatKcal(checkIn.kcal)} kcal</b>
