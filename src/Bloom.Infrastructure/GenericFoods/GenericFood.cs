@@ -1,0 +1,30 @@
+namespace Bloom.Infrastructure.GenericFoods;
+
+/// <summary>A portion a dataset lists for a food ("1 medium" = 118 g).</summary>
+public sealed record GenericFoodPortion(string Name, decimal Grams);
+
+/// <summary>
+/// One row of the generic foods table: a whole food from a curated, lab-derived dataset (USDA FoodData Central),
+/// with its values per 100 g. Reference data shared by every user, filled by <see cref="GenericFoodImporter"/> and
+/// read by <see cref="GenericFoodDatabase"/>; not part of the domain.
+/// </summary>
+public sealed class GenericFood
+{
+    public const int MaxIdLength = 32;
+    public const int MaxNameLength = 200;
+    public const int MaxDatasetLength = 16;
+
+    /// <summary>The dataset's code with a prefix, e.g. "usda:173944". Users' copies keep it as their ExternalId.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>"USDA".</summary>
+    public required string Dataset { get; init; }
+
+    public required string Name { get; init; }
+    public decimal? Kcal { get; init; }
+    public decimal? ProteinG { get; init; }
+    public decimal? CarbsG { get; init; }
+    public decimal? FatG { get; init; }
+    public decimal? FibreG { get; init; }
+    public List<GenericFoodPortion> Portions { get; init; } = [];
+}

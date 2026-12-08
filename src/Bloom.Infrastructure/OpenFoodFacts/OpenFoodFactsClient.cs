@@ -21,13 +21,13 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
     private const int MaxNameLength = 120;
     private const int MaxBrandLength = 80;
 
-    public async Task<IReadOnlyList<FoodCandidate>> Search(string query, int limit, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default)
     {
         var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(query)}&page_size={limit}&fields={Fields}";
         using var doc = await Get(url, ct);
         if (doc is null || !doc.RootElement.TryGetProperty("hits", out var hits) || hits.ValueKind != JsonValueKind.Array)
-            return [];
-        return hits.EnumerateArray().Select(Map).OfType<FoodCandidate>().Take(limit).ToList();
+            return new FoodSearchResult([]);
+        return new FoodSearchResult(hits.EnumerateArray().Select(Map).OfType<FoodCandidate>().Take(limit).ToList());
     }
 
     public async Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default)
@@ -36,7 +36,7 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
         if (doc is null) return null;
         var root = doc.RootElement;
         if (Number(root, "status") != 1 || !root.TryGetProperty("product", out var product)) return null;
-        return Map(product) is { } found ? found with { Barcode = Text(product, "code") ?? barcode } : null;
+        return Map(product) is { } found ? found with { ExternalId = Text(product, "code") ?? barcode } : null;
     }
 
     private string BaseUrl => options.Value.BaseUrl.TrimEnd('/');

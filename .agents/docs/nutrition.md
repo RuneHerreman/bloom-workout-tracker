@@ -1,6 +1,6 @@
 # Nutrition: expenditure estimate
 
-Read this when you touch the food log, weigh-ins or the expenditure estimate.
+Read this when you touch the food log, food search, weigh-ins or the expenditure estimate.
 
 ## Expenditure estimate **(tested: `ExpenditureTests`, `ExpenditureUseCaseTests`, `WeightTrendTests`, `bodyMath.test.ts`)**
 - The maths is one pure module, `Application/Nutrition/Expenditure.cs`: formula start (the macro calculator's numbers),
@@ -52,3 +52,19 @@ Read this when you touch the food log, weigh-ins or the expenditure estimate.
 - Adding goes through a plate: foods are collected, then logged together at the time picked. Over target only fills
   the bars and rings: no red.
 - The dashboard's "Today's food" card is hidden when Nutrition is off.
+
+## Food search and generic foods **(tested: `FoodSearchTests`, `GenericFoodSearchTests`, `CombinedFoodDatabaseTests`, `FdcDatasetTests`, `GenericFoodsTests`, `e2e/food.spec.ts`)**
+- `IFoodDatabase` is one port with three adapters, composed in `Main/Modules/GenericFoods`: `CombinedFoodDatabase` over
+  `GenericFoodDatabase` (the local `GenericFoods` table) and the cached Open Food Facts client. A plain query lists
+  generic foods first (at most half the list), then products; a query that contains a whole brand of the products
+  found ("yoplait skyr") lists the products first. Barcodes go to Open Food Facts only.
+- Open Food Facts down: the generic matches still come back with `FoodSearchResult.Incomplete`, which the use case turns
+  into `OnlineUnavailable`; only when nothing generic matched does it throw as before.
+- The table is reference data, not a domain aggregate. `import-generic-foods <zip|json>...` (`GenericFoodImporter`,
+  `FdcDataset`) fills it from USDA FoodData Central downloads; never called live. Kcal falls back to the Atwater values
+  (Foundation Foods often has no published kcal); RACC portions are skipped. Ids are `usda:<fdcId>`, saved as the
+  copy's `ExternalId` with `FoodSource.Generic`, so saving twice reuses the copy. Ranking (`GenericFoodDatabase.Rank`):
+  whole words (plurals too) before prefixes, plain before ALL-CAPS restaurant/brand entries, the word leading the name
+  (or after a USDA category like "Fish,") before later, raw before prepared.
+- NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
+  agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.

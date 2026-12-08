@@ -9,20 +9,23 @@ public sealed class StubFoodDatabase(params FoodCandidate[] products) : IFoodDat
     public bool Down { get; set; }
     public int Calls { get; private set; }
 
-    public Task<IReadOnlyList<FoodCandidate>> Search(string query, int limit, CancellationToken ct = default)
+    /// <summary>The search found only part (a combined database with one source down).</summary>
+    public bool Incomplete { get; set; }
+
+    public Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default)
     {
         Calls++;
         if (Down) throw new FoodDatabaseUnavailableException("down");
-        return Task.FromResult<IReadOnlyList<FoodCandidate>>(products
+        return Task.FromResult(new FoodSearchResult(products
             .Where(p => p.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
             .Take(limit)
-            .ToList());
+            .ToList(), Incomplete));
     }
 
     public Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default)
     {
         Calls++;
         if (Down) throw new FoodDatabaseUnavailableException("down");
-        return Task.FromResult(products.FirstOrDefault(p => p.Barcode == barcode));
+        return Task.FromResult(products.FirstOrDefault(p => p.ExternalId == barcode));
     }
 }

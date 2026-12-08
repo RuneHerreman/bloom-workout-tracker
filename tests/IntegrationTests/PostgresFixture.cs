@@ -72,6 +72,12 @@ public sealed class PostgresFixture : IAsyncLifetime
         var create = $"CREATE DATABASE \"{database}\"";
         await using (var ctx = NewDomainContext())
             await ctx.Database.ExecuteSqlRawAsync(create);
+        return NewDomainContextOn(database);
+    }
+
+    /// <summary>A context on another database that already exists in the container, such as the API's.</summary>
+    public DomainDbContext NewDomainContextOn(string database)
+    {
         var connection = new Npgsql.NpgsqlConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString;
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>

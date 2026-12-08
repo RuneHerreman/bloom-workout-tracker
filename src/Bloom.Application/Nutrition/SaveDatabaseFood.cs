@@ -4,16 +4,18 @@ using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Nutrition;
 
-/// <param name="Barcode">The product's barcode in the food database.</param>
-/// <param name="Per100G">The product's values, filled in by the user where the database had gaps.</param>
+/// <param name="ExternalId">The food's id in its database: a barcode, or a generic food's code ("usda:173944").</param>
+/// <param name="Per100G">The food's values, filled in by the user where the database had gaps.</param>
+/// <param name="Source">"OpenFoodFacts" (the default) or "Generic".</param>
 public sealed record SaveDatabaseFoodInput(
-    string Barcode, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData>? Servings = null);
+    string ExternalId, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData>? Servings = null,
+    string? Source = null);
 
 /// <param name="Created">False when the user already had this product and that copy came back unchanged.</param>
 public sealed record SaveDatabaseFoodOutput(FoodData Food, bool Created);
 
 /// <summary>
-/// Copies a product from the food database into the user's foods, so logging it never depends on the database
+/// Copies a product or generic food from a food database into the user's foods, so logging it never depends on the database
 /// being up. Saving the same product again returns the copy the user already has instead of a second one.
 /// </summary>
 public class SaveDatabaseFood(IUnitOfWork uow, ICurrentUser currentUser, ILogger<SaveDatabaseFood> logger)
@@ -21,17 +23,17 @@ public class SaveDatabaseFood(IUnitOfWork uow, ICurrentUser currentUser, ILogger
 {
     public async Task<SaveDatabaseFoodOutput> Execute(SaveDatabaseFoodInput input, CancellationToken ct = default)
     {
-        var barcode = NutritionInput.Barcode(input.Barcode);
+        var (source, externalId) = NutritionInput.DatabaseFood(input.Source, input.ExternalId);
         var repo = uow.Repo<IFoodRepository>();
 
-        if (await repo.ByExternalId(currentUser.UserId, FoodSource.OpenFoodFacts, barcode, ct) is { } existing)
+        if (await repo.ByExternalId(currentUser.UserId, source, externalId, ct) is { } existing)
             return new SaveDatabaseFoodOutput(existing.ToData(), Created: false);
 
         NutritionInput.FoodNameAndBrand(input.Name, input.Brand);
         var per100G = NutritionInput.Nutrients(input.Per100G, per100G: true);
         var servings = NutritionInput.Servings(input.Servings);
 
-        var food = Food.Create(currentUser.UserId, input.Name, input.Brand, per100G, servings, FoodSource.OpenFoodFacts, barcode);
+        var food = Food.Create(currentUser.UserId, input.Name, input.Brand, per100G, servings, source, externalId);
         await repo.Save(food);
         await uow.Do(ct);
 
