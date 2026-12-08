@@ -1,0 +1,136 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Nutrition;
+using Bloom.Infrastructure.GenericFoods;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace IntegrationTests;
+
+/// <summary>
+/// Generic foods (#128): the import fills the table from a FoodData Central download (Fixtures/fdc-sample.json),
+/// and food search lists them before Open Food Facts products, over HTTP.
+/// </summary>
+[Collection(PostgresCollection.Name)]
+public sealed class GenericFoodsTests(PostgresFixture db)
+{
+    private static string Sample => Path.Combine(AppContext.BaseDirectory, "Fixtures", "fdc-sample.json");
+
+    private const string ChiquitaBarcode = "4012345678901";
+
+    /// <summary>Open Food Facts with one branded banana.</summary>
+    private sealed class OneBrandedBanana : IFoodDatabase
+    {
+        public static readonly FoodCandidate Product = new(ChiquitaBarcode, "Banana", "Chiquita",
+            new FoodCandidateNutrients(90, 1.1m, 20, 0.3m, 2), 120);
+
+        public Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default) =>
+            Task.FromResult(new FoodSearchResult([Product]));
+
+        public Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default) =>
+            Task.FromResult(barcode == ChiquitaBarcode ? Product : null);
+    }
+
+    /// <summary>Imports the sample; into the API's database (made when the API starts) when <paramref name="database"/> is given.</summary>
+    private async Task Import(string? database = null)
+    {
+        await using var ctx = database is null ? db.NewDomainContext() : db.NewDomainContextOn(database);
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).ImportFdc([Sample]);
+    }
+
+    private static async Task<HttpClient> LoggedIn(BloomApiFactory factory)
+    {
+        var client = factory.NewClient();
+        (await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword })).EnsureSuccessStatusCode();
+        return client;
+    }
+
+    [SkippableFact]
+    public async Task The_import_fills_the_table_once_and_search_ranks_the_plain_food_first()
+    {
+        db.SkipIfUnavailable();
+        await Import();
+        await Import();   // again: replaces the rows, no duplicates
+
+        await using var ctx = db.NewDomainContext();
+        var rows = ctx.GenericFoods.Count(f => f.Id == "usda:173944");
+        var found = (await new GenericFoodDatabase(ctx).Search("banana", 10)).Found;
+        var nothing = (await new GenericFoodDatabase(ctx).Search("zzqx nothing", 10)).Found;
+
+        Assert.Equal(1, rows);
+        Assert.Equal(["Bananas, raw", "Babyfood, fruit, bananas with tapioca, strained",
+            "Bread, banana, prepared from recipe, made with margarine"], found.Select(f => f.Name));
+        Assert.Equal((FoodSource.Generic, "USDA", 89m), (found[0].Source, found[0].Dataset, found[0].Per100G.Kcal));
+        Assert.Contains(new FoodCandidatePortion("1 medium (7\" to 7-7/8\" long)", 118), found[0].Portions!);
+        Assert.Empty(nothing);
+    }
+
+    [SkippableFact]
+    public async Task Search_lists_generic_foods_first_with_portions_and_saving_twice_keeps_one_copy()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db, b => b.ConfigureTestServices(s =>
+            s.AddScoped<IFoodDatabase>(sp => new CombinedFoodDatabase(sp.GetRequiredService<GenericFoodDatabase>(),
+                new OneBrandedBanana(), sp.GetRequiredService<ILogger<CombinedFoodDatabase>>()))));
+        using var client = await LoggedIn(factory);
+        await Import(BloomApiFactory.Database);
+
+        var found = await client.GetFromJsonAsync<JsonElement>("/api/food/search?q=banana");
+        var products = found.GetProperty("products").EnumerateArray().ToList();
+        var banana = products[0];
+        var byBarcode = await client.GetFromJsonAsync<JsonElement>($"/api/food/search?q={ChiquitaBarcode}");
+        var branded = await client.GetFromJsonAsync<JsonElement>("/api/food/search?q=chiquita%20banana");
+
+        Assert.Equal(("usda:173944", "Generic", "USDA", "Bananas, raw"),
+            (banana.GetProperty("externalId").GetString(), banana.GetProperty("source").GetString(),
+                banana.GetProperty("dataset").GetString(), banana.GetProperty("name").GetString()));
+        Assert.Equal(89m, banana.GetProperty("per100G").GetProperty("kcal").GetDecimal());
+        Assert.Contains(banana.GetProperty("servings").EnumerateArray(), s =>
+            s.GetProperty("name").GetString() == "1 medium (7\" to 7-7/8\" long)" && s.GetProperty("grams").GetDecimal() == 118m);
+        Assert.Equal("OpenFoodFacts", products[^1].GetProperty("source").GetString());
+        Assert.False(found.GetProperty("onlineUnavailable").GetBoolean());
+        Assert.Equal([ChiquitaBarcode], byBarcode.GetProperty("products").EnumerateArray().Select(p => p.GetProperty("externalId").GetString()));
+        Assert.Equal("Chiquita", branded.GetProperty("products")[0].GetProperty("brand").GetString());
+
+        var body = new
+        {
+            externalId = "usda:173944",
+            source = "Generic",
+            name = "Bananas, raw",
+            per100G = new { kcal = 89, proteinG = 1.09, carbsG = 22.8, fatG = 0.33, fibreG = 2.6 },
+            servings = new[] { new { name = "1 medium (7\" to 7-7/8\" long)", grams = 118 } },
+        };
+        var first = await (await client.PostAsJsonAsync("/api/food/foods/from-database", body)).Content.ReadFromJsonAsync<JsonElement>();
+        var second = await (await client.PostAsJsonAsync("/api/food/foods/from-database", body)).Content.ReadFromJsonAsync<JsonElement>();
+        var copies = (await client.GetFromJsonAsync<JsonElement>("/api/food/foods")).EnumerateArray()
+            .Where(f => f.GetProperty("externalId").GetString() == "usda:173944").ToList();
+        var foodId = first.GetProperty("food").GetProperty("id").GetGuid();
+        await client.DeleteAsync($"/api/food/foods/{foodId}");
+
+        Assert.True(first.GetProperty("created").GetBoolean());
+        Assert.False(second.GetProperty("created").GetBoolean());
+        Assert.Equal("Generic", Assert.Single(copies).GetProperty("source").GetString());
+        Assert.Equal(118m, copies[0].GetProperty("servings")[0].GetProperty("grams").GetDecimal());
+    }
+
+    [SkippableFact]
+    public async Task With_open_food_facts_down_search_still_returns_generic_foods_with_a_note()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);   // OpenFoodFacts:Enabled = false
+        using var client = await LoggedIn(factory);
+        await Import(BloomApiFactory.Database);
+
+        var response = await client.GetAsync("/api/food/search?q=banana");
+        var found = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        response.EnsureSuccessStatusCode();
+        Assert.True(found.GetProperty("onlineUnavailable").GetBoolean());
+        Assert.Equal("Bananas, raw", found.GetProperty("products")[0].GetProperty("name").GetString());
+        Assert.All(found.GetProperty("products").EnumerateArray(), p => Assert.Equal("Generic", p.GetProperty("source").GetString()));
+    }
+}

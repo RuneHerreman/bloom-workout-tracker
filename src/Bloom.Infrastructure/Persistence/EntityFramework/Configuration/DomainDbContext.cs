@@ -12,6 +12,7 @@ using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
+using Bloom.Infrastructure.GenericFoods;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Domain;
 using Howestprime.Movies.Infrastructure.Persistence.EntityFramework.Configuration.Converters;
 using Microsoft.AspNetCore.DataProtection;
@@ -44,6 +45,9 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<NutritionGoal> NutritionGoals { get; set; } = null!;
     public DbSet<CheckIn> CheckIns { get; set; } = null!;
 
+    /// <summary>Reference data for food search (USDA), not a domain aggregate: read by <see cref="GenericFoodDatabase"/>.</summary>
+    public DbSet<GenericFood> GenericFoods { get; set; } = null!;
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -74,6 +78,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new NutritionGoalConfiguration())
             .ApplyConfiguration(new CheckInConfiguration())
             .ApplyConfiguration(new SavedMealConfiguration())
+            .ApplyConfiguration(new GenericFoodConfiguration())
             .ApplyConfiguration(new StravaConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("Strava.Tokens")))
             .ApplyConfiguration(new GoogleHealthConnectionConfiguration(

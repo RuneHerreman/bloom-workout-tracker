@@ -1,0 +1,41 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Infrastructure.GenericFoods;
+using Bloom.Infrastructure.OpenFoodFacts;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace Bloom.Main.Modules.GenericFoods;
+
+public static class Module
+{
+    public const string ImportCommand = "import-generic-foods";
+
+    /// <summary>Generic foods (USDA) next to Open Food Facts behind one <see cref="IFoodDatabase"/>. Needs the Open Food Facts module.</summary>
+    public static IServiceCollection AddGenericFoodsModule(this IServiceCollection services)
+    {
+        services.AddScoped<GenericFoodDatabase>();
+        services.AddScoped<GenericFoodImporter>();
+        services.AddScoped<IFoodDatabase>(sp => new CombinedFoodDatabase(
+            sp.GetRequiredService<GenericFoodDatabase>(),
+            new CachedFoodDatabase(sp.GetRequiredService<OpenFoodFactsClient>(), sp.GetRequiredService<IMemoryCache>()),
+            sp.GetRequiredService<ILogger<CombinedFoodDatabase>>()));
+        return services;
+    }
+
+    /// <summary>
+    /// `dotnet Bloom.Main.dll import-generic-foods &lt;fdc.zip|fdc.json&gt;...`: loads USDA FoodData Central downloads
+    /// (Foundation Foods, SR Legacy) into the generic foods table, after the migrations ran, and exits.
+    /// </summary>
+    public static async Task<int> ImportGenericFoods(this WebApplication app, IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0 || paths.Any(p => !File.Exists(p)))
+        {
+            await Console.Error.WriteLineAsync(
+                $"Usage: {ImportCommand} <file>... with the FoodData Central JSON downloads (zip or json) from https://fdc.nal.usda.gov/download-datasets");
+            return 1;
+        }
+        using var scope = app.Services.CreateScope();
+        var count = await scope.ServiceProvider.GetRequiredService<GenericFoodImporter>().ImportFdc(paths);
+        Console.WriteLine($"Imported {count} generic foods.");
+        return 0;
+    }
+}

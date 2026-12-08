@@ -990,6 +990,63 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("WorkoutTemplates", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Infrastructure.GenericFoods.GenericFood", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<decimal?>("CarbsG")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<string>("Dataset")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<decimal?>("FatG")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<decimal?>("FibreG")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<decimal?>("Kcal")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("ProteinG")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Portions", "Bloom.Infrastructure.GenericFoods.GenericFood.Portions#GenericFoodPortion", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Grams");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("Portions")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Dataset");
+
+                    b.ToTable("GenericFoods", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.AccessTokens.AccessToken", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)

@@ -14,9 +14,12 @@ internal sealed class BloomApiFactory(PostgresFixture db, Action<IWebHostBuilder
     public const string SeedEmail = "frans.appelmans@gmail.com";
     public const string SeedPassword = "test";
 
+    /// <summary>The API's own database in the test container.</summary>
+    public const string Database = "bloom_api";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        var connection = new NpgsqlConnectionStringBuilder(db.ConnectionString) { Database = "bloom_api" };
+        var connection = new NpgsqlConnectionStringBuilder(db.ConnectionString) { Database = Database };
         builder.UseEnvironment("Development");
         builder.UseSetting("Database:Provider", "PostgreSQL");
         builder.UseSetting("Database:ConnectionString", connection.ConnectionString);

@@ -4350,14 +4350,14 @@
       },
       "DatabaseFoodBody": {
         "required": [
-          "barcode",
+          "externalId",
           "name",
           "brand",
           "per100G"
         ],
         "type": "object",
         "properties": {
-          "barcode": {
+          "externalId": {
             "type": "string"
           },
           "name": {
@@ -4380,6 +4380,12 @@
             "items": {
               "$ref": "#/components/schemas/ServingSizeData"
             }
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -8269,7 +8275,9 @@
       },
       "ProductData": {
         "required": [
-          "barcode",
+          "externalId",
+          "source",
+          "dataset",
           "name",
           "brand",
           "per100G",
@@ -8278,8 +8286,17 @@
         ],
         "type": "object",
         "properties": {
-          "barcode": {
+          "externalId": {
             "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "name": {
             "type": "string"

@@ -13,8 +13,8 @@ public class FoodSearchApiTests(PostgresFixture db)
 {
     private sealed class OneProductDatabase(string barcode) : IFoodDatabase
     {
-        public Task<IReadOnlyList<FoodCandidate>> Search(string query, int limit, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<FoodCandidate>>([Product]);
+        public Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default) =>
+            Task.FromResult(new FoodSearchResult([Product]));
 
         public Task<FoodCandidate?> ByBarcode(string code, CancellationToken ct = default) =>
             Task.FromResult(code == barcode ? Product : null);
@@ -47,7 +47,7 @@ public class FoodSearchApiTests(PostgresFixture db)
 
         var body = new
         {
-            barcode,
+            externalId = barcode,
             name = "Skyr nature 0%",
             brand = "Yoplait",
             per100G = new { kcal = 57, proteinG = 9.5, carbsG = 3.6, fatG = 0.5, fibreG = 0 },
@@ -95,8 +95,8 @@ public class FoodSearchApiTests(PostgresFixture db)
         using var client = await LoggedIn(factory);
 
         var badCode = await client.PostAsJsonAsync("/api/food/foods/from-database",
-            new { barcode = "12ab", name = "Thing", per100G = new { kcal = 100, proteinG = 1, carbsG = 1, fatG = 1 } });
-        var noValues = await client.PostAsJsonAsync("/api/food/foods/from-database", new { barcode = "12345678", name = "Thing" });
+            new { externalId = "12ab", name = "Thing", per100G = new { kcal = 100, proteinG = 1, carbsG = 1, fatG = 1 } });
+        var noValues = await client.PostAsJsonAsync("/api/food/foods/from-database", new { externalId = "12345678", name = "Thing" });
         var tooShort = await client.GetAsync("/api/food/search?q=a");
 
         Assert.Equal(HttpStatusCode.BadRequest, badCode.StatusCode);
