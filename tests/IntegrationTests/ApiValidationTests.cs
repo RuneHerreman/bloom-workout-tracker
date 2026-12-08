@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -162,5 +163,48 @@ public class ApiValidationTests(PostgresFixture db)
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, backwards.StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task Weight_bounds_hold_under_a_decimal_comma_culture()
+    {
+        db.SkipIfUnavailable();
+        // #124: RangeAttribute parsed its "0.1" bound with the current culture, so on a machine set to nl-BE
+        // (or macOS en_BE) every registration failed with "0.1 is not a valid value for Decimal".
+        var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        var (defaultCulture, defaultUiCulture) = (CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture);
+        var belgian = CultureInfo.GetCultureInfo("nl-BE");
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = belgian;
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = belgian;
+        try
+        {
+            await using var factory = new BloomApiFactory(db);
+            using var client = factory.NewClient();
+            object Body(decimal weight) => new
+            {
+                email = $"culture-{Guid.NewGuid():N}@example.com",
+                username = $"culture{Guid.NewGuid():N}"[..20],
+                password = "long-enough-password",
+                firstName = "Comma",
+                lastName = "Culture",
+                weight,
+                height = 180,
+                activeDays = 3,
+                birthDate = "1990-01-01",
+            };
+
+            var ok = await client.PostAsJsonAsync("/api/users/register", Body(80.5m));
+            var tooLight = await client.PostAsJsonAsync("/api/users/register", Body(0m));
+            var tooHeavy = await client.PostAsJsonAsync("/api/users/register", Body(501m));
+
+            Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, tooLight.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, tooHeavy.StatusCode);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
+            (CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture) = (defaultCulture, defaultUiCulture);
+        }
     }
 }
