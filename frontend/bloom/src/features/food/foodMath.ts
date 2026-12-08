@@ -1,4 +1,5 @@
-import type { FoodEntryData, NutrientsData, ServingSizeData } from "./types.ts";
+import { macroTargets, type Goal } from "../../utils/bodyMath.ts";
+import type { FoodEntryData, NutrientsData, ServingSizeData, WeightGoal } from "./types.ts";
 
 /** Accepts "150", "1.5" and "1,5"; empty is null, junk is NaN. */
 export function parseAmount(v: string): number | null {
@@ -81,4 +82,15 @@ export function fill(value: number, target: number | null | undefined): number {
 export function recipePer100G(ingredients: readonly { per100G: NutrientsData; grams: number }[], totalGrams: number): NutrientsData {
     const sum = sumNutrients(ingredients.map(i => nutrientsFor(i.per100G, i.grams)));
     return nutrientsFor(sum, 100 * 100 / totalGrams);
+}
+
+/**
+ * Targets to start from in the targets dialog (#122): the calories (the expenditure estimate, rounded to 10, or what
+ * was typed) with the macro calculator's split for your weight and goal. Maintain when there's no goal.
+ */
+export function suggestTargets(p: { kcal: number; weightKg: number; goal?: WeightGoal | null; proteinPerKg?: number | null }) {
+    const kcal = Math.round(p.kcal / 10) * 10;
+    const goal: Goal = p.goal === "Lose" ? "lose" : p.goal === "Gain" ? "gain" : "maintain";
+    const { proteinG, carbsG, fatG } = macroTargets({ kcal, weightKg: p.weightKg, goal, proteinPerKg: p.proteinPerKg ?? undefined });
+    return { kcal, proteinG, carbsG, fatG };
 }

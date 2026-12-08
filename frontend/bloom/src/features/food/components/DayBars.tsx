@@ -38,7 +38,7 @@ function DayBars({ totals, targets, onSetTargets }: { totals: NutrientsData; tar
             ) : (
                 <p className="food-left food-left-unset">
                     <span className="food-muted">No targets for this day.</span>
-                    <button type="button" className="food-text-btn" onClick={onSetTargets}>Set targets</button>
+                    <button type="button" className="food-text-btn food-action-btn" onClick={onSetTargets}>Set targets</button>
                 </p>
             )}
         </section>
