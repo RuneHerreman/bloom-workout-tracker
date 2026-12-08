@@ -17,7 +17,7 @@ public sealed record UpdateUserInfoBody(
     [Required, MinLength(3), MaxLength(128)] string Username,
     [Required, MinLength(1), MaxLength(100)] string FirstName,
     [Required, MinLength(1), MaxLength(100)] string LastName,
-    [Range(typeof(decimal), "0.1", "500")] decimal Weight,
+    [Range(typeof(decimal), "0.1", "500", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] decimal Weight,
     [Range(1, 300)] int Height,
     [Range(0, 7)] int ActiveDays,
     [Required] DateOnly BirthDate
