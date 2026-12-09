@@ -7,10 +7,11 @@ import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NutritionTargetsData } from "./types.ts";
 import { localToday } from "../body/api.ts";
-import { acceptCheckIn, getExpenditure, getFoodDay, getFoodDays, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
+import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
 import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
+import { canScanBarcodes } from "./barcode.ts";
 import WeekStrip from "./components/WeekStrip.tsx";
 import DayBars from "./components/DayBars.tsx";
 import DayDetails from "./components/DayDetails.tsx";
@@ -26,7 +27,7 @@ import "../../assets/css/tools-shared.css";
 import "./food.css";
 
 type Dialog =
-    | { kind: "add"; at: Date }
+    | { kind: "add"; at: Date; scan?: boolean }
     | { kind: "edit"; entry: FoodEntryData }
     | { kind: "targets" }
     | { kind: "goal" }
@@ -133,10 +134,21 @@ function FoodContent() {
         setStatusBusy(false);
     }
 
-    const add = (hour: number | null) => {
+    const add = (hour: number | null, scan = false) => {
         setNotice(null);
-        setDialog({ kind: "add", at: hour == null ? defaultTime(date, today) : atTime(date, hour) });
+        setDialog({ kind: "add", at: hour == null ? defaultTime(date, today) : atTime(date, hour), scan });
     };
+    const scanning = useMemo(() => canScanBarcodes(), []);
+
+    /** The log's hover shortcut: the same as Remove in the entry dialog. */
+    async function removeEntry(entry: FoodEntryData) {
+        setNotice(null);
+        try {
+            setResult({ date, day: await deleteFoodEntry(date, entry.id) });
+        } catch (e) {
+            setNotice((e as { error?: string })?.error ?? `Couldn't remove ${entry.name}, try again.`);
+        }
+    }
 
     function openTargets() { setNotice(null); setDialog({ kind: "targets" }); }
 
@@ -181,6 +193,16 @@ function FoodContent() {
             onEdit={() => { if (pendingCheckIn) setDialog({ kind: "edit-check-in", checkIn: pendingCheckIn }); }} />
     ) : null;
     const label = dayLabel(date, today);
+    // Phones: the strip and totals stay pinned while the log scrolls; once you've scrolled, the strip folds away and the
+    // totals stay (MacroFactor). Two thresholds, so the fold doesn't flicker at the edge.
+    const [folded, setFolded] = useState(false);
+    useEffect(() => {
+        const main = document.querySelector<HTMLElement>(".app-main");
+        if (!main) return;
+        const onScroll = () => setFolded(f => (f ? main.scrollTop > 24 : main.scrollTop > 140));
+        main.addEventListener("scroll", onScroll, { passive: true });
+        return () => main.removeEventListener("scroll", onScroll);
+    }, []);
     const dateInput = useRef<HTMLInputElement>(null);
     function openPicker() {
         const input = dateInput.current;
@@ -192,7 +214,9 @@ function FoodContent() {
         <div className="insights-page tool-page food-page">
             <HeaderComponent
                 title="Food"
-                subtitle={label === "Today" || label === "Yesterday" ? `${label}, ${new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : label}
+                // MacroFactor's title: "Today", or the day short ("Tue 1 Dec"); the strip below shows where in the week it is.
+                subtitle={label === "Today" || label === "Yesterday" ? label
+                    : new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) })}
                 action={
                     <span className="food-date-picker">
                         <button type="button" className="food-icon-btn food-date-btn" onClick={openPicker}>
@@ -204,15 +228,30 @@ function FoodContent() {
                 }
             />
 
+            {/* Desktop: the log on the left, the day at a glance in a rail beside it that stays in view. Narrower: one
+                column, the day's totals first (MacroFactor's header), then the log, then the details (CSS order). */}
             <div className="food-body">
-                <div className="panel food-top">
-                    <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
-                        onSelect={setDate} onWeek={setWeek} />
-                    {settled || entries.length > 0
-                        ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets} />
-                        : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
-                    {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
-                    <p className="food-notice-line" role="status">{notice}</p>
+                <div className="food-rail">
+                    <div className={`food-top${folded ? " is-folded" : ""}`}>
+                        <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
+                            onSelect={setDate} onWeek={setWeek} />
+                        {settled || entries.length > 0
+                            ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets} />
+                            : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
+                        {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
+                        <p className="food-notice-line" role="status">{notice}</p>
+                    </div>
+                    <aside className="food-side" aria-label="Expenditure and targets">
+                        <DayDetails
+                            targets={targets}
+                            status={day?.status ?? "Complete"}
+                            statusBusy={statusBusy}
+                            onStatus={changeStatus}
+                            onEditTargets={openTargets}
+                            expenditure={showExpenditure ? expenditure : null}
+                            checkIn={checkInBlock}
+                        />
+                    </aside>
                 </div>
 
                 {settled?.error && !day ? (
@@ -221,33 +260,26 @@ function FoodContent() {
                     <div className="food-log"><Skeleton className="food-skeleton-meal" height="24rem" radius="var(--widget-border-radius)" /></div>
                 ) : (
                     <div className="food-log">
-                        <FoodTimeline entries={entries} from={foodTimelineFrom} to={foodTimelineTo}
+                        <FoodTimeline day={date} entries={entries} from={foodTimelineFrom} to={foodTimelineTo}
                             nowHour={date === today ? new Date().getHours() : null}
                             onAdd={add}
+                            onScan={scanning ? () => add(null, true) : undefined}
                             onOpen={entry => setDialog({ kind: "edit", entry })}
+                            onRemove={entry => { void removeEntry(entry); }}
                             onDiscard={clientId => { void foodOutbox.discard(clientId); }}
                             onActions={(picked, all) => { setNotice(null); setDialog({ kind: "actions", entries: picked, all }); }} />
                     </div>
                 )}
-
-                <DayDetails
-                    targets={targets}
-                    status={day?.status ?? "Complete"}
-                    statusBusy={statusBusy}
-                    onStatus={changeStatus}
-                    onEditTargets={openTargets}
-                    expenditure={showExpenditure ? expenditure : null}
-                    checkIn={checkInBlock}
-                />
             </div>
 
             {dialog?.kind === "add" && (
-                <AddFoodDialog date={date} at={dialog.at} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
+                <AddFoodDialog date={date} at={dialog.at} scan={dialog.scan} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
                     onLogged={status => { setDialog(null); if (status === "synced") load(date); }} />
             )}
             {dialog?.kind === "edit" && (
-                <EntryDialog date={date} entry={dialog.entry} targets={targets} onClose={() => setDialog(null)}
-                    onChanged={updated => { setDialog(null); setResult({ date, day: updated }); }} />
+                <EntryDialog date={date} entry={dialog.entry} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
+                    onChanged={updated => { setDialog(null); setResult({ date, day: updated }); }}
+                    onCopied={status => { setDialog(null); if (status === "synced") load(date); }} />
             )}
             {dialog?.kind === "actions" && (
                 <CopySaveDialog date={date} today={today} entries={dialog.entries} all={dialog.all}

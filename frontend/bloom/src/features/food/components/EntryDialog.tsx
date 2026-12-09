@@ -1,20 +1,27 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Copy, Trash2 } from "lucide-react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import { Clock } from "lucide-react";
 import type { FoodDayData, FoodEntryData, NutrientsData, NutritionTargetsData, ServingSizeData } from "../types.ts";
 import { deleteFoodEntry, getFoods, updateFoodEntry } from "../api.ts";
-import { describeAmount, fill, formatKcal, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
+import { copyFoodEntries } from "../outbox.ts";
+import { addNutrients, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
+import { FoodName } from "./Macro.tsx";
 import { atTime } from "../timeline.ts";
 import AmountFields from "./AmountFields.tsx";
 import NumberField from "./NumberField.tsx";
+import { CarbBreakdown, FoodFacts, TargetImpact } from "./FoodFacts.tsx";
 
 interface EntryDialogProps {
     date: string;
     entry: FoodEntryData;
     /** The day's targets: how much of each this food is. */
     targets: NutritionTargetsData | null;
+    /** What the day adds up to, this entry included. */
+    dayTotals: NutrientsData;
     onClose: () => void;
     onChanged: (day: FoodDayData) => void;
+    /** After "Duplicate": `synced` when the server has the copy, `queued` when it waits on the device. */
+    onCopied: (status: "synced" | "queued") => void;
 }
 
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
@@ -25,10 +32,11 @@ const clock = (iso: string) => {
 };
 
 /** A logged food: what it holds and how much of the day's targets that is; change how much or when, or remove it. */
-function EntryDialog({ date, entry, targets, onClose, onChanged }: EntryDialogProps) {
+function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onCopied }: EntryDialogProps) {
     const [time, setTime] = useState(clock(entry.loggedAt));
     const quick = entry.foodId == null;
     const [error, setError] = useState<string | null>(null);
+    const [tried, setTried] = useState(false);
     const [busy, setBusy] = useState(false);
 
     // Food entries: the portion it was logged in, plus the food's own servings if it still exists.
@@ -57,6 +65,10 @@ function EntryDialog({ date, entry, targets, onClose, onChanged }: EntryDialogPr
     const grams = !quick && q !== null && !Number.isNaN(q) && q > 0 ? gramsFor(q, unit) : null;
     const preview = grams !== null && entry.per100G ? nutrientsFor(entry.per100G, grams) : null;
     const quickValues = [kcal, protein, carbs, fat].map(v => parseAmount(v) ?? 0);
+    const k = parseAmount(kcal);
+    const kcalError = tried && quick && (k === null || Number.isNaN(k)) ? "Enter the calories." : null;
+    const macroError = (v: string) => (tried && Number.isNaN(parseAmount(v) ?? 0) ? "Enter a number." : null);
+    const amountError = tried && !quick && (grams === null || grams > 10_000) ? "Enter how much you had." : null;
     const shown: NutrientsData = quick
         ? quickValues.some(Number.isNaN) ? entry.nutrients
             : { kcal: quickValues[0], proteinG: quickValues[1], carbsG: quickValues[2], fatG: quickValues[3], fibreG: entry.nutrients.fibreG }
@@ -67,12 +79,11 @@ function EntryDialog({ date, entry, targets, onClose, onChanged }: EntryDialogPr
         if (busy) return;
         let body;
         if (quick) {
-            const k = parseAmount(kcal);
             const macros = [protein, carbs, fat].map(v => parseAmount(v) ?? 0);
-            if (k === null || Number.isNaN(k) || macros.some(Number.isNaN)) { setError("Enter the calories, and numbers for the macros."); return; }
+            if (k === null || Number.isNaN(k) || macros.some(Number.isNaN)) { setTried(true); return; }
             body = { name: name.trim() || null, nutrients: { kcal: k, proteinG: macros[0], carbsG: macros[1], fatG: macros[2], fibreG: entry.nutrients.fibreG ?? null } };
         } else {
-            if (grams === null || grams > 10_000) { setError("Enter how much you had."); return; }
+            if (grams === null || grams > 10_000) { setTried(true); return; }
             body = unit.kind === "serving"
                 ? { grams, servingName: unit.serving.name, servingCount: q }
                 : { grams, servingName: null, servingCount: null };
@@ -100,99 +111,80 @@ function EntryDialog({ date, entry, targets, onClose, onChanged }: EntryDialogPr
         }
     }
 
+    async function duplicate() {
+        if (busy) return;
+        setBusy(true);
+        try {
+            onCopied((await copyFoodEntries(date, date, [entry], false)).status);
+        } catch (err) {
+            setError((err as { error?: string })?.error ?? "Couldn't duplicate it, try again.");
+            setBusy(false);
+        }
+    }
+
+    // The rest of the day: what "Day" adds this entry (as edited) to.
+    const n = entry.nutrients;
+    const rest = addNutrients(dayTotals, { kcal: -n.kcal, proteinG: -n.proteinG, carbsG: -n.carbsG, fatG: -n.fatG, fibreG: null });
+
+    const timeField = (
+        <label className="tool-field food-time-field">
+            <span>Eaten at</span>
+            <input type="time" value={time} onChange={e => setTime(e.target.value)} />
+        </label>
+    );
+
     return (
-        <Overlay title={entry.name} subtitle={entry.brand ?? describeAmount(entry)} onClose={onClose} panelClassName="food-dialog">
-            <FoodFacts n={shown} />
-            {targets && <TargetImpact n={shown} targets={targets} />}
-            <form className="food-form" onSubmit={save} noValidate>
-                {quick ? (
+        <Overlay title={entry.name} onClose={onClose} panelClassName="food-dialog food-entry-dialog">
+            {/* MacroFactor's header: the close button on the left, the name centred beside it. The amount is in the bar below. */}
+            <div className="food-step-title">
+                <p className="food-step-name"><FoodName name={entry.name} brand={entry.brand} /></p>
+            </div>
+            <form className="food-form food-sheet-form" onSubmit={save} noValidate>
+                <FoodFacts n={shown} />
+                {/* MacroFactor's round actions under the numbers. */}
+                <div className="food-entry-actions">
+                    <button type="button" className="food-round-action food-danger" onClick={remove} disabled={busy}>
+                        <span aria-hidden><Trash2 size={18} /></span>Remove
+                    </button>
+                    <button type="button" className="food-round-action" onClick={duplicate} disabled={busy}>
+                        <span aria-hidden><Copy size={18} /></span>Duplicate
+                    </button>
+                </div>
+                <TargetImpact n={shown} day={rest} targets={targets} />
+                {!quick && <CarbBreakdown n={shown} targets={targets} />}
+                {quick && (
                     <>
+                        <NumberField big label="Calories" unit="kcal" value={kcal} onChange={setKcal} error={kcalError} />
+                        <div className="food-macro-fields">
+                            <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
+                            <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
+                            <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
+                        </div>
                         <label className="tool-field">
-                            <span>What</span>
+                            <span>Name</span>
                             <input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
                         </label>
-                        <div className="food-macro-fields">
-                            <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} />
-                            <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
-                            <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
-                            <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} servings={servings} onUnit={u => {
-                            setUnit(u);
-                            setQuantity(u.kind === "grams" ? str(grams ?? entry.grams) : "1");
-                        }} />
                     </>
                 )}
-                <label className="tool-field food-time-field">
-                    <span>Eaten at</span>
-                    <span className="food-time-input"><Clock size={14} aria-hidden /><input type="time" value={time} onChange={e => setTime(e.target.value)} /></span>
-                </label>
-                {error && <p className="food-error" role="alert">{error}</p>}
-                <div className="food-actions food-actions-split">
-                    <button type="button" className="food-text-btn food-danger" onClick={remove} disabled={busy}>Remove</button>
-                    <button type="submit" className="button-component green food-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+                {/* MacroFactor's bottom bar: how much and when, then remove or save. */}
+                <div className="food-sheet-foot food-amount-foot">
+                    {error && <p className="food-error" role="alert">{error}</p>}
+                    <div className="food-entry-fields">
+                        {!quick && (
+                            <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} servings={servings} error={amountError} autoFocus={false}
+                                onUnit={u => {
+                                    setUnit(u);
+                                    setQuantity(u.kind === "grams" ? str(grams ?? entry.grams) : "1");
+                                }} />
+                        )}
+                        {timeField}
+                    </div>
+                    <div className="food-foot-buttons">
+                        <button type="submit" className="button-component green food-primary food-foot-wide" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+                    </div>
                 </div>
             </form>
         </Overlay>
-    );
-}
-
-const MACROS = [
-    { key: "proteinG", label: "Protein", cls: "protein", kcalPerG: 4 },
-    { key: "carbsG", label: "Carbs", cls: "carbs", kcalPerG: 4 },
-    { key: "fatG", label: "Fat", cls: "fat", kcalPerG: 9 },
-] as const;
-
-const grams1 = (g: number) => (Math.round(g * 10) / 10).toLocaleString("en-GB");
-
-/** Calories big, then each macro with the share of the calories it brings. */
-function FoodFacts({ n }: { n: NutrientsData }) {
-    const macroKcal = MACROS.reduce((sum, m) => sum + n[m.key] * m.kcalPerG, 0);
-    return (
-        <dl className="food-facts" aria-live="polite">
-            <div className="food-facts-kcal"><dt>Calories</dt><dd>{formatKcal(n.kcal)}</dd></div>
-            {MACROS.map(m => (
-                <div key={m.key} className={`food-facts-macro ${m.cls}`}>
-                    <dt>{m.label}</dt>
-                    <dd>
-                        <span className="food-facts-share">{macroKcal > 0 ? Math.round((n[m.key] * m.kcalPerG / macroKcal) * 100) : 0}%</span>
-                        <span className="food-facts-amount"><b>{grams1(n[m.key])}</b> g</span>
-                    </dd>
-                </div>
-            ))}
-        </dl>
-    );
-}
-
-const RING_R = 16;
-const RING_C = 2 * Math.PI * RING_R;
-
-/** How much of each of the day's targets this food is: a ring per target. */
-function TargetImpact({ n, targets }: { n: NutrientsData; targets: NutritionTargetsData }) {
-    const rows = [{ key: "kcal", label: "Calories", cls: "kcal" } as const, ...MACROS];
-    return (
-        <section className="food-impact" aria-labelledby="food-impact-heading">
-            <h3 id="food-impact-heading" className="food-pick-heading">Of the day's targets</h3>
-            <ul>
-                {rows.map(r => {
-                    const share = targets[r.key] > 0 ? n[r.key] / targets[r.key] : 0;
-                    return (
-                        <li key={r.key} className={`food-impact-item ${r.cls}`}>
-                            <svg viewBox="0 0 40 40" aria-hidden>
-                                <circle className="food-impact-track" cx="20" cy="20" r={RING_R} />
-                                {share > 0 && <circle className="food-impact-fill" cx="20" cy="20" r={RING_R}
-                                    strokeDasharray={`${RING_C * fill(n[r.key], targets[r.key])} ${RING_C}`} transform="rotate(-90 20 20)" />}
-                            </svg>
-                            <b>{Math.round(share * 100)}%</b>
-                            <span>{r.label}</span>
-                        </li>
-                    );
-                })}
-            </ul>
-        </section>
     );
 }
 

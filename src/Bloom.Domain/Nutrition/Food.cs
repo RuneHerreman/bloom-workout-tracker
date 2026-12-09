@@ -30,6 +30,8 @@ public class Food : AggregateRoot<FoodId>
     public const int MaxIngredients = 50;
     public const int MaxRecipeServings = 100;
     public const string RecipeServingName = "serving";
+    /// <summary>An icon is one emoji (a few code units for flags and joined sequences).</summary>
+    public const int MaxIconLength = 16;
 
     private List<ServingSize> _servings = [];
     private List<RecipeIngredient> _ingredients = [];
@@ -47,6 +49,8 @@ public class Food : AggregateRoot<FoodId>
     public decimal? CookedGrams { get; private set; }
     /// <summary>How many servings a recipe makes; adds a "serving" portion of the total weight divided by this.</summary>
     public int? RecipeServings { get; private set; }
+    /// <summary>The picture you chose for it (an emoji); null = guessed from the name when shown.</summary>
+    public string? Icon { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -121,6 +125,16 @@ public class Food : AggregateRoot<FoodId>
         return total.Scale(100m / weight);
     }
 
+    /// <summary>Sets or clears the food's picture. Not a change to its values, so days logged before stay as they are.</summary>
+    public void SetIcon(string? icon)
+    {
+        var next = string.IsNullOrWhiteSpace(icon) ? null : icon.Trim();
+        if (next == Icon) return;
+        Icon = next;
+        UpdatedAt = DateTime.UtcNow;
+        ValidateState();
+    }
+
     /// <summary>The nutrients in <paramref name="grams"/> of this food.</summary>
     public Nutrients For(decimal grams) => Per100G.Scale(grams / 100m);
 
@@ -152,6 +166,7 @@ public class Food : AggregateRoot<FoodId>
         Asserts.EnsureNotEmpty(Name);
         Asserts.EnsureLessThan(Name.Length, MaxNameLength + 1);
         if (Brand is not null) Asserts.EnsureLessThan(Brand.Length, MaxBrandLength + 1);
+        if (Icon is not null) Asserts.EnsureLessThan(Icon.Length, MaxIconLength + 1);
         Asserts.EnsureNotEmpty(Per100G);
         if (!Per100G.IsPlausiblePer100G())
             throw new ArgumentException("Per 100 g a food has at most 900 kcal and 100 g of macros.", nameof(Per100G));

@@ -20,6 +20,7 @@ public class FoodConfiguration : IEntityTypeConfiguration<Food>
         builder.Property(f => f.Brand).HasMaxLength(Food.MaxBrandLength).IsRequired(false);
         builder.Property(f => f.Source).HasConversion<string>().HasMaxLength(16).IsRequired();
         builder.Property(f => f.ExternalId).HasMaxLength(64).IsRequired(false);
+        builder.Property(f => f.Icon).HasMaxLength(Food.MaxIconLength).IsRequired(false);
         builder.Property(f => f.CreatedAt).IsRequired();
         builder.Property(f => f.UpdatedAt).IsRequired();
 

@@ -48,7 +48,7 @@ export function defaultTime(date: string, today: string, now = new Date()): Date
 }
 
 export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
-export const clockLabel = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+export const clockLabel = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 /** The Monday of the week `date` is in (yyyy-MM-dd). */
 export function mondayOf(date: string): string {

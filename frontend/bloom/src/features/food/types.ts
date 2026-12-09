@@ -23,6 +23,10 @@ export interface FoodData {
     externalId: string | null;
     /** Set when the food is a recipe; its per100G is worked out from these. */
     recipe?: RecipeData | null;
+    /** The picture chosen for it (an emoji); null = guessed from the name. */
+    icon?: string | null;
+    createdAt?: string | null;
+    updatedAt?: string | null;
 }
 
 export interface RecipeIngredientData {
@@ -271,6 +275,7 @@ export interface FoodBody {
     brand: string | null;
     per100G: NutrientsData;
     servings?: ServingSizeData[] | null;
+    icon?: string | null;
 }
 
 /** A food and an amount (foodId + grams), or a quick add (nutrients, optionally name). */

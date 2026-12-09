@@ -78,6 +78,13 @@
 
     /* Set markers */
     --marker-warmup:  #b07d1e;
+
+    /* Macros, the same on every page, in MacroFactor's tones: protein coral, fat amber, carbs green.
+       Fills, dots, rings and bars only, not text on light surfaces. */
+    --macro-protein: #ff8660;
+    --macro-fat:     #ffc446;
+    --macro-carbs:   #4db179;
+    --macro-on:      #1a1a1a; /* text on a macro fill: AA on all three, light and dark */
     --marker-drop:    #3b7352;
     --marker-failure: #b91c1c;
 
@@ -148,6 +155,10 @@
     --shadow-widget: 0 2px 12px rgb(0 0 0 / 0.4);
 
     --marker-warmup:  #e2b862;
+
+    --macro-protein: #ff8660;
+    --macro-fat:     #ffc446;
+    --macro-carbs:   #4db179;
     --marker-drop:    #7fd6a6;
     --marker-failure: #f28b82;
 
