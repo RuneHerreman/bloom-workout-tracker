@@ -78,6 +78,10 @@ public static class NutritionEndpoints
             .WithName(nameof(LogSavedMealController))
             .WithDescription("Log every food of a saved meal on this day, each as its own entry. A repeated clientId logs nothing twice.");
 
+        food.MapGet("/nutrients", ListNutrientsController.Invoke)
+            .WithName(nameof(ListNutrientsController))
+            .WithDescription("Every nutrient Bloom logs, in display order: key, name, unit, group and the parent it shows under.");
+
         food.MapGet("/saved-meals", ListSavedMealsController.Invoke)
             .WithName(nameof(ListSavedMealsController))
             .WithDescription("The user's saved meals, by name.");

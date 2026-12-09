@@ -78,6 +78,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Speak your sets; recognised on your device." : "The microphone button is hidden." },
     { group: "loggingAids", key: "recentFoodsFirst", label: "Recent foods first", kind: "switch", available: true,
       hint: on => on ? "Adding food opens on what you ate lately, with last time's amount." : "Adding food opens on search." },
+    { group: "loggingAids", key: "detailedNutrients", label: "Detailed nutrients", kind: "switch", available: true,
+      hint: on => on ? "Food forms offer vitamins, minerals and the carb, fat and protein breakdowns." : "Food forms ask for energy and macros only; values already saved stay." },
     { group: "loggingAids", key: "foodTimelineFrom", label: "Food timeline starts at", kind: "hour", available: true,
       hint: () => "The first hour the food log shows. Food eaten earlier still shows in its own hour." },
     { group: "loggingAids", key: "foodTimelineTo", label: "Food timeline ends at", kind: "hour", available: true,

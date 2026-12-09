@@ -42,6 +42,29 @@ public sealed class FoodLogTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task CreateFood_ShouldKeepTheOtherNutrients()
+    {
+        var per100 = BreadPer100G with { Other = new Dictionary<string, decimal> { ["sodium"] = 450, ["vitamin_c"] = 0 } };
+
+        var food = (await Create(_alice).Execute(new CreateFoodInput("Bread", null, per100))).Food;
+
+        Assert.Equal(450m, food.Per100G.Other!["sodium"]);
+        Assert.Equal(0m, food.Per100G.Other["vitamin_c"]); // a known zero stays known
+    }
+
+    [Theory]
+    [InlineData("vitamin_x", "'vitamin_x' isn't a nutrient Bloom knows.")]
+    [InlineData("fibre", "'fibre' has its own field, not part of the other nutrients.")]
+    public async Task CreateFood_ShouldRefuseUnknownNutrients(string key, string message)
+    {
+        var per100 = BreadPer100G with { Other = new Dictionary<string, decimal> { [key] = 1 } };
+
+        var e = await Assert.ThrowsAsync<InvalidNutritionException>(() => Create(_alice).Execute(new CreateFoodInput("Bread", null, per100)));
+
+        Assert.Equal(message, e.Message);
+    }
+
+    [Fact]
     public async Task CreateFood_ShouldRefuseTextAsIcon()
     {
         await Assert.ThrowsAsync<InvalidNutritionException>(() =>

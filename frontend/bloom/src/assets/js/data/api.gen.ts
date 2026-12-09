@@ -992,6 +992,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/nutrients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every nutrient Bloom logs, in display order: key, name, unit, group and the parent it shows under. */
+        get: operations["ListNutrientsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/saved-meals": {
         parameters: {
             query?: never;
@@ -2096,6 +2113,9 @@ export interface components {
             month: number | string;
             entries: components["schemas"]["LeaderboardEntryResponse"][];
         };
+        ListNutrientsOutput: {
+            nutrients: components["schemas"]["NutrientData"][];
+        };
         ListSavedMealsOutput: {
             meals: components["schemas"]["SavedMealData"][];
         };
@@ -2199,6 +2219,7 @@ export interface components {
             quickLog?: null | boolean;
             voiceLogging?: null | boolean;
             recentFoodsFirst?: null | boolean;
+            detailedNutrients?: null | boolean;
             /** Format: int32 */
             foodTimelineFrom?: null | number | string;
             /** Format: int32 */
@@ -2208,6 +2229,7 @@ export interface components {
             quickLog: boolean;
             voiceLogging: boolean;
             recentFoodsFirst: boolean;
+            detailedNutrients: boolean;
             /** Format: int32 */
             foodTimelineFrom: number | string;
             /** Format: int32 */
@@ -2289,6 +2311,14 @@ export interface components {
             goalReached: boolean;
             connectionProblems: boolean;
         };
+        NutrientData: {
+            key: string;
+            name: string;
+            unit: string;
+            group: string;
+            parent: null | string;
+            core: boolean;
+        };
         NutrientsData: {
             /** Format: double */
             kcal: number | string;
@@ -2300,6 +2330,9 @@ export interface components {
             fatG: number | string;
             /** Format: double */
             fibreG?: null | number | string;
+            other?: null | {
+                [key: string]: number | string;
+            };
         };
         NutritionGoalData: {
             goal: string;
@@ -4713,6 +4746,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogSavedMealOutput"];
+                };
+            };
+        };
+    };
+    ListNutrientsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListNutrientsOutput"];
                 };
             };
         };

@@ -2757,6 +2757,30 @@
         ]
       }
     },
+    "/api/food/nutrients": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Every nutrient Bloom logs, in display order: key, name, unit, group and the parent it shows under.",
+        "operationId": "ListNutrientsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListNutrientsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/saved-meals": {
       "get": {
         "tags": [
@@ -7008,6 +7032,20 @@
           }
         }
       },
+      "ListNutrientsOutput": {
+        "required": [
+          "nutrients"
+        ],
+        "type": "object",
+        "properties": {
+          "nutrients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutrientData"
+            }
+          }
+        }
+      },
       "ListSavedMealsOutput": {
         "required": [
           "meals"
@@ -7499,6 +7537,12 @@
               "boolean"
             ]
           },
+          "detailedNutrients": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "foodTimelineFrom": {
             "maximum": 23,
             "minimum": 0,
@@ -7529,6 +7573,7 @@
           "quickLog",
           "voiceLogging",
           "recentFoodsFirst",
+          "detailedNutrients",
           "foodTimelineFrom",
           "foodTimelineTo"
         ],
@@ -7541,6 +7586,9 @@
             "type": "boolean"
           },
           "recentFoodsFirst": {
+            "type": "boolean"
+          },
+          "detailedNutrients": {
             "type": "boolean"
           },
           "foodTimelineFrom": {
@@ -7891,6 +7939,40 @@
           }
         }
       },
+      "NutrientData": {
+        "required": [
+          "key",
+          "name",
+          "unit",
+          "group",
+          "parent",
+          "core"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "core": {
+            "type": "boolean"
+          }
+        }
+      },
       "NutrientsData": {
         "required": [
           "kcal",
@@ -7940,6 +8022,20 @@
               "string"
             ],
             "format": "double"
+          },
+          "other": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
           }
         }
       },

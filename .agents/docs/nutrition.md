@@ -68,3 +68,15 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   (or after a USDA category like "Fish,") before later, raw before prepared.
 - NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
   agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
+
+## Nutrient catalog **(tested: `NutrientCatalogTests`, `NutritionDomainTests`, `FoodLogTests`, `FoodRepositoryTests`, `e2e/food.spec.ts`)**
+- Every nutrient Bloom logs is one line in `Domain/Nutrition/NutrientCatalog.cs` (key, name, unit, group, parent for the
+  breakdown tree). Keys are stored with every food and entry: never rename or remove one (`NutrientCatalogTests` pins
+  them); adding one is a line there plus its mapping from each food source.
+- `Nutrients` keeps energy, protein, carbs, fat and fibre as fields (the **core** keys) and every other known nutrient in
+  `Other` (key → amount in the catalog unit). Missing = unknown, never zero; `Plus` keeps what either side knows.
+  Stored as a `jsonb` column on `Foods` and inside the entries'/ingredients' JSON (rows from before read as empty).
+- The API sends the map as `other` on `NutrientsData`; unknown keys and core keys in `other` are refused (400).
+  `GET /api/food/nutrients` serves the catalog; the food form draws "More nutrients" from it, behind
+  `loggingAids.detailedNutrients`. Plan for the rest (sources, breakdown, targets, barcodes):
+  `docs/plans/nutrients-targets-barcodes.md`.

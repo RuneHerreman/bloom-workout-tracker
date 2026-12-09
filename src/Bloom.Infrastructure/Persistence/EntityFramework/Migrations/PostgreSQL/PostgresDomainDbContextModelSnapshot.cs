@@ -1390,6 +1390,12 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .HasPrecision(8, 1)
                                 .HasColumnType("numeric(8,1)");
 
+                            b1.Property<string>("Other")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("jsonb")
+                                .HasDefaultValueSql("'{}'::jsonb");
+
                             b1.Property<decimal>("ProteinG")
                                 .HasPrecision(8, 1)
                                 .HasColumnType("numeric(8,1)");
@@ -1464,6 +1470,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                     b2.Property<decimal?>("FibreG");
 
                                     b2.Property<decimal>("Kcal");
+
+                                    b2.Property<string>("Other");
 
                                     b2.Property<decimal>("ProteinG");
 
@@ -1548,6 +1556,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                                     b2.Property<decimal>("Kcal");
 
+                                    b2.Property<string>("Other");
+
                                     b2.Property<decimal>("ProteinG");
 
                                     b2.HasKey("FoodEntryFoodDayId", "FoodEntry__synthesizedOrdinal");
@@ -1571,6 +1581,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                     b2.Property<decimal?>("FibreG");
 
                                     b2.Property<decimal>("Kcal");
+
+                                    b2.Property<string>("Other");
 
                                     b2.Property<decimal>("ProteinG");
 
@@ -1693,6 +1705,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                                     b2.Property<decimal>("Kcal");
 
+                                    b2.Property<string>("Other");
+
                                     b2.Property<decimal>("ProteinG");
 
                                     b2.HasKey("MealItemSavedMealId", "MealItem__synthesizedOrdinal");
@@ -1716,6 +1730,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                     b2.Property<decimal?>("FibreG");
 
                                     b2.Property<decimal>("Kcal");
+
+                                    b2.Property<string>("Other");
 
                                     b2.Property<decimal>("ProteinG");
 

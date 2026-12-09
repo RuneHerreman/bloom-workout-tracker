@@ -28,6 +28,7 @@ public sealed record PreferenceChanges
     public bool? QuickLog { get; init; }
     public bool? VoiceLogging { get; init; }
     public bool? RecentFoodsFirst { get; init; }
+    public bool? DetailedNutrients { get; init; }
     public int? FoodTimelineFrom { get; init; }
     public int? FoodTimelineTo { get; init; }
     public bool? WeeklyRecapEmail { get; init; }

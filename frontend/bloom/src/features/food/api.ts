@@ -1,10 +1,20 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
-import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput } from "./types.ts";
+import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { forgetBody } from "../body/api.ts";
 
 export type { FoodData, FoodDayData, NutritionTargetsData };
+
+let _nutrients: Promise<NutrientData[]> | null = null;
+
+/** Every nutrient Bloom logs, in display order. The same for everyone and every visit: asked once. */
+export function getNutrients(): Promise<NutrientData[]> {
+    _nutrients ??= offlineCache.withFallback("food:nutrients", () => fetchFromServer<ListNutrientsOutput>("food/nutrients", "GET"))
+        .then(r => r.nutrients)
+        .catch(e => { _nutrients = null; throw e; });
+    return _nutrients;
+}
 
 let _foods: Promise<FoodData[]> | null = null;
 
