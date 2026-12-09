@@ -19,7 +19,7 @@ test.describe("food search", () => {
     async function openSearch(page: Page) {
         await page.route(url => url.pathname.endsWith("/api/food/search"),
             route => route.fulfill({ json: searchAnswer }));
-        await page.getByRole("button", { name: "Add food", exact: true }).click();
+        await page.getByRole("button", { name: "Search for a food" }).click();
         await page.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("skyr");
         await expect(page.getByRole("button", { name: /Skyr nature 0%/ })).toBeVisible();
     }
@@ -50,7 +50,7 @@ test.describe("food search", () => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await checkPage(page, "/food", info, async p => {
             // The real e2e API: Open Food Facts is switched off there, like a service that is down.
-            await p.getByRole("button", { name: "Add food", exact: true }).click();
+            await p.getByRole("button", { name: "Search for a food" }).click();
             await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("skyr");
             await expect(p.getByText("Online search isn't available right now. Your own foods still work.")).toBeVisible();
         });
@@ -83,7 +83,7 @@ test.describe("generic foods", () => {
                 per100G: { ...banana.per100G }, servings: banana.servings, source: "Generic", externalId: banana.externalId, recipe: null } } });
         });
         await checkPage(page, "/food", info, async p => {
-            await p.getByRole("button", { name: "Add food", exact: true }).click();
+            await p.getByRole("button", { name: "Search for a food" }).click();
             await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("banana");
             const generic = p.getByRole("region", { name: "Generic foods" });
             await expect(generic.getByRole("button", { name: /Bananas, raw/ })).toContainText("USDA");
@@ -132,11 +132,10 @@ test.describe("faster food logging", () => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockFood(page);
         await checkPage(page, "/food", info, async p => {
-            await p.getByRole("button", { name: "Add food", exact: true }).click();
+            await p.getByRole("button", { name: "Search for a food" }).click();
             const recentList = p.getByRole("region", { name: "Recent" });
             await expect(recentList.getByRole("button").first()).toContainText("Rolled oats");
             await expect(recentList.getByRole("button").first()).toContainText("200 g");
-            await expect(p.getByRole("region", { name: "Saved meals" })).toContainText("Usual breakfast");
             await recentList.getByRole("button").first().click();
             await expect(p.getByRole("textbox", { name: "Amount" })).toHaveValue("200");
         });
@@ -147,10 +146,26 @@ test.describe("faster food logging", () => {
         await mockFood(page, false);
         await page.goto("/food");
         await settle(page);
-        await page.getByRole("button", { name: "Add food", exact: true }).click();
+        await page.getByRole("button", { name: "Search for a food" }).click();
         await expect(page.getByRole("searchbox", { name: "Search foods or type a barcode" })).toBeFocused();
-        await expect(page.getByRole("region", { name: "Saved meals" })).toBeVisible();
         await expect(page.getByRole("region", { name: "Recent" })).toHaveCount(0);
+    });
+
+    // MacroFactor's library: saved meals live there, next to your foods and recipes, not in the search list.
+    test("/food (library: saved meals, sorted foods)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        await mockFood(page);
+        await page.route(url => url.pathname.endsWith("/api/food/foods"),
+            route => (route.request().method() === "GET" ? route.fulfill({ json: [oats] }) : route.fallback()));
+        await page.goto("/food");
+        await settle(page);
+        await page.getByRole("button", { name: "Search for a food" }).click();
+        await page.getByRole("tab", { name: "Library" }).click();
+        await expect(page.getByRole("button", { name: /Rolled oats/ })).toBeVisible();
+        await page.getByRole("radio", { name: "Meals" }).click();
+        await expect(page.getByRole("region", { name: "Saved meals" })).toContainText("Usual breakfast");
+        await page.getByRole("searchbox", { name: "Filter the library" }).fill("lunch");
+        await expect(page.getByText("No saved meal matches.")).toBeVisible();
     });
 
     test("/food (new recipe)", async ({ page }, info) => {
@@ -158,7 +173,7 @@ test.describe("faster food logging", () => {
         await page.route(url => url.pathname.endsWith("/api/food/foods"),
             route => (route.request().method() === "GET" ? route.fulfill({ json: [oats] }) : route.fallback()));
         await checkPage(page, "/food", info, async p => {
-            await p.getByRole("button", { name: "Add food", exact: true }).click();
+            await p.getByRole("button", { name: "Search for a food" }).click();
             await p.getByRole("button", { name: "New recipe" }).click();
             await p.getByRole("textbox", { name: "Name" }).fill("Overnight oats");
             await p.getByRole("searchbox", { name: "Add an ingredient from your foods" }).fill("oats");
@@ -168,6 +183,32 @@ test.describe("faster food logging", () => {
             await p.getByRole("textbox", { name: /^Servings/ }).fill("4");
             await expect(p.locator(".food-preview")).toContainText("148");          // 1480 kcal over 1000 g
             await expect(p.locator(".food-preview")).toContainText("one serving is 250 g");
+        });
+    });
+
+    test("/food (plate: bars without targets, change an item's amount)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockFood(page);
+        await page.route(url => url.pathname.endsWith("/api/food/targets"), route => route.fulfill({ json: { targets: null } }));
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Search for a food" }).click();
+            const dialog = p.getByRole("dialog");
+            // A pick opens at last time's amount; no separate quick + button.
+            await dialog.getByRole("button", { name: /Rolled oats/ }).first().click();
+            await expect(dialog.getByRole("textbox", { name: "Amount" })).toHaveValue("200");
+            await dialog.getByRole("button", { name: "Add to plate" }).click();
+            await dialog.getByRole("button", { name: /^Plate/ }).click();
+            // Without targets the plate's bar is its share of the day, and there's no target tick.
+            const fills = dialog.locator(".food-meter-fill");
+            await expect(fills).toHaveCount(4);
+            for (const w of await fills.evaluateAll(els => els.map(e => e.getBoundingClientRect().width))) expect(w).toBeGreaterThan(0);
+            await expect(dialog.locator(".food-meter-tick")).toHaveCount(0);
+            await expect(dialog.getByText("740 kcal in plate")).toBeVisible();
+
+            // The amount is a text box on the plate itself.
+            await dialog.getByRole("textbox", { name: /^Amount of Rolled oats/ }).fill("100");
+            await expect(dialog.getByText("370 kcal in plate")).toBeVisible();
+            await expect(dialog.getByRole("button", { name: "Log 1 food · 370 kcal" })).toBeVisible();
         });
     });
 
@@ -341,10 +382,60 @@ test.describe("food timeline", () => {
         await checkPage(page, "/food", info, async p => {
             const eight = p.getByRole("listitem").filter({ has: p.getByText("08:00", { exact: true }) });
             await expect(eight).toContainText("450 kcal");
-            await expect(eight.getByRole("button", { name: /Overnight oats/ })).toBeVisible();
-            await expect(eight.getByRole("button", { name: /Banana/ })).toBeVisible();
+            await expect(eight.getByRole("button", { name: /^Overnight oats/ })).toBeVisible();
+            await expect(eight.getByRole("button", { name: /^Banana/ })).toBeVisible();
             await expect(p.getByRole("button", { name: "Add food at 06:00" })).toBeVisible(); // waking hours show even when empty
+            // Phones open the log at the first food, which folds the week strip away; back at the top it's there again.
+            await p.locator(".app-main").evaluate(m => m.scrollTo(0, 0));
             await expect(p.getByRole("navigation", { name: /^Week of/ }).getByRole("button", { name: /^\w+day \d+ \w+/ })).toHaveCount(7);
+        });
+    });
+
+    test("/food (timeline: entries at the same minute show the time once)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one run per form factor");
+        await page.route(url => /\/api\/food\/days\/\d{4}-\d{2}-\d{2}$/.test(url.pathname), route => route.fulfill({ json: {
+            date: "2026-12-06", status: "Open", totals: { kcal: 450, proteinG: 40, carbsG: 60, fatG: 20, fibreG: null },
+            entries: [
+                entry("0193a000-0000-7000-8000-0000000000e1", "Overnight oats", 350, at(8, 10)),
+                entry("0193a000-0000-7000-8000-0000000000e2", "Banana", 100, at(8, 10)),
+            ],
+        } }));
+        await checkPage(page, "/food", info, async p => {
+            const times = p.locator(".food-entry-time");
+            await expect(times).toHaveCount(2);
+            expect(await times.allTextContents()).toEqual(["08:10", ""]);
+        });
+    });
+
+    test("/food (timeline: hovering an entry offers a quick remove)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one run per form factor");
+        await mockDay(page);
+        const removed: string[] = [];
+        await page.route(url => /\/api\/food\/days\/[\d-]+\/entries\/[\w-]+$/.test(url.pathname), async route => {
+            if (route.request().method() !== "DELETE") return route.fallback();
+            removed.push(route.request().url());
+            await route.fulfill({ json: {
+                date: "2026-12-06", status: "Open", totals: { kcal: 500, proteinG: 40, carbsG: 60, fatG: 20, fibreG: null },
+                entries: [
+                    entry("0193a000-0000-7000-8000-0000000000e1", "Overnight oats", 350, at(8, 10)),
+                    entry("0193a000-0000-7000-8000-0000000000e3", "Chicken wrap", 150, at(12, 30)),
+                ],
+            } });
+        });
+        await checkPage(page, "/food", info, async p => {
+            const remove = p.getByRole("button", { name: "Remove Banana" });
+            await expect(p.getByRole("button", { name: /^Banana/ })).toBeVisible();
+            if (info.project.name === "phone") {
+                // Touch has no hover: the bin is left out, the entry's dialog has Remove.
+                await expect(remove).toBeHidden();
+                return;
+            }
+            await p.getByRole("button", { name: /^Banana/ }).hover();
+            await expect(remove).toBeVisible();
+            await remove.click();
+            await expect.poll(() => removed.length).toBe(1);
+            expect(removed[0]).toContain("0193a000-0000-7000-8000-0000000000e2");
+            await expect(p.getByRole("button", { name: /^Banana/ })).toHaveCount(0);
         });
     });
 
@@ -362,10 +453,10 @@ test.describe("food timeline", () => {
             const dialog = p.getByRole("dialog");
             await expect(dialog.getByLabel("Eaten at")).toHaveValue("13:00");
             await dialog.getByRole("tab", { name: "Quick add" }).click();
-            await dialog.getByRole("textbox", { name: /^What/ }).fill("Club sandwich");
-            await dialog.getByRole("textbox", { name: /^Calories/ }).fill("450");
+            await dialog.getByRole("textbox", { name: /^Name/ }).fill("Club sandwich");
+            await dialog.getByRole("textbox", { name: /^Energy/ }).fill("450");
             await dialog.getByRole("button", { name: "Add to plate" }).click();
-            await expect(dialog.getByRole("textbox", { name: /^What/ })).toHaveValue(""); // ready for the next food
+            await expect(dialog.getByRole("textbox", { name: /^Name/ })).toHaveValue(""); // ready for the next food
             await dialog.getByRole("button", { name: /^Plate/ }).click();
             await expect(dialog).toContainText("Club sandwich");
             await expect(dialog.getByRole("button", { name: "Log 1 food · 450 kcal" })).toBeVisible();
@@ -384,11 +475,11 @@ test.describe("food timeline", () => {
             ? route.fulfill({ json: { targets: { from: "2026-01-01", kcal: 2100, proteinG: 160, carbsG: 220, fatG: 70 } } })
             : route.fallback()));
         await checkPage(page, "/food", info, async p => {
-            await p.getByRole("button", { name: /Overnight oats/ }).click();
+            await p.getByRole("button", { name: /^Overnight oats/ }).click();
             const dialog = p.getByRole("dialog", { name: /Overnight oats/ });
             await expect(dialog.getByLabel("Eaten at")).toHaveValue("08:10");
             await expect(dialog.getByRole("definition").first()).toContainText("350");
-            await expect(dialog).toContainText("Of the day's targets");
+            await expect(dialog).toContainText("Impact on targets");
         });
     });
 });

@@ -5,7 +5,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Nutrition;
 
-public sealed record UpdateFoodInput(Guid FoodId, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData>? Servings = null);
+public sealed record UpdateFoodInput(
+    Guid FoodId, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData>? Servings = null, string? Icon = null);
 
 public sealed record UpdateFoodOutput(FoodData Food);
 
@@ -23,6 +24,7 @@ public class UpdateFood(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Updat
         var food = await OwnFood.Load(repo, currentUser, input.FoodId);
         if (food.IsRecipe) throw new InvalidNutritionException("A recipe's values come from its ingredients; change those instead.");
         food.Update(input.Name, input.Brand, per100G, servings);
+        food.SetIcon(NutritionInput.Icon(input.Icon));
         await repo.Save(food);
         await uow.Do(ct);
 

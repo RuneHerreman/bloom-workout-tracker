@@ -11,9 +11,12 @@ public sealed record ServingSizeData(string Name, decimal Grams);
 
 /// <summary>A food in the user's list as the API returns it.</summary>
 /// <param name="Recipe">Set when the food is a recipe: what it's made of. Its Per100G is worked out from these.</param>
+/// <param name="Icon">The picture chosen for it (an emoji); null = guessed from the name.</param>
+/// <param name="CreatedAt">When it was added, for sorting your library.</param>
+/// <param name="UpdatedAt">When it last changed, for sorting your library.</param>
 public sealed record FoodData(
     Guid Id, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, string Source, string? ExternalId,
-    RecipeData? Recipe = null);
+    RecipeData? Recipe = null, string? Icon = null, DateTime? CreatedAt = null, DateTime? UpdatedAt = null);
 
 public sealed record RecipeIngredientData(Guid FoodId, string Name, decimal Grams);
 
@@ -86,7 +89,8 @@ internal static class NutritionMapping
         f.IsRecipe
             ? new RecipeData(f.Ingredients.Select(i => new RecipeIngredientData(i.FoodId.Value, i.Name, i.Grams)).ToList(),
                 f.CookedGrams, f.RecipeServings, f.RecipeGrams)
-            : null);
+            : null,
+        f.Icon, DateTime.SpecifyKind(f.CreatedAt, DateTimeKind.Utc), DateTime.SpecifyKind(f.UpdatedAt, DateTimeKind.Utc));
 
     public static MealItemData ToData(this MealItem i) => new(
         i.FoodId?.Value, i.Name, i.Brand, i.Grams, i.ServingName, i.ServingCount, i.Nutrients.ToData());
@@ -198,6 +202,16 @@ internal static class NutritionInput
             throw new InvalidNutritionException($"A food's name is at most {Food.MaxNameLength} characters.");
         if (brand is not null && brand.Trim().Length > Food.MaxBrandLength)
             throw new InvalidNutritionException($"A brand is at most {Food.MaxBrandLength} characters.");
+    }
+
+    /// <summary>A food's picture: one emoji, or none. Letters and digits aren't a picture.</summary>
+    public static string? Icon(string? icon)
+    {
+        if (string.IsNullOrWhiteSpace(icon)) return null;
+        var trimmed = icon.Trim();
+        if (trimmed.Length > Food.MaxIconLength || trimmed.Any(char.IsAsciiLetterOrDigit))
+            throw new InvalidNutritionException("A food's icon is a single emoji.");
+        return trimmed;
     }
 
     /// <summary>EAN-8, UPC-A, EAN-13 or GTIN-14 and the shorter store codes: digits only.</summary>

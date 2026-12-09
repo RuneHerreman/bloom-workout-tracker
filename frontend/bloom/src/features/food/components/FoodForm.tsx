@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
 import type { FoodBody, FoodData, ServingSizeData } from "../types.ts";
 import { parseAmount } from "../foodMath.ts";
+import { ICON_GROUPS, iconFor } from "../foodIcons.ts";
+import { FoodIcon } from "./FoodIcon.tsx";
 import NumberField from "./NumberField.tsx";
 
 /** Starting values for a new food, e.g. a product from the food database with gaps (null = not known). */
@@ -10,6 +12,7 @@ export interface FoodDraft {
     brand: string | null;
     per100G: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; fibreG?: number | null };
     servings: ServingSizeData[];
+    icon?: string | null;
 }
 
 interface FoodFormProps {
@@ -27,13 +30,28 @@ interface FoodFormProps {
     onDelete?: () => Promise<void>;
 }
 
+type Step = "build" | "basis" | "nutrition";
+const STEPS: Step[] = ["build", "basis", "nutrition"];
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Name, brand, nutrients per 100 g and the portions a food comes in. */
+/**
+ * A food in three steps, like MacroFactor's: what it is (picture, name, brand), what the values on the label are for
+ * (a serving or 100 g), then the values. Values per serving are turned into values per 100 g, which is what's stored.
+ */
 function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onDelete }: FoodFormProps) {
     const start: FoodDraft | undefined = food ?? draft;
+    // A product from the food database already has its name and values per 100 g: open on the values (what's missing).
+    const [step, setStep] = useState<Step>(draft ? "nutrition" : "build");
+    const [picking, setPicking] = useState(false);
+    const [icon, setIcon] = useState<string | null>(start?.icon ?? null);
     const [name, setName] = useState(start?.name ?? initialName);
     const [brand, setBrand] = useState(start?.brand ?? "");
+    // A new food starts on "serving", MacroFactor's default; one with values per 100 g already keeps 100 g.
+    const [basis, setBasis] = useState<"serving" | "100g">(start ? "100g" : "serving");
+    const [servingGrams, setServingGrams] = useState("");
+    const [servingCount, setServingCount] = useState("1");
+    const [servingName, setServingName] = useState("portion");
     const [kcal, setKcal] = useState(str(start?.per100G.kcal));
     const [protein, setProtein] = useState(str(start?.per100G.proteinG));
     const [carbs, setCarbs] = useState(str(start?.per100G.carbsG));
@@ -43,6 +61,12 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
+
+    const at = STEPS.indexOf(step);
+    const grams = parseAmount(servingGrams);
+    const count = parseAmount(servingCount);
+    // What a serving is called once saved: "portion", or "4 pieces" when a serving is several of something.
+    const servingLabel = count && count !== 1 ? `${round1(count)} ${servingName.trim()}` : servingName.trim();
 
     async function remove() {
         if (!onDelete || saving) return;
@@ -56,21 +80,50 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
         }
     }
 
+    /** Checks the step being left; null when it's fine. */
+    function problem(s: Step): string | null {
+        if (s === "build") return name.trim() ? null : "Give the food a name.";
+        if (s === "basis" && basis === "serving") {
+            if (grams === null || Number.isNaN(grams) || grams <= 0) return "Enter what one serving weighs.";
+            if (count === null || Number.isNaN(count) || count <= 0 || !servingName.trim()) return "Describe the serving, e.g. 1 portion.";
+        }
+        return null;
+    }
+
+    function next() {
+        const p = problem(step);
+        if (p) { setError(p); return; }
+        setError(null);
+        setStep(STEPS[at + 1]);
+    }
+
     async function submit(e: FormEvent) {
         e.preventDefault();
         if (saving) return;
-        if (!name.trim()) { setError("Give the food a name."); return; }
+        if (step !== "nutrition") { next(); return; }
         const values = [kcal, protein, carbs, fat].map(parseAmount);
-        if (values.some(v => v === null || Number.isNaN(v))) { setError("Fill in calories, protein, carbs and fat per 100 g."); return; }
-        const [k, p, c, f] = values as number[];
+        if (values.some(v => v === null || Number.isNaN(v))) { setError("Fill in calories, protein, carbs and fat."); return; }
         const fb = parseAmount(fibre);
         if (Number.isNaN(fb)) { setError("Fibre must be a number, or left empty."); return; }
-        if (k > 900 || p + c + f > 105) { setError("Per 100 g a food has at most 900 kcal and 100 g of protein, carbs and fat together."); return; }
-        const parsed = servings.filter(s => s.name.trim() || s.grams.trim()).map(s => ({ name: s.name.trim(), grams: parseAmount(s.grams) }));
-        if (parsed.some(s => !s.name || s.grams === null || Number.isNaN(s.grams) || s.grams <= 0)) {
+        // Per serving → per 100 g.
+        const factor = basis === "serving" && grams ? 100 / grams : 1;
+        const [k, p, c, f] = (values as number[]).map(v => round1(v * factor));
+        const fibre100 = fb == null ? null : round1(fb * factor);
+        if (k > 900 || p + c + f > 105) {
+            setError(basis === "serving"
+                ? "That's more than 900 kcal or 100 g of macros per 100 g: check the serving weight."
+                : "Per 100 g a food has at most 900 kcal and 100 g of protein, carbs and fat together.");
+            return;
+        }
+        const extra = servings.filter(s => s.name.trim() || s.grams.trim()).map(s => ({ name: s.name.trim(), grams: parseAmount(s.grams) }));
+        if (extra.some(s => !s.name || s.grams === null || Number.isNaN(s.grams) || s.grams <= 0)) {
             setError("Each serving size needs a name and its weight in grams.");
             return;
         }
+        const portions = [
+            ...(basis === "serving" && grams ? [{ name: servingLabel, grams }] : []),
+            ...extra.map(s => ({ name: s.name, grams: s.grams as number })),
+        ].filter((s, i, all) => all.findIndex(o => o.name.toLowerCase() === s.name.toLowerCase()) === i);
 
         setError(null);
         setSaving(true);
@@ -78,8 +131,9 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
             await onSave({
                 name: name.trim(),
                 brand: brand.trim() || null,
-                per100G: { kcal: k, proteinG: p, carbsG: c, fatG: f, fibreG: fb },
-                servings: parsed.map(s => ({ name: s.name, grams: s.grams as number })),
+                per100G: { kcal: k, proteinG: p, carbsG: c, fatG: f, fibreG: fibre100 },
+                servings: portions,
+                icon,
             });
         } catch (err) {
             setError((err as { error?: string })?.error ?? "Couldn't save the food, try again.");
@@ -87,75 +141,175 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
         }
     }
 
+    if (picking) {
+        return <IconPicker current={icon ?? iconFor(name)} onPick={i => { setIcon(i); setPicking(false); }} onCancel={() => setPicking(false)} />;
+    }
+
+    const per = basis === "serving" ? `per ${servingLabel || "serving"}${grams ? ` (${round1(grams)} g)` : ""}` : "per 100 g";
+
     return (
-        <form className="food-form" onSubmit={submit} noValidate>
-            {notice && <p className="food-notice" role="status">{notice}</p>}
-            <div className="tool-field-row">
-                <label className="tool-field">
-                    <span>Name</span>
-                    <input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} autoFocus />
-                </label>
-                <label className="tool-field">
-                    <span>Brand<em>optional</em></span>
-                    <input type="text" value={brand} maxLength={80} onChange={e => setBrand(e.target.value)} />
-                </label>
+        <form className="food-form food-sheet-form food-wizard" onSubmit={submit} noValidate>
+            <div className="food-wizard-progress" role="progressbar" aria-label="Steps" aria-valuemin={1} aria-valuemax={3} aria-valuenow={at + 1}>
+                <span style={{ width: `${((at + 1) / STEPS.length) * 100}%` }} />
             </div>
+            {notice && <p className="food-notice" role="status">{notice}</p>}
 
-            <fieldset className="food-fieldset">
-                <legend>Per 100 g</legend>
-                <div className="food-macro-fields">
-                    <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} />
-                    <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
-                    <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
-                    <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
-                    <NumberField label="Fibre" note="optional" unit="g" value={fibre} onChange={setFibre} placeholder="—" />
-                </div>
-            </fieldset>
-
-            <fieldset className="food-fieldset">
-                <legend>Serving sizes<em>optional</em></legend>
-                {servings.map((s, i) => (
-                    <div key={i} className="food-serving-row">
-                        <label className="tool-field">
-                            <span className="sr-only">Serving name</span>
-                            <input type="text" value={s.name} maxLength={40} placeholder="slice"
-                                onChange={e => setServings(list => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                        </label>
-                        <label className="tool-field">
-                            <span className="sr-only">Grams per serving</span>
-                            <span className="tool-input-unit">
-                                <input type="text" inputMode="decimal" value={s.grams} placeholder="30"
-                                    onChange={e => setServings(list => list.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))} />
-                                <span aria-hidden>g</span>
+            {step === "build" && (
+                <>
+                    <h3 className="food-wizard-title">{food ? "Edit your food" : "Build your food"}</h3>
+                    <div className="food-wizard-field">
+                        <span className="food-wizard-label">Food icon</span>
+                        <div className="food-icon-card">
+                            <FoodIcon name={name} icon={icon} size={32} />
+                            <span className="food-icon-card-text">
+                                <span>{name.trim() || "Custom food"}</span>
+                                <span className="food-muted">{brand.trim() || "Brand unknown"}</span>
                             </span>
-                        </label>
-                        <button type="button" className="food-icon-btn" aria-label={`Remove serving ${s.name || i + 1}`}
-                            onClick={() => setServings(list => list.filter((_, j) => j !== i))}>
-                            <X size={15} />
-                        </button>
+                            <button type="button" className="food-chip-btn" onClick={() => setPicking(true)}>Edit icon</button>
+                        </div>
                     </div>
-                ))}
-                {servings.length < 10 && (
-                    <button type="button" className="food-text-btn" onClick={() => setServings(list => [...list, { name: "", grams: "" }])}>
-                        <Plus size={14} aria-hidden /> Add a serving size
-                    </button>
-                )}
-            </fieldset>
+                    <label className="tool-field food-wizard-field">
+                        <span className="food-wizard-label">Food name <em>Required</em></span>
+                        <input type="text" value={name} maxLength={120} placeholder="Enter food name" onChange={e => setName(e.target.value)} autoFocus />
+                    </label>
+                    <label className="tool-field food-wizard-field">
+                        <span className="food-wizard-label">Brand name</span>
+                        <input type="text" value={brand} maxLength={80} placeholder="Enter brand name" onChange={e => setBrand(e.target.value)} />
+                    </label>
+                </>
+            )}
+
+            {step === "basis" && (
+                <>
+                    <h3 className="food-wizard-title">What will you be entering nutrition for?</h3>
+                    <div className="food-segment" role="radiogroup" aria-label="Values are for">
+                        <button type="button" role="radio" aria-checked={basis === "serving"} onClick={() => setBasis("serving")}>Serving</button>
+                        <button type="button" role="radio" aria-checked={basis === "100g"} onClick={() => setBasis("100g")}>100 g</button>
+                    </div>
+                    {basis === "serving" ? (
+                        <>
+                            <h4 className="food-wizard-subtitle">Describe this serving</h4>
+                            <div className="food-wizard-field">
+                                <NumberField label="Serving weight" unit="g" value={servingGrams} onChange={setServingGrams} placeholder="Enter serving weight"
+                                    hint="With the weight, you can log this food in grams too." />
+                            </div>
+                            <div className="food-wizard-field">
+                                <span className="food-wizard-label" id="food-serving-size">Serving size <em>Required</em></span>
+                                <div className="food-serving-size" role="group" aria-labelledby="food-serving-size">
+                                    <label className="tool-field">
+                                        <span className="sr-only">How many</span>
+                                        <input type="text" inputMode="decimal" value={servingCount} onChange={e => setServingCount(e.target.value)} />
+                                    </label>
+                                    <label className="tool-field">
+                                        <span className="sr-only">Serving name</span>
+                                        <input type="text" value={servingName} maxLength={40} onChange={e => setServingName(e.target.value)} />
+                                    </label>
+                                </div>
+                                <span className="food-field-hint">If a serving is 4 pieces, enter 4 and “pieces”.</span>
+                            </div>
+                        </>
+                    ) : (
+                        <fieldset className="food-fieldset food-wizard-field">
+                            <legend>Serving sizes<em>optional</em></legend>
+                            {servings.map((s, i) => (
+                                <div key={i} className="food-serving-row">
+                                    <label className="tool-field">
+                                        <span className="sr-only">Serving name</span>
+                                        <input type="text" value={s.name} maxLength={40} placeholder="slice"
+                                            onChange={e => setServings(list => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                                    </label>
+                                    <label className="tool-field">
+                                        <span className="sr-only">Grams per serving</span>
+                                        <span className="tool-input-unit">
+                                            <input type="text" inputMode="decimal" value={s.grams} placeholder="30"
+                                                onChange={e => setServings(list => list.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))} />
+                                            <span aria-hidden>g</span>
+                                        </span>
+                                    </label>
+                                    <button type="button" className="food-icon-btn" aria-label={`Remove serving ${s.name || i + 1}`}
+                                        onClick={() => setServings(list => list.filter((_, j) => j !== i))}>
+                                        <X size={15} />
+                                    </button>
+                                </div>
+                            ))}
+                            {servings.length < 10 && (
+                                <button type="button" className="food-text-btn" onClick={() => setServings(list => [...list, { name: "", grams: "" }])}>
+                                    <Plus size={14} aria-hidden /> Add a serving size
+                                </button>
+                            )}
+                        </fieldset>
+                    )}
+                </>
+            )}
+
+            {step === "nutrition" && (
+                <>
+                    <h3 className="food-wizard-title">Nutrition facts</h3>
+                    <p className="food-muted food-wizard-per">Values {per}</p>
+                    <div className="food-facts-fields">
+                        <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} autoFocus />
+                        <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
+                        <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
+                        <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
+                        <NumberField label="Fibre" note="optional" unit="g" value={fibre} onChange={setFibre} placeholder="—" />
+                    </div>
+                </>
+            )}
 
             {error && <p className="food-error" role="alert">{error}</p>}
             {confirmDelete && <p className="tool-hint" role="status">Entries you already logged keep their numbers. Tap again to delete.</p>}
-            <div className="food-actions">
-                {onDelete && (
-                    <button type="button" className="food-text-btn food-danger" onClick={remove} disabled={saving}>
-                        {confirmDelete ? "Delete for good" : "Delete food"}
-                    </button>
-                )}
-                <button type="button" className="food-text-btn" onClick={onCancel}>Cancel</button>
-                <button type="submit" className="button-component green food-primary" disabled={saving}>
-                    {saving ? "Saving…" : food ? "Save food" : "Add food"}
-                </button>
+            <div className="food-sheet-foot">
+                <div className="food-foot-buttons food-foot-stack">
+                    {step === "nutrition" ? (
+                        <button type="submit" className="button-component green food-primary" disabled={saving}>
+                            {saving ? "Saving…" : food ? "Save food" : "Add food"}
+                        </button>
+                    ) : (
+                        <button type="submit" className="button-component green food-primary">Next</button>
+                    )}
+                    <div className="food-wizard-secondary">
+                        {onDelete && (
+                            <button type="button" className="food-text-btn food-danger" onClick={remove} disabled={saving}>
+                                {confirmDelete ? "Delete for good" : "Delete food"}
+                            </button>
+                        )}
+                        <button type="button" className="food-text-btn" onClick={at === 0 ? onCancel : () => { setError(null); setStep(STEPS[at - 1]); }}>
+                            {at === 0 ? "Cancel" : "Back"}
+                        </button>
+                    </div>
+                </div>
             </div>
         </form>
+    );
+}
+
+/** MacroFactor's icon picker: the pictures by group, one picked, then Select. */
+function IconPicker({ current, onPick, onCancel }: { current: string | null; onPick: (icon: string | null) => void; onCancel: () => void }) {
+    const [group, setGroup] = useState<string>("All");
+    const [chosen, setChosen] = useState<string | null>(current);
+    const shown = group === "All" ? ICON_GROUPS.flatMap(g => g.icons) : ICON_GROUPS.find(g => g.name === group)?.icons ?? [];
+    return (
+        <div className="food-form food-sheet-form food-icon-picker">
+            <h3 className="food-wizard-title">Choose icon</h3>
+            <div className="food-tabs" role="tablist" aria-label="Icon groups">
+                {["All", ...ICON_GROUPS.map(g => g.name)].map(g => (
+                    <button key={g} type="button" role="tab" aria-selected={group === g} className="food-tab" onClick={() => setGroup(g)}>{g}</button>
+                ))}
+            </div>
+            <div className="food-icon-grid" role="radiogroup" aria-label="Icons">
+                {shown.map(i => (
+                    <button key={i} type="button" role="radio" aria-checked={chosen === i} aria-label={i} className="food-icon-option" onClick={() => setChosen(i)}>
+                        <span aria-hidden>{i}</span>
+                    </button>
+                ))}
+            </div>
+            <div className="food-sheet-foot">
+                <div className="food-foot-buttons food-foot-stack">
+                    <button type="button" className="button-component green food-primary" onClick={() => onPick(chosen)}>Select icon</button>
+                    <button type="button" className="food-text-btn" onClick={onCancel}>Cancel</button>
+                </div>
+            </div>
+        </div>
     );
 }
 

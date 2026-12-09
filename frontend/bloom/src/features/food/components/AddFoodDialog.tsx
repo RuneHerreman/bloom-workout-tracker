@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { BadgeCheck, ChevronLeft, Clock, CookingPot, Pencil, Plus, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowDownWideNarrow, BadgeCheck, BookOpen, ListFilter, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, SavedMealData, SearchFoodsOutput } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
@@ -9,14 +9,16 @@ import {
 } from "../api.ts";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
 import { logSavedMeal, saveFoodEntry } from "../outbox.ts";
-import { addNutrients, describeAmount, fill, formatKcal, gramsFor, nutrientsFor, parseAmount, sumNutrients, type AmountUnit } from "../foodMath.ts";
+import { addNutrients, describeAmount, fill, formatGrams, formatKcal, gramsFor, nutrientsFor, parseAmount, sumNutrients, type AmountUnit } from "../foodMath.ts";
 import { atTime, hourLabel } from "../timeline.ts";
 import RecipeForm from "./RecipeForm.tsx";
 import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm from "./FoodForm.tsx";
 import NumberField from "./NumberField.tsx";
-import NutrientLine from "./NutrientLine.tsx";
+import { FoodIcon } from "./FoodIcon.tsx";
+import { CarbBreakdown, FoodFacts, ScopeSwitch, TargetImpact } from "./FoodFacts.tsx";
+import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 
 interface AddFoodDialogProps {
     date: string;
@@ -25,6 +27,8 @@ interface AddFoodDialogProps {
     /** The day's targets and what's logged already, for the running total. */
     targets: NutritionTargetsData | null;
     dayTotals: NutrientsData;
+    /** Open straight on the barcode scanner (the scan button next to the page's search). */
+    scan?: boolean;
     onClose: () => void;
     /** After a save: `synced` when the server has it, `queued` when it waits on the device. */
     onLogged: (status: "synced" | "queued") => void;
@@ -36,6 +40,7 @@ type Step =
     | { kind: "scan" }
     | { kind: "product"; product: ProductData }
     | { kind: "amount"; food: FoodData; last?: RecentFoodData }
+    | { kind: "quick-edit"; item: PlateItem }
     | { kind: "edit"; food: FoodData }
     | { kind: "recipe"; food?: FoodData }
     | { kind: "plate" };
@@ -45,17 +50,25 @@ export interface PlateItem {
     key: string;
     body: Omit<LogFoodEntryBody, "clientId" | "loggedAt">;
     preview: Omit<FoodEntryData, "id" | "clientId" | "loggedAt">;
+    /** The food it's an amount of, to change that amount from the plate; quick adds have none. */
+    food?: FoodData;
 }
 
 let plateKeys = 0;
-const plateItem = (body: PlateItem["body"], preview: PlateItem["preview"]): PlateItem => ({ key: `p${++plateKeys}`, body, preview });
+const plateItem = (body: PlateItem["body"], preview: PlateItem["preview"], food?: FoodData): PlateItem => ({ key: `p${++plateKeys}`, body, preview, food });
 
-/** A recent food with last time's amount, ready for the plate. */
-function recentItem(r: RecentFoodData): PlateItem {
-    const n = nutrientsFor(r.food.per100G, r.grams);
-    const serving = { servingName: r.servingName, servingCount: r.servingCount };
-    return plateItem({ foodId: r.food.id, grams: r.grams, ...serving },
-        { name: r.food.name, brand: r.food.brand, foodId: r.food.id, grams: r.grams, ...serving, nutrients: n, per100G: r.food.per100G });
+/** An amount of a food as a plate item: grams, or a count of one of its servings. */
+function foodItem(food: FoodData, quantity: number, unit: AmountUnit): PlateItem {
+    const grams = gramsFor(quantity, unit);
+    const serving = unit.kind === "serving" ? { servingName: unit.serving.name, servingCount: quantity } : { servingName: null, servingCount: null };
+    return plateItem({ foodId: food.id, grams, ...serving },
+        { name: food.name, brand: food.brand, foodId: food.id, grams, ...serving, nutrients: nutrientsFor(food.per100G, grams), per100G: food.per100G }, food);
+}
+
+/** The unit a plate item's amount is in: its serving when the food still has it, otherwise grams. */
+function unitOf(item: PlateItem): AmountUnit {
+    const serving = item.preview.servingName ? item.food?.servings.find(s => s.name === item.preview.servingName) : undefined;
+    return serving && item.preview.servingCount ? { kind: "serving", serving } : { kind: "grams" };
 }
 
 const timeValue = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -103,6 +116,13 @@ function bySource(products: ProductData[]): { source: ProductData["source"]; ite
 /** "USDA" for a saved copy of a generic food ("usda:173944"). */
 const datasetOf = (f: FoodData) => f.externalId?.split(":")[0]?.toUpperCase() ?? null;
 
+/** A row's calories, right-aligned like MacroFactor's: the number and the flame; a dash when the source has none. */
+function Kcal({ value }: { value: number | null | undefined }) {
+    return value == null
+        ? <span className="food-pick-kcal"><span aria-hidden>–</span><span className="sr-only">no calories</span></span>
+        : <span className="food-pick-kcal"><b>{formatKcal(value)}</b><KcalMark /></span>;
+}
+
 /** The small "verified" mark of a generic food: curated, lab-derived values (USDA). */
 function VerifiedMark({ dataset }: { dataset: string | null }) {
     return (
@@ -117,13 +137,18 @@ function VerifiedMark({ dataset }: { dataset: string | null }) {
  * Pick one of your foods, a product from Open Food Facts (search or barcode) or make one, say how much and put it on
  * the plate; or quick add. Log puts everything on the plate in the day at the sheet's time.
  */
-function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLogged }: AddFoodDialogProps) {
-    const [tab, setTab] = useState<"foods" | "quick">("foods");
+function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose, onLogged }: AddFoodDialogProps) {
+    const timeInput = useRef<HTMLInputElement>(null);
+    const [tab, setTab] = useState<"foods" | "quick" | "library">("foods");
+    const [libKind, setLibKind] = useState<"recipes" | "foods" | "meals">("foods");
+    const [libSort, setLibSort] = useState<LibrarySort>("created");
+    const [libFilter, setLibFilter] = useState("");
     const [at, setAt] = useState(initialAt);
     const [plate, setPlate] = useState<PlateItem[]>([]);
     const [logging, setLogging] = useState(false);
     const [plateError, setPlateError] = useState<string | null>(null);
-    const [step, setStep] = useState<Step>({ kind: "pick" });
+    const scanning = useMemo(canScanBarcodes, []);
+    const [step, setStep] = useState<Step>(scan && scanning ? { kind: "scan" } : { kind: "pick" });
     const [foods, setFoods] = useState<FoodData[] | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
@@ -133,7 +158,6 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
     const [savedMeals, setSavedMeals] = useState<SavedMealData[]>([]);
     const [recent, setRecent] = useState<RecentFoodData[] | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-    const scanning = useMemo(canScanBarcodes, []);
     const recentFirst = usePreferences().preferences.loggingAids.recentFoodsFirst;
 
     useEffect(() => {
@@ -185,6 +209,8 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
     }
 
     const addToPlate = (item: PlateItem) => { setPlate(list => [...list, item]); setStep({ kind: "pick" }); setQuery(""); };
+    /** A plate item changed from the plate keeps its place. */
+    const updateOnPlate = (key: string, item: PlateItem) => setPlate(list => list.map(i => (i.key === key ? { ...item, key } : i)));
 
     const q = query.trim().toLowerCase();
 
@@ -214,6 +240,64 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
 
     const recents = recentFirst && !q ? recent ?? [] : [];
     const meals = savedMeals.filter(m => !q || m.name.toLowerCase().includes(q));
+    const lf = libFilter.trim().toLowerCase();
+    const libFoods = sortLibrary((foods ?? []).filter(f => (libKind === "recipes") === !!f.recipe && (!lf || matches(f, lf))), libSort);
+    const libMeals = savedMeals.filter(m => !lf || m.name.toLowerCase().includes(lf));
+
+    // The saved meals and your own foods: in the Library tab all of them, in Search the ones that match.
+    function mealSection(list: SavedMealData[]) {
+        return (
+                                <section aria-label="Saved meals">
+                                    <h3 className="food-pick-heading">Saved meals</h3>
+                                    <ul className="food-pick-list">
+                                        {list.map(m => (
+                                            <li key={m.id} className="food-pick-row">
+                                                <button type="button" className="food-pick-item" disabled={saving === m.id} onClick={() => logMeal(m)}>
+                                                    <span className="food-pick-icon"><FoodIcon name={m.name} /></span>
+                                                    <span className="food-pick-text">
+                                                        <span className="food-pick-name">{m.name}</span>
+                                                        <span className="food-muted food-pick-amount">
+                                                            {saving === m.id ? "Logging…" : `${m.items.length} ${m.items.length === 1 ? "food" : "foods"}`}
+                                                        </span>
+                                                    </span>
+                                                    <Kcal value={m.totals.kcal} />
+                                                </button>
+                                                <button type="button" className={`food-text-btn food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
+                                                    onClick={() => removeMeal(m)} onBlur={() => setConfirmDelete(c => (c === m.id ? null : c))}
+                                                    aria-label={confirmDelete === m.id ? `Delete ${m.name}? Tap again` : `Delete ${m.name}`}>
+                                                    {confirmDelete === m.id ? "Delete?" : <X size={14} aria-hidden />}
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            );
+    }
+    function foodSection(list: FoodData[], heading: boolean) {
+        return (
+                                <section aria-label="Your foods">
+                                    {heading && <h3 className="food-pick-heading">Your foods</h3>}
+                                    <ul className="food-pick-list">
+                                        {list.map(f => (
+                                            <li key={f.id}>
+                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f })}>
+                                                    <span className="food-pick-icon"><FoodIcon name={f.name} icon={f.icon} /></span>
+                                                    <span className="food-pick-text">
+                                                        <span className="food-pick-name"><FoodName name={f.name} brand={f.brand} /></span>
+                                                        <span className="food-muted food-pick-amount">
+                                                            {f.source === "Generic" && <VerifiedMark dataset={datasetOf(f)} />}
+                                                            {/* MacroFactor: the food's own portion and what it holds, else 100 g. */}
+                                                            {f.servings[0] ? `1 ${f.servings[0].name} (${one(f.servings[0].grams)} g)` : "100 g"}
+                                                        </span>
+                                                    </span>
+                                                    <Kcal value={f.servings[0] ? nutrientsFor(f.per100G, f.servings[0].grams).kcal : f.per100G.kcal} />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            );
+    }
 
     async function logMeal(saved: SavedMealData) {
         if (saving) return;
@@ -265,55 +349,75 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
         : step.kind === "edit" ? `Edit ${step.food.name}`
         : step.kind === "amount" ? step.food.name
         : step.kind === "plate" ? "Your plate"
+        : step.kind === "quick-edit" ? "Quick add"
         : "Add food";
-    const subtitle = step.kind === "amount" ? step.food.brand ?? undefined : step.kind === "product" ? step.product.brand ?? undefined : undefined;
     const typedBarcode = isBarcode(q);
+    const back = step.kind === "quick-edit" ? () => setStep({ kind: "plate" })
+        : step.kind === "amount" || step.kind === "plate" ? () => setStep({ kind: "pick" }) : undefined;
+    const plateSum = { count: plate.length, kcal: plateTotals.kcal };
 
     return (
-        <Overlay title={title} subtitle={subtitle} onClose={onClose} panelClassName="food-dialog">
+        <Overlay title={title} onClose={onClose} panelClassName={`food-dialog food-sheet${step.kind === "pick" && tab === "foods" ? " is-tall" : ""}`}>
+            {/* One bar, MacroFactor's: (close) · time · the day with this plate · the plate. */}
             <div className="food-sheet-bar">
-                <label className="food-sheet-time">
-                    <Clock size={14} aria-hidden />
-                    <span className="sr-only">Eaten at</span>
-                    <input type="time" value={timeValue(at)} required
+                {/* A pill showing the time and day; tapping it opens the clock picker (a wheel on phones), not typed digits. */}
+                <span className="food-sheet-time">
+                    <label className="sr-only" htmlFor="food-eaten-at">Eaten at</label>
+                    <input id="food-eaten-at" ref={timeInput} className="food-sheet-time-input" type="time" value={timeValue(at)} required tabIndex={-1}
                         onChange={e => {
                             const [h, m] = e.target.value.split(":").map(Number);
                             if (Number.isFinite(h) && Number.isFinite(m)) setAt(atTime(date, h, m));
                         }} />
-                </label>
+                    <button type="button" className="food-sheet-time-btn"
+                        onClick={() => { const el = timeInput.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); } }}>
+                        <b>{timeValue(at)}</b>
+                        <span className="food-sheet-day">{new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                        <span className="sr-only">, change the time</span>
+                    </button>
+                </span>
                 <span className="food-sheet-kcal">
-                    {targets && <span className="food-sheet-kcal-bar" aria-hidden><span style={{ width: `${fill(withPlate.kcal, targets.kcal) * 100}%` }} /></span>}
-                    <span aria-hidden><b>{formatKcal(withPlate.kcal)}</b>{targets ? ` / ${formatKcal(targets.kcal)}` : " kcal"}</span>
+                    {/* The same pill with or without a target: without one the ring is an empty track. */}
+                    <KcalRing share={targets ? fill(withPlate.kcal, targets.kcal) : 0} />
+                    <span aria-hidden><b>{formatKcal(withPlate.kcal)}</b>{targets ? ` / ${formatKcal(targets.kcal)}` : ""}</span>
                     <span className="sr-only">{`The day with this plate: ${formatKcal(withPlate.kcal)}${targets ? ` of ${formatKcal(targets.kcal)}` : ""} kcal`}</span>
                 </span>
                 <button type="button" className={`food-sheet-plate${plate.length ? " has-food" : ""}`} disabled={plate.length === 0}
                     aria-pressed={step.kind === "plate"} onClick={() => setStep(s => (s.kind === "plate" ? { kind: "pick" } : { kind: "plate" }))}>
-                    <UtensilsCrossed size={15} aria-hidden /> Plate <span className="food-sheet-count">{plate.length}</span>
+                    <UtensilsCrossed size={15} aria-hidden /> <span className="food-sheet-plate-word">Plate</span> <span className="food-sheet-count">{plate.length}</span>
                 </button>
             </div>
 
+            {step.kind !== "pick" && (
+                <div className={`food-step-title${step.kind === "plate" ? " is-plate" : step.kind === "amount" ? " is-food" : ""}`}>
+                    {back && (
+                        <button type="button" className="food-icon-btn food-step-back" aria-label="Back" onClick={back}>
+                            <ChevronLeft size={20} aria-hidden />
+                        </button>
+                    )}
+                    <p className="food-step-name">
+                        {step.kind === "amount" ? <FoodName name={step.food.name} brand={step.food.brand} />
+                            : step.kind === "product" ? <FoodName name={step.product.name} brand={step.product.brand} />
+                            : title}
+                    </p>
+                </div>
+            )}
+
             {step.kind === "pick" && (
-                <div className="segmented food-tabs" role="tablist" aria-label="How to add">
-                    <button type="button" role="tab" aria-selected={tab === "foods"} className={`segmented-item${tab === "foods" ? " active" : ""}`} onClick={() => setTab("foods")}>Search</button>
-                    <button type="button" role="tab" aria-selected={tab === "quick"} className={`segmented-item${tab === "quick" ? " active" : ""}`} onClick={() => setTab("quick")}>Quick add</button>
+                <div className="food-tabs" role="tablist" aria-label="How to add">
+                    <button type="button" role="tab" aria-selected={tab === "foods"} className="food-tab" onClick={() => setTab("foods")}>
+                        <Search size={16} aria-hidden /> Search
+                    </button>
+                    <button type="button" role="tab" aria-selected={tab === "quick"} className="food-tab" onClick={() => setTab("quick")}>
+                        <Rocket size={16} aria-hidden /> Quick add
+                    </button>
+                    <button type="button" role="tab" aria-selected={tab === "library"} className="food-tab" onClick={() => setTab("library")}>
+                        <BookOpen size={16} aria-hidden /> Library
+                    </button>
                 </div>
             )}
 
             {step.kind === "pick" && tab === "foods" && (
                 <div className="food-pick">
-                    <div className="food-search-row">
-                        <label className="food-search">
-                            <Search size={15} aria-hidden />
-                            <span className="sr-only">Search foods or type a barcode</span>
-                            <input type="search" value={query} placeholder="Search foods or type a barcode" autoFocus
-                                onChange={e => { setQuery(e.target.value); setPickError(null); }} />
-                        </label>
-                        {scanning && (
-                            <button type="button" className="button-component modern food-scan-btn" onClick={() => setStep({ kind: "scan" })}>
-                                <ScanBarcode size={16} aria-hidden /> Scan
-                            </button>
-                        )}
-                    </div>
                     {loadError && <p className="food-error" role="alert">{loadError}</p>}
                     {pickError && <p className="food-error" role="alert">{pickError}</p>}
 
@@ -328,17 +432,14 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
                                     </h3>
                                     <ul className="food-pick-list">
                                         {recents.map(r => (
-                                            <li key={r.food.id} className="food-pick-row">
+                                            <li key={r.food.id}>
                                                 <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: r.food, last: r })}>
+                                                    <span className="food-pick-icon"><FoodIcon name={r.food.name} icon={r.food.icon} /></span>
                                                     <span className="food-pick-text">
-                                                        <span className="food-pick-name">{r.food.name}{r.food.brand && <span className="food-muted"> · {r.food.brand}</span>}</span>
+                                                        <span className="food-pick-name"><FoodName name={r.food.name} brand={r.food.brand} /></span>
                                                         <span className="food-muted food-pick-amount">{describeAmount({ ...r, foodId: r.food.id })}</span>
                                                     </span>
-                                                    <span className="food-muted">{formatKcal(nutrientsFor(r.food.per100G, r.grams).kcal)} kcal</span>
-                                                </button>
-                                                <button type="button" className="food-pick-quick" aria-label={`Put ${r.food.name}, ${describeAmount({ ...r, foodId: r.food.id })}, on the plate`}
-                                                    onClick={() => setPlate(list => [...list, recentItem(r)])}>
-                                                    <Plus size={16} aria-hidden />
+                                                    <Kcal value={nutrientsFor(r.food.per100G, r.grams).kcal} />
                                                 </button>
                                             </li>
                                         ))}
@@ -346,60 +447,26 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
                                 </section>
                             )}
 
-                            {meals.length > 0 && (
-                                <section aria-label="Saved meals">
-                                    <h3 className="food-pick-heading">Saved meals</h3>
-                                    <ul className="food-pick-list">
-                                        {meals.map(m => (
-                                            <li key={m.id} className="food-saved-meal">
-                                                <button type="button" className="food-pick-item" disabled={saving === m.id} onClick={() => logMeal(m)}>
-                                                    <span className="food-pick-name">{m.name}</span>
-                                                    <span className="food-muted">
-                                                        {saving === m.id ? "Logging…" : `${m.items.length} ${m.items.length === 1 ? "food" : "foods"} · ${formatKcal(m.totals.kcal)} kcal`}
-                                                    </span>
-                                                </button>
-                                                <button type="button" className={`food-text-btn food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
-                                                    onClick={() => removeMeal(m)} onBlur={() => setConfirmDelete(c => (c === m.id ? null : c))}
-                                                    aria-label={confirmDelete === m.id ? `Delete ${m.name}? Tap again` : `Delete ${m.name}`}>
-                                                    {confirmDelete === m.id ? "Delete?" : <X size={14} aria-hidden />}
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            )}
-
-                            {own.length > 0 && (
-                                <section aria-label="Your foods">
-                                    {(products.length > 0 || recents.length > 0 || meals.length > 0) && <h3 className="food-pick-heading">Your foods</h3>}
-                                    <ul className="food-pick-list">
-                                        {own.map(f => (
-                                            <li key={f.id}>
-                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f })}>
-                                                    <span className="food-pick-name">{f.name}{f.brand && <span className="food-muted"> · {f.brand}</span>}</span>
-                                                    <span className="food-muted food-pick-meta">
-                                                        {f.source === "Generic" && <VerifiedMark dataset={datasetOf(f)} />}
-                                                        {formatKcal(f.per100G.kcal)} kcal / 100 g
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            )}
+                            {q && meals.length > 0 && mealSection(meals)}
+                            {q && own.length > 0 && foodSection(own, products.length > 0 || meals.length > 0)}
 
                             {bySource(products).map(group => (
                                 <section key={group.source} aria-label={group.source === "Generic" ? "Generic foods" : "Open Food Facts"}>
                                     <h3 className="food-pick-heading">{group.source === "Generic" ? "Generic foods" : "Open Food Facts"}</h3>
                                     <ul className="food-pick-list">
-                                        {group.items.map(p => (
+                                        {/* Products without calories after the complete ones, so the kcal column reads down. */}
+                                        {[...group.items].sort((a, b) => Number(a.per100G.kcal == null) - Number(b.per100G.kcal == null)).map(p => (
                                             <li key={p.externalId}>
                                                 <button type="button" className="food-pick-item" disabled={saving === p.externalId} onClick={() => pickProduct(p)}>
-                                                    <span className="food-pick-name">{p.name}{p.brand && <span className="food-muted"> · {p.brand}</span>}</span>
-                                                    <span className="food-muted food-pick-meta">
-                                                        {p.source === "Generic" && saving !== p.externalId && <VerifiedMark dataset={p.dataset} />}
-                                                        {saving === p.externalId ? "Saving…" : p.per100G.kcal != null ? `${formatKcal(p.per100G.kcal)} kcal / 100 g` : "values missing"}
+                                                    <span className="food-pick-icon"><FoodIcon name={p.name} /></span>
+                                                    <span className="food-pick-text">
+                                                        <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>
+                                                        <span className="food-muted food-pick-amount">
+                                                            {p.source === "Generic" && saving !== p.externalId && <VerifiedMark dataset={p.dataset} />}
+                                                            {saving === p.externalId ? "Saving…" : p.per100G.kcal != null ? "Per 100 g" : "values missing"}
+                                                        </span>
                                                     </span>
+                                                    <Kcal value={p.per100G.kcal} />
                                                 </button>
                                             </li>
                                         ))}
@@ -432,24 +499,107 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
                             <CookingPot size={14} aria-hidden /> New recipe
                         </button>
                     </div>
+                    {/* MacroFactor: the search field at the bottom, by the thumb, with Log next to it once the plate has food. */}
+                    <div className="food-pick-dock">
+                        {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                        <div className="food-pick-dock-row">
+                        <div className="food-search">
+                            <Search size={17} aria-hidden />
+                            <label className="sr-only" htmlFor="food-search-input">Search foods or type a barcode</label>
+                            <input id="food-search-input" type="search" value={query} placeholder="Search for a food" autoFocus
+                                onChange={e => { setQuery(e.target.value); setPickError(null); }} />
+                            {scanning && (
+                                <button type="button" className="food-scan-btn" aria-label="Scan" title="Scan a barcode" onClick={() => setStep({ kind: "scan" })}>
+                                    <ScanBarcode size={19} aria-hidden />
+                                </button>
+                            )}
+                        </div>
+                            {plate.length > 0 && (
+                                <button type="button" className="button-component green food-primary food-dock-log" disabled={logging} onClick={() => logAll()}>
+                                    {logging ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {step.kind === "pick" && tab === "library" && (
+                <div className="food-pick">
+                    {/* MacroFactor's library: recipes, foods or saved meals; sorted as you like; filtered from the bottom. */}
+                    <div className="food-library-bar">
+                        <div className="food-segment food-library-kinds" role="radiogroup" aria-label="Show">
+                            {(["recipes", "foods", "meals"] as const).map(k => (
+                                <button key={k} type="button" role="radio" aria-checked={libKind === k} onClick={() => setLibKind(k)}>
+                                    {k === "recipes" ? "Recipes" : k === "foods" ? "Foods" : "Meals"}
+                                </button>
+                            ))}
+                        </div>
+                        <button type="button" className="food-round-add" aria-label={libKind === "recipes" ? "New recipe" : "New food"}
+                            title={libKind === "recipes" ? "New recipe" : "New food"}
+                            onClick={() => setStep(libKind === "recipes" ? { kind: "recipe" } : { kind: "new" })}>
+                            <Plus size={20} aria-hidden />
+                        </button>
+                    </div>
+                    {libKind !== "meals" && (
+                        <div className="food-library-head">
+                            <h3 className="food-pick-heading">{libKind === "recipes" ? "Recipes" : "Foods"}</h3>
+                            <label className="food-library-sort">
+                                <ArrowDownWideNarrow size={16} aria-hidden />
+                                <span className="sr-only">Sort by</span>
+                                <select value={libSort} onChange={e => setLibSort(e.target.value as LibrarySort)}>
+                                    <option value="created">Created</option>
+                                    <option value="modified">Modified</option>
+                                    <option value="az">A–Z</option>
+                                    <option value="za">Z–A</option>
+                                </select>
+                            </label>
+                        </div>
+                    )}
+                    {foods === null ? <p className="tool-hint">Loading your foods…</p> : (
+                        <div className="food-pick-results">
+                            {libKind === "meals"
+                                ? (libMeals.length > 0 ? mealSection(libMeals) : <p className="tool-hint food-pick-empty">{libFilter ? "No saved meal matches." : "Save a day's foods as a meal from the log, and it shows here."}</p>)
+                                : libFoods.length > 0 ? foodSection(libFoods, false)
+                                : <p className="tool-hint food-pick-empty">{libFilter ? `No ${libKind === "recipes" ? "recipe" : "food"} matches “${libFilter.trim()}”.` : libKind === "recipes" ? "Your recipes show here." : "Foods you add or save show here."}</p>}
+                        </div>
+                    )}
+                    <div className="food-pick-dock">
+                        <div className="food-pick-dock-row">
+                            <div className="food-search">
+                                <ListFilter size={17} aria-hidden />
+                                <label className="sr-only" htmlFor="food-library-filter">Filter the library</label>
+                                <input id="food-library-filter" type="search" value={libFilter} placeholder={`Filter ${libKind}`}
+                                    onChange={e => setLibFilter(e.target.value)} />
+                            </div>
+                            {plate.length > 0 && (
+                                <button type="button" className="button-component green food-primary food-dock-log" disabled={logging} onClick={() => logAll()}>
+                                    {logging ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
+                                </button>
+                            )}
+                        </div>
+                    </div>
                 </div>
             )}
 
             {step.kind === "pick" && tab === "quick" && (
                 // Keyed on the plate so the form starts empty again once its food is on the plate.
-                <QuickAddForm key={plate.length} onAdd={addToPlate} onLog={item => logAll([item])} busy={logging} />
+                <QuickAddForm key={plate.length} plate={plateSum} error={plateError} busy={logging}
+                    onAdd={addToPlate} onLog={item => logAll(item ? [item] : [])} />
             )}
 
             {step.kind === "plate" && (
-                <PlateView plate={plate} totals={plateTotals} targets={targets} onMore={() => setStep({ kind: "pick" })}
+                <PlateView plate={plate} totals={plateTotals} day={dayTotals} targets={targets}
+                    onChange={updateOnPlate} onEditQuick={item => setStep({ kind: "quick-edit", item })}
                     onRemove={key => setPlate(list => { const next = list.filter(i => i.key !== key); if (!next.length) setStep({ kind: "pick" }); return next; })} />
             )}
 
-            {(step.kind === "pick" || step.kind === "plate") && plate.length > 0 && (
-                <div className="food-plate-bar">
+            {/* The foods tab and the plate log what's on the plate; the forms carry their own bottom bar. One bar at a time. */}
+            {step.kind === "plate" && plate.length > 0 && (
+                <div className="food-sheet-foot">
                     {plateError && <p className="food-error" role="alert">{plateError}</p>}
-                    <button type="button" className="button-component green food-primary food-plate-log" disabled={logging} onClick={() => logAll()}>
-                        {logging ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "food" : "foods"} · ${formatKcal(plateTotals.kcal)} kcal`}
+                    <button type="button" className="button-component green food-primary food-foot-wide" disabled={logging} onClick={() => logAll()}>
+                        {logging ? "Logging…" : logLabel(plate.length, plateTotals.kcal)}
                     </button>
                 </div>
             )}
@@ -523,14 +673,39 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, onClose, onLog
             )}
 
             {step.kind === "amount" && (
-                <AmountForm key={step.food.id} food={step.food} last={step.last} busy={logging} plateCount={plate.length}
+                <AmountForm key={step.food.id} food={step.food} last={step.last} busy={logging}
+                    plate={plateSum} error={plateError} targets={targets} day={withPlate}
                     onAdd={addToPlate} onLog={item => logAll([item])}
-                    onBack={() => setStep({ kind: "pick" })}
                     onEdit={() => setStep(step.food.recipe ? { kind: "recipe", food: step.food } : { kind: "edit", food: step.food })} />
+            )}
+
+            {step.kind === "quick-edit" && (
+                <QuickAddForm key={step.item.key} initial={step.item} plate={plateSum} error={null} busy={logging}
+                    onAdd={item => { updateOnPlate(step.item.key, item); setStep({ kind: "plate" }); }} onLog={() => {}} />
             )}
         </Overlay>
     );
 }
+
+/** "Log 2 foods · 594 kcal": what the log button will do, counted with the food in the form when it's filled in. */
+function logLabel(count: number, kcal: number): string {
+    return count === 0 ? "Log food" : `Log ${count} ${count === 1 ? "food" : "foods"} · ${formatKcal(kcal)} kcal`;
+}
+
+const RING = 2 * Math.PI * 8;
+
+/** The day's calories against the target as a small ring, in the bar's kcal pill. */
+function KcalRing({ share }: { share: number }) {
+    return (
+        <svg className="food-kcal-ring" viewBox="0 0 20 20" aria-hidden>
+            <circle className="food-kcal-ring-track" cx="10" cy="10" r="8" />
+            {share > 0 && <circle className="food-kcal-ring-fill" cx="10" cy="10" r="8" strokeDasharray={`${RING * share} ${RING}`} transform="rotate(-90 10 10)" />}
+        </svg>
+    );
+}
+
+/** How many items are on the plate and their calories. */
+interface PlateSum { count: number; kcal: number }
 
 interface AmountFormProps {
     food: FoodData;
@@ -538,33 +713,38 @@ interface AmountFormProps {
     last?: RecentFoodData;
     /** Something on the plate is being logged. */
     busy: boolean;
-    plateCount: number;
+    plate: PlateSum;
+    /** Why logging the plate failed. */
+    error: string | null;
+    /** The day so far with the plate: where it ends up with this food too. */
+    day: NutrientsData;
+    targets: NutritionTargetsData | null;
     onAdd: (item: PlateItem) => void;
     /** Log this with whatever is on the plate. */
     onLog: (item: PlateItem) => void;
-    onBack: () => void;
+    /** Open the food (or recipe) itself to change its values. */
     onEdit: () => void;
 }
 
-function AmountForm({ food, last, busy, plateCount, onAdd, onLog, onBack, onEdit }: AmountFormProps) {
+/** A food: its numbers for the amount picked, what that does to the day, and a bottom bar with the amount and the two actions. */
+function AmountForm({ food, last, busy, plate, error: plateError, day, targets, onAdd, onLog, onEdit }: AmountFormProps) {
     const first = food.servings[0];
     const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
     const [unit, setUnit] = useState<AmountUnit>(
         lastServing ? { kind: "serving", serving: lastServing } : last ? { kind: "grams" } : first ? { kind: "serving", serving: first } : { kind: "grams" });
     const [quantity, setQuantity] = useState(
         lastServing && last?.servingCount ? String(last.servingCount) : last ? String(last.grams) : first ? "1" : "100");
-    const [error, setError] = useState<string | null>(null);
+    const [tried, setTried] = useState(false);
 
     const q = parseAmount(quantity);
     const grams = q !== null && !Number.isNaN(q) && q > 0 ? gramsFor(q, unit) : null;
     const preview = grams !== null ? nutrientsFor(food.per100G, grams) : null;
+    const amountError = grams === null || grams > 10_000 ? "Enter how much you had." : null;
+    const shown = preview ?? nutrientsFor(food.per100G, 0);
 
     function item(): PlateItem | null {
-        if (grams === null || grams > 10_000) { setError("Enter how much you had."); return null; }
-        const serving = unit.kind === "serving" ? { servingName: unit.serving.name, servingCount: q } : { servingName: null, servingCount: null };
-        setError(null);
-        return plateItem({ foodId: food.id, grams, ...serving },
-            { name: food.name, brand: food.brand, foodId: food.id, grams, ...serving, nutrients: preview!, per100G: food.per100G });
+        if (amountError || grams === null || q === null) { setTried(true); return null; }
+        return foodItem(food, q, unit);
     }
 
     function submit(e: FormEvent) {
@@ -573,54 +753,76 @@ function AmountForm({ food, last, busy, plateCount, onAdd, onLog, onBack, onEdit
         if (it) onLog(it);
     }
 
+    const count = plate.count + (amountError ? 0 : 1);
     return (
-        <form className="food-form" onSubmit={submit} noValidate>
-            <p className="food-per100"><span className="food-muted">Per 100 g</span> <NutrientLine n={food.per100G} /></p>
-            <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} onUnit={u => {
-                setUnit(u);
-                setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
-            }} servings={food.servings} />
-            <p className="food-preview" aria-live="polite">
-                {preview ? <NutrientLine n={preview} /> : <span className="food-muted">Enter an amount to see what it adds.</span>}
-            </p>
-            {error && <p className="food-error" role="alert">{error}</p>}
-            <div className="food-actions">
-                <button type="button" className="food-text-btn" onClick={onBack}><ChevronLeft size={14} aria-hidden /> Back</button>
-                <button type="button" className="food-text-btn" onClick={onEdit}><Pencil size={14} aria-hidden /> {food.recipe ? "Edit recipe" : "Edit food"}</button>
-                <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
-                    Add to plate
+        <form className="food-form food-sheet-form" onSubmit={submit} noValidate>
+            <FoodFacts n={shown} />
+            {/* MacroFactor's round actions under the numbers, in their columns. */}
+            <div className="food-entry-actions">
+                <button type="button" className="food-round-action" onClick={onEdit}>
+                    <span aria-hidden><Pencil size={18} /></span>{food.recipe ? "Edit recipe" : "Edit food"}
                 </button>
-                <button type="submit" className="button-component green food-primary" disabled={busy}>
-                    {busy ? "Logging…" : plateCount ? `Log ${plateCount + 1} foods` : "Log it"}
-                </button>
+            </div>
+            <TargetImpact n={shown} day={day} targets={targets} />
+            <CarbBreakdown n={shown} targets={targets} />
+            <div className="food-sheet-foot food-amount-foot">
+                {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} error={tried ? amountError : null} onUnit={u => {
+                    setUnit(u);
+                    setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
+                }} servings={food.servings} />
+                <div className="food-foot-buttons">
+                    <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
+                        Add to plate
+                    </button>
+                    <button type="submit" className="button-component green food-primary" disabled={busy}>
+                        {busy ? "Logging…" : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
+                    </button>
+                </div>
             </div>
         </form>
     );
 }
 
 interface QuickAddFormProps {
+    /** A quick add on the plate to change: its values to start from, and the bar has only Update (through `onAdd`). */
+    initial?: PlateItem;
     busy: boolean;
+    plate: PlateSum;
+    error: string | null;
     onAdd: (item: PlateItem) => void;
-    onLog: (item: PlateItem) => void;
+    /** Log this (or, with the form left empty, just the plate). */
+    onLog: (item: PlateItem | null) => void;
 }
 
-/** Calories and macros without a food; MacroFactor-style, the macros' calories are shown to check against. */
-function QuickAddForm({ busy, onAdd, onLog }: QuickAddFormProps) {
-    const [name, setName] = useState("");
-    const [kcal, setKcal] = useState("");
-    const [protein, setProtein] = useState("");
-    const [carbs, setCarbs] = useState("");
-    const [fat, setFat] = useState("");
-    const [error, setError] = useState<string | null>(null);
-    const macroNumbers = [protein, carbs, fat].map(v => parseAmount(v) ?? 0);
-    const macroKcal = macroNumbers.some(Number.isNaN) ? null : Math.round(macroNumbers[0] * 4 + macroNumbers[1] * 4 + macroNumbers[2] * 9);
+/**
+ * Calories and macros without a food, MacroFactor's quick add: calories first and big, what the macros add up to right
+ * under it, the macros in three columns, a name; "Add to plate" and "Log" at the bottom. Errors sit on their field.
+ */
+function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }: QuickAddFormProps) {
+    const start = initial?.preview.nutrients;
+    const [name, setName] = useState(initial?.body.name ?? "");
+    const [kcal, setKcal] = useState(start ? String(start.kcal) : "");
+    const [protein, setProtein] = useState(start ? String(start.proteinG) : "");
+    const [fat, setFat] = useState(start ? String(start.fatG) : "");
+    const [carbs, setCarbs] = useState(start ? String(start.carbsG) : "");
+    const [tried, setTried] = useState(false);
+    // Energy as the label says it: kcal, or kJ (European labels list both), kept in kcal.
+    const [unit, setUnit] = useState<"kcal" | "kJ">("kcal");
 
-    function item(): PlateItem | null {
-        const k = parseAmount(kcal);
-        if (k === null || Number.isNaN(k)) { setError("Enter the calories."); return null; }
-        if (macroNumbers.some(Number.isNaN)) { setError("Macros must be numbers, or left empty."); return null; }
-        const nutrients = { kcal: k, proteinG: macroNumbers[0], carbsG: macroNumbers[1], fatG: macroNumbers[2], fibreG: null };
-        setError(null);
+    const typed = parseAmount(kcal);
+    const k = typed === null || Number.isNaN(typed) || unit === "kcal" ? typed : Math.round(typed / 4.184);
+    const kcalError = k === null || Number.isNaN(k) ? "Enter the energy." : null;
+    const macro = (v: string) => parseAmount(v) ?? 0;
+    const macroError = (v: string) => (tried && Number.isNaN(macro(v)) ? "Enter a number." : null);
+    const [p, f, c] = [macro(protein), macro(fat), macro(carbs)];
+    const macrosOk = ![p, f, c].some(Number.isNaN);
+    const macroKcal = macrosOk ? Math.round(p * 4 + f * 9 + c * 4) : 0;
+    const valid = !kcalError && macrosOk;
+    const empty = [name, kcal, protein, fat, carbs].every(v => !v.trim());
+
+    function build(): PlateItem {
+        const nutrients = { kcal: k ?? 0, proteinG: p, carbsG: c, fatG: f, fibreG: null };
         return plateItem({ name: name.trim() || null, nutrients }, {
             name: name.trim() || "Quick add", brand: null, foodId: null, grams: null,
             servingName: null, servingCount: null, nutrients, per100G: null,
@@ -629,79 +831,195 @@ function QuickAddForm({ busy, onAdd, onLog }: QuickAddFormProps) {
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        const it = item();
-        if (it) onLog(it);
+        if (initial) { if (valid) onAdd(build()); else setTried(true); return; }
+        if (valid) onLog(build());
+        else if (empty && plate.count > 0) onLog(null);
+        else setTried(true);
     }
 
     return (
-        <form className="food-form" onSubmit={submit} noValidate>
-            <label className="tool-field">
-                <span>What<em>optional</em></span>
-                <input type="text" value={name} maxLength={120} placeholder="Restaurant dinner" onChange={e => setName(e.target.value)} />
-            </label>
-            <div className="food-macro-fields">
-                <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} />
-                <NumberField label="Protein" note="optional" unit="g" value={protein} onChange={setProtein} />
-                <NumberField label="Carbs" note="optional" unit="g" value={carbs} onChange={setCarbs} />
-                <NumberField label="Fat" note="optional" unit="g" value={fat} onChange={setFat} />
+        <form className="food-form food-sheet-form food-quick" onSubmit={submit} noValidate>
+            <div className="food-energy-row">
+                {/* In kJ the field shows what that is in kcal, where the unit would sit. */}
+                <NumberField big label="Energy" value={kcal} onChange={setKcal} error={tried ? kcalError : null}
+                    unit={unit === "kJ" && k != null && !Number.isNaN(k) && kcal.trim() ? `${formatKcal(k)} kcal` : ""}
+                    hint={`Macro sum is ${formatKcal(macroKcal)} kcal`} />
+                <label className="food-energy-unit">
+                    <span className="sr-only">Energy unit</span>
+                    <select value={unit} onChange={e => setUnit(e.target.value as "kcal" | "kJ")}>
+                        <option value="kcal">kcal</option>
+                        <option value="kJ">kJ</option>
+                    </select>
+                </label>
             </div>
-            <p className="tool-hint food-macro-sum">{macroKcal ? `The macros add up to ${formatKcal(macroKcal)} kcal.` : "Macros are optional."}</p>
-            {error && <p className="food-error" role="alert">{error}</p>}
-            <div className="food-actions">
-                <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
-                    Add to plate
-                </button>
-                <button type="submit" className="button-component green food-primary" disabled={busy}>{busy ? "Logging…" : "Log it"}</button>
+            <div className="food-macro-fields">
+                <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
+                <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
+                <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
+            </div>
+            <label className="tool-field">
+                <span>Name</span>
+                <input type="text" value={name} maxLength={120} placeholder="Optional, e.g. Restaurant dinner" onChange={e => setName(e.target.value)} />
+            </label>
+            <div className="food-sheet-foot">
+                {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                <div className="food-foot-buttons food-foot-stack">
+                    {initial ? (
+                        <button type="submit" className="button-component green food-primary">Update</button>
+                    ) : (
+                        <>
+                            <button type="button" className="button-component modern food-primary" disabled={busy}
+                                onClick={() => { if (valid) onAdd(build()); else setTried(true); }}>
+                                Add to plate
+                            </button>
+                            <button type="submit" className="button-component green food-primary" disabled={busy}>
+                                {busy ? "Logging…" : logLabel(plate.count + (valid ? 1 : 0), plate.kcal + (valid ? k ?? 0 : 0))}
+                            </button>
+                        </>
+                    )}
+                </div>
             </div>
         </form>
     );
 }
 
-const MACRO_ROWS = [
-    { key: "kcal", label: "Calories", cls: "kcal", unit: "kcal" },
-    { key: "proteinG", label: "Protein", cls: "protein", unit: "g" },
-    { key: "carbsG", label: "Carbs", cls: "carbs", unit: "g" },
-    { key: "fatG", label: "Fat", cls: "fat", unit: "g" },
-] as const;
+const one = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-GB");
 
-/** What's on the plate, each removable, and how much of the day's targets the plate is. */
-function PlateView({ plate, totals, targets, onRemove, onMore }: {
+/** Where the target sits on a meter: three quarters along, so going over still shows (MacroFactor's). */
+const TICK = 0.75;
+
+/** One food on the plate: its name and calories, and its amount as a text box you change in place. */
+function PlateRow({ item, onChange, onEditQuick, onRemove }: {
+    item: PlateItem;
+    onChange: (item: PlateItem) => void;
+    onEditQuick: () => void;
+    onRemove: () => void;
+}) {
+    const unit = unitOf(item);
+    const p = item.preview;
+    const [text, setText] = useState(() => one(unit.kind === "serving" ? p.servingCount ?? 1 : p.grams ?? 0).replace(/,/g, ""));
+    const q = parseAmount(text);
+    const invalid = q === null || Number.isNaN(q) || q <= 0 || gramsFor(q, unit) > 10_000;
+    const unitName = unit.kind === "serving" ? unit.serving.name : "g";
+    const meta = (
+        <span className="food-muted food-pick-amount">
+            <span>{formatKcal(p.nutrients.kcal)}<KcalMark /></span>
+            {p.grams == null ? <span>· Quick add</span> : unit.kind === "serving" ? <span>· {one(p.grams)} g</span> : null}
+        </span>
+    );
+    return (
+        <li className="food-plate-item">
+            <span className="food-pick-icon"><FoodIcon name={p.name} icon={item.food?.icon} /></span>
+            {item.food ? (
+                <>
+                    <span className="food-pick-text">
+                        <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>
+                        {meta}
+                    </span>
+                    <label className={`food-plate-amount${invalid ? " has-error" : ""}`}>
+                        <span className="sr-only">Amount of {p.name}{unit.kind === "serving" ? `, in ${unitName}` : ", in grams"}</span>
+                        <input type="text" inputMode="decimal" autoComplete="off" value={text} aria-invalid={invalid || undefined}
+                            size={Math.max(1, Math.min(5, text.length))}
+                            onFocus={e => e.target.select()}
+                            onChange={e => {
+                                const v = e.target.value.replace(/\s/g, "");
+                                if (!/^\d*[.,]?\d*$/.test(v)) return;
+                                setText(v);
+                                const n = parseAmount(v);
+                                if (n !== null && !Number.isNaN(n) && n > 0 && gramsFor(n, unit) <= 10_000) onChange(foodItem(item.food!, n, unit));
+                            }} />
+                        <span className="food-plate-unit" aria-hidden>{unitName}</span>
+                    </label>
+                </>
+            ) : (
+                <button type="button" className="food-plate-quick" onClick={onEditQuick}>
+                    <span className="food-pick-text">
+                        <span className="food-pick-name">{p.name}</span>
+                        {meta}
+                    </span>
+                    <span className="food-plate-quick-edit"><Pencil size={14} aria-hidden /> Edit</span>
+                </button>
+            )}
+            <button type="button" className="food-icon-btn food-plate-remove" aria-label={`Take ${p.name} off the plate`} onClick={onRemove}>
+                <X size={15} aria-hidden />
+            </button>
+        </li>
+    );
+}
+
+/**
+ * MacroFactor's "Your plate": each item with its amount as a text box, then the nutrition. Plate: what the plate brings,
+ * against the target when there is one (the tick), otherwise as its share of the day with the plate. Day: where the
+ * day ends up with the plate, against the target; without one there's nothing to measure, so the number stands alone.
+ */
+function PlateView({ plate, totals, day, targets, onChange, onEditQuick, onRemove }: {
     plate: PlateItem[];
     totals: NutrientsData;
+    /** What's logged today, without the plate. */
+    day: NutrientsData;
     targets: NutritionTargetsData | null;
+    onChange: (key: string, item: PlateItem) => void;
+    onEditQuick: (item: PlateItem) => void;
     onRemove: (key: string) => void;
-    onMore: () => void;
 }) {
+    const [scope, setScope] = useState<"plate" | "day">("plate");
     return (
         <div className="food-plate">
             <ul className="food-plate-items">
                 {plate.map(i => (
-                    <li key={i.key} className="food-plate-item">
-                        <span className="food-pick-text">
-                            <span className="food-pick-name">{i.preview.name}</span>
-                            <span className="food-muted food-pick-amount">{formatKcal(i.preview.nutrients.kcal)} kcal · {describeAmount(i.preview)}</span>
-                        </span>
-                        <button type="button" className="food-text-btn food-plate-remove" aria-label={`Take ${i.preview.name} off the plate`} onClick={() => onRemove(i.key)}>
-                            <X size={15} aria-hidden />
-                        </button>
-                    </li>
+                    <PlateRow key={i.key} item={i} onChange={item => onChange(i.key, item)} onEditQuick={() => onEditQuick(i)} onRemove={() => onRemove(i.key)} />
                 ))}
             </ul>
-            <button type="button" className="food-text-btn food-new-btn" onClick={onMore}><Plus size={14} aria-hidden /> Add more</button>
-            <h3 className="food-pick-heading">This plate{targets ? " of the day's targets" : ""}</h3>
-            <ul className="food-plate-macros">
-                {MACRO_ROWS.map(m => (
-                    <li key={m.key} className={`food-plate-macro ${m.cls}`}>
-                        <span className="food-plate-macro-head">
-                            <span>{m.label}</span>
-                            <span className="food-muted">{m.key === "kcal" ? formatKcal(totals[m.key]) : Math.round(totals[m.key])}{targets ? ` / ${formatKcal(targets[m.key])}` : ""} {m.unit}</span>
-                        </span>
-                        {targets && <span className="food-bar" aria-hidden><span style={{ width: `${fill(totals[m.key], targets[m.key]) * 100}%` }} /></span>}
-                    </li>
-                ))}
-            </ul>
+            <section className="food-nutrition" aria-labelledby="food-nutrition-heading">
+                <div className="food-section-head">
+                    <h3 id="food-nutrition-heading" className="food-section-title">Nutrition</h3>
+                    <ScopeSwitch label="Show" value={scope} onChange={setScope}
+                        options={[{ value: "plate", label: "Plate" }, { value: "day", label: "Day" }]} />
+                </div>
+                <ul className="food-ncards">
+                    {NUTRIENT_ROWS.map(r => {
+                        const target = targets?.[r.key] ?? null;
+                        const show = r.key === "kcal" ? formatKcal : formatGrams;
+                        const onPlate = totals[r.key];
+                        const withPlate = day[r.key] + onPlate;
+                        const value = scope === "plate" ? onPlate : withPlate;
+                        // One bar, one number: the value against the target, or (the plate, no target) its share of the day.
+                        const width = target != null && target > 0 ? Math.min(1, (value / target) * TICK)
+                            : scope === "plate" && withPlate > 0 ? onPlate / withPlate : null;
+                        const text = scope === "plate"
+                            ? `${show(onPlate)} ${r.unit} in plate`
+                            : target != null ? `${show(withPlate)} / ${show(target)} ${r.unit}` : `${show(withPlate)} ${r.unit} today`;
+                        return (
+                            <li key={r.key} className={`food-ncard ${r.cls}`}>
+                                <span className="food-ncard-label">{r.label}</span>
+                                <span className="food-ncard-value">{text}</span>
+                                {width == null ? <span className="food-meter-none">No target</span> : (
+                                    <span className="food-meter" aria-hidden>
+                                        <span className="food-meter-fill" style={{ width: `${width * 100}%` }} />
+                                        {target != null && <span className="food-meter-tick" style={{ left: `${TICK * 100}%` }} />}
+                                    </span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
+            {/* As on a food: what the plate's carbs are made of (MacroFactor's plate shows it too). */}
+            <CarbBreakdown n={totals} targets={targets} />
         </div>
     );
 }
-
 export default AddFoodDialog;
+
+type LibrarySort = "created" | "modified" | "az" | "za";
+
+/** The library's order: newest first (added or changed), or by name. Foods without dates keep the server's order. */
+function sortLibrary(list: FoodData[], by: LibrarySort): FoodData[] {
+    const time = (d?: string | null) => (d ? Date.parse(d) : 0);
+    const sorted = [...list];
+    if (by === "az") sorted.sort((a, b) => a.name.localeCompare(b.name));
+    else if (by === "za") sorted.sort((a, b) => b.name.localeCompare(a.name));
+    else if (by === "created") sorted.sort((a, b) => time(b.createdAt) - time(a.createdAt));
+    else sorted.sort((a, b) => time(b.updatedAt) - time(a.updatedAt));
+    return sorted;
+}

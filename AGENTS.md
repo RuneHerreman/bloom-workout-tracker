@@ -204,4 +204,7 @@ don't rerun suites that can't have changed: that's where the time goes.
 
 ## Reviewer agents
 - `.agents/agents/architecture-reviewer.md`: backend diffs against the rules above.
-- `.agents/agents/ui-reviewer.md`: UI diffs against the UI/UX rules, using the e2e report.
+- `.agents/agents/ui-reviewer.md`: UI diffs against the UI/UX rules, using the e2e report; also the critic in the
+  design loop.
+- `.agents/agents/ui-designer.md`: builds a screen from a brief and the reviewer's findings. The two run in rounds
+  per `.agents/skills/ui-design-loop/SKILL.md` (with `shots.mjs` for exact-size screenshots) for redesigns.

@@ -32,6 +32,23 @@ public sealed class FoodLogTests : ApplicationTestBase
     // ── Foods ────────────────────────────────────────────────────────────────
 
     [Fact]
+    public async Task CreateFood_AndUpdateFood_ShouldKeepTheChosenIcon()
+    {
+        var created = (await Create(_alice).Execute(new CreateFoodInput("Bread", null, BreadPer100G, Icon: "🍞"))).Food;
+        Assert.Equal("🍞", created.Icon);
+
+        var updated = (await Update(_alice).Execute(new UpdateFoodInput(created.Id, "Bread", null, BreadPer100G, Icon: "🥖"))).Food;
+        Assert.Equal("🥖", updated.Icon);
+    }
+
+    [Fact]
+    public async Task CreateFood_ShouldRefuseTextAsIcon()
+    {
+        await Assert.ThrowsAsync<InvalidNutritionException>(() =>
+            Create(_alice).Execute(new CreateFoodInput("Bread", null, BreadPer100G, Icon: "bread")));
+    }
+
+    [Fact]
     public async Task CreateFood_ShouldReturnIt_AndListItForItsOwnerOnly()
     {
         var bread = await Bread(_alice);

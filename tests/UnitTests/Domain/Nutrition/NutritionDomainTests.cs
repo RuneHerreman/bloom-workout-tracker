@@ -14,6 +14,24 @@ public sealed class NutritionDomainTests
         owner ?? Owner, "Wholegrain bread", "Bakery", Nutrients.Create(250, 10, 40, 4, 7),
         [ServingSize.Create("slice", 30)]);
 
+    // ── Food icon ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Food_SetIcon_ShouldKeepTheEmojiAndClearOnBlank()
+    {
+        var food = Bread();
+        food.SetIcon(" 🍞 ");
+        Assert.Equal("🍞", food.Icon);
+        food.SetIcon("  ");
+        Assert.Null(food.Icon);
+    }
+
+    [Fact]
+    public void Food_SetIcon_ShouldRejectMoreThanOneShortSequence()
+    {
+        Assert.Throws<ArgumentException>(() => Bread().SetIcon(string.Concat(Enumerable.Repeat("🍞", 9))));
+    }
+
     // ── Nutrients ────────────────────────────────────────────────────────────
 
     [Fact]

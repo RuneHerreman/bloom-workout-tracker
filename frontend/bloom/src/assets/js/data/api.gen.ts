@@ -1629,6 +1629,7 @@ export interface components {
             brand: null | string;
             per100G: components["schemas"]["NutrientsData"];
             servings?: null | components["schemas"]["ServingSizeData"][];
+            icon?: null | string;
         };
         FoodData: {
             /** Format: uuid */
@@ -1640,6 +1641,11 @@ export interface components {
             source: string;
             externalId: null | string;
             recipe?: null | components["schemas"]["RecipeData"];
+            icon?: null | string;
+            /** Format: date-time */
+            createdAt?: null | string;
+            /** Format: date-time */
+            updatedAt?: null | string;
         };
         FoodDayData: {
             /** Format: date */

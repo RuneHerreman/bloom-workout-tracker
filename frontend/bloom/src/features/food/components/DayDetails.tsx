@@ -28,9 +28,8 @@ function DayDetails({ targets, status, statusBusy, onStatus, onEditTargets, expe
                         onChange={e => onStatus(e.target.checked ? "Incomplete" : "Complete")} />
                     <span>Not everything is logged</span>
                 </label>
-                <button type="button" className="food-text-btn food-action-btn" onClick={onEditTargets}>
-                    {targets ? "Edit targets" : "Set targets"}
-                </button>
+                {/* Without targets the day total above offers "Set targets"; one place is enough. */}
+                {targets && <button type="button" className="food-text-btn food-action-btn" onClick={onEditTargets}>Edit targets</button>}
             </div>
             <Link to="/import?from=macrofactor" className="food-import-link"><Upload size={14} aria-hidden /> Import from MacroFactor</Link>
         </section>
