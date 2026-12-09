@@ -6,6 +6,8 @@ export interface NutrientsData {
     carbsG: number;
     fatG: number;
     fibreG?: number | null;
+    /** Every other known nutrient by catalog key (`getNutrients`), in its unit; missing = unknown, not zero. */
+    other?: Record<string, number> | null;
 }
 
 export interface ServingSizeData {
@@ -407,4 +409,19 @@ export interface ImportMacroFactorOutput {
     weights: ImportCounts;
     expenditureDays: number;
     failures: ImportDayFailure[];
+}
+
+/** One nutrient Bloom logs (`GET /api/food/nutrients`), in display order. */
+export interface NutrientData {
+    key: string;
+    name: string;
+    unit: "kcal" | "g" | "mg" | "µg";
+    group: "Energy" | "Carbs" | "Fat" | "Protein" | "Vitamins" | "Minerals" | "Other";
+    parent: string | null;
+    /** Energy, protein, carbs, fat, fibre: fields of their own, not in `other`. */
+    core: boolean;
+}
+
+export interface ListNutrientsOutput {
+    nutrients: NutrientData[];
 }

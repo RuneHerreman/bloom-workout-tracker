@@ -40,6 +40,7 @@ public sealed record LoggingAidPatch(
     bool? QuickLog = null,
     bool? VoiceLogging = null,
     bool? RecentFoodsFirst = null,
+    bool? DetailedNutrients = null,
     [property: Range(0, 23)] int? FoodTimelineFrom = null,
     [property: Range(0, 23)] int? FoodTimelineTo = null);
 

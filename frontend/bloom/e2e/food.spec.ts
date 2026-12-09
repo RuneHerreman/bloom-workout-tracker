@@ -151,6 +151,50 @@ test.describe("faster food logging", () => {
         await expect(page.getByRole("region", { name: "Recent" })).toHaveCount(0);
     });
 
+    // #nutrients step 1: a new food in three steps; the label's other nutrients are optional, per serving turned per 100 g.
+    test("/food (new food: steps, icon, more nutrients per serving)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        let sent: { icon?: string | null; per100G: { kcal: number; other?: Record<string, number> }; servings: { name: string; grams: number }[] } | null = null;
+        await page.route(url => url.pathname.endsWith("/api/food/foods"), async route => {
+            if (route.request().method() !== "POST") return route.fallback();
+            sent = route.request().postDataJSON();
+            await route.fulfill({ status: 400, json: { error: "Not saved in this test." } });
+        });
+        await page.goto("/food");
+        await settle(page);
+        await page.getByRole("button", { name: "Search for a food" }).click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByRole("tab", { name: "Library" }).click();
+        await sheet.getByRole("button", { name: "New food", exact: true }).click();
+
+        await sheet.getByRole("textbox", { name: /^Food name/ }).fill("Wholegrain bread");
+        await sheet.getByRole("button", { name: "Edit icon" }).click();
+        await sheet.getByRole("radio", { name: "🥖" }).click();
+        await sheet.getByRole("button", { name: "Select icon" }).click();
+        await sheet.getByRole("button", { name: "Next", exact: true }).click();
+
+        await sheet.getByRole("textbox", { name: /^Serving weight/ }).fill("50");
+        await sheet.getByRole("textbox", { name: "Serving name" }).fill("slice");
+        await sheet.getByRole("button", { name: "Next", exact: true }).click();
+
+        await expect(sheet.getByText("Values per slice (50 g)")).toBeVisible();
+        await sheet.getByRole("textbox", { name: /^Calories/ }).fill("125");
+        await sheet.getByRole("textbox", { name: /^Protein/ }).fill("5");
+        await sheet.getByRole("textbox", { name: /^Fat/ }).fill("2");
+        await sheet.getByRole("textbox", { name: /^Carbs/ }).fill("20");
+        await sheet.getByText("More nutrients").click();
+        await sheet.getByRole("textbox", { name: /^Sodium/ }).fill("225");
+        await sheet.getByRole("textbox", { name: /^B1, thiamine/ }).fill("0,1");
+        await sheet.getByRole("button", { name: "Add food", exact: true }).click();
+
+        await expect(sheet.getByRole("alert")).toHaveText("Not saved in this test.");
+        expect(sent).not.toBeNull();
+        expect(sent!.icon).toBe("🥖");
+        expect(sent!.per100G.kcal).toBe(250);
+        expect(sent!.per100G.other).toEqual({ sodium: 450, b1_thiamine: 0.2 });
+        expect(sent!.servings).toEqual([{ name: "slice", grams: 50 }]);
+    });
+
     // MacroFactor's library: saved meals live there, next to your foods and recipes, not in the search list.
     test("/food (library: saved meals, sorted foods)", async ({ page }, info) => {
         test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");

@@ -39,6 +39,7 @@ public static class UpdateUserPreferencesController
             QuickLog = b.LoggingAids?.QuickLog,
             VoiceLogging = b.LoggingAids?.VoiceLogging,
             RecentFoodsFirst = b.LoggingAids?.RecentFoodsFirst,
+            DetailedNutrients = b.LoggingAids?.DetailedNutrients,
             FoodTimelineFrom = b.LoggingAids?.FoodTimelineFrom,
             FoodTimelineTo = b.LoggingAids?.FoodTimelineTo,
             WeeklyRecapEmail = b.Notifications?.WeeklyRecapEmail,

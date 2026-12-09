@@ -165,6 +165,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<CopyFoodEntriesInput, CopyFoodEntriesOutput>, CopyFoodEntries>();
         services.AddScoped<IUseCase<CreateSavedMealInput, CreateSavedMealOutput>, CreateSavedMeal>();
         services.AddScoped<IUseCase<ListSavedMealsInput, ListSavedMealsOutput>, ListSavedMeals>();
+        services.AddScoped<IUseCase<ListNutrientsInput, ListNutrientsOutput>, ListNutrients>();
         services.AddScoped<IUseCase<DeleteSavedMealInput>, DeleteSavedMeal>();
         services.AddScoped<IUseCase<LogSavedMealInput, LogSavedMealOutput>, LogSavedMeal>();
         services.AddScoped<IUseCase<CreateRecipeInput, CreateRecipeOutput>, CreateRecipe>();

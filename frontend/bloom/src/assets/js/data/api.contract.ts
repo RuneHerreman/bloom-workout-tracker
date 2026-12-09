@@ -112,6 +112,8 @@ export type ApiContract = [
     Assert<Fits<Wire<S["ImportCounts"]>, Loose<T6.ImportCounts>>>,
     Assert<Fits<Wire<S["ImportDayFailure"]>, Loose<T6.ImportDayFailure>>>,
     Assert<Fits<Wire<S["ImportMacroFactorOutput"]>, Loose<T6.ImportMacroFactorOutput>>>,
+    Assert<Fits<Wire<S["NutrientData"]>, Loose<T6.NutrientData>>>,
+    Assert<Fits<Wire<S["ListNutrientsOutput"]>, Loose<T6.ListNutrientsOutput>>>,
     Assert<Fits<Wire<S["GoogleHealthStatusResponse"]>, Loose<T7.GoogleHealthStatusResponse>>>,
     Assert<Fits<Wire<S["SyncGoogleHealthResponse"]>, Loose<T7.SyncGoogleHealthResponse>>>,
     Assert<Fits<Wire<S["DailyActivityData"]>, Loose<T8.DailyActivityData>>>,

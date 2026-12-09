@@ -14,6 +14,64 @@ public sealed class NutritionDomainTests
         owner ?? Owner, "Wholegrain bread", "Bakery", Nutrients.Create(250, 10, 40, 4, 7),
         [ServingSize.Create("slice", 30)]);
 
+    // ── Other nutrients ──────────────────────────────────────────────────────
+
+    private static Nutrients With(params (string Key, decimal Value)[] other) =>
+        Nutrients.Create(100, 5, 10, 2, null, other.ToDictionary(p => p.Key, p => p.Value));
+
+    [Fact]
+    public void Nutrients_Scale_ShouldScaleTheOtherNutrientsToo()
+    {
+        var half = With(("sodium", 400), ("b1_thiamine", 0.07m)).Scale(0.5m);
+
+        Assert.Equal(200m, half["sodium"]);
+        Assert.Equal(0.04m, half["b1_thiamine"]); // two decimals, away from zero
+    }
+
+    [Fact]
+    public void Nutrients_Plus_ShouldKeepWhatEitherSideKnows_AndLeaveTheRestUnknown()
+    {
+        var sum = With(("sodium", 400), ("iron", 2)).Plus(With(("sodium", 100), ("vitamin_c", 30)));
+
+        Assert.Equal(500m, sum["sodium"]);
+        Assert.Equal(2m, sum["iron"]);
+        Assert.Equal(30m, sum["vitamin_c"]);
+        Assert.Null(sum["calcium"]);
+        Assert.Null(sum[NutrientCatalog.Fibre]);
+        Assert.Equal(200m, sum[NutrientCatalog.Energy]);
+    }
+
+    [Fact]
+    public void Nutrients_ShouldBeEqualByValue_IncludingTheOtherNutrients()
+    {
+        Assert.Equal(With(("sodium", 400), ("iron", 2)), With(("iron", 2), ("sodium", 400)));
+        Assert.NotEqual(With(("sodium", 400)), With(("sodium", 401)));
+        Assert.NotEqual(With(("sodium", 400)), With());
+    }
+
+    [Theory]
+    [InlineData("vitamin_x")]  // not in the catalog
+    [InlineData("fibre")]      // a field of its own
+    [InlineData("energy")]
+    public void Nutrients_ShouldRefuseKeysOutsideTheOtherNutrients(string key) =>
+        Assert.Throws<ArgumentException>(() => With((key, 1)));
+
+    [Fact]
+    public void Nutrients_ShouldRefuseNegativeOtherNutrients() =>
+        Assert.ThrowsAny<Exception>(() => With(("sodium", -1)));
+
+    [Fact]
+    public void Recipe_ShouldCarryTheIngredientsOtherNutrients()
+    {
+        var oats = Food.Create(Owner, "Oats", null, With(("iron", 4)));
+        var milk = Food.Create(Owner, "Milk", null, With(("calcium", 120)));
+
+        var per100 = Food.RecipePer100G([RecipeIngredient.Create(oats, 100), RecipeIngredient.Create(milk, 300)], 400);
+
+        Assert.Equal(1m, per100["iron"]);
+        Assert.Equal(90m, per100["calcium"]);
+    }
+
     // ── Food icon ────────────────────────────────────────────────────────────
 
     [Fact]

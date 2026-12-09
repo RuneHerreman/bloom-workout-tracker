@@ -5,7 +5,10 @@ using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.Nutrition;
 
-public sealed record NutrientsData(decimal Kcal, decimal ProteinG, decimal CarbsG, decimal FatG, decimal? FibreG = null);
+/// <summary>Energy and macros, plus every other known nutrient by catalog key (see <c>GET /api/food/nutrients</c>).</summary>
+public sealed record NutrientsData(
+    decimal Kcal, decimal ProteinG, decimal CarbsG, decimal FatG, decimal? FibreG = null,
+    IReadOnlyDictionary<string, decimal>? Other = null);
 
 public sealed record ServingSizeData(string Name, decimal Grams);
 
@@ -81,7 +84,7 @@ public sealed record ProductData(
 
 internal static class NutritionMapping
 {
-    public static NutrientsData ToData(this Nutrients n) => new(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG);
+    public static NutrientsData ToData(this Nutrients n) => new(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG, n.Other);
 
     public static FoodData ToData(this Food f) => new(
         f.Id.Value, f.Name, f.Brand, f.Per100G.ToData(),
@@ -172,7 +175,15 @@ internal static class NutritionInput
             throw new InvalidNutritionException("Calories and macros can't be negative.");
         if (new[] { d.Kcal, d.ProteinG, d.CarbsG, d.FatG, d.FibreG ?? 0 }.Any(v => v >= Domain.Nutrition.ValueObjects.Nutrients.Max))
             throw new InvalidNutritionException("That's more than one entry can hold.");
-        var n = Domain.Nutrition.ValueObjects.Nutrients.Create(d.Kcal, d.ProteinG, d.CarbsG, d.FatG, d.FibreG);
+        var other = d.Other ?? new Dictionary<string, decimal>();
+        if (other.Keys.FirstOrDefault(k => !NutrientCatalog.IsOther(k)) is { } unknown)
+            throw new InvalidNutritionException(NutrientCatalog.Find(unknown) is null
+                ? $"'{unknown}' isn't a nutrient Bloom knows."
+                : $"'{unknown}' has its own field, not part of the other nutrients.");
+        if (other.Values.Any(v => v < 0)) throw new InvalidNutritionException("Nutrients can't be negative.");
+        if (other.Values.Any(v => v >= Domain.Nutrition.ValueObjects.Nutrients.MaxOther))
+            throw new InvalidNutritionException("That's more than one entry can hold.");
+        var n = Domain.Nutrition.ValueObjects.Nutrients.Create(d.Kcal, d.ProteinG, d.CarbsG, d.FatG, d.FibreG, other);
         if (per100G && !n.IsPlausiblePer100G())
             throw new InvalidNutritionException("Per 100 g a food has at most 900 kcal and 100 g of protein, carbs and fat together.");
         return n;
