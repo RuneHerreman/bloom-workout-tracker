@@ -19,7 +19,7 @@ import { formatWorkoutDate, formatDate } from "../../utils/workoutUtils.ts";
 import StatWidget from "./components/StatWidget.tsx";
 import ActivityWidget from "./components/ActivityWidget.tsx";
 import KeyLiftsWidget from "./components/KeyLiftsWidget.tsx";
-import UpNextWidget from "./components/UpNextWidget.tsx";
+import TodayWidget from "./components/TodayWidget.tsx";
 import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
@@ -188,7 +188,7 @@ function DashboardPage() {
                         <div className="dash-focus"><MuscleFocusWidget focus={focus} /></div>
                     </div>
                     <div className={`dash-side${nutrition ? " has-food" : ""}`}>
-                        <div className="dash-next"><UpNextWidget next={next} hasTemplates={templates.length > 0} /></div>
+                        <div className="dash-next"><TodayWidget next={next} hasTemplates={templates.length > 0} /></div>
                         {nutrition && <div className="dash-food"><NutritionWidget /></div>}
                         <div className="dash-notes">
                             <TechnicalPointsWidget initialContent={user?.technicalPoints} onSave={updateTechnicalPoints} />
