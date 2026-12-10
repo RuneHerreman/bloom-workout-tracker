@@ -33,7 +33,9 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   **imported** `FoodEntry` (a quick add with its time, totals and amount for display). A re-import replaces a day's
   imported entries (`FoodDay.ReplaceImported`); a day with entries logged in Bloom is skipped, never mixed.
 - Weigh-ins get source `MacroFactor` and are updated on re-import; other sources win. MacroFactor's expenditure goes in
-  `ExpenditureHistory.Imported`, apart from Bloom's estimate (stored, not shown yet).
+  `ExpenditureHistory.Imported`, apart from Bloom's estimate. The estimate starts from it (the first
+  day's value or the latest within 14 days before, else the formula; quality `Imported` until own data moves it) and
+  the energy chart draws it as a dashed line.
 - One `ImportBatch` per import records the food entry ids and food/expenditure dates, so `UndoImportBatch` removes
   exactly what it added.
 

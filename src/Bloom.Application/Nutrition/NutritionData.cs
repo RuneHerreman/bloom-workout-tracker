@@ -318,10 +318,12 @@ internal static class NutritionInput
 /// <param name="IntakeKcal">Average of the week's complete food days; null without any.</param>
 /// <param name="ExpenditureKcal">Average daily estimate; null before anything was logged.</param>
 /// <param name="TrendKg">The weight trend at the week's last weigh-in (or the latest before it).</param>
-public sealed record ExpenditureWeekData(DateOnly WeekStart, int? IntakeKcal, int CompleteDays, int? ExpenditureKcal, decimal? TrendKg);
+/// <param name="ImportedKcal">Average of an imported app's (MacroFactor's) daily estimates; null without any.</param>
+public sealed record ExpenditureWeekData(
+    DateOnly WeekStart, int? IntakeKcal, int CompleteDays, int? ExpenditureKcal, decimal? TrendKg, int? ImportedKcal);
 
 /// <summary>What Bloom thinks you burn a day (#110).</summary>
-/// <param name="Quality">How sure: Formula (not enough data yet), Low, Medium or High.</param>
+/// <param name="Quality">How sure: Formula or Imported (not enough data yet: the formula, or where MacroFactor left off), Low, Medium or High.</param>
 /// <param name="Reason">Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is.</param>
-/// <param name="FormulaKcal">Resting energy × activity, what it starts from.</param>
+/// <param name="FormulaKcal">Resting energy × activity, what it starts from without an imported estimate.</param>
 public sealed record ExpenditureData(int Kcal, string Quality, string? Reason, int FormulaKcal, IReadOnlyList<ExpenditureWeekData> Weeks);

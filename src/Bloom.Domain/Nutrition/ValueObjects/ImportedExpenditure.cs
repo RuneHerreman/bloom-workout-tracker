@@ -4,7 +4,7 @@ namespace Bloom.Domain.Nutrition.ValueObjects;
 
 /// <summary>
 /// Another app's expenditure estimate for one day (a MacroFactor export), kept next to Bloom's own so the two can be
-/// compared. Bloom's estimate never reads it.
+/// compared. Bloom's estimate only uses it as its starting point.
 /// </summary>
 public record ImportedExpenditure : ValueObject
 {

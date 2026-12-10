@@ -310,6 +310,36 @@ test.describe("expenditure estimate", () => {
         });
     });
 
+    test("/food (expenditure: starting from MacroFactor)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockExpenditure(page, { ...formula, kcal: 2900, quality: "Imported" });
+        await checkPage(page, "/food", info, async p => {
+            await expect(p.locator(".food-expenditure")).toContainText("~2,900 kcal");
+            await expect(p.locator(".food-expenditure")).toContainText("Starting from your MacroFactor estimate");
+        });
+    });
+
+    for (const theme of ["light", "dark"]) {
+        test(`/insights (body, energy balance with MacroFactor, ${theme})`, async ({ page }, info) => {
+            test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+            if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+            const weeks = twelveWeeks().map((w, i) => ({ ...w, importedKcal: i < 6 ? 2850 + i * 20 : null }));
+            await mockExpenditure(page, { kcal: 2980, quality: "Medium", reason: null, formulaKcal: 2710, weeks });
+            await checkPage(page, "/insights", info, async p => {
+                await p.getByRole("tab", { name: "Body" }).click();
+                const panel = p.locator(".energy-panel");
+                await expect(panel.getByRole("listitem").filter({ hasText: "MacroFactor, kcal" })).toBeVisible();
+                await expect(panel.locator(".energy-imported-dot")).toHaveCount(6); // only the weeks that have it
+                const chart = panel.locator(".energy-chart");
+                await chart.scrollIntoViewIfNeeded();
+                const box = (await chart.boundingBox())!;
+                await chart.hover({ position: { x: box.width * 0.35, y: box.height / 2 } });
+                await expect(panel.locator(".viz-tooltip")).toContainText("Expenditure");
+                await expect(panel.locator(".viz-tooltip")).toContainText("MacroFactor");
+            });
+        });
+    }
+
     test("/insights (body, energy balance)", async ({ page }, info) => {
         const allOff = info.project.name.endsWith("-all-off");
         await mockExpenditure(page, { kcal: 2980, quality: "High", reason: null, formulaKcal: 2710, weeks: twelveWeeks() });
@@ -324,6 +354,7 @@ test.describe("expenditure estimate", () => {
             await expect(heading).toBeVisible();
             await expect(p.locator(".energy-chart .recharts-bar-rectangle").first()).toBeVisible();
             await expect(p.getByText("how sure: high")).toBeVisible();
+            await expect(p.locator(".energy-panel")).not.toContainText("MacroFactor");
         });
     });
 

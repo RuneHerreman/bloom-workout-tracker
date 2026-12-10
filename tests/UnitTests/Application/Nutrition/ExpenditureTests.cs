@@ -54,6 +54,45 @@ public sealed class ExpenditureTests
         Assert.Equal(Expenditure.NeedsLogging, estimate.Reason);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10)]
+    [InlineData(14)]
+    public void It_starts_from_the_latest_imported_estimate_up_to_two_weeks_before_the_first_day(int daysBefore)
+    {
+        var at = Start.AddDays(-daysBefore);
+        ImportedExpenditure[] imported =
+            [ImportedExpenditure.Create(at.AddDays(-1), 2_600), ImportedExpenditure.Create(at, 2_900), ImportedExpenditure.Create(Start.AddDays(1), 3_300)];
+
+        var daily = Expenditure.Calculate(Eating(3, 2_500), [], 2_400, Start.AddDays(2), imported);
+
+        Assert.All(daily, d => Assert.Equal((2_900, EstimateQuality.Imported, Expenditure.NeedsLogging), (d.Kcal, d.Quality, d.Reason)));
+    }
+
+    [Theory]
+    [InlineData(-20)]
+    [InlineData(-15)]
+    [InlineData(1)]
+    public void An_imported_estimate_out_of_reach_leaves_it_on_the_formula(int daysFromStart)
+    {
+        var imported = new[] { ImportedExpenditure.Create(Start.AddDays(daysFromStart), 2_900) };
+
+        var first = Expenditure.Calculate(Eating(3, 2_500), [], 2_400, Start.AddDays(2), imported)[0];
+
+        Assert.Equal((2_400, EstimateQuality.Formula), (first.Kcal, first.Quality));
+    }
+
+    [Fact]
+    public void Your_own_data_moves_it_on_from_the_imported_estimate()
+    {
+        var daily = Expenditure.Calculate(Eating(28, 2_500), Weighing(28, _ => 80), 2_400, Start.AddDays(27),
+            [ImportedExpenditure.Create(Start, 2_900)]);
+
+        Assert.Equal(EstimateQuality.Imported, daily[0].Quality);
+        Assert.Equal(EstimateQuality.High, daily[^1].Quality);
+        Assert.InRange(daily[^1].Kcal, 2_450, 2_899);
+    }
+
     [Fact]
     public void Without_enough_weigh_ins_it_stays_on_the_formula_and_says_why()
     {

@@ -80,6 +80,26 @@ public sealed class ExpenditureUseCaseTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task After_a_MacroFactor_import_it_starts_there_and_charts_its_weeks()
+    {
+        var user = await SeedUser();
+        await Eat(user, 3, 2_500);
+        var history = ExpenditureHistory.Create(user.Id);
+        history.SetImported([ // two days in the week of 23 November, none in the week of 16 November
+            ImportedExpenditure.Create(new DateOnly(2026, 11, 28), 2_880), ImportedExpenditure.Create(new DateOnly(2026, 11, 29), 2_900),
+            ImportedExpenditure.Create(new DateOnly(2026, 11, 10), 2_700)]);
+        await ExpenditureHistoryRepository.Save(history);
+
+        var e = (await Get(user).Execute(new GetExpenditureInput(Today, 4))).Expenditure!;
+
+        Assert.Equal((2_900, "Imported"), (e.Kcal, e.Quality));
+        Assert.Equal([2_700, null, 2_890, null], e.Weeks.Select(w => w.ImportedKcal));
+
+        await Job().Process(Now, 50, default);
+        Assert.Equal(EstimateQuality.Imported, history.Estimates[^1].Quality);
+    }
+
+    [Fact]
     public async Task Switched_off_it_is_not_worked_out()
     {
         var user = await SeedUser();
