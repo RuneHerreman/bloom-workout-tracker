@@ -54,3 +54,9 @@ public interface ITrainingSessionsQuery
     /// <summary>Every session the user logged before <paramref name="before"/> (exclusive), oldest first.</summary>
     Task<IReadOnlyList<TrainingSessionData>> Fetch(Guid userId, DateTime before, CancellationToken ct = default);
 }
+
+public interface ITrainingSetsQuery
+{
+    /// <summary>Every set the user logged from <paramref name="from"/> (inclusive) on, oldest first.</summary>
+    Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime from, CancellationToken ct = default);
+}

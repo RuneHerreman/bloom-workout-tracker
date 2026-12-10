@@ -1438,6 +1438,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your goals with their progress, trend and projected date, oldest first. Null when Goals are switched off. */
+        get: operations["GetGoalsController"];
+        put?: never;
+        /** @description Sets a goal, starting from what you have logged. 409 when Goals are switched off, as for every change below. */
+        post: operations["CreateGoalController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}/deadline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Gives a goal a later deadline; a missed one is active again. */
+        put: operations["ExtendGoalController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Puts a goal away. */
+        post: operations["ArchiveGoalController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Marks a reached goal as seen, so it isn't announced again. */
+        post: operations["MarkGoalSeenController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes a goal for good. */
+        delete: operations["DeleteGoalController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1585,6 +1671,27 @@ export interface components {
         CreateCustomExerciseResponse: {
             /** Format: uuid */
             exerciseId: string;
+        };
+        CreateGoalBody: {
+            kind: string;
+            /** Format: double */
+            target: number | string;
+            /** Format: date */
+            today: null | string;
+            /** Format: date */
+            deadline?: null | string;
+            /** Format: uuid */
+            exerciseId?: null | string;
+            /** Format: int32 */
+            reps?: null | number | string;
+            /** Format: double */
+            distanceKm?: null | number | string;
+            /** Format: int32 */
+            periods?: null | number | string;
+        };
+        CreateGoalOutput: {
+            /** Format: uuid */
+            id: string;
         };
         CreateLoggedWorkoutBody: {
             name: string;
@@ -1734,6 +1841,12 @@ export interface components {
             /** Format: int32 */
             importedKcal: null | number | string;
         };
+        ExtendGoalBody: {
+            /** Format: date */
+            deadline: null | string;
+            /** Format: date */
+            today: null | string;
+        };
         FeedbackPatch: {
             insights?: null | boolean;
             mutedInsightTopics?: null | components["schemas"]["InsightTopic"][];
@@ -1831,6 +1944,9 @@ export interface components {
         };
         GetExpenditureOutput: {
             expenditure: null | components["schemas"]["ExpenditureData"];
+        };
+        GetGoalsOutput: {
+            goals: null | components["schemas"]["GoalData"][];
         };
         GetGoogleHealthAuthUrlResponse: {
             url: string;
@@ -1939,6 +2055,41 @@ export interface components {
             goal: null | components["schemas"]["GoalProgress"];
             goalWeeks: null | components["schemas"]["YearGoalWeeks"];
         };
+        GoalData: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: double */
+            target: number | string;
+            /** Format: uuid */
+            exerciseId: null | string;
+            /** Format: int32 */
+            reps: null | number | string;
+            /** Format: double */
+            distanceKm: null | number | string;
+            /** Format: int32 */
+            periods: null | number | string;
+            /** Format: date */
+            startDate: string;
+            /** Format: double */
+            startValue: null | number | string;
+            /** Format: date */
+            deadline: null | string;
+            status: string;
+            /** Format: date */
+            achievedOn: null | string;
+            lowerIsBetter: boolean;
+            announce: boolean;
+            progress: null | components["schemas"]["GoalProgressData"];
+        };
+        GoalPointData: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            value: number | string;
+            /** Format: double */
+            trend: null | number | string;
+        };
         GoalProgress: {
             /** Format: int32 */
             weeklyActiveDays: number | string;
@@ -1947,6 +2098,21 @@ export interface components {
             /** Format: int32 */
             activeDays: number | string;
             reached: boolean;
+        };
+        GoalProgressData: {
+            /** Format: double */
+            current: null | number | string;
+            /** Format: double */
+            done: number | string;
+            /** Format: date */
+            reachedOn: null | string;
+            /** Format: double */
+            ratePerWeek: null | number | string;
+            /** Format: date */
+            projectedOn: null | string;
+            /** Format: int32 */
+            periodsDone: null | number | string;
+            points: components["schemas"]["GoalPointData"][];
         };
         GoogleHealthStatusResponse: {
             available: boolean;
@@ -5716,6 +5882,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GetTrainingLoadOutput"];
                 };
+            };
+        };
+    };
+    GetGoalsController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetGoalsOutput"];
+                };
+            };
+        };
+    };
+    CreateGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGoalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateGoalOutput"];
+                };
+            };
+        };
+    };
+    ExtendGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtendGoalBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArchiveGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarkGoalSeenController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -2,6 +2,7 @@ using Bloom.Application.Routes;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Goals;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
@@ -42,6 +43,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryExpenditureHistoryRepository ExpenditureHistoryRepository;
     protected readonly InMemoryNutritionGoalRepository NutritionGoalRepository;
     protected readonly InMemoryCheckInRepository CheckInRepository;
+    protected readonly InMemoryGoalRepository GoalRepository = new();
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
@@ -79,6 +81,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IExpenditureHistoryRepository>(ExpenditureHistoryRepository);
         UnitOfWork.RegisterRepository<INutritionGoalRepository>(NutritionGoalRepository);
         UnitOfWork.RegisterRepository<ICheckInRepository>(CheckInRepository);
+        UnitOfWork.RegisterRepository<IGoalRepository>(GoalRepository);
         UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
         UnitOfWork.RegisterRepository<IUserRepository>(UserRepository);
         UnitOfWork.RegisterRepository<IExerciseRepository>(ExerciseRepository);
