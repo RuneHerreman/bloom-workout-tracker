@@ -49,6 +49,8 @@ public record UserPreferences : ValueObject
     public bool ExpenditureEstimate { get; init; } = true;
     /// <summary>A weekly check-in suggests new calorie and macro targets from your expenditure and goal (#111).</summary>
     public bool WeeklyCheckIn { get; init; } = true;
+    /// <summary>Each nutrient gets a goal or limit (reference values or your own) in the nutrient breakdown.</summary>
+    public bool NutrientTargets { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -113,6 +115,7 @@ public record UserPreferences : ValueObject
             AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
             ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
+            NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,

@@ -29,6 +29,8 @@ export interface FoodData {
     icon?: string | null;
     createdAt?: string | null;
     updatedAt?: string | null;
+    /** Its barcodes as printed (EAN-13, EAN-8, …): a scan finds this food first. */
+    barcodes?: string[] | null;
 }
 
 export interface RecipeIngredientData {
@@ -184,6 +186,8 @@ export interface FoodDayData {
     status: FoodDayStatus;
     entries: FoodEntryData[];
     totals: NutrientsData;
+    /** Per nutrient (fibre and `other`), the share of the day's calories from foods that know it, 0–1; missing = none do. */
+    coverage?: Record<string, number> | null;
 }
 
 /** One day of the week strip: its totals against the targets that applied (null when none did). */
@@ -226,6 +230,8 @@ export interface ProductNutrientsData {
     carbsG: number | null;
     fatG: number | null;
     fibreG: number | null;
+    /** Every other nutrient the database gives, by catalog key; sent back in `per100G.other` when saving. */
+    other?: Record<string, number> | null;
 }
 
 /** Where a food from a database comes from: a branded product, or a curated whole food (USDA). */
@@ -278,6 +284,10 @@ export interface FoodBody {
     per100G: NutrientsData;
     servings?: ServingSizeData[] | null;
     icon?: string | null;
+    /** Codes that find this food when scanned. Left out on an update, they stay as they are. */
+    barcodes?: string[] | null;
+    /** A barcode already on another of your foods is refused (409) unless this moves it here. */
+    moveBarcodes?: boolean;
 }
 
 /** A food and an amount (foodId + grams), or a quick add (nutrients, optionally name). */
@@ -422,6 +432,55 @@ export interface NutrientData {
     core: boolean;
 }
 
+/** The average logged day of a range (`GET /api/food/nutrients/summary`). */
+export interface NutrientSummaryData {
+    from: string;
+    to: string;
+    /** Days with something logged: the average is over these. */
+    loggedDays: number;
+    average: NutrientsData;
+    coverage: Record<string, number>;
+}
+
 export interface ListNutrientsOutput {
     nutrients: NutrientData[];
+}
+
+/** One nutrient's target on a day (`GET /api/food/nutrient-targets`). */
+export interface NutrientTargetData {
+    key: string;
+    /** The goal: aim for at least this much; null = none. */
+    min: number | null;
+    /** The limit: stay under this; null = none. */
+    max: number | null;
+    /** Reference (EFSA first, US where EFSA has a gap), Custom (yours) or Off. */
+    source: "Reference" | "Custom" | "Off";
+    /** Where the numbers come from ("EFSA PRI, men; limit EFSA UL"), or "Your own". */
+    basis: string | null;
+    /** The reference values, also when yours replace them: the editor's starting point. */
+    referenceMin: number | null;
+    referenceMax: number | null;
+}
+
+export interface NutrientTargetsData {
+    date: string;
+    /** Energy and the macros aren't here: they're the calorie and macro targets. */
+    nutrients: NutrientTargetData[];
+    /** No sex in the profile: values that differ use the lower of men's and women's. */
+    sexMissing: boolean;
+    /** Your own targets are saved with the calorie targets, so they need those first. */
+    hasCalorieTargets: boolean;
+}
+
+export interface GetNutrientTargetsOutput {
+    /** Null when Nutrition or Nutrient targets is switched off. */
+    targets: NutrientTargetsData | null;
+}
+
+export interface NutrientTargetBody { key: string; min?: number | null; max?: number | null; off?: boolean }
+
+export interface SetNutrientTargetsBody {
+    /** Every nutrient you set yourself; empty resets all to the reference values. */
+    nutrients: NutrientTargetBody[];
+    from?: string | null;
 }

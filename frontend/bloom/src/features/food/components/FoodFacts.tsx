@@ -90,39 +90,3 @@ export function TargetImpact({ n, day, targets }: { n: NutrientsData; day: Nutri
         </section>
     );
 }
-
-/** Where a bar's target sits: three quarters along, so going over still shows. */
-const TICK = 0.75;
-
-/** One breakdown row: the amount, against a target when there is one, with a bar. */
-function BreakdownRow({ label, value, target, cls }: { label: string; value: number; target: number | null; cls: string }) {
-    const width = target != null && target > 0 ? Math.min(1, (value / target) * TICK) : null;
-    return (
-        <li className={`food-breakdown-row ${cls}`}>
-            <span className="food-breakdown-label">{label}</span>
-            <span className="food-breakdown-value">{grams1(value)}{target != null ? ` / ${grams1(target)}` : ""} g</span>
-            <span className="food-breakdown-note">{target != null && target > 0 ? `${Math.round((value / target) * 100)}%` : "No target"}</span>
-            {width != null && (
-                <span className="food-meter food-breakdown-meter" aria-hidden>
-                    <span className="food-meter-fill" style={{ width: `${width * 100}%` }} />
-                    <span className="food-meter-tick" style={{ left: `${TICK * 100}%` }} />
-                </span>
-            )}
-        </li>
-    );
-}
-
-/** MacroFactor's "Carb breakdown": carbs against the target, then fibre and the net (non-fibre) carbs, when fibre is known. */
-export function CarbBreakdown({ n, targets }: { n: NutrientsData; targets: NutritionTargetsData | null }) {
-    const fibre = n.fibreG ?? null;
-    return (
-        <section className="food-breakdown" aria-labelledby="food-breakdown-heading">
-            <h3 id="food-breakdown-heading" className="food-section-title">Carb breakdown</h3>
-            <ul>
-                <BreakdownRow label="Carbs" value={n.carbsG} target={targets?.carbsG ?? null} cls="carbs" />
-                {fibre != null && <BreakdownRow label="Fibre" value={fibre} target={null} cls="carbs" />}
-                {fibre != null && <BreakdownRow label="Net (non-fibre)" value={Math.max(0, n.carbsG - fibre)} target={null} cls="carbs" />}
-            </ul>
-        </section>
-    );
-}

@@ -62,6 +62,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Bloom works out what you burn from your intake and weight trend." : "No expenditure estimate; your food and weight are still logged." },
     { group: "feedback", key: "weeklyCheckIn", label: "Weekly check-in", kind: "switch", available: true,
       hint: on => on ? "Once a week Bloom suggests new calorie and macro targets for your goal." : "No check-ins; your goal and targets stay as they are." },
+    { group: "feedback", key: "nutrientTargets", label: "Nutrient targets", kind: "switch", available: true,
+      hint: on => on ? "Vitamins, minerals and the rest get a goal or limit, from reference values or your own." : "The nutrient breakdown shows amounts only; your own targets are kept." },
     { group: "feedback", key: "adjustedWeightSuggestions", label: "Readiness-adjusted weights", kind: "switch", available: false,
       hint: on => on ? "Suggested weights adapt to your readiness." : "Suggestions don't take readiness into account." },
 

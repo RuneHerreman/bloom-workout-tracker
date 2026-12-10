@@ -992,6 +992,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/nutrients/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every nutrient on an average logged day from..to (yyyy-MM-dd, at most 92 days), with the share of the calories that knows each one. */
+        get: operations["GetNutrientSummaryController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/nutrient-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every nutrient's goal and limit on a day (date=yyyy-MM-dd): your own, else the reference value for your age, sex, weight and calorie target. Null when Nutrition or Nutrient targets is off. */
+        get: operations["GetNutrientTargetsController"];
+        /** @description Your own nutrient goals and limits from a day on, in place of the reference values; an empty list resets to them. Needs calorie targets. */
+        put: operations["SetNutrientTargetsController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/nutrients": {
         parameters: {
             query?: never;
@@ -1629,6 +1664,7 @@ export interface components {
             adjustedWeightSuggestions?: null | boolean;
             expenditureEstimate?: null | boolean;
             weeklyCheckIn?: null | boolean;
+            nutrientTargets?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -1640,6 +1676,7 @@ export interface components {
             adjustedWeightSuggestions: boolean;
             expenditureEstimate: boolean;
             weeklyCheckIn: boolean;
+            nutrientTargets: boolean;
         };
         FoodBody: {
             name: string;
@@ -1647,6 +1684,8 @@ export interface components {
             per100G: components["schemas"]["NutrientsData"];
             servings?: null | components["schemas"]["ServingSizeData"][];
             icon?: null | string;
+            barcodes?: null | string[];
+            moveBarcodes?: null | boolean;
         };
         FoodData: {
             /** Format: uuid */
@@ -1663,6 +1702,7 @@ export interface components {
             createdAt?: null | string;
             /** Format: date-time */
             updatedAt?: null | string;
+            barcodes?: null | string[];
         };
         FoodDayData: {
             /** Format: date */
@@ -1670,6 +1710,9 @@ export interface components {
             status: string;
             entries: components["schemas"]["FoodEntryData"][];
             totals: components["schemas"]["NutrientsData"];
+            coverage?: null | {
+                [key: string]: number | string;
+            };
         };
         FoodDaySummaryData: {
             /** Format: date */
@@ -1718,6 +1761,9 @@ export interface components {
         GetHeartRateZonesOutput: {
             zones: null | components["schemas"]["HeartRateZonesData"];
             suggestion: components["schemas"]["HeartRateSuggestion"];
+        };
+        GetNutrientTargetsOutput: {
+            targets: null | components["schemas"]["NutrientTargetsData"];
         };
         GetNutritionTargetsOutput: {
             targets: null | components["schemas"]["NutritionTargetsData"];
@@ -2334,6 +2380,46 @@ export interface components {
                 [key: string]: number | string;
             };
         };
+        NutrientSummaryData: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            loggedDays: number | string;
+            average: components["schemas"]["NutrientsData"];
+            coverage: {
+                [key: string]: number | string;
+            };
+        };
+        NutrientTargetBody: {
+            key: string;
+            /** Format: double */
+            min?: null | number | string;
+            /** Format: double */
+            max?: null | number | string;
+            off?: null | boolean;
+        };
+        NutrientTargetData: {
+            key: string;
+            /** Format: double */
+            min: null | number | string;
+            /** Format: double */
+            max: null | number | string;
+            source: string;
+            basis: null | string;
+            /** Format: double */
+            referenceMin: null | number | string;
+            /** Format: double */
+            referenceMax: null | number | string;
+        };
+        NutrientTargetsData: {
+            /** Format: date */
+            date: string;
+            nutrients: components["schemas"]["NutrientTargetData"][];
+            sexMissing: boolean;
+            hasCalorieTargets: boolean;
+        };
         NutritionGoalData: {
             goal: string;
             /** Format: double */
@@ -2438,6 +2524,9 @@ export interface components {
             fatG: null | number | string;
             /** Format: double */
             fibreG: null | number | string;
+            other?: null | {
+                [key: string]: number | string;
+            };
         };
         /** @enum {unknown} */
         PromptFrequency: "Always" | "TemplateSessionsOnly" | "Never";
@@ -2579,6 +2668,11 @@ export interface components {
         };
         SetFoodDayStatusBody: {
             status: string;
+        };
+        SetNutrientTargetsBody: {
+            nutrients: components["schemas"]["NutrientTargetBody"][];
+            /** Format: date */
+            from?: null | string;
         };
         SetNutritionGoalBody: {
             goal: string;
@@ -4746,6 +4840,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogSavedMealOutput"];
+                };
+            };
+        };
+    };
+    GetNutrientSummaryController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutrientSummaryData"];
+                };
+            };
+        };
+    };
+    GetNutrientTargetsController: {
+        parameters: {
+            query: {
+                Date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetNutrientTargetsOutput"];
+                };
+            };
+        };
+    };
+    SetNutrientTargetsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNutrientTargetsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutrientTargetsData"];
                 };
             };
         };

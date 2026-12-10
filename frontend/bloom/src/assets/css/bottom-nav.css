@@ -21,6 +21,8 @@
         background: var(--surface-lighter);
         border-top: 0.0625rem solid var(--border);
     }
+    /* Typing: the keyboard takes the bottom of the screen; the tab bar steps aside instead of riding up on it. */
+    .keyboard-open .tab-bar { display: none; }
 
     .tab-item {
         display: flex;
