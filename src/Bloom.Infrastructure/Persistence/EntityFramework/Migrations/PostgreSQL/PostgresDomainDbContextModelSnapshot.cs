@@ -341,6 +341,43 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("SleepSessions", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Health.WellnessCheckIn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Fatigue")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Mood")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SleepQuality")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Soreness")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Stress")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("WellnessCheckIns", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Imports.ImportBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1146,6 +1183,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Health.WellnessCheckIn", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bloom.Domain.Imports.ImportBatch", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
@@ -1900,6 +1946,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                     b2.Property<int>("Order");
 
                                     b2.Property<int?>("Reps");
+
+                                    b2.Property<int?>("Rir");
 
                                     b2.Property<int>("Type");
 

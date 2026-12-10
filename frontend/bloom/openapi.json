@@ -3557,6 +3557,68 @@
         ]
       }
     },
+    "/api/health/session-readiness": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "Whether to hold back in the session about to start, and why: the measurements and today\u0027s check-in, as far as they\u0027re switched on.",
+        "operationId": "GetSessionReadinessController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSessionReadinessOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/health/check-in": {
+      "put": {
+        "tags": [
+          "Health"
+        ],
+        "description": "Stores the readiness check-in of a day; a second one replaces the first. 409 when the check-in is switched off.",
+        "operationId": "SaveWellnessCheckInController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWellnessCheckInBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/routes/polylines": {
       "get": {
         "tags": [
@@ -5802,6 +5864,28 @@
               ],
               "format": "double"
             }
+          }
+        }
+      },
+      "GetSessionReadinessOutput": {
+        "required": [
+          "low",
+          "reasons",
+          "checkedIn"
+        ],
+        "type": "object",
+        "properties": {
+          "low": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checkedIn": {
+            "type": "boolean"
           }
         }
       },
@@ -8712,7 +8796,8 @@
           "reps",
           "duration",
           "distance",
-          "distanceUnit"
+          "distanceUnit",
+          "rir"
         ],
         "type": "object",
         "properties": {
@@ -8757,6 +8842,15 @@
               "null",
               "string"
             ]
+          },
+          "rir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -8812,6 +8906,15 @@
               "null",
               "string"
             ]
+          },
+          "rir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9634,6 +9737,66 @@
           },
           "totals": {
             "$ref": "#/components/schemas/NutrientsData"
+          }
+        }
+      },
+      "SaveWellnessCheckInBody": {
+        "required": [
+          "date",
+          "fatigue",
+          "sleepQuality",
+          "soreness",
+          "stress",
+          "mood"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fatigue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sleepQuality": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "soreness": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mood": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

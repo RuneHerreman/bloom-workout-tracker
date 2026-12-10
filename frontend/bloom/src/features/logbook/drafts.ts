@@ -1,4 +1,4 @@
-import type { LoggedExercise, LoggedWorkout } from "./api.ts";
+import type { LoggedExercise, LoggedWorkout, SessionAdvice } from "./api.ts";
 
 // A new log lives only in this browser until the user saves it, so abandoned
 // sessions never create "Untitled Log" rows on the server. It is kept in
@@ -13,7 +13,7 @@ export function isDraftId(id: string | null | undefined): boolean {
     return id === DRAFT_ID;
 }
 
-export function createDraft(name: string, exercises: LoggedExercise[]): LoggedWorkout {
+export function createDraft(name: string, exercises: LoggedExercise[], advice: SessionAdvice | null = null): LoggedWorkout {
     return {
         id: DRAFT_ID,
         userId: "",
@@ -21,6 +21,7 @@ export function createDraft(name: string, exercises: LoggedExercise[]): LoggedWo
         name,
         note: null,
         exercises,
+        advice,
     };
 }
 

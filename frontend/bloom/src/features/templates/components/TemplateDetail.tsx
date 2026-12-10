@@ -111,7 +111,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             group: ex.group ? { letter: ex.group.letter, position: ex.group.position } : null,
             sets: [...ex.sets].sort((a, b) => a.order - b.order).map(s => ({
                 type: s.type, order: s.order, reps: s.reps ?? null, duration: s.duration ?? null,
-                distance: s.distance ?? null, distanceUnit: s.distanceUnit ?? null,
+                distance: s.distance ?? null, distanceUnit: s.distanceUnit ?? null, rir: s.rir ?? null,
             })),
         }));
 

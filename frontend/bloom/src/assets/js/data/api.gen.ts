@@ -1319,6 +1319,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/session-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether to hold back in the session about to start, and why: the measurements and today's check-in, as far as they're switched on. */
+        get: operations["GetSessionReadinessController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Stores the readiness check-in of a day; a second one replaces the first. 409 when the check-in is switched off. */
+        put: operations["SaveWellnessCheckInController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/routes/polylines": {
         parameters: {
             query?: never;
@@ -1849,6 +1883,11 @@ export interface components {
             polyline: string;
             zones: null | components["schemas"]["HeartRateZonesData"];
             zoneSeconds: null | (number | string)[];
+        };
+        GetSessionReadinessOutput: {
+            low: boolean;
+            reasons: string[];
+            checkedIn: boolean;
         };
         GetStravaAuthUrlResponse: {
             url: string;
@@ -2516,6 +2555,8 @@ export interface components {
             /** Format: double */
             distance: null | number | string;
             distanceUnit: null | string;
+            /** Format: int32 */
+            rir: null | number | string;
         };
         PlannedSetBody: {
             type: string;
@@ -2527,6 +2568,8 @@ export interface components {
             /** Format: double */
             distance: null | number | string;
             distanceUnit: null | string;
+            /** Format: int32 */
+            rir?: null | number | string;
         };
         PreferencesResponse: {
             modules: components["schemas"]["ModulePreferences"];
@@ -2719,6 +2762,20 @@ export interface components {
             name: string;
             items: components["schemas"]["MealItemData"][];
             totals: components["schemas"]["NutrientsData"];
+        };
+        SaveWellnessCheckInBody: {
+            /** Format: date */
+            date: null | string;
+            /** Format: int32 */
+            fatigue: number | string;
+            /** Format: int32 */
+            sleepQuality: number | string;
+            /** Format: int32 */
+            soreness: number | string;
+            /** Format: int32 */
+            stress: number | string;
+            /** Format: int32 */
+            mood: number | string;
         };
         SearchFoodsOutput: {
             foods: components["schemas"]["FoodData"][];
@@ -5440,6 +5497,50 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GetReadinessOutput"];
                 };
+            };
+        };
+    };
+    GetSessionReadinessController: {
+        parameters: {
+            query: {
+                Date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSessionReadinessOutput"];
+                };
+            };
+        };
+    };
+    SaveWellnessCheckInController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWellnessCheckInBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

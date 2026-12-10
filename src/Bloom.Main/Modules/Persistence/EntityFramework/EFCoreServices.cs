@@ -60,6 +60,7 @@ public static class EFCoreServices
                 IDailyActivityRepository dailyActivityRepository = sp.GetRequiredService<IDailyActivityRepository>();
                 ISleepSessionRepository sleepSessionRepository = sp.GetRequiredService<ISleepSessionRepository>();
                 IHeartMetricsRepository heartMetricsRepository = sp.GetRequiredService<IHeartMetricsRepository>();
+                IWellnessCheckInRepository wellnessCheckInRepository = sp.GetRequiredService<IWellnessCheckInRepository>();
                 IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
                 IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
                 IYearInReviewDeliveryRepository yearInReviewDeliveryRepository = sp.GetRequiredService<IYearInReviewDeliveryRepository>();
@@ -85,6 +86,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(dailyActivityRepository);
                 uow.RegisterRepository(sleepSessionRepository);
                 uow.RegisterRepository(heartMetricsRepository);
+                uow.RegisterRepository(wellnessCheckInRepository);
                 uow.RegisterRepository(accessTokenRepository);
                 uow.RegisterRepository(googleHealthConnectionRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
@@ -114,6 +116,7 @@ public static class EFCoreServices
             .AddScoped<IDailyActivityRepository, DailyActivityRepository>()
             .AddScoped<ISleepSessionRepository, SleepSessionRepository>()
             .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
+            .AddScoped<IWellnessCheckInRepository, WellnessCheckInRepository>()
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>()
             .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()

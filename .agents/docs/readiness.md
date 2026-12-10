@@ -13,3 +13,26 @@
 - Combined: no signal on its worse side (HRV or sleep below, resting heart rate above) = Normal, one = Reduced, more = Low.
 - Off (null) when Training science, Health data or the Readiness card is off.
 - Shown on the dashboard's Today card (#79: `features/dashboard/components/TodayWidget.tsx`, words in `today.ts`, tested by `today.test.ts` and `e2e/today.spec.ts`).
+
+## Check-in and suggested weights (#89) **(tested: `GetSessionReadinessTests`, `SessionReadinessApiTests`, `suggestions.test.ts`, `e2e/readiness.spec.ts`)**
+
+Off by default: Feedback → Weight suggestions, Prompts → Readiness check-in. Both need Training science.
+
+- **Check-in** (`WellnessCheckIn`, one per day): five items 1-5; a 5 is bad for fatigue, soreness and stress, good for sleep
+  quality and mood. `Score` turns them the same way round (5-25). Clearly below normal (`WellnessNorm`): at least
+  1.5 SD and 3 points under the mean of the last 60 days, once there are 7 earlier ones. Predictors for an insight engine:
+  `IWellnessCheckInRepository.ForUser`, a dated series per user.
+- **Low** (`GET /api/health/session-readiness`): objective readiness Low (two signals off), or the check-in clearly below
+  normal. One signal off isn't low, but it is named when the check-in is. Skipped check-in = objective data only.
+- **Suggested weight** (`features/logbook/suggestions.ts`, in the frontend so it works offline): the best RIR-adjusted one
+  rep max of the last 6 weeks (else the last session's) ÷ the mean of Epley and Brzycki at reps + RIR (`bodyMath.ts`),
+  rounded down to 2.5 kg (5 lbs). The RIR is the template's target, else last time's. As % of the one rep max:
+
+  | Reps + RIR | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 12 | 15 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | % | 100 | 95.5 | 92.6 | 89.9 | 87.3 | 84.7 | 82.2 | 79.7 | 77.3 | 75 | 70.4 | 63.8 |
+
+- **Low readiness** holds the weight at last time's, never more than one plate step under the normal suggestion.
+- **Back after a break** (a conservative coaching rule, not a research formula): 14+ days without lifting = +1 RIR and one
+  set less on exercises with three or more; 28+ days = +2 RIR, and +1 in the session after.
+- Everything is a placeholder (`SetHint`, including the target RIR): a typed value wins, an empty field takes it on save.
