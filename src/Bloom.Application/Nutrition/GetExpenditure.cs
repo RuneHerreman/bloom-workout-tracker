@@ -63,6 +63,7 @@ public class GetExpenditure(IUnitOfWork uow, ICurrentUser currentUser) : IUseCas
             var end = start.AddDays(6);
             var complete = inputs.Intake.Where(d => d.Complete && d.Date >= start && d.Date <= end).ToList();
             var estimates = Enumerable.Range(0, 7).Select(start.AddDays).Where(daily.ContainsKey).Select(d => daily[d].Kcal).ToList();
+            var imported = inputs.Imported.Where(d => d.Date >= start && d.Date <= end).ToList();
             var lastWeighIn = weighInDates.FindLastIndex(d => d <= end);
 
             weeks.Add(new ExpenditureWeekData(
@@ -70,7 +71,8 @@ public class GetExpenditure(IUnitOfWork uow, ICurrentUser currentUser) : IUseCas
                 complete.Count > 0 ? (int)Math.Round(complete.Average(d => d.Kcal)) : null,
                 complete.Count,
                 estimates.Count > 0 ? (int)Math.Round(estimates.Average()) : null,
-                lastWeighIn >= 0 ? Math.Round((decimal)trend[lastWeighIn], 2) : null));
+                lastWeighIn >= 0 ? Math.Round((decimal)trend[lastWeighIn], 2) : null,
+                imported.Count > 0 ? (int)Math.Round(imported.Average(d => d.Kcal)) : null));
         }
         return weeks;
     }

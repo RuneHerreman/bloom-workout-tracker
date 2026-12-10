@@ -129,16 +129,18 @@ export interface ExpenditureWeekData {
     expenditureKcal: number | null;
     /** The weight trend at the week's last weigh-in (or the latest before it). */
     trendKg: number | null;
+    /** Average of MacroFactor's imported daily estimates; null without any. */
+    importedKcal?: number | null;
 }
 
 /** What Bloom thinks you burn a day (#110). */
 export interface ExpenditureData {
     kcal: number;
-    /** How sure: Formula (not enough data yet), Low, Medium or High. */
+    /** How sure: Formula or Imported (not enough data yet: the formula, or where MacroFactor left off), Low, Medium or High. */
     quality: string;
     /** Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is. */
     reason: string | null;
-    /** Resting energy × activity, what it starts from. */
+    /** Resting energy × activity, what it starts from without an imported estimate. */
     formulaKcal: number;
     weeks: ExpenditureWeekData[];
 }
