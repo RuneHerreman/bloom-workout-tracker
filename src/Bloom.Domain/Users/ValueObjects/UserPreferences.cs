@@ -20,6 +20,55 @@ public enum InsightTopic
     Load,
 }
 
+/// <summary>A card the dashboard can show. Its section (training, nutrition, body and recovery) follows from it.</summary>
+public enum DashboardCard
+{
+    UpNext,
+    Workouts,
+    Volume,
+    Records,
+    WeekStreak,
+    EstimatedOneRepMax,
+    Effort,
+    TrainingDays,
+    FoodLogging,
+    WeighIns,
+    Calories,
+    Protein,
+    Carbs,
+    Fat,
+    Expenditure,
+    EnergyBalance,
+    ProteinPerKg,
+    WeightTrend,
+    Sleep,
+    Steps,
+    RestingHeartRate,
+    Hrv,
+    YearCalendar,
+    TechniqueNotes,
+    RecentWorkouts,
+    KeyLifts,
+    TrainingFocus,
+}
+
+/// <summary>A ring on the dashboard's Today card.</summary>
+public enum DashboardRing
+{
+    Calories,
+    Training,
+    Protein,
+    Sleep,
+    Steps,
+}
+
+/// <summary>How the Today card shows its numbers.</summary>
+public enum DashboardTodayStyle
+{
+    Rings,
+    Bars,
+}
+
 /// <summary>
 /// What Bloom shows and tells this user. Three levels: modules (whole features),
 /// feedback (annotations, suggestions, prompts) and notifications (emails).
@@ -81,6 +130,15 @@ public record UserPreferences : ValueObject
     /// <summary>Hide body weight, body fat and calories on overview screens and recaps; they're still tracked.</summary>
     public bool HideSensitiveNumbers { get; init; }
 
+    // ── Dashboard ──
+    /// <summary>Cards switched off on the dashboard. Key lifts and training focus start off: a calm dashboard first.</summary>
+    public IReadOnlySet<DashboardCard> HiddenDashboardCards { get; init; } = new HashSet<DashboardCard> { DashboardCard.KeyLifts, DashboardCard.TrainingFocus };
+    /// <summary>Cards pinned to the top of the dashboard, in this order.</summary>
+    public IReadOnlyList<DashboardCard> PinnedDashboardCards { get; init; } = [];
+    /// <summary>The Today card's rings, in order: one to three, each once.</summary>
+    public IReadOnlyList<DashboardRing> DashboardRings { get; init; } = [DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep];
+    public DashboardTodayStyle DashboardTodayStyle { get; init; } = DashboardTodayStyle.Rings;
+
     private UserPreferences() { }
 
     /// <summary>The settings a new account starts with.</summary>
@@ -96,6 +154,11 @@ public record UserPreferences : ValueObject
         var from = changes.FoodTimelineFrom ?? FoodTimelineFrom;
         var to = changes.FoodTimelineTo ?? FoodTimelineTo;
         Asserts.EnsureTrue(from is >= 0 and <= 23 && to is >= 0 and <= 23 && from < to);
+        foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
+            Asserts.EnsureTrue(Enum.IsDefined(card));
+        if (changes.DashboardRings is { } rings)
+            Asserts.EnsureTrue(rings.Count is >= 1 and <= 3 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
+        if (changes.DashboardTodayStyle is { } style) Asserts.EnsureTrue(Enum.IsDefined(style));
 
         return this with
         {
@@ -131,6 +194,10 @@ public record UserPreferences : ValueObject
             GoalReachedNotification = changes.GoalReachedNotification ?? GoalReachedNotification,
             ConnectionProblemNotification = changes.ConnectionProblemNotification ?? ConnectionProblemNotification,
             HideSensitiveNumbers = changes.HideSensitiveNumbers ?? HideSensitiveNumbers,
+            HiddenDashboardCards = changes.HiddenDashboardCards is { } hidden ? hidden.ToHashSet() : HiddenDashboardCards,
+            PinnedDashboardCards = changes.PinnedDashboardCards is { } pinned ? pinned.Distinct().ToList() : PinnedDashboardCards,
+            DashboardRings = changes.DashboardRings is { } r ? r.ToList() : DashboardRings,
+            DashboardTodayStyle = changes.DashboardTodayStyle ?? DashboardTodayStyle,
         };
     }
 }

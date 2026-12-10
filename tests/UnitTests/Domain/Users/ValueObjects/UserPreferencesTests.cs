@@ -64,6 +64,38 @@ public sealed class UserPreferencesTests
     }
 
     [Fact]
+    public void Dashboard_starts_calm_with_calories_training_and_sleep_rings()
+    {
+        var d = UserPreferences.Default;
+
+        Assert.Equal([DashboardCard.KeyLifts, DashboardCard.TrainingFocus], d.HiddenDashboardCards.Order());
+        Assert.Empty(d.PinnedDashboardCards);
+        Assert.Equal([DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep], d.DashboardRings);
+        Assert.Equal(DashboardTodayStyle.Rings, d.DashboardTodayStyle);
+    }
+
+    [Fact]
+    public void Apply_replaces_hidden_and_pinned_cards_and_keeps_pins_once()
+    {
+        var next = UserPreferences.Default.Apply(new PreferenceChanges
+        {
+            HiddenDashboardCards = [],
+            PinnedDashboardCards = [DashboardCard.Sleep, DashboardCard.UpNext, DashboardCard.Sleep],
+        });
+
+        Assert.Empty(next.HiddenDashboardCards);
+        Assert.Equal([DashboardCard.Sleep, DashboardCard.UpNext], next.PinnedDashboardCards);
+    }
+
+    [Theory]
+    [InlineData(new DashboardRing[0])]
+    [InlineData(new[] { DashboardRing.Calories, DashboardRing.Calories })]
+    [InlineData(new[] { DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep, DashboardRing.Steps })]
+    [InlineData(new[] { (DashboardRing)42 })]
+    public void The_today_card_has_one_to_three_different_rings(DashboardRing[] rings) =>
+        Assert.ThrowsAny<ArgumentException>(() => UserPreferences.Default.Apply(new PreferenceChanges { DashboardRings = rings }));
+
+    [Fact]
     public void Apply_rejects_undefined_enum_values()
     {
         Assert.ThrowsAny<ArgumentException>(() =>
@@ -118,6 +150,9 @@ public sealed class UserPreferencesTests
             PromptFrequency f => f == PromptFrequency.Never ? PromptFrequency.Always : PromptFrequency.Never,
             int hour => name == nameof(UserPreferences.FoodTimelineFrom) ? hour + 1 : hour - 1,
             IReadOnlySet<InsightTopic> => new List<InsightTopic> { InsightTopic.Sleep },
+            IReadOnlySet<DashboardCard> or IReadOnlyList<DashboardCard> => new List<DashboardCard> { DashboardCard.Steps },
+            IReadOnlyList<DashboardRing> => new List<DashboardRing> { DashboardRing.Protein },
+            DashboardTodayStyle => DashboardTodayStyle.Bars,
             _ => throw new InvalidOperationException($"Add a case for {name} ({before.GetType().Name}) to this test."),
         };
         var change = new PreferenceChanges();
@@ -126,6 +161,8 @@ public sealed class UserPreferencesTests
         var after = current.GetValue(UserPreferences.Default.Apply(change));
 
         if (after is IReadOnlySet<InsightTopic> topics) Assert.Equal([InsightTopic.Sleep], topics);
+        else if (after is IEnumerable<DashboardCard> cards) Assert.Equal([DashboardCard.Steps], cards);
+        else if (after is IEnumerable<DashboardRing> rings) Assert.Equal([DashboardRing.Protein], rings);
         else Assert.Equal(other, after);
     }
 }

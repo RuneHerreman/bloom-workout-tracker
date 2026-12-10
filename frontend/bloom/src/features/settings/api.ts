@@ -1,19 +1,31 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import type { Preferences, PreferencesPatch } from "./types.ts";
+import { DEFAULT_PREFERENCES } from "./defaults.ts";
 
 export interface SendTestEmailResponse {
     /** The address the test email went to. */
     recipient: string;
 }
 
-export function getPreferences(): Promise<Preferences> {
-    return offlineCache.withFallback("preferences", () => fetchFromServer<Preferences>("users/me/preferences", "GET"));
+export async function getPreferences(): Promise<Preferences> {
+    return withDefaults(await offlineCache.withFallback("preferences", () => fetchFromServer<Preferences>("users/me/preferences", "GET")));
+}
+
+/**
+ * Fills settings the copy doesn't have from the defaults: a copy cached offline (or sent by an older server) can
+ * predate a setting or a whole group (`dashboard`), and nothing should crash or flicker for that.
+ */
+export function withDefaults(prefs: Preferences): Preferences {
+    const out = { ...DEFAULT_PREFERENCES } as Record<string, object>;
+    for (const [group, values] of Object.entries(DEFAULT_PREFERENCES))
+        out[group] = { ...values, ...((prefs as unknown as Record<string, object | undefined>)[group] ?? {}) };
+    return out as unknown as Preferences;
 }
 
 /** Changes only the settings in `patch`; resolves with every setting as saved. */
-export function updatePreferences(patch: PreferencesPatch): Promise<Preferences> {
-    return fetchFromServer<Preferences>("users/me/preferences", "PATCH", patch);
+export async function updatePreferences(patch: PreferencesPatch): Promise<Preferences> {
+    return withDefaults(await fetchFromServer<Preferences>("users/me/preferences", "PATCH", patch));
 }
 
 /** `prefs` with `patch` applied, for optimistic updates. */
