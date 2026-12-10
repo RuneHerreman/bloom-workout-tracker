@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowDownWideNarrow, BadgeCheck, BookOpen, ListFilter, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, SavedMealData, SearchFoodsOutput } from "../types.ts";
+import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, SavedMealData, ServingSizeData, SearchFoodsOutput } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
 import {
@@ -15,6 +15,7 @@ import RecipeForm from "./RecipeForm.tsx";
 import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm from "./FoodForm.tsx";
+import NewPortionFields from "./NewPortionFields.tsx";
 import NumberField from "./NumberField.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
 import { ScopeSwitch } from "./FoodFacts.tsx";
@@ -78,6 +79,8 @@ const timeValue = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${Strin
 /** What the online search last answered for a query; `result` null = the food database couldn't be reached. */
 type OnlineSearch = { query: string; result: SearchFoodsOutput | null };
 
+/** How many recent foods the sheet lists; the rest only remember last time's amount. */
+const RECENT_SHOWN = 10;
 const SEARCH_DELAY_MS = 350;
 const NUTRIENT_NAMES = { kcal: "calories", proteinG: "protein", carbsG: "carbs", fatG: "fat" } as const;
 
@@ -167,16 +170,15 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
         getSavedMeals().then(setSavedMeals).catch(() => {});
     }, []);
 
-    // What you usually eat around this hour, unless "Recent foods first" is off.
+    // What you usually eat around this hour. Listed unless "Recent foods first" is off; last time's amounts always help.
     const hour = at.getHours();
     useEffect(() => {
-        if (!recentFirst) return;
         let live = true;
         getRecentFoods(localToday(), atTime(date, hour))
             .then(foods => { if (live) setRecent(foods); })
             .catch(() => { if (live) setRecent([]); });
         return () => { live = false; };
-    }, [recentFirst, date, hour]);
+    }, [date, hour]);
 
     const plateTotals = sumNutrients(plate.map(i => i.preview.nutrients));
     const withPlate = addNutrients(dayTotals, plateTotals);
@@ -240,7 +242,9 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
         return [...local, ...fromServer];
     }, [foods, q, current]);
 
-    const recents = recentFirst && !q ? recent ?? [] : [];
+    const recents = recentFirst && !q ? (recent ?? []).slice(0, RECENT_SHOWN) : [];
+    /** How much of a food you had last time, so picking it from the search or the library starts there too. */
+    const lastAmount = (food: FoodData) => recent?.find(r => r.food.id === food.id);
     const meals = savedMeals.filter(m => !q || m.name.toLowerCase().includes(q));
     const lf = libFilter.trim().toLowerCase();
     const libFoods = sortLibrary((foods ?? []).filter(f => (libKind === "recipes") === !!f.recipe && (!lf || matches(f, lf))), libSort);
@@ -282,7 +286,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                                     <ul className="food-pick-list">
                                         {list.map(f => (
                                             <li key={f.id}>
-                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f })}>
+                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f, last: lastAmount(f) })}>
                                                     <span className="food-pick-icon"><FoodIcon name={f.name} icon={f.icon} /></span>
                                                     <span className="food-pick-text">
                                                         <span className="food-pick-name"><FoodName name={f.name} brand={f.brand} /></span>
@@ -335,12 +339,23 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
         try {
             const food = await saveDatabaseFood(productBody(product));
             setFoods(list => (list?.some(f => f.id === food.id) ? list : [...(list ?? []), food]));
-            setStep({ kind: "amount", food });
+            setStep({ kind: "amount", food, last: lastAmount(food) });
         } catch (err) {
             setPickError((err as { error?: string })?.error ?? "Couldn't save that food, try again.");
         } finally {
             setSaving(null);
         }
+    }
+
+    /** Adds a portion to one of your foods, from the amount step. */
+    async function addPortion(food: FoodData, portion: ServingSizeData): Promise<ServingSizeData> {
+        const saved = await updateFood(food.id, {
+            name: food.name, brand: food.brand, per100G: food.per100G, servings: [...food.servings, portion], icon: food.icon,
+        });
+        setFoods(list => (list ?? []).map(f => (f.id === saved.id ? saved : f)));
+        setRecent(list => list?.map(r => (r.food.id === saved.id ? { ...r, food: saved } : r)) ?? null);
+        setStep(s => (s.kind === "amount" && s.food.id === saved.id ? { ...s, food: saved } : s));
+        return saved.servings.find(s => s.name === portion.name) ?? portion;
     }
 
     const title =
@@ -678,6 +693,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                 <AmountForm key={step.food.id} food={step.food} last={step.last} busy={logging}
                     plate={plateSum} error={plateError} targets={targets} date={date} day={withPlate} onBack={() => setStep({ kind: "pick" })}
                     onAdd={addToPlate} onLog={item => logAll([item])}
+                    onAddPortion={step.food.recipe ? undefined : portion => addPortion(step.food, portion)}
                     onEdit={() => setStep(step.food.recipe ? { kind: "recipe", food: step.food } : { kind: "edit", food: step.food })} />
             )}
 
@@ -724,6 +740,8 @@ interface AmountFormProps {
     onAdd: (item: PlateItem) => void;
     /** Log this with whatever is on the plate. */
     onLog: (item: PlateItem) => void;
+    /** Adds a portion to the food and returns it as saved; a recipe's portions come from its ingredients. */
+    onAddPortion?: (portion: ServingSizeData) => Promise<ServingSizeData>;
     /** Open the food (or recipe) itself to change its values. */
     onEdit: () => void;
     onBack: () => void;
@@ -732,7 +750,7 @@ interface AmountFormProps {
 }
 
 /** A food: its numbers for the amount picked, what that does to the day, and a bottom bar with the amount and the two actions. */
-function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onEdit, onBack }: AmountFormProps) {
+function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onAddPortion, onEdit, onBack }: AmountFormProps) {
     const first = food.servings[0];
     const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
     const [unit, setUnit] = useState<AmountUnit>(
@@ -740,6 +758,14 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
     const [quantity, setQuantity] = useState(
         lastServing && last?.servingCount ? String(last.servingCount) : last ? String(last.grams) : first ? "1" : "100");
     const [tried, setTried] = useState(false);
+    const [addingPortion, setAddingPortion] = useState(false);
+
+    async function addPortion(portion: ServingSizeData) {
+        const serving = await onAddPortion!(portion);
+        setUnit({ kind: "serving", serving });
+        setQuantity("1");
+        setAddingPortion(false);
+    }
 
     const q = parseAmount(quantity);
     const grams = q !== null && !Number.isNaN(q) && q > 0 ? gramsFor(q, unit) : null;
@@ -763,12 +789,14 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
         <FoodDetail name={food.name} brand={food.brand} onBack={onBack} n={shown} day={day} targets={targets} date={date} onSubmit={submit}
             breakdownId="food-detail-nutrients"
             actions={<RoundAction icon={<Pencil size={18} />} label={food.recipe ? "Edit recipe" : "Edit food"} onClick={onEdit} />}
-            foot={<>
+            foot={addingPortion && onAddPortion ? (
+                <NewPortionFields existing={food.servings} onSave={addPortion} onCancel={() => setAddingPortion(false)} />
+            ) : <>
                 {plateError && <p className="food-error" role="alert">{plateError}</p>}
                 <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} error={tried ? amountError : null} onUnit={u => {
                     setUnit(u);
                     setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
-                }} servings={food.servings} />
+                }} servings={food.servings} onNewPortion={onAddPortion && (() => setAddingPortion(true))} />
                 <div className="food-foot-buttons">
                     <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
                         Add to plate

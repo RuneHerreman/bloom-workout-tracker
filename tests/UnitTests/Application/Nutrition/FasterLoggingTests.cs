@@ -58,6 +58,24 @@ public sealed class FasterLoggingTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task RecentFoods_AFoodLoggedOnceByThePortion_IsStillThereAmongManyOthers()
+    {
+        for (var i = 0; i < 12; i++)
+        {
+            var other = await Food(_alice, $"Food {i}", new(100, 1, 1, 1));
+            await Eat(_alice, Today.AddDays(-1), other, 100);
+            await Eat(_alice, Today, other, 100);
+        }
+        var pens = (await Create(_alice).Execute(
+            new CreateFoodInput("Witte pens", null, new(240, 12, 6, 19), [new ServingSizeData("witte pens", 100)]))).Food;
+        await Log(_alice).Execute(new LogFoodEntryInput(Today, null, pens.Id, 200, "witte pens", 2));
+
+        var last = (await Recent(_alice).Execute(new GetRecentFoodsInput(Today))).Foods.Single(r => r.Food.Id == pens.Id);
+
+        Assert.Equal((200m, "witte pens", (decimal?)2), (last.Grams, last.ServingName, last.ServingCount));
+    }
+
+    [Fact]
     public async Task RecentFoods_LeaveOutOldDaysDeletedFoodsAndOtherUsers()
     {
         var oats = await Food(_alice, "Oats", new(370, 13, 60, 7));
