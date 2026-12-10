@@ -138,6 +138,7 @@ public static class EFCoreServices
             .AddScoped<IFindLoggedWorkoutsQuery, FindLoggedWorkoutsQuery>()
             .AddScoped<IFindUsersQuery, FindUsersQuery>()
             .AddScoped<ITrainingDaysQuery, TrainingDaysQuery>()
+            .AddScoped<ITrainingSessionsQuery, TrainingSessionsQuery>()
             .AddScoped<ITrainingHistoryQuery, TrainingHistoryQuery>();
     }
 

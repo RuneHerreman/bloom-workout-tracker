@@ -21,6 +21,7 @@ import CardioDetail from "./components/CardioDetail.tsx";
 import PersonalRecords from "./components/PersonalRecords.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import BodyView from "./components/BodyView.tsx";
+import LoadView from "./components/LoadView.tsx";
 import HealthView from "./components/HealthView.tsx";
 import EnergyPanel from "./components/EnergyPanel.tsx";
 import GearDetail from "./components/GearDetail.tsx";
@@ -36,9 +37,9 @@ import "./insights.css";
 
 const InsightsHeatmap = lazy(() => import("./InsightsHeatmap.tsx"));
 
-type Tab = "strength" | "cardio" | "body" | "health" | "gear";
+type Tab = "strength" | "cardio" | "load" | "body" | "health" | "gear";
 
-const TAB_LABELS: Record<Tab, string> = { strength: "Strength", cardio: "Cardio", body: "Body", health: "Health", gear: "Gear" };
+const TAB_LABELS: Record<Tab, string> = { strength: "Strength", cardio: "Cardio", load: "Load", body: "Body", health: "Health", gear: "Gear" };
 
 const gearKm = (v: number) => `${v >= 100 ? Math.round(v) : Math.round(v * 10) / 10} km`;
 const gearKg = (v: number) => (v >= 10_000 ? `${(v / 1000).toFixed(1)} t` : `${Math.round(v)} kg`);
@@ -110,7 +111,9 @@ function InsightsPage() {
     const cardioOn = useFeature("cardio");
     // Steps, sleep and heart metrics belong to the Health data module.
     const healthOn = useFeature("healthData");
-    const hidden = (t: Tab) => (t === "cardio" && !cardioOn) || (t === "health" && !healthOn);
+    // Fitness, fatigue and form belong to the Training science module.
+    const scienceOn = useFeature("trainingScience");
+    const hidden = (t: Tab) => (t === "cardio" && !cardioOn) || (t === "health" && !healthOn) || (t === "load" && !scienceOn);
     const tab: Tab = hidden(chosenTab) ? "strength" : chosenTab;
     const [logs, setLogs] = useState<LoggedWorkout[]>(() => peekLogs() ?? []);
     const [exercises, setExercises] = useState<Record<string, Exercise>>(
@@ -245,7 +248,7 @@ function InsightsPage() {
                         ))}
                     </div>
                     <div className="segmented" role="tablist" aria-label="Insights view">
-                        {(["strength", "cardio", "body", "health", "gear"] as Tab[]).filter(t => !hidden(t)).map(t => (
+                        {(["strength", "cardio", "load", "body", "health", "gear"] as Tab[]).filter(t => !hidden(t)).map(t => (
                             <button key={t} role="tab" aria-selected={tab === t}
                                 className={`segmented-item${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
                                 {TAB_LABELS[t]}
@@ -301,6 +304,8 @@ function InsightsPage() {
                 )}
 
                 {!loading && !error && tab === "body" && <><BodyView range={range} period={period} /><EnergyPanel range={range} /></>}
+
+                {!loading && !error && tab === "load" && <LoadView range={range} />}
 
                 {!loading && !error && tab === "health" && <HealthView range={range} />}
 
