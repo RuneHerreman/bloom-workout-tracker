@@ -227,10 +227,11 @@ public sealed class RouteTests(PostgresFixture db)
         var second = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Zones before 2", Fixture, at.AddDays(1))));
         try
         {
-            // Nothing set yet: no zones, no counting, but a suggestion from the data.
+            // Nothing set yet: no zones, no counting, but the automatic figures the data gives.
             var empty = await client.GetFromJsonAsync<JsonElement>("/api/users/me/heart-rate-zones");
             Assert.Equal(JsonValueKind.Null, empty.GetProperty("zones").ValueKind);
-            Assert.True(empty.GetProperty("suggestion").GetProperty("maxHr").GetInt32() >= 178);
+            Assert.True(empty.GetProperty("automatic").GetProperty("maxHr").GetInt32() >= 150);
+            Assert.Equal(4, empty.GetProperty("automatic").GetProperty("upperBounds").GetArrayLength());
             var plain = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{first}/streams");
             Assert.Equal(JsonValueKind.Null, plain.GetProperty("zoneSeconds").ValueKind);
 
@@ -270,14 +271,17 @@ public sealed class RouteTests(PostgresFixture db)
                 }
             }
 
-            // Edited bounds: recounted again; removing the zones drops the stored counting.
+            // Edited bounds: recounted again; removing your own zones goes back to automatic ones, and recounts with those.
             (await client.PutAsJsonAsync("/api/users/me/heart-rate-zones", new { method = "MaxHr", maxHr = 190, upperBounds = new[] { 120, 140, 160, 175 } })).EnsureSuccessStatusCode();
             Assert.True(await Recount() >= 2);
             Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/users/me/heart-rate-zones")).StatusCode);
+            var automatic = (await client.GetFromJsonAsync<JsonElement>("/api/users/me/heart-rate-zones")).GetProperty("zones");
+            Assert.Equal("Automatic", automatic.GetProperty("method").GetString());
             Assert.True(await Recount() >= 2);
             using var after = factory.Services.CreateScope();
-            Assert.Null((await after.ServiceProvider.GetRequiredService<IActivityRouteRepository>()
-                .ByWorkout(Bloom.Domain.Shared.EntityId.New<LoggedWorkoutId>(first))).Value.ZoneTimes);
+            Assert.Equal(string.Join('-', automatic.GetProperty("upperBounds").EnumerateArray().Select(e => e.GetInt32())),
+                (await after.ServiceProvider.GetRequiredService<IActivityRouteRepository>()
+                    .ByWorkout(Bloom.Domain.Shared.EntityId.New<LoggedWorkoutId>(first))).Value.ZoneTimes!.Fingerprint);
 
             using var anonymous = factory.NewClient();
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/users/me/heart-rate-zones")).StatusCode);
@@ -328,7 +332,7 @@ public sealed class RouteTests(PostgresFixture db)
         Assert.Equal(new[] { stale.Id.Value, never.Id.Value }.Order(), needing.Select(r => r.LoggedWorkoutId.Value).Order());
         Assert.Equal(new[] { counted.Id.Value, stale.Id.Value }.Order(), (await routes.NeedingZoneTimes(user.Id, null, 10)).Select(r => r.LoggedWorkoutId.Value).Order());
         Assert.Single(await routes.NeedingZoneTimes(user.Id, zones.Fingerprint, 1));
-        Assert.Equal(178, await routes.HighestHeartRate(user.Id));
+        Assert.Equal(178, (await routes.HeartRatePeaks(user.Id)).Max(p => p.MaxHr));
     }
 
     [SkippableFact]
@@ -448,6 +452,21 @@ public sealed class RouteTests(PostgresFixture db)
         await using var ctx = db.NewDomainContext();
         var loaded = (await new UserRepository(ctx).ById(user.Id)).Value.HeartRateZones!;
 
+        Assert.True(loaded.SameAs(user.HeartRateZones));
+    }
+
+    [SkippableFact]
+    public async Task Automatic_heart_rate_zones_round_trip_on_the_user()
+    {
+        db.SkipIfUnavailable();
+        var user = TestData.NewUser();
+        user.SetHeartRateZones(HeartRateZones.Create(HeartRateZoneMethod.Automatic, 186, 52, null));
+        await TestData.Save(db, ctx => new UserRepository(ctx).Save(user));
+
+        await using var ctx = db.NewDomainContext();
+        var loaded = (await new UserRepository(ctx).ById(user.Id)).Value.HeartRateZones!;
+
+        Assert.Equal(HeartRateZoneMethod.Automatic, loaded.Method);
         Assert.True(loaded.SameAs(user.HeartRateZones));
     }
 

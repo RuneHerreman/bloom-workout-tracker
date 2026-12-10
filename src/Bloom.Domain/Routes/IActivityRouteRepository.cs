@@ -40,6 +40,6 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
     /// <summary>The best efforts of every processed route of the user that has any, oldest first, without loading the streams.</summary>
     Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default);
 
-    /// <summary>The highest heart rate seen in any of the user's processed routes, to prefill max HR.</summary>
-    Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default);
+    /// <summary>Each processed route's highest heart rate and its day, for automatic zones (routes without heart rate left out).</summary>
+    Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default);
 }

@@ -63,10 +63,14 @@ public class ActivityRouteRepository(DomainDbContext context)
             .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))];
     }
 
-    public async Task<int?> HighestHeartRate(UserId userId, CancellationToken ct = default) =>
-        await Context.ActivityRoutes.AsNoTracking()
-            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
-            .MaxAsync(r => r.Stats!.MaxHr, ct);
+    public async Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default)
+    {
+        var rows = await Context.ActivityRoutes.AsNoTracking()
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Stats!.MaxHr != null)
+            .Select(r => new { r.Stats!.MaxHr, r.StartedAt })
+            .ToListAsync(ct);
+        return [.. rows.Select(r => new HeartRatePeak(r.MaxHr!.Value, DateOnly.FromDateTime(r.StartedAt)))];
+    }
 
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {

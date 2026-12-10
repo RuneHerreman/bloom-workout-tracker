@@ -11,6 +11,11 @@ public enum HeartRateZoneMethod
     HeartRateReserve,
     /// <summary>Percentages of lactate-threshold heart rate.</summary>
     Lthr,
+    /// <summary>
+    /// Bloom picks the figures from the user's data and keeps them current (<see cref="AutomaticHeartRate"/>): heart-rate
+    /// reserve when a resting heart rate is known, percentages of max otherwise.
+    /// </summary>
+    Automatic,
 }
 
 /// <summary>
@@ -30,6 +35,7 @@ public record HeartRateZones : ValueObject
         [HeartRateZoneMethod.MaxHr] = [0.60, 0.70, 0.80, 0.90],
         [HeartRateZoneMethod.HeartRateReserve] = [0.60, 0.70, 0.80, 0.90],
         [HeartRateZoneMethod.Lthr] = [0.85, 0.90, 0.95, 1.00],
+        [HeartRateZoneMethod.Automatic] = [0.60, 0.70, 0.80, 0.90],
     };
 
     public HeartRateZoneMethod Method { get; init; }
@@ -63,6 +69,10 @@ public record HeartRateZones : ValueObject
                 throw new ArgumentException("The heart-rate-reserve method needs a max and a resting heart rate.", nameof(restingHr));
             case HeartRateZoneMethod.Lthr when lthr is null:
                 throw new ArgumentException("The LTHR method needs a lactate-threshold heart rate.", nameof(lthr));
+            case HeartRateZoneMethod.Automatic when maxHr is null:
+                throw new ArgumentException("Automatic zones need a max heart rate.", nameof(maxHr));
+            case HeartRateZoneMethod.Automatic when upperBounds is not null:
+                throw new ArgumentException("Automatic zones are calculated; pick a method to set your own.", nameof(upperBounds));
         }
         if (restingHr is { } rest && maxHr is { } max && rest >= max)
             throw new ArgumentException("Resting heart rate is below the max.", nameof(restingHr));
@@ -80,6 +90,8 @@ public record HeartRateZones : ValueObject
     public static int[] Calculate(HeartRateZoneMethod method, int? maxHr, int? restingHr, int? lthr)
     {
         var fractions = Fractions[method];
+        if (method == HeartRateZoneMethod.Automatic)
+            method = restingHr is null ? HeartRateZoneMethod.MaxHr : HeartRateZoneMethod.HeartRateReserve;
         return method switch
         {
             HeartRateZoneMethod.MaxHr => [.. fractions.Select(f => (int)Math.Round(maxHr!.Value * f, MidpointRounding.AwayFromZero))],

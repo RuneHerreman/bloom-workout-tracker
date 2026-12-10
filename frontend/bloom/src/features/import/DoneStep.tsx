@@ -67,7 +67,7 @@ function DoneStep({ done, onUndo, onAgain, onOpen }: { done: Done; onUndo: () =>
             )}
             <div className="imp-row">
                 {onlyBody ? (
-                    <button className="imp-btn primary" onClick={() => onOpen("/insights")}>See your trend</button>
+                    <button className="imp-btn primary" onClick={() => onOpen("/insights/weight")}>See your trend</button>
                 ) : (
                     <>
                         <button className="imp-btn primary" onClick={() => onOpen("/logbook")}>Open logbook</button>
