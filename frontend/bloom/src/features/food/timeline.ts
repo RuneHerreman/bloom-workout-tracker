@@ -61,11 +61,6 @@ export function isoDate(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** How far ahead food can be logged (planning meals); the API allows the same. */
-export const PLAN_AHEAD_DAYS = 366;
-/** The last day food can be logged on. */
-export const latestFoodDate = (today: string) => shiftDate(today, PLAN_AHEAD_DAYS);
-
 export function shiftDate(date: string, days: number): string {
     const d = atTime(date, 12);
     d.setDate(d.getDate() + days);
