@@ -174,13 +174,13 @@ export interface MacroTargets {
 }
 
 /**
- * Grams per day: protein first (g/kg), then fat (25% of kcal, at least 0.6 g/kg),
+ * Grams per day: protein first (g/kg), then fat (25% of kcal unless `fatShare` says otherwise, at least 0.6 g/kg),
  * carbs take the rest. Protein and fat round to 5 g; carbs are worked out from the
  * rounded values so the three still add up to the target.
  */
-export function macroTargets(p: { kcal: number; weightKg: number; goal: Goal; proteinPerKg?: number }): MacroTargets {
+export function macroTargets(p: { kcal: number; weightKg: number; goal: Goal; proteinPerKg?: number; fatShare?: number }): MacroTargets {
     const proteinG = roundTo(p.weightKg * (p.proteinPerKg ?? PROTEIN_DEFAULT[p.goal]), 5);
-    const fatG = roundTo(Math.max((p.kcal * FAT_SHARE) / 9, p.weightKg * FAT_MIN_PER_KG), 5);
+    const fatG = roundTo(Math.max((p.kcal * (p.fatShare ?? FAT_SHARE)) / 9, p.weightKg * FAT_MIN_PER_KG), 5);
     const carbsG = Math.max(0, roundTo((p.kcal - proteinG * 4 - fatG * 9) / 4, 5));
     return { proteinG, fatG, carbsG, lowCarb: carbsG < p.weightKg * LOW_CARB_PER_KG };
 }
