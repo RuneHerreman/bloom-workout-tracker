@@ -783,3 +783,18 @@
 .module-off { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 4rem 1rem; text-align: center; color: var(--ink-muted); }
 .module-off-text { font-size: var(--text-base); color: var(--ink); }
 .module-off-link { color: var(--primary-light); font-weight: 600; padding: 0.25rem 0; }
+
+/* What the router shows when a page crashes (RouteError): a card in the middle of the screen. */
+.route-error { display: grid; place-items: center; min-height: 100dvh; padding: 1.5rem 1rem; background: var(--surface-light); }
+.route-error-card { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; width: 100%; max-width: 30rem; padding: 2rem 1.5rem; border-radius: var(--widget-border-radius); background: var(--surface-lighter); text-align: center; }
+.route-error-icon { color: var(--ink-muted); }
+.route-error-title { margin: 0; font-size: var(--text-xl); color: var(--ink); }
+.route-error-text { margin: 0; font-size: var(--text-base); line-height: 1.5; color: var(--ink-muted); }
+.route-error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.5rem; }
+.route-error-actions .button-component { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; }
+.route-error-details { align-self: stretch; margin-top: 0.75rem; text-align: left; font-size: var(--text-sm); color: var(--ink-muted); }
+.route-error-details > summary { min-height: 1.5rem; cursor: pointer; }
+.route-error-details pre { max-height: 14rem; margin: 0.5rem 0 0; padding: 0.75rem; overflow: auto; border-radius: var(--radius-md); background: var(--surface-less-light); color: var(--ink); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .route-error-actions { flex-direction: column; align-self: stretch; }
+}

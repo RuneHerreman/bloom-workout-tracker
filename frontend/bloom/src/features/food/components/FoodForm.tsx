@@ -1,18 +1,26 @@
-import { useState, type FormEvent } from "react";
-import { Plus, X } from "lucide-react";
-import type { FoodBody, FoodData, ServingSizeData } from "../types.ts";
+import { useEffect, useState, type FormEvent } from "react";
+import { Plus, ScanBarcode, X } from "lucide-react";
+import type { FoodBody, FoodData, NutrientData, ServingSizeData } from "../types.ts";
+import { getNutrients } from "../api.ts";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { parseAmount } from "../foodMath.ts";
 import { ICON_GROUPS, iconFor } from "../foodIcons.ts";
 import { FoodIcon } from "./FoodIcon.tsx";
 import NumberField from "./NumberField.tsx";
+import BarcodeScanner from "./BarcodeScanner.tsx";
+import { canScanBarcodes, isBarcode } from "../barcode.ts";
 
 /** Starting values for a new food, e.g. a product from the food database with gaps (null = not known). */
 export interface FoodDraft {
     name: string;
     brand: string | null;
-    per100G: { kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; fibreG?: number | null };
+    per100G: {
+        kcal: number | null; proteinG: number | null; carbsG: number | null; fatG: number | null; fibreG?: number | null;
+        other?: Record<string, number> | null;
+    };
     servings: ServingSizeData[];
     icon?: string | null;
+    barcodes?: string[] | null;
 }
 
 interface FoodFormProps {
@@ -24,6 +32,8 @@ interface FoodFormProps {
     notice?: string;
     /** Prefills the name of a new food (what was typed in the search). */
     initialName?: string;
+    /** Prefills the barcode of a new food (a scan the food databases didn't know). */
+    initialBarcode?: string;
     onSave: (body: FoodBody) => Promise<void>;
     onCancel: () => void;
     /** Deletes the food being edited. Entries already logged keep their numbers. */
@@ -34,12 +44,18 @@ type Step = "build" | "basis" | "nutrition";
 const STEPS: Step[] = ["build", "basis", "nutrition"];
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+/** The groups "More nutrients" shows, in order; energy and the macros have their own fields above. */
+const MORE_GROUPS: { group: NutrientData["group"]; title: string }[] = [
+    { group: "Carbs", title: "Carbs" }, { group: "Fat", title: "Fat" }, { group: "Protein", title: "Protein" },
+    { group: "Vitamins", title: "Vitamins" }, { group: "Minerals", title: "Minerals" }, { group: "Other", title: "Other" },
+];
 
 /**
  * A food in three steps, like MacroFactor's: what it is (picture, name, brand), what the values on the label are for
  * (a serving or 100 g), then the values. Values per serving are turned into values per 100 g, which is what's stored.
  */
-function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onDelete }: FoodFormProps) {
+function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSave, onCancel, onDelete }: FoodFormProps) {
     const start: FoodDraft | undefined = food ?? draft;
     // A product from the food database already has its name and values per 100 g: open on the values (what's missing).
     const [step, setStep] = useState<Step>(draft ? "nutrition" : "build");
@@ -57,7 +73,23 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
     const [carbs, setCarbs] = useState(str(start?.per100G.carbsG));
     const [fat, setFat] = useState(str(start?.per100G.fatG));
     const [fibre, setFibre] = useState(str(start?.per100G.fibreG));
+    const [other, setOther] = useState<Record<string, string>>(
+        () => Object.fromEntries(Object.entries(start?.per100G.other ?? {}).map(([k, v]) => [k, String(v)])));
+    const detailed = usePreferences().preferences.loggingAids.detailedNutrients;
+    const [catalog, setCatalog] = useState<NutrientData[] | null>(null);
+    useEffect(() => {
+        if (!detailed) return;
+        let live = true;
+        getNutrients().then(list => { if (live) setCatalog(list); }).catch(() => { /* no list: energy and macros still work */ });
+        return () => { live = false; };
+    }, [detailed]);
     const [servings, setServings] = useState(start?.servings.map(s => ({ name: s.name, grams: String(s.grams) })) ?? []);
+    const [barcodes, setBarcodes] = useState<string[]>(start?.barcodes ?? (initialBarcode ? [initialBarcode] : []));
+    const [barcodeText, setBarcodeText] = useState("");
+    const [scanningBarcode, setScanningBarcode] = useState(false);
+    const canScan = canScanBarcodes();
+    /** The save refused because a barcode is on another food: the body to send again with "move". */
+    const [taken, setTaken] = useState<FoodBody | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -80,9 +112,21 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
         }
     }
 
+    /** Adds the typed (or scanned) code; false when it isn't one. */
+    function addBarcode(code: string): boolean {
+        const digits = code.replace(/\s/g, "");
+        if (!digits) return true;
+        if (!isBarcode(digits)) return false;
+        setBarcodes(list => (list.includes(digits) || list.length >= 10 ? list : [...list, digits]));
+        setBarcodeText("");
+        return true;
+    }
+
     /** Checks the step being left; null when it's fine. */
     function problem(s: Step): string | null {
-        if (s === "build") return name.trim() ? null : "Give the food a name.";
+        if (s === "build" && !name.trim()) return "Give the food a name.";
+        // A number typed and not added yet counts, so nobody loses it by pressing Next.
+        if (s === "build") return addBarcode(barcodeText) ? null : "A barcode is 6 to 14 digits.";
         if (s === "basis" && basis === "serving") {
             if (grams === null || Number.isNaN(grams) || grams <= 0) return "Enter what one serving weighs.";
             if (count === null || Number.isNaN(count) || count <= 0 || !servingName.trim()) return "Describe the serving, e.g. 1 portion.";
@@ -109,6 +153,13 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
         const factor = basis === "serving" && grams ? 100 / grams : 1;
         const [k, p, c, f] = (values as number[]).map(v => round1(v * factor));
         const fibre100 = fb == null ? null : round1(fb * factor);
+        const other100: Record<string, number> = {};
+        for (const [key, text] of Object.entries(other)) {
+            const v = parseAmount(text);
+            if (v === null) continue;
+            if (Number.isNaN(v)) { setError(`${catalog?.find(n => n.key === key)?.name ?? key} must be a number, or left empty.`); return; }
+            other100[key] = round2(v * factor);
+        }
         if (k > 900 || p + c + f > 105) {
             setError(basis === "serving"
                 ? "That's more than 900 kcal or 100 g of macros per 100 g: check the serving weight."
@@ -125,20 +176,33 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
             ...extra.map(s => ({ name: s.name, grams: s.grams as number })),
         ].filter((s, i, all) => all.findIndex(o => o.name.toLowerCase() === s.name.toLowerCase()) === i);
 
+        await send({
+            name: name.trim(),
+            brand: brand.trim() || null,
+            per100G: { kcal: k, proteinG: p, carbsG: c, fatG: f, fibreG: fibre100, other: other100 },
+            servings: portions,
+            icon,
+            barcodes,
+        });
+    }
+
+    async function send(body: FoodBody) {
         setError(null);
+        setTaken(null);
         setSaving(true);
         try {
-            await onSave({
-                name: name.trim(),
-                brand: brand.trim() || null,
-                per100G: { kcal: k, proteinG: p, carbsG: c, fatG: f, fibreG: fibre100 },
-                servings: portions,
-                icon,
-            });
+            await onSave(body);
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't save the food, try again.");
+            const e = err as { error?: string; status?: number };
+            // The barcode is on another of your foods: say which, and offer to move it here.
+            if (e?.status === 409) setTaken(body);
+            setError(e?.error ?? "Couldn't save the food, try again.");
             setSaving(false);
         }
+    }
+
+    if (scanningBarcode) {
+        return <BarcodeScanner onCancel={() => setScanningBarcode(false)} onDetected={code => { addBarcode(code); setScanningBarcode(false); }} />;
     }
 
     if (picking) {
@@ -176,6 +240,36 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
                         <span className="food-wizard-label">Brand name</span>
                         <input type="text" value={brand} maxLength={80} placeholder="Enter brand name" onChange={e => setBrand(e.target.value)} />
                     </label>
+                    {!food?.recipe && (
+                        <div className="food-wizard-field">
+                            <label className="food-wizard-label" htmlFor="food-barcode-input">Barcode</label>
+                            {barcodes.length > 0 && (
+                                <ul className="food-barcodes" aria-label="Barcodes">
+                                    {barcodes.map(code => (
+                                        <li key={code} className="food-barcode">
+                                            <span>{code}</span>
+                                            <button type="button" className="food-icon-btn" aria-label={`Remove barcode ${code}`}
+                                                onClick={() => setBarcodes(list => list.filter(c => c !== code))}>
+                                                <X size={15} aria-hidden />
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            <div className="tool-field food-barcode-add">
+                                <input id="food-barcode-input" type="text" inputMode="numeric" value={barcodeText} maxLength={20}
+                                    placeholder={canScan ? "Scan or type the number" : "Type the number under the bars"}
+                                    onChange={e => setBarcodeText(e.target.value)}
+                                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (!addBarcode(barcodeText)) setError("A barcode is 6 to 14 digits."); } }} />
+                                {canScan && (
+                                    <button type="button" className="food-chip-btn food-barcode-scan" onClick={() => setScanningBarcode(true)}>
+                                        <ScanBarcode size={17} aria-hidden /> Scan
+                                    </button>
+                                )}
+                            </div>
+                            <span className="food-field-hint">Scanning it later finds this food first, before the food databases.</span>
+                        </div>
+                    )}
                 </>
             )}
 
@@ -253,12 +347,22 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
                         <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
                         <NumberField label="Fibre" note="optional" unit="g" value={fibre} onChange={setFibre} placeholder="—" />
                     </div>
+                    {detailed && catalog && (
+                        <MoreNutrients catalog={catalog} values={other} onChange={(key, v) => setOther(o => ({ ...o, [key]: v }))} />
+                    )}
                 </>
             )}
 
-            {error && <p className="food-error" role="alert">{error}</p>}
             {confirmDelete && <p className="tool-hint" role="status">Entries you already logged keep their numbers. Tap again to delete.</p>}
             <div className="food-sheet-foot">
+                {/* In the bar, so a refusal shows wherever the long nutrient list is scrolled to. */}
+                {error && <p className="food-error" role="alert">{error}</p>}
+                {taken && (
+                    <button type="button" className="food-text-btn food-barcode-move" disabled={saving}
+                        onClick={() => void send({ ...taken, moveBarcodes: true })}>
+                        Move the barcode to this food
+                    </button>
+                )}
                 <div className="food-foot-buttons food-foot-stack">
                     {step === "nutrition" ? (
                         <button type="submit" className="button-component green food-primary" disabled={saving}>
@@ -280,6 +384,40 @@ function FoodForm({ food, draft, notice, initialName = "", onSave, onCancel, onD
                 </div>
             </div>
         </form>
+    );
+}
+
+/**
+ * Every other nutrient the label lists, grouped like the breakdown (sugars under carbs, omega-3 under polyunsaturated),
+ * all optional: an empty field is unknown, not zero. Folded until opened, open when something is filled in.
+ */
+function MoreNutrients({ catalog, values, onChange }: { catalog: NutrientData[]; values: Record<string, string>; onChange: (key: string, value: string) => void }) {
+    const filled = Object.values(values).filter(v => v.trim() !== "").length;
+    const depth = (n: NutrientData): number => {
+        const parent = n.parent ? catalog.find(p => p.key === n.parent) : undefined;
+        return parent && !parent.core ? depth(parent) + 1 : 0;
+    };
+    return (
+        <details className="food-more-nutrients" open={filled > 0 || undefined}>
+            <summary>
+                More nutrients<em>{filled > 0 ? `${filled} filled` : "optional"}</em>
+            </summary>
+            {MORE_GROUPS.map(({ group, title }) => {
+                const list = catalog.filter(n => n.group === group && !n.core);
+                if (list.length === 0) return null;
+                return (
+                    <fieldset key={group} className="food-nutrient-group">
+                        <legend>{title}</legend>
+                        {list.map(n => (
+                            <div key={n.key} className={`food-nutrient-field depth-${Math.min(depth(n), 2)}`}>
+                                <NumberField label={n.name} unit={n.unit} value={values[n.key] ?? ""} placeholder="—"
+                                    onChange={v => onChange(n.key, v)} />
+                            </div>
+                        ))}
+                    </fieldset>
+                );
+            })}
+        </details>
     );
 }
 

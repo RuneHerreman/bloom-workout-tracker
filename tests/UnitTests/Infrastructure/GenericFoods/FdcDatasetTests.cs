@@ -23,6 +23,47 @@ public sealed class FdcDatasetTests
     }
 
     [Fact]
+    public async Task Other_nutrients_are_kept_by_catalog_key_in_the_datasets_units()
+    {
+        var foods = await Sample();
+        var banana = foods.Single(f => f.Name == "Bananas, raw");
+
+        Assert.Equal(new Dictionary<string, decimal>
+        {
+            ["water"] = 74.91m,
+            ["sugars"] = 12.23m,
+            ["potassium"] = 358m,
+            ["vitamin_c"] = 8.7m,
+            ["b6_pyridoxine"] = 0.37m,
+            ["magnesium"] = 27m,
+            ["sodium"] = 1m,
+            ["vitamin_a"] = 3m,
+            ["folate"] = 20m,
+        }, banana.Other);
+        Assert.Empty(foods.Single(f => f.Name.StartsWith("Chicken", StringComparison.Ordinal)).Other);
+    }
+
+    [Fact]
+    public void Omega_3_is_the_sum_of_its_fatty_acids_and_the_first_listed_number_wins()
+    {
+        var other = FdcNutrients.Read(new Dictionary<string, decimal>
+        {
+            ["851"] = 0.1m,
+            ["629"] = 0.5m,
+            ["631"] = 0.2m,
+            ["621"] = 1.2m, // ALA, EPA, DPA, DHA
+            ["619"] = 9m,                                                    // 18:3 undifferentiated: ALA is already known
+            ["417"] = 30m,                                                   // total folate, no DFE
+            ["999"] = 1m,                                                    // not a nutrient Bloom keeps
+        });
+
+        Assert.Equal(2m, other["omega_3"]);
+        Assert.Equal(0.1m, other["omega_3_ala"]);
+        Assert.Equal(30m, other["folate"]);
+        Assert.Equal(5, other.Count); // omega-3, ALA, EPA, DHA, folate
+    }
+
+    [Fact]
     public async Task A_foundation_food_without_published_kcal_uses_the_atwater_specific_value()
     {
         var chicken = (await Sample()).Single(f => f.Name == "Chicken, breast, boneless, skinless, raw");

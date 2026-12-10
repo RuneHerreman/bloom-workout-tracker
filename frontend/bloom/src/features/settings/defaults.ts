@@ -9,10 +9,10 @@ export const DEFAULT_PREFERENCES: PreferencesResponse = {
     modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true },
     feedback: {
         insights: true, mutedInsightTopics: [], predictions: true, prCelebrations: true,
-        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true,
+        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true, nutrientTargets: true,
     },
     prompts: { sessionRpe: "Always", readinessCheckIn: "Never" },
-    loggingAids: { quickLog: true, voiceLogging: true, recentFoodsFirst: true, foodTimelineFrom: 6, foodTimelineTo: 23 },
+    loggingAids: { quickLog: true, voiceLogging: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23 },
     notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, checkInEmail: false, goalReached: true, connectionProblems: true },
     privacy: { hideSensitiveNumbers: false, showOnLeaderboard: true },
 };
