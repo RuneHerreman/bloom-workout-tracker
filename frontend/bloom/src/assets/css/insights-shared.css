@@ -3,7 +3,7 @@
    categorical slots pass colour-blind separation on both surfaces, the zone
    ramp is a single-hue ordinal scale stepped separately for dark mode. */
 
-.insights-page, .dashboard {
+.insights-page, .dashboard, .metric-page, .insights-index {
     --viz-1: #1baf7a;
     --viz-2: #eb6834;
     --viz-grid: #ece7dd;
@@ -22,7 +22,7 @@
     min-height: 100%;
 }
 
-.dark .insights-page, .dark .dashboard {
+.dark .insights-page, .dark .dashboard, .dark .metric-page, .dark .insights-index {
     --viz-1: #34c08a;
     --viz-2: #ec7440;
     --viz-grid: rgb(255 255 255 / 0.07);
@@ -68,6 +68,9 @@
 .segmented-item:hover { color: var(--ink); }
 .segmented-item.active { background: var(--surface-lighter); color: var(--ink); box-shadow: var(--shadow-sm); }
 .segmented-sm .segmented-item { padding: 0.3rem 0.65rem; font-size: var(--text-xs); }
+/* Stretched to its container, equal options: a form field or a sheet's toolbar. */
+.segmented-fill { display: flex; width: 100%; box-sizing: border-box; }
+.segmented-fill .segmented-item { flex: 1 1 0; min-width: 0; min-height: 2.25rem; padding-inline: 0.4rem; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

@@ -1,0 +1,103 @@
+// Ranges (1W … All), buckets (Day / Week / Month) and the date maths the metric pages share. Dates are local
+// yyyy-MM-dd strings, weeks start on Monday (like the server's series).
+
+import { shiftDate } from "../food/timeline.ts";
+
+export type RangeKey = "1W" | "1M" | "3M" | "6M" | "1Y" | "All";
+/** Same names as the server's InsightBucket. */
+export type Bucket = "Day" | "Week" | "Month";
+
+export const RANGES: readonly RangeKey[] = ["1W", "1M", "3M", "6M", "1Y", "All"];
+
+/** The averaging that makes sense for each range: a day per point stops being readable past half a year. */
+export const BUCKETS_FOR: Record<RangeKey, readonly Bucket[]> = {
+    "1W": ["Day"],
+    "1M": ["Day", "Week"],
+    "3M": ["Day", "Week"],
+    "6M": ["Day", "Week", "Month"],
+    "1Y": ["Week", "Month"],
+    All: ["Week", "Month"],
+};
+
+export const BUCKET_LABEL: Record<Bucket, string> = { Day: "Daily", Week: "Weekly", Month: "Monthly" };
+
+/** A metric that's measured every day (weight, sleep) shows days for longer than one counted per session. */
+export function defaultBucket(range: RangeKey, daily: boolean): Bucket {
+    const allowed = BUCKETS_FOR[range];
+    if (daily && (range === "1W" || range === "1M" || range === "3M")) return "Day";
+    if (range === "1W") return "Day";
+    return allowed.includes("Week") && range !== "1Y" && range !== "All" ? "Week" : range === "All" ? "Month" : "Week";
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const toDate = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const fromDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+export const toMs = (date: string) => toDate(date).getTime();
+
+/** The first day of a range ending today; null for All (the data decides). */
+export function rangeStart(range: RangeKey, today: string): string | null {
+    const d = toDate(today);
+    switch (range) {
+        case "1W": return shiftDate(today, -6);
+        case "1M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 1, d.getDate() + 1));
+        case "3M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 3, d.getDate() + 1));
+        case "6M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 6, d.getDate() + 1));
+        case "1Y": return fromDate(new Date(d.getFullYear() - 1, d.getMonth(), d.getDate() + 1));
+        case "All": return null;
+    }
+}
+
+export function bucketStart(date: string, bucket: Bucket): string {
+    const d = toDate(date);
+    if (bucket === "Week") return shiftDate(date, -((d.getDay() + 6) % 7));
+    if (bucket === "Month") return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
+    return date;
+}
+
+export function nextBucket(start: string, bucket: Bucket): string {
+    const d = toDate(start);
+    if (bucket === "Week") return shiftDate(start, 7);
+    if (bucket === "Month") return fromDate(new Date(d.getFullYear(), d.getMonth() + 1, 1));
+    return shiftDate(start, 1);
+}
+
+/** Every bucket start touching [from, to], oldest first. */
+export function bucketStarts(from: string, to: string, bucket: Bucket): string[] {
+    const out: string[] = [];
+    for (let b = bucketStart(from, bucket); b <= to; b = nextBucket(b, bucket)) out.push(b);
+    return out;
+}
+
+/** Roughly one bucket, for laying bars out. */
+export const bucketMs = (bucket: Bucket) => (bucket === "Day" ? 1 : bucket === "Week" ? 7 : 30.44) * 86_400_000;
+
+/** What a point covers, for the header while you scrub: "Tue 8 Dec", "Week of 7 Dec", "December 2026". */
+export function bucketLabel(start: string, bucket: Bucket): string {
+    const d = toDate(start);
+    if (bucket === "Month") return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+    return bucket === "Week" ? `Week of ${day}` : `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${day}`;
+}
+
+/**
+ * Groups dated readings into buckets and reduces each bucket (mean, sum, last…). Buckets without readings are null,
+ * so a line skips them and a bar stays empty.
+ */
+export function bucketize<T>(items: T[], dateOf: (t: T) => string, valueOf: (t: T) => number | null,
+    from: string, to: string, bucket: Bucket, reduce: (values: number[]) => number = mean): { start: string; value: number | null }[] {
+    const groups = new Map<string, number[]>();
+    for (const it of items) {
+        const date = dateOf(it);
+        const v = valueOf(it);
+        if (date < from || date > to || v == null) continue;
+        const key = bucketStart(date, bucket);
+        groups.set(key, [...(groups.get(key) ?? []), v]);
+    }
+    return bucketStarts(from, to, bucket).map(start => {
+        const vs = groups.get(start);
+        return { start, value: vs?.length ? reduce(vs) : null };
+    });
+}
+
+export const mean = (vs: number[]) => vs.reduce((a, b) => a + b, 0) / vs.length;
