@@ -45,7 +45,8 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or FoodNotFoundException
                 or FoodEntryNotFoundException
                 or SavedMealNotFoundException
-                or CheckInNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
+                or CheckInNotFoundException
+                or GoalNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 
             RouteUnprocessableException e => (StatusCodes.Status422UnprocessableEntity, e.Message),
 
@@ -59,6 +60,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             CheckInConflictException e => (StatusCodes.Status409Conflict, e.Message),
             BarcodeTakenException e => (StatusCodes.Status409Conflict, e.Message),
             NutritionModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
+            GoalsModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
 
             StravaRateLimitedException => (StatusCodes.Status429TooManyRequests, "Strava rate limit reached; try again later."),
 
