@@ -1,0 +1,108 @@
+/* A metric page (Insights): one centred column on every screen, cards on the page floor. */
+.metric-page { display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 48rem; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
+.metric-top { display: flex; flex-direction: column; gap: 0.25rem; }
+.metric-back { display: inline-flex; align-items: center; gap: 0.15rem; align-self: flex-start; margin-left: -0.3rem; font-size: var(--text-sm); font-weight: 500; color: var(--ink-muted); text-decoration: none; }
+.metric-back:hover { color: var(--ink); }
+.metric-title { margin: 0.25rem 0 0; font-family: var(--serif), serif; font-size: var(--text-2xl); font-weight: 500; color: var(--ink); }
+
+.metric-panel { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.1rem 1.25rem; border-radius: var(--radius-lg); background: var(--surface-lighter); border: 0.0625rem solid var(--border-light); min-width: 0; }
+.metric-section-title { margin: 0; font-size: var(--text-md); font-weight: 550; color: var(--ink); }
+
+/* The big numbers: label small and muted, value large in the sans. */
+.metric-headline { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; min-height: 3.6rem; }
+.metric-headline-main, .metric-headline-side { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.metric-headline-side { align-items: flex-end; text-align: right; }
+.metric-headline-label { font-size: var(--text-sm); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-headline-value { font-size: 2rem; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.metric-headline-unit { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
+.metric-headline-diff { font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.metric-headline-diff.tone-good { color: var(--trend-up); }
+.metric-headline-diff.tone-bad { color: var(--trend-down); }
+
+.metric-chart-skeleton { height: 14rem; border-radius: var(--radius-md); }
+.metric-empty { display: grid; place-items: center; min-height: 14rem; margin: 0; padding: 1rem; text-align: center; font-size: var(--text-sm); color: var(--ink-muted); }
+
+/* Range and averaging share one tray: equal range segments, then a divider and the averaging menu. */
+.metric-range-tray { display: flex; align-items: stretch; gap: 0.15rem; padding: 0.2rem; border-radius: var(--radius-md); background: var(--surface-less-light); }
+.metric-range-tray .segmented { flex: 1; min-width: 0; padding: 0; background: none; border-radius: 0; }
+.metric-range-tray .segmented-item { min-height: 2rem; font-size: var(--text-sm); }
+.metric-bucket { position: relative; display: flex; flex-shrink: 0; padding-left: 0.2rem; border-left: 0.0625rem solid var(--border); }
+.metric-bucket-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.2rem; min-height: 2rem; padding: 0 0.55rem 0 0.7rem; border: none; border-radius: var(--radius-sm); background: none; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.metric-bucket-btn:hover, .metric-bucket-btn[aria-expanded=true] { background: var(--surface-lighter); }
+.metric-bucket-btn svg { color: var(--ink-muted); }
+.metric-bucket-menu { position: absolute; right: 0; bottom: calc(100% + 0.4rem); z-index: 20; display: flex; flex-direction: column; min-width: 9.5rem; padding: 0.3rem; border: 0.0625rem solid var(--border-light); border-radius: var(--radius-md); background: var(--surface-lighter); box-shadow: var(--shadow-md, 0 8px 24px rgb(0 0 0 / 0.12)); }
+.metric-bucket-menu button, .metric-sheet-options button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: none; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.metric-bucket-menu button { min-height: 2.25rem; padding: 0 0.65rem; border-radius: var(--radius-sm); font-size: var(--text-sm); }
+.metric-bucket-menu button:hover, .metric-bucket-menu button:focus-visible { background: var(--surface-light); outline: none; }
+.metric-bucket-menu button.active, .metric-sheet-options button.active { font-weight: 600; }
+.metric-extra { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.metric-extra > .segmented { flex: 1; }
+
+/* Legend: a short key beside each label (never coloured text). */
+.metric-legend { gap: 0.7rem; }
+.metric-legend-item { display: flex; align-items: flex-start; gap: 0.7rem; font-size: var(--text-sm); }
+.metric-legend-label { display: block; font-weight: 500; color: var(--ink); }
+.metric-legend-note { display: block; color: var(--ink-muted); }
+.metric-key { flex-shrink: 0; width: 1.1rem; height: 1.1rem; margin-top: 0.05rem; position: relative; }
+.metric-key-line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--key); }
+.metric-key-dot::before { content: ""; position: absolute; inset: 0.25rem; border-radius: 50%; background: var(--key); }
+.metric-key-bar::before { content: ""; position: absolute; left: 0.3rem; right: 0.3rem; top: 0.15rem; bottom: 0.15rem; border-radius: 2px 2px 0 0; background: var(--key); }
+.metric-key-target::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed var(--key); }
+
+.metric-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.25rem; margin: 0; }
+.metric-facts > div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.metric-facts dt { font-size: var(--text-sm); color: var(--ink-muted); }
+.metric-facts dd { margin: 0; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.weigh-in-form { display: flex; flex-direction: column; gap: 1rem; }
+.weigh-in-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.weigh-in-delete { margin-right: auto; }
+.weigh-in-confirm { margin-right: auto; font-size: var(--text-sm); color: var(--ink); }
+.metric-rows { list-style: none; margin: 0; padding: 0; }
+.metric-rows li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.65rem 0; border-top: 0.0625rem solid var(--border-light); font-size: var(--text-sm); }
+.metric-rows li:first-child { border-top: none; padding-top: 0; }
+.metric-row-label { display: flex; flex-direction: column; min-width: 0; color: var(--ink); }
+.metric-row-sub { color: var(--ink-muted); }
+.metric-row-btn { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; min-height: 1.5rem; cursor: pointer; border-radius: var(--radius-sm); }
+.metric-row-btn:hover .metric-row-label { color: var(--ink); }
+.metric-row-btn:focus-visible { outline: 0.125rem solid var(--accent, currentColor); outline-offset: 0.25rem; }
+.metric-row-chevron { margin-left: 0.25rem; vertical-align: -0.125rem; color: var(--ink-muted); }
+.metric-row-value { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.metric-more { align-self: stretch; min-height: 2.75rem; margin: 0.25rem 0 -0.35rem; border: none; border-top: 0.0625rem solid var(--border-light); background: none; font: inherit; font-size: var(--text-sm); font-weight: 550; color: var(--primary); cursor: pointer; }
+.dark .metric-more { color: var(--primary-muted); }
+.metric-more:hover { text-decoration: underline; }
+
+.metric-sheet-options { display: flex; flex-direction: column; padding-bottom: 0.5rem; }
+.metric-sheet-options button { min-height: 3.25rem; padding: 0 0.25rem; border-top: 0.0625rem solid var(--border-light); font-size: var(--text-md); }
+.metric-sheet-options button:first-child { border-top: none; }
+.metric-sheet-options svg, .metric-bucket-menu svg { color: var(--primary-light); }
+
+/* The picker (lifts, muscles, activities): pinned chips and an "All" button that opens the list. */
+.metric-picker { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.1rem 0.1rem 0.3rem; scrollbar-width: none; }
+.metric-picker::-webkit-scrollbar { display: none; }
+.metric-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.25rem; max-width: 14rem; padding: 0 0.9rem; border: 0.0625rem solid var(--border-light); border-radius: 999px; background: var(--surface-lighter); font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--ink); cursor: pointer; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-chip-search { justify-content: center; width: 2.25rem; padding: 0; color: var(--ink-muted); }
+.metric-chip-search:hover { color: var(--ink); }
+.metric-chip.active { border-color: var(--primary); background: var(--primary); color: var(--surface-lighter); }
+.metric-list { list-style: none; margin: 0; padding: 0; }
+.metric-list-item { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.5rem 0.25rem; border: none; border-top: 0.0625rem solid var(--border-light); background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
+.metric-list li:first-child .metric-list-item { border-top: none; }
+.metric-list-item.active .metric-list-name { font-weight: 600; }
+.metric-list-name { display: flex; flex-direction: column; min-width: 0; font-size: var(--text-sm); }
+.metric-list-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.metric-list-meta { color: var(--ink-muted); }
+.metric-list-change { min-width: 3.5rem; font-size: var(--text-sm); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.metric-list-change.tone-good { color: var(--trend-up); }
+.metric-list-change.tone-bad { color: var(--trend-down); }
+.metric-search { width: 100%; height: var(--field-height); margin-bottom: 0.5rem; padding: 0 0.85rem; border: 0.0625rem solid var(--border-light); border-radius: var(--radius-md); background: var(--surface-light); font: inherit; color: var(--ink); }
+
+@media (max-width: 768px) {
+    .metric-page { padding: 1rem 1rem 6rem; gap: 0.75rem; }
+    .metric-panel { padding: 1rem; }
+    .metric-range-tray .segmented-item, .metric-bucket-btn { min-height: 2.5rem; }
+    .metric-headline-value { font-size: 1.75rem; }
+}
+@media (max-width: 480px) {
+    .metric-range-tray .segmented-item { padding-inline: 0.2rem; font-size: var(--text-xs); }
+    .metric-bucket-btn { padding: 0 0.35rem 0 0.5rem; font-size: var(--text-xs); }
+}

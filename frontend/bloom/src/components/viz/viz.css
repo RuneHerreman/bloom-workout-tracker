@@ -1,0 +1,24 @@
+/* Small, reusable chart pieces for cards: rings, sparklines, mini bars. */
+
+.progress-ring { --ring-color: var(--primary-light); position: relative; display: inline-grid; place-items: center; flex-shrink: 0; }
+.progress-ring-md { width: 5.25rem; height: 5.25rem; }
+.progress-ring-lg { width: 6.5rem; height: 6.5rem; }
+.progress-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.progress-ring-track { fill: none; stroke: var(--grey-light); stroke-width: 9; }
+.progress-ring-fill { fill: none; stroke: var(--ring-color); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray 0.4s ease-out; }
+.progress-ring-text { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1.1; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .progress-ring-fill { transition: none; } }
+
+.sparkline, .minibars { display: block; width: 100%; height: 2.5rem; overflow: visible; }
+.sparkline-empty { display: block; height: 2.5rem; }
+.sparkline-dot { fill: var(--ink-muted); opacity: 0.45; }
+.minibars-target { stroke: var(--ink-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+
+.dotgrid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.1875rem; width: 100%; max-width: 10rem; }
+.dotgrid > span { aspect-ratio: 1; border-radius: 0.1875rem; background: var(--grey-light); }
+.dotgrid > span.on { background: var(--dot-color); }
+
+.targetbar { position: relative; display: block; width: 100%; height: 0.75rem; border-radius: 0.2rem; background: var(--grey-light); }
+.targetbar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.targetbar-tick { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 0.125rem; margin-left: -0.0625rem; border-radius: 1px; background: var(--ink-muted); }
+.minibars-zero { stroke: var(--border); stroke-width: 1; }

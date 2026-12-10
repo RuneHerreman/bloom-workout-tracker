@@ -1,0 +1,33 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.Insights;
+
+public static class InsightsEndpoints
+{
+    public static RouteGroupBuilder MapInsightsEndpoints(this IEndpointRouteBuilder app)
+    {
+        RouteGroupBuilder group = app.MapGroup("/insights")
+            .WithTags("Insights")
+            .RequireAuthorization();
+
+        group.MapGet("/training", GetTrainingSeriesController.Invoke)
+            .WithName(nameof(GetTrainingSeriesController))
+            .WithDescription("Workouts, active days, working sets, volume, average reps in reserve and records per day, week or month (UTC days, weeks from Monday).");
+
+        group.MapGet("/lifts", GetLiftSeriesController.Invoke)
+            .WithName(nameof(GetLiftSeriesController))
+            .WithDescription("Estimated 1RM per session of one lift (default: the most trained), plus a summary of every lift trained in the period.");
+
+        group.MapGet("/muscles", GetMuscleSeriesController.Invoke)
+            .WithName(nameof(GetMuscleSeriesController))
+            .WithDescription("Working sets per body area per day, week or month for one area (default: the most trained), plus every area's total.");
+
+        group.MapGet("/cardio", GetCardioSeriesController.Invoke)
+            .WithName(nameof(GetCardioSeriesController))
+            .WithDescription("Cardio sessions, distance, time and pace per day, week or month, for one activity or all, plus every activity's total and the sessions.");
+
+        return group;
+    }
+}

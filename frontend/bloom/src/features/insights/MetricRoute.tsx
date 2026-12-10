@@ -1,0 +1,48 @@
+import type { ComponentType } from "react";
+import { Navigate, useParams } from "react-router-dom";
+import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
+import { usePreferences } from "../../context/PreferencesContext.tsx";
+import { METRIC_BY_KEY, type MetricDef, type MetricKey } from "./metrics.ts";
+import { EffortMetric, LiftsMetric, MusclesMetric, RecordsMetric, VolumeMetric, WorkoutsMetric } from "./pages/training.tsx";
+import { BodyFatMetric, WeightMetric } from "./pages/body.tsx";
+import { CaloriesMetric, EnergyBalanceMetric, ExpenditureMetric, MacrosMetric, ProteinMetric, ProteinPerKgMetric } from "./pages/nutrition.tsx";
+import { HrvMetric, RestingHrMetric, SleepMetric, StepsMetric } from "./pages/recovery.tsx";
+import { BestEffortsMetric, CardioMetric } from "./pages/cardio.tsx";
+import { GearMetric } from "./pages/gear.tsx";
+
+const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
+    workouts: WorkoutsMetric,
+    volume: VolumeMetric,
+    effort: EffortMetric,
+    records: RecordsMetric,
+    lifts: LiftsMetric,
+    muscles: MusclesMetric,
+    weight: WeightMetric,
+    "body-fat": BodyFatMetric,
+    calories: CaloriesMetric,
+    macros: MacrosMetric,
+    protein: ProteinMetric,
+    "protein-per-kg": ProteinPerKgMetric,
+    expenditure: ExpenditureMetric,
+    "energy-balance": EnergyBalanceMetric,
+    sleep: SleepMetric,
+    hrv: HrvMetric,
+    "resting-hr": RestingHrMetric,
+    steps: StepsMetric,
+    cardio: CardioMetric,
+    "best-efforts": BestEffortsMetric,
+    gear: GearMetric,
+};
+
+/** /insights/:metric(/:id): one metric's graph page; an unknown address goes back to the index. */
+function MetricRoute() {
+    const { metric } = useParams();
+    const { preferences } = usePreferences();
+    const def = metric ? METRIC_BY_KEY[metric as MetricKey] : undefined;
+    const Page = def ? PAGES[def.key] : undefined;
+    if (!def || !Page) return <Navigate to="/insights" replace />;
+    if (def.module && !preferences.modules[def.module]) return <ModuleOffPage title={def.title} />;
+    return <Page key={def.key} def={def} />;
+}
+
+export default MetricRoute;
