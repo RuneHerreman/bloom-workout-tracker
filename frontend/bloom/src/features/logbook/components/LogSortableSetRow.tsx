@@ -107,7 +107,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, onSetChange, onDe
                         max={10}
                         aria-label={label("reps in reserve")}
                         value={item.set.rir ?? ""}
-                        placeholder="—"
+                        placeholder={hint?.rir != null ? String(hint.rir) : "—"}
                         onFocus={e => e.target.select()}
                         onChange={e => onSetChange(item.id, { ...item.set, rir: toNumber(e.target.value) })}
                     />

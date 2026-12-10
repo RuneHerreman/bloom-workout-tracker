@@ -44,6 +44,7 @@ public class WorkoutTemplateConfiguration : IEntityTypeConfiguration<WorkoutTemp
 
                 sets.Property(x => x.Duration).IsRequired(false);
                 sets.Property(x => x.Reps).IsRequired(false);
+                sets.Property(x => x.Rir).IsRequired(false);
 
                 // Multi-property VO => owned
                 sets.OwnsOne(x => x.Distance, d =>

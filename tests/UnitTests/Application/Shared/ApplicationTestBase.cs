@@ -28,6 +28,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryDailyActivityRepository DailyActivityRepository;
     protected readonly InMemorySleepSessionRepository SleepSessionRepository;
     protected readonly InMemoryHeartMetricsRepository HeartMetricsRepository;
+    protected readonly InMemoryWellnessCheckInRepository WellnessCheckInRepository = new();
     protected readonly InMemoryStravaConnectionRepository StravaConnectionRepository;
     protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
     protected readonly InMemoryGoogleHealthConnectionRepository GoogleHealthConnectionRepository;
@@ -88,6 +89,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IDailyActivityRepository>(DailyActivityRepository);
         UnitOfWork.RegisterRepository<ISleepSessionRepository>(SleepSessionRepository);
         UnitOfWork.RegisterRepository<IHeartMetricsRepository>(HeartMetricsRepository);
+        UnitOfWork.RegisterRepository<IWellnessCheckInRepository>(WellnessCheckInRepository);
         UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
         UnitOfWork.RegisterRepository<IGoogleHealthConnectionRepository>(GoogleHealthConnectionRepository);
         UnitOfWork.RegisterRepository<IYearInReviewDeliveryRepository>(YearInReviewDeliveryRepository);

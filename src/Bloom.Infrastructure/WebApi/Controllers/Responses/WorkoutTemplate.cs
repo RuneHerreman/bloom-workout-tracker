@@ -27,7 +27,8 @@ public record PlannedSet(
     int? Reps,
     TimeSpan? Duration,
     decimal? Distance,
-    string? DistanceUnit
+    string? DistanceUnit,
+    int? Rir
 );
 
 public static class WorkoutTemplateExtensions
@@ -59,6 +60,7 @@ public static class WorkoutTemplateExtensions
             data.Reps,
             data.Duration,
             data.Distance?.Value,
-            data.Distance?.Unit.ToString()
+            data.Distance?.Unit.ToString(),
+            data.Rir
         );
 }

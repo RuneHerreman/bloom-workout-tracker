@@ -60,6 +60,7 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
                     />
                 </>
             ) : (
+                <>
                 <input
                     type="number"
                     min={0}
@@ -70,6 +71,20 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
                         reps: e.target.value === "" ? null : Number(e.target.value),
                     })}
                 />
+                <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={10}
+                    aria-label={label("target reps in reserve")}
+                    placeholder="—"
+                    value={item.set.rir ?? ""}
+                    onChange={e => onSetChange(item.id, {
+                        ...item.set,
+                        rir: e.target.value === "" ? null : Math.min(10, Math.max(0, Math.round(Number(e.target.value)))),
+                    })}
+                />
+                </>
             )}
             <span className="set-actions">
                 <button type="button" className="set-delete" tabIndex={-1} aria-label={`Remove ${setLabel}`} onClick={() => onDelete(item.id)}><X size={12} /></button>

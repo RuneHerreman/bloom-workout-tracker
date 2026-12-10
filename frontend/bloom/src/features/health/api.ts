@@ -117,3 +117,33 @@ export function getHealthDay(date: string): Promise<HealthData> {
     return offlineCache.withFallback(`health:day:${date}`,
         () => fetchFromServer<HealthData>(`health?from=${date}&to=${date}`, "GET"));
 }
+
+/** Whether to hold back in the session about to start (#89), and why. */
+export interface GetSessionReadinessOutput {
+    low: boolean;
+    reasons: string[];
+    /** Today's check-in was already answered. */
+    checkedIn: boolean;
+}
+
+/** `date`: yyyy-MM-dd, the user's own day. */
+export function getSessionReadiness(date: string): Promise<GetSessionReadinessOutput> {
+    return fetchFromServer<GetSessionReadinessOutput>(`health/session-readiness?date=${date}`, "GET");
+}
+
+/** 1-5 each; a 5 is the worst for fatigue, soreness and stress, the best for sleep quality and mood. */
+export interface CheckInAnswers {
+    fatigue: number;
+    sleepQuality: number;
+    soreness: number;
+    stress: number;
+    mood: number;
+}
+
+export interface SaveWellnessCheckInBody extends CheckInAnswers {
+    date: string;
+}
+
+export async function saveCheckIn(body: SaveWellnessCheckInBody): Promise<void> {
+    await fetchFromServer("health/check-in", "PUT", body);
+}
