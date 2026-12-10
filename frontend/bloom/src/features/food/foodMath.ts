@@ -43,6 +43,24 @@ export function gramsFor(quantity: number, unit: AmountUnit): number {
     return unit.kind === "grams" ? quantity : round1(quantity * unit.serving.grams);
 }
 
+/** The server's limits for a food's portions (Food.MaxServings, ServingSize). */
+export const MAX_PORTIONS = 10;
+export const MAX_PORTION_NAME = 40;
+const MAX_PORTION_GRAMS = 5000;
+
+/** A new portion as typed ("witte pens", "100") for a food that has `existing`, or why it can't be added. */
+export function newPortion(name: string, grams: string, existing: readonly ServingSizeData[]): { portion: ServingSizeData } | { error: string } {
+    const n = name.trim();
+    const g = parseAmount(grams);
+    if (existing.length >= MAX_PORTIONS) return { error: `A food can have at most ${MAX_PORTIONS} portions.` };
+    if (!n) return { error: "Give the portion a name, e.g. “piece”." };
+    if (n.length > MAX_PORTION_NAME) return { error: `A portion's name is at most ${MAX_PORTION_NAME} characters.` };
+    if (existing.some(s => s.name.toLowerCase() === n.toLowerCase())) return { error: `This food already has a portion called “${n}”.` };
+    if (g === null || Number.isNaN(g) || round1(g) <= 0) return { error: "Enter what one portion weighs in grams." };
+    if (g > MAX_PORTION_GRAMS) return { error: `A portion weighs at most ${MAX_PORTION_GRAMS} g.` };
+    return { portion: { name: n, grams: round1(g) } };
+}
+
 const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
 
 /**

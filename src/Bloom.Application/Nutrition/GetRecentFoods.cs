@@ -17,7 +17,8 @@ public sealed record GetRecentFoodsOutput(IReadOnlyList<RecentFoodData> Foods);
 public class GetRecentFoods(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput>
 {
     public const int Days = 30;
-    public const int Limit = 10;
+    /// <summary>More than a list shows: clients also look up last time's amount of a food found by searching.</summary>
+    public const int Limit = 100;
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(90);
 
     /// <summary>Whether two moments are within <see cref="Window"/> of each other's time of day (across midnight too).</summary>
