@@ -167,6 +167,7 @@ jobs:
 
     steps:
       - name: Every part passed
+        working-directory: .   # nothing is checked out yet
         run: test "${{ needs.e2e-shard.result }}" = success
 
       - name: Checkout code
