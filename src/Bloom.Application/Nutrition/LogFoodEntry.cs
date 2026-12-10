@@ -34,7 +34,7 @@ public class LogFoodEntry(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Log
 {
     public async Task<LogFoodEntryOutput> Execute(LogFoodEntryInput input, CancellationToken ct = default)
     {
-        NutritionInput.Date(input.Date);
+        NutritionInput.FoodDate(input.Date);
         var userId = currentUser.UserId;
 
         var days = uow.Repo<IFoodDayRepository>();

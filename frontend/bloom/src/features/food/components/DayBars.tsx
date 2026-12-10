@@ -7,7 +7,11 @@ import { KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
  * each, a bar in the macro's colour under it. Going over just fills the bar: no red, no warnings (Bloom learns from what
  * you ate, it doesn't grade it). Without targets it offers to set them right there (#121).
  */
-function DayBars({ totals, targets, onSetTargets }: { totals: NutrientsData; targets: NutritionTargetsData | null; onSetTargets: () => void }) {
+function DayBars({ totals, targets, onSetTargets, onNutrients }: {
+    totals: NutrientsData; targets: NutritionTargetsData | null; onSetTargets: () => void;
+    /** Opens every nutrient of the day (vitamins, minerals, the breakdowns). */
+    onNutrients?: () => void;
+}) {
     const left = targets ? targets.kcal - totals.kcal : null;
     return (
         <section className="food-bars" aria-label="Day total">
@@ -31,10 +35,13 @@ function DayBars({ totals, targets, onSetTargets }: { totals: NutrientsData; tar
                     );
                 })}
             </ul>
-            {!targets && (
+            {(!targets || onNutrients) && (
                 <p className="food-left food-left-unset">
-                    <span className="food-muted">No targets for this day.</span>
-                    <button type="button" className="food-text-btn food-action-btn" onClick={onSetTargets}>Set targets</button>
+                    {!targets && <span className="food-muted">No targets for this day.</span>}
+                    <span className="food-bars-actions">
+                        {!targets && <button type="button" className="food-text-btn food-action-btn" onClick={onSetTargets}>Set targets</button>}
+                        {onNutrients && <button type="button" className="food-text-btn food-action-btn" onClick={onNutrients}>Nutrients</button>}
+                    </span>
                 </p>
             )}
         </section>

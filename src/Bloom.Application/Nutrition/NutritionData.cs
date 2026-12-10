@@ -5,7 +5,10 @@ using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.Nutrition;
 
-public sealed record NutrientsData(decimal Kcal, decimal ProteinG, decimal CarbsG, decimal FatG, decimal? FibreG = null);
+/// <summary>Energy and macros, plus every other known nutrient by catalog key (see <c>GET /api/food/nutrients</c>).</summary>
+public sealed record NutrientsData(
+    decimal Kcal, decimal ProteinG, decimal CarbsG, decimal FatG, decimal? FibreG = null,
+    IReadOnlyDictionary<string, decimal>? Other = null);
 
 public sealed record ServingSizeData(string Name, decimal Grams);
 
@@ -16,7 +19,8 @@ public sealed record ServingSizeData(string Name, decimal Grams);
 /// <param name="UpdatedAt">When it last changed, for sorting your library.</param>
 public sealed record FoodData(
     Guid Id, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, string Source, string? ExternalId,
-    RecipeData? Recipe = null, string? Icon = null, DateTime? CreatedAt = null, DateTime? UpdatedAt = null);
+    RecipeData? Recipe = null, string? Icon = null, DateTime? CreatedAt = null, DateTime? UpdatedAt = null,
+    IReadOnlyList<string>? Barcodes = null);
 
 public sealed record RecipeIngredientData(Guid FoodId, string Name, decimal Grams);
 
@@ -44,10 +48,29 @@ public sealed record FoodEntryData(
 
 /// <param name="Status">Complete, or Incomplete when not everything eaten was logged.</param>
 /// <param name="Entries">By time eaten (LoggedAt).</param>
-public sealed record FoodDayData(DateOnly Date, string Status, IReadOnlyList<FoodEntryData> Entries, NutrientsData Totals);
+/// <param name="Coverage">Per nutrient (fibre and the other nutrients), the share of the day's calories from foods that
+/// know it, 0–1; missing = no food does. See <see cref="NutrientCoverage"/>.</param>
+public sealed record FoodDayData(
+    DateOnly Date, string Status, IReadOnlyList<FoodEntryData> Entries, NutrientsData Totals,
+    IReadOnlyDictionary<string, decimal>? Coverage = null);
 
 /// <param name="From">The first day these targets apply to.</param>
 public sealed record NutritionTargetsData(DateOnly From, int Kcal, int ProteinG, int CarbsG, int FatG);
+
+/// <summary>One nutrient's target on a day.</summary>
+/// <param name="Min">The goal: aim for at least this much (catalog unit); null = none.</param>
+/// <param name="Max">The limit: stay under this; null = none.</param>
+/// <param name="Source">Reference, Custom (your own) or Off (you switched its target off).</param>
+/// <param name="Basis">Where the numbers come from ("EFSA PRI, men; limit EFSA UL"), or "Your own".</param>
+/// <param name="ReferenceMin">The reference goal, also when yours replaces it (the editor's starting point).</param>
+/// <param name="ReferenceMax">The reference limit, likewise.</param>
+public sealed record NutrientTargetData(
+    string Key, decimal? Min, decimal? Max, string Source, string? Basis, decimal? ReferenceMin, decimal? ReferenceMax);
+
+/// <param name="Nutrients">Every nutrient with a target (or switched off), catalog order; energy and macros aren't here.</param>
+/// <param name="SexMissing">No sex in the profile: values that differ use the lower of men's and women's.</param>
+/// <param name="HasCalorieTargets">Calorie targets set: per-calorie limits need them, and your own targets are saved with them.</param>
+public sealed record NutrientTargetsData(DateOnly Date, IReadOnlyList<NutrientTargetData> Nutrients, bool SexMissing, bool HasCalorieTargets);
 
 /// <param name="Goal">Lose, Maintain or Gain.</param>
 /// <param name="RatePct">% of body weight per week (always positive; 0 when maintaining).</param>
@@ -67,7 +90,10 @@ public sealed record CheckInData(
     bool FloorApplied, bool Limited, string Status);
 
 /// <summary>Nutrients per 100 g of a product from a food database; any value can be missing.</summary>
-public sealed record ProductNutrientsData(decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG);
+/// <param name="Other">Every other nutrient the database gives, by catalog key. Send it back in <c>per100G.other</c> to keep it.</param>
+public sealed record ProductNutrientsData(
+    decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG,
+    IReadOnlyDictionary<string, decimal>? Other = null);
 
 /// <summary>A food from a public food database, not yet in the user's foods.</summary>
 /// <param name="ExternalId">The database's id: a barcode (Open Food Facts) or the dataset's code ("usda:173944"). Send it back with <paramref name="Source"/> to save it.</param>
@@ -81,7 +107,7 @@ public sealed record ProductData(
 
 internal static class NutritionMapping
 {
-    public static NutrientsData ToData(this Nutrients n) => new(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG);
+    public static NutrientsData ToData(this Nutrients n) => new(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG, n.Other);
 
     public static FoodData ToData(this Food f) => new(
         f.Id.Value, f.Name, f.Brand, f.Per100G.ToData(),
@@ -90,7 +116,8 @@ internal static class NutritionMapping
             ? new RecipeData(f.Ingredients.Select(i => new RecipeIngredientData(i.FoodId.Value, i.Name, i.Grams)).ToList(),
                 f.CookedGrams, f.RecipeServings, f.RecipeGrams)
             : null,
-        f.Icon, DateTime.SpecifyKind(f.CreatedAt, DateTimeKind.Utc), DateTime.SpecifyKind(f.UpdatedAt, DateTimeKind.Utc));
+        f.Icon, DateTime.SpecifyKind(f.CreatedAt, DateTimeKind.Utc), DateTime.SpecifyKind(f.UpdatedAt, DateTimeKind.Utc),
+        f.Barcodes.Select(b => b.Display).ToList());
 
     public static MealItemData ToData(this MealItem i) => new(
         i.FoodId?.Value, i.Name, i.Brand, i.Grams, i.ServingName, i.ServingCount, i.Nutrients.ToData());
@@ -104,11 +131,12 @@ internal static class NutritionMapping
         DateTime.SpecifyKind(e.LoggedAt, DateTimeKind.Utc), e.Imported);
 
     public static FoodDayData ToData(this FoodDay d) =>
-        new(d.Date, d.Status.ToString(), d.Entries.OrderBy(e => e.LoggedAt).Select(e => e.ToData()).ToList(), d.Totals.ToData());
+        new(d.Date, d.Status.ToString(), d.Entries.OrderBy(e => e.LoggedAt).Select(e => e.ToData()).ToList(), d.Totals.ToData(),
+            NutrientCoverage.Of(d.Entries.Select(e => e.Nutrients).ToList()));
 
     /// <summary>A day nothing was logged on yet: complete, empty.</summary>
     public static FoodDayData EmptyDay(DateOnly date) =>
-        new(date, nameof(FoodDayStatus.Complete), [], Nutrients.Zero.ToData());
+        new(date, nameof(FoodDayStatus.Complete), [], Nutrients.Zero.ToData(), new Dictionary<string, decimal>());
 
     public static NutritionTargetsData ToData(this DailyTargets t) => new(t.From, t.Kcal, t.ProteinG, t.CarbsG, t.FatG);
 
@@ -129,7 +157,7 @@ internal static class NutritionMapping
             .Select(p => new ServingSizeData(p.Name.Trim(), p.Grams)));
         servings = servings.DistinctBy(s => s.Name.ToLowerInvariant()).Take(Food.MaxServings).ToList();
         return new ProductData(c.ExternalId, c.Source.ToString(), c.Dataset, c.Name, c.Brand,
-            new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG), servings, IsComplete(n));
+            new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG, n.Other ?? new Dictionary<string, decimal>()), servings, IsComplete(n));
     }
 
     private static bool IsComplete(FoodCandidateNutrients n)
@@ -153,6 +181,16 @@ internal static class NutritionInput
         if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
     }
 
+    /// <summary>
+    /// A day food is logged on or read for: any day ahead is fine, to plan meals. What depends on what really happened
+    /// (expenditure, check-ins, targets from a date) keeps <see cref="Date"/>, and the expenditure only reads days up to
+    /// today, so planned food never counts as eaten.
+    /// </summary>
+    public static void FoodDate(DateOnly date)
+    {
+        if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
+    }
+
     /// <summary>A time to log at must fall on the day (in some time zone); null means now.</summary>
     public static DateTime? LoggedAt(FoodDay day, DateTime? at)
     {
@@ -172,7 +210,15 @@ internal static class NutritionInput
             throw new InvalidNutritionException("Calories and macros can't be negative.");
         if (new[] { d.Kcal, d.ProteinG, d.CarbsG, d.FatG, d.FibreG ?? 0 }.Any(v => v >= Domain.Nutrition.ValueObjects.Nutrients.Max))
             throw new InvalidNutritionException("That's more than one entry can hold.");
-        var n = Domain.Nutrition.ValueObjects.Nutrients.Create(d.Kcal, d.ProteinG, d.CarbsG, d.FatG, d.FibreG);
+        var other = d.Other ?? new Dictionary<string, decimal>();
+        if (other.Keys.FirstOrDefault(k => !NutrientCatalog.IsOther(k)) is { } unknown)
+            throw new InvalidNutritionException(NutrientCatalog.Find(unknown) is null
+                ? $"'{unknown}' isn't a nutrient Bloom knows."
+                : $"'{unknown}' has its own field, not part of the other nutrients.");
+        if (other.Values.Any(v => v < 0)) throw new InvalidNutritionException("Nutrients can't be negative.");
+        if (other.Values.Any(v => v >= Domain.Nutrition.ValueObjects.Nutrients.MaxOther))
+            throw new InvalidNutritionException("That's more than one entry can hold.");
+        var n = Domain.Nutrition.ValueObjects.Nutrients.Create(d.Kcal, d.ProteinG, d.CarbsG, d.FatG, d.FibreG, other);
         if (per100G && !n.IsPlausiblePer100G())
             throw new InvalidNutritionException("Per 100 g a food has at most 900 kcal and 100 g of protein, carbs and fat together.");
         return n;

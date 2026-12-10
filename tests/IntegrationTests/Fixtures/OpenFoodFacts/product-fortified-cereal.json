@@ -1,0 +1,27 @@
+{
+  "code": "5400000000017",
+  "product": {
+    "code": "5400000000017",
+    "product_name": "Fortified flakes",
+    "brands": "Test brand",
+    "serving_quantity": 30,
+    "nutriments": {
+      "energy-kcal_100g": 378,
+      "proteins_100g": 7.5,
+      "carbohydrates_100g": 84,
+      "fat_100g": 0.9,
+      "fiber_100g": 3,
+      "sugars_100g": 8,
+      "saturated-fat_100g": 0.2,
+      "salt_100g": 1.13,
+      "vitamin-b1_100g": 0.00091,
+      "vitamin-d_100g": 0.0000042,
+      "vitamin-b12_100g": "0.0000021",
+      "iron_100g": 0.008,
+      "calcium_100g": 450,
+      "caffeine_100g": -1
+    }
+  },
+  "status": 1,
+  "status_verbose": "product found"
+}

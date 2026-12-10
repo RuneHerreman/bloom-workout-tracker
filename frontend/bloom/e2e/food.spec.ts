@@ -62,7 +62,8 @@ test.describe("food search", () => {
 test.describe("generic foods", () => {
     const medium = { name: "1 medium (7\" to 7-7/8\" long)", grams: 118 };
     const banana = { externalId: "usda:173944", source: "Generic", dataset: "USDA", name: "Bananas, raw", brand: null, complete: true,
-        per100G: { kcal: 89, proteinG: 1.09, carbsG: 22.8, fatG: 0.33, fibreG: 2.6 }, servings: [{ name: "1 cup, sliced", grams: 150 }, medium] };
+        per100G: { kcal: 89, proteinG: 1.09, carbsG: 22.8, fatG: 0.33, fibreG: 2.6, other: { potassium: 358, vitamin_c: 8.7, sugars: 12.23 } },
+        servings: [{ name: "1 cup, sliced", grams: 150 }, medium] };
     const searchAnswer = {
         foods: [],
         products: [
@@ -95,7 +96,9 @@ test.describe("generic foods", () => {
             await expect(p.getByRole("textbox", { name: "Amount" })).toBeVisible();
             await expect(p.getByRole("combobox", { name: "Unit" }).getByRole("option", { name: `${medium.name} (118 g)` })).toHaveCount(1);
         });
-        expect(saved).toMatchObject({ externalId: "usda:173944", source: "Generic", servings: banana.servings });
+        // The dataset's other nutrients go with the copy (#nutrients step 2).
+        expect(saved).toMatchObject({ externalId: "usda:173944", source: "Generic", servings: banana.servings,
+            per100G: { kcal: 89, other: { potassium: 358, vitamin_c: 8.7, sugars: 12.23 } } });
     });
 });
 
@@ -149,6 +152,50 @@ test.describe("faster food logging", () => {
         await page.getByRole("button", { name: "Search for a food" }).click();
         await expect(page.getByRole("searchbox", { name: "Search foods or type a barcode" })).toBeFocused();
         await expect(page.getByRole("region", { name: "Recent" })).toHaveCount(0);
+    });
+
+    // #nutrients step 1: a new food in three steps; the label's other nutrients are optional, per serving turned per 100 g.
+    test("/food (new food: steps, icon, more nutrients per serving)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        let sent: { icon?: string | null; per100G: { kcal: number; other?: Record<string, number> }; servings: { name: string; grams: number }[] } | null = null;
+        await page.route(url => url.pathname.endsWith("/api/food/foods"), async route => {
+            if (route.request().method() !== "POST") return route.fallback();
+            sent = route.request().postDataJSON();
+            await route.fulfill({ status: 400, json: { error: "Not saved in this test." } });
+        });
+        await page.goto("/food");
+        await settle(page);
+        await page.getByRole("button", { name: "Search for a food" }).click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByRole("tab", { name: "Library" }).click();
+        await sheet.getByRole("button", { name: "New food", exact: true }).click();
+
+        await sheet.getByRole("textbox", { name: /^Food name/ }).fill("Wholegrain bread");
+        await sheet.getByRole("button", { name: "Edit icon" }).click();
+        await sheet.getByRole("radio", { name: "🥖" }).click();
+        await sheet.getByRole("button", { name: "Select icon" }).click();
+        await sheet.getByRole("button", { name: "Next", exact: true }).click();
+
+        await sheet.getByRole("textbox", { name: /^Serving weight/ }).fill("50");
+        await sheet.getByRole("textbox", { name: "Serving name" }).fill("slice");
+        await sheet.getByRole("button", { name: "Next", exact: true }).click();
+
+        await expect(sheet.getByText("Values per slice (50 g)")).toBeVisible();
+        await sheet.getByRole("textbox", { name: /^Calories/ }).fill("125");
+        await sheet.getByRole("textbox", { name: /^Protein/ }).fill("5");
+        await sheet.getByRole("textbox", { name: /^Fat/ }).fill("2");
+        await sheet.getByRole("textbox", { name: /^Carbs/ }).fill("20");
+        await sheet.getByText("More nutrients").click();
+        await sheet.getByRole("textbox", { name: /^Sodium/ }).fill("225");
+        await sheet.getByRole("textbox", { name: /^B1, thiamine/ }).fill("0,1");
+        await sheet.getByRole("button", { name: "Add food", exact: true }).click();
+
+        await expect(sheet.getByRole("alert")).toHaveText("Not saved in this test.");
+        expect(sent).not.toBeNull();
+        expect(sent!.icon).toBe("🥖");
+        expect(sent!.per100G.kcal).toBe(250);
+        expect(sent!.per100G.other).toEqual({ sodium: 450, b1_thiamine: 0.2 });
+        expect(sent!.servings).toEqual([{ name: "slice", grams: 50 }]);
     });
 
     // MacroFactor's library: saved meals live there, next to your foods and recipes, not in the search list.
@@ -546,12 +593,13 @@ test.describe("setting targets", () => {
         let stripLoads = 0;
         await page.route(url => url.pathname.endsWith("/api/food/days"), route => { stripLoads++; return route.fallback(); });
         await page.goto("/food");
-        await expect.poll(() => stripLoads).toBeGreaterThan(0);
+        // The first load can be slow while the whole suite runs in parallel.
+        await expect.poll(() => stripLoads, { timeout: 15_000 }).toBeGreaterThan(0);
         const before = stripLoads;
 
         await page.getByRole("region", { name: "Day total" }).getByRole("button", { name: "Set targets" }).click();
         await fillTargets(page);
-        await expect.poll(() => stripLoads).toBeGreaterThan(before);
+        await expect.poll(() => stripLoads, { timeout: 15_000 }).toBeGreaterThan(before);
     });
 
     test("/dashboard (Set targets opens the dialog on the Food page)", async ({ page }, info) => {
@@ -568,7 +616,13 @@ test.describe("setting targets", () => {
     test("/food (week rings fit side by side)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await page.goto("/food");
-        await expect(page.locator(".food-week-ring")).toHaveCount(7);
+        await expect(page.locator(".food-week-ring")).toHaveCount(7, { timeout: 15_000 });
+        // On a phone the strip folds away once the log scrolls, and the log scrolls to now when today has entries (other
+        // tests log some for the same user): measure it unfolded, at the top.
+        await page.locator(".app-main").evaluate(m => m.scrollTo({ top: 0 }));
+        await expect(page.locator(".food-top")).not.toHaveClass(/is-folded/);
+        await expect.poll(() => page.locator(".food-week-day").evaluateAll(els => Math.min(...els.map(e => e.getBoundingClientRect().width))))
+            .toBeGreaterThan(0);
         const rings = await page.locator(".food-week-ring").evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => ({ left: r.left, right: r.right })));
         const days = await page.locator(".food-week-day").evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => ({ width: r.width, height: r.height })));
         for (let i = 1; i < rings.length; i++) expect(rings[i].left, `ring ${i} overlaps ring ${i - 1}`).toBeGreaterThanOrEqual(rings[i - 1].right);
@@ -671,5 +725,131 @@ test.describe("food page actions", () => {
         await oneLine(page.getByRole("heading", { name: "Food log" }));
         await oneLine(page.locator(".food-entry-amount").first());
         await expect(page.locator(".food-entry-amount").first()).toContainText("Quick add");
+    });
+});
+
+// Nutrients step 3: every nutrient of the day or of its week, partial where only some foods know it.
+test.describe("nutrient breakdown", () => {
+    test("/food (nutrients: day and week)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const n = (kcal: number, other: Record<string, number>) => ({ kcal, proteinG: 20, carbsG: 60, fatG: 10, fibreG: 6, other });
+        await page.route(url => /\/api\/food\/days\/\d{4}-\d{2}-\d{2}$/.test(url.pathname), route => route.fulfill({ json: {
+            date: "2026-12-10", status: "Complete", entries: [],
+            totals: n(1200, { iron: 8, b1_thiamine: 0.91, sodium: 900 }),
+            coverage: { fibre: 1, iron: 0.3, b1_thiamine: 0.3, sodium: 0.95 },
+        } }));
+        await page.route(url => url.pathname.endsWith("/api/food/nutrients/summary"), route => route.fulfill({ json: {
+            from: "2026-12-07", to: "2026-12-13", loggedDays: 3, average: n(1800, { sodium: 2100 }), coverage: { fibre: 1, sodium: 1 },
+        } }));
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Nutrients" }).click();
+            const dialog = p.getByRole("dialog", { name: "Nutrients" });
+            // By the name at the start of the row: a partial row's name also holds "partial".
+            const row = (name: string) => dialog.locator(".food-nutrients-row").filter({ has: p.locator(".food-nutrients-name", { hasText: new RegExp(`^${name}(?:partial|$)`) }) });
+            // The reference values are the targets until you set your own: iron has a goal, sodium a limit.
+            await expect(row("Iron")).toContainText(/8 \/ \d+ mg/);
+            await expect(row("Iron")).toContainText("partial");
+            await expect(row("Fibre")).toContainText("6 / 25 g");
+            await expect(row("Sodium")).not.toContainText("partial");
+            await expect(row("Zinc")).toContainText("—");
+            await expect(row("Net carbs")).toContainText("54 g");
+            await dialog.getByRole("radio", { name: "Week" }).click();
+            await expect(dialog).toContainText("Average of 3 logged days");
+            await expect(row("Sodium")).toContainText("2,100 / max 2,000 mg");
+            await expect(row("Iron")).toContainText("—");
+            await expect(row("Energy")).toContainText("No target"); // no targets set in this test
+            // Back closes the sheet and stays on the page.
+            await p.goBack();
+            await expect(dialog).toBeHidden();
+            await expect(p).toHaveURL(/\/food$/);
+        });
+    });
+});
+
+// Nutrients step 4: your own goal or limit per nutrient, on top of the reference values, from today on.
+test.describe("nutrient targets", () => {
+    const targets = (vitaminC: { min: number | null; source: string }) => ({ targets: {
+        date: "2026-12-10", sexMissing: false, hasCalorieTargets: true, nutrients: [
+            { key: "fibre", min: 25, max: null, source: "Reference", basis: "EFSA AI", referenceMin: 25, referenceMax: null },
+            { key: "vitamin_c", min: vitaminC.min, max: 2000, source: vitaminC.source, basis: vitaminC.source === "Custom" ? "Your own" : "EFSA PRI, men; limit US UL",
+              referenceMin: 110, referenceMax: 2000 },
+            { key: "sodium", min: null, max: 2000, source: "Reference", basis: "EFSA safe and adequate intake", referenceMin: null, referenceMax: 2000 },
+        ] } });
+
+    test("/food (nutrient targets: edit and save)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        const put: unknown[] = [];
+        let saved = false;
+        await page.route(url => url.pathname.endsWith("/api/food/nutrient-targets"), route => {
+            if (route.request().method() === "PUT") {
+                put.push(route.request().postDataJSON());
+                saved = true;
+                return route.fulfill({ json: targets({ min: 200, source: "Custom" }) });
+            }
+            return route.fulfill({ json: saved ? targets({ min: 200, source: "Custom" }) : targets({ min: 110, source: "Reference" }) });
+        });
+        await page.goto("/food");
+        await page.getByRole("button", { name: "Nutrients" }).click();
+        const dialog = page.getByRole("dialog", { name: "Nutrients" });
+        const row = (name: string) => dialog.locator(".food-nutrients-row").filter({ has: page.locator(".food-nutrients-name", { hasText: new RegExp(`^${name}(?:partial|$)`) }) });
+        await expect(row("Vitamin C")).toContainText("/ 110 mg");
+
+        await dialog.getByRole("button", { name: "Edit targets" }).click();
+        const editor = page.getByRole("dialog", { name: "Nutrient targets" });
+        const goal = editor.getByRole("textbox", { name: "Vitamin C goal, mg" });
+        await expect(goal).toHaveValue("110");
+        // A goal above the limit is refused before anything is sent.
+        await goal.fill("2500");
+        await editor.getByRole("button", { name: "Save targets" }).click();
+        await expect(editor.getByRole("alert")).toBeVisible();
+        expect(put).toHaveLength(0);
+
+        await goal.fill("200");
+        await editor.getByRole("button", { name: "Save targets" }).click();
+        await expect.poll(() => put.length).toBe(1);
+        // Only what differs from the reference is sent.
+        expect(put[0]).toMatchObject({ nutrients: [{ key: "vitamin_c", min: 200, max: 2000 }] });
+        await expect(row("Vitamin C")).toContainText("/ 200 mg");
+    });
+});
+
+// Nutrients step 5: barcodes on your own foods. Typed (or scanned) on a new food; one already on another food can be moved.
+test.describe("food barcodes", () => {
+    test("/food (a new food with a barcode, moved from another food)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
+        const posts: Record<string, unknown>[] = [];
+        await page.route(url => url.pathname.endsWith("/api/food/foods"), route => {
+            if (route.request().method() === "GET") return route.fulfill({ json: [] });
+            const body = route.request().postDataJSON() as Record<string, unknown>;
+            posts.push(body);
+            if (!body.moveBarcodes) return route.fulfill({ status: 409, json: { failure: true, error: "5449000000996 is already on Cola zero." } });
+            return route.fulfill({ status: 201, json: { id: "0193a000-0000-7000-8000-0000000000b1", name: body.name, brand: null, per100G: body.per100G,
+                servings: [], source: "Manual", externalId: null, recipe: null, icon: null, barcodes: ["5449000000996"] } });
+        });
+        await page.goto("/food");
+        await page.getByRole("button", { name: "Search for a food" }).click();
+        await page.getByRole("tab", { name: "Library" }).click();
+        await page.getByRole("button", { name: "New food" }).first().click();
+        await page.getByLabel("Food name").fill("Cola, own label");
+        const barcode = page.getByLabel("Barcode", { exact: true });
+        await barcode.fill("5449000000996");
+        await barcode.press("Enter");
+        await expect(page.getByRole("list", { name: "Barcodes" })).toContainText("5449000000996");
+        // Not a barcode: refused on Next.
+        await barcode.fill("12ab");
+        await page.getByRole("button", { name: "Next", exact: true }).click();
+        await expect(page.getByRole("alert")).toContainText("6 to 14 digits");
+        await barcode.fill("");
+        await page.getByRole("button", { name: "Next", exact: true }).click();
+        await page.getByRole("radio", { name: "100 g" }).click();
+        await page.getByRole("button", { name: "Next", exact: true }).click();
+        for (const [label, value] of [["Calories", "1"], ["Protein", "0"], ["Fat", "0"], ["Carbs", "0"]]) await page.getByLabel(label, { exact: true }).fill(value);
+        await page.getByRole("button", { name: "Add food", exact: true }).click();
+
+        await expect(page.getByRole("alert")).toContainText("already on Cola zero");
+        await page.getByRole("button", { name: "Move the barcode to this food" }).click();
+        await expect.poll(() => posts.length).toBe(2);
+        expect(posts[1]).toMatchObject({ barcodes: ["5449000000996"], moveBarcodes: true });
+        await expect(page.locator(".food-step-name")).toContainText("Cola, own label");
     });
 });

@@ -65,6 +65,7 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         Assert.Equal(["Bananas, raw", "Babyfood, fruit, bananas with tapioca, strained",
             "Bread, banana, prepared from recipe, made with margarine"], found.Select(f => f.Name));
         Assert.Equal((FoodSource.Generic, "USDA", 89m), (found[0].Source, found[0].Dataset, found[0].Per100G.Kcal));
+        Assert.Equal(358m, found[0].Per100G.Other!["potassium"]); // the jsonb column round-trips
         Assert.Contains(new FoodCandidatePortion("1 medium (7\" to 7-7/8\" long)", 118), found[0].Portions!);
         Assert.Empty(nothing);
     }
@@ -89,6 +90,7 @@ public sealed class GenericFoodsTests(PostgresFixture db)
             (banana.GetProperty("externalId").GetString(), banana.GetProperty("source").GetString(),
                 banana.GetProperty("dataset").GetString(), banana.GetProperty("name").GetString()));
         Assert.Equal(89m, banana.GetProperty("per100G").GetProperty("kcal").GetDecimal());
+        Assert.Equal(8.7m, banana.GetProperty("per100G").GetProperty("other").GetProperty("vitamin_c").GetDecimal());
         Assert.Contains(banana.GetProperty("servings").EnumerateArray(), s =>
             s.GetProperty("name").GetString() == "1 medium (7\" to 7-7/8\" long)" && s.GetProperty("grams").GetDecimal() == 118m);
         Assert.Equal("OpenFoodFacts", products[^1].GetProperty("source").GetString());

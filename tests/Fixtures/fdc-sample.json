@@ -238,6 +238,78 @@
       "unitName": "g"
      },
      "amount": 0.33
+    },
+    {
+     "nutrient": {
+      "number": "255",
+      "name": "Water",
+      "unitName": "g"
+     },
+     "amount": 74.91
+    },
+    {
+     "nutrient": {
+      "number": "269",
+      "name": "Sugars, total including NLEA",
+      "unitName": "g"
+     },
+     "amount": 12.23
+    },
+    {
+     "nutrient": {
+      "number": "306",
+      "name": "Potassium, K",
+      "unitName": "mg"
+     },
+     "amount": 358
+    },
+    {
+     "nutrient": {
+      "number": "401",
+      "name": "Vitamin C, total ascorbic acid",
+      "unitName": "mg"
+     },
+     "amount": 8.7
+    },
+    {
+     "nutrient": {
+      "number": "415",
+      "name": "Vitamin B-6",
+      "unitName": "mg"
+     },
+     "amount": 0.367
+    },
+    {
+     "nutrient": {
+      "number": "304",
+      "name": "Magnesium, Mg",
+      "unitName": "mg"
+     },
+     "amount": 27
+    },
+    {
+     "nutrient": {
+      "number": "307",
+      "name": "Sodium, Na",
+      "unitName": "mg"
+     },
+     "amount": 1
+    },
+    {
+     "nutrient": {
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "unitName": "µg"
+     },
+     "amount": 3
+    },
+    {
+     "nutrient": {
+      "number": "435",
+      "name": "Folate, DFE",
+      "unitName": "µg"
+     },
+     "amount": 20
     }
    ],
    "foodPortions": [

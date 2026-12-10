@@ -1,6 +1,8 @@
 # Nutrients, targets and barcodes
 
-Status: plan (9 Dec 2026). Nothing built yet.
+Status: step 1 built on `feature/nutrient-catalog` (PR #138), step 2 on `feature/nutrient-sources` (10 Dec 2026, without
+the MacroFactor import); steps 3–5 on `feature/nutrient-breakdown` (10 Dec 2026); step 6 to do. Barcode lookup went into
+the existing search (a barcode query checks your foods first) instead of a separate `GET /barcode/{code}`.
 
 Goal: log and show every nutrient MacroFactor does (energy, macros, the carb/fat/protein breakdowns, vitamins, minerals,
 water, caffeine, alcohol), each with a sensible **goal** or **limit** from the person's age, sex, weight and calorie
@@ -84,7 +86,9 @@ public record NutrientProfile : ValueObject
   400).
 - **Unknown is not zero.** A day's total for vitamin C is the sum of the foods that *have* it, plus a coverage
   figure (below). This is the honest version of MacroFactor's numbers.
-- Fibre moves from its column into `Nutrients` (migration copies `FibreG` → `{"fibre": x}`, then drops the column).
+- Fibre stays a field of its own (built that way: it's on every label, and moving it would touch the expenditure,
+  import and USDA code for nothing). The catalog marks energy, protein, carbs, fat and fibre as **core**; only the rest
+  goes in the map, called `Other` in code and on the API.
 - Entries keep snapshotting the profile at log time (as today), so editing a food never rewrites history.
 - Recipes: per-100 g profile from ingredients, as now, per key; a key is known when every ingredient with weight
   knows it, else it's the partial sum and marked incomplete (coverage again).

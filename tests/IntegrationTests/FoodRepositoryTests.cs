@@ -27,7 +27,8 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
         db.SkipIfUnavailable();
         var (user, _) = await TestData.SeedUserWithExercise(db);
         var (other, _) = await TestData.SeedUserWithExercise(db);
-        var bread = Food.Create(user.Id, "Wholegrain bread", "Bakery 50%", Nutrients.Create(250, 10, 40, 4, 7),
+        var bread = Food.Create(user.Id, "Wholegrain bread", "Bakery 50%", Nutrients.Create(250, 10, 40, 4, 7,
+                new Dictionary<string, decimal> { ["sodium"] = 450, ["b1_thiamine"] = 0.25m, ["sugars"] = 3.1m }),
             [ServingSize.Create("slice", 30), ServingSize.Create("loaf", 800)]);
         var skyr = Food.Create(user.Id, "Skyr", null, Nutrients.Create(63, 11, 4, 0.2m), source: FoodSource.OpenFoodFacts, externalId: "5701234567890");
         await TestData.Save(db, async ctx =>
@@ -43,6 +44,9 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
         var loaded = (await repo.ById(bread.Id)).Value;
 
         Assert.Equal(bread.Per100G, loaded.Per100G);
+        Assert.Equal(450m, loaded.Per100G["sodium"]);
+        Assert.Equal(0.25m, loaded.Per100G["b1_thiamine"]);
+        Assert.Empty((await repo.ById(skyr.Id)).Value.Per100G.Other);
         Assert.Equal(bread.Servings, loaded.Servings);
         Assert.Equal(["Skyr", "Wholegrain bread"], (await repo.ForUser(user.Id)).Select(f => f.Name));
         Assert.Equal(["Wholegrain bread"], (await repo.ForUser(user.Id, "BREAD")).Select(f => f.Name));
@@ -57,7 +61,8 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
         db.SkipIfUnavailable();
         var (user, _) = await TestData.SeedUserWithExercise(db);
         var date = new DateOnly(2026, 12, 5);
-        var bread = Food.Create(user.Id, "Bread", null, Nutrients.Create(250, 10, 40, 4, 7), [ServingSize.Create("slice", 30)]);
+        var bread = Food.Create(user.Id, "Bread", null,
+            Nutrients.Create(250, 10, 40, 4, 7, new Dictionary<string, decimal> { ["sodium"] = 450 }), [ServingSize.Create("slice", 30)]);
         var day = FoodDay.Create(user.Id, date);
         var clientId = Guid.NewGuid();
         var fromFood = day.LogFood(clientId, bread, 60, "slice", 2);
@@ -75,6 +80,7 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
             Assert.Equal(bread.Id, e1.FoodId);
             Assert.Equal(bread.Per100G, e1.Per100G);
             Assert.Equal(fromFood.Nutrients, e1.Nutrients);
+            Assert.Equal(270m, e1.Nutrients["sodium"]); // 60 g of 450 mg per 100 g
             Assert.Equal(("slice", 2m, 60m), (e1.ServingName, e1.ServingCount!.Value, e1.Grams!.Value));
             var e2 = loaded.Entries.Single(e => e.Id == quick.Id);
             Assert.True(e2.IsQuickAdd);
@@ -252,5 +258,33 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
         // A second check-in for the same week is refused by the database too.
         await Assert.ThrowsAnyAsync<Exception>(() => TestData.Save(db,
             ctx => new CheckInRepository(ctx).Save(CheckIn.Create(user.Id, monday, now, suggestion))));
+    }
+
+    [SkippableFact]
+    public async Task Food_day_saved_before_the_nutrient_catalog_reads_without_other_nutrients()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var date = new DateOnly(2026, 12, 6);
+        var day = FoodDay.Create(user.Id, date);
+        day.QuickAdd(null, "Restaurant", Nutrients.Create(900, 40, 80, 40));
+        await TestData.Save(db, ctx => new FoodDayRepository(ctx).Save(day));
+        // What an entry looked like before #NutrientCatalog: no "Other" in its nutrients.
+        await using (var ctx = db.NewDomainContext())
+        {
+            var stripped = await ctx.Database.ExecuteSqlAsync($"""
+                UPDATE "FoodDays" SET "Entries" = regexp_replace("Entries"::text, ',\s*"Other":\s*"(?:[^"\\]|\\.)*"', '', 'g')::jsonb
+                WHERE "Id" = {day.Id.Value}
+                """);
+            Assert.Equal(1, stripped);
+            var raw = await ctx.Database.SqlQuery<string>($"""SELECT "Entries"::text AS "Value" FROM "FoodDays" WHERE "Id" = {day.Id.Value}""").SingleAsync();
+            Assert.DoesNotContain("Other", raw, StringComparison.Ordinal);
+        }
+
+        await using var after = db.NewDomainContext();
+        var loaded = await new FoodDayRepository(after).OnDate(user.Id, date);
+        var entry = Assert.Single(loaded!.Entries);
+        Assert.Equal(900m, entry.Nutrients.Kcal);
+        Assert.Empty(entry.Nutrients.Other);
     }
 }

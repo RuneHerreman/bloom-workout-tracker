@@ -45,6 +45,12 @@ public sealed class InMemoryFoodRepository : IFoodRepository
     public Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default) =>
         Task.FromResult(_store.Values.FirstOrDefault(f => f.UserId == userId && f.Source == source && f.ExternalId == externalId));
 
+    public Task<IReadOnlyList<Food>> ByBarcode(UserId userId, string code, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Food>>(_store.Values
+            .Where(f => f.UserId == userId && f.Barcodes.Any(b => b.Code == code))
+            .OrderBy(f => f.CreatedAt)
+            .ToList());
+
     public Task<IReadOnlyList<Food>> WithExternalIds(UserId userId, FoodSource source, IReadOnlyCollection<string> externalIds, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Food>>(_store.Values
             .Where(f => f.UserId == userId && f.Source == source && f.ExternalId != null && externalIds.Contains(f.ExternalId))
