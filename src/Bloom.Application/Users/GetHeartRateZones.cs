@@ -1,6 +1,4 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.Health;
-using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Shared.Exceptions;
@@ -16,11 +14,19 @@ public sealed record HeartRateZonesData(HeartRateZoneMethod Method, int? MaxHr, 
         z is null ? null : new HeartRateZonesData(z.Method, z.MaxHr, z.RestingHr, z.Lthr, z.UpperBounds);
 }
 
-/// <summary>What the data suggests for the form: the highest heart rate in any activity, and the typical resting HR of the last 60 days.</summary>
-public sealed record HeartRateSuggestion(int? MaxHr, int? RestingHr);
+/// <summary>
+/// The zones Bloom works out by itself, and where the figures came from: <see cref="MaxHrOn"/> is the activity that set
+/// the max (null when it's estimated from age); <see cref="RestingHr"/> is the typical resting heart rate of the last
+/// 60 days, when known.
+/// </summary>
+public sealed record AutomaticZonesData(int MaxHr, MaxHrSource MaxHrSource, DateOnly? MaxHrOn, int? RestingHr, int[] UpperBounds)
+{
+    public static AutomaticZonesData From(AutomaticHeartRate a) => new(a.MaxHr, a.Source, a.MaxHrOn, a.RestingHr, a.Zones().UpperBounds);
+}
 
-/// <param name="Zones">Null while the user hasn't set zones.</param>
-public sealed record GetHeartRateZonesOutput(HeartRateZonesData? Zones, HeartRateSuggestion Suggestion);
+/// <param name="Zones">The zones in use; null only until automatic zones are first worked out.</param>
+/// <param name="Automatic">What automatic zones are (or would be) right now, to show and to prefill a manual method.</param>
+public sealed record GetHeartRateZonesOutput(HeartRateZonesData? Zones, AutomaticZonesData Automatic);
 
 public class GetHeartRateZones(
     IUnitOfWork uow,
@@ -28,25 +34,14 @@ public class GetHeartRateZones(
     TimeProvider time
 ) : IUseCase<GetHeartRateZonesInput, GetHeartRateZonesOutput>
 {
-    /// <summary>Resting heart rate is the median of the daily readings over this many days.</summary>
-    public const int RestingWindowDays = 60;
-
     public async Task<GetHeartRateZonesOutput> Execute(GetHeartRateZonesInput input, CancellationToken ct = default)
     {
         var user = await uow.Repo<IUserRepository>().ById(currentUser.UserId);
         if (!user.HasValue)
             throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
 
-        var maxHr = await uow.Repo<IActivityRouteRepository>().HighestHeartRate(currentUser.UserId, ct);
-
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
-        var readings = (await uow.Repo<IHeartMetricsRepository>().ForUser(currentUser.UserId, today.AddDays(-RestingWindowDays), today, ct))
-            .Where(h => h.RestingHr is > 0)
-            .Select(h => h.RestingHr!.Value)
-            .Order()
-            .ToList();
-        int? resting = readings.Count == 0 ? null : readings[readings.Count / 2];
-
-        return new GetHeartRateZonesOutput(HeartRateZonesData.From(user.Value.HeartRateZones), new HeartRateSuggestion(maxHr, resting));
+        var automatic = await AutomaticZones.Figures(uow, user.Value, today, ct);
+        return new GetHeartRateZonesOutput(HeartRateZonesData.From(user.Value.HeartRateZones), AutomaticZonesData.From(automatic));
     }
 }

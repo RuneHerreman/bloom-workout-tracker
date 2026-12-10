@@ -6,6 +6,7 @@ import { forgetExercises } from "../exercises/api.ts";
 import { forgetTemplates } from "../templates/api.ts";
 import type { ExerciseType, WeightUnit, DistanceUnit } from "../../types.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
+import { forgetSeries } from "../insights/api.ts";
 
 export interface MonthlyVolumeResponse {
     year: number;
@@ -282,6 +283,7 @@ export function getLogs(): Promise<LoggedWorkout[]> {
 /** Drops the cached logs, e.g. after gear was renamed across them on the server. */
 export function forgetLogs(): void {
     _logsCache = null;
+    forgetSeries();
 }
 
 /** Logs already in memory, if any — lets a page skip its loading state. */
@@ -330,7 +332,7 @@ export async function buildCreateLogRequest(
 /** Sends a create request; resolves with the workout's server id. */
 export async function sendCreateLog(request: Pick<CreateLogRequest, "path" | "body">): Promise<string> {
     const response = await fetchFromServer<{ loggedWorkoutId: string }>(request.path, "POST", request.body);
-    _logsCache = null;
+    forgetLogs();
     _volumeCache = null;
     return response.loggedWorkoutId;
 }
@@ -379,7 +381,7 @@ export interface ImportMeta {
 export async function importLogs(workouts: ImportWorkoutBody[], meta: ImportMeta): Promise<ImportResult> {
     const encoded = await Promise.all(workouts.map(async w => ({ ...w, exercises: await encodeExercises(w.exercises) })));
     const result = await fetchFromServer<ImportResult>("logs/import", "POST", { workouts: encoded, ...meta });
-    _logsCache = null;
+    forgetLogs();
     _volumeCache = null;
     if (meta.body?.length) forgetBody();
     return result;
@@ -409,7 +411,7 @@ export interface UndoImportResult { workouts: number; templates: number; exercis
 /** Undoes an import from the history: its workouts, templates and unused new exercises. */
 export async function undoImportBatch(batchId: string): Promise<UndoImportResult> {
     const result = await fetchFromServer<UndoImportResult>(`logs/imports/${batchId}/undo`, "POST");
-    _logsCache = null;
+    forgetLogs();
     _volumeCache = null;
     if (result.bodyEntries) forgetBody();
     forgetExercises();
@@ -432,7 +434,7 @@ export async function updateLog(
         ...(note != null ? { note } : {}),
         ...(sessionRpe != null ? { sessionRpe } : {}),
     });
-    _logsCache = null;
+    forgetLogs();
     _volumeCache = null;
     return response.loggedWorkoutId;
 }
@@ -440,12 +442,12 @@ export async function updateLog(
 /** Rates (or, with null, clears the rating of) a saved workout without resending the whole log. */
 export async function rateLogSession(logId: string, sessionRpe: number | null): Promise<void> {
     await fetchFromServer<unknown>(`logs/${logId}/session-rpe`, "PUT", { sessionRpe });
-    _logsCache = null;
+    forgetLogs();
 }
 
 export async function deleteLog(logId: string): Promise<void> {
     await fetchFromServer<unknown>(`logs/${logId}`, "DELETE");
-    _logsCache = null;
+    forgetLogs();
     _volumeCache = null;
 }
 

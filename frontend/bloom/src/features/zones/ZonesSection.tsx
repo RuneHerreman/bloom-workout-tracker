@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { HeartPulse, RotateCcw, Trash2 } from "lucide-react";
-import { clearZones, getZones, saveZones, type ZonesState } from "./api.ts";
+import { HeartPulse, RotateCcw, Sparkles } from "lucide-react";
+import { getZones, saveZones, type AutomaticZones, type ZonesState } from "./api.ts";
 import {
     METHODS, ZONE_COUNT, ZONE_NAMES, boundsProblem, calculateBounds, formatRange, zoneColourVar, zoneRanges,
     type HeartRateZones, type ZoneMethod,
@@ -25,32 +25,32 @@ interface Draft {
 }
 
 const text = (v: number | null) => (v == null ? "" : String(v));
+const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 /** Four texts for the bound inputs; empty ones while the figures aren't complete. */
 const boundTexts = (bounds: number[] | null) => (bounds ?? ["", "", "", ""]).map(String).map(b => (b === "NaN" ? "" : b));
 
-function draftFrom(zones: HeartRateZones | null, state: ZonesState): Draft {
-    if (zones) {
-        const calculated = calculateBounds(zones.method, zones);
+function draftFrom(zones: HeartRateZones | null, automatic: AutomaticZones): Draft {
+    // Automatic (or nothing worked out yet): the figures stay in the draft, so picking a manual method starts from them.
+    if (!zones || zones.method === "Automatic") {
         return {
-            method: zones.method,
-            maxHr: text(zones.maxHr), restingHr: text(zones.restingHr), lthr: text(zones.lthr),
-            bounds: zones.upperBounds.map(String),
-            edited: !calculated || calculated.some((b, i) => b !== zones.upperBounds[i]),
+            method: "Automatic",
+            maxHr: text(automatic.maxHr), restingHr: text(automatic.restingHr), lthr: "",
+            bounds: automatic.upperBounds.map(String), edited: false,
         };
     }
-    // Nothing saved yet: start from % of max HR with the highest heart rate seen in the activities.
-    const maxHr = state.suggestion.maxHr;
-    const bounds = calculateBounds("MaxHr", { maxHr, restingHr: null, lthr: null });
+    const calculated = calculateBounds(zones.method, zones);
     return {
-        method: "MaxHr",
-        maxHr: text(maxHr), restingHr: text(state.suggestion.restingHr), lthr: "",
-        bounds: boundTexts(bounds), edited: false,
+        method: zones.method,
+        maxHr: text(zones.maxHr ?? automatic.maxHr), restingHr: text(zones.restingHr ?? automatic.restingHr), lthr: text(zones.lthr),
+        bounds: zones.upperBounds.map(String),
+        edited: !calculated || calculated.some((b, i) => b !== zones.upperBounds[i]),
     };
 }
 
 /**
- * Heart-rate zones (profile → Heart-rate zones): pick how they're calculated, fill in the figures it needs, adjust
- * the five bounds if you like and save. Time in zone on every activity is recounted on the server afterwards.
+ * Heart-rate zones (profile → Heart-rate zones). Automatic by default: Bloom works out the figures and says where they
+ * came from. A manual method starts from those figures; you can adjust the bounds and save. Time in zone on every
+ * activity is recounted on the server afterwards.
  */
 function ZonesSection() {
     const [state, setState] = useState<ZonesState | null>(null);
@@ -59,12 +59,11 @@ function ZonesSection() {
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const [confirmRemove, setConfirmRemove] = useState(false);
 
     useEffect(() => {
         let alive = true;
         getZones().then(
-            s => { if (alive) { setState(s); setSaved(s.zones); setDraft(draftFrom(s.zones, s)); } },
+            s => { if (alive) { setState(s); setSaved(s.zones); setDraft(draftFrom(s.zones, s.automatic)); } },
             e => { if (alive) setError(errorText(e, "Couldn't load your heart-rate zones.")); },
         );
         return () => { alive = false; };
@@ -85,15 +84,17 @@ function ZonesSection() {
         );
     }
 
-    const calculated = calculateBounds(draft.method, figures);
+    const automatic = draft.method === "Automatic";
+    const calculated = automatic ? state.automatic.upperBounds : calculateBounds(draft.method, figures);
     const bounds = draft.bounds.map(toInt);
     const typed = bounds.every((b): b is number => b != null) ? bounds : null;
     const problem = !typed ? "Fill in every zone bound." : boundsProblem(typed);
     const needs = draft.method === "MaxHr" ? "max heart rate" : draft.method === "Lthr" ? "threshold heart rate" : "max and resting heart rate";
     const ranges = typed ? zoneRanges(typed) : null;
-    const dirty = !saved || draft.method !== saved.method || draft.edited
+    // No zones saved yet means automatic: the background job saves them shortly.
+    const dirty = automatic ? (saved != null && saved.method !== "Automatic") : !saved || draft.method !== saved.method || (draft.edited
         || figures.maxHr !== saved.maxHr || figures.restingHr !== saved.restingHr || figures.lthr !== saved.lthr
-        || (typed != null && typed.some((b, i) => b !== saved.upperBounds[i]));
+        || (typed != null && typed.some((b, i) => b !== saved.upperBounds[i])));
 
     /** Changing the method or a figure calculates the bounds again (typed-over bounds are replaced). */
     function change(patch: Partial<Pick<Draft, "method" | "maxHr" | "restingHr" | "lthr">>) {
@@ -101,7 +102,7 @@ function ZonesSection() {
         setDraft(d => {
             if (!d) return d;
             const next = { ...d, ...patch };
-            const b = calculateBounds(next.method, {
+            const b = next.method === "Automatic" ? state!.automatic.upperBounds : calculateBounds(next.method, {
                 maxHr: toInt(next.maxHr), restingHr: toInt(next.restingHr), lthr: toInt(next.lthr),
             });
             return { ...next, bounds: boundTexts(b), edited: false };
@@ -124,16 +125,20 @@ function ZonesSection() {
         setError(null);
         setNotice(null);
         try {
-            const result = await saveZones({
-                method: draft!.method,
-                maxHr: draft!.method === "Lthr" ? null : figures.maxHr,
-                restingHr: draft!.method === "HeartRateReserve" ? figures.restingHr : null,
-                lthr: draft!.method === "Lthr" ? figures.lthr : null,
-                upperBounds: draft!.edited ? typed : null,
-            });
+            const result = await saveZones(draft!.method === "Automatic"
+                ? { method: "Automatic", maxHr: null, restingHr: null, lthr: null, upperBounds: null }
+                : {
+                    method: draft!.method,
+                    maxHr: draft!.method === "Lthr" ? null : figures.maxHr,
+                    restingHr: draft!.method === "HeartRateReserve" ? figures.restingHr : null,
+                    lthr: draft!.method === "Lthr" ? figures.lthr : null,
+                    upperBounds: draft!.edited ? typed : null,
+                });
             setSaved(result);
-            setDraft(draftFrom(result, state!));
-            setNotice("Saved. Time in zone is being recounted for all your activities.");
+            setDraft(draftFrom(result, state!.automatic));
+            setNotice(result.method === "Automatic"
+                ? "Automatic zones are on. Time in zone is being recounted for all your activities."
+                : "Saved. Time in zone is being recounted for all your activities.");
         } catch (err) {
             setError(errorText(err, "Couldn't save your zones."));
         } finally {
@@ -141,23 +146,7 @@ function ZonesSection() {
         }
     }
 
-    async function remove() {
-        setBusy(true);
-        setError(null);
-        try {
-            await clearZones();
-            setSaved(null);
-            setDraft(draftFrom(null, state!));
-            setNotice("Zones removed. Activities no longer show time in zone.");
-        } catch (err) {
-            setError(errorText(err, "Couldn't remove your zones."));
-        } finally {
-            setBusy(false);
-            setConfirmRemove(false);
-        }
-    }
-
-    const suggestion = state.suggestion;
+    const auto = state.automatic;
 
     return (
         <section className="profile-section" id="zones">
@@ -185,15 +174,34 @@ function ZonesSection() {
                     <p className="zones-hint">{METHODS.find(m => m.value === draft.method)!.hint}</p>
                 </div>
 
+                {automatic ? (
+                    <dl className="zones-auto">
+                        <div>
+                            <dt>Max heart rate</dt>
+                            <dd><b>{auto.maxHr} bpm</b>
+                                <span>{auto.maxHrSource === "Activities" && auto.maxHrOn
+                                    ? `Reached in your activities, first on ${shortDate(auto.maxHrOn)}`
+                                    : "Estimated from your age, until an activity goes higher"}</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Resting heart rate</dt>
+                            <dd>{auto.restingHr != null
+                                ? <><b>{auto.restingHr} bpm</b><span>Your typical over the last 60 days</span></>
+                                : <><b>Not known</b><span>Log resting heart rate or sync a watch; until then zones are % of max</span></>}
+                            </dd>
+                        </div>
+                    </dl>
+                ) : (
                 <div className="zones-figures">
                     {draft.method !== "Lthr" && (
                         <div className="profile-field">
                             <label htmlFor="zoneMaxHr">Max heart rate (bpm)</label>
                             <input id="zoneMaxHr" type="text" inputMode="numeric" value={draft.maxHr} autoComplete="off"
                                 onChange={e => change({ maxHr: e.target.value })} />
-                            {suggestion.maxHr != null && suggestion.maxHr !== figures.maxHr && (
-                                <button type="button" className="zones-suggest" onClick={() => change({ maxHr: String(suggestion.maxHr) })}>
-                                    Use {suggestion.maxHr}, your highest in activities
+                            {auto.maxHr !== figures.maxHr && (
+                                <button type="button" className="zones-suggest" onClick={() => change({ maxHr: String(auto.maxHr) })}>
+                                    Use {auto.maxHr}, the automatic figure
                                 </button>
                             )}
                         </div>
@@ -203,9 +211,9 @@ function ZonesSection() {
                             <label htmlFor="zoneRestingHr">Resting heart rate (bpm)</label>
                             <input id="zoneRestingHr" type="text" inputMode="numeric" value={draft.restingHr} autoComplete="off"
                                 onChange={e => change({ restingHr: e.target.value })} />
-                            {suggestion.restingHr != null && suggestion.restingHr !== figures.restingHr && (
-                                <button type="button" className="zones-suggest" onClick={() => change({ restingHr: String(suggestion.restingHr) })}>
-                                    Use {suggestion.restingHr}, your typical over 60 days
+                            {auto.restingHr != null && auto.restingHr !== figures.restingHr && (
+                                <button type="button" className="zones-suggest" onClick={() => change({ restingHr: String(auto.restingHr) })}>
+                                    Use {auto.restingHr}, your typical over 60 days
                                 </button>
                             )}
                         </div>
@@ -218,6 +226,7 @@ function ZonesSection() {
                         </div>
                     )}
                 </div>
+                )}
 
                 {!calculated && !draft.edited && <p className="zones-hint">Fill in your {needs} to calculate the zones.</p>}
 
@@ -227,7 +236,7 @@ function ZonesSection() {
                             <tr>
                                 <th scope="col">Zone</th>
                                 <th scope="col">Range (bpm)</th>
-                                <th scope="col">Up to (bpm)</th>
+                                {!automatic && <th scope="col">Up to (bpm)</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -238,12 +247,12 @@ function ZonesSection() {
                                         Zone {z + 1} <span className="zones-zone-name">{ZONE_NAMES[z]}</span>
                                     </th>
                                     <td data-testid={`zone-range-${z + 1}`}>{ranges ? formatRange(ranges[z]) : "–"}</td>
-                                    <td>
+                                    {!automatic && <td>
                                         {z < ZONE_COUNT - 1
                                             ? <input type="text" inputMode="numeric" aria-label={`Zone ${z + 1} upper bound in bpm`} className="zones-bound"
                                                 value={draft.bounds[z] ?? ""} autoComplete="off" onChange={e => editBound(z, e.target.value)} />
                                             : <span className="zones-open">and up</span>}
-                                    </td>
+                                    </td>}
                                 </tr>
                             ))}
                         </tbody>
@@ -253,28 +262,21 @@ function ZonesSection() {
                 {draft.edited && typed && problem && <p className="zones-problem" role="alert">{problem}</p>}
 
                 <div className="profile-section-actions zones-actions">
-                    {confirmRemove ? (
-                        <>
-                            <button type="button" className="button-component grey" onClick={() => setConfirmRemove(false)} disabled={busy}>Keep zones</button>
-                            <button type="button" className="button-component red" onClick={remove} disabled={busy}>Remove zones</button>
-                        </>
-                    ) : (
-                        <>
-                            {saved && (
-                                <button type="button" className="button-component grey zones-remove" onClick={() => setConfirmRemove(true)} disabled={busy}>
-                                    <Trash2 size={14} aria-hidden /> Remove
+                    {automatic && !dirty
+                        ? <p className="zones-hint zones-auto-note">Kept up to date as new activities and resting readings come in.</p>
+                        : (
+                            <>
+                                {!automatic && draft.edited && calculated && (
+                                    <button type="button" className="button-component grey" onClick={resetBounds} disabled={busy}>
+                                        <RotateCcw size={14} aria-hidden /> Recalculate
+                                    </button>
+                                )}
+                                <button type="submit" className="button-component white" disabled={busy || !!problem || (!calculated && !draft.edited) || !dirty}>
+                                    {automatic ? <Sparkles size={14} aria-hidden /> : <HeartPulse size={14} aria-hidden />}
+                                    {busy ? " Saving…" : automatic ? " Use automatic zones" : " Save zones"}
                                 </button>
-                            )}
-                            {draft.edited && calculated && (
-                                <button type="button" className="button-component grey" onClick={resetBounds} disabled={busy}>
-                                    <RotateCcw size={14} aria-hidden /> Recalculate
-                                </button>
-                            )}
-                            <button type="submit" className="button-component white" disabled={busy || !!problem || (!calculated && !draft.edited) || !dirty}>
-                                <HeartPulse size={14} aria-hidden /> {busy ? "Saving…" : "Save zones"}
-                            </button>
-                        </>
-                    )}
+                            </>
+                        )}
                 </div>
             </form>
         </section>

@@ -43,6 +43,7 @@ public class HeartRateZonesTests
     [InlineData(HeartRateZoneMethod.HeartRateReserve, 190, 190, null)]
     [InlineData(HeartRateZoneMethod.Lthr, 190, 50, null)]
     [InlineData(HeartRateZoneMethod.MaxHr, 400, null, null)]
+    [InlineData(HeartRateZoneMethod.Automatic, null, 50, null)]
     public void A_method_without_its_figures_is_rejected(HeartRateZoneMethod method, int? max, int? resting, int? lthr) =>
         Assert.ThrowsAny<ArgumentException>(() => HeartRateZones.Create(method, max, resting, lthr));
 
@@ -64,4 +65,12 @@ public class HeartRateZonesTests
     [InlineData(210, 4)]
     public void A_heart_rate_falls_in_the_zone_whose_upper_bound_it_does_not_pass(double hr, int zone) =>
         Assert.Equal(zone, HeartRateZones.Create(HeartRateZoneMethod.MaxHr, 190, null, null).ZoneOf(hr));
+
+    [Fact]
+    public void Automatic_zones_use_heart_rate_reserve_when_resting_is_known_and_are_never_hand_edited()
+    {
+        Assert.Equal([114, 133, 152, 171], HeartRateZones.Create(HeartRateZoneMethod.Automatic, 190, null, null).UpperBounds);
+        Assert.Equal([134, 148, 162, 176], HeartRateZones.Create(HeartRateZoneMethod.Automatic, 190, 50, null).UpperBounds);
+        Assert.Throws<ArgumentException>(() => HeartRateZones.Create(HeartRateZoneMethod.Automatic, 190, null, null, [110, 130, 150, 170]));
+    }
 }

@@ -22,14 +22,16 @@ interface LogWeightButtonProps {
     onLogged?: (entry: BodyEntry) => void;
     /** Extra classes for the trigger, e.g. "hide-on-phone". */
     className?: string;
+    /** Open the popover straight away (the phone's + sheet asked for it). */
+    initiallyOpen?: boolean;
 }
 
 /**
  * "Log weight" with a small popover under it: weight (prefilled with the last one),
  * optional body fat, and the day. Enter saves.
  */
-function LogWeightButton({ onLogged, className = "" }: LogWeightButtonProps) {
-    const [open, setOpen] = useState(false);
+function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: LogWeightButtonProps) {
+    const [open, setOpen] = useState(initiallyOpen);
     // Back (the phone gesture) closes it instead of leaving the page.
     useBackCloses(() => setOpen(false), open);
     const [entries, setEntries] = useState<BodyEntry[] | null>(null);

@@ -23,7 +23,8 @@ internal static class HeartRateZonesJson
     public static HeartRateZones Deserialize(string json)
     {
         var s = JsonSerializer.Deserialize<Stored>(json, Options)!;
-        return HeartRateZones.Create(s.Method, s.MaxHr, s.RestingHr, s.Lthr, s.UpperBounds);
+        // Automatic bounds always follow from the figures, so they are recalculated rather than read.
+        return HeartRateZones.Create(s.Method, s.MaxHr, s.RestingHr, s.Lthr, s.Method == HeartRateZoneMethod.Automatic ? null : s.UpperBounds);
     }
 
     public static readonly ValueConverter<HeartRateZones?, string> Converter = new(z => Serialize(z!), s => Deserialize(s));

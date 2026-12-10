@@ -8,7 +8,10 @@
 
 import type { components } from "../../assets/js/data/api.gen.ts";
 
-export type ZoneMethod = "MaxHr" | "HeartRateReserve" | "Lthr";
+export type ZoneMethod = "Automatic" | "MaxHr" | "HeartRateReserve" | "Lthr";
+
+/** The methods where you type the figures yourself. */
+export type ManualMethod = Exclude<ZoneMethod, "Automatic">;
 
 export interface HeartRateZones {
     method: ZoneMethod;
@@ -32,6 +35,7 @@ export const MAX_HR = 250;
 export const ZONE_NAMES = ["Recovery", "Endurance", "Tempo", "Threshold", "Maximum"] as const;
 
 export const METHODS: { value: ZoneMethod; label: string; hint: string }[] = [
+    { value: "Automatic", label: "Automatic", hint: "Bloom works out your max and resting heart rate from your activities, age and resting readings, and keeps the zones current." },
     { value: "MaxHr", label: "% of max heart rate", hint: "Zones from your highest heart rate." },
     { value: "HeartRateReserve", label: "Heart-rate reserve", hint: "Uses max and resting heart rate, so easy zones start higher for fit people." },
     { value: "Lthr", label: "% of threshold (LTHR)", hint: "Zones from your lactate-threshold heart rate, about what you hold for 30 to 60 minutes." },
@@ -56,6 +60,7 @@ const FRACTIONS: Record<ZoneMethod, number[]> = {
     MaxHr: [0.6, 0.7, 0.8, 0.9],
     HeartRateReserve: [0.6, 0.7, 0.8, 0.9],
     Lthr: [0.85, 0.9, 0.95, 1.0],
+    Automatic: [0.6, 0.7, 0.8, 0.9],
 };
 
 const inRange = (v: number | null): v is number => v != null && Number.isFinite(v) && v >= MIN_HR && v <= MAX_HR;
@@ -64,6 +69,8 @@ const inRange = (v: number | null): v is number => v != null && Number.isFinite(
 export function calculateBounds(method: ZoneMethod, figures: HeartRateFigures): number[] | null {
     const { maxHr, restingHr, lthr } = figures;
     const f = FRACTIONS[method];
+    // Automatic: heart-rate reserve when a resting heart rate is known, % of max otherwise (HeartRateZones.Calculate).
+    if (method === "Automatic") return calculateBounds(restingHr == null ? "MaxHr" : "HeartRateReserve", figures);
     if (method === "MaxHr") return inRange(maxHr) ? f.map(x => Math.round(maxHr * x)) : null;
     if (method === "Lthr") return inRange(lthr) ? f.map(x => Math.round(lthr * x)) : null;
     if (!inRange(maxHr) || !inRange(restingHr) || restingHr >= maxHr) return null;
