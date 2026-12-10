@@ -1026,6 +1026,12 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Other")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
                     b.Property<decimal?>("ProteinG")
                         .HasPrecision(8, 2)
                         .HasColumnType("numeric(8,2)");
@@ -1390,6 +1396,12 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                 .HasPrecision(8, 1)
                                 .HasColumnType("numeric(8,1)");
 
+                            b1.Property<string>("Other")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("jsonb")
+                                .HasDefaultValueSql("'{}'::jsonb");
+
                             b1.Property<decimal>("ProteinG")
                                 .HasPrecision(8, 1)
                                 .HasColumnType("numeric(8,1)");
@@ -1397,6 +1409,25 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.HasKey("FoodId");
 
                             b1.ToTable("Foods");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FoodId");
+                        });
+
+                    b.OwnsMany("Bloom.Domain.Nutrition.ValueObjects.Barcode", "Barcodes", b1 =>
+                        {
+                            b1.Property<Guid>("FoodId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Code")
+                                .HasMaxLength(14)
+                                .HasColumnType("character varying(14)");
+
+                            b1.HasKey("FoodId", "Code");
+
+                            b1.HasIndex("Code");
+
+                            b1.ToTable("FoodBarcodes", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("FoodId");
@@ -1465,6 +1496,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                                     b2.Property<decimal>("Kcal");
 
+                                    b2.Property<string>("Other");
+
                                     b2.Property<decimal>("ProteinG");
 
                                     b2.HasKey("RecipeIngredientRecipeId", "RecipeIngredient__synthesizedOrdinal");
@@ -1478,6 +1511,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Navigation("Per100G")
                                 .IsRequired();
                         });
+
+                    b.Navigation("Barcodes");
 
                     b.Navigation("Ingredients");
 
@@ -1548,6 +1583,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                                     b2.Property<decimal>("Kcal");
 
+                                    b2.Property<string>("Other");
+
                                     b2.Property<decimal>("ProteinG");
 
                                     b2.HasKey("FoodEntryFoodDayId", "FoodEntry__synthesizedOrdinal");
@@ -1571,6 +1608,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                     b2.Property<decimal?>("FibreG");
 
                                     b2.Property<decimal>("Kcal");
+
+                                    b2.Property<string>("Other");
 
                                     b2.Property<decimal>("ProteinG");
 
@@ -1635,6 +1674,34 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.WithOwner()
                                 .HasForeignKey("NutritionTargetsId");
+
+                            b1.OwnsMany("Bloom.Domain.Nutrition.ValueObjects.NutrientOverride", "Nutrients", b2 =>
+                                {
+                                    b2.Property<Guid>("DailyTargetsNutritionTargetsId");
+
+                                    b2.Property<int>("DailyTargets__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<string>("Key")
+                                        .IsRequired();
+
+                                    b2.Property<decimal?>("Max");
+
+                                    b2.Property<decimal?>("Min");
+
+                                    b2.Property<bool>("Off");
+
+                                    b2.HasKey("DailyTargetsNutritionTargetsId", "DailyTargets__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("NutritionTargets");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("DailyTargetsNutritionTargetsId", "DailyTargets__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Nutrients");
                         });
 
                     b.Navigation("History");
@@ -1693,6 +1760,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                                     b2.Property<decimal>("Kcal");
 
+                                    b2.Property<string>("Other");
+
                                     b2.Property<decimal>("ProteinG");
 
                                     b2.HasKey("MealItemSavedMealId", "MealItem__synthesizedOrdinal");
@@ -1716,6 +1785,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                     b2.Property<decimal?>("FibreG");
 
                                     b2.Property<decimal>("Kcal");
+
+                                    b2.Property<string>("Other");
 
                                     b2.Property<decimal>("ProteinG");
 

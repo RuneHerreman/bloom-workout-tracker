@@ -1,6 +1,12 @@
 namespace Bloom.Shared.Exceptions;
 
 public sealed class InvalidNutritionException(string message) : BloomGeneralException(message) { }
+/// <summary>A barcode is already on another of your foods; sending it again with "move" takes it off that one.</summary>
+public sealed class BarcodeTakenException(string message, string barcode, string foodName) : Exception(message)
+{
+    public string Barcode { get; } = barcode;
+    public string FoodName { get; } = foodName;
+}
 public sealed class FoodNotFoundException(string message) : Exception(message) { }
 public sealed class FoodEntryNotFoundException(string message) : Exception(message) { }
 

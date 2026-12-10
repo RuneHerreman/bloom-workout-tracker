@@ -78,6 +78,22 @@ public static class NutritionEndpoints
             .WithName(nameof(LogSavedMealController))
             .WithDescription("Log every food of a saved meal on this day, each as its own entry. A repeated clientId logs nothing twice.");
 
+        food.MapGet("/nutrients/summary", GetNutrientSummaryController.Invoke)
+            .WithName(nameof(GetNutrientSummaryController))
+            .WithDescription("Every nutrient on an average logged day from..to (yyyy-MM-dd, at most 92 days), with the share of the calories that knows each one.");
+
+        food.MapGet("/nutrient-targets", GetNutrientTargetsController.Invoke)
+            .WithName(nameof(GetNutrientTargetsController))
+            .WithDescription("Every nutrient's goal and limit on a day (date=yyyy-MM-dd): your own, else the reference value for your age, sex, weight and calorie target. Null when Nutrition or Nutrient targets is off.");
+
+        food.MapPut("/nutrient-targets", SetNutrientTargetsController.Invoke)
+            .WithName(nameof(SetNutrientTargetsController))
+            .WithDescription("Your own nutrient goals and limits from a day on, in place of the reference values; an empty list resets to them. Needs calorie targets.");
+
+        food.MapGet("/nutrients", ListNutrientsController.Invoke)
+            .WithName(nameof(ListNutrientsController))
+            .WithDescription("Every nutrient Bloom logs, in display order: key, name, unit, group and the parent it shows under.");
+
         food.MapGet("/saved-meals", ListSavedMealsController.Invoke)
             .WithName(nameof(ListSavedMealsController))
             .WithDescription("The user's saved meals, by name.");

@@ -122,8 +122,8 @@
 .food-week-track { fill: none; stroke: var(--border-light); stroke-width: 2.5; }
 .food-week-fill { fill: none; stroke: var(--primary-light); stroke-width: 2.5; stroke-linecap: round; transition: stroke-dasharray var(--transition); }
 .food-week-fill.no-target { stroke: var(--ink-muted); stroke-width: 1.75; }
-.food-week-num { position: relative; font-size: var(--text-md); font-variant-numeric: tabular-nums; color: var(--ink); }
-.food-week-name { position: relative; font-size: var(--text-xs); }
+.food-week-num { position: relative; font-size: var(--text-base); font-variant-numeric: tabular-nums; color: var(--ink); }
+.food-week-name { position: relative; font-size: var(--text-2xs); }
 .food-week-day.is-today .food-week-ring::after {
     content: "";
     position: absolute;
@@ -135,10 +135,11 @@
     border-radius: 50%;
     background: var(--accent);
 }
-.food-week-day.is-selected .food-week-ring { background: var(--surface-less-light); }
+/* The selected and hovered day fill the capsule itself, so the highlight never sticks out around the ring. */
+.food-week-day.is-selected .food-week-track { fill: var(--surface-less-light); }
 .food-week-day.is-selected .food-week-num { font-weight: 650; }
 .food-week-day.is-selected .food-week-name { color: var(--ink); font-weight: 550; }
-.food-week-day:hover:not(:disabled):not(.is-selected) .food-week-ring { background: var(--surface-less-light); }
+.food-week-day:hover:not(:disabled):not(.is-selected) .food-week-track { fill: var(--surface-less-light); }
 
 /* ── The day's totals: "eaten / target" with a bar in the macro's colour ── */
 
@@ -269,15 +270,15 @@
 
 .food-hour-entries { list-style: none; margin: 0.15rem 0 0.6rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .food-entry { display: grid; grid-template-columns: 3.7rem minmax(0, 1fr); gap: 0.5rem; align-items: start; }
-.food-entry-time { padding-top: 0.85rem; font-size: var(--text-2xs); font-variant-numeric: tabular-nums; text-align: center; color: var(--ink-muted); }
+.food-entry-time { padding-top: 0.75rem; font-size: var(--text-2xs); font-variant-numeric: tabular-nums; text-align: center; color: var(--ink-muted); }
 /* MacroFactor's food card: rounded, raised a little off the page, no border. */
 .food-entry-card {
     display: flex;
-    align-items: flex-start;
-    gap: 0.85rem;
+    align-items: center;
+    gap: 0.7rem;
     width: 100%;
     min-width: 0;
-    padding: 0.9rem 1rem 0.9rem 0.85rem;
+    padding: 0.55rem 0.85rem 0.55rem 0.65rem;
     border: none;
     border-radius: var(--widget-border-radius);
     background: var(--surface-lighter);
@@ -316,24 +317,24 @@
 @media (pointer: fine) { .food-entry-btn .food-entry-meta { padding-right: 1.75rem; } }
 .food-entry-btn:hover { box-shadow: var(--shadow-widget); }
 
-.food-entry-text { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; flex: 1; }
+.food-entry-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
 .food-entry-name {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 1;
     line-clamp: 1;
     overflow: hidden;
-    font-size: var(--text-md);
+    font-size: var(--text-base);
     line-height: 1.3;
     color: var(--ink);
 }
 .food-entry-name .food-brand { color: var(--ink); }
-.food-entry-icon { display: grid; place-items: center; flex-shrink: 0; width: 2rem; height: 2.5rem; }
+.food-entry-icon { display: grid; place-items: center; flex-shrink: 0; width: 1.75rem; height: 2rem; }
 /* Two lines per card (MacroFactor's): the name, then macros · amount; the amount is cut with an ellipsis before the card
    grows a line. */
-.food-entry-meta { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; font-size: var(--text-base); line-height: 1.4; white-space: nowrap; }
+.food-entry-meta { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; font-size: var(--text-sm); line-height: 1.4; white-space: nowrap; }
 .food-entry-amount { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-muted); }
-.food-entry-kcal { display: inline-flex; align-items: center; gap: 0.15rem; flex-shrink: 0; font-size: var(--text-md); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.food-entry-kcal { display: inline-flex; align-items: center; align-self: flex-start; gap: 0.15rem; flex-shrink: 0; font-size: var(--text-base); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
 .food-entry-kcal b { font-weight: 500; }
 
 .food-nutrient-line { display: inline-flex; gap: 0.6rem; font-variant-numeric: tabular-nums; color: var(--ink-muted); white-space: nowrap; }
@@ -399,9 +400,9 @@
 /* The add sheet and a logged food: MacroFactor's sheets. As tall as their content (the bottom bar sits under it, no
    blank stretch); only the search step keeps a steady height so the bar doesn't jump while results come in. The
    dialog's title is only for screen readers, the close button sits in the sheet's own top bar. */
-.overlay-panel.food-sheet { position: relative; width: 36rem; height: auto; max-height: min(85vh, 46rem); }
+.overlay-panel.food-sheet { position: relative; width: 32rem; height: auto; max-height: min(85vh, 46rem); }
 .overlay-panel.food-sheet.is-tall { height: min(85vh, 46rem); }
-.overlay-panel.food-entry-dialog { position: relative; width: 36rem; }
+.overlay-panel.food-entry-dialog { position: relative; width: 32rem; }
 .food-sheet .overlay-header, .food-entry-dialog .overlay-header { position: absolute; top: 0.75rem; left: 1rem; z-index: 3; padding: 0; border: none; }
 .food-sheet .overlay-header > div, .food-entry-dialog .overlay-header > div {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
@@ -588,14 +589,6 @@
 .food-step-name .food-brand { font-weight: 400; }
 /* "Your plate" is the screen's title, MacroFactor's large heading. */
 .food-step-title.is-plate .food-step-name { font-size: var(--text-xl); font-weight: 650; }
-/* A food: MacroFactor's header, the back button on the left and the name centred over the sheet. */
-.food-step-title.is-food { position: relative; justify-content: center; min-height: 2.25rem; padding: 0 2.75rem; text-align: center; }
-.food-step-title.is-food .food-step-back { position: absolute; left: -0.5rem; top: 50%; transform: translateY(-50%); }
-.food-step-title.is-food .food-step-name { flex: 0 1 auto; font-size: var(--text-md); font-weight: 400; }
-.food-step-title.is-food .food-step-name .food-brand { color: var(--ink); }
-.food-entry-dialog .food-step-title { justify-content: center; min-height: 2.25rem; padding: 0 2.75rem; margin-top: 0; text-align: center; }
-.food-entry-dialog .food-step-name { flex: 0 1 auto; font-size: var(--text-md); font-weight: 400; }
-.food-entry-dialog .food-step-name .food-brand { color: var(--ink); }
 .food-step-sub { font-size: var(--text-xs); }
 
 /* The bottom bar of a sheet: the actions of the step you're on, one bar at a time, always in reach. */
@@ -830,7 +823,7 @@
 /* ── Sections in a sheet: a title with a Plate | Day (or Food | Day) switch ── */
 
 .food-section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; }
-.food-section-title { margin: 0; font-size: var(--text-lg); font-weight: 650; color: var(--ink); }
+.food-section-title { margin: 0; font-size: var(--text-md); font-weight: 650; color: var(--ink); }
 .food-scope { flex-shrink: 0; }
 
 /* ── Your plate ── */
@@ -914,13 +907,26 @@
 .protein .food-meter-fill { background: var(--macro-protein); }
 .fat .food-meter-fill { background: var(--macro-fat); }
 .carbs .food-meter-fill { background: var(--macro-carbs); }
-.food-meter-tick { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 0.125rem; margin-left: -0.0625rem; border-radius: var(--radius-extra-sm); background: var(--ink-muted); }
+.food-meter-tick { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 0.125rem; margin-left: -0.0625rem; border-radius: var(--radius-extra-sm); background: var(--ink); }
 
 /* ── Food detail: big numbers, share of calories, rings against the day's targets ── */
 
-.food-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 0.25rem; margin: 1rem 0 0; }
+/* As wide as the impact rings below (4 × 5rem + 3 × 2rem): calories over the calorie ring, fat over the fat ring, and
+   protein and carbs pulled 1.25rem in towards fat so the three macros read as a group. */
+.food-facts {
+    display: grid;
+    grid-template-columns: [kcal] 5rem 3.25rem [protein] 5rem 0.75rem [fat] 5rem 0.75rem [carbs] 5rem 1.25rem;
+    justify-content: center;
+    align-items: end;
+    row-gap: 0.25rem;
+    margin: 0.75rem 0 0;
+}
 .food-facts > div { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; min-width: 0; text-align: center; }
-.food-facts dt { order: 3; font-size: var(--text-md); color: var(--ink-muted); }
+.food-facts > .food-facts-kcal { grid-column: kcal / span 1; }
+.food-facts > .food-facts-macro.protein { grid-column: protein / span 1; }
+.food-facts > .food-facts-macro.fat { grid-column: fat / span 1; }
+.food-facts > .food-facts-macro.carbs { grid-column: carbs / span 1; }
+.food-facts dt { order: 3; font-size: var(--text-sm); color: var(--ink-muted); }
 .food-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 .food-facts-amount { order: 2; white-space: nowrap; }
 .food-facts b { color: var(--ink); }
@@ -943,8 +949,8 @@
 /* "Edit food" on the food's title row, at its right end. */
 
 .food-impact { display: flex; flex-direction: column; gap: 0.75rem; }
-.food-impact ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
-.food-impact-item { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; font-size: var(--text-md); color: var(--ink-muted); }
+.food-impact ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 5rem); justify-content: center; gap: 0.5rem 2rem; }
+.food-impact-item { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; font-size: var(--text-sm); color: var(--ink-muted); }
 .food-impact-ring { position: relative; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; }
 .food-impact-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .food-impact-ring b { position: relative; font-size: var(--text-sm); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -1102,6 +1108,8 @@
     /* MacroFactor's heavy capitals: "TODAY", "TUE 1 DEC". */
     .app-main .food-page .page-header .header-subtitle { font-size: var(--text-xl); font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
     .food-page .food-body { padding-top: 0.5rem; }
+    /* The log sits right under the day totals (the rail above it is empty on phones). */
+    .food-page .food-body { gap: 0.25rem; }
     /* The strip and totals stay at the top while the log scrolls under them; scrolled, the strip folds away. Focused
        controls scroll clear of them. */
     .food-top { position: sticky; top: 0; z-index: 20; margin: 0 -1rem; padding: 0.5rem 1rem 0.6rem; background: var(--surface-light); }
@@ -1131,6 +1139,7 @@
        row and scrolls focused controls clear of it, so nothing you can tap stays under the bar. */
     .food-body { padding-bottom: 4.5rem; }
     .app-main:has(.food-search-dock) { scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px)); }
+    .keyboard-open .food-search-dock { bottom: 0; }
     .food-search-dock {
         position: fixed;
         left: 0;
@@ -1153,11 +1162,7 @@
     .food-timeline-count { font-size: var(--text-xs); }
     .food-hour-chip { width: 3.2rem; }
     .food-entry { grid-template-columns: 3.2rem minmax(0, 1fr); gap: 0.4rem; }
-    .food-entry-card { padding: 0.8rem 0.85rem 0.8rem 0.6rem; gap: 0.6rem; }
-    .food-entry-meta { font-size: var(--text-sm); }
-    .food-entry-name, .food-entry-kcal { font-size: var(--text-base); }
-    .food-entry-text { gap: 0.15rem; }
-    .food-entry-icon { width: 1.75rem; }
+    .food-entry-card { padding-right: 0.75rem; gap: 0.6rem; }
     .food-badges { gap: 0.5rem; font-size: var(--text-xs); }
     .food-serving-row, .food-ingredient { grid-template-columns: minmax(0, 1fr) 5.5rem auto; }
     .food-action-row { flex-direction: column; align-items: stretch; }
@@ -1184,7 +1189,6 @@
     .food-sheet-time, .food-sheet-plate, .food-sheet-kcal { height: 2.75rem; }
     .food-sheet .overlay-close, .food-entry-dialog .overlay-close { width: 2.75rem; height: 2.75rem; }
     .food-sheet-bar { padding-left: 4.5rem; }
-    .food-entry-dialog .food-step-title { padding: 0 3.25rem; min-height: 2.75rem; }
     .food-plate-remove { min-height: 2.75rem; min-width: 2.75rem; }
     .food-plate-amount { min-height: 2.75rem; }
     .food-plate-quick-edit { min-height: 2.75rem; }
@@ -1205,10 +1209,7 @@
     .food-bar > span, .food-week-fill, .food-impact-fill, .food-kcal-ring-fill, .food-meter-fill { transition: none; }
 }
 
-/* ── Food detail: round actions, carb breakdown (MacroFactor's) ── */
-
-/* The same four columns as the numbers above: Remove under Calories, Duplicate under Protein. */
-.food-entry-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding: 0.5rem 0 1.5rem; border-bottom: 0.0625rem solid var(--border-light); }
+/* ── Round actions (RoundAction): an icon tile with its label under it ── */
 .food-round-action {
     display: inline-flex;
     flex-direction: column;
@@ -1218,7 +1219,7 @@
     border: none;
     background: none;
     font: inherit;
-    font-size: var(--text-md);
+    font-size: var(--text-xs);
     color: var(--ink);
     cursor: pointer;
 }
@@ -1227,22 +1228,6 @@
 .food-round-action.food-danger > span { color: var(--danger-text); }
 .food-round-action:disabled { opacity: 0.6; cursor: default; }
 
-.food-breakdown { display: flex; flex-direction: column; gap: 0.5rem; }
-.food-breakdown ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.food-breakdown-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5rem;
-    align-items: baseline;
-    gap: 0.25rem 0.75rem;
-    padding: 0.85rem 0 0.95rem;
-    font-size: var(--text-base);
-    font-variant-numeric: tabular-nums;
-}
-.food-breakdown-label { font-size: var(--text-md); color: var(--ink); }
-.food-breakdown-value { text-align: center; color: var(--ink); }
-.food-breakdown-note { text-align: right; font-size: var(--text-base); color: var(--ink); }
-.food-breakdown-meter { grid-column: 1 / -1; height: 0.6rem; margin-top: 0.6rem; }
-.food-breakdown-missing { margin: 0; font-size: var(--text-xs); }
 
 /* The week carousel: a new week slides in from the side it came from; phones swipe, so the arrows go. */
 .food-week-days { touch-action: pan-y; user-select: none; }
@@ -1255,9 +1240,8 @@
     .food-week-arrow { display: none; }
     .food-week { margin: 0; }
 }
-.food-sheet-form > .food-impact, .food-sheet-form > .food-breakdown { margin-top: 1.25rem; }
+.food-sheet-form > .food-impact { margin-top: 0; }
 .food-impact { gap: 1rem; }
-.food-sheet-form > .food-entry-actions { margin-top: 0.25rem; }
 /* Dark: the full macro colour, so the dark text keeps its contrast. */
 .dark .food-facts-macro.protein .food-facts-share { background: var(--macro-protein); }
 .dark .food-facts-macro.fat .food-facts-share { background: var(--macro-fat); }
@@ -1287,6 +1271,13 @@
 .food-icon-card-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .food-icon-card-text .food-muted { font-size: var(--text-sm); }
 .food-chip-btn { flex-shrink: 0; min-height: 2.5rem; padding: 0 1rem; border: none; border-radius: 1.25rem; background: var(--surface-less-light); color: var(--ink); font: inherit; font-size: var(--text-base); cursor: pointer; }
+/* Barcodes on the "Build your food" step: the ones added as chips, then a field to type or scan another. */
+.food-barcodes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.food-barcode { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.15rem 0 0.75rem; border-radius: 1.25rem; background: var(--surface-less-light); font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--ink); }
+.tool-field.food-barcode-add { flex-direction: row; gap: 0.5rem; }
+.food-barcode-add input { flex: 1; min-width: 0; }
+.food-barcode-scan { display: inline-flex; align-items: center; gap: 0.4rem; }
+.food-barcode-move { align-self: flex-start; color: var(--ink); text-decoration: underline; }
 .food-chip-btn:hover { background: var(--border-light); }
 
 /* Serving | 100 g, a segmented switch. */
@@ -1295,8 +1286,23 @@
 .food-segment > button[aria-checked="true"] { background: var(--ink); color: var(--surface-lighter); }
 .food-serving-size { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.75rem; }
 
-/* The values as label · field rows. */
-.food-facts-fields { display: flex; flex-direction: column; gap: 0.9rem; }
+/* The values as MacroFactor's label · value rows: the name on the left, a narrow field with its unit on the right, a
+   hairline between rows, so the whole label fits on a phone screen. The long "More nutrients" list uses the same rows. */
+.food-facts-fields { display: flex; flex-direction: column; }
+.food-wizard .food-facts-fields .food-number,
+.food-wizard .food-nutrient-field .food-number {
+    display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; align-items: center; column-gap: 0.75rem; row-gap: 0.2rem;
+    min-height: 3rem; padding: 0.3rem 0; border-bottom: 0.0625rem solid var(--border-light);
+}
+.food-wizard .food-facts-fields .food-number > label,
+.food-wizard .food-nutrient-field .food-number > label { overflow-wrap: anywhere; }
+.food-wizard .food-facts-fields .food-number input,
+.food-wizard .food-nutrient-field .food-number input { height: 2.25rem; text-align: right; padding-right: 2.75rem; }
+.food-wizard .food-facts-fields .food-number > .food-field-error,
+.food-wizard .food-facts-fields .food-number > .food-field-hint,
+.food-wizard .food-nutrient-field .food-number > .food-field-error { grid-column: 1 / -1; }
+.food-wizard .food-nutrient-field .food-number > label { font-size: var(--text-sm); }
+.food-wizard .food-facts-fields > .food-number:last-child { border-bottom: none; }
 
 /* The icon picker: groups as tabs, the pictures in a grid. */
 .food-icon-picker { gap: 1rem; }
@@ -1321,3 +1327,159 @@
 .food-sheet .food-library-sort select { field-sizing: content; padding-right: 0 !important; background-image: none; }
 .food-library-head { margin-right: 0; }
 .food-library-sort select { min-height: 2rem; padding: 0; appearance: none; -webkit-appearance: none; text-align: right; border: none; background: none; color: var(--ink); font: inherit; font-size: var(--text-base); cursor: pointer; }
+
+/* ── More nutrients (the label's long list), folded under the macros ── */
+.food-more-nutrients { border-top: 0.0625rem solid var(--border-light); padding-top: 0.75rem; }
+.food-more-nutrients > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; align-items: center; font-size: var(--text-base); font-weight: 550; color: var(--ink); cursor: pointer; }
+.food-more-nutrients > summary em { font-style: normal; font-weight: 400; font-size: var(--text-sm); color: var(--ink-muted); }
+.food-nutrient-group { display: flex; flex-direction: column; gap: 0; margin: 0.75rem 0 0; padding: 0; border: none; min-width: 0; }
+.food-nutrient-group > legend { margin-bottom: 0.15rem; padding: 0; font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+.food-nutrient-field.depth-1 { padding-left: 1rem; }
+.food-nutrient-field.depth-2 { padding-left: 2rem; }
+
+/* ── Nutrients: every nutrient of the day or the week, MacroFactor's bars (step 3 of the nutrients plan) ── */
+.food-bars-actions { display: inline-flex; gap: 1rem; margin-left: auto; }
+.overlay-panel.food-nutrients-dialog { width: 36rem; height: min(85vh, 46rem); }
+.food-nutrients-dialog .overlay-content { gap: 0; padding-top: 0.75rem; }
+.food-nutrients-dialog .food-scope { align-self: flex-start; }
+.food-nutrients-group { --group: var(--ink-muted); margin-top: 1.25rem; }
+.food-nutrients > .food-nutrients-group:first-child { margin-top: 0; }
+.food-nutrients-group.energy { margin-top: 0.75rem; }
+.food-nutrients-group.carbs { --group: var(--macro-carbs); }
+.food-nutrients-group.fat { --group: var(--macro-fat); }
+.food-nutrients-group.protein { --group: var(--macro-protein); }
+.food-nutrients-group.vitamins { --group: var(--nutrient-vitamins); }
+.food-nutrients-group.minerals { --group: var(--nutrient-minerals); }
+.food-nutrients-group.other { --group: var(--nutrient-other); }
+.food-nutrients-title { margin: 0 0 0.25rem; font-size: var(--text-md); font-weight: 700; color: var(--ink); }
+.food-nutrients-group ul { list-style: none; margin: 0; padding: 0; }
+.food-nutrients-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(3.5rem, auto); align-items: baseline; column-gap: 0.75rem;
+    padding: 0.6rem 0 0.7rem; font-size: var(--text-base);
+}
+.food-nutrients-name { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.food-nutrients-value { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.food-nutrients-pct { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--ink-muted); }
+.food-nutrients-row.is-unknown .food-nutrients-value { color: var(--ink-muted); }
+.food-nutrients-unit { color: var(--ink-muted); }
+.food-nutrients-bar { position: relative; grid-column: 1 / -1; height: 0.625rem; margin-top: 0.5rem; border-radius: var(--radius-sm); background: var(--surface-less-light); overflow: hidden; }
+.food-nutrients-bar.is-tinted { background: color-mix(in srgb, var(--group) 22%, var(--surface-less-light)); }
+.food-nutrients-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: var(--radius-sm); background: var(--group); transition: width var(--transition); }
+.food-nutrients-tick { position: absolute; top: 0.15rem; bottom: 0.15rem; width: 0.125rem; margin-left: -0.0625rem; border-radius: var(--radius-extra-sm); background: var(--ink); }
+.food-nutrients-partial { flex-shrink: 0; padding: 0 0.35rem; border-radius: var(--radius-sm); background: var(--surface-less-light); font-size: var(--text-xs); color: var(--ink-muted); }
+.food-nutrients-note { margin: 1.25rem 0 0; font-size: var(--text-sm); }
+@media (max-width: 768px) {
+    /* Full screen on phones, like the add-food sheet. */
+    .overlay-panel.food-nutrients-dialog { width: 100%; max-width: 100%; height: 100vh; height: 100dvh; max-height: none; border: none; border-radius: 0; }
+    .food-nutrients-dialog .overlay-header { padding-top: calc(1rem + env(safe-area-inset-top)); }
+    .food-nutrients-dialog .overlay-content { flex: 1; min-height: 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .food-nutrients-fill { transition: none; } }
+
+/* The sheet's top row: Day | Week, and "Edit targets" opposite it. */
+.food-nutrients-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+
+/* ── Nutrient targets editor: a row per nutrient, its basis under the name, goal and limit side by side ── */
+.food-ntargets { display: flex; flex-direction: column; gap: 1rem; }
+.food-ntargets-intro { margin: 0; }
+.food-ntargets-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* Goal and Limit once per group, over their columns. */
+.food-ntargets-head, .food-ntargets-row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem 5rem 2rem 3.25rem; gap: 0.25rem 0.5rem; }
+.food-ntargets-head { align-items: end; padding-bottom: 0.25rem; border-bottom: 0.0625rem solid var(--border-light); }
+.food-ntargets-head > span { font-size: var(--text-xs); color: var(--ink-muted); text-align: right; padding-right: 0.5rem; }
+.food-ntargets-head .food-nutrients-title { margin: 0; }
+.food-ntargets-row {
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.5rem 0;
+    border-bottom: 0.0625rem solid var(--border-light);
+}
+.food-ntargets-name { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; font-size: var(--text-base); color: var(--ink); }
+.food-ntargets-basis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-xs); color: var(--ink-muted); }
+.food-ntargets-field { display: flex; min-width: 0; }
+.food-ntargets-field input {
+    width: 100%;
+    min-width: 0;
+    height: 2.25rem;
+    padding: 0 0.5rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-lighter);
+    font: inherit;
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--ink);
+}
+.food-ntargets-field input[aria-invalid] { border-color: var(--danger-text); }
+.food-ntargets-unit { font-size: var(--text-sm); color: var(--ink-muted); }
+.food-ntargets-reset { justify-self: end; font-size: var(--text-sm); }
+.food-ntargets-reset:disabled { visibility: hidden; }
+.food-ntargets-error { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 480px) {
+    /* The name on its own line, the fields under it. */
+    .food-ntargets-head, .food-ntargets-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2rem 3.25rem; }
+    .food-ntargets-head .food-nutrients-title, .food-ntargets-name { grid-column: 1 / -1; }
+}
+
+@media (max-width: 1024px) {
+    .food-week-num { font-size: var(--text-md); }
+    .food-week-name { font-size: var(--text-xs); }
+}
+@media (max-width: 768px) {
+    /* Phones: calories and macros spread over the width, MacroFactor's. */
+    .food-facts, .food-impact ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem 0.5rem; }
+    .food-facts > .food-facts-kcal, .food-facts > .food-facts-macro.protein, .food-facts > .food-facts-macro.fat,
+    .food-facts > .food-facts-macro.carbs { grid-column: auto; }
+    .food-impact ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ── Food detail (FoodDetail): a food about to be logged and a logged entry share one layout ──
+   Wider screens: a grid whose first row holds the title, centred, and the round actions at its right end, opposite the
+   close or back button; everything else spans the width. Phones: one column, the actions as labelled tiles under the
+   numbers (MacroFactor's). */
+.food-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 0; }
+.food-detail > * { grid-column: 1 / -1; }
+.food-detail-title {
+    grid-row: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0 6rem;
+    text-align: center;
+}
+.food-detail-title .food-step-back { position: absolute; left: -0.5rem; top: 50%; transform: translateY(-50%); }
+.food-detail-title .food-step-name { flex: 0 1 auto; font-weight: 400; }
+.food-detail-title .food-brand { color: var(--ink); }
+.food-detail > .food-detail-actions { grid-row: 1; grid-column: 2; z-index: 3; align-self: center; display: flex; gap: 0.5rem; }
+.food-detail-actions .food-round-action { font-size: 0; }
+.food-detail-actions .food-round-action > span { width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+/* Remove last, furthest from the name. */
+.food-detail-actions .food-danger { order: 1; }
+.food-detail > .food-facts { padding-bottom: 1rem; border-bottom: 0.0625rem solid var(--border-light); }
+/* An entry is its own popup: its title bar stays put while it scrolls, under the close button and the actions. The body
+   starts at the top edge so the bar covers what scrolls past. */
+.food-entry-dialog .overlay-content { padding-top: 0; }
+.food-entry-dialog .food-detail-title {
+    position: sticky; top: 0; z-index: 2;
+    margin: 0 -1rem; padding: 0.75rem 6rem; min-height: 4rem; box-sizing: border-box;
+    background: var(--surface-lighter);
+}
+.food-entry-dialog .food-detail > .food-detail-actions { position: sticky; top: 0.75rem; align-self: start; margin-top: 0.75rem; }
+@media (max-width: 768px) {
+    .food-detail { display: flex; }
+    .food-detail-title { padding: 0 3.25rem; }
+    .food-detail > .food-facts { padding-bottom: 0; border-bottom: none; }
+    .food-detail > .food-detail-actions { align-self: stretch; gap: 1.5rem; margin-top: 0.25rem; padding: 0.25rem 0 1rem; border-bottom: 0.0625rem solid var(--border-light); }
+    .food-detail-actions .food-round-action { font-size: var(--text-xs); }
+    .food-detail-actions .food-round-action > span { width: 2.25rem; height: 2.25rem; border-radius: 0.65rem; }
+    .food-detail-actions .food-danger { order: 0; }
+    .food-entry-dialog .food-detail > .food-detail-actions { position: static; align-self: stretch; margin-top: 0.25rem; }
+    .food-entry-dialog .food-detail-title {
+        padding: calc(0.75rem + env(safe-area-inset-top)) 3.75rem 0.75rem;
+        min-height: calc(4.25rem + env(safe-area-inset-top));
+    }
+}

@@ -14,8 +14,8 @@ public sealed record SearchFoodsInput(string Query);
 public sealed record SearchFoodsOutput(IReadOnlyList<FoodData> Foods, IReadOnlyList<ProductData> Products, bool OnlineUnavailable);
 
 /// <summary>
-/// Searches the user's foods and the public food databases (generic foods, Open Food Facts) together. A barcode looks
-/// the product up directly. A food the user already saved comes back as their food, so picking it again reuses that copy.
+/// Searches the user's foods and the public food databases (generic foods, Open Food Facts) together. A barcode finds
+/// the user's food with it, else looks the product up directly. A food the user already saved comes back as their food, so picking it again reuses that copy.
 /// </summary>
 public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabase database, ILogger<SearchFoods> logger)
     : IUseCase<SearchFoodsInput, SearchFoodsOutput>
@@ -32,6 +32,9 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
 
         var repo = uow.Repo<IFoodRepository>();
         var isBarcode = NutritionInput.IsBarcode(query);
+        // A scan finds your own food first; only a barcode none of your foods has goes to the food database.
+        if (isBarcode && await FoodBarcodes.Own(repo, currentUser.UserId, query, ct) is { Count: > 0 } mine)
+            return new SearchFoodsOutput(mine.Select(f => f.ToData()).ToList(), [], false);
         var own = isBarcode ? [] : (await repo.ForUser(currentUser.UserId, query, MaxOwnResults, ct)).ToList();
 
         IReadOnlyList<FoodCandidate> found;

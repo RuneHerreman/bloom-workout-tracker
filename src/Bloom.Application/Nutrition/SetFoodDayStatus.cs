@@ -18,7 +18,7 @@ public class SetFoodDayStatus(IUnitOfWork uow, ICurrentUser currentUser, ILogger
 {
     public async Task<SetFoodDayStatusOutput> Execute(SetFoodDayStatusInput input, CancellationToken ct = default)
     {
-        NutritionInput.Date(input.Date);
+        NutritionInput.FoodDate(input.Date);
         var status = NutritionInput.Status(input.Status);
         var days = uow.Repo<IFoodDayRepository>();
         var day = await days.OnDate(currentUser.UserId, input.Date, ct) ?? FoodDay.Create(currentUser.UserId, input.Date);

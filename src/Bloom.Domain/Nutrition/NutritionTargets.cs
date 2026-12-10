@@ -41,12 +41,35 @@ public class NutritionTargets : AggregateRoot<NutritionTargetsId>
         return t;
     }
 
-    /// <summary>New targets from <paramref name="from"/> on. Anything set for that day or later is replaced.</summary>
+    /// <summary>
+    /// New calorie and macro targets from <paramref name="from"/> on. Anything set for that day or later is replaced; your
+    /// own nutrient targets carry over from the ones that applied that day.
+    /// </summary>
     public void Set(DateOnly from, int kcal, int proteinG, int carbsG, int fatG)
     {
-        var targets = DailyTargets.Create(from, kcal, proteinG, carbsG, fatG);
+        var carried = (On(from) ?? (_history.Count > 0 ? _history[0] : null))?.Nutrients ?? [];
+        var targets = DailyTargets.Create(from, kcal, proteinG, carbsG, fatG, carried);
         _history.RemoveAll(t => t.From >= from);
         _history.Add(targets);
+        UpdatedAt = DateTime.UtcNow;
+        ValidateState();
+    }
+
+    /// <summary>
+    /// Your own nutrient targets from <paramref name="from"/> on (empty: back to the reference values). Calories and macros
+    /// stay what they were on each day; earlier days keep their nutrient targets.
+    /// </summary>
+    public void SetNutrients(DateOnly from, IReadOnlyCollection<NutrientOverride> nutrients)
+    {
+        var applying = On(from) ?? _history[0];
+        for (var i = 0; i < _history.Count; i++)
+            if (_history[i].From >= from)
+                _history[i] = _history[i].WithNutrients(_history[i].From, nutrients);
+        if (_history.All(t => t.From != from))
+        {
+            _history.Add(applying.WithNutrients(from, nutrients));
+            _history.Sort((a, b) => a.From.CompareTo(b.From));
+        }
         UpdatedAt = DateTime.UtcNow;
         ValidateState();
     }

@@ -5,7 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace Bloom.Application.Nutrition;
 
 public sealed record CreateFoodInput(
-    string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData>? Servings = null, string? Icon = null);
+    string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData>? Servings = null, string? Icon = null,
+    IReadOnlyList<string>? Barcodes = null, bool MoveBarcodes = false);
 
 public sealed record CreateFoodOutput(FoodData Food);
 
@@ -18,10 +19,13 @@ public class CreateFood(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Creat
         NutritionInput.FoodNameAndBrand(input.Name, input.Brand);
         var per100G = NutritionInput.Nutrients(input.Per100G, per100G: true);
         var servings = NutritionInput.Servings(input.Servings);
+        var barcodes = FoodBarcodes.Parse(input.Barcodes);
 
         var food = Food.Create(currentUser.UserId, input.Name, input.Brand, per100G, servings);
         food.SetIcon(NutritionInput.Icon(input.Icon));
-        await uow.Repo<IFoodRepository>().Save(food);
+        var repo = uow.Repo<IFoodRepository>();
+        await FoodBarcodes.Set(repo, currentUser.UserId, food, barcodes, input.MoveBarcodes, ct);
+        await repo.Save(food);
         await uow.Do(ct);
 
         logger.LogInformation("Food created | User: {UserId} - Food: {FoodId}", currentUser.UserId, food.Id);

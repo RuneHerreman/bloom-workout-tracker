@@ -89,7 +89,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
         f.Id,
         f.Name.Length <= Food.MaxNameLength ? f.Name : f.Name[..(Food.MaxNameLength - 1)].TrimEnd() + "…",
         Brand: null,
-        new FoodCandidateNutrients(f.Kcal, f.ProteinG, f.CarbsG, f.FatG, f.FibreG),
+        new FoodCandidateNutrients(f.Kcal, f.ProteinG, f.CarbsG, f.FatG, f.FibreG, f.Other),
         ServingGrams: null,
         FoodSource.Generic,
         f.Dataset,

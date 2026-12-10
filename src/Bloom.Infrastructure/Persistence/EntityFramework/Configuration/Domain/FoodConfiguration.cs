@@ -48,6 +48,18 @@ public class FoodConfiguration : IEntityTypeConfiguration<Food>
             i.OwnsOne(p => p.Per100G, n => NutrientColumns.Map(n, json: true));
         });
 
+        // A table of their own, so a scan finds the food by index. One per user is kept by the use cases (a barcode
+        // on another of your foods moves), not by the database: the user is on the food, not on this row.
+        builder.OwnsMany(f => f.Barcodes, b =>
+        {
+            b.ToTable("FoodBarcodes");
+            b.WithOwner().HasForeignKey("FoodId");
+            b.Property(p => p.Code).HasMaxLength(Barcode.GtinLength).IsRequired();
+            b.HasKey("FoodId", nameof(Barcode.Code));
+            b.HasIndex(p => p.Code);
+            b.Ignore(p => p.Display);
+        });
+
         builder.HasIndex(f => f.UserId);
         // One copy per outside product and user: picking the same barcode again reuses it.
         builder.HasIndex(f => new { f.UserId, f.Source, f.ExternalId })
