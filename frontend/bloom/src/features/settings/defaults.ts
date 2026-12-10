@@ -15,4 +15,5 @@ export const DEFAULT_PREFERENCES: PreferencesResponse = {
     loggingAids: { quickLog: true, voiceLogging: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23 },
     notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, checkInEmail: false, goalReached: true, connectionProblems: true },
     privacy: { hideSensitiveNumbers: false, showOnLeaderboard: true },
+    dashboard: { hiddenCards: ["KeyLifts", "TrainingFocus"], pinnedCards: [], rings: ["Calories", "Training", "Sleep"], todayStyle: "Rings" },
 };

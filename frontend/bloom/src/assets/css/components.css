@@ -725,6 +725,53 @@
     border-color: color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
+/* ── Switch (components/general/Switch.tsx; settings page and dashboard settings) ── */
+
+.profile-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 2.6rem;
+    height: 1.5rem;
+    padding: 0;
+    border-radius: 100rem;
+    border: 0.0625rem solid var(--border);
+    background: color-mix(in srgb, var(--ink-muted) 25%, transparent);
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.profile-switch[aria-checked="true"] {
+    background: var(--primary-light);
+    border-color: var(--primary-light);
+}
+
+.profile-switch:focus-visible {
+    outline: 0.125rem solid var(--primary-light);
+    outline-offset: 0.125rem;
+}
+
+.profile-switch:disabled { cursor: progress; opacity: 0.7; }
+
+.profile-switch-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0.15rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0.0625rem 0.2rem rgb(0 0 0 / 0.2);
+    transform: translateY(-50%);
+    transition: transform 0.18s ease;
+}
+
+.profile-switch[aria-checked="true"] .profile-switch-thumb { transform: translate(1.1rem, -50%); }
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-switch, .profile-switch-thumb { transition: none; }
+}
+
+
 /* =============================================================================
    TOUCH TARGETS — every control has at least a 24×24 px hit box (WCAG 2.5.8), checked by
    e2e/layout.spec.ts. Primary controls aim for 44 px on touch (see AGENTS.md); this is the

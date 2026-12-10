@@ -39,4 +39,8 @@ public sealed record PreferenceChanges
     public bool? GoalReachedNotification { get; init; }
     public bool? ConnectionProblemNotification { get; init; }
     public bool? HideSensitiveNumbers { get; init; }
+    public IReadOnlyList<DashboardCard>? HiddenDashboardCards { get; init; }
+    public IReadOnlyList<DashboardCard>? PinnedDashboardCards { get; init; }
+    public IReadOnlyList<DashboardRing>? DashboardRings { get; init; }
+    public DashboardTodayStyle? DashboardTodayStyle { get; init; }
 }

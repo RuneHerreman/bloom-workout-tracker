@@ -1,5 +1,7 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import MoreLink from "../../../components/general/MoreLink.tsx";
+import { metricPath } from "../../insights/metrics.ts";
 import GeneralWidget from "./GeneralWidget.tsx";
 import WidgetHeader from "./WidgetHeader.tsx";
 import { VizTooltip } from "../../insights/components/ChartParts.tsx";
@@ -62,7 +64,7 @@ function LiftChart({ lift }: { lift: KeyLift }) {
 /** One row per lift: name, six-month line, last session, record. */
 function KeyLiftsWidget({ lifts }: { lifts: KeyLift[] }) {
     const navigate = useNavigate();
-    const open = (id: string) => navigate("/insights", { state: { exerciseId: id } });
+    const open = (id: string) => navigate(metricPath("lifts", id));
 
     return (
         <GeneralWidget
@@ -71,7 +73,7 @@ function KeyLiftsWidget({ lifts }: { lifts: KeyLift[] }) {
                 <WidgetHeader
                     title="Key lifts"
                     subtitle="Your most-trained lifts, heaviest set per session over 6 months"
-                    action={<NavLink to="/insights" className="widget-link">All exercises →</NavLink>}
+                    action={<MoreLink to={metricPath("lifts")}>All lifts</MoreLink>}
                 />
             }
             content={

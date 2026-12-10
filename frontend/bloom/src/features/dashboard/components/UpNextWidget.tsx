@@ -1,5 +1,6 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { PlayIcon } from "lucide-react";
+import MoreLink from "../../../components/general/MoreLink.tsx";
 import GeneralWidget from "./GeneralWidget.tsx";
 import WidgetHeader from "./WidgetHeader.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
@@ -15,7 +16,7 @@ function sinceLastDone(iso: string | null): string {
 
 const restLabel = (m: MuscleRest) => (Number.isFinite(m.days) ? `${m.muscle} · ${m.days}d` : m.muscle);
 
-const MAX_CHIPS = 5;
+const MAX_CHIPS = 3;
 
 /** The template's main muscles first; the rest collapse into "+N". */
 function Chips({ muscles, kind }: { muscles: MuscleRest[]; kind: "rested" | "recovering" }) {
@@ -41,12 +42,12 @@ function UpNextWidget({ next, hasTemplates }: { next: UpNext | null; hasTemplate
     return (
         <GeneralWidget
             className="up-next-widget"
-            header={<WidgetHeader title="Up next" subtitle={`Based on which muscles have had ${RESTED_DAYS}+ days of rest`} />}
+            header={<WidgetHeader title="Up next" />}
             content={
                 !next ? (
                     <div className="up-next-empty">
                         <p>{hasTemplates ? "Add exercises to a template to get a suggestion." : "Save your usual workouts as templates and Bloom suggests the one you're most rested for."}</p>
-                        <NavLink to="/templates" className="widget-link">Go to templates →</NavLink>
+                        <MoreLink to="/templates">Go to templates</MoreLink>
                     </div>
                 ) : (
                     <div className="up-next">
@@ -64,14 +65,8 @@ function UpNextWidget({ next, hasTemplates }: { next: UpNext | null; hasTemplate
                         </div>
                         {next.rested.length > 0 && (
                             <div className="up-next-group">
-                                <span className="up-next-label">Rested</span>
+                                <span className="up-next-label">Rested {RESTED_DAYS}+ days</span>
                                 <Chips muscles={next.rested} kind="rested" />
-                            </div>
-                        )}
-                        {next.recovering.length > 0 && (
-                            <div className="up-next-group">
-                                <span className="up-next-label">Still recovering</span>
-                                <Chips muscles={next.recovering} kind="recovering" />
                             </div>
                         )}
                     </div>
