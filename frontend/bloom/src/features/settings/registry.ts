@@ -41,7 +41,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "modules", key: "nutrition", label: "Nutrition", kind: "switch", available: true,
       hint: on => on ? "The Food page: log what you eat against your calorie and macro targets." : `The Food page is hidden. ${off}` },
     { group: "modules", key: "trainingScience", label: "Training science", kind: "switch", available: true,
-      hint: on => on ? "Training load, readiness and insights." : `Load, readiness and insights are hidden and not calculated. ${off}` },
+      hint: on => on ? "Readiness, the check-in before a session and the weights suggested from it." : `Readiness, its check-in and suggested weights are hidden and not calculated. ${off}` },
     { group: "modules", key: "goals", label: "Goals", kind: "switch", available: false,
       hint: on => on ? "Goals with progress on the dashboard." : `Goals are hidden. ${off}` },
     { group: "modules", key: "progressPhotos", label: "Progress photos", kind: "switch", available: false,
@@ -66,14 +66,14 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Vitamins, minerals and the rest get a goal or limit, from reference values or your own." : "The nutrient breakdown shows amounts only; your own targets are kept." },
     { group: "feedback", key: "trainingDayTargets", label: "Training-day targets", kind: "switch", available: true,
       hint: on => on ? "If your goal asks for it, training days get more calories and rest days less." : "Every day shows your average targets; your goal keeps its choice." },
-    { group: "feedback", key: "adjustedWeightSuggestions", label: "Readiness-adjusted weights", kind: "switch", available: false,
-      hint: on => on ? "Suggested weights adapt to your readiness." : "Suggestions don't take readiness into account." },
+    { group: "feedback", key: "adjustedWeightSuggestions", label: "Weight suggestions", kind: "switch", available: true,
+      hint: on => on ? "New sets suggest a weight from your recent sets and your target reps, held back when readiness is low or after a break." : "New sets don't suggest a weight; last time's still shows if that's on." },
 
     // Prompts
     { group: "prompts", key: "sessionRpe", label: "Session effort (RPE)", kind: "frequency", available: true,
       hint: () => "Rate how hard a session was; used for training load." },
-    { group: "prompts", key: "readinessCheckIn", label: "Readiness check-in", kind: "frequency", available: false,
-      hint: () => "Five quick questions before a session." },
+    { group: "prompts", key: "readinessCheckIn", label: "Readiness check-in", kind: "frequency", available: true,
+      hint: () => "Five quick questions before a session; suggested weights take your answers into account." },
 
     // Logging aids
     { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: true,

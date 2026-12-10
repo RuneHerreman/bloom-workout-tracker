@@ -55,6 +55,8 @@ export interface SetHint {
     weight?: number | null;
     duration?: string | null;
     distance?: number | null;
+    /** Reps in reserve to aim for: the template's, or a suggestion's (#89). */
+    rir?: number | null;
 }
 
 export type SetMarker = "WarmUp" | "DropSet" | "Failure";
@@ -91,6 +93,17 @@ export interface LoggedWorkout {
     /** Foster CR-10, 0-10. Null (or absent on old drafts) = not rated, never 0. */
     sessionRpe?: number | null;
     exercises: LoggedExercise[];
+    /** Client-only, drafts: what suggested weights take into account this session; never sent to the server. */
+    advice?: SessionAdvice | null;
+}
+
+export interface SessionAdvice {
+    /** Readiness is low: suggested weights hold at last time's. */
+    low: boolean;
+    reasons: string[];
+    /** Back after a break: this many more reps in reserve, 0 when not. */
+    extraRir: number;
+    breakDays: number;
 }
 
 export interface CreateLoggedWorkoutBody {

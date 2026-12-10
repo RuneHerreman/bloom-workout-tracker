@@ -129,6 +129,8 @@ export type ApiContract = [
     Assert<Fits<Wire<S["ReadinessSignalData"]>, Loose<T8.ReadinessSignalData>>>,
     Assert<Fits<Wire<S["ReadinessData"]>, Loose<T8.ReadinessData>>>,
     Assert<Fits<Wire<S["GetReadinessOutput"]>, Loose<T8.GetReadinessOutput>>>,
+    Assert<Fits<Wire<S["GetSessionReadinessOutput"]>, Loose<T8.GetSessionReadinessOutput>>>,
+    Assert<Fits<T8.SaveWellnessCheckInBody, Wire<S["SaveWellnessCheckInBody"]>>>,
     Assert<Fits<Wire<S["MonthlyVolumeResponse"]>, Loose<T10.MonthlyVolumeResponse>>>,
     Assert<Fits<Wire<S["ExercisePrResponse"]>, Loose<T10.ExercisePrResponse>>>,
     Assert<Fits<Wire<S["ExerciseVolumeResponse"]>, Loose<T10.ExerciseVolumeResponse>>>,

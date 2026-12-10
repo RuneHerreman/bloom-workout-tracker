@@ -16,6 +16,7 @@ import LogSummary from "./LogSummary.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
 import { isSessionRpeEnabled } from "../sessionRpe.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { adviceLines, buildSuggester, withSuggestion } from "../suggestions.ts";
 import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
@@ -102,7 +103,10 @@ function LogDetail({
     // Rated straight away through its own endpoint (not part of "Save changes"), but sent along with every full save.
     const [sessionRpe, setSessionRpe] = useState<number | null>(log.sessionRpe ?? null);
     // "Never" hides the whole feature here; a rating already on the log is kept untouched.
-    const rpeEnabled = isSessionRpeEnabled(usePreferences().preferences.prompts.sessionRpe) && !isDraft && !unsynced;
+    const { preferences } = usePreferences();
+    const suggestionsOn = isDraft && preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions;
+    const suggest = useMemo(() => suggestionsOn ? buildSuggester(history, log.advice) : undefined, [suggestionsOn, history, log.advice]);
+    const rpeEnabled = isSessionRpeEnabled(preferences.prompts.sessionRpe) && !isDraft && !unsynced;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [addExerciseOpen, setAddExerciseOpen] = useState(false);
@@ -230,7 +234,7 @@ function LogDetail({
     function handleAddExercise(exerciseId: string, typeHint?: string) {
         const type = typeHint ?? exercises[exerciseId]?.type ?? "Strength";
         // First set = what you did first last time; "Add set" then copies the row above.
-        const firstSet = prefilledFirstSet(type, previousSets?.(exerciseId, currentLoggedAt()));
+        const firstSet = withSuggestion(prefilledFirstSet(type, previousSets?.(exerciseId, currentLoggedAt())), exerciseId, suggest);
         setLogExercises(prev => [
             ...prev,
             { exerciseId, order: prev.length + 1, sets: [firstSet], gpxData: null, note: null, gear: [] },
@@ -294,7 +298,7 @@ function LogDetail({
             if (isDraft) {
                 const result = await saveNewLog(finalName, cleaned, note || null, loggedAt);
                 const id = result.status === "synced" ? result.id : result.entry.clientId;
-                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: cleaned }, result.status);
+                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: cleaned, advice: null }, result.status);
                 return;
             }
             await updateLog(log.id, finalName, loggedAt, cleaned, note || null, sessionRpe);
@@ -418,6 +422,12 @@ function LogDetail({
                     </div>
                 </div>
             </div>
+
+            {suggestionsOn && log.advice && (
+                <div className="session-advice" role="note">
+                    {adviceLines(log.advice).map(line => <p key={line}>{line}</p>)}
+                </div>
+            )}
 
             <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history}
                 extraStat={rpeEnabled ? (
