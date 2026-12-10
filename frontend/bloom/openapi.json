@@ -4781,7 +4781,8 @@
           "intakeKcal",
           "completeDays",
           "expenditureKcal",
-          "trendKg"
+          "trendKg",
+          "importedKcal"
         ],
         "type": "object",
         "properties": {
@@ -4823,6 +4824,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "importedKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

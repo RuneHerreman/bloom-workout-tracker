@@ -146,7 +146,7 @@ public class UndoImportBatch(
         if (history is not null)
         {
             expenditureDays = history.RemoveImported(batch.ExpenditureDates.ToHashSet());
-            if (foodEntries > 0) history.MarkStale();
+            history.MarkStale();
             await uow.Repo<IExpenditureHistoryRepository>().Save(history);
         }
         return (foodEntries, expenditureDays);

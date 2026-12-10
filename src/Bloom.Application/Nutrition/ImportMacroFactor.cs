@@ -196,8 +196,8 @@ public class ImportMacroFactor(IUnitOfWork uow, ICurrentUser currentUser, ILogge
         return (new ImportCounts(added, updated, skipped), ids);
     }
 
-    /// <summary>Stores the estimates, and marks Bloom's own estimate for a recalculation when food or weight changed.</summary>
-    private async Task<List<DateOnly>> ImportExpenditure(UserId userId, List<ImportExpenditureInput> days, List<ImportDayFailure> failures, bool recalculate, CancellationToken ct)
+    /// <summary>Stores the estimates, and marks Bloom's own estimate for a recalculation (it can start from these).</summary>
+    private async Task<List<DateOnly>> ImportExpenditure(UserId userId, List<ImportExpenditureInput> days, List<ImportDayFailure> failures, bool otherDataChanged, CancellationToken ct)
     {
         var values = new List<ImportedExpenditure>();
         foreach (var d in days.GroupBy(d => d.Date).Select(g => g.First()))
@@ -206,12 +206,12 @@ public class ImportMacroFactor(IUnitOfWork uow, ICurrentUser currentUser, ILogge
             try { values.Add(ImportedExpenditure.Create(d.Date, d.Kcal)); }
             catch (ArgumentException ex) { failures.Add(new(d.Date, "expenditure", ex.Message)); }
         }
-        if (values.Count == 0 && !recalculate) return [];
+        if (values.Count == 0 && !otherDataChanged) return [];
 
         var repo = uow.Repo<IExpenditureHistoryRepository>();
         var history = await repo.ForUser(userId, ct) ?? ExpenditureHistory.Create(userId);
         history.SetImported(values);
-        if (recalculate) history.MarkStale();
+        history.MarkStale();
         await repo.Save(history);
         return values.Select(v => v.Date).Order().ToList();
     }

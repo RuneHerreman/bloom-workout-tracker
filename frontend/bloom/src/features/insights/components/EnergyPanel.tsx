@@ -15,7 +15,7 @@ const kcal = (v: number) => Math.round(v).toLocaleString("en-GB");
 const kg = (v: number) => (Math.round(v * 10) / 10).toLocaleString("en-GB");
 const fmtWeek = (t: number) => `Week of ${new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
 
-interface WeekPoint { t: number; intake: number | null; expenditure: number | null; trend: number | null; days: number }
+interface WeekPoint { t: number; intake: number | null; expenditure: number | null; imported: number | null; trend: number | null; days: number }
 
 /** How many weeks the period covers (at least four, so a short period still shows a direction). */
 function weeksFor(range: Range): number {
@@ -23,8 +23,8 @@ function weeksFor(range: Range): number {
 }
 
 /**
- * Energy balance (#110): weekly average intake (complete days), the expenditure estimate and the weight trend on one
- * time axis. Hidden with Nutrition or Expenditure estimate off; Hide sensitive numbers leaves a note instead.
+ * Energy balance (#110): weekly average intake (complete days), the expenditure estimate (with MacroFactor's imported one
+ * dashed, #127) and the weight trend on one time axis. Hidden with Nutrition or Expenditure estimate off; Hide sensitive numbers leaves a note instead.
  */
 function EnergyPanel({ range }: { range: Range }) {
     const nutritionOn = useFeature("nutrition");
@@ -45,7 +45,7 @@ function EnergyPanel({ range }: { range: Range }) {
     }, [on, hideNumbers, weeks]);
 
     const points: WeekPoint[] = useMemo(() => (data?.value?.weeks ?? []).map(w => ({
-        t: localTime(w.weekStart), intake: w.intakeKcal, expenditure: w.expenditureKcal, trend: w.trendKg, days: w.completeDays,
+        t: localTime(w.weekStart), intake: w.intakeKcal, expenditure: w.expenditureKcal, imported: w.importedKcal ?? null, trend: w.trendKg, days: w.completeDays,
     })), [data]);
 
     if (!on) return null;
@@ -63,8 +63,9 @@ function EnergyPanel({ range }: { range: Range }) {
     if (!data) return <section className="panel energy-panel">{head}<div className="viz-chart energy-chart" aria-hidden /></section>;
 
     const e = data.value;
-    const hasFood = points.some(p => p.intake !== null);
-    if (!e || !hasFood) {
+    const hasImported = points.some(p => p.imported !== null);
+    const hasData = hasImported || points.some(p => p.intake !== null);
+    if (!e || !hasData) {
         return (
             <section className="panel">
                 {head}
@@ -77,7 +78,7 @@ function EnergyPanel({ range }: { range: Range }) {
     const end = new Date(points[points.length - 1].t + 6 * DAY);
     const spanDays = (end.getTime() - from.getTime()) / DAY;
     const xTicks = timeTicks(from, end);
-    const energy = points.flatMap(p => [p.intake, p.expenditure]).filter((v): v is number => v !== null);
+    const energy = points.flatMap(p => [p.intake, p.expenditure, p.imported]).filter((v): v is number => v !== null);
     const kcalAxis = niceAxis(Math.min(...energy) * 0.9, Math.max(...energy) * 1.05);
     const weights = points.map(p => p.trend).filter((v): v is number => v !== null);
     const kgAxis = weights.length ? niceAxis(Math.min(...weights) - 1, Math.max(...weights) + 1) : null;
@@ -89,11 +90,11 @@ function EnergyPanel({ range }: { range: Range }) {
                 <div>
                     <dt>Expenditure now</dt>
                     <dd>~{kcal(e.kcal)} kcal</dd>
-                    <dd className="record-note">{e.quality === "Formula" ? `formula, ${e.reason ?? "needs more data"}` : `how sure: ${e.quality.toLowerCase()}`}</dd>
+                    <dd className="record-note">{e.quality === "Imported" ? "starting from your MacroFactor estimate" : e.quality === "Formula" ? `formula, ${e.reason ?? "needs more data"}` : `how sure: ${e.quality.toLowerCase()}`}</dd>
                 </div>
             </dl>
             <div className="viz-chart energy-chart" role="img"
-                aria-label={`Weekly average intake, expenditure and weight trend over the last ${points.length} weeks`}>
+                aria-label={`Weekly average intake, expenditure${hasImported ? ", MacroFactor's expenditure" : ""} and weight trend over the last ${points.length} weeks`}>
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={points} margin={{ top: 12, right: 0, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
@@ -116,6 +117,7 @@ function EnergyPanel({ range }: { range: Range }) {
                                         rows={[
                                             { label: `Intake (${p.days} complete ${p.days === 1 ? "day" : "days"})`, value: p.intake === null ? "—" : `${kcal(p.intake)} kcal`, color: "var(--viz-2)" },
                                             { label: "Expenditure", value: p.expenditure === null ? "—" : `${kcal(p.expenditure)} kcal`, color: "var(--viz-1)" },
+                                            ...(p.imported === null ? [] : [{ label: "MacroFactor", value: `${kcal(p.imported)} kcal`, color: "var(--viz-1)" }]),
                                             { label: "Weight trend", value: p.trend === null ? "—" : `${kg(p.trend)} kg`, color: "var(--viz-axis)" },
                                         ]}
                                     />
@@ -125,6 +127,10 @@ function EnergyPanel({ range }: { range: Range }) {
                         <Bar yAxisId="kcal" dataKey="intake" fill="var(--viz-2)" fillOpacity={0.55} radius={[3, 3, 0, 0]} maxBarSize={18} isAnimationActive={false} />
                         <Line yAxisId="kcal" type="monotone" dataKey="expenditure" stroke="var(--viz-1)" strokeWidth={2} dot={false}
                             connectNulls isAnimationActive={false} />
+                        {hasImported && (
+                            <Line yAxisId="kcal" type="monotone" dataKey="imported" stroke="var(--viz-1)" strokeWidth={2}
+                                strokeDasharray="5 4" dot={{ className: "energy-imported-dot", r: 2, fill: "var(--viz-1)", strokeWidth: 0 }} isAnimationActive={false} />
+                        )}
                         {kgAxis && (
                             <Line yAxisId="kg" type="monotone" dataKey="trend" stroke="var(--viz-axis)" strokeWidth={1.5} strokeDasharray="4 3"
                                 dot={false} connectNulls isAnimationActive={false} />
@@ -135,6 +141,7 @@ function EnergyPanel({ range }: { range: Range }) {
             <ul className="trend-legend">
                 <li><span className="trend-key energy-key-intake" aria-hidden />Intake, kcal</li>
                 <li><span className="trend-key trend-key-series plain" aria-hidden />Expenditure, kcal</li>
+                {hasImported && <li><span className="trend-key energy-key-imported" aria-hidden />MacroFactor, kcal</li>}
                 {kgAxis && <li><span className="trend-key energy-key-trend" aria-hidden />Weight trend, kg (right)</li>}
             </ul>
         </section>

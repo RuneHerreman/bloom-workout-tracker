@@ -17,7 +17,8 @@ public sealed record FormulaInputs(double WeightKg, double HeightCm, int Age, Se
 /// The adaptive expenditure estimate (#110). Pure maths, no I/O.
 /// <list type="number">
 /// <item>Start from the formula: resting energy × activity factor, the same numbers as the macro calculator
-/// (<c>frontend/bloom/src/utils/bodyMath.ts</c>).</item>
+/// (<c>frontend/bloom/src/utils/bodyMath.ts</c>). Or from another app's estimate (#127): an imported value for the first
+/// day, or the latest at most <see cref="ImportedMaxAgeDays"/> days before it.</item>
 /// <item>Each day, over the last <see cref="WindowDays"/> days: data estimate = average intake of complete days − weight
 /// change × <see cref="KcalPerKg"/> per day. The change is the least-squares slope through the window's weigh-ins, each
 /// first pulled to within <see cref="OutlierKg"/> of the weight trend (<see cref="WeightTrend"/>), so a single odd
@@ -26,7 +27,7 @@ public sealed record FormulaInputs(double WeightKg, double HeightCm, int Age, Se
 /// weigh-ins): slow with little data, following the data with plenty.</item>
 /// <item>Never more than <see cref="MaxDailyChange"/> kcal in a day.</item>
 /// <item>Under <see cref="MinCompleteDays"/> complete days or <see cref="MinWeighIns"/> weigh-ins in the window it holds
-/// still (on the formula until there has been enough data) and says why.</item>
+/// still (on its starting point until there has been enough data) and says why.</item>
 /// </list>
 /// </summary>
 public static class Expenditure
@@ -42,6 +43,9 @@ public static class Expenditure
     public const double MaxDailyChange = 50;
     /// <summary>History older than this isn't worked out (the estimate follows recent data anyway).</summary>
     public const int MaxHistoryDays = 730;
+
+    /// <summary>An imported estimate this many days before the first day still counts as where to start.</summary>
+    public const int ImportedMaxAgeDays = 14;
 
     public const string NeedsLogging = "needs a week of logging";
     public const string NeedsWeighIns = "needs more weigh-ins";
@@ -71,7 +75,8 @@ public static class Expenditure
     /// <paramref name="through"/>. Empty when there is nothing logged.
     /// </summary>
     public static IReadOnlyList<DailyExpenditure> Calculate(
-        IEnumerable<IntakeDay> intake, IEnumerable<(DateOnly Date, double Kg)> weighIns, double formulaKcal, DateOnly through)
+        IEnumerable<IntakeDay> intake, IEnumerable<(DateOnly Date, double Kg)> weighIns, double formulaKcal, DateOnly through,
+        IEnumerable<ImportedExpenditure>? imported = null)
     {
         var complete = intake.Where(d => d.Complete && d.Date <= through).ToDictionary(d => d.Date, d => d.Kcal);
         var weights = weighIns.Where(w => w.Date <= through).OrderBy(w => w.Date).ToList();
@@ -82,7 +87,9 @@ public static class Expenditure
         if (first < through.AddDays(-MaxHistoryDays)) first = through.AddDays(-MaxHistoryDays);
 
         var output = new List<DailyExpenditure>();
-        var estimate = Math.Clamp(formulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
+        var start = imported?.Where(d => d.Date <= first && d.Date >= first.AddDays(-ImportedMaxAgeDays)).MaxBy(d => d.Date);
+        var startQuality = start is null ? EstimateQuality.Formula : EstimateQuality.Imported;
+        var estimate = Math.Clamp(start?.Kcal ?? formulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
         var hadData = false;
         for (var day = first; day <= through; day = day.AddDays(1))
         {
@@ -97,7 +104,7 @@ public static class Expenditure
 
             if (reason is not null)
             {
-                output.Add(new DailyExpenditure(day, estimate, hadData ? EstimateQuality.Low : EstimateQuality.Formula, reason));
+                output.Add(new DailyExpenditure(day, estimate, hadData ? EstimateQuality.Low : startQuality, reason));
                 continue;
             }
 

@@ -1653,6 +1653,8 @@ export interface components {
             expenditureKcal: null | number | string;
             /** Format: double */
             trendKg: null | number | string;
+            /** Format: int32 */
+            importedKcal: null | number | string;
         };
         FeedbackPatch: {
             insights?: null | boolean;

@@ -3,6 +3,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Body;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
+using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
 
 namespace Bloom.Application.Nutrition;
@@ -32,12 +33,13 @@ public static class ExpenditureSync
         IReadOnlyList<BodyMeasurement> Weighins,
         FormulaInputs Person,
         double FormulaKcal,
-        IReadOnlyList<DailyExpenditure> Daily)
+        IReadOnlyList<DailyExpenditure> Daily,
+        IReadOnlyList<ImportedExpenditure> Imported)
     {
         /// <summary>The latest estimate, or the formula before there is one.</summary>
         public double LatestKcal => Daily.Count > 0
             ? Daily[^1].Kcal
-            : Math.Clamp(FormulaKcal, Domain.Nutrition.ValueObjects.ExpenditureEstimate.MinKcal, Domain.Nutrition.ValueObjects.ExpenditureEstimate.MaxKcal);
+            : Math.Clamp(FormulaKcal, ExpenditureEstimate.MinKcal, ExpenditureEstimate.MaxKcal);
     }
 
     internal static async Task<Inputs> Load(IUnitOfWork uow, User user, DateOnly through, CancellationToken ct)
@@ -52,8 +54,9 @@ public static class ExpenditureSync
 
         var person = await FormulaInputs(uow, user, weighIns, through, ct);
         var formula = Expenditure.Formula(person);
-        var daily = Expenditure.Calculate(intake, weighIns.Select(w => (w.Date, (double)w.WeightKg)), formula, through);
-        return new Inputs(intake, weighIns, person, formula, daily);
+        var imported = (await uow.Repo<IExpenditureHistoryRepository>().ForUser(user.Id, ct))?.Imported ?? [];
+        var daily = Expenditure.Calculate(intake, weighIns.Select(w => (w.Date, (double)w.WeightKg)), formula, through, imported);
+        return new Inputs(intake, weighIns, person, formula, daily, imported);
     }
 
     private static async Task<FormulaInputs> FormulaInputs(
