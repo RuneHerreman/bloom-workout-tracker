@@ -14,6 +14,10 @@ describe("foodMath", () => {
         const noFibre = { kcal: 100, proteinG: 1, carbsG: 1, fatG: 1, fibreG: null };
         expect(addNutrients(noFibre, noFibre).fibreG).toBeNull();
         expect(addNutrients(noFibre, { ...noFibre, fibreG: 3 }).fibreG).toBe(3);
+        // The other nutrients add up like fibre: what either side knows.
+        expect(addNutrients({ ...noFibre, other: { sodium: 100, iron: 1.25 } }, { ...noFibre, other: { sodium: 50 } }).other)
+            .toEqual({ sodium: 150, iron: 1.25 });
+        expect(nutrientsFor({ ...noFibre, other: { b1_thiamine: 0.07 } }, 50).other).toEqual({ b1_thiamine: 0.04 });
         expect(sumNutrients([bread, bread]).kcal).toBe(500);
         expect(sumNutrients([]).kcal).toBe(0);
     });

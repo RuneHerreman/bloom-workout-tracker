@@ -3,7 +3,20 @@ using Bloom.Domain.Nutrition;
 namespace Bloom.Application.Contracts.Ports;
 
 /// <summary>Nutrients per 100 g as a food database has them. Any value can be missing.</summary>
-public sealed record FoodCandidateNutrients(decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG);
+/// <param name="Other">Every other nutrient the database gives, by <see cref="NutrientCatalog"/> key, in the catalog's unit;
+/// each adapter maps its own names and units.</param>
+public sealed record FoodCandidateNutrients(
+    decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG,
+    IReadOnlyDictionary<string, decimal>? Other = null)
+{
+    // By value, with no map the same as an empty one: two reads of one product are the same nutrients.
+    public bool Equals(FoodCandidateNutrients? other) =>
+        other is not null && Kcal == other.Kcal && ProteinG == other.ProteinG && CarbsG == other.CarbsG && FatG == other.FatG
+        && FibreG == other.FibreG && (Other?.Count ?? 0) == (other.Other?.Count ?? 0)
+        && (Other ?? new Dictionary<string, decimal>()).All(p => other.Other!.TryGetValue(p.Key, out var v) && v == p.Value);
+
+    public override int GetHashCode() => HashCode.Combine(Kcal, ProteinG, CarbsG, FatG, FibreG, Other?.Count ?? 0);
+}
 
 /// <summary>A common portion the database knows for a food ("1 medium" = 118 g).</summary>
 public sealed record FoodCandidatePortion(string Name, decimal Grams);

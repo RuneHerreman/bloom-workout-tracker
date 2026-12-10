@@ -8,8 +8,8 @@ namespace Bloom.Infrastructure.GenericFoods;
 
 /// <summary>
 /// Reads a USDA FoodData Central download (public domain, https://fdc.nal.usda.gov/download-datasets): the JSON of
-/// "Foundation Foods" or "SR Legacy", zipped or not. Keeps kcal, protein, carbs, fat and fibre per 100 g and the
-/// portions; micronutrients are left out.
+/// "Foundation Foods" or "SR Legacy", zipped or not. Keeps kcal, protein, carbs, fat and fibre per 100 g, every other
+/// nutrient the catalog knows (<see cref="FdcNutrients"/>) and the portions.
 /// </summary>
 public static class FdcDataset
 {
@@ -64,6 +64,7 @@ public static class FdcDataset
             CarbsG = Round(First(CarbNumbers)),
             FatG = Round(First(["204"])),
             FibreG = Round(First(["291"])),
+            Other = FdcNutrients.Read(amounts),
             Portions = (food.FoodPortions ?? [])
                 .OrderBy(p => p.SequenceNumber ?? int.MaxValue)
                 .Select(Portion)

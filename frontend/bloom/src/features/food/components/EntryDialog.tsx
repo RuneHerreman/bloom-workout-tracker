@@ -5,11 +5,10 @@ import type { FoodDayData, FoodEntryData, NutrientsData, NutritionTargetsData, S
 import { deleteFoodEntry, getFoods, updateFoodEntry } from "../api.ts";
 import { copyFoodEntries } from "../outbox.ts";
 import { addNutrients, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
-import { FoodName } from "./Macro.tsx";
 import { atTime } from "../timeline.ts";
 import AmountFields from "./AmountFields.tsx";
 import NumberField from "./NumberField.tsx";
-import { CarbBreakdown, FoodFacts, TargetImpact } from "./FoodFacts.tsx";
+import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
 
 interface EntryDialogProps {
     date: string;
@@ -135,39 +134,13 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onCo
 
     return (
         <Overlay title={entry.name} onClose={onClose} panelClassName="food-dialog food-entry-dialog">
-            {/* MacroFactor's header: the close button on the left, the name centred beside it. The amount is in the bar below. */}
-            <div className="food-step-title">
-                <p className="food-step-name"><FoodName name={entry.name} brand={entry.brand} /></p>
-            </div>
-            <form className="food-form food-sheet-form" onSubmit={save} noValidate>
-                <FoodFacts n={shown} />
-                {/* MacroFactor's round actions under the numbers. */}
-                <div className="food-entry-actions">
-                    <button type="button" className="food-round-action food-danger" onClick={remove} disabled={busy}>
-                        <span aria-hidden><Trash2 size={18} /></span>Remove
-                    </button>
-                    <button type="button" className="food-round-action" onClick={duplicate} disabled={busy}>
-                        <span aria-hidden><Copy size={18} /></span>Duplicate
-                    </button>
-                </div>
-                <TargetImpact n={shown} day={rest} targets={targets} />
-                {!quick && <CarbBreakdown n={shown} targets={targets} />}
-                {quick && (
-                    <>
-                        <NumberField big label="Calories" unit="kcal" value={kcal} onChange={setKcal} error={kcalError} />
-                        <div className="food-macro-fields">
-                            <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
-                            <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
-                            <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
-                        </div>
-                        <label className="tool-field">
-                            <span>Name</span>
-                            <input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
-                        </label>
-                    </>
-                )}
-                {/* MacroFactor's bottom bar: how much and when, then remove or save. */}
-                <div className="food-sheet-foot food-amount-foot">
+            <FoodDetail name={entry.name} brand={entry.brand} n={shown} day={rest} targets={targets} date={date} onSubmit={save}
+                breakdownId={quick ? undefined : "food-entry-nutrients"}
+                actions={<>
+                    <RoundAction danger icon={<Trash2 size={18} />} label="Remove" onClick={remove} disabled={busy} />
+                    <RoundAction icon={<Copy size={18} />} label="Duplicate" onClick={duplicate} disabled={busy} />
+                </>}
+                foot={<>
                     {error && <p className="food-error" role="alert">{error}</p>}
                     <div className="food-entry-fields">
                         {!quick && (
@@ -182,8 +155,22 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onCo
                     <div className="food-foot-buttons">
                         <button type="submit" className="button-component green food-primary food-foot-wide" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
                     </div>
-                </div>
-            </form>
+                </>}>
+                {quick && (
+                    <>
+                        <NumberField big label="Calories" unit="kcal" value={kcal} onChange={setKcal} error={kcalError} />
+                        <div className="food-macro-fields">
+                            <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
+                            <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
+                            <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
+                        </div>
+                        <label className="tool-field">
+                            <span>Name</span>
+                            <input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
+                        </label>
+                    </>
+                )}
+            </FoodDetail>
         </Overlay>
     );
 }

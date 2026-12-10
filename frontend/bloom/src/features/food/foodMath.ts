@@ -9,6 +9,16 @@ export function parseAmount(v: string): number | null {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The other nutrients, scaled or summed like the server (two decimals); left off when neither side has any. */
+function otherOf(list: (Record<string, number> | null | undefined)[], factor = 1): { other?: Record<string, number> } {
+    const known = list.filter((o): o is Record<string, number> => o != null && Object.keys(o).length > 0);
+    if (known.length === 0) return {};
+    const sum: Record<string, number> = {};
+    for (const o of known) for (const [k, v] of Object.entries(o)) sum[k] = (sum[k] ?? 0) + v * factor;
+    return { other: Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, round2(v)])) };
+}
 
 export const ZERO: NutrientsData = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fibreG: null };
 
@@ -21,6 +31,7 @@ export function nutrientsFor(per100G: NutrientsData, grams: number): NutrientsDa
         carbsG: round1(per100G.carbsG * f),
         fatG: round1(per100G.fatG * f),
         fibreG: per100G.fibreG == null ? null : round1(per100G.fibreG * f),
+        ...otherOf([per100G.other], f),
     };
 }
 
@@ -31,6 +42,7 @@ export function addNutrients(a: NutrientsData, b: NutrientsData): NutrientsData 
         carbsG: round1(a.carbsG + b.carbsG),
         fatG: round1(a.fatG + b.fatG),
         fibreG: a.fibreG == null && b.fibreG == null ? null : round1((a.fibreG ?? 0) + (b.fibreG ?? 0)),
+        ...otherOf([a.other, b.other]),
     };
 }
 

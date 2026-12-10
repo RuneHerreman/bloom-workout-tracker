@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
+using Bloom.Domain.Nutrition.ValueObjects;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Nutrition;
@@ -34,6 +35,10 @@ public class SaveDatabaseFood(IUnitOfWork uow, ICurrentUser currentUser, ILogger
         var servings = NutritionInput.Servings(input.Servings);
 
         var food = Food.Create(currentUser.UserId, input.Name, input.Brand, per100G, servings, source, externalId);
+        // A product's code finds it again when scanned, unless another of your foods already answers to it.
+        if (source == FoodSource.OpenFoodFacts && Barcode.TryCreate(externalId, out var barcode)
+            && (await repo.ByBarcode(currentUser.UserId, barcode.Code, ct)).Count == 0)
+            food.SetBarcodes([barcode]);
         await repo.Save(food);
         await uow.Do(ct);
 

@@ -28,7 +28,8 @@ public sealed record FeedbackPatch(
     bool? LastSessionPlaceholders = null,
     bool? AdjustedWeightSuggestions = null,
     bool? ExpenditureEstimate = null,
-    bool? WeeklyCheckIn = null);
+    bool? WeeklyCheckIn = null,
+    bool? NutrientTargets = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(
@@ -40,6 +41,7 @@ public sealed record LoggingAidPatch(
     bool? QuickLog = null,
     bool? VoiceLogging = null,
     bool? RecentFoodsFirst = null,
+    bool? DetailedNutrients = null,
     [property: Range(0, 23)] int? FoodTimelineFrom = null,
     [property: Range(0, 23)] int? FoodTimelineTo = null);
 

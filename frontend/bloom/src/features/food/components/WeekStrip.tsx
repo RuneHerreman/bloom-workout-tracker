@@ -21,13 +21,11 @@ const CAPSULE = "M14 1.5 A12.5 12.5 0 0 1 26.5 14 V24 A12.5 12.5 0 0 1 14 36.5 A
 /** A ring per day: how much of that day's calorie target was eaten. Tapping a day opens it. */
 function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripProps) {
     const dates = Array.from({ length: 7 }, (_, i) => shiftDate(monday, i));
-    const canNext = shiftDate(monday, 7) <= today;
     // MacroFactor's strip is a carousel: swipe (or drag) for the week before or after. Wider screens keep arrows too.
     const start = useRef<{ x: number; y: number } | null>(null);
     const swiped = useRef(false);
     const [from, setFrom] = useState<"left" | "right" | null>(null);
     function go(step: -1 | 1) {
-        if (step === 1 && !canNext) return;
         setFrom(step === 1 ? "right" : "left");
         onWeek(shiftDate(monday, 7 * step));
     }
@@ -51,16 +49,15 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
                 onClickCapture={e => { if (swiped.current) { swiped.current = false; e.stopPropagation(); e.preventDefault(); } }}>
                 {dates.map(d => {
                     const summary = days?.find(s => s.date === d) ?? null;
-                    const future = d > today;
                     const share = summary?.targets ? fill(summary.totals.kcal, summary.targets.kcal) : summary?.entries ? 1 : 0;
                     const at = atTime(d, 12);
-                    const label = `${fmt(d, { weekday: "long", day: "numeric", month: "long" })}${summary && !future
+                    const label = `${fmt(d, { weekday: "long", day: "numeric", month: "long" })}${summary
                         ? `: ${formatKcal(summary.totals.kcal)}${summary.targets ? ` of ${formatKcal(summary.targets.kcal)}` : ""} kcal`
                         : ""}`;
                     return (
                         <li key={d}>
                             <button type="button" className={`food-week-day${d === date ? " is-selected" : ""}${d === today ? " is-today" : ""}`}
-                                aria-current={d === date ? "date" : undefined} disabled={future} onClick={() => onSelect(d)}>
+                                aria-current={d === date ? "date" : undefined} onClick={() => onSelect(d)}>
                                 <span className="sr-only">{label}</span>
                                 <span className="food-week-ring" aria-hidden>
                                     <svg viewBox="0 0 28 38" aria-hidden>
@@ -78,7 +75,7 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
                     );
                 })}
             </ol>
-            <button type="button" className="food-icon-btn food-week-arrow" aria-label="Next week" disabled={!canNext}
+            <button type="button" className="food-icon-btn food-week-arrow" aria-label="Next week"
                 onClick={() => go(1)}>
                 <ChevronRight size={16} />
             </button>

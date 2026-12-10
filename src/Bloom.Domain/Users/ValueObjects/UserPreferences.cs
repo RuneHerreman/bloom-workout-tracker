@@ -49,6 +49,8 @@ public record UserPreferences : ValueObject
     public bool ExpenditureEstimate { get; init; } = true;
     /// <summary>A weekly check-in suggests new calorie and macro targets from your expenditure and goal (#111).</summary>
     public bool WeeklyCheckIn { get; init; } = true;
+    /// <summary>Each nutrient gets a goal or limit (reference values or your own) in the nutrient breakdown.</summary>
+    public bool NutrientTargets { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -59,6 +61,8 @@ public record UserPreferences : ValueObject
     public bool VoiceLogging { get; init; } = true;
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
     public bool RecentFoodsFirst { get; init; } = true;
+    /// <summary>Food forms offer every nutrient (vitamins, minerals, the breakdowns), not only energy and macros.</summary>
+    public bool DetailedNutrients { get; init; } = true;
     /// <summary>The food timeline shows every hour from this one (0-23)...</summary>
     public int FoodTimelineFrom { get; init; } = 6;
     /// <summary>...to this one; hours outside it only show when something was eaten then.</summary>
@@ -111,11 +115,13 @@ public record UserPreferences : ValueObject
             AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
             ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
+            NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,
             VoiceLogging = changes.VoiceLogging ?? VoiceLogging,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,
+            DetailedNutrients = changes.DetailedNutrients ?? DetailedNutrients,
             FoodTimelineFrom = from,
             FoodTimelineTo = to,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,

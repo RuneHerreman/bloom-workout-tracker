@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Scale } from "lucide-react";
+import { useBackCloses } from "../../hooks/useBackCloses.ts";
 import { getBody, logBody, localToday, formatEntryDate, type BodyEntry } from "./api.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import "../../assets/css/tools-shared.css";
@@ -29,6 +30,8 @@ interface LogWeightButtonProps {
  */
 function LogWeightButton({ onLogged, className = "" }: LogWeightButtonProps) {
     const [open, setOpen] = useState(false);
+    // Back (the phone gesture) closes it instead of leaving the page.
+    useBackCloses(() => setOpen(false), open);
     const [entries, setEntries] = useState<BodyEntry[] | null>(null);
     const [weight, setWeight] = useState("");
     const [bodyFat, setBodyFat] = useState("");

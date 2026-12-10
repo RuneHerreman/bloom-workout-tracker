@@ -29,6 +29,9 @@ public class FoodRepository(DomainDbContext context)
     public Task<Food?> ByExternalId(UserId userId, FoodSource source, string externalId, CancellationToken ct = default) =>
         Context.Foods.FirstOrDefaultAsync(f => f.UserId == userId && f.Source == source && f.ExternalId == externalId, ct);
 
+    public async Task<IReadOnlyList<Food>> ByBarcode(UserId userId, string code, CancellationToken ct = default) =>
+        await Context.Foods.Where(f => f.UserId == userId && f.Barcodes.Any(b => b.Code == code)).OrderBy(f => f.CreatedAt).ToListAsync(ct);
+
     public async Task<IReadOnlyList<Food>> WithExternalIds(UserId userId, FoodSource source, IReadOnlyCollection<string> externalIds, CancellationToken ct = default)
     {
         if (externalIds.Count == 0) return [];
