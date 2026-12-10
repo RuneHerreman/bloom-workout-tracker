@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addNutrients, describeAmount, fill, formatKcal, gramsFor, nutrientsFor, parseAmount, recipePer100G, suggestTargets, sumNutrients } from "./foodMath.ts";
+import { addNutrients, describeAmount, fill, formatKcal, gramsFor, newPortion, nutrientsFor, parseAmount, recipePer100G, suggestTargets, sumNutrients } from "./foodMath.ts";
 import { macroTargets } from "../../utils/bodyMath.ts";
 
 const bread = { kcal: 250, proteinG: 10, carbsG: 40, fatG: 4, fibreG: 7 };
@@ -28,6 +28,20 @@ describe("foodMath", () => {
         expect(parseAmount("")).toBeNull();
         expect(parseAmount("abc")).toBeNaN();
         expect(parseAmount("-3")).toBeNaN();
+    });
+
+    it("checks a new portion, saying why it can't be added (#137)", () => {
+        const slice = { name: "Slice", grams: 30 };
+        expect(newPortion(" witte pens ", "100", [slice])).toEqual({ portion: { name: "witte pens", grams: 100 } });
+        expect(newPortion("piece", "12,5", [])).toEqual({ portion: { name: "piece", grams: 12.5 } });
+        expect(newPortion("piece", "5000", [])).toEqual({ portion: { name: "piece", grams: 5000 } });
+        const why = (name: string, grams: string, existing = [slice]) => (newPortion(name, grams, existing) as { error: string }).error;
+        expect(why("  ", "100")).toMatch(/name/);
+        expect(why("x".repeat(41), "100")).toMatch(/40 characters/);
+        expect(why("slice", "100")).toMatch(/already has/);
+        for (const grams of ["", "0", "0.04"]) expect(why("piece", grams)).toMatch(/weighs in grams/);
+        expect(why("piece", "5000.1")).toMatch(/at most 5000 g/);
+        expect(why("piece", "100", Array.from({ length: 10 }, (_, i) => ({ name: `p${i}`, grams: 1 })))).toMatch(/at most 10/);
     });
 
     it("turns servings into grams", () => {

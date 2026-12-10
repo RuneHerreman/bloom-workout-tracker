@@ -27,18 +27,19 @@ public class ExpenditureApiTests(PostgresFixture db)
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
+        // In May: the MacroFactor import test leaves an imported estimate on 1 July for this user (#127).
         using var client = await LoggedIn(factory);
-        await Json(await client.PostAsJsonAsync("/api/food/days/2023-07-03/entries",
+        await Json(await client.PostAsJsonAsync("/api/food/days/2023-05-01/entries",
             new { name = "Lunch", nutrients = new { kcal = 700, proteinG = 30, carbsG = 80, fatG = 20 } }));
 
-        var e = (await Json(await client.GetAsync("/api/food/expenditure?today=2023-07-09&weeks=4"))).GetProperty("expenditure");
+        var e = (await Json(await client.GetAsync("/api/food/expenditure?today=2023-05-07&weeks=4"))).GetProperty("expenditure");
 
         Assert.Equal("Formula", e.GetProperty("quality").GetString());
         Assert.Equal("needs a week of logging", e.GetProperty("reason").GetString());
         Assert.Equal(e.GetProperty("formulaKcal").GetInt32(), e.GetProperty("kcal").GetInt32());
         Assert.Equal(4, e.GetProperty("weeks").GetArrayLength());
         var thisWeek = e.GetProperty("weeks")[3];
-        Assert.Equal("2023-07-03", thisWeek.GetProperty("weekStart").GetString());
+        Assert.Equal("2023-05-01", thisWeek.GetProperty("weekStart").GetString());
         Assert.Equal(700, thisWeek.GetProperty("intakeKcal").GetInt32());
     }
 

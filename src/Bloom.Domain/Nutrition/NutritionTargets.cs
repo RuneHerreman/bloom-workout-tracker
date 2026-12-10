@@ -34,10 +34,10 @@ public class NutritionTargets : AggregateRoot<NutritionTargetsId>
         UserId = userId;
     }
 
-    public static NutritionTargets Create(UserId userId, DateOnly from, int kcal, int proteinG, int carbsG, int fatG)
+    public static NutritionTargets Create(UserId userId, DateOnly from, int kcal, int proteinG, int carbsG, int fatG, TrainingSplit? split = null)
     {
         var t = new NutritionTargets(EntityId.New<NutritionTargetsId>(), userId);
-        t.Set(from, kcal, proteinG, carbsG, fatG);
+        t.Set(from, kcal, proteinG, carbsG, fatG, split);
         return t;
     }
 
@@ -45,10 +45,10 @@ public class NutritionTargets : AggregateRoot<NutritionTargetsId>
     /// New calorie and macro targets from <paramref name="from"/> on. Anything set for that day or later is replaced; your
     /// own nutrient targets carry over from the ones that applied that day.
     /// </summary>
-    public void Set(DateOnly from, int kcal, int proteinG, int carbsG, int fatG)
+    public void Set(DateOnly from, int kcal, int proteinG, int carbsG, int fatG, TrainingSplit? split = null)
     {
         var carried = (On(from) ?? (_history.Count > 0 ? _history[0] : null))?.Nutrients ?? [];
-        var targets = DailyTargets.Create(from, kcal, proteinG, carbsG, fatG, carried);
+        var targets = DailyTargets.Create(from, kcal, proteinG, carbsG, fatG, carried).WithTraining(split);
         _history.RemoveAll(t => t.From >= from);
         _history.Add(targets);
         UpdatedAt = DateTime.UtcNow;
@@ -73,6 +73,27 @@ public class NutritionTargets : AggregateRoot<NutritionTargetsId>
         UpdatedAt = DateTime.UtcNow;
         ValidateState();
     }
+
+    /// <summary>
+    /// Splits the targets over training and rest days from <paramref name="from"/> on (null: the same every day); the
+    /// average stays and earlier days keep theirs. Nothing to split before the first targets.
+    /// </summary>
+    public void SplitTraining(DateOnly from, TrainingSplit? split)
+    {
+        for (var i = 0; i < _history.Count; i++)
+            if (_history[i].From >= from)
+                _history[i] = _history[i].WithTraining(split);
+        if (On(from) is { } applying && applying.From != from)
+        {
+            _history.Add(applying.WithNutrients(from, applying.Nutrients).WithTraining(split));
+            _history.Sort((a, b) => a.From.CompareTo(b.From));
+        }
+        UpdatedAt = DateTime.UtcNow;
+        ValidateState();
+    }
+
+    /// <summary>The targets for a training or rest day; null before the first were set.</summary>
+    public DailyTargets? On(DateOnly date, bool trainingDay) => On(date)?.ForDay(trainingDay);
 
     /// <summary>The targets that applied on <paramref name="date"/>; null before the first were set.</summary>
     public DailyTargets? On(DateOnly date) => _history.LastOrDefault(t => t.From <= date);

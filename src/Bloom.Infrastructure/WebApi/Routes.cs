@@ -2,6 +2,7 @@ using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
 using Bloom.Infrastructure.WebApi.Controllers.Emailing;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
+using Bloom.Infrastructure.WebApi.Controllers.Goals;
 using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
@@ -12,6 +13,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 using Bloom.Infrastructure.WebApi.Controllers.Reviews;
 using Bloom.Infrastructure.WebApi.Controllers.Routes;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
+using Bloom.Infrastructure.WebApi.Controllers.TrainingLoad;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
 using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
 using Bloom.Infrastructure.WebApi.Controllers.WorkoutTemplates;
@@ -43,6 +45,8 @@ public static class Routes
         webApi.MapIngestEndpoints();
         webApi.MapHealthEndpoints();
         webApi.MapRoutesEndpoints();
+        webApi.MapTrainingLoadEndpoints();
+        webApi.MapGoalsEndpoints();
 
         app.MapWebhooksEndpoints();
 

@@ -129,7 +129,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                     {exerciseType === "Cardio" ? (
                         <><p>Distance</p><p>Duration</p></>
                     ) : (
-                        <p>Reps</p>
+                        <><p>Reps</p><p title="Reps in reserve to aim for">RIR</p></>
                     )}
                     <span />
                 </div>

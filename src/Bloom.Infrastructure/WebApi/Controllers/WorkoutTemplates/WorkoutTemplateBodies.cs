@@ -50,7 +50,10 @@ public sealed record PlannedSetBody(
     decimal? Distance,
 
     [RegularExpression("^(Km|Miles)$", ErrorMessage = "DistanceUnit must be Km or Miles")]
-    string? DistanceUnit
+    string? DistanceUnit,
+
+    [Range(0, 10)]
+    int? Rir = null
 );
 
 internal static class WorkoutTemplateBodyExtensions
@@ -72,6 +75,7 @@ internal static class WorkoutTemplateBodyExtensions
             body.Reps,
             body.Duration,
             body.Distance,
-            body.DistanceUnit
+            body.DistanceUnit,
+            body.Rir
         );
 }

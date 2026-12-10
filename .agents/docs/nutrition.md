@@ -19,6 +19,12 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   to ±150 kcal of the current target unless the goal changed since the last check-in (`NutritionGoal.GoalChangedAt`),
   never under resting energy × 1.1 (the macro calculator's floor; it wins over the limit). Balanced macros match
   `macroTargets` in `bodyMath.ts`.
+- **More on training days** (#130, tested: `TrainingDayTargetsTests`): the goal's `TrainingShiftPct` (0 = same every day) is
+  stored with each `DailyTargets` plus the training days per week it was set with (last 4 weeks), so it is dated like the rest.
+  Stored calories stay the **weekly average** (check-ins and editing use it); reads go through `TrainingDayTargets.ForDays`, which
+  asks `ITrainingDaysQuery` whether a day has a logged workout (UTC day). The split is recalculated on accept, manual targets
+  and a changed shift. Rest days keep at least 75% of the average; the shift shrinks if it would take more. Bloom has no
+  dated workout plan yet, so a planned day only counts once its workout is logged.
 - `RunWeeklyCheckIns` (`IScheduledJob`, hourly, UTC weekday) makes one `CheckIn` per user and week (unique index on
   `UserId, WeekStart`); "check in now" (`POST /api/food/check-in`) shares `CheckIns.Prepare`. The email goes out after
   the check-in is committed; email or `App:BaseUrl` missing only logs a warning.
@@ -33,7 +39,9 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   **imported** `FoodEntry` (a quick add with its time, totals and amount for display). A re-import replaces a day's
   imported entries (`FoodDay.ReplaceImported`); a day with entries logged in Bloom is skipped, never mixed.
 - Weigh-ins get source `MacroFactor` and are updated on re-import; other sources win. MacroFactor's expenditure goes in
-  `ExpenditureHistory.Imported`, apart from Bloom's estimate (stored, not shown yet).
+  `ExpenditureHistory.Imported`, apart from Bloom's estimate. The estimate starts from it (the first
+  day's value or the latest within 14 days before, else the formula; quality `Imported` until own data moves it) and
+  the energy chart draws it as a dashed line.
 - One `ImportBatch` per import records the food entry ids and food/expenditure dates, so `UndoImportBatch` removes
   exactly what it added.
 
@@ -49,6 +57,9 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   the targets that applied.
 - `GET /api/food/recent?at=` ranks foods eaten within 90 minutes of that time of day first ("Picks for HH:00"), with
   the amount from those times; the window wraps past midnight.
+  The list shows ten; the rest of the answer gives last time's portion and count when a food is picked another way.
+- "New portion…" in the amount step (`NewPortionFields`) adds a portion to your copy of the food through `PUT /api/food/foods/{id}`;
+  recipes don't have it (their portions come from the ingredients).
 - Adding goes through a plate: foods are collected, then logged together at the time picked. Over target only fills
   the bars and rings: no red.
 - The dashboard's "Today's food" card is hidden when Nutrition is off.

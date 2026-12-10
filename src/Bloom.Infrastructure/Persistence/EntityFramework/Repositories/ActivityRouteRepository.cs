@@ -72,6 +72,12 @@ public class ActivityRouteRepository(DomainDbContext context)
         return [.. rows.Select(r => new HeartRatePeak(r.MaxHr!.Value, DateOnly.FromDateTime(r.StartedAt)))];
     }
 
+    public async Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
+        await Context.ActivityRoutes.AsNoTracking()
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.Stats!.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {
         var upToDate = Context.ActivityRoutes.Where(r => r.UserId == userId && r.Version >= version).Select(r => r.LoggedWorkoutId);

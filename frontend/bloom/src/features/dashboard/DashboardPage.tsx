@@ -22,7 +22,7 @@ import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
 import ActivityWidget from "./components/ActivityWidget.tsx";
 import KeyLiftsWidget from "./components/KeyLiftsWidget.tsx";
-import UpNextWidget from "./components/UpNextWidget.tsx";
+import TodayWidget from "./components/TodayWidget.tsx";
 import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
@@ -34,11 +34,15 @@ import DivergingBars from "../../components/viz/DivergingBars.tsx";
 import DashSection from "./components/DashSection.tsx";
 import TodayCard, { type RingView } from "./components/TodayCard.tsx";
 import DashboardSettings from "./components/DashboardSettings.tsx";
-import { usePreferences } from "../../context/PreferencesContext.tsx";
+import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import { fill, formatGrams, formatKcal } from "../food/foodMath.ts";
 import type { DashboardCard, DashboardRing } from "../settings/types.ts";
 import { CARD_BY_KEY, CARDS, SECTIONS, ringsToShow } from "./cards.ts";
 import { lastDays, summarizeWeight, useDashboardData } from "./useDashboardData.ts";
+import GoalsWidget from "./components/GoalsWidget.tsx";
+import GoalNotice from "../goals/components/GoalNotice.tsx";
+import { getGoals, type GoalData } from "../goals/api.ts";
+import { goalTitle, privateTitle } from "../goals/goalText.ts";
 import {
     buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, buildTrainingSeries, calculateDashboardStats, effortPerWeek, estimatedOneRepMax, formatVolume, suggestNext,
 } from "./transforms.ts";
@@ -71,6 +75,9 @@ function DashboardPage() {
     const [logs, setLogs] = useState<LoggedWorkout[] | null>(() => peekLogs() ?? null);
     const [exerciseList, setExerciseList] = useState<Exercise[] | null>(() => peekExercises() ?? null);
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
+    const goalsOn = useFeature("goals");
+    const [goals, setGoals] = useState<GoalData[] | null>(null);
+    const [goalsFailed, setGoalsFailed] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     // The phone's + sheet sends "log weight" here: open its popover once.
@@ -90,9 +97,17 @@ function DashboardPage() {
 
     const data = useDashboardData({ nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate });
 
+    useEffect(() => {
+        if (!goalsOn) return;
+        let live = true;
+        getGoals().then(g => { if (live) setGoals(g); }).catch(() => { if (live) setGoalsFailed(true); });
+        return () => { live = false; };
+    }, [goalsOn]);
+
     const loading = !logs || !exerciseList;
     const goal = user?.activeDays || 3;
     const exercises = useMemo(() => Object.fromEntries((exerciseList ?? []).map(e => [e.id, e])), [exerciseList]);
+    const titleOf = (g: GoalData) => (hideNumbers ? privateTitle : goalTitle)(g, exercises[g.exerciseId ?? ""]?.name);
     const stats = useMemo(() => (logs ? calculateDashboardStats(logs, goal) : null), [logs, goal]);
     const activity = useMemo(() => buildActivity(logs ?? []), [logs]);
     const lifts = useMemo(() => buildKeyLifts(logs ?? [], exercises, 3), [logs, exercises]);
@@ -200,7 +215,8 @@ function DashboardPage() {
     const renderCard = (c: DashboardCard): ReactNode => {
         if (!stats) return null;
         switch (c) {
-            case "UpNext": return <UpNextWidget next={next} hasTemplates={templates.length > 0} />;
+            case "UpNext": return <TodayWidget next={next} hasTemplates={templates.length > 0} />;
+            case "Goals": return <GoalsWidget goals={goals} failed={goalsFailed} titleOf={titleOf} hideNumbers={hideNumbers} />;
             case "Workouts":
                 return <MetricCard title="Workouts" period="Last 8 weeks" to={metricPath("workouts")}
                     chart={<MiniBars values={series.weeks.map(w => w.workouts)} target={goal} lastIsToday color="var(--cal-strength)" />}
@@ -336,6 +352,7 @@ function DashboardPage() {
 
             {loading || !stats ? <DashboardSkeleton /> : (
                 <div className="dashboard-body">
+                    {goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
                     {stats.workoutsThisMonth === 0 && !stats.lastWorkoutAt && (
                         <div className="dash-prompt">
                             <div>

@@ -18,6 +18,18 @@ public static class HealthEndpoints
             .WithName(nameof(GetHealthDataController))
             .WithDescription("Steps, sleep and heart metrics between from and to (inclusive, yyyy-MM-dd), one source per day: when several report the same day the preferred one is returned.");
 
+        healthGroup.MapGet("/readiness", GetReadinessController.Invoke)
+            .WithName(nameof(GetReadinessController))
+            .WithDescription("HRV, resting heart rate and sleep over the last 7 days against your own normal range, with the reasons. Null when Training science, Health data or the Readiness card is off.");
+
+        healthGroup.MapGet("/session-readiness", GetSessionReadinessController.Invoke)
+            .WithName(nameof(GetSessionReadinessController))
+            .WithDescription("Whether to hold back in the session about to start, and why: the measurements and today's check-in, as far as they're switched on.");
+
+        healthGroup.MapPut("/check-in", SaveWellnessCheckInController.Invoke)
+            .WithName(nameof(SaveWellnessCheckInController))
+            .WithDescription("Stores the readiness check-in of a day; a second one replaces the first. 409 when the check-in is switched off.");
+
         return healthGroup;
     }
 }

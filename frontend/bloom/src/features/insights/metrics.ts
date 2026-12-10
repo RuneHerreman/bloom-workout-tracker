@@ -2,7 +2,7 @@ import type { Module } from "../../context/PreferencesContext.tsx";
 import type { Bucket, RangeKey } from "./range.ts";
 
 export type MetricKey =
-    | "workouts" | "volume" | "effort" | "records" | "lifts" | "muscles"
+    | "workouts" | "volume" | "effort" | "records" | "lifts" | "muscles" | "load"
     | "weight" | "body-fat"
     | "calories" | "macros" | "protein" | "protein-per-kg" | "expenditure" | "energy-balance"
     | "sleep" | "hrv" | "resting-hr" | "steps"
@@ -41,6 +41,7 @@ export const METRICS: MetricDef[] = [
     { key: "volume", title: "Volume", hint: "Weight lifted: reps × kg", section: "training", defaultRange: "3M", daily: false },
     { key: "muscles", title: "Muscle volume", hint: "Working sets per body area", section: "training", defaultRange: "3M", daily: false },
     { key: "effort", title: "Effort", hint: "Average reps in reserve: lower is harder", section: "training", defaultRange: "3M", daily: false },
+    { key: "load", title: "Training load", hint: "Fitness, fatigue and form", section: "training", module: "trainingScience", defaultRange: "3M", daily: true },
     { key: "gear", title: "Gear", hint: "What your shoes, bike and belt have done", section: "training", defaultRange: "1Y", daily: false },
     { key: "records", title: "Records", hint: "New heaviest sets", section: "training", defaultRange: "1Y", daily: false },
     { key: "weight", title: "Weight trend", hint: "Smoothed trend and scale weight", section: "body", defaultRange: "3M", daily: true },

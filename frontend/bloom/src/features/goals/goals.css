@@ -1,0 +1,134 @@
+/* ── Goals ─────────────────────────────────────────────────────────────────── */
+
+.goals-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 1.25rem 2rem 3rem;
+    box-sizing: border-box;
+}
+
+.goals-empty, .goal-empty { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink-muted); }
+.goals-empty { padding: 3rem 1rem; text-align: center; }
+
+.goal-list { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+
+.goal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.9rem 1rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--widget-border-radius);
+    background: var(--surface-lighter);
+}
+.goal-card > p { margin: 0; }
+
+.goal-heading { margin: 0; font: inherit; }
+.goal-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 2rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.goal-title { min-width: 0; font-size: var(--text-md); font-weight: 550; line-height: 1.3; color: var(--dark-text); overflow-wrap: anywhere; }
+.goal-done { margin-left: auto; font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--ink); }
+.goal-chevron { flex-shrink: 0; color: var(--ink-muted); transition: transform var(--transition); }
+.goal-toggle[aria-expanded="true"] .goal-chevron { transform: rotate(180deg); }
+
+.goal-status { flex-shrink: 0; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: var(--text-2xs); font-weight: 550; color: var(--ink); background: var(--surface-less-light); }
+.goal-status.achieved { color: var(--primary); background: color-mix(in srgb, var(--primary-light) 14%, transparent); }
+
+.goal-bar { display: block; height: 0.4rem; border-radius: 999px; background: var(--surface-less-light); overflow: hidden; }
+.goal-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary-light); transition: width 0.4s ease; }
+
+.goal-now { font-size: var(--text-sm); color: var(--ink); }
+.goal-outlook { font-size: var(--text-xs); line-height: 1.45; color: var(--ink-muted); }
+
+.goal-body { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 0.6rem; }
+.goal-body[hidden] { display: none; }
+.body-key-raw { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--viz-axis); opacity: 0.7; }
+.goal-key-bar { width: 0.6rem; height: 0.75rem; border-radius: 0.15rem; background: var(--viz-1); }
+.goal-key-target { width: 1.4rem; height: 0.6rem; background: repeating-linear-gradient(90deg, var(--viz-goal) 0 4px, transparent 4px 8px) center / 100% 1.5px no-repeat; }
+.goal-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.75rem; margin: 0; }
+.goal-facts dt { font-size: var(--text-2xs); color: var(--ink-muted); }
+.goal-facts dd { margin: 0.1rem 0 0; font-size: var(--text-sm); font-weight: 550; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+.goal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.goal-actions.end { justify-content: flex-end; }
+.goal-text-btn {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.6rem;
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+.goal-text-btn:hover:not(:disabled) { color: var(--ink); background: var(--surface-less-light); }
+.goal-text-btn.danger { margin-left: auto; color: var(--danger-text); }
+/* A row of text buttons lines up with the card's text. */
+.goal-actions:not(.end) > .goal-text-btn:first-child:not(.danger) { margin-left: -0.6rem; }
+.goal-extend { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-top: 0.4rem; }
+.goal-extend .tool-field { flex: 0 1 12rem; }
+.goal-error { margin: 0; font-size: var(--text-xs); line-height: 1.4; color: var(--danger-text); }
+
+.goals-archived > summary { width: fit-content; min-height: 1.75rem; font-size: var(--text-sm); color: var(--ink-muted); cursor: pointer; }
+.goals-archived .goal-list { margin-top: 0.5rem; }
+.goal-card.archived .goal-title { font-size: var(--text-base); }
+
+/* ── New goal ── */
+
+.overlay-panel.goal-dialog { width: 28rem; min-width: 0; max-width: calc(100vw - 2rem); }
+.goal-dialog .overlay-content { padding: 1rem; overflow-y: auto; }
+.goal-form { display: flex; flex-direction: column; gap: 1rem; }
+.goal-form .segmented { align-self: flex-start; }
+
+/* ── Goal reached ── */
+
+.goal-notice {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.9rem 1.1rem;
+    border: 0.0625rem solid color-mix(in srgb, var(--primary-light) 35%, var(--border));
+    border-radius: var(--widget-border-radius);
+    background: color-mix(in srgb, var(--primary-light) 6%, var(--surface-lighter));
+}
+.goal-notice > svg { flex-shrink: 0; color: var(--primary); }
+.goal-notice > div { flex: 1; min-width: 0; }
+.goal-notice-title { margin: 0; font-size: var(--text-md); font-weight: 550; color: var(--dark-text); overflow-wrap: anywhere; }
+.goal-notice-text { margin: 0.15rem 0 0; font-size: var(--text-sm); color: var(--ink-muted); }
+
+/* ── Dashboard ── */
+
+.goal-rows { display: flex; flex-direction: column; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.goal-rows li { display: flex; flex-direction: column; gap: 0.3rem; }
+.goal-row-head, .goal-row-foot { display: flex; justify-content: space-between; gap: 0.75rem; }
+.goal-row-head { font-size: var(--text-sm); font-weight: 550; color: var(--ink); font-variant-numeric: tabular-nums; }
+.goal-row-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.goal-row-foot { font-size: var(--text-2xs); color: var(--ink-muted); }
+
+@media (max-width: 768px) {
+    .goals-body { padding: 1rem; }
+    .goal-text-btn { min-height: 2.75rem; }
+    .goal-form .segmented { align-self: stretch; }
+    .goal-form .segmented-item { flex: 1; min-height: 2.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .goal-chevron, .goal-bar > span { transition: none; }
+}

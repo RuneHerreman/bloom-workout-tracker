@@ -12,6 +12,9 @@ public sealed record RoutePolyline(Guid WorkoutId, DateTime StartedAt, string Sp
 /// <summary>The best efforts of one processed route, without its streams.</summary>
 public sealed record RouteBestEfforts(Guid WorkoutId, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
 
+/// <summary>How long and how hard one processed route was, without its streams.</summary>
+public sealed record RouteEffort(Guid WorkoutId, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes);
+
 public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
 {
     Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default);
@@ -42,4 +45,7 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
 
     /// <summary>Each processed route's highest heart rate and its day, for automatic zones (routes without heart rate left out).</summary>
     Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default);
+
+    /// <summary>The time and heart rate of every processed route of the user, without loading the streams.</summary>
+    Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default);
 }

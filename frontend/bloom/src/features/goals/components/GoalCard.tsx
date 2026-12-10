@@ -1,0 +1,140 @@
+import { useId, useState, type FormEvent } from "react";
+import { ChevronDown } from "lucide-react";
+import { archiveGoal, deleteGoal, extendGoal, type GoalData } from "../api.ts";
+import { formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText } from "../goalText.ts";
+import GoalBar from "./GoalBar.tsx";
+import GoalChart from "./GoalChart.tsx";
+import { dayFrom } from "../days.ts";
+
+const STATUS = { Active: null, Achieved: "Reached", Missed: "Missed", Archived: "Archived" } as const;
+
+function facts(g: GoalData): { label: string; value: string }[] {
+    const p = g.progress!;
+    const needed = neededPerWeek(g);
+    return [
+        ...(isPeriodic(g.kind)
+            ? [
+                { label: `This ${periodWord(g.kind)}`, value: formatValue(g.kind, p.current ?? 0) },
+                { label: "In a row", value: `${p.periodsDone ?? 0} of ${g.periods ?? 1}` },
+            ]
+            : [
+                { label: "Now", value: p.current == null ? "—" : formatValue(g.kind, p.current) },
+                { label: "Trend", value: p.ratePerWeek == null ? "—" : rateText(g.kind, p.ratePerWeek) },
+                ...(needed == null ? [] : [{ label: "Needed", value: rateText(g.kind, needed) }]),
+            ]),
+        ...(p.projectedOn ? [{ label: "Projected", value: formatGoalDate(p.projectedOn) }] : []),
+        { label: "Deadline", value: g.deadline ? formatGoalDate(g.deadline) : "None" },
+    ];
+}
+
+interface GoalCardProps {
+    goal: GoalData;
+    /** Of its exercise. */
+    exercise?: string;
+    startOpen?: boolean;
+    /** Something changed on the server. */
+    onChanged: () => Promise<void>;
+}
+
+/** One goal: what, how far and when; open, the chart, the numbers and what you can do with it. */
+function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProps) {
+    const [open, setOpen] = useState(startOpen);
+    const [extending, setExtending] = useState(false);
+    const [deadline, setDeadline] = useState(() => dayFrom(30));
+    const [deleting, setDeleting] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const bodyId = useId();
+    const title = goalTitle(goal, exercise);
+    const done = goal.progress?.done ?? 0;
+    const status = STATUS[goal.status];
+    const missed = goal.status === "Missed";
+
+    async function run(change: () => Promise<unknown>) {
+        if (busy) return;
+        setBusy(true);
+        setError(null);
+        try {
+            await change();
+            setExtending(false);
+            await onChanged();
+        } catch (e) {
+            setError((e as { error?: string })?.error ?? "Couldn't save, try again.");
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function extend(e: FormEvent) {
+        e.preventDefault();
+        if (deadline) void run(() => extendGoal(goal.id, deadline));
+    }
+
+    const canExtend = missed || (goal.status === "Active" && goal.deadline != null);
+    const actions = (
+        <>
+            {extending ? (
+                <form className="goal-extend" onSubmit={extend}>
+                    <label className="tool-field">
+                        <span>New deadline</span>
+                        <input type="date" value={deadline} min={dayFrom(1)} required onChange={e => setDeadline(e.target.value)} />
+                    </label>
+                    <button type="button" className="goal-text-btn" onClick={() => setExtending(false)}>Cancel</button>
+                    <button type="submit" className="button-component green" disabled={busy}>Save</button>
+                </form>
+            ) : (
+                <div className="goal-actions">
+                    {canExtend && <button type="button" className={missed ? "button-component green" : "goal-text-btn"} disabled={busy} onClick={() => setExtending(true)}>Extend</button>}
+                    {goal.status !== "Archived" && (missed || open) &&
+                        <button type="button" className={missed ? "button-component modern" : "goal-text-btn"} disabled={busy} onClick={() => run(() => archiveGoal(goal.id))}>Archive</button>}
+                    {(open || goal.status === "Archived") &&
+                        <button type="button" className="goal-text-btn danger" disabled={busy} onBlur={() => setDeleting(false)}
+                            onClick={() => (deleting ? run(() => deleteGoal(goal.id)) : setDeleting(true))}>
+                            {deleting ? "Delete for good?" : "Delete"}
+                        </button>}
+                </div>
+            )}
+            {error && <p className="goal-error" role="alert">{error}</p>}
+        </>
+    );
+
+    if (goal.status === "Archived")
+        return (
+            <li className="goal-card archived">
+                <p className="goal-title">{title}</p>
+                <p className="goal-outlook">{goal.achievedOn ? `Reached on ${formatGoalDate(goal.achievedOn)}` : "Not reached"}</p>
+                {actions}
+            </li>
+        );
+
+    return (
+        <li className={`goal-card${missed ? " missed" : ""}`} data-testid="goal-card">
+            <h2 className="goal-heading">
+                <button type="button" className="goal-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
+                    <span className="goal-title">{title}</span>
+                    {status && <span className={`goal-status ${goal.status.toLowerCase()}`}>{status}</span>}
+                    <span className="goal-done">{Math.floor(done * 100)}%</span>
+                    <ChevronDown size={16} className="goal-chevron" aria-hidden />
+                </button>
+            </h2>
+            <GoalBar done={done} reached={goal.status === "Achieved"} />
+            <p className="goal-now">{nowText(goal)}</p>
+            <p className="goal-outlook">{outlookText(goal)}</p>
+            <div id={bodyId} hidden={!open} className="goal-body">
+                {open && (
+                    <>
+                        {goal.progress!.points.length > 0
+                            ? <GoalChart goal={goal} title={title} />
+                            : <p className="goal-empty">The chart starts with the first thing you log toward it.</p>}
+                        <dl className="goal-facts">
+                            {facts(goal).map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+                        </dl>
+                    </>
+                )}
+            </div>
+            {(open || missed) && actions}
+        </li>
+    );
+}
+
+export default GoalCard;

@@ -61,6 +61,12 @@ function tileFor(m: MetricDef, o: Overview, hide: boolean): Tile | undefined {
             return { period: "Avg RIR, 8 weeks", chart: <MiniBars values={rir} lastIsToday color="var(--chart-1)" />, value: last == null ? undefined : one(last, 1), unit: "RIR",
                 empty: last == null ? "Log RIR on your sets" : undefined };
         }
+        case "load": {
+            if (o.load === undefined) return undefined;
+            const fitness = (o.load?.days ?? []).map(d => d.fitness).filter((v): v is number => v != null);
+            return fitness.length ? { period: "Fitness, 8 weeks", chart: <Sparkline values={fitness} color="var(--chart-1)" />, value: one(fitness.at(-1)!), unit: "a day" }
+                : { period: "Last 8 weeks", chart: null, empty: "Rate a session's effort" };
+        }
         case "records":
             return o.months && { period: "Last 6 months", chart: <MiniBars values={o.months.points.map(p => p.records)} lastIsToday color="var(--chart-2)" />,
                 value: o.months.points.at(-1)?.records ?? 0, unit: "this month" };
@@ -160,7 +166,7 @@ function InsightsIndexPage() {
                     <section key={s.key} className="dash-section" aria-labelledby={`ins-${s.key}`}>
                         <header className="dash-section-head"><h2 id={`ins-${s.key}`} className="dash-section-title">{s.title}</h2></header>
                         <div className="dash-grid">
-                            {METRICS.filter(m => m.section === s.key).map(m => {
+                            {METRICS.filter(m => m.section === s.key && (!m.module || preferences.modules[m.module])).map(m => {
                                 const t = tileFor(m, o, hide);
                                 return (
                                     <div key={m.key} className="dash-cell dash-cell-metric">

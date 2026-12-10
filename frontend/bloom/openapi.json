@@ -3739,6 +3739,103 @@
         ]
       }
     },
+    "/api/health/readiness": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "HRV, resting heart rate and sleep over the last 7 days against your own normal range, with the reasons. Null when Training science, Health data or the Readiness card is off.",
+        "operationId": "GetReadinessController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetReadinessOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/health/session-readiness": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "Whether to hold back in the session about to start, and why: the measurements and today\u0027s check-in, as far as they\u0027re switched on.",
+        "operationId": "GetSessionReadinessController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSessionReadinessOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/health/check-in": {
+      "put": {
+        "tags": [
+          "Health"
+        ],
+        "description": "Stores the readiness check-in of a day; a second one replaces the first. 409 when the check-in is switched off.",
+        "operationId": "SaveWellnessCheckInController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWellnessCheckInBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/routes/polylines": {
       "get": {
         "tags": [
@@ -3883,6 +3980,239 @@
           {}
         ]
       }
+    },
+    "/api/training-load": {
+      "get": {
+        "tags": [
+          "Training load"
+        ],
+        "description": "Daily session-RPE load with fitness, fatigue and form between from and to (inclusive, yyyy-MM-dd), and TRIMP for cardio with a heart rate. Null when Training science is off.",
+        "operationId": "GetTrainingLoadController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetTrainingLoadOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/goals": {
+      "get": {
+        "tags": [
+          "Goals"
+        ],
+        "description": "Your goals with their progress, trend and projected date, oldest first. Null when Goals are switched off.",
+        "operationId": "GetGoalsController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetGoalsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "description": "Sets a goal, starting from what you have logged. 409 when Goals are switched off, as for every change below.",
+        "operationId": "CreateGoalController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGoalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateGoalOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/goals/{Id}/deadline": {
+      "put": {
+        "tags": [
+          "Goals"
+        ],
+        "description": "Gives a goal a later deadline; a missed one is active again.",
+        "operationId": "ExtendGoalController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendGoalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/goals/{Id}/archive": {
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "description": "Puts a goal away.",
+        "operationId": "ArchiveGoalController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/goals/{Id}/seen": {
+      "post": {
+        "tags": [
+          "Goals"
+        ],
+        "description": "Marks a reached goal as seen, so it isn\u0027t announced again.",
+        "operationId": "MarkGoalSeenController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/goals/{Id}": {
+      "delete": {
+        "tags": [
+          "Goals"
+        ],
+        "description": "Deletes a goal for good.",
+        "operationId": "DeleteGoalController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
     }
   },
   "components": {
@@ -4004,6 +4334,49 @@
               ],
               "format": "int32"
             }
+          }
+        }
+      },
+      "AverageTargetsData": {
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4616,6 +4989,87 @@
           }
         }
       },
+      "CreateGoalBody": {
+        "required": [
+          "kind",
+          "target",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "today": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "deadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "exerciseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "periods": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CreateGoalOutput": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "CreateLoggedWorkoutBody": {
         "required": [
           "name",
@@ -4920,7 +5374,8 @@
           "TechniqueNotes",
           "RecentWorkouts",
           "KeyLifts",
-          "TrainingFocus"
+          "TrainingFocus",
+          "Goals"
         ]
       },
       "DashboardPatch": {
@@ -5311,7 +5766,8 @@
           "intakeKcal",
           "completeDays",
           "expenditureKcal",
-          "trendKg"
+          "trendKg",
+          "importedKcal"
         ],
         "type": "object",
         "properties": {
@@ -5353,6 +5809,38 @@
               "string"
             ],
             "format": "double"
+          },
+          "importedKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ExtendGoalBody": {
+        "required": [
+          "deadline",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "deadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "today": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -5421,6 +5909,12 @@
               "null",
               "boolean"
             ]
+          },
+          "trainingDayTargets": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -5436,7 +5930,8 @@
           "adjustedWeightSuggestions",
           "expenditureEstimate",
           "weeklyCheckIn",
-          "nutrientTargets"
+          "nutrientTargets",
+          "trainingDayTargets"
         ],
         "type": "object",
         "properties": {
@@ -5471,6 +5966,9 @@
             "type": "boolean"
           },
           "nutrientTargets": {
+            "type": "boolean"
+          },
+          "trainingDayTargets": {
             "type": "boolean"
           }
         }
@@ -5864,6 +6362,23 @@
           }
         }
       },
+      "GetGoalsOutput": {
+        "required": [
+          "goals"
+        ],
+        "type": "object",
+        "properties": {
+          "goals": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GoalData"
+            }
+          }
+        }
+      },
       "GetGoogleHealthAuthUrlResponse": {
         "required": [
           "url"
@@ -6102,6 +6617,24 @@
               },
               {
                 "$ref": "#/components/schemas/GoalProgress"
+              }
+            ]
+          }
+        }
+      },
+      "GetReadinessOutput": {
+        "required": [
+          "readiness"
+        ],
+        "type": "object",
+        "properties": {
+          "readiness": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReadinessData"
               }
             ]
           }
@@ -6350,6 +6883,28 @@
           }
         }
       },
+      "GetSessionReadinessOutput": {
+        "required": [
+          "low",
+          "reasons",
+          "checkedIn"
+        ],
+        "type": "object",
+        "properties": {
+          "low": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checkedIn": {
+            "type": "boolean"
+          }
+        }
+      },
       "GetStravaAuthUrlResponse": {
         "required": [
           "url"
@@ -6384,6 +6939,24 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GetTrainingLoadOutput": {
+        "required": [
+          "load"
+        ],
+        "type": "object",
+        "properties": {
+          "load": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrainingLoadData"
+              }
+            ]
           }
         }
       },
@@ -6560,6 +7133,154 @@
           }
         }
       },
+      "GoalData": {
+        "required": [
+          "id",
+          "kind",
+          "target",
+          "exerciseId",
+          "reps",
+          "distanceKm",
+          "periods",
+          "startDate",
+          "startValue",
+          "deadline",
+          "status",
+          "achievedOn",
+          "lowerIsBetter",
+          "announce",
+          "progress"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "exerciseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "periods": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "deadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "achievedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "lowerIsBetter": {
+            "type": "boolean"
+          },
+          "announce": {
+            "type": "boolean"
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoalProgressData"
+              }
+            ]
+          }
+        }
+      },
+      "GoalPointData": {
+        "required": [
+          "date",
+          "value",
+          "trend"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "trend": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "GoalProgress": {
         "required": [
           "weeklyActiveDays",
@@ -6595,6 +7316,75 @@
           },
           "reached": {
             "type": "boolean"
+          }
+        }
+      },
+      "GoalProgressData": {
+        "required": [
+          "current",
+          "done",
+          "reachedOn",
+          "ratePerWeek",
+          "projectedOn",
+          "periodsDone",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "done": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reachedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "ratePerWeek": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "projectedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "periodsDone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalPointData"
+            }
           }
         }
       },
@@ -8038,6 +8828,49 @@
           }
         }
       },
+      "LoadCoverage": {
+        "required": [
+          "sessions",
+          "notRated",
+          "noLength",
+          "estimatedLength"
+        ],
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "notRated": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "noLength": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estimatedLength": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LogBodyMeasurementBody": {
         "required": [
           "weightKg"
@@ -9273,6 +10106,15 @@
           },
           "checkInDay": {
             "type": "string"
+          },
+          "trainingShiftPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -9321,6 +10163,22 @@
               "string"
             ],
             "format": "int32"
+          },
+          "dayKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "average": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AverageTargetsData"
+              }
+            ]
           }
         }
       },
@@ -9428,7 +10286,8 @@
           "reps",
           "duration",
           "distance",
-          "distanceUnit"
+          "distanceUnit",
+          "rir"
         ],
         "type": "object",
         "properties": {
@@ -9473,6 +10332,15 @@
               "null",
               "string"
             ]
+          },
+          "rir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9528,6 +10396,15 @@
               "null",
               "string"
             ]
+          },
+          "rir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9780,6 +10657,129 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ReadinessData": {
+        "required": [
+          "date",
+          "state",
+          "baseline",
+          "reasons",
+          "signals"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessSignalData"
+            }
+          }
+        }
+      },
+      "ReadinessSignalData": {
+        "required": [
+          "signal",
+          "source",
+          "state",
+          "baseline",
+          "days",
+          "latest",
+          "weekMean",
+          "low",
+          "high",
+          "reason",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "signal": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "baseline": {
+            "type": "string"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "latest": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "weekMean": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "low": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "high": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10234,6 +11234,66 @@
           }
         }
       },
+      "SaveWellnessCheckInBody": {
+        "required": [
+          "date",
+          "fatigue",
+          "sleepQuality",
+          "soreness",
+          "stress",
+          "mood"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "fatigue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sleepQuality": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "soreness": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stress": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mood": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SearchFoodsOutput": {
         "required": [
           "foods",
@@ -10356,6 +11416,22 @@
           },
           "checkInDay": {
             "type": "string"
+          },
+          "trainingShiftPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -10758,6 +11834,161 @@
                 "$ref": "#/components/schemas/ExerciseGroupBody"
               }
             ]
+          }
+        }
+      },
+      "TrainingLoadData": {
+        "required": [
+          "days",
+          "fitnessDays",
+          "fatigueDays",
+          "minutesPerSet",
+          "building",
+          "dataDays",
+          "ramp",
+          "coverage",
+          "trimpMethod",
+          "heartRateSessions"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingLoadDay"
+            }
+          },
+          "fitnessDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatigueDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "minutesPerSet": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "building": {
+            "type": "boolean"
+          },
+          "dataDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ramp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/LoadCoverage"
+          },
+          "trimpMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "heartRateSessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TrainingLoadDay": {
+        "required": [
+          "date",
+          "load",
+          "fitness",
+          "fatigue",
+          "form",
+          "missing",
+          "trimp"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "load": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fitness": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fatigue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "form": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "missing": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "trimp": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -11681,6 +12912,12 @@
     },
     {
       "name": "Routes"
+    },
+    {
+      "name": "Training load"
+    },
+    {
+      "name": "Goals"
     }
   ]
 }

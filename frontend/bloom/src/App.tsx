@@ -21,8 +21,10 @@ const InsightsPage    = lazy(routeLoaders["/insights"]);
 const MetricRoute     = lazy(routeLoaders["/insights/metric"]);
 const ReviewPage      = lazy(routeLoaders["/review/week"]);
 const YearInReviewPage = lazy(routeLoaders["/year"]);
+const GoalsPage       = lazy(routeLoaders["/goals"]);
 const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
+const MethodsPage     = lazy(routeLoaders["/methods"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
 const ActivityPage    = lazy(routeLoaders["/activities"]);
 const RouteExplorerPage = lazy(routeLoaders["/insights/routes"]);
@@ -64,8 +66,10 @@ function App() {
                     <Route path="/insights/:metric/:id?" element={<MetricRoute/>}/>
                     <Route path="/review/week/:week?" element={<ReviewPage/>}/>
                     <Route path="/year/:year" element={<YearInReviewPage/>}/>
+                    <Route path="/goals" element={<GoalsPage/>}/>
                     <Route path="/leaderboard" element={<LeaderboardPage/>}/>
                     <Route path="/docs/import" element={<ImportDocsPage/>}/>
+                    <Route path="/methods" element={<MethodsPage/>}/>
                     <Route path="/import" element={<ImportPage/>}/>
                     <Route path="/activities/:id" element={<ActivityPage/>}/>
                 </Route>

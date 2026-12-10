@@ -1370,6 +1370,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description HRV, resting heart rate and sleep over the last 7 days against your own normal range, with the reasons. Null when Training science, Health data or the Readiness card is off. */
+        get: operations["GetReadinessController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health/session-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether to hold back in the session about to start, and why: the measurements and today's check-in, as far as they're switched on. */
+        get: operations["GetSessionReadinessController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Stores the readiness check-in of a day; a second one replaces the first. 409 when the check-in is switched off. */
+        put: operations["SaveWellnessCheckInController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/routes/polylines": {
         parameters: {
             query?: never;
@@ -1438,6 +1489,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/training-load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Daily session-RPE load with fitness, fatigue and form between from and to (inclusive, yyyy-MM-dd), and TRIMP for cardio with a heart rate. Null when Training science is off. */
+        get: operations["GetTrainingLoadController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your goals with their progress, trend and projected date, oldest first. Null when Goals are switched off. */
+        get: operations["GetGoalsController"];
+        put?: never;
+        /** @description Sets a goal, starting from what you have logged. 409 when Goals are switched off, as for every change below. */
+        post: operations["CreateGoalController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}/deadline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Gives a goal a later deadline; a missed one is active again. */
+        put: operations["ExtendGoalController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Puts a goal away. */
+        post: operations["ArchiveGoalController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Marks a reached goal as seen, so it isn't announced again. */
+        post: operations["MarkGoalSeenController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{Id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes a goal for good. */
+        delete: operations["DeleteGoalController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1469,6 +1623,16 @@ export interface components {
             /** Format: int32 */
             restingHr: null | number | string;
             upperBounds: (number | string)[];
+        };
+        AverageTargetsData: {
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            proteinG: number | string;
+            /** Format: int32 */
+            carbsG: number | string;
+            /** Format: int32 */
+            fatG: number | string;
         };
         BestEffortData: {
             key: string;
@@ -1623,6 +1787,27 @@ export interface components {
             /** Format: uuid */
             exerciseId: string;
         };
+        CreateGoalBody: {
+            kind: string;
+            /** Format: double */
+            target: number | string;
+            /** Format: date */
+            today: null | string;
+            /** Format: date */
+            deadline?: null | string;
+            /** Format: uuid */
+            exerciseId?: null | string;
+            /** Format: int32 */
+            reps?: null | number | string;
+            /** Format: double */
+            distanceKm?: null | number | string;
+            /** Format: int32 */
+            periods?: null | number | string;
+        };
+        CreateGoalOutput: {
+            /** Format: uuid */
+            id: string;
+        };
         CreateLoggedWorkoutBody: {
             name: string;
             exercises: components["schemas"]["LoggedExerciseBody"][];
@@ -1690,7 +1875,7 @@ export interface components {
             activeMinutes?: null | number | string;
         };
         /** @enum {unknown} */
-        DashboardCard: "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort" | "TrainingDays" | "FoodLogging" | "WeighIns" | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg" | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv" | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus";
+        DashboardCard: "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort" | "TrainingDays" | "FoodLogging" | "WeighIns" | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg" | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv" | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals";
         DashboardPatch: {
             hiddenCards?: null | components["schemas"]["DashboardCard"][];
             pinnedCards?: null | components["schemas"]["DashboardCard"][];
@@ -1786,6 +1971,14 @@ export interface components {
             expenditureKcal: null | number | string;
             /** Format: double */
             trendKg: null | number | string;
+            /** Format: int32 */
+            importedKcal: null | number | string;
+        };
+        ExtendGoalBody: {
+            /** Format: date */
+            deadline: null | string;
+            /** Format: date */
+            today: null | string;
         };
         FeedbackPatch: {
             insights?: null | boolean;
@@ -1798,6 +1991,7 @@ export interface components {
             expenditureEstimate?: null | boolean;
             weeklyCheckIn?: null | boolean;
             nutrientTargets?: null | boolean;
+            trainingDayTargets?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -1810,6 +2004,7 @@ export interface components {
             expenditureEstimate: boolean;
             weeklyCheckIn: boolean;
             nutrientTargets: boolean;
+            trainingDayTargets: boolean;
         };
         FoodBody: {
             name: string;
@@ -1895,6 +2090,9 @@ export interface components {
         GetExpenditureOutput: {
             expenditure: null | components["schemas"]["ExpenditureData"];
         };
+        GetGoalsOutput: {
+            goals: null | components["schemas"]["GoalData"][];
+        };
         GetGoogleHealthAuthUrlResponse: {
             url: string;
         };
@@ -1948,6 +2146,9 @@ export interface components {
             prs: components["schemas"]["PeriodPr"][];
             goal: null | components["schemas"]["GoalProgress"];
         };
+        GetReadinessOutput: {
+            readiness: null | components["schemas"]["ReadinessData"];
+        };
         GetRecentFoodsOutput: {
             foods: components["schemas"]["RecentFoodData"][];
         };
@@ -1981,6 +2182,11 @@ export interface components {
             zones: null | components["schemas"]["HeartRateZonesData"];
             zoneSeconds: null | (number | string)[];
         };
+        GetSessionReadinessOutput: {
+            low: boolean;
+            reasons: string[];
+            checkedIn: boolean;
+        };
         GetStravaAuthUrlResponse: {
             url: string;
         };
@@ -1989,6 +2195,9 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        GetTrainingLoadOutput: {
+            load: null | components["schemas"]["TrainingLoadData"];
         };
         GetTrainingSeriesOutput: {
             /** Format: date */
@@ -2021,6 +2230,41 @@ export interface components {
             goal: null | components["schemas"]["GoalProgress"];
             goalWeeks: null | components["schemas"]["YearGoalWeeks"];
         };
+        GoalData: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: double */
+            target: number | string;
+            /** Format: uuid */
+            exerciseId: null | string;
+            /** Format: int32 */
+            reps: null | number | string;
+            /** Format: double */
+            distanceKm: null | number | string;
+            /** Format: int32 */
+            periods: null | number | string;
+            /** Format: date */
+            startDate: string;
+            /** Format: double */
+            startValue: null | number | string;
+            /** Format: date */
+            deadline: null | string;
+            status: string;
+            /** Format: date */
+            achievedOn: null | string;
+            lowerIsBetter: boolean;
+            announce: boolean;
+            progress: null | components["schemas"]["GoalProgressData"];
+        };
+        GoalPointData: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            value: number | string;
+            /** Format: double */
+            trend: null | number | string;
+        };
         GoalProgress: {
             /** Format: int32 */
             weeklyActiveDays: number | string;
@@ -2029,6 +2273,21 @@ export interface components {
             /** Format: int32 */
             activeDays: number | string;
             reached: boolean;
+        };
+        GoalProgressData: {
+            /** Format: double */
+            current: null | number | string;
+            /** Format: double */
+            done: number | string;
+            /** Format: date */
+            reachedOn: null | string;
+            /** Format: double */
+            ratePerWeek: null | number | string;
+            /** Format: date */
+            projectedOn: null | string;
+            /** Format: int32 */
+            periodsDone: null | number | string;
+            points: components["schemas"]["GoalPointData"][];
         };
         GoogleHealthStatusResponse: {
             available: boolean;
@@ -2365,6 +2624,16 @@ export interface components {
         ListSavedMealsOutput: {
             meals: components["schemas"]["SavedMealData"][];
         };
+        LoadCoverage: {
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: int32 */
+            notRated: number | string;
+            /** Format: int32 */
+            noLength: number | string;
+            /** Format: int32 */
+            estimatedLength: number | string;
+        };
         LogBodyMeasurementBody: {
             /** Format: double */
             weightKg: number | string;
@@ -2643,6 +2912,11 @@ export interface components {
             proteinPerKg: number | string;
             split: string;
             checkInDay: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            trainingShiftPct: number | string;
         };
         NutritionTargetsData: {
             /** Format: date */
@@ -2655,6 +2929,8 @@ export interface components {
             carbsG: number | string;
             /** Format: int32 */
             fatG: number | string;
+            dayKind?: null | string;
+            average?: null | components["schemas"]["AverageTargetsData"];
         };
         PeriodMetrics: {
             /** Format: double */
@@ -2690,6 +2966,8 @@ export interface components {
             /** Format: double */
             distance: null | number | string;
             distanceUnit: null | string;
+            /** Format: int32 */
+            rir: null | number | string;
         };
         PlannedSetBody: {
             type: string;
@@ -2701,6 +2979,8 @@ export interface components {
             /** Format: double */
             distance: null | number | string;
             distanceUnit: null | string;
+            /** Format: int32 */
+            rir?: null | number | string;
         };
         PreferencesResponse: {
             modules: components["schemas"]["ModulePreferences"];
@@ -2757,6 +3037,32 @@ export interface components {
         RateLoggedWorkoutSessionBody: {
             /** Format: int32 */
             sessionRpe: null | number | string;
+        };
+        ReadinessData: {
+            /** Format: date */
+            date: string;
+            state: string;
+            baseline: string;
+            reasons: string[];
+            signals: components["schemas"]["ReadinessSignalData"][];
+        };
+        ReadinessSignalData: {
+            signal: string;
+            source: null | string;
+            state: null | string;
+            baseline: string;
+            /** Format: int32 */
+            days: number | string;
+            /** Format: double */
+            latest: null | number | string;
+            /** Format: double */
+            weekMean: null | number | string;
+            /** Format: double */
+            low: null | number | string;
+            /** Format: double */
+            high: null | number | string;
+            reason: string;
+            note: null | string;
         };
         RecentFoodData: {
             food: components["schemas"]["FoodData"];
@@ -2869,6 +3175,20 @@ export interface components {
             items: components["schemas"]["MealItemData"][];
             totals: components["schemas"]["NutrientsData"];
         };
+        SaveWellnessCheckInBody: {
+            /** Format: date */
+            date: null | string;
+            /** Format: int32 */
+            fatigue: number | string;
+            /** Format: int32 */
+            sleepQuality: number | string;
+            /** Format: int32 */
+            soreness: number | string;
+            /** Format: int32 */
+            stress: number | string;
+            /** Format: int32 */
+            mood: number | string;
+        };
         SearchFoodsOutput: {
             foods: components["schemas"]["FoodData"][];
             products: components["schemas"]["ProductData"][];
@@ -2898,6 +3218,10 @@ export interface components {
             proteinPerKg: number | string;
             split: string;
             checkInDay: string;
+            /** Format: int32 */
+            trainingShiftPct?: null | number | string;
+            /** Format: date */
+            from?: null | string;
         };
         SetNutritionTargetsBody: {
             /** Format: int32 */
@@ -2989,6 +3313,40 @@ export interface components {
             note?: null | string;
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
+        };
+        TrainingLoadData: {
+            days: components["schemas"]["TrainingLoadDay"][];
+            /** Format: int32 */
+            fitnessDays: number | string;
+            /** Format: int32 */
+            fatigueDays: number | string;
+            /** Format: double */
+            minutesPerSet: number | string;
+            building: boolean;
+            /** Format: int32 */
+            dataDays: number | string;
+            /** Format: double */
+            ramp: null | number | string;
+            coverage: components["schemas"]["LoadCoverage"];
+            trimpMethod: null | string;
+            /** Format: int32 */
+            heartRateSessions: number | string;
+        };
+        TrainingLoadDay: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            load: null | number | string;
+            /** Format: double */
+            fitness: null | number | string;
+            /** Format: double */
+            fatigue: null | number | string;
+            /** Format: double */
+            form: null | number | string;
+            /** Format: int32 */
+            missing: number | string;
+            /** Format: double */
+            trimp: null | number | string;
         };
         TrainingPoint: {
             /** Format: date */
@@ -5681,6 +6039,72 @@ export interface operations {
             };
         };
     };
+    GetReadinessController: {
+        parameters: {
+            query: {
+                Date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetReadinessOutput"];
+                };
+            };
+        };
+    };
+    GetSessionReadinessController: {
+        parameters: {
+            query: {
+                Date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSessionReadinessOutput"];
+                };
+            };
+        };
+    };
+    SaveWellnessCheckInController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWellnessCheckInBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetRoutePolylinesController: {
         parameters: {
             query: {
@@ -5766,6 +6190,159 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GetRouteStreamsOutput"];
                 };
+            };
+        };
+    };
+    GetTrainingLoadController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetTrainingLoadOutput"];
+                };
+            };
+        };
+    };
+    GetGoalsController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetGoalsOutput"];
+                };
+            };
+        };
+    };
+    CreateGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGoalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateGoalOutput"];
+                };
+            };
+        };
+    };
+    ExtendGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtendGoalBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArchiveGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MarkGoalSeenController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteGoalController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

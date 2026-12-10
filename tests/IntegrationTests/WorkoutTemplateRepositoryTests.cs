@@ -31,7 +31,7 @@ public sealed class WorkoutTemplateRepositoryTests(PostgresFixture db)
             TemplateExercise.Create(exercise.Id, 0,
             [
                 PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 10),
-                PlannedSet.CreateStrengthLike(ExerciseType.Strength, 1, 8),
+                PlannedSet.CreateStrengthLike(ExerciseType.Strength, 1, 8, rir: 2),
             ]),
         ]);
         await TestData.Save(db, ctx => new WorkoutTemplateRepository(ctx).Save(template));
@@ -41,7 +41,11 @@ public sealed class WorkoutTemplateRepositoryTests(PostgresFixture db)
 
         Assert.True(loaded.HasValue);
         Assert.Equal(template.Name, loaded.Value.Name);
-        Assert.Equal(2, Assert.Single(loaded.Value.TemplateExercises).Sets.Count);
+        Assert.Equal([null, 2], Assert.Single(loaded.Value.TemplateExercises).Sets.OrderBy(x => x.Order).Select(x => x.Rir));
+
+        await using var query = db.NewQueryContext();
+        var data = await query.WorkoutTemplates.SingleAsync(t => t.Id == template.Id.Value);
+        Assert.Equal([null, 2], Assert.Single(data.TemplateExercises).Sets.OrderBy(x => x.Order).Select(x => x.Rir));
     }
 
     [SkippableFact]

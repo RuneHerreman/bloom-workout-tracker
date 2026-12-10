@@ -69,10 +69,10 @@ public static class InsightSeries
     public static bool IsWorking(TrainingSetData set) => set.Marker != SetMarker.WarmUp;
 
     public static decimal Kg(TrainingSetData set) =>
-        set.Weight is not { } w ? 0 : set.WeightUnit == WeightUnit.Lbs ? w * LbsToKg : w;
+        set.Weight is not { } w ? 0 : w.Unit == WeightUnit.Lbs ? w.Value * LbsToKg : w.Value;
 
     public static decimal Km(TrainingSetData set) =>
-        set.Distance is not { } d ? 0 : set.DistanceUnit == DistanceUnit.Miles ? d * MilesToKm : d;
+        set.Distance is not { } d ? 0 : d.Unit == DistanceUnit.Miles ? d.Value * MilesToKm : d.Value;
 
     /// <summary>
     /// The estimated one rep max of a set: the mean of Epley and Brzycki at reps + reps in reserve (no RIR counts as

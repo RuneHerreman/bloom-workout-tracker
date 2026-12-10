@@ -37,6 +37,7 @@ internal static class PreferencesJson
         AdjustedWeightSuggestions = p.AdjustedWeightSuggestions,
         ExpenditureEstimate = p.ExpenditureEstimate,
         WeeklyCheckIn = p.WeeklyCheckIn,
+        TrainingDayTargets = p.TrainingDayTargets,
         NutrientTargets = p.NutrientTargets,
         SessionRpePrompt = p.SessionRpePrompt,
         ReadinessCheckIn = p.ReadinessCheckIn,

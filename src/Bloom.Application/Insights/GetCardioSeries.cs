@@ -29,7 +29,7 @@ public class GetCardioSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
     public async Task<GetCardioSeriesOutput> Execute(GetCardioSeriesInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var sets = await setsQuery.Fetch(userId, ct);
+        var sets = await setsQuery.Fetch(userId, null, ct);
         var (from, to) = InsightSeries.Period(input.From, input.To, input.Bucket, sets);
 
         var all = sets

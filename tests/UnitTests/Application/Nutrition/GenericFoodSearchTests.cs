@@ -67,6 +67,26 @@ public sealed class GenericFoodSearchTests : ApplicationTestBase
         Assert.Equal(["Banana chips"], again.Products.Select(p => p.Name));
     }
 
+    [Theory]
+    [InlineData(0)] // generic
+    [InlineData(1)] // Open Food Facts
+    public async Task AddingAPortionToASavedFood_ShouldChangeOnlyThatCopy(int index)
+    {
+        var product = (await Search().Execute(new SearchFoodsInput("banana"))).Products[index];
+        var copy = (await Save().Execute(AsInput(product))).Food;
+        var update = new UpdateFood(UnitOfWork, StubCurrentUser.With(_alice), CreateLogger<UpdateFood>());
+
+        await update.Execute(new UpdateFoodInput(copy.Id, copy.Name, copy.Brand, copy.Per100G,
+            [.. copy.Servings, new ServingSizeData("piece", 120)], copy.Icon));
+
+        var bob = StubCurrentUser.With(Bloom.Domain.Shared.EntityId.New<UserId>());
+        var forBob = await new SearchFoods(UnitOfWork, bob, _database, CreateLogger<SearchFoods>()).Execute(new SearchFoodsInput("banana"));
+        var again = (await Save().Execute(AsInput(product))).Food;
+        Assert.Equal(new ServingSizeData("piece", 120), again.Servings[^1]);
+        Assert.Equal((copy.Source, copy.ExternalId), (again.Source, again.ExternalId));
+        Assert.Equal(product.Servings, forBob.Products[index].Servings);
+    }
+
     [Fact]
     public async Task Save_AGenericFood_ShouldNotReuseAProductWithTheSameExternalId()
     {

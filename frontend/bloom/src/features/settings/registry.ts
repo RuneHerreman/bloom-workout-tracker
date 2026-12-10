@@ -40,10 +40,10 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Steps, sleep, resting heart rate and HRV in Insights, and the health data API." : `The Health tab is hidden and the health data API takes nothing in. ${off}` },
     { group: "modules", key: "nutrition", label: "Nutrition", kind: "switch", available: true,
       hint: on => on ? "The Food page: log what you eat against your calorie and macro targets." : `The Food page is hidden. ${off}` },
-    { group: "modules", key: "trainingScience", label: "Training science", kind: "switch", available: false,
-      hint: on => on ? "Training load, readiness and insights." : `Load, readiness and insights are hidden and not calculated. ${off}` },
-    { group: "modules", key: "goals", label: "Goals", kind: "switch", available: false,
-      hint: on => on ? "Goals with progress on the dashboard." : `Goals are hidden. ${off}` },
+    { group: "modules", key: "trainingScience", label: "Training science", kind: "switch", available: true,
+      hint: on => on ? "Training load in Insights, readiness, the check-in before a session and the weights suggested from it." : `Training load, readiness, its check-in and suggested weights are hidden and not calculated. ${off}` },
+    { group: "modules", key: "goals", label: "Goals", kind: "switch", available: true,
+      hint: on => on ? "The Goals page and your progress on the dashboard." : `Goals are hidden. ${off}` },
     { group: "modules", key: "progressPhotos", label: "Progress photos", kind: "switch", available: false,
       hint: on => on ? "Progress photos and side-by-side comparison." : `Photos are hidden, not deleted.` },
 
@@ -56,7 +56,7 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Race times, strength trends and goal dates with a realistic range." : "No predictions." },
     { group: "feedback", key: "prCelebrations", label: "PR celebrations", kind: "switch", available: true,
       hint: on => on ? "A badge when you set a personal record." : "PRs are still recorded, just not celebrated." },
-    { group: "feedback", key: "readinessCard", label: "Readiness card", kind: "switch", available: false,
+    { group: "feedback", key: "readinessCard", label: "Readiness card", kind: "switch", available: true,
       hint: on => on ? "Today's readiness on the dashboard." : "No readiness card; the data is still collected." },
     { group: "feedback", key: "expenditureEstimate", label: "Expenditure estimate", kind: "switch", available: true,
       hint: on => on ? "Bloom works out what you burn from your intake and weight trend." : "No expenditure estimate; your food and weight are still logged." },
@@ -64,14 +64,16 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Once a week Bloom suggests new calorie and macro targets for your goal." : "No check-ins; your goal and targets stay as they are." },
     { group: "feedback", key: "nutrientTargets", label: "Nutrient targets", kind: "switch", available: true,
       hint: on => on ? "Vitamins, minerals and the rest get a goal or limit, from reference values or your own." : "The nutrient breakdown shows amounts only; your own targets are kept." },
-    { group: "feedback", key: "adjustedWeightSuggestions", label: "Readiness-adjusted weights", kind: "switch", available: false,
-      hint: on => on ? "Suggested weights adapt to your readiness." : "Suggestions don't take readiness into account." },
+    { group: "feedback", key: "trainingDayTargets", label: "Training-day targets", kind: "switch", available: true,
+      hint: on => on ? "If your goal asks for it, training days get more calories and rest days less." : "Every day shows your average targets; your goal keeps its choice." },
+    { group: "feedback", key: "adjustedWeightSuggestions", label: "Weight suggestions", kind: "switch", available: true,
+      hint: on => on ? "New sets suggest a weight from your recent sets and your target reps, held back when readiness is low or after a break." : "New sets don't suggest a weight; last time's still shows if that's on." },
 
     // Prompts
     { group: "prompts", key: "sessionRpe", label: "Session effort (RPE)", kind: "frequency", available: true,
       hint: () => "Rate how hard a session was; used for training load." },
-    { group: "prompts", key: "readinessCheckIn", label: "Readiness check-in", kind: "frequency", available: false,
-      hint: () => "Five quick questions before a session." },
+    { group: "prompts", key: "readinessCheckIn", label: "Readiness check-in", kind: "frequency", available: true,
+      hint: () => "Five quick questions before a session; suggested weights take your answers into account." },
 
     // Logging aids
     { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: true,
@@ -92,7 +94,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "notifications", key: "monthlyRecapEmail", label: "Monthly recap email", kind: "switch", available: false, hint: () => "On the 1st of each month." },
     { group: "notifications", key: "yearInReviewEmail", label: "Year in review email", kind: "switch", available: true, hint: () => "On 1 January, with a link to your year." },
     { group: "notifications", key: "checkInEmail", label: "Check-in email", kind: "switch", available: true, hint: () => "When your weekly check-in is ready." },
-    { group: "notifications", key: "goalReached", label: "Goal reached", kind: "switch", available: false, hint: () => "When you reach a goal." },
+    { group: "notifications", key: "goalReached", label: "Goal reached", kind: "switch", available: true, hint: () => "A notice on the dashboard when you reach a goal." },
     { group: "notifications", key: "connectionProblems", label: "Connection problems", kind: "switch", available: false, hint: () => "When a connected app needs reconnecting." },
 
     // Privacy

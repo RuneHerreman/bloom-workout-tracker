@@ -129,16 +129,18 @@ export interface ExpenditureWeekData {
     expenditureKcal: number | null;
     /** The weight trend at the week's last weigh-in (or the latest before it). */
     trendKg: number | null;
+    /** Average of MacroFactor's imported daily estimates; null without any. */
+    importedKcal?: number | null;
 }
 
 /** What Bloom thinks you burn a day (#110). */
 export interface ExpenditureData {
     kcal: number;
-    /** How sure: Formula (not enough data yet), Low, Medium or High. */
+    /** How sure: Formula or Imported (not enough data yet: the formula, or where MacroFactor left off), Low, Medium or High. */
     quality: string;
     /** Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is. */
     reason: string | null;
-    /** Resting energy × activity, what it starts from. */
+    /** Resting energy × activity, what it starts from without an imported estimate. */
     formulaKcal: number;
     weeks: ExpenditureWeekData[];
 }
@@ -207,6 +209,10 @@ export interface NutritionTargetsData {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** "Training" or "Rest" when the goal gives training days more (#130); null when every day is the same. */
+    dayKind?: "Training" | "Rest" | null;
+    /** The weekly average behind a training or rest day: what the targets are set to. */
+    average?: EditedTargetsBody | null;
 }
 
 export interface GetNutritionTargetsOutput {
@@ -340,6 +346,8 @@ export interface NutritionGoalData {
     proteinPerKg: number;
     split: MacroSplit;
     checkInDay: Weekday;
+    /** % more calories on training days than the average (#130); 0 = the same every day. */
+    trainingShiftPct?: number;
 }
 
 export interface CheckInData {
@@ -365,7 +373,10 @@ export interface GetWeeklyCheckInOutput {
     checkIn: CheckInData | null;
 }
 
-export type SetNutritionGoalBody = NutritionGoalData;
+export interface SetNutritionGoalBody extends NutritionGoalData {
+    /** The client's date: a changed training-day shift applies from this day on. */
+    from?: string;
+}
 
 export interface EditedTargetsBody {
     kcal: number;

@@ -25,7 +25,8 @@ export default defineConfig({
     forbidOnly: CI,
     retries: CI ? 1 : 0,
     workers: CI ? 2 : undefined,
-    reporter: CI ? [["github"], ["html", { open: "never", outputFolder: "e2e/.report" }]] : [["list"], ["html", { open: "never", outputFolder: "e2e/.report" }]],
+    // CI runs the suite in parts (--shard) and merges their blob reports into one HTML report.
+    reporter: CI ? [["github"], ["blob", { outputDir: "blob-report" }]] : [["list"], ["html", { open: "never", outputFolder: "e2e/.report" }]],
     globalSetup: "./e2e/global-setup.ts",
     use: {
         baseURL: APP_URL,

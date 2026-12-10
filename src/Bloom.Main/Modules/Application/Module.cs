@@ -3,6 +3,7 @@ using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
+using Bloom.Application.Goals;
 using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
 using Bloom.Application.Insights;
@@ -12,6 +13,7 @@ using Bloom.Application.Nutrition;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
 using Bloom.Application.Strava;
+using Bloom.Application.TrainingLoad;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
 using Bloom.Infrastructure.Caching;
@@ -56,6 +58,10 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SendTestEmailInput, SendTestEmailOutput>, SendTestEmail>();
         //      HEALTH DATA
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
+        services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 0.5)));
+        services.AddScoped<IUseCase<GetReadinessInput, GetReadinessOutput>, GetReadiness>();
+        services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();
+        services.AddScoped<IUseCase<SaveWellnessCheckInInput, SaveWellnessCheckInOutput>, SaveWellnessCheckIn>();
         services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
@@ -65,7 +71,19 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
         services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();
         services.AddScoped<IUseCase<GetCardioSeriesInput, GetCardioSeriesOutput>, GetCardioSeries>();
-
+        //      TRAINING LOAD
+        services.AddSingleton(new TrainingLoadOptions(
+            Math.Max(1, configuration.GetValue("TrainingLoad:FitnessDays", 42)),
+            Math.Max(1, configuration.GetValue("TrainingLoad:FatigueDays", 7)),
+            Math.Max(0, configuration.GetValue("TrainingLoad:MinutesPerSet", 3d))));
+        services.AddScoped<IUseCase<GetTrainingLoadInput, GetTrainingLoadOutput>, GetTrainingLoad>();
+        //      GOALS
+        services.AddScoped<IUseCase<GetGoalsInput, GetGoalsOutput>, GetGoals>();
+        services.AddScoped<IUseCase<CreateGoalInput, CreateGoalOutput>, CreateGoal>();
+        services.AddScoped<IUseCase<ExtendGoalInput>, ExtendGoal>();
+        services.AddScoped<IUseCase<ArchiveGoalInput>, ArchiveGoal>();
+        services.AddScoped<IUseCase<MarkGoalSeenInput>, MarkGoalSeen>();
+        services.AddScoped<IUseCase<DeleteGoalInput>, DeleteGoal>();
         //      REVIEWS
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();

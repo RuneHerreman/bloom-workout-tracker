@@ -43,8 +43,20 @@ public interface ITrainingHistoryQuery
     Task<TrainingHistoryData> Fetch(Guid userId, DateTime before, CancellationToken ct = default);
 }
 
+public interface ITrainingDaysQuery
+{
+    /// <summary>The days (UTC) with a logged workout, from <paramref name="from"/> through <paramref name="to"/>.</summary>
+    Task<IReadOnlySet<DateOnly>> Fetch(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default);
+}
+
+public interface ITrainingSessionsQuery
+{
+    /// <summary>Every session the user logged before <paramref name="before"/> (exclusive), oldest first.</summary>
+    Task<IReadOnlyList<TrainingSessionData>> Fetch(Guid userId, DateTime before, CancellationToken ct = default);
+}
+
 public interface ITrainingSetsQuery
 {
-    /// <summary>Every set the user logged, warm-ups included, oldest workout first. Leaves the GPX tracks in the database.</summary>
-    Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, CancellationToken ct = default);
+    /// <summary>Every set the user logged from <paramref name="from"/> (inclusive; null: all time) on, warm-ups included, oldest first.</summary>
+    Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime? from, CancellationToken ct = default);
 }

@@ -1,4 +1,4 @@
-import { LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Apple, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Apple, Target, type LucideIcon } from "lucide-react";
 import type { Module } from "../context/PreferencesContext.tsx";
 
 export interface NavPage {
@@ -42,6 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
         pages: [
             { to: "/insights", label: "Insights", icon: TrendingUp },
             { to: "/review/week", label: "Weekly review", icon: CalendarCheck },
+            { to: "/goals", label: "Goals", icon: Target, module: "goals" },
             { to: "/leaderboard", label: "Leaderboard", icon: Trophy, module: "leaderboard" },
         ],
     },

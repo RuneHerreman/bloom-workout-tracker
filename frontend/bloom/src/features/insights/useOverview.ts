@@ -7,7 +7,7 @@ import type { ExpenditureData, FoodDaySummaryData } from "../food/types.ts";
 import { getBestEfforts } from "../activity/bestEffortsApi.ts";
 import type { EffortRecord } from "../activity/bestEfforts.ts";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
-import { getCardioSeries, getLiftSeries, getMuscleSeries, getTrainingSeries, type CardioSeries, type LiftSeries, type MuscleSeries, type TrainingSeries } from "./api.ts";
+import { getCardioSeries, getLiftSeries, getMuscleSeries, getTrainingLoad, getTrainingSeries, type CardioSeries, type LiftSeries, type MuscleSeries, type TrainingLoadData, type TrainingSeries } from "./api.ts";
 import { rangeStart } from "./range.ts";
 
 export interface Overview {
@@ -20,6 +20,7 @@ export interface Overview {
     body?: BodyEntry[];
     health?: HealthData;
     food?: FoodDaySummaryData[];
+    load?: TrainingLoadData | null;
     expenditure?: ExpenditureData | null;
 }
 
@@ -29,7 +30,7 @@ export interface Overview {
  */
 export function useOverview(): Overview {
     const [o, setO] = useState<Overview>({});
-    const nutrition = useFeature("nutrition"), health = useFeature("healthData"), cardio = useFeature("cardio");
+    const nutrition = useFeature("nutrition"), health = useFeature("healthData"), cardio = useFeature("cardio"), science = useFeature("trainingScience");
     const { preferences } = usePreferences();
     const expenditureOn = preferences.feedback.expenditureEstimate;
 
@@ -42,6 +43,7 @@ export function useOverview(): Overview {
         getTrainingSeries(rangeStart("6M", today), today, "Month").then(put("months"), ignore);
         getLiftSeries(null, rangeStart("6M", today), today).then(put("lifts"), ignore);
         getMuscleSeries(null, shiftDate(today, -27), today, "Week").then(put("muscles"), ignore);
+        if (science) getTrainingLoad(shiftDate(today, -55), today).then(put("load"), ignore);
         getBody().then(put("body"), ignore);
         if (cardio) {
             getCardioSeries(null, shiftDate(today, -55), today, "Week").then(put("cardio"), ignore);
@@ -53,7 +55,7 @@ export function useOverview(): Overview {
             if (expenditureOn) getExpenditure(today, 8).then(put("expenditure"), ignore);
         }
         return () => { live = false; };
-    }, [nutrition, health, cardio, expenditureOn]);
+    }, [nutrition, health, cardio, science, expenditureOn]);
 
     return o;
 }

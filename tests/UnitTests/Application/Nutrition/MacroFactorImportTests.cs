@@ -138,6 +138,28 @@ public sealed class MacroFactorImportTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task UndoingTheImport_ShouldPutTheEstimateBackOnTheFormula()
+    {
+        var user = await SeedUser();
+        var own = FoodDay.Create(user.Id, Day1);
+        own.QuickAdd(null, "Lunch", Nutrients.Create(700, 30, 80, 20));
+        await FoodDayRepository.Save(own);
+        var output = await UseCase(user).Execute(Export(expenditure: [new(Day1, 2900)]));
+        var history = (await ExpenditureHistoryRepository.ForUser(user.Id))!;
+        Task<GetExpenditureOutput> Get() => new GetExpenditure(UnitOfWork, StubCurrentUser.With(user.Id)).Execute(new GetExpenditureInput(Day1, 1));
+
+        var before = (await Get()).Expenditure!;
+        Assert.Equal((2900, "Imported", (int?)2900), (before.Kcal, before.Quality, before.Weeks[0].ImportedKcal));
+
+        history.Replace([], DateTime.UtcNow); // calculated since
+        await Undo(user).Execute(new UndoImportBatchInput(output.BatchId!.Value));
+
+        var after = (await Get()).Expenditure!;
+        Assert.True(history.IsStale);
+        Assert.Equal((after.FormulaKcal, "Formula", (int?)null), (after.Kcal, after.Quality, after.Weeks[0].ImportedKcal));
+    }
+
+    [Fact]
     public async Task Undo_ShouldRemoveWhatTheImportAdded_AndKeepYourOwnEntries()
     {
         var user = await SeedUser();

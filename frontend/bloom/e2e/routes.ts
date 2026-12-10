@@ -21,6 +21,7 @@ export const appRoutes = [
     "/insights/gear",
     "/review/week",
     "/year/2025",
+    "/goals",
     "/leaderboard",
     "/profile",
     "/profile/body",
@@ -34,6 +35,7 @@ export const appRoutes = [
     "/profile/data",
     "/import",
     "/docs/import",
+    "/methods",
     "/tools/one-rep-max",
     "/tools/macro-calculator",
     // No such workout: the page shows its "no route" state. The page with data is covered in layout.spec.ts.
