@@ -125,6 +125,7 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 Feature-specific rules live in `.agents/docs/`, so they're only loaded when you work on that area:
 - `routes-and-zones.md`: GPX/TCX processing (`ActivityRoute`, `WorkoutRouteSync`, backfill), heart-rate zones, best efforts.
 - `logging.md`: offline outbox and client ids, supersets/circuits (`ExerciseGroup`).
+- `training-load.md`: the Load tab (fitness, fatigue, form, TRIMP) and the `/methods` page.
 - `nutrition.md`: food log and the expenditure estimate.
 - `readiness.md`: HRV, resting heart rate and sleep against a personal baseline; the check-in and suggested weights.
 - `auth-and-integrations.md`: personal access tokens and scopes, webhooks, email, scheduled jobs (`IScheduledJob`),

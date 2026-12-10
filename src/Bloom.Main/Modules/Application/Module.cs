@@ -11,6 +11,7 @@ using Bloom.Application.Nutrition;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
 using Bloom.Application.Strava;
+using Bloom.Application.TrainingLoad;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
 using Bloom.Infrastructure.Caching;
@@ -63,6 +64,12 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
         services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
+        //      TRAINING LOAD
+        services.AddSingleton(new TrainingLoadOptions(
+            Math.Max(1, configuration.GetValue("TrainingLoad:FitnessDays", 42)),
+            Math.Max(1, configuration.GetValue("TrainingLoad:FatigueDays", 7)),
+            Math.Max(0, configuration.GetValue("TrainingLoad:MinutesPerSet", 3d))));
+        services.AddScoped<IUseCase<GetTrainingLoadInput, GetTrainingLoadOutput>, GetTrainingLoad>();
         //      REVIEWS
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();

@@ -11,6 +11,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Nutrition;
 using Bloom.Infrastructure.WebApi.Controllers.Reviews;
 using Bloom.Infrastructure.WebApi.Controllers.Routes;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
+using Bloom.Infrastructure.WebApi.Controllers.TrainingLoad;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
 using Bloom.Infrastructure.WebApi.Controllers.Webhooks;
 using Bloom.Infrastructure.WebApi.Controllers.WorkoutTemplates;
@@ -41,6 +42,7 @@ public static class Routes
         webApi.MapIngestEndpoints();
         webApi.MapHealthEndpoints();
         webApi.MapRoutesEndpoints();
+        webApi.MapTrainingLoadEndpoints();
 
         app.MapWebhooksEndpoints();
 
