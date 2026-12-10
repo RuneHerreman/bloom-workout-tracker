@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate } from "react-router-dom";
 import { getLogs, createLog, deleteLog, peekLogs } from "./api.ts";
-import type { LoggedWorkout } from "./api.ts";
+import type { LoggedWorkout, SessionAdvice } from "./api.ts";
 import type { LoggedExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
 import type { Exercise } from "../exercises/api.ts";
@@ -13,20 +13,33 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
 import LogSideBar from "./components/LogSideBar.tsx";
 import LogDetail from "./components/LogDetail.tsx";
+import ReadinessCheckInOverlay from "./components/ReadinessCheckInOverlay.tsx";
 import StartSessionOverlay from "./components/StartSessionOverlay.tsx";
 import DetailSkeleton from "../../components/general/DetailSkeleton.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
 import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
 import { useShortcut } from "../../hooks/useShortcut.ts";
-import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises } from "./logbookUtils.ts";
+import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
+import { buildSuggester, sessionAdvice } from "./suggestions.ts";
+import { getSessionReadiness, saveCheckIn, type CheckInAnswers, type GetSessionReadinessOutput } from "../health/api.ts";
 import { entryToLog, logOutbox, useOutboxEntries } from "./outbox.ts";
 import type { SyncState } from "./components/SyncBadge.tsx";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
-import { shouldPromptSessionRpe } from "./sessionRpe.ts";
+import { shouldPrompt } from "./sessionRpe.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { type NavState, SEPARATE_SCREENS } from "./logbookTypes.ts";
 import "./logbook.css";
+
+const localToday = () => toDateInputValue(new Date().toISOString());
+
+/** Today's readiness; null when it can't be had soon (offline, slow), so it never holds up the start of a session. */
+function readinessToday(): Promise<GetSessionReadinessOutput | null> {
+    return Promise.race([
+        getSessionReadiness(localToday()).catch(() => null),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), 2500)),
+    ]);
+}
 
 const LogbookPage = () => {
     const location = useLocation();
@@ -130,7 +143,8 @@ const LogbookPage = () => {
     selectedLogRef.current = selectedLog;
 
     // With "last session as placeholders" off, new sets start empty instead of showing last time.
-    const placeholdersOn = usePreferences().preferences.feedback.lastSessionPlaceholders;
+    const { preferences } = usePreferences();
+    const placeholdersOn = preferences.feedback.lastSessionPlaceholders;
     const previousSets = useMemo<PreviousSetsLookup>(
         () => placeholdersOn
             ? buildPreviousSetsLookup(allLogs, isDraftId(selectedId) ? undefined : selectedId ?? undefined)
@@ -165,14 +179,52 @@ const LogbookPage = () => {
         }
     }, [draft, draftFromTemplate, setDraft, setDraftFromTemplate, showToast, showLog]);
 
-    const handleStartFromTemplate = useCallback((template: WorkoutTemplate) => {
-        setStartOpen(false);
-        startDraft(createDraft(template.name, templateToExercises(template, previousSets)), true);
-    }, [previousSets, startDraft]);
+    // ── Readiness at the start of a session (#89) ─────────────────────────────
+
+    const scienceOn = preferences.modules.trainingScience;
+    const suggestionsOn = scienceOn && preferences.feedback.adjustedWeightSuggestions;
+    const checkInPrompt = preferences.prompts.readinessCheckIn;
+    // A session waiting for the check-in to be answered or skipped.
+    const [checkInFor, setCheckInFor] = useState<{ answer: (a: CheckInAnswers) => Promise<void>; skip: () => void } | null>(null);
+    const beginning = useRef(false);
+
+    /**
+     * Starts a session: asks the check-in first when the user wants that, and passes on what suggested weights should
+     * take into account. Neither ever blocks the start: without a connection they're left out.
+     */
+    const begin = useCallback((fromTemplate: boolean, start: (advice: SessionAdvice | null) => void) => {
+        const ready = (readiness: GetSessionReadinessOutput | null) => {
+            setCheckInFor(null);
+            setStartOpen(false);
+            start(suggestionsOn ? sessionAdvice(allLogs, readiness) : null);
+        };
+        const ask = scienceOn && shouldPrompt(checkInPrompt, fromTemplate);
+        if (!ask && !suggestionsOn) { ready(null); return Promise.resolve(); }
+        if (beginning.current) return Promise.resolve();
+        beginning.current = true;
+        return new Promise<void>(started => {
+            const done = (readiness: GetSessionReadinessOutput | null) => { beginning.current = false; ready(readiness); started(); };
+            void readinessToday().then(readiness => {
+                if (!ask || !readiness || readiness.checkedIn) { done(readiness); return; }
+                setStartOpen(false);
+                setCheckInFor({
+                    answer: async answers => {
+                        await saveCheckIn({ date: localToday(), ...answers });
+                        done(await readinessToday() ?? readiness);
+                    },
+                    skip: () => done(readiness),
+                });
+            });
+        });
+    }, [scienceOn, suggestionsOn, checkInPrompt, allLogs]);
+
+    const handleStartFromTemplate = useCallback((template: WorkoutTemplate) => begin(true, advice => {
+        const suggest = suggestionsOn ? buildSuggester(allLogs, advice) : undefined;
+        startDraft(createDraft(template.name, templateToExercises(template, previousSets, suggest, !!advice?.extraRir), advice), true);
+    }), [begin, suggestionsOn, allLogs, previousSets, startDraft]);
 
     function handleStartBlank() {
-        setStartOpen(false);
-        startDraft(createDraft("", []));
+        void begin(false, advice => startDraft(createDraft("", [], advice)));
     }
 
     function handleResumeDraft() {
@@ -184,10 +236,10 @@ const LogbookPage = () => {
     const handleDraftChange = useCallback((next: LoggedWorkout) => setDraft(next), [setDraft]);
 
     // The summary is the end of a session: ask how hard it was (per the user's setting), unless it's skipped there.
-    const rpeFrequency = usePreferences().preferences.prompts.sessionRpe;
+    const rpeFrequency = preferences.prompts.sessionRpe;
 
     function handleDraftSaved(saved: LoggedWorkout, outcome: "synced" | "queued") {
-        const ask = shouldPromptSessionRpe(rpeFrequency, draftFromTemplate);
+        const ask = shouldPrompt(rpeFrequency, draftFromTemplate);
         setDraft(null);
         if (outcome === "queued") {
             // Only on this device for now: the outbox shows it in the list. Rating it needs the server, so no prompt.
@@ -207,9 +259,9 @@ const LogbookPage = () => {
         const templateId = navState?.startTemplateId;
         if (!templateId || loading || handledTemplateStart.current === location.key) return;
         handledTemplateStart.current = location.key;
-        getTemplates().then(ts => {
+        getTemplates().then(async ts => {
             const template = ts.find(t => t.id === templateId);
-            if (template) handleStartFromTemplate(template);
+            if (template) await handleStartFromTemplate(template);
             navigate(location.pathname, { replace: true, state: { selectedLogId: template ? DRAFT_ID : undefined } });
         });
     }, [loading, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -377,6 +429,7 @@ const LogbookPage = () => {
                     onClose={() => setStartOpen(false)}
                 />
             )}
+            {checkInFor && <ReadinessCheckInOverlay onSubmit={checkInFor.answer} onSkip={checkInFor.skip} />}
             <HeaderComponent
                 title="Logbook"
                 action={

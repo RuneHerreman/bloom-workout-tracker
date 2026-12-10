@@ -33,12 +33,12 @@ public class GetLiftSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuer
     public async Task<GetLiftSeriesOutput> Execute(GetLiftSeriesInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var sets = await setsQuery.Fetch(userId, ct);
+        var sets = await setsQuery.Fetch(userId, null, ct);
         var (from, to) = InsightSeries.Period(input.From, input.To, InsightBucket.Week, sets);
 
         // Every session of every weighted lift, all time: records need what came before the period.
         var sessions = sets
-            .Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is > 0 && s.Reps is > 0)
+            .Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 } && s.Reps is > 0)
             .GroupBy(s => (s.WorkoutId, s.ExerciseId))
             .Select(g => (g.Key.ExerciseId, Session: ToSession(g.Key.WorkoutId, g.ToList())))
             .GroupBy(x => x.ExerciseId)

@@ -37,6 +37,7 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
         );
     }
 
+    const daily = goal.trainingShiftPct ? "a day on average" : "a day";
     const change = checkIn.previousKcal === null ? null : checkIn.kcal - checkIn.previousKcal;
     return (
         <section className="food-checkin" aria-labelledby="food-checkin-title">
@@ -47,7 +48,7 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
             <p className="food-checkin-kcal">
                 <b>{formatKcal(checkIn.kcal)} kcal</b>
                 <span className="food-muted">
-                    {change === null ? "a day" : change === 0 ? "a day, no change" : `a day, ${change > 0 ? "+" : "−"}${formatKcal(Math.abs(change))} from now`}
+                    {change === null ? daily : change === 0 ? `${daily}, no change` : `${daily}, ${change > 0 ? "+" : "−"}${formatKcal(Math.abs(change))} from now`}
                 </span>
             </p>
             <p className="food-checkin-macros food-muted">

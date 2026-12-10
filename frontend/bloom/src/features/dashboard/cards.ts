@@ -36,13 +36,14 @@ export interface CardDef {
 
 /** Every dashboard card, in the order the sections show them. */
 export const CARDS: CardDef[] = [
-    { key: "UpNext", label: "Up next", hint: "The template you're most rested for", section: "training", size: "wide" },
+    { key: "UpNext", label: "Today", hint: "Recovery, sleep, steps and the template you're most rested for", section: "training", size: "wide" },
     { key: "Workouts", label: "Workouts", hint: "Sessions per week", section: "training", size: "metric" },
     { key: "Volume", label: "Volume", hint: "Weight lifted per week", section: "training", size: "metric" },
     { key: "Records", label: "Records", hint: "New heaviest sets per month", section: "training", size: "metric" },
     { key: "WeekStreak", label: "Week streak", hint: "Weeks in a row at your goal", section: "training", size: "metric" },
     { key: "EstimatedOneRepMax", label: "Est. 1RM", hint: "Your most-trained lift's estimated max", section: "training", size: "metric" },
     { key: "Effort", label: "Effort", hint: "Average reps in reserve per week: lower is harder", section: "training", size: "metric" },
+    { key: "Goals", label: "Goals", hint: "What you're working toward", section: "training", size: "wide", module: "goals" },
     { key: "TrainingDays", label: "Training days", hint: "A square per day you trained", section: "habits", size: "metric" },
     { key: "FoodLogging", label: "Food logging", hint: "A square per day with food logged", section: "habits", size: "metric", module: "nutrition" },
     { key: "WeighIns", label: "Weigh-ins", hint: "A square per day you weighed in", section: "habits", size: "metric" },

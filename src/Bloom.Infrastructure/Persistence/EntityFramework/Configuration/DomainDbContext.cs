@@ -1,6 +1,7 @@
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Goals;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
@@ -33,6 +34,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<DailyActivity> DailyActivities { get; set; } = null!;
     public DbSet<SleepSession> SleepSessions { get; set; } = null!;
     public DbSet<HeartMetrics> HeartMetrics { get; set; } = null!;
+    public DbSet<WellnessCheckIn> WellnessCheckIns { get; set; } = null!;
     public DbSet<AccessToken> AccessTokens { get; set; } = null!;
     public DbSet<GoogleHealthConnection> GoogleHealthConnections { get; set; } = null!;
     public DbSet<YearInReviewDelivery> YearInReviewDeliveries { get; set; } = null!;
@@ -44,6 +46,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<ExpenditureHistory> ExpenditureHistories { get; set; } = null!;
     public DbSet<NutritionGoal> NutritionGoals { get; set; } = null!;
     public DbSet<CheckIn> CheckIns { get; set; } = null!;
+    public DbSet<Goal> Goals { get; set; } = null!;
 
     /// <summary>Reference data for food search (USDA), not a domain aggregate: read by <see cref="GenericFoodDatabase"/>.</summary>
     public DbSet<GenericFood> GenericFoods { get; set; } = null!;
@@ -68,6 +71,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new DailyActivityConfiguration())
             .ApplyConfiguration(new SleepSessionConfiguration())
             .ApplyConfiguration(new HeartMetricsConfiguration())
+            .ApplyConfiguration(new WellnessCheckInConfiguration())
             .ApplyConfiguration(new AccessTokenConfiguration())
             .ApplyConfiguration(new YearInReviewDeliveryConfiguration())
             .ApplyConfiguration(new ActivityRouteConfiguration())
@@ -78,6 +82,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new NutritionGoalConfiguration())
             .ApplyConfiguration(new CheckInConfiguration())
             .ApplyConfiguration(new SavedMealConfiguration())
+            .ApplyConfiguration(new GoalConfiguration())
             .ApplyConfiguration(new GenericFoodConfiguration())
             .ApplyConfiguration(new StravaConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("Strava.Tokens")))

@@ -35,6 +35,8 @@ public sealed class QueryTests(PostgresFixture db)
         var userId = user.Id.Value;
         var rows = await new FindLoggedWorkoutsQuery(qctx).Fetch(w => w.UserId == userId);
 
+        var trained = await new TrainingDaysQuery(qctx).Fetch(userId, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1));
+        Assert.Equal([new DateOnly(2026, 11, 1)], trained);
         Assert.Equal(["Newer", "Older"], rows.Select(r => r.Name));
         Assert.Equal(exercise.Id.Value, Assert.Single(rows[0].LoggedExercises).ExerciseId);
     }
@@ -103,13 +105,13 @@ public sealed class QueryTests(PostgresFixture db)
         await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
 
         await using var qctx = db.NewQueryContext();
-        var sets = await new TrainingSetsQuery(qctx).Fetch(user.Id.Value);
+        var sets = await new TrainingSetsQuery(qctx).Fetch(user.Id.Value, null);
 
         Assert.Equal(3, sets.Count);
         Assert.All(sets, s => Assert.Equal(new DateTime(2026, 11, 3, 7, 30, 0, DateTimeKind.Utc), s.LoggedAt));
         Assert.Equal(SetMarker.WarmUp, sets[0].Marker);
-        Assert.Equal((5, 225m, WeightUnit.Lbs, 2), (sets[1].Reps!.Value, sets[1].Weight!.Value, sets[1].WeightUnit!.Value, sets[1].Rir!.Value));
+        Assert.Equal((5, 225m, WeightUnit.Lbs, 2), (sets[1].Reps!.Value, sets[1].Weight!.Value, sets[1].Weight!.Unit, sets[1].Rir!.Value));
         Assert.Equal(ExerciseType.Cardio, sets[2].Type);
-        Assert.Equal((3.1m, DistanceUnit.Miles, TimeSpan.FromMinutes(95)), (sets[2].Distance!.Value, sets[2].DistanceUnit!.Value, sets[2].Duration!.Value));
+        Assert.Equal((3.1m, DistanceUnit.Miles, TimeSpan.FromMinutes(95)), (sets[2].Distance!.Value, sets[2].Distance!.Unit, sets[2].Duration!.Value));
     }
 }

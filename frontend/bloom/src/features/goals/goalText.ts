@@ -1,0 +1,124 @@
+import type { GoalData, GoalKind } from "./api.ts";
+
+// Goals in words: pure, so every line is tested (goalText.test.ts).
+
+const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+const plural = (n: number, one: string) => `${num(n)} ${one}${n === 1 ? "" : "s"}`;
+
+/** 3000 → "50:00", 3725 → "1:02:05". */
+export function formatTime(seconds: number): string {
+    const s = Math.round(seconds), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    const two = (v: number) => String(v).padStart(2, "0");
+    return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
+/** "50:00", "1:02:05", or plain minutes ("50"). Null when it isn't a time. */
+export function parseTime(text: string): number | null {
+    const parts = text.trim().split(":");
+    if (parts.length > 3 || !parts.every(p => /^\d{1,3}$/.test(p))) return null;
+    const n = parts.map(Number);
+    if (n.slice(1).some(v => v > 59)) return null;
+    const seconds = n.length === 1 ? n[0] * 60 : n.reduce((total, v) => total * 60 + v, 0);
+    return seconds > 0 ? seconds : null;
+}
+
+/** Accepts "72.5" and "72,5". Null when it isn't a positive number. */
+export function parseNumber(text: string): number | null {
+    const t = text.trim().replace(",", ".");
+    return /^\d+(\.\d+)?$/.test(t) && Number(t) > 0 ? Number(t) : null;
+}
+
+export function formatValue(kind: GoalKind, v: number): string {
+    switch (kind) {
+        case "BodyFat": return `${num(v)}%`;
+        case "CardioTime": return formatTime(v);
+        case "Frequency": return plural(v, "session");
+        case "Distance": return `${num(v)} km`;
+        default: return `${num(v)} kg`;
+    }
+}
+
+/** "12 May", or with the year when it isn't this year. */
+export function formatGoalDate(date: string, now = new Date()): string {
+    const [y, m, d] = date.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(y !== now.getFullYear() ? { year: "numeric" } : {}) });
+}
+
+export const isBody = (kind: GoalKind) => kind === "BodyWeight" || kind === "BodyFat";
+export const isPeriodic = (kind: GoalKind) => kind === "Frequency" || kind === "Distance";
+export const periodWord = (kind: GoalKind) => (kind === "Frequency" ? "week" : "month");
+
+/** "Squat 140 kg × 5", "Outdoor Run 10 km in 50:00", "3 sessions a week for 4 weeks". `name`: of its exercise. */
+export function goalTitle(g: GoalData, name = "Exercise"): string {
+    const value = formatValue(g.kind, g.target);
+    const repeat = g.periods && g.periods > 1 ? ` for ${plural(g.periods, periodWord(g.kind))}` : "";
+    switch (g.kind) {
+        case "BodyWeight": return `Body weight ${value}`;
+        case "BodyFat": return `Body fat ${value}`;
+        case "Lift": return `${name} ${value}${g.reps == null ? " (estimated 1RM)" : g.reps > 1 ? ` × ${g.reps}` : ""}`;
+        case "CardioTime": return `${name} ${num(g.distanceKm ?? 0)} km in ${value}`;
+        case "Frequency": return `${value} a week${repeat}`;
+        case "Distance": return `${g.exerciseId ? name : "Cardio"} ${value} a month${repeat}`;
+    }
+}
+
+/** The title without its numbers, for "Hide sensitive numbers". */
+export const privateTitle = (g: GoalData, name?: string) =>
+    g.kind === "BodyWeight" ? "Body weight goal" : g.kind === "BodyFat" ? "Body fat goal" : goalTitle(g, name);
+
+/** Where they are, for the line under the title. */
+export function nowText(g: GoalData): string {
+    const p = g.progress;
+    if (!p) return "";
+    if (isPeriodic(g.kind)) {
+        const now = `${formatValue(g.kind, p.current ?? 0)} this ${periodWord(g.kind)}`;
+        return (g.periods ?? 1) > 1 ? `${now} · ${p.periodsDone ?? 0} of ${plural(g.periods!, periodWord(g.kind))}` : now;
+    }
+    if (p.current == null) return "Nothing logged yet";
+    return `${formatValue(g.kind, p.current)} now${g.startValue != null ? ` · started at ${formatValue(g.kind, g.startValue)}` : ""}`;
+}
+
+/** When it's going to happen, in a sentence. */
+export function outlookText(g: GoalData, now = new Date()): string {
+    const p = g.progress;
+    if (g.status === "Achieved") return `Reached on ${formatGoalDate(g.achievedOn!, now)}`;
+    if (!p || g.status === "Archived") return "";
+    const when = p.projectedOn ? formatGoalDate(p.projectedOn, now) : null;
+    if (g.status === "Missed") return `The deadline was ${formatGoalDate(g.deadline!, now)}${when ? `; at this pace you get there around ${when}` : ""}.`;
+    if (when) {
+        if (g.deadline && p.projectedOn! > g.deadline) return `At this pace around ${when}, after your deadline of ${formatGoalDate(g.deadline, now)}.`;
+        return `${g.deadline ? "On track" : "At this pace"}: around ${when}${g.deadline ? `, deadline ${formatGoalDate(g.deadline, now)}` : ""}.`;
+    }
+    if (isPeriodic(g.kind)) return `It takes more than your usual ${periodWord(g.kind)}.`;
+    return p.ratePerWeek == null ? "A projected date shows after a few weeks of data." : "Not moving toward it at this pace.";
+}
+
+/** For a row on the dashboard. */
+export function shortOutlook(g: GoalData, now = new Date()): string {
+    if (g.status === "Missed") return "Deadline passed";
+    if (g.progress?.projectedOn) return `Around ${formatGoalDate(g.progress.projectedOn, now)}`;
+    return g.deadline ? `By ${formatGoalDate(g.deadline, now)}` : "";
+}
+
+/** "−0.7 kg a week". */
+export function rateText(kind: GoalKind, perWeek: number): string {
+    const sign = perWeek < 0 ? "−" : "+";
+    const size = Math.abs(perWeek);
+    return kind === "CardioTime" ? `${sign}${formatTime(size)} a week`
+        : `${sign}${size.toLocaleString("en-GB", { maximumFractionDigits: 2 })}${kind === "BodyFat" ? "%" : " kg"} a week`;
+}
+
+/** How fast it has to go from here to make the deadline, per week; null without one or once there. */
+export function neededPerWeek(g: GoalData, now = new Date()): number | null {
+    if (g.status !== "Active" || !g.deadline || isPeriodic(g.kind) || g.progress?.current == null) return null;
+    const [y, m, d] = g.deadline.split("-").map(Number);
+    const days = Math.round((new Date(y, m - 1, d).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
+    const left = g.target - g.progress.current;
+    return days > 0 && (g.lowerIsBetter ? left < 0 : left > 0) ? (left / days) * 7 : null;
+}
+
+const ORDER = { Missed: 0, Active: 1, Achieved: 2, Archived: 3 } as const;
+
+/** What needs an answer first, then what's going on, then what's done. */
+export const sortGoals = (goals: GoalData[]) => [...goals].sort((a, b) =>
+    ORDER[a.status] - ORDER[b.status] || (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999"));

@@ -66,6 +66,11 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Stats?.MaxHr != null)
             .Select(r => new HeartRatePeak(r.Stats!.MaxHr!.Value, DateOnly.FromDateTime(r.StartedAt)))]);
 
+    public Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RouteEffort>>([.. _store.Values
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.Stats!.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))]);
+
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {
         var done = _store.Values.Where(r => r.Version >= version).Select(r => r.LoggedWorkoutId).ToHashSet();

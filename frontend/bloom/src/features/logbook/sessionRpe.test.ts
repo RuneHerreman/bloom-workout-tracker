@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { describeSessionRpe, isSessionRpeEnabled, SESSION_RPE_ANCHORS, SESSION_RPE_VALUES, shouldPromptSessionRpe } from "./sessionRpe.ts";
+import { describeSessionRpe, isSessionRpeEnabled, SESSION_RPE_ANCHORS, SESSION_RPE_VALUES, shouldPrompt } from "./sessionRpe.ts";
 
-describe("shouldPromptSessionRpe", () => {
+describe("shouldPrompt", () => {
     it("always asks when set to Always", () => {
-        expect(shouldPromptSessionRpe("Always", true)).toBe(true);
-        expect(shouldPromptSessionRpe("Always", false)).toBe(true);
+        expect(shouldPrompt("Always", true)).toBe(true);
+        expect(shouldPrompt("Always", false)).toBe(true);
     });
 
     it("asks only for sessions started from a template when set to TemplateSessionsOnly", () => {
-        expect(shouldPromptSessionRpe("TemplateSessionsOnly", true)).toBe(true);
-        expect(shouldPromptSessionRpe("TemplateSessionsOnly", false)).toBe(false);
+        expect(shouldPrompt("TemplateSessionsOnly", true)).toBe(true);
+        expect(shouldPrompt("TemplateSessionsOnly", false)).toBe(false);
     });
 
     it("never asks when set to Never", () => {
-        expect(shouldPromptSessionRpe("Never", true)).toBe(false);
-        expect(shouldPromptSessionRpe("Never", false)).toBe(false);
+        expect(shouldPrompt("Never", true)).toBe(false);
+        expect(shouldPrompt("Never", false)).toBe(false);
     });
 });
 

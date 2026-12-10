@@ -6,7 +6,7 @@ export type DashboardCard = "UpNext" | "Workouts" | "Volume" | "Records" | "Week
     | "TrainingDays" | "FoodLogging" | "WeighIns"
     | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg"
     | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv"
-    | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus";
+    | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals";
 export type DashboardRing = "Calories" | "Training" | "Protein" | "Sleep" | "Steps";
 export type DashboardTodayStyle = "Rings" | "Bars";
 
@@ -24,6 +24,7 @@ export interface PreferencesResponse {
         expenditureEstimate: boolean;
         weeklyCheckIn: boolean;
         nutrientTargets: boolean;
+        trainingDayTargets: boolean;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
     loggingAids: { quickLog: boolean; voiceLogging: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number };

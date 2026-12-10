@@ -335,6 +335,7 @@ function parseJson(text: string, fileName: string): ParsedFile {
                 sets: (e.sets ?? []).map((s, j) => ({
                     type: asType(s.type) ?? "Strength", order: s.order ?? j, reps: s.reps ?? null,
                     duration: s.duration ?? null, distance: s.distance ?? null, distanceUnit: s.distance != null ? asDistanceUnit(s.distanceUnit) : null,
+                    rir: s.rir ?? null,
                 } as PlannedSet)),
             };
         })),

@@ -1,6 +1,7 @@
 import type { LoggedWorkout, LoggedSet, LoggedExercise } from "./api.ts";
 import type { SetMarker, SetHint } from "./api.ts";
 import type { PlannedSet, WorkoutTemplate } from "../templates/api.ts";
+import { withSuggestion, type Suggester } from "./suggestions.ts";
 import {
     dominantType as _dominantType,
     formatDate,
@@ -116,6 +117,8 @@ export function hintFrom(set: LoggedSet): SetHint {
         weight: set.weight ?? set.hint?.weight ?? null,
         duration: set.duration ?? set.hint?.duration ?? null,
         distance: set.distance ?? set.hint?.distance ?? null,
+        // Only a target, not the RIR you logged last time: that isn't repeated.
+        ...(set.hint?.rir != null ? { rir: set.hint.rir } : {}),
     };
 }
 
@@ -150,7 +153,7 @@ export function resolveHints(exercises: LoggedExercise[]): LoggedExercise[] {
         ...ex,
         sets: ex.sets.map(({ hint, ...set }) => set.type === "Cardio"
             ? { ...set, duration: set.duration ?? hint?.duration ?? null, distance: set.distance ?? hint?.distance ?? null }
-            : { ...set, reps: set.reps ?? hint?.reps ?? null, weight: set.weight ?? hint?.weight ?? 0 }),
+            : { ...set, reps: set.reps ?? hint?.reps ?? null, weight: set.weight ?? hint?.weight ?? 0, rir: set.rir ?? hint?.rir ?? null }),
     }));
 }
 
@@ -187,14 +190,17 @@ export function plannedToLogged(s: PlannedSet, order: number, previous: LoggedSe
     return s.type === "Cardio"
         ? { ...set, distanceUnit: s.distanceUnit ?? set.distanceUnit,
             hint: { ...hint, duration: s.duration ?? hint.duration ?? null, distance: s.distance ?? hint.distance ?? null } }
-        : { ...set, hint: { ...hint, reps: s.reps ?? hint.reps ?? null } };
+        : { ...set, hint: { ...hint, reps: s.reps ?? hint.reps ?? null, ...(s.rir != null ? { rir: s.rir } : {}) } };
 }
 
-export function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSetsLookup): LoggedExercise[] {
+/** @param eased back after a break: one set less on exercises with three or more (cardio keeps all). */
+export function templateToExercises(template: WorkoutTemplate, previousSets: PreviousSetsLookup, suggest?: Suggester, eased = false): LoggedExercise[] {
     return [...template.exercises]
         .sort((a, b) => a.order - b.order)
         .map((ex, i) => {
             const previous = previousSets(ex.exerciseId);
+            const planned = [...ex.sets].sort((a, b) => a.order - b.order);
+            if (eased && planned.length >= 3 && planned.every(s => s.type !== "Cardio")) planned.pop();
             return {
                 exerciseId: ex.exerciseId,
                 order: i + 1,
@@ -202,7 +208,7 @@ export function templateToExercises(template: WorkoutTemplate, previousSets: Pre
                 note: ex.note ?? null,
                 gear: ex.gear ?? [],
                 group: ex.group ?? null,
-                sets: [...ex.sets].sort((a, b) => a.order - b.order).map((s, j) => plannedToLogged(s, j + 1, previous)),
+                sets: planned.map((s, j) => withSuggestion(plannedToLogged(s, j + 1, previous), ex.exerciseId, suggest, s.rir)),
             };
         });
 }

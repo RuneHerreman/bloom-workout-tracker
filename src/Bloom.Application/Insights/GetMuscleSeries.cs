@@ -27,7 +27,7 @@ public class GetMuscleSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
     public async Task<GetMuscleSeriesOutput> Execute(GetMuscleSeriesInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var sets = await setsQuery.Fetch(userId, ct);
+        var sets = await setsQuery.Fetch(userId, null, ct);
         var (from, to) = InsightSeries.Period(input.From, input.To, input.Bucket, sets);
 
         var working = sets.Where(s => InsightSeries.InPeriod(s, from, to) && InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio).ToList();

@@ -14,8 +14,8 @@ export const SESSION_RPE_ANCHORS: Readonly<Record<number, string>> = {
 
 export const SESSION_RPE_VALUES: readonly number[] = Array.from({ length: 11 }, (_, i) => i);
 
-/** Whether to ask for the rating right after a session was saved. "TemplateSessionsOnly" = sessions started from a template. */
-export function shouldPromptSessionRpe(frequency: PromptFrequency, startedFromTemplate: boolean): boolean {
+/** Whether to ask a question around a session (the effort rating after it, the check-in before it). "TemplateSessionsOnly" = sessions started from a template. */
+export function shouldPrompt(frequency: PromptFrequency, startedFromTemplate: boolean): boolean {
     if (frequency === "Always") return true;
     if (frequency === "TemplateSessionsOnly") return startedFromTemplate;
     return false;

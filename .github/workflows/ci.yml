@@ -86,9 +86,16 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
-  e2e-layout:
-    name: Layout and accessibility (Playwright)
+  # The suite split over parallel jobs, each with its own database and servers. To change how many,
+  # only edit the list: the shard total follows from it. Each part leaves a piece of the report.
+  e2e-shard:
+    name: Layout and accessibility, part ${{ matrix.shard }}
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     services:
       postgres:
@@ -136,14 +143,67 @@ jobs:
 
       # Playwright starts the API (Development: migrates + seeds the dev user) and Vite itself.
       - name: Layout and accessibility suite
-        run: npm run e2e
+        run: npm run e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload this part of the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-blob-${{ matrix.shard }}
+          path: frontend/bloom/blob-report
+          retention-days: 1
+
+  # The required check: passes only when every part passed. Always runs, because GitHub counts a
+  # skipped required check as passed. Also puts the parts of the report back together.
+  e2e-layout:
+    name: Layout and accessibility (Playwright)
+    runs-on: ubuntu-latest
+    needs: e2e-shard
+    if: ${{ always() }}
+
+    defaults:
+      run:
+        working-directory: frontend/bloom
+
+    steps:
+      - name: Every part passed
+        working-directory: .   # nothing is checked out yet
+        run: test "${{ needs.e2e-shard.result }}" = success
+
+      - name: Checkout code
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/bloom/package-lock.json
+
+      - name: Install dependencies
+        if: ${{ !cancelled() }}
+        run: npm ci
+
+      - name: Download the parts of the report
+        if: ${{ !cancelled() }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: playwright-blob-*
+          path: frontend/bloom/blob-report
+          merge-multiple: true
+
+      - name: Merge the report
+        if: ${{ !cancelled() }}
+        run: npx playwright merge-reports --reporter html ./blob-report
 
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: frontend/bloom/e2e/.report
+          path: frontend/bloom/playwright-report
           retention-days: 14
 
   migration-test:

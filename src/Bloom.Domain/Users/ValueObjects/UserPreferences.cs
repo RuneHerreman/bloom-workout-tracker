@@ -50,6 +50,7 @@ public enum DashboardCard
     RecentWorkouts,
     KeyLifts,
     TrainingFocus,
+    Goals,
 }
 
 /// <summary>A ring on the dashboard's Today card.</summary>
@@ -100,6 +101,8 @@ public record UserPreferences : ValueObject
     public bool WeeklyCheckIn { get; init; } = true;
     /// <summary>Each nutrient gets a goal or limit (reference values or your own) in the nutrient breakdown.</summary>
     public bool NutrientTargets { get; init; } = true;
+    /// <summary>With "more on training days" in your goal, days show training or rest targets instead of the average (#130).</summary>
+    public bool TrainingDayTargets { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -178,6 +181,7 @@ public record UserPreferences : ValueObject
             AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
             ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
+            TrainingDayTargets = changes.TrainingDayTargets ?? TrainingDayTargets,
             NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,

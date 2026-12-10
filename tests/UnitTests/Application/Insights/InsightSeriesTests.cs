@@ -29,10 +29,10 @@ public sealed class InsightSeriesTests
     private static DateTime On(int month, int day) => new(2026, month, day, 18, 0, 0, DateTimeKind.Utc);
 
     private static TrainingSetData Lift(Guid workout, DateTime at, Guid exercise, int reps, decimal kg, int? rir = null, SetMarker? marker = null, WeightUnit unit = WeightUnit.Kg) =>
-        new(workout, at, exercise, ExerciseType.Strength, marker, reps, kg, unit, rir, null, null, null);
+        new(workout, at, exercise, ExerciseType.Strength, marker, reps, rir, new WeightData { Value = kg, Unit = unit }, null, null);
 
     private static TrainingSetData Cardio(Guid workout, DateTime at, decimal km, int minutes) =>
-        new(workout, at, Run, ExerciseType.Cardio, null, null, null, null, null, km, DistanceUnit.Km, TimeSpan.FromMinutes(minutes));
+        new(workout, at, Run, ExerciseType.Cardio, null, null, null, null, new DistanceData { Value = km }, TimeSpan.FromMinutes(minutes));
 
     private static readonly Guid W1 = Guid.NewGuid(), W2 = Guid.NewGuid(), W3 = Guid.NewGuid(), W4 = Guid.NewGuid();
 

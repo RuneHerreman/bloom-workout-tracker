@@ -55,7 +55,12 @@ public sealed record FoodDayData(
     IReadOnlyDictionary<string, decimal>? Coverage = null);
 
 /// <param name="From">The first day these targets apply to.</param>
-public sealed record NutritionTargetsData(DateOnly From, int Kcal, int ProteinG, int CarbsG, int FatG);
+/// <param name="DayKind">Training or Rest when the two differ (#130); null when every day is the same.</param>
+/// <param name="Average">The weekly average behind a training or rest day: what the targets are set to. Null without a split.</param>
+public sealed record NutritionTargetsData(
+    DateOnly From, int Kcal, int ProteinG, int CarbsG, int FatG, string? DayKind = null, AverageTargetsData? Average = null);
+
+public sealed record AverageTargetsData(int Kcal, int ProteinG, int CarbsG, int FatG);
 
 /// <summary>One nutrient's target on a day.</summary>
 /// <param name="Min">The goal: aim for at least this much (catalog unit); null = none.</param>
@@ -76,7 +81,8 @@ public sealed record NutrientTargetsData(DateOnly Date, IReadOnlyList<NutrientTa
 /// <param name="RatePct">% of body weight per week (always positive; 0 when maintaining).</param>
 /// <param name="Split">Balanced, LowFat or LowCarb: how the calories after protein split between carbs and fat.</param>
 /// <param name="CheckInDay">Monday … Sunday.</param>
-public sealed record NutritionGoalData(string Goal, decimal RatePct, decimal ProteinPerKg, string Split, string CheckInDay);
+/// <param name="TrainingShiftPct">% more calories on training days than the average (#130); 0 = the same every day.</param>
+public sealed record NutritionGoalData(string Goal, decimal RatePct, decimal ProteinPerKg, string Split, string CheckInDay, int TrainingShiftPct = 0);
 
 /// <summary>A weekly check-in's suggestion (#111).</summary>
 /// <param name="WeekStart">The Monday of its week.</param>
@@ -141,7 +147,7 @@ internal static class NutritionMapping
     public static NutritionTargetsData ToData(this DailyTargets t) => new(t.From, t.Kcal, t.ProteinG, t.CarbsG, t.FatG);
 
     public static NutritionGoalData ToData(this NutritionGoal g) =>
-        new(g.Goal.ToString(), g.RatePct, g.ProteinPerKg, g.Split.ToString(), g.CheckInDay.ToString());
+        new(g.Goal.ToString(), g.RatePct, g.ProteinPerKg, g.Split.ToString(), g.CheckInDay.ToString(), g.TrainingShiftPct);
 
     public static CheckInData ToData(this CheckIn c) =>
         new(c.Id.Value, c.WeekStart, c.ExpenditureKcal, c.PreviousKcal, c.Kcal, c.ProteinG, c.CarbsG, c.FatG,
@@ -318,10 +324,12 @@ internal static class NutritionInput
 /// <param name="IntakeKcal">Average of the week's complete food days; null without any.</param>
 /// <param name="ExpenditureKcal">Average daily estimate; null before anything was logged.</param>
 /// <param name="TrendKg">The weight trend at the week's last weigh-in (or the latest before it).</param>
-public sealed record ExpenditureWeekData(DateOnly WeekStart, int? IntakeKcal, int CompleteDays, int? ExpenditureKcal, decimal? TrendKg);
+/// <param name="ImportedKcal">Average of an imported app's (MacroFactor's) daily estimates; null without any.</param>
+public sealed record ExpenditureWeekData(
+    DateOnly WeekStart, int? IntakeKcal, int CompleteDays, int? ExpenditureKcal, decimal? TrendKg, int? ImportedKcal);
 
 /// <summary>What Bloom thinks you burn a day (#110).</summary>
-/// <param name="Quality">How sure: Formula (not enough data yet), Low, Medium or High.</param>
+/// <param name="Quality">How sure: Formula or Imported (not enough data yet: the formula, or where MacroFactor left off), Low, Medium or High.</param>
 /// <param name="Reason">Why it isn't using your data (yet), e.g. "needs a week of logging"; null once it is.</param>
-/// <param name="FormulaKcal">Resting energy × activity, what it starts from.</param>
+/// <param name="FormulaKcal">Resting energy × activity, what it starts from without an imported estimate.</param>
 public sealed record ExpenditureData(int Kcal, string Quality, string? Reason, int FormulaKcal, IReadOnlyList<ExpenditureWeekData> Weeks);

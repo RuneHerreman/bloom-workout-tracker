@@ -26,7 +26,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
     public async Task<GetTrainingSeriesOutput> Execute(GetTrainingSeriesInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
-        var sets = await setsQuery.Fetch(userId, ct);
+        var sets = await setsQuery.Fetch(userId, null, ct);
         var goal = (await usersQuery.Fetch(u => u.Id == userId, ct)).FirstOrDefault()?.ActiveDays ?? 0;
         var (from, to) = InsightSeries.Period(input.From, input.To, input.Bucket, sets);
 
@@ -58,7 +58,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
     {
         var best = new Dictionary<Guid, decimal>();
         var days = new List<DateOnly>();
-        foreach (var workout in sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is > 0)
+        foreach (var workout in sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 })
                      .GroupBy(s => (s.WorkoutId, s.ExerciseId)))
         {
             var heaviest = workout.Max(InsightSeries.Kg);

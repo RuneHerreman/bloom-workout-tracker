@@ -22,7 +22,8 @@ public sealed record PlannedSetInput(
     int? Reps,
     TimeSpan? Duration,
     decimal? Distance,
-    string? DistanceUnit
+    string? DistanceUnit,
+    int? Rir = null
 );
 
 internal static class TemplateExerciseInputExtensions
@@ -55,7 +56,8 @@ internal static class TemplateExerciseInputExtensions
             ExerciseType.Strength or ExerciseType.Plyometric => PlannedSet.CreateStrengthLike(
                 type,
                 input.Order,
-                input.Reps ?? throw new ArgumentException("Reps required for Strength/Plyometric set")
+                input.Reps ?? throw new ArgumentException("Reps required for Strength/Plyometric set"),
+                input.Rir
             ),
             _ => throw new ArgumentOutOfRangeException(nameof(input), input.Type, "Unsupported exercise type")
         };

@@ -2,6 +2,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
+using Bloom.Domain.Goals;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
@@ -60,6 +61,7 @@ public static class EFCoreServices
                 IDailyActivityRepository dailyActivityRepository = sp.GetRequiredService<IDailyActivityRepository>();
                 ISleepSessionRepository sleepSessionRepository = sp.GetRequiredService<ISleepSessionRepository>();
                 IHeartMetricsRepository heartMetricsRepository = sp.GetRequiredService<IHeartMetricsRepository>();
+                IWellnessCheckInRepository wellnessCheckInRepository = sp.GetRequiredService<IWellnessCheckInRepository>();
                 IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
                 IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
                 IYearInReviewDeliveryRepository yearInReviewDeliveryRepository = sp.GetRequiredService<IYearInReviewDeliveryRepository>();
@@ -85,6 +87,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(dailyActivityRepository);
                 uow.RegisterRepository(sleepSessionRepository);
                 uow.RegisterRepository(heartMetricsRepository);
+                uow.RegisterRepository(wellnessCheckInRepository);
                 uow.RegisterRepository(accessTokenRepository);
                 uow.RegisterRepository(googleHealthConnectionRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
@@ -96,6 +99,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(expenditureHistoryRepository);
                 uow.RegisterRepository(nutritionGoalRepository);
                 uow.RegisterRepository(checkInRepository);
+                uow.RegisterRepository(sp.GetRequiredService<IGoalRepository>());
 
                 return uow;
             });
@@ -114,6 +118,7 @@ public static class EFCoreServices
             .AddScoped<IDailyActivityRepository, DailyActivityRepository>()
             .AddScoped<ISleepSessionRepository, SleepSessionRepository>()
             .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
+            .AddScoped<IWellnessCheckInRepository, WellnessCheckInRepository>()
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>()
             .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()
@@ -124,7 +129,8 @@ public static class EFCoreServices
             .AddScoped<ISavedMealRepository, SavedMealRepository>()
             .AddScoped<IExpenditureHistoryRepository, ExpenditureHistoryRepository>()
             .AddScoped<INutritionGoalRepository, NutritionGoalRepository>()
-            .AddScoped<ICheckInRepository, CheckInRepository>();
+            .AddScoped<ICheckInRepository, CheckInRepository>()
+            .AddScoped<IGoalRepository, GoalRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)
@@ -134,8 +140,10 @@ public static class EFCoreServices
             .AddScoped<IFindWorkoutTemplatesQuery, FindWorkoutTemplatesQuery>()
             .AddScoped<IFindLoggedWorkoutsQuery, FindLoggedWorkoutsQuery>()
             .AddScoped<IFindUsersQuery, FindUsersQuery>()
-            .AddScoped<ITrainingHistoryQuery, TrainingHistoryQuery>()
-            .AddScoped<ITrainingSetsQuery, TrainingSetsQuery>();
+            .AddScoped<ITrainingDaysQuery, TrainingDaysQuery>()
+            .AddScoped<ITrainingSessionsQuery, TrainingSessionsQuery>()
+            .AddScoped<ITrainingSetsQuery, TrainingSetsQuery>()
+            .AddScoped<ITrainingHistoryQuery, TrainingHistoryQuery>();
     }
 
     public static async Task<WebApplication> SeedData(this WebApplication app)

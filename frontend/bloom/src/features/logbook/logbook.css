@@ -1126,3 +1126,41 @@
     .rpe-bar { transition: none; }
     .rpe-option:hover .rpe-bar { transform: none; }
 }
+
+/* ── Readiness check-in and session advice (#89) ─────────────────────────────── */
+
+.check-in { display: flex; flex-direction: column; gap: 1rem; }
+.check-in-item { margin: 0; padding: 0; border: none; min-width: 0; }
+.check-in-item legend { padding: 0; margin-bottom: 0.35rem; font-size: var(--text-sm); font-weight: 550; color: var(--ink); }
+.check-in-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; }
+.check-in-option { position: relative; }
+/* The radio covers its box, so the whole box is the control; the number under it is what you see. */
+.check-in-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.check-in-option span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-base);
+    color: var(--ink);
+    transition: background var(--transition), border-color var(--transition);
+}
+.check-in-option input:hover + span { background: var(--surface-less-light); }
+.check-in-option input:checked + span { background: color-mix(in srgb, var(--primary-light) 14%, transparent); border-color: var(--primary-light); font-weight: 600; }
+.check-in-option input:focus-visible + span { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+.check-in-ends { display: flex; justify-content: space-between; margin-top: 0.25rem; font-size: var(--text-xs); color: var(--ink-muted); }
+.check-in-actions { display: flex; gap: 0.6rem; }
+.check-in-actions .button-component { flex: 1; width: auto; margin: 0; }
+
+.session-advice {
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--surface-less-light);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--ink);
+}
+.session-advice p { margin: 0; }
+.session-advice p + p { margin-top: 0.25rem; }

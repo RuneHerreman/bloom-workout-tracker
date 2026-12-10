@@ -35,6 +35,8 @@ export interface PlannedSet {
     duration: string | null;       // TimeSpan string: "HH:mm:ss"
     distance: number | null;
     distanceUnit: DistanceUnit | null;
+    /** Reps in reserve to aim for (strength and plyometric). Null/absent = no target. */
+    rir?: number | null;
 }
 
 export interface TemplateExercise {
@@ -73,7 +75,7 @@ export function createCardioPlannedSet(
     };
 }
 
-// Strength planned set — only target reps (no weight/RIR planned in templates)
+// Strength planned set — target reps (an RIR target is optional, a weight is never planned)
 export function createStrengthPlannedSet(order: number, reps: number): PlannedSet {
     return {
         type: "Strength",

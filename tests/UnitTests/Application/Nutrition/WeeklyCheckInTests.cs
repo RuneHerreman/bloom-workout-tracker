@@ -55,7 +55,7 @@ public sealed class WeeklyCheckInTests : ApplicationTestBase
     private RunWeeklyCheckIns Job(IEmailSender? sender = null, string? baseUrl = "https://bloom.example.test") =>
         new(UnitOfWork, sender ?? new FakeEmailSender(), new FixedLinks(baseUrl), new FixedTime(Now), _jobLogger);
 
-    private AcceptCheckIn Accept(User user) => new(UnitOfWork, StubCurrentUser.With(user.Id), new FixedTime(Now));
+    private AcceptCheckIn Accept(User user) => new(UnitOfWork, StubCurrentUser.With(user.Id), new FakeTrainingDaysQuery(), new FixedTime(Now));
     private GetWeeklyCheckIn Get(User user) => new(UnitOfWork, StubCurrentUser.With(user.Id));
 
     [Fact]
@@ -260,7 +260,7 @@ public sealed class WeeklyCheckInTests : ApplicationTestBase
     public async Task Setting_a_goal_checks_the_values()
     {
         var user = await SeedUser();
-        var set = new SetNutritionGoal(UnitOfWork, StubCurrentUser.With(user.Id), new FixedTime(Now), CreateLogger<SetNutritionGoal>());
+        var set = new SetNutritionGoal(UnitOfWork, StubCurrentUser.With(user.Id), new FakeTrainingDaysQuery(), new FixedTime(Now), CreateLogger<SetNutritionGoal>());
 
         await Assert.ThrowsAsync<InvalidNutritionException>(() => set.Execute(new SetNutritionGoalInput("Lose", 3m, 2m, "Balanced", "Monday")));
         await Assert.ThrowsAsync<InvalidNutritionException>(() => set.Execute(new SetNutritionGoalInput("Shrink", 0.5m, 2m, "Balanced", "Monday")));

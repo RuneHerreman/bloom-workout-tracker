@@ -8,6 +8,7 @@ import { BodyFatMetric, WeightMetric } from "./pages/body.tsx";
 import { CaloriesMetric, EnergyBalanceMetric, ExpenditureMetric, MacrosMetric, ProteinMetric, ProteinPerKgMetric } from "./pages/nutrition.tsx";
 import { HrvMetric, RestingHrMetric, SleepMetric, StepsMetric } from "./pages/recovery.tsx";
 import { BestEffortsMetric, CardioMetric } from "./pages/cardio.tsx";
+import { LoadMetric } from "./pages/load.tsx";
 import { GearMetric } from "./pages/gear.tsx";
 
 const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
@@ -32,6 +33,7 @@ const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
     cardio: CardioMetric,
     "best-efforts": BestEffortsMetric,
     gear: GearMetric,
+    load: LoadMetric,
 };
 
 /** /insights/:metric(/:id): one metric's graph page; an unknown address goes back to the index. */
