@@ -41,7 +41,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "modules", key: "nutrition", label: "Nutrition", kind: "switch", available: true,
       hint: on => on ? "The Food page: log what you eat against your calorie and macro targets." : `The Food page is hidden. ${off}` },
     { group: "modules", key: "trainingScience", label: "Training science", kind: "switch", available: true,
-      hint: on => on ? "Readiness, the check-in before a session and the weights suggested from it." : `Readiness, its check-in and suggested weights are hidden and not calculated. ${off}` },
+      hint: on => on ? "Training load in Insights, readiness, the check-in before a session and the weights suggested from it." : `Training load, readiness, its check-in and suggested weights are hidden and not calculated. ${off}` },
     { group: "modules", key: "goals", label: "Goals", kind: "switch", available: false,
       hint: on => on ? "Goals with progress on the dashboard." : `Goals are hidden. ${off}` },
     { group: "modules", key: "progressPhotos", label: "Progress photos", kind: "switch", available: false,

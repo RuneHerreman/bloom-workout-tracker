@@ -1421,6 +1421,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/training-load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Daily session-RPE load with fitness, fatigue and form between from and to (inclusive, yyyy-MM-dd), and TRIMP for cardio with a heart rate. Null when Training science is off. */
+        get: operations["GetTrainingLoadController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1898,6 +1915,9 @@ export interface components {
             /** Format: date-time */
             connectedAt: null | string;
         };
+        GetTrainingLoadOutput: {
+            load: null | components["schemas"]["TrainingLoadData"];
+        };
         GetWeeklyCheckInOutput: {
             enabled: boolean;
             goal: null | components["schemas"]["NutritionGoalData"];
@@ -2237,6 +2257,16 @@ export interface components {
         };
         ListSavedMealsOutput: {
             meals: components["schemas"]["SavedMealData"][];
+        };
+        LoadCoverage: {
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: int32 */
+            notRated: number | string;
+            /** Format: int32 */
+            noLength: number | string;
+            /** Format: int32 */
+            estimatedLength: number | string;
         };
         LogBodyMeasurementBody: {
             /** Format: double */
@@ -2901,6 +2931,40 @@ export interface components {
             note?: null | string;
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
+        };
+        TrainingLoadData: {
+            days: components["schemas"]["TrainingLoadDay"][];
+            /** Format: int32 */
+            fitnessDays: number | string;
+            /** Format: int32 */
+            fatigueDays: number | string;
+            /** Format: double */
+            minutesPerSet: number | string;
+            building: boolean;
+            /** Format: int32 */
+            dataDays: number | string;
+            /** Format: double */
+            ramp: null | number | string;
+            coverage: components["schemas"]["LoadCoverage"];
+            trimpMethod: null | string;
+            /** Format: int32 */
+            heartRateSessions: number | string;
+        };
+        TrainingLoadDay: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            load: null | number | string;
+            /** Format: double */
+            fitness: null | number | string;
+            /** Format: double */
+            fatigue: null | number | string;
+            /** Format: double */
+            form: null | number | string;
+            /** Format: int32 */
+            missing: number | string;
+            /** Format: double */
+            trimp: null | number | string;
         };
         UndoImportBatchOutput: {
             /** Format: int32 */
@@ -5628,6 +5692,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetRouteStreamsOutput"];
+                };
+            };
+        };
+    };
+    GetTrainingLoadController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetTrainingLoadOutput"];
                 };
             };
         };
