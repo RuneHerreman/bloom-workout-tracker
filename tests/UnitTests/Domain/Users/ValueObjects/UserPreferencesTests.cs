@@ -23,6 +23,7 @@ public sealed class UserPreferencesTests
         Assert.True(d.ExpenditureEstimate);
         Assert.True(d.WeeklyCheckIn);
         Assert.True(d.NutrientTargets);
+        Assert.True(d.TrainingDayTargets);
 
         // The opt-in ones.
         Assert.False(d.WeeklyRecapEmail);

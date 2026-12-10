@@ -508,6 +508,55 @@ test.describe("weekly check-in", () => {
         expect(accepted).toMatchObject({ from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     });
 
+    // #130: more calories on training days. At 320 px nothing may need sideways scrolling, the option trays included.
+    test("/food (goal dialog, more on training days)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await mockCheckIn(page, { enabled: true, goal: { ...goal, trainingShiftPct: 0 }, checkIn: null });
+        let saved: unknown = null;
+        await page.route(url => url.pathname.endsWith("/api/food/goal"), route => {
+            saved = route.request().postDataJSON();
+            return route.fulfill({ status: 500, json: { error: "Not saved in this test." } });
+        });
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Change goal" }).click();
+            const dialog = p.getByRole("dialog", { name: "Goal and weekly check-in" });
+            await expect(dialog.getByRole("radio", { name: "Same every day" })).toBeChecked();
+            await dialog.getByRole("radio", { name: "More on training days" }).click();
+            await expect(dialog.getByRole("radio", { name: "+10%" })).toBeChecked();
+            for (const tray of await dialog.getByRole("radiogroup").all())
+                expect(await tray.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+            await dialog.getByRole("radio", { name: "+15%" }).click();
+            await dialog.getByRole("button", { name: "Save goal" }).click();
+            await expect(dialog.getByRole("alert")).toBeVisible();
+            expect(saved).toMatchObject({ trainingShiftPct: 15, from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+            await dialog.getByRole("radio", { name: "More on training days" }).scrollIntoViewIfNeeded();
+        });
+    });
+
+    test("/food (training day)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const average = { kcal: 2500, proteinG: 160, carbsG: 300, fatG: 70 };
+        let trained = false;
+        await page.route(url => url.pathname.endsWith("/api/food/targets"), route => route.fulfill({ json: { targets: trained
+            ? { from: "2026-12-07", kcal: 2750, proteinG: 160, carbsG: 363, fatG: 70, dayKind: "Training", average }
+            : { from: "2026-12-07", kcal: 2167, proteinG: 160, carbsG: 217, fatG: 70, dayKind: "Rest", average } } }));
+        await checkPage(page, "/food", info, async p => {
+            await expect(p.getByText("Rest day · 2,167 kcal")).toBeVisible();
+            // A workout gets logged in between; reopening the page (no reload) shows the training targets.
+            trained = true;
+            await p.getByRole("link", { name: /Dashboard|Home/ }).first().click();
+            // Not just the URL: the next page loads lazily, and going back before it shows never closes Food.
+            await expect(p.getByRole("heading", { name: "Food", level: 1 })).toHaveCount(0);
+            await p.goBack();
+            await expect(p.getByText("Training day · 2,750 kcal")).toBeVisible();
+            // Editing is on the weekly average, not on today's share of it.
+            if (info.project.name === "desktop") {
+                await p.getByRole("button", { name: "Edit targets" }).click();
+                await expect(p.getByRole("dialog").getByLabel(/Calories/)).toHaveValue("2500");
+            }
+        });
+    });
+
     test("/food (goal and weekly check-in dialog)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockCheckIn(page, { enabled: true, goal: null, checkIn: null });

@@ -10,12 +10,13 @@ public sealed record GetNutritionTargetsInput(DateOnly? Date = null);
 public sealed record GetNutritionTargetsOutput(NutritionTargetsData? Targets);
 
 /// <summary>Your daily calorie and macro targets, if you set them: the latest, or the ones that applied on a day.</summary>
-public class GetNutritionTargets(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>
+public class GetNutritionTargets(IUnitOfWork uow, ICurrentUser currentUser, ITrainingDaysQuery trainingDays) : IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>
 {
     public async Task<GetNutritionTargetsOutput> Execute(GetNutritionTargetsInput input, CancellationToken ct = default)
     {
         var targets = await uow.Repo<INutritionTargetsRepository>().ForUser(currentUser.UserId, ct);
-        var applying = targets is null ? null : input.Date is { } date ? targets.On(date) : targets.Current;
-        return new GetNutritionTargetsOutput(applying?.ToData());
+        if (input.Date is not { } date) return new GetNutritionTargetsOutput(targets?.Current.ToData());
+        var on = await TrainingDayTargets.ForDays(uow, trainingDays, currentUser.UserId, targets, date, date, ct);
+        return new GetNutritionTargetsOutput(on(date));
     }
 }

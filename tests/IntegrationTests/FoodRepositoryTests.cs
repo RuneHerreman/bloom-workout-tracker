@@ -224,6 +224,32 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task A_training_day_split_round_trips_and_keeps_nutrient_targets_on_both_sides()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var targets = NutritionTargets.Create(user.Id, new DateOnly(2026, 11, 1), 2500, 160, 300, 70);
+        targets.SetNutrients(new DateOnly(2026, 11, 1), [NutrientOverride.Create("vitamin_c", 200, null, false)]);
+        await TestData.Save(db, ctx => new NutritionTargetsRepository(ctx).Save(targets));
+        var day = new DateOnly(2026, 12, 1);
+        await using (var edit = db.NewDomainContext())
+        {
+            var repo = new NutritionTargetsRepository(edit);
+            var stored = (await repo.ForUser(user.Id))!;
+            stored.SplitTraining(day, TrainingSplit.Create(10, 4));
+            await repo.Save(stored);
+            await edit.SaveChangesAsync();
+        }
+
+        await using var ctx = db.NewDomainContext();
+        var loaded = (await new NutritionTargetsRepository(ctx).ForUser(user.Id))!;
+
+        Assert.Equal((2750, 2167), (loaded.On(day, trainingDay: true)!.Kcal, loaded.On(day, trainingDay: false)!.Kcal));
+        Assert.Equal(2500, loaded.On(day.AddDays(-1), trainingDay: true)!.Kcal);
+        Assert.All(loaded.History, t => Assert.Equal("vitamin_c", Assert.Single(t.Nutrients).Key));
+    }
+
+    [SkippableFact]
     public async Task Goal_and_check_ins_round_trip_one_check_in_per_week()
     {
         db.SkipIfUnavailable();

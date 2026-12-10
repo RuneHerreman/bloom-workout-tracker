@@ -42,3 +42,9 @@ public interface ITrainingHistoryQuery
     /// </summary>
     Task<TrainingHistoryData> Fetch(Guid userId, DateTime before, CancellationToken ct = default);
 }
+
+public interface ITrainingDaysQuery
+{
+    /// <summary>The days (UTC) with a logged workout, from <paramref name="from"/> through <paramref name="to"/>.</summary>
+    Task<IReadOnlySet<DateOnly>> Fetch(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default);
+}
