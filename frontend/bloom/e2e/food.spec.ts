@@ -26,11 +26,12 @@ test.describe("food search", () => {
 
     test("/food (search: own foods and Open Food Facts, no camera)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.addInitScript(() => Object.defineProperty(navigator, "mediaDevices", { value: undefined }));
         await checkPage(page, "/food", info, async p => {
             await openSearch(p);
             await expect(p.getByRole("heading", { name: "Open Food Facts" })).toBeVisible();
             await expect(p.getByText("values missing")).toBeVisible();
-            // Headless Chromium has no BarcodeDetector: no camera button, the search field takes the number.
+            // No camera: no Scan button, the search field takes the number.
             await expect(p.getByRole("button", { name: "Scan" })).toHaveCount(0);
         });
     });
@@ -425,11 +426,12 @@ test.describe("expenditure estimate", () => {
         await checkPage(page, "/insights/energy-balance", info, async p => {
             if (allOff) {
                 // Nutrition off: the module-off page, and nothing is fetched or worked out for it.
-                await expect(p.getByRole("heading", { name: "Energy balance" })).toHaveCount(0);
+                await expect(p.getByText("Energy balance is turned off")).toBeVisible();
+                await expect(p.locator(".tchart")).toHaveCount(0);
                 return;
             }
             await expect(p.getByRole("heading", { name: "Energy balance", level: 1 })).toBeVisible();
-            await expect(p.locator(".tchart rect").first()).toBeVisible();
+            await expect(p.locator('.tchart path[fill="var(--chart-1)"]').first()).toBeVisible();   // a deficit week's bar
         });
     });
 
@@ -687,10 +689,10 @@ test.describe("food timeline", () => {
 });
 
 test.describe("dashboard food card", () => {
-    test("/dashboard (today's food)", async ({ page }, info) => {
+    test("/dashboard (nutrition section)", async ({ page }, info) => {
         const off = info.project.name.endsWith("-all-off");
         await checkPage(page, "/dashboard", info);
-        await expect(page.getByRole("heading", { name: "Today's food" })).toHaveCount(off ? 0 : 1);
+        await expect(page.getByRole("heading", { name: "Nutrition", exact: true })).toHaveCount(off ? 0 : 1);
     });
 });
 
@@ -757,11 +759,10 @@ test.describe("setting targets", () => {
         await expect.poll(() => stripLoads, { timeout: 15_000 }).toBeGreaterThan(before);
     });
 
-    test("/dashboard (Set targets opens the dialog on the Food page)", async ({ page }, info) => {
+    test("/food?targets=set (a link that opens the targets dialog)", async ({ page }, info) => {
         test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one interaction run per form factor");
         await mockTargets(page);
-        await page.goto("/dashboard");
-        await page.getByRole("link", { name: "Set targets" }).click();
+        await page.goto("/food?targets=set");
 
         await expect(page.getByRole("dialog", { name: "Daily targets" })).toBeVisible();
         // The query is dropped, so a reload or Back doesn't open it again.
@@ -811,7 +812,7 @@ test.describe("suggested targets", () => {
         const dialog = await openDialog(page);
         const suggests = dialog.getByRole("region", { name: "Bloom suggests" });
         await expect(suggests).toContainText("2,580 kcal");
-        await expect(suggests).toContainText("130 g protein · 360 g carbs · 70 g fat");
+        await expect(suggests).toContainText("Protein130 gFat70 gCarbs360 g");
         await suggests.getByRole("button", { name: "Use these" }).click();
 
         await expect(field(dialog, "Calories")).toHaveValue("2580");
@@ -841,7 +842,7 @@ test.describe("suggested targets", () => {
         await one(page, "/api/body", []);
         const dialog = await openDialog(page);
         // The seeded user weighs 80 kg in their profile: the same numbers as with that weigh-in.
-        await expect(dialog.getByRole("region", { name: "Bloom suggests" })).toContainText("130 g protein · 360 g carbs · 70 g fat");
+        await expect(dialog.getByRole("region", { name: "Bloom suggests" })).toContainText("Protein130 gFat70 gCarbs360 g");
     });
 
     test("/food (targets: expenditure estimate off, nothing to suggest)", async ({ page }) => {
