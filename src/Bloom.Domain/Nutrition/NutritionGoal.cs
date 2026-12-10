@@ -38,6 +38,8 @@ public class NutritionGoal : AggregateRoot<NutritionGoalId>
     public decimal ProteinPerKg { get; private set; }
     public MacroSplit Split { get; private set; }
     public DayOfWeek CheckInDay { get; private set; }
+    /// <summary>How many % more calories a training day gets than the average (#130); 0 = the same every day.</summary>
+    public int TrainingShiftPct { get; private set; }
     /// <summary>When the goal itself (direction or rate) last changed: the next check-in may then move further.</summary>
     public DateTime GoalChangedAt { get; private set; }
 
@@ -69,6 +71,12 @@ public class NutritionGoal : AggregateRoot<NutritionGoalId>
         ValidateState();
     }
 
+    public void SetTrainingShift(int pct)
+    {
+        TrainingShiftPct = pct;
+        ValidateState();
+    }
+
     /// <summary>The planned change in % body weight per week: negative when losing.</summary>
     public decimal SignedRatePct => Goal switch
     {
@@ -91,5 +99,7 @@ public class NutritionGoal : AggregateRoot<NutritionGoalId>
         Asserts.EnsureNotEmpty(UserId);
         if (Problem(Goal, Goal == WeightGoal.Maintain ? 0 : RatePct, ProteinPerKg, Split, CheckInDay) is { } problem)
             throw new ArgumentException(problem);
+        if (TrainingShiftPct is < 0 or > ValueObjects.TrainingSplit.MaxShiftPct)
+            throw new ArgumentException($"The training-day shift is 0 to {ValueObjects.TrainingSplit.MaxShiftPct} %.");
     }
 }

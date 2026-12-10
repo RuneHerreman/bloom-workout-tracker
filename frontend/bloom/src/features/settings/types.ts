@@ -16,6 +16,7 @@ export interface PreferencesResponse {
         expenditureEstimate: boolean;
         weeklyCheckIn: boolean;
         nutrientTargets: boolean;
+        trainingDayTargets: boolean;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
     loggingAids: { quickLog: boolean; voiceLogging: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number };

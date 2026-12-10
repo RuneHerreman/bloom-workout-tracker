@@ -33,6 +33,8 @@ public sealed class QueryTests(PostgresFixture db)
         var userId = user.Id.Value;
         var rows = await new FindLoggedWorkoutsQuery(qctx).Fetch(w => w.UserId == userId);
 
+        var trained = await new TrainingDaysQuery(qctx).Fetch(userId, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1));
+        Assert.Equal([new DateOnly(2026, 11, 1)], trained);
         Assert.Equal(["Newer", "Older"], rows.Select(r => r.Name));
         Assert.Equal(exercise.Id.Value, Assert.Single(rows[0].LoggedExercises).ExerciseId);
     }

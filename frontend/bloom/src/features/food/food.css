@@ -1483,3 +1483,6 @@
         min-height: calc(4.25rem + env(safe-area-inset-top));
     }
 }
+
+/* Goal dialog: the two long options share the width and wrap instead of scrolling on a narrow phone (#130). */
+.food-day-split .segmented-item { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; }

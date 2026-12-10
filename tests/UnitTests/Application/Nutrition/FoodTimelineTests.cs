@@ -19,8 +19,8 @@ public sealed class FoodTimelineTests : ApplicationTestBase
     private UpdateFoodEntry Update() => new(UnitOfWork, StubCurrentUser.With(_alice), CreateLogger<UpdateFoodEntry>());
     private CopyFoodEntries Copy() => new(UnitOfWork, StubCurrentUser.With(_alice), CreateLogger<CopyFoodEntries>());
     private GetRecentFoods Recent() => new(UnitOfWork, StubCurrentUser.With(_alice));
-    private GetFoodDays Days() => new(UnitOfWork, StubCurrentUser.With(_alice));
-    private SetNutritionTargets Targets() => new(UnitOfWork, StubCurrentUser.With(_alice), TimeProvider.System, CreateLogger<SetNutritionTargets>());
+    private GetFoodDays Days() => new(UnitOfWork, StubCurrentUser.With(_alice), new FakeTrainingDaysQuery());
+    private SetNutritionTargets Targets() => new(UnitOfWork, StubCurrentUser.With(_alice), new FakeTrainingDaysQuery(), TimeProvider.System, CreateLogger<SetNutritionTargets>());
 
     private async Task<FoodData> Food(string name) =>
         (await Create().Execute(new CreateFoodInput(name, null, new NutrientsData(100, 5, 10, 3)))).Food;

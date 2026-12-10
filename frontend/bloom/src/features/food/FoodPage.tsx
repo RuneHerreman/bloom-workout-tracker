@@ -300,7 +300,7 @@ function FoodContent() {
                 <NutrientsDialog dayLabel={label} monday={week} totals={totals} coverage={day?.coverage} targets={targets} date={date} today={today} onClose={() => setDialog(null)} />
             )}
             {dialog?.kind === "targets" && (
-                <TargetsDialog targets={targets} from={today} onClose={() => setDialog(null)}
+                <TargetsDialog targets={targets?.average ?? targets} from={today} onClose={() => setDialog(null)}
                     suggest={{ expenditureKcal: showExpenditure ? expenditure?.kcal ?? null : null, goal: showCheckIn ? weekly?.goal ?? null : null }}
                     onSaved={() => { setDialog(null); targetsSaved(); }} />
             )}
@@ -308,6 +308,9 @@ function FoodContent() {
                 <GoalDialog goal={weekly?.goal ?? null} today={today} onClose={() => setDialog(null)}
                     onSaved={(goal, checkIn) => {
                         setDialog(null);
+                        // The training-day split may have changed today's targets.
+                        setTargetsChanged(n => n + 1);
+                        loadTargets(date);
                         setWeekly(w => ({ enabled: true, ...w, goal, checkIn: checkIn?.status === "Pending" ? checkIn : null }));
                     }} />
             )}

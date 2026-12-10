@@ -1392,6 +1392,16 @@ export interface components {
             lastUsedAt: null | string;
             expired: boolean;
         };
+        AverageTargetsData: {
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            proteinG: number | string;
+            /** Format: int32 */
+            carbsG: number | string;
+            /** Format: int32 */
+            fatG: number | string;
+        };
         BestEffortData: {
             key: string;
             label: string;
@@ -1665,6 +1675,7 @@ export interface components {
             expenditureEstimate?: null | boolean;
             weeklyCheckIn?: null | boolean;
             nutrientTargets?: null | boolean;
+            trainingDayTargets?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -1677,6 +1688,7 @@ export interface components {
             expenditureEstimate: boolean;
             weeklyCheckIn: boolean;
             nutrientTargets: boolean;
+            trainingDayTargets: boolean;
         };
         FoodBody: {
             name: string;
@@ -2428,6 +2440,11 @@ export interface components {
             proteinPerKg: number | string;
             split: string;
             checkInDay: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            trainingShiftPct: number | string;
         };
         NutritionTargetsData: {
             /** Format: date */
@@ -2440,6 +2457,8 @@ export interface components {
             carbsG: number | string;
             /** Format: int32 */
             fatG: number | string;
+            dayKind?: null | string;
+            average?: null | components["schemas"]["AverageTargetsData"];
         };
         PeriodMetrics: {
             /** Format: double */
@@ -2682,6 +2701,10 @@ export interface components {
             proteinPerKg: number | string;
             split: string;
             checkInDay: string;
+            /** Format: int32 */
+            trainingShiftPct?: null | number | string;
+            /** Format: date */
+            from?: null | string;
         };
         SetNutritionTargetsBody: {
             /** Format: int32 */
