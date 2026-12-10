@@ -10,6 +10,8 @@ public enum EstimateQuality
     Low,
     Medium,
     High,
+    /// <summary>Not enough logging yet: another app's imported estimate, where Bloom's starts from.</summary>
+    Imported,
 }
 
 /// <summary>What Bloom thinks you burned on one day, in kcal.</summary>

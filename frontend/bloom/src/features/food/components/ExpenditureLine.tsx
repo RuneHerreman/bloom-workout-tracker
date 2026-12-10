@@ -6,19 +6,23 @@ const SURE: Record<string, string> = { Low: "low", Medium: "medium", High: "high
 
 /**
  * What Bloom thinks you burn a day (#110), and how sure it is. Until there's enough logging it shows the formula
- * estimate and what it still needs.
+ * estimate (or the MacroFactor estimate it starts from) and what it still needs.
  */
 function ExpenditureLine({ expenditure }: { expenditure: ExpenditureData }) {
     const fromFormula = expenditure.quality === "Formula";
+    const fromImport = expenditure.quality === "Imported";
     return (
         <div className="food-expenditure">
             <span className="food-expenditure-label">Expenditure</span>
             <b>~{formatKcal(expenditure.kcal)} kcal</b>
             <span className="food-muted food-expenditure-note">
-                {fromFormula ? `formula, ${expenditure.reason ?? "needs more data"}` : `how sure: ${SURE[expenditure.quality] ?? "low"}`}
+                {fromImport ? "Starting from your MacroFactor estimate"
+                    : fromFormula ? `formula, ${expenditure.reason ?? "needs more data"}` : `how sure: ${SURE[expenditure.quality] ?? "low"}`}
             </span>
             <InfoHint title="Expenditure" label="How expenditure is worked out">
-                {fromFormula
+                {fromImport
+                    ? "This is where MacroFactor's imported estimate left off. With a week of complete food days and regular weigh-ins it starts following your own data."
+                    : fromFormula
                     ? "For now this is a formula: resting energy from your weight, height, age and sex, times how active you are. With a week of complete food days and regular weigh-ins it starts following your own data."
                     : "Worked out from what you ate on complete days and how your weight trend moved over the last three weeks. The more you log and weigh in, the surer it gets."}
                 {expenditure.reason && !fromFormula ? ` Right now it ${expenditure.reason}.` : ""}
