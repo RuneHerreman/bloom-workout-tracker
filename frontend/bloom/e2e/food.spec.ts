@@ -102,6 +102,94 @@ test.describe("generic foods", () => {
     });
 });
 
+// #137: a portion ("witte pens") added from the amount step, then used for that food.
+test.describe("food portions", () => {
+    const pens = { id: "0193a000-0000-7000-8000-0000000000c1", name: "Witte pens", brand: null, icon: null,
+        per100G: { kcal: 240, proteinG: 12, carbsG: 6, fatG: 19, fibreG: null, other: { sodium: 800 } }, servings: [] as { name: string; grams: number }[],
+        source: "Manual", externalId: null, recipe: null };
+    const portion = { name: "witte pens", grams: 100 };
+
+    /** The food on the server, with its portions; `puts` are the updates it got. */
+    async function mockPens(page: Page, recent: unknown[] = []) {
+        let food = pens;
+        const puts: { servings: unknown; name: string }[] = [];
+        await page.route(url => url.pathname.endsWith("/api/food/foods"),
+            route => (route.request().method() === "GET" ? route.fulfill({ json: [food] }) : route.fallback()));
+        await page.route(url => url.pathname.endsWith(`/api/food/foods/${pens.id}`), async route => {
+            const body = route.request().postDataJSON();
+            puts.push(body);
+            food = { ...food, servings: body.servings };
+            await route.fulfill({ json: food });
+        });
+        await page.route(url => url.pathname.endsWith("/api/food/recent"), route => route.fulfill({ json: { foods: recent } }));
+        return puts;
+    }
+
+    async function openPens(page: Page) {
+        await page.getByRole("button", { name: "Search for a food" }).click();
+        await page.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("witte pens");
+        await page.getByRole("region", { name: "Your foods" }).getByRole("button", { name: /Witte pens/ }).click();
+    }
+
+    test("/food (amount: a new portion, errors and Escape)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const puts = await mockPens(page);
+        await checkPage(page, "/food", info, async p => {
+            await openPens(p);
+            const unit = p.getByRole("combobox", { name: "Unit" });
+            await unit.selectOption("New portion…");
+            await expect(p.getByRole("textbox", { name: "Portion name" })).toBeFocused();
+            await p.keyboard.press("Escape"); // only the new portion closes
+            await expect(p.getByRole("textbox", { name: "Amount" })).toBeFocused();
+            await expect(unit).toHaveValue("g");
+
+            await unit.selectOption("New portion…");
+            await p.getByRole("textbox", { name: "Portion name" }).fill("piece");
+            await p.getByRole("textbox", { name: "Weight of one" }).fill("0");
+            await p.keyboard.press("Enter");
+            await expect(p.getByRole("alert")).toHaveText("Enter what one portion weighs in grams.");
+        });
+        expect(puts).toHaveLength(0);
+    });
+
+    test("/food (amount: a new portion is saved, selected and logged)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const puts = await mockPens(page);
+        let logged: unknown = null;
+        await page.route(url => /\/api\/food\/days\/[\d-]+\/entries$/.test(url.pathname), async route => {
+            if (route.request().method() !== "POST") return route.fallback();
+            logged = route.request().postDataJSON();
+            await route.fulfill({ json: {} });
+        });
+        await checkPage(page, "/food", info, async p => {
+            await openPens(p);
+            await p.getByRole("combobox", { name: "Unit" }).selectOption("New portion…");
+            await p.getByRole("textbox", { name: "Portion name" }).fill(portion.name);
+            await p.getByRole("textbox", { name: "Weight of one" }).fill("100");
+            await p.keyboard.press("Enter");
+            await expect(p.getByRole("textbox", { name: "Amount" })).toHaveValue("1");
+            await expect(p.getByRole("combobox", { name: "Unit" })).toHaveValue("s:witte pens");
+        });
+        expect(puts).toHaveLength(1);
+        expect(puts[0]).toMatchObject({ name: "Witte pens", per100G: pens.per100G, servings: [portion] });
+        expect(logged).toBeNull(); // Enter saved the portion, it didn't log
+        await page.getByRole("button", { name: "Log 1 food · 240 kcal" }).click();
+        await expect.poll(() => logged).toMatchObject({ foodId: pens.id, grams: 100, servingName: "witte pens", servingCount: 1 });
+    });
+
+    test("/food (amount: last time's portion and count, also from the search)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const food = { ...pens, servings: [{ name: "slice", grams: 20 }, portion] };
+        await mockPens(page, [{ food, grams: 200, servingName: "witte pens", servingCount: 2, timesLogged: 1, timesAround: 0 }]);
+        await page.route(url => url.pathname.endsWith("/api/food/foods"), route => route.fulfill({ json: [food] }));
+        await page.goto("/food");
+        await settle(page);
+        await openPens(page);
+        await expect(page.getByRole("textbox", { name: "Amount" })).toHaveValue("2");
+        await expect(page.getByRole("combobox", { name: "Unit" })).toHaveValue("s:witte pens");
+    });
+});
+
 // #109: the add-food sheet opens on what was eaten lately and the saved meals; the day, or entries picked from it, can
 // be copied or saved as a meal. The answers are supplied here so the screenshots don't depend on what other tests logged.
 test.describe("faster food logging", () => {

@@ -49,6 +49,9 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   the targets that applied.
 - `GET /api/food/recent?at=` ranks foods eaten within 90 minutes of that time of day first ("Picks for HH:00"), with
   the amount from those times; the window wraps past midnight.
+  The list shows ten; the rest of the answer gives last time's portion and count when a food is picked another way.
+- "New portion…" in the amount step (`NewPortionFields`) adds a portion to your copy of the food through `PUT /api/food/foods/{id}`;
+  recipes don't have it (their portions come from the ingredients).
 - Adding goes through a plate: foods are collected, then logged together at the time picked. Over target only fills
   the bars and rings: no red.
 - The dashboard's "Today's food" card is hidden when Nutrition is off.

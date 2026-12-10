@@ -8,6 +8,8 @@ interface AmountFieldsProps {
     unit: AmountUnit;
     onUnit: (unit: AmountUnit) => void;
     servings: readonly ServingSizeData[];
+    /** Adds "New portion…" to the units; picking it asks for one. */
+    onNewPortion?: () => void;
     /** Why the amount can't be used; tied to the amount field. */
     error?: string | null;
     autoFocus?: boolean;
@@ -19,7 +21,7 @@ const NUMBER_RE = /^\d*[.,]?\d*$/;
  * How much: a number and whether it's grams or one of the food's servings, as one field (MacroFactor's "3 sneetjes"
  * in the sheet's bottom bar). The labels are there for screen readers; the field reads as one amount.
  */
-function AmountFields({ quantity, onQuantity, unit, onUnit, servings, error, autoFocus = true }: AmountFieldsProps) {
+function AmountFields({ quantity, onQuantity, unit, onUnit, servings, onNewPortion, error, autoFocus = true }: AmountFieldsProps) {
     const id = useId();
     const value = unit.kind === "grams" ? "g" : `s:${unit.serving.name}`;
     return (
@@ -33,11 +35,13 @@ function AmountFields({ quantity, onQuantity, unit, onUnit, servings, error, aut
                 <label className="sr-only" htmlFor={`${id}-u`}>Unit</label>
                 <select id={`${id}-u`} value={value} onChange={e => {
                     const v = e.target.value;
+                    if (v === "new") { onNewPortion?.(); return; }
                     const serving = servings.find(s => `s:${s.name}` === v);
                     onUnit(serving ? { kind: "serving", serving } : { kind: "grams" });
                 }}>
                     <option value="g">grams</option>
                     {servings.map(s => <option key={s.name} value={`s:${s.name}`}>{s.name} ({s.grams} g)</option>)}
+                    {onNewPortion && <option value="new">New portion…</option>}
                 </select>
             </div>
             {error && <span id={`${id}-error`} className="food-field-error food-amount-error" role="alert">{error}</span>}
