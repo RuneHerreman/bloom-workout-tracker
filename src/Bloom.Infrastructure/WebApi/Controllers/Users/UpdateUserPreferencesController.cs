@@ -34,6 +34,7 @@ public static class UpdateUserPreferencesController
             AdjustedWeightSuggestions = b.Feedback?.AdjustedWeightSuggestions,
             ExpenditureEstimate = b.Feedback?.ExpenditureEstimate,
             WeeklyCheckIn = b.Feedback?.WeeklyCheckIn,
+            TrainingDayTargets = b.Feedback?.TrainingDayTargets,
             NutrientTargets = b.Feedback?.NutrientTargets,
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,

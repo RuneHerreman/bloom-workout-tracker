@@ -19,6 +19,12 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   to ±150 kcal of the current target unless the goal changed since the last check-in (`NutritionGoal.GoalChangedAt`),
   never under resting energy × 1.1 (the macro calculator's floor; it wins over the limit). Balanced macros match
   `macroTargets` in `bodyMath.ts`.
+- **More on training days** (#130, tested: `TrainingDayTargetsTests`): the goal's `TrainingShiftPct` (0 = same every day) is
+  stored with each `DailyTargets` plus the training days per week it was set with (last 4 weeks), so it is dated like the rest.
+  Stored calories stay the **weekly average** (check-ins and editing use it); reads go through `TrainingDayTargets.ForDays`, which
+  asks `ITrainingDaysQuery` whether a day has a logged workout (UTC day). The split is recalculated on accept, manual targets
+  and a changed shift. Rest days keep at least 75% of the average; the shift shrinks if it would take more. Bloom has no
+  dated workout plan yet, so a planned day only counts once its workout is logged.
 - `RunWeeklyCheckIns` (`IScheduledJob`, hourly, UTC weekday) makes one `CheckIn` per user and week (unique index on
   `UserId, WeekStart`); "check in now" (`POST /api/food/check-in`) shares `CheckIns.Prepare`. The email goes out after
   the check-in is committed; email or `App:BaseUrl` missing only logs a warning.

@@ -35,9 +35,10 @@ function DayBars({ totals, targets, onSetTargets, onNutrients }: {
                     );
                 })}
             </ul>
-            {(!targets || onNutrients) && (
+            {(!targets || targets.dayKind || onNutrients) && (
                 <p className="food-left food-left-unset">
                     {!targets && <span className="food-muted">No targets for this day.</span>}
+                    {targets?.dayKind && <span className="food-muted">{targets.dayKind} day · {formatKcal(targets.kcal)} kcal</span>}
                     <span className="food-bars-actions">
                         {!targets && <button type="button" className="food-text-btn food-action-btn" onClick={onSetTargets}>Set targets</button>}
                         {onNutrients && <button type="button" className="food-text-btn food-action-btn" onClick={onNutrients}>Nutrients</button>}

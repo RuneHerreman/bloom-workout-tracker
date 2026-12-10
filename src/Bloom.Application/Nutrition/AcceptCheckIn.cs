@@ -15,7 +15,7 @@ public sealed record NutritionTargetsInput(int Kcal, int ProteinG, int CarbsG, i
 public sealed record AcceptCheckInOutput(NutritionTargetsData Targets);
 
 /// <summary>Takes a check-in's suggestion (or your edit of it) as your targets from today (#111).</summary>
-public class AcceptCheckIn(IUnitOfWork uow, ICurrentUser currentUser, TimeProvider time) : IUseCase<AcceptCheckInInput, AcceptCheckInOutput>
+public class AcceptCheckIn(IUnitOfWork uow, ICurrentUser currentUser, ITrainingDaysQuery trainingDays, TimeProvider time) : IUseCase<AcceptCheckInInput, AcceptCheckInOutput>
 {
     public async Task<AcceptCheckInOutput> Execute(AcceptCheckInInput input, CancellationToken ct = default)
     {
@@ -31,10 +31,13 @@ public class AcceptCheckIn(IUnitOfWork uow, ICurrentUser currentUser, TimeProvid
 
         var repo = uow.Repo<INutritionTargetsRepository>();
         var targets = await repo.ForUser(currentUser.UserId, ct);
+        // The check-in is on the weekly average; the split is worked out again from how often you trained lately (#130).
+        var goal = await uow.Repo<INutritionGoalRepository>().ForUser(currentUser.UserId, ct);
+        var split = await TrainingDayTargets.SplitFor(uow, trainingDays, currentUser.UserId, goal, input.From, ct);
         if (targets is null)
-            targets = NutritionTargets.Create(currentUser.UserId, input.From, kcal, protein, carbs, fat);
+            targets = NutritionTargets.Create(currentUser.UserId, input.From, kcal, protein, carbs, fat, split);
         else
-            targets.Set(input.From, kcal, protein, carbs, fat);
+            targets.Set(input.From, kcal, protein, carbs, fat, split);
         checkIn.Accept(time.GetUtcNow().UtcDateTime);
 
         await repo.Save(targets);

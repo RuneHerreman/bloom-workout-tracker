@@ -3,6 +3,7 @@ import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { CheckInData, MacroSplit, NutritionGoalData, Weekday, WeightGoal } from "../types.ts";
 import { checkInNow, setGoal } from "../api.ts";
 import { DEFAULT_RATE, PROTEIN_OPTIONS, RATES, savedMacroGoal } from "../../tool-pages/macros/macroPlan.ts";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { PROTEIN_DEFAULT } from "../../../utils/bodyMath.ts";
 
 const GOALS: { value: WeightGoal; label: string }[] = [
@@ -15,6 +16,8 @@ const SPLITS: { value: MacroSplit; label: string }[] = [
     { value: "LowFat", label: "Low fat" },
     { value: "LowCarb", label: "Low carb" },
 ];
+/** % more calories on training days; the server takes up to 20. */
+const SHIFTS = [5, 10, 15, 20];
 const WEEKDAYS: Weekday[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const key = (g: WeightGoal) => g.toLowerCase() as "lose" | "maintain" | "gain";
@@ -31,6 +34,7 @@ function start(goal: NutritionGoalData | null): NutritionGoalData {
         proteinPerKg: saved?.protein ?? PROTEIN_DEFAULT[key(g)],
         split: "Balanced",
         checkInDay: "Monday",
+        trainingShiftPct: 0,
     };
 }
 
@@ -50,6 +54,8 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
     const [value, setValue] = useState<NutritionGoalData>(() => start(goal));
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const splitAvailable = usePreferences().preferences.feedback.trainingDayTargets;
+    const shift = value.trainingShiftPct ?? 0;
     const rates = RATES[key(value.goal)];
 
     function pickGoal(g: WeightGoal) {
@@ -63,7 +69,7 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
         setError(null);
         setSaving(true);
         try {
-            const saved = await setGoal(value);
+            const saved = await setGoal({ ...value, from: today });
             const checkIn = await checkInNow(today).catch(() => null);
             onSaved(saved, checkIn);
         } catch (err) {
@@ -130,6 +136,41 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
                         ))}
                     </div>
                 </div>
+
+                {splitAvailable && (
+                    <>
+                        <div className="tool-field">
+                            <span>Calories</span>
+                            <div className="segmented tool-segmented food-day-split" role="radiogroup" aria-label="Calories per day">
+                                <button type="button" role="radio" aria-checked={shift === 0}
+                                    className={`segmented-item${shift === 0 ? " active" : ""}`}
+                                    onClick={() => setValue(v => ({ ...v, trainingShiftPct: 0 }))}>
+                                    Same every day
+                                </button>
+                                <button type="button" role="radio" aria-checked={shift > 0}
+                                    className={`segmented-item${shift > 0 ? " active" : ""}`}
+                                    onClick={() => setValue(v => ({ ...v, trainingShiftPct: v.trainingShiftPct || 10 }))}>
+                                    More on training days
+                                </button>
+                            </div>
+                        </div>
+                        {shift > 0 && (
+                            <div className="tool-field">
+                                <span>On training days <em>rest days get less</em></span>
+                                <div className="segmented tool-segmented" role="radiogroup" aria-label="Extra on training days">
+                                    {SHIFTS.map(s => (
+                                        <button key={s} type="button" role="radio" aria-checked={shift === s}
+                                            className={`segmented-item${shift === s ? " active" : ""}`}
+                                            onClick={() => setValue(v => ({ ...v, trainingShiftPct: s }))}>
+                                            +{s}%
+                                        </button>
+                                    ))}
+                                </div>
+                                <p className="tool-hint">The week adds up to the same. A day counts as a training day once you log a workout.</p>
+                            </div>
+                        )}
+                    </>
+                )}
 
                 <p className="tool-hint">
                     Every {value.checkInDay} Bloom suggests calories and macros from what you actually burn and your goal.

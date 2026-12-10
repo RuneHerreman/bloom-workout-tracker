@@ -11,8 +11,8 @@ public sealed class NutritionTargetsTests : ApplicationTestBase
 {
     private readonly UserId _user = EntityId.New<UserId>();
 
-    private SetNutritionTargets Set() => new(UnitOfWork, StubCurrentUser.With(_user), TimeProvider.System, CreateLogger<SetNutritionTargets>());
-    private GetNutritionTargets Get() => new(UnitOfWork, StubCurrentUser.With(_user));
+    private SetNutritionTargets Set() => new(UnitOfWork, StubCurrentUser.With(_user), new FakeTrainingDaysQuery(), TimeProvider.System, CreateLogger<SetNutritionTargets>());
+    private GetNutritionTargets Get() => new(UnitOfWork, StubCurrentUser.With(_user), new FakeTrainingDaysQuery());
 
     [Fact]
     public async Task Get_BeforeAnyWereSet_ShouldBeNull() =>

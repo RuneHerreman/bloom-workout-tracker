@@ -13,7 +13,7 @@ public sealed record FoodDaySummaryData(DateOnly Date, string Status, int Entrie
 public sealed record GetFoodDaysOutput(IReadOnlyList<FoodDaySummaryData> Days);
 
 /// <summary>Totals against targets for a run of days, in one call: every day is in the list, logged or not.</summary>
-public class GetFoodDays(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<GetFoodDaysInput, GetFoodDaysOutput>
+public class GetFoodDays(IUnitOfWork uow, ICurrentUser currentUser, ITrainingDaysQuery trainingDays) : IUseCase<GetFoodDaysInput, GetFoodDaysOutput>
 {
     public const int MaxDays = 42;
 
@@ -24,12 +24,13 @@ public class GetFoodDays(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<G
         var to = input.From.AddDays(count - 1);
         var logged = (await uow.Repo<IFoodDayRepository>().ForUser(currentUser.UserId, input.From, to, ct)).ToDictionary(d => d.Date);
         var targets = await uow.Repo<INutritionTargetsRepository>().ForUser(currentUser.UserId, ct);
+        var targetsOn = await TrainingDayTargets.ForDays(uow, trainingDays, currentUser.UserId, targets, input.From, to, ct);
 
         var days = Enumerable.Range(0, count).Select(i =>
         {
             var date = input.From.AddDays(i);
             var data = logged.TryGetValue(date, out var day) ? day.ToData() : NutritionMapping.EmptyDay(date);
-            return new FoodDaySummaryData(date, data.Status, data.Entries.Count, data.Totals, targets?.On(date)?.ToData());
+            return new FoodDaySummaryData(date, data.Status, data.Entries.Count, data.Totals, targetsOn(date));
         }).ToList();
         return new GetFoodDaysOutput(days);
     }

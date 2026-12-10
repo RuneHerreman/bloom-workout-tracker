@@ -207,6 +207,10 @@ export interface NutritionTargetsData {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** "Training" or "Rest" when the goal gives training days more (#130); null when every day is the same. */
+    dayKind?: "Training" | "Rest" | null;
+    /** The weekly average behind a training or rest day: what the targets are set to. */
+    average?: EditedTargetsBody | null;
 }
 
 export interface GetNutritionTargetsOutput {
@@ -340,6 +344,8 @@ export interface NutritionGoalData {
     proteinPerKg: number;
     split: MacroSplit;
     checkInDay: Weekday;
+    /** % more calories on training days than the average (#130); 0 = the same every day. */
+    trainingShiftPct?: number;
 }
 
 export interface CheckInData {
@@ -365,7 +371,10 @@ export interface GetWeeklyCheckInOutput {
     checkIn: CheckInData | null;
 }
 
-export type SetNutritionGoalBody = NutritionGoalData;
+export interface SetNutritionGoalBody extends NutritionGoalData {
+    /** The client's date: a changed training-day shift applies from this day on. */
+    from?: string;
+}
 
 export interface EditedTargetsBody {
     kcal: number;
