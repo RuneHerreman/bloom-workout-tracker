@@ -3522,6 +3522,41 @@
         ]
       }
     },
+    "/api/health/readiness": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "HRV, resting heart rate and sleep over the last 7 days against your own normal range, with the reasons. Null when Training science, Health data or the Readiness card is off.",
+        "operationId": "GetReadinessController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetReadinessOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/routes/polylines": {
       "get": {
         "tags": [
@@ -5504,6 +5539,24 @@
               },
               {
                 "$ref": "#/components/schemas/GoalProgress"
+              }
+            ]
+          }
+        }
+      },
+      "GetReadinessOutput": {
+        "required": [
+          "readiness"
+        ],
+        "type": "object",
+        "properties": {
+          "readiness": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReadinessData"
               }
             ]
           }
@@ -9007,6 +9060,129 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ReadinessData": {
+        "required": [
+          "date",
+          "state",
+          "baseline",
+          "reasons",
+          "signals"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessSignalData"
+            }
+          }
+        }
+      },
+      "ReadinessSignalData": {
+        "required": [
+          "signal",
+          "source",
+          "state",
+          "baseline",
+          "days",
+          "latest",
+          "weekMean",
+          "low",
+          "high",
+          "reason",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "signal": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "baseline": {
+            "type": "string"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "latest": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "weekMean": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "low": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "high": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
