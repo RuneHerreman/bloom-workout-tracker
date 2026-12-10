@@ -1,6 +1,7 @@
 # Nutrients, targets and barcodes
 
-Status: step 1 built on `feature/nutrient-catalog` (9 Dec 2026); steps 2–6 to do.
+Status: step 1 built on `feature/nutrient-catalog` (PR #138), step 2 on `feature/nutrient-sources` (10 Dec 2026, without
+the MacroFactor import); steps 3–6 to do.
 
 Goal: log and show every nutrient MacroFactor does (energy, macros, the carb/fat/protein breakdowns, vitamins, minerals,
 water, caffeine, alcohol), each with a sensible **goal** or **limit** from the person's age, sex, weight and calorie

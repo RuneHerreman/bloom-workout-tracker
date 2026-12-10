@@ -87,7 +87,7 @@ function productBody(p: ProductData): DatabaseFoodBody {
     const n = p.per100G;
     return {
         externalId: p.externalId, source: p.source, name: p.name, brand: p.brand, servings: p.servings,
-        per100G: { kcal: n.kcal ?? 0, proteinG: n.proteinG ?? 0, carbsG: n.carbsG ?? 0, fatG: n.fatG ?? 0, fibreG: n.fibreG },
+        per100G: { kcal: n.kcal ?? 0, proteinG: n.proteinG ?? 0, carbsG: n.carbsG ?? 0, fatG: n.fatG ?? 0, fibreG: n.fibreG, other: n.other ?? {} },
     };
 }
 

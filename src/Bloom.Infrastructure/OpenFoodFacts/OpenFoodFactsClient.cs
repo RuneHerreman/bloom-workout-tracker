@@ -86,7 +86,8 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
                 NonNegative(Number(n, "proteins_100g")),
                 NonNegative(Number(n, "carbohydrates_100g")),
                 NonNegative(Number(n, "fat_100g")),
-                NonNegative(Number(n, "fiber_100g"))),
+                NonNegative(Number(n, "fiber_100g")),
+                OffNutrients.Read(n, Number)),
             Number(p, "serving_quantity") is > 0 and var grams ? grams : null);
     }
 

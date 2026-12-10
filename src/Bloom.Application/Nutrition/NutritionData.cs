@@ -70,7 +70,10 @@ public sealed record CheckInData(
     bool FloorApplied, bool Limited, string Status);
 
 /// <summary>Nutrients per 100 g of a product from a food database; any value can be missing.</summary>
-public sealed record ProductNutrientsData(decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG);
+/// <param name="Other">Every other nutrient the database gives, by catalog key. Send it back in <c>per100G.other</c> to keep it.</param>
+public sealed record ProductNutrientsData(
+    decimal? Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG,
+    IReadOnlyDictionary<string, decimal>? Other = null);
 
 /// <summary>A food from a public food database, not yet in the user's foods.</summary>
 /// <param name="ExternalId">The database's id: a barcode (Open Food Facts) or the dataset's code ("usda:173944"). Send it back with <paramref name="Source"/> to save it.</param>
@@ -132,7 +135,7 @@ internal static class NutritionMapping
             .Select(p => new ServingSizeData(p.Name.Trim(), p.Grams)));
         servings = servings.DistinctBy(s => s.Name.ToLowerInvariant()).Take(Food.MaxServings).ToList();
         return new ProductData(c.ExternalId, c.Source.ToString(), c.Dataset, c.Name, c.Brand,
-            new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG), servings, IsComplete(n));
+            new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG, n.Other ?? new Dictionary<string, decimal>()), servings, IsComplete(n));
     }
 
     private static bool IsComplete(FoodCandidateNutrients n)

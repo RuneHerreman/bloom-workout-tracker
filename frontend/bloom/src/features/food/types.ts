@@ -226,6 +226,8 @@ export interface ProductNutrientsData {
     carbsG: number | null;
     fatG: number | null;
     fibreG: number | null;
+    /** Every other nutrient the database gives, by catalog key; sent back in `per100G.other` when saving. */
+    other?: Record<string, number> | null;
 }
 
 /** Where a food from a database comes from: a branded product, or a curated whole food (USDA). */

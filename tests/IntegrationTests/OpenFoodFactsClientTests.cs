@@ -46,6 +46,24 @@ public class OpenFoodFactsClientTests
         Client((_, _) => Task.FromResult(Json(Fixture(fixture), status)));
 
     [Fact]
+    public async Task Vitamins_and_minerals_arrive_in_the_catalogs_units_and_nonsense_is_left_out()
+    {
+        var product = await Serving("product-fortified-cereal.json").Client.ByBarcode("5400000000017");
+
+        Assert.Equal(new Dictionary<string, decimal>
+        {
+            ["sugars"] = 8m,
+            ["saturated"] = 0.2m,
+            ["sodium"] = 452m,          // from salt 1.13 g
+            ["b1_thiamine"] = 0.91m,    // g → mg
+            ["vitamin_d"] = 4.2m,       // g → µg
+            ["b12_cobalamin"] = 2.1m,   // sent as text
+            ["iron"] = 8m,
+            // calcium 450 g per 100 g (a unit typed wrong) and caffeine −1 are not plausible: left out
+        }, product!.Per100G.Other);
+    }
+
+    [Fact]
     public async Task A_known_barcode_comes_back_with_its_values_per_100_g()
     {
         var (client, handler) = Serving("product-nutella.json");
@@ -56,7 +74,9 @@ public class OpenFoodFactsClientTests
         Assert.Equal("3017620422003", product.ExternalId);
         Assert.Equal("Nutella", product.Name);
         Assert.Equal("Ferrero", product.Brand);
-        Assert.Equal(new FoodCandidateNutrients(539m, 6.3m, 57.5m, 30.9m, 0m), product.Per100G);
+        var n = product.Per100G;
+        Assert.Equal((539m, 6.3m, 57.5m, 30.9m, 0m), (n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG));
+        Assert.Equal(new Dictionary<string, decimal> { ["sugars"] = 56.3m, ["sodium"] = 42.8m }, n.Other); // salt 0.107 g ÷ 2.5
         Assert.Null(product.ServingGrams);
 
         var request = Assert.Single(handler.Requests);
@@ -116,9 +136,9 @@ public class OpenFoodFactsClientTests
 
         Assert.Equal(5, found.Count);
         Assert.Equal(new FoodCandidate("5400119538442", "SKYR", "DELHAIZE",
-            new FoodCandidateNutrients(62m, 11m, 4m, 0.5m, 0.5m), 100m), found[0]);
-        // Long decimals from the database are rounded to one decimal; a product without serving has none.
-        Assert.Equal(new FoodCandidateNutrients(62.9m, 12m, 4.6m, 0m, 0m), found[1].Per100G);
+            new FoodCandidateNutrients(62m, 11m, 4m, 0.5m, 0.5m, new Dictionary<string, decimal> { ["sugars"] = 4m, ["sodium"] = 80m }), 100m), found[0]);
+        // Long decimals are rounded (macros to one decimal, the others to two); a product without serving has none.
+        Assert.Equal(new FoodCandidateNutrients(62.9m, 12m, 4.6m, 0m, 0m, new Dictionary<string, decimal> { ["sugars"] = 2.29m }), found[1].Per100G);
         Assert.Null(found[1].ServingGrams);
         Assert.Equal("western-family", found[1].Brand);
         Assert.Equal(3.7m, found[4].Per100G.CarbsG);

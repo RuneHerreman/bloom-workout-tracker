@@ -47,7 +47,8 @@ public sealed class FoodSearchTests : ApplicationTestBase
         var result = await Search(_alice).Execute(new SearchFoodsInput(" 3329770077003 "));
 
         var product = Assert.Single(result.Products);
-        Assert.Equal(new ProductNutrientsData(57, 9.5m, 3.6m, 0.5m, 0), product.Per100G);
+        Assert.Equal(new ProductNutrientsData(57, 9.5m, 3.6m, 0.5m, 0), product.Per100G with { Other = null });
+        Assert.Empty(product.Per100G.Other!); // the fake database knows only the macros
         Assert.Equal([new ServingSizeData("serving", 150)], product.Servings);
         Assert.True(product.Complete);
         Assert.Empty(result.Foods);
