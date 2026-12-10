@@ -1,0 +1,164 @@
+using System.Globalization;
+using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Health;
+using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
+
+namespace Bloom.Application.Health;
+
+/// <param name="Date">The client's date: readiness that morning.</param>
+public sealed record GetReadinessInput(DateOnly Date);
+
+/// <param name="Readiness">Null when Training science, Health data or the Readiness card is switched off.</param>
+public sealed record GetReadinessOutput(ReadinessData? Readiness);
+
+/// <param name="State">NoData, Building (the baseline), Normal, Reduced (one signal is off) or Low (two or more are).</param>
+/// <param name="Baseline">NoData, Building, Provisional or Stable: the least settled baseline that counts.</param>
+/// <param name="Reasons">Why, in words: what's off, or that nothing is.</param>
+public sealed record ReadinessData(
+    DateOnly Date, string State, string Baseline, IReadOnlyList<string> Reasons, IReadOnlyList<ReadinessSignalData> Signals);
+
+/// <summary>One signal: your last 7 days against your own normal range.</summary>
+/// <param name="Signal">Hrv, RestingHr or Sleep.</param>
+/// <param name="Source">Where its readings come from; null without data. Every source has its own baseline.</param>
+/// <param name="State">Below, Within or Above normal; null while the baseline is building.</param>
+/// <param name="Baseline">NoData, Building, Provisional (14 days) or Stable (30 days).</param>
+/// <param name="Days">Days with a reading in the last 60.</param>
+/// <param name="Latest">The reading of the date itself (sleep: last night); null when there is none yet.</param>
+/// <param name="WeekMean">The last 7 days, as Latest: ms (HRV), bpm or minutes. One unusual day on its own is left out.</param>
+/// <param name="Low">Bottom of the normal range.</param>
+/// <param name="High">Top of the normal range.</param>
+/// <param name="Note">"Now from Oura, so its baseline started over", when the source changed.</param>
+public sealed record ReadinessSignalData(
+    string Signal, string? Source, string? State, string Baseline, int Days,
+    double? Latest, double? WeekMean, double? Low, double? High, string Reason, string? Note);
+
+/// <summary>
+/// How recovered you look (#88): HRV, resting heart rate and sleep against your own baseline, as states with the reasons
+/// behind them instead of a score. Worked out when asked; nothing is stored.
+/// </summary>
+public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOptions options) : IUseCase<GetReadinessInput, GetReadinessOutput>
+{
+    private const int SleepBaselineDays = 30;
+
+    public async Task<GetReadinessOutput> Execute(GetReadinessInput input, CancellationToken ct = default)
+    {
+        if (input.Date < DateOnly.MinValue.AddDays(ReadinessMath.WindowDays))
+            throw new InvalidHealthRecordException("That date is too early.");
+        var found = await uow.Repo<IUserRepository>().ById(currentUser.UserId);
+        if (!found.HasValue)
+            throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
+        var p = found.Value.Preferences;
+        if (!p.TrainingScienceModule || !p.HealthDataModule || !p.ReadinessCard)
+            return new GetReadinessOutput(null);
+
+        var from = input.Date.AddDays(1 - ReadinessMath.WindowDays);
+        var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(currentUser.UserId, from, input.Date, ct);
+        var sleep = await uow.Repo<ISleepSessionRepository>().ForUser(currentUser.UserId, from, input.Date, ct);
+
+        ReadinessSignalData[] signals =
+        [
+            Assess(Hrv, BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), input.Date),
+            Assess(RestingHr, BySource(heart, h => h.RestingHr), input.Date),
+            Assess(Sleep, sleep.GroupBy(s => s.Source).ToDictionary(g => g.Key,
+                g => g.GroupBy(s => s.Date).Select(d => new Reading(d.Key, d.Sum(s => s.AsleepMin))).ToList()), input.Date),
+        ];
+        return new GetReadinessOutput(Combine(input.Date, signals));
+    }
+
+    /// <param name="Worse">The side of normal that speaks against training hard.</param>
+    /// <param name="Show">From the unit it is computed in to the one it is shown in.</param>
+    private sealed record SignalKind(
+        string Key, string Name, SignalState Worse, int BaselineDays, Func<double, double> Show, Func<double, string> Format, Func<double, double, string> Difference);
+
+    private static readonly SignalKind Hrv = new("Hrv", "HRV", SignalState.Below, ReadinessMath.WindowDays, Math.Exp,
+        v => $"{Whole(v)} ms", (v, mean) => $"{Whole(Math.Abs(v / mean - 1) * 100)}%");
+    private static readonly SignalKind RestingHr = new("RestingHr", "Resting heart rate", SignalState.Above, ReadinessMath.WindowDays, v => v,
+        v => $"{One(v)} bpm", (v, mean) => $"{One(Math.Abs(v - mean))} bpm");
+    private static readonly SignalKind Sleep = new("Sleep", "Sleep", SignalState.Below, SleepBaselineDays, v => v,
+        Hours, (v, mean) => Hours(Math.Abs(v - mean)));
+
+    private static readonly SignalKind[] Kinds = [Hrv, RestingHr, Sleep];
+
+    private ReadinessSignalData Assess(SignalKind kind, Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date)
+    {
+        if (Preferred(bySource, date) is not { } source)
+            return new ReadinessSignalData(kind.Key, null, null, nameof(BaselineState.NoData), 0, null, null, null, null, $"No {Lower(kind.Name)} data.", null);
+
+        var readings = bySource[source];
+        var a = ReadinessMath.Assess(readings, date, options, kind.BaselineDays);
+        double? Show(double? v) => v is { } x ? Math.Round(kind.Show(x), 1) : null;
+        double? latest = readings.Any(r => r.Date == date) ? readings.First(r => r.Date == date).Value : null;
+
+        var first = readings.Min(r => r.Date);
+        var switched = a.Baseline is not BaselineState.Stable && bySource.Any(s => s.Key != source && s.Value.Any(r => r.Date < first));
+        return new ReadinessSignalData(kind.Key, source.ToString(), a.State?.ToString(), a.Baseline.ToString(), a.Days,
+            Show(latest), Show(a.Week), Show(a.Low), Show(a.High), Reason(kind, a, latest),
+            switched ? $"{kind.Name} now comes from {source}, so its baseline started over." : null);
+    }
+
+    /// <summary>
+    /// The source to judge by: the preferred one that reported often enough this week to say something, so one stray
+    /// reading doesn't take over. Without any, the one with the most readings.
+    /// </summary>
+    private static HealthDataSource? Preferred(Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date)
+    {
+        if (bySource.Count == 0) return null;
+        var week = date.AddDays(1 - ReadinessMath.WeekDays);
+        var active = bySource.Where(s => s.Value.Count(r => r.Date >= week) >= ReadinessMath.MinWeekReadings).ToList();
+        return active.Count > 0
+            ? active.MinBy(s => HealthSourcePriority.Rank(s.Key)).Key
+            : bySource.OrderByDescending(s => s.Value.Count).ThenBy(s => HealthSourcePriority.Rank(s.Key)).First().Key;
+    }
+
+    /// <summary>Each source's readings on their own, one per day (the most recently updated).</summary>
+    private static Dictionary<HealthDataSource, List<Reading>> BySource(IEnumerable<HeartMetrics> records, Func<HeartMetrics, double?> value) =>
+        records.Where(r => value(r) is not null).GroupBy(r => r.Source).ToDictionary(g => g.Key,
+            g => HealthSourcePriority.PreferredPerDay(g).Select(r => new Reading(r.Date, value(r)!.Value)).ToList());
+
+    private static string Reason(SignalKind kind, SignalAssessment a, double? latest)
+    {
+        if (a.Baseline == BaselineState.Building)
+            return $"{kind.Name}: your baseline is still being built ({a.Days} of {ReadinessMath.ProvisionalDays} days).";
+        if (a is not { State: { } state, Week: { } week, Mean: { } mean, Low: { } low, High: { } high })
+            return $"{kind.Name}: not enough readings in the last {ReadinessMath.WeekDays} days.";
+
+        var (shownWeek, shownMean) = (kind.Show(week), kind.Show(mean));
+        var range = $"normal {kind.Format(kind.Show(low))} to {kind.Format(kind.Show(high))}";
+        var lastNight = kind == Sleep && latest is { } l ? $" Last night: {Hours(l)}." : "";
+        return state == SignalState.Within
+            ? $"{kind.Name} is normal: {kind.Format(shownWeek)} over the last {ReadinessMath.WeekDays} days ({range}).{lastNight}"
+            : $"{kind.Name} is {kind.Difference(shownWeek, shownMean)} {(state == SignalState.Below ? "below" : "above")} your normal: "
+              + $"{kind.Format(shownWeek)} over the last {ReadinessMath.WeekDays} days ({range}).{lastNight}";
+    }
+
+    private static ReadinessData Combine(DateOnly date, IReadOnlyList<ReadinessSignalData> signals)
+    {
+        var judged = signals.Where(s => s.State is not null).ToList();
+        if (judged.Count == 0)
+        {
+            var any = signals.Where(s => s.Source is not null).ToList();
+            var building = any.Any(s => s.Baseline == nameof(BaselineState.Building));
+            return any.Count == 0
+                ? new ReadinessData(date, nameof(BaselineState.NoData), nameof(BaselineState.NoData), ["No HRV, resting heart rate or sleep data in the last 60 days."], signals)
+                : new ReadinessData(date, building ? nameof(BaselineState.Building) : nameof(BaselineState.NoData),
+                    building ? nameof(BaselineState.Building) : nameof(BaselineState.NoData), [.. any.Select(s => s.Reason)], signals);
+        }
+
+        var off = judged.Where(s => s.State == Kinds.Single(k => k.Key == s.Signal).Worse.ToString()).ToList();
+        var state = off.Count switch { 0 => "Normal", 1 => "Reduced", _ => "Low" };
+        var baseline = judged.Any(s => s.Baseline == nameof(BaselineState.Provisional)) ? BaselineState.Provisional : BaselineState.Stable;
+        IReadOnlyList<string> reasons = off.Count > 0 ? [.. off.Select(s => s.Reason)] : [.. judged.Select(s => s.Reason)];
+        return new ReadinessData(date, state, baseline.ToString(), reasons, signals);
+    }
+
+    private static string Lower(string name) => name == Hrv.Name ? name : name.ToLowerInvariant();
+    private static string Whole(double v) => Math.Round(v, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+    private static string One(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private static string Hours(double minutes)
+    {
+        var m = (int)Math.Round(minutes, MidpointRounding.AwayFromZero);
+        return m < 60 ? $"{m} min" : $"{m / 60} h {m % 60:00} min";
+    }
+}

@@ -1302,6 +1302,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description HRV, resting heart rate and sleep over the last 7 days against your own normal range, with the reasons. Null when Training science, Health data or the Readiness card is off. */
+        get: operations["GetReadinessController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/routes/polylines": {
         parameters: {
             query?: never;
@@ -1796,6 +1813,9 @@ export interface components {
             averagePeriods: number | string;
             prs: components["schemas"]["PeriodPr"][];
             goal: null | components["schemas"]["GoalProgress"];
+        };
+        GetReadinessOutput: {
+            readiness: null | components["schemas"]["ReadinessData"];
         };
         GetRecentFoodsOutput: {
             foods: components["schemas"]["RecentFoodData"][];
@@ -2562,6 +2582,32 @@ export interface components {
         RateLoggedWorkoutSessionBody: {
             /** Format: int32 */
             sessionRpe: null | number | string;
+        };
+        ReadinessData: {
+            /** Format: date */
+            date: string;
+            state: string;
+            baseline: string;
+            reasons: string[];
+            signals: components["schemas"]["ReadinessSignalData"][];
+        };
+        ReadinessSignalData: {
+            signal: string;
+            source: null | string;
+            state: null | string;
+            baseline: string;
+            /** Format: int32 */
+            days: number | string;
+            /** Format: double */
+            latest: null | number | string;
+            /** Format: double */
+            weekMean: null | number | string;
+            /** Format: double */
+            low: null | number | string;
+            /** Format: double */
+            high: null | number | string;
+            reason: string;
+            note: null | string;
         };
         RecentFoodData: {
             food: components["schemas"]["FoodData"];
@@ -5371,6 +5417,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetHealthDataOutput"];
+                };
+            };
+        };
+    };
+    GetReadinessController: {
+        parameters: {
+            query: {
+                Date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetReadinessOutput"];
                 };
             };
         };
