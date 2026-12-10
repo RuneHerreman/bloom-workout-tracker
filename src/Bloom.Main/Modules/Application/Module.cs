@@ -3,6 +3,7 @@ using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
+using Bloom.Application.Goals;
 using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
 using Bloom.Application.Leaderboard;
@@ -70,6 +71,13 @@ public static class ApplicationModule
             Math.Max(1, configuration.GetValue("TrainingLoad:FatigueDays", 7)),
             Math.Max(0, configuration.GetValue("TrainingLoad:MinutesPerSet", 3d))));
         services.AddScoped<IUseCase<GetTrainingLoadInput, GetTrainingLoadOutput>, GetTrainingLoad>();
+        //      GOALS
+        services.AddScoped<IUseCase<GetGoalsInput, GetGoalsOutput>, GetGoals>();
+        services.AddScoped<IUseCase<CreateGoalInput, CreateGoalOutput>, CreateGoal>();
+        services.AddScoped<IUseCase<ExtendGoalInput>, ExtendGoal>();
+        services.AddScoped<IUseCase<ArchiveGoalInput>, ArchiveGoal>();
+        services.AddScoped<IUseCase<MarkGoalSeenInput>, MarkGoalSeen>();
+        services.AddScoped<IUseCase<DeleteGoalInput>, DeleteGoal>();
         //      REVIEWS
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();

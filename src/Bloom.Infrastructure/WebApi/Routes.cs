@@ -2,6 +2,7 @@ using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
 using Bloom.Infrastructure.WebApi.Controllers.Emailing;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
+using Bloom.Infrastructure.WebApi.Controllers.Goals;
 using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 using Bloom.Infrastructure.WebApi.Controllers.Health;
 using Bloom.Infrastructure.WebApi.Controllers.Ingest;
@@ -43,6 +44,7 @@ public static class Routes
         webApi.MapHealthEndpoints();
         webApi.MapRoutesEndpoints();
         webApi.MapTrainingLoadEndpoints();
+        webApi.MapGoalsEndpoints();
 
         app.MapWebhooksEndpoints();
 

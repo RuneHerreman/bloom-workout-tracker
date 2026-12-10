@@ -1,6 +1,6 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, BookOpen, LayoutTemplate, TrendingUp, CalendarCheck, Trophy, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Calculator, Dumbbell, Apple } from "lucide-react";
+import { LayoutDashboard, BookOpen, LayoutTemplate, TrendingUp, CalendarCheck, Trophy, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Calculator, Dumbbell, Apple, Target } from "lucide-react";
 import "../assets/css/bottom-nav.css";
 import { getMe } from "../features/auth/api.ts";
 import type { User } from "../features/auth/api.ts";
@@ -13,7 +13,7 @@ function tabClass({ isActive }: { isActive: boolean }) {
     return `tab-item${isActive ? " active" : ""}`;
 }
 
-const MORE_PATHS = ["/food", "/templates", "/review", "/leaderboard", "/tools", "/profile"];
+const MORE_PATHS = ["/food", "/templates", "/review", "/goals", "/leaderboard", "/tools", "/profile"];
 
 /**
  * Phone navigation: a thumb-reachable tab bar with logging in the centre,
@@ -25,6 +25,7 @@ export default function MobileNavComponent() {
     const { dark, toggle } = useDarkModeContext();
     const { logout } = useAuth();
     const leaderboardOn = useFeature("leaderboard");
+    const goalsOn = useFeature("goals");
     const nutritionOn = useFeature("nutrition");
     const navigate = useNavigate();
     const { pathname } = useLocation();
@@ -79,6 +80,7 @@ export default function MobileNavComponent() {
                 {nutritionOn && <NavLink to="/food" className="more-item" onClick={close}><Apple size={18} /> Food</NavLink>}
                 <NavLink to="/templates" className="more-item" onClick={close}><LayoutTemplate size={18} /> Templates</NavLink>
                 <NavLink to="/review/week" className="more-item" onClick={close}><CalendarCheck size={18} /> Weekly review</NavLink>
+                {goalsOn && <NavLink to="/goals" className="more-item" onClick={close}><Target size={18} /> Goals</NavLink>}
                 {leaderboardOn && <NavLink to="/leaderboard" className="more-item" onClick={close}><Trophy size={18} /> Leaderboard</NavLink>}
                 <div className="more-row more-tools">
                     <NavLink to="/tools/macro-calculator" className="more-item" onClick={close}><Calculator size={18} /> Macros</NavLink>

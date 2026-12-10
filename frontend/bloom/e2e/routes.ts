@@ -10,6 +10,7 @@ export const appRoutes = [
     "/insights/routes",
     "/review/week",
     "/year/2025",
+    "/goals",
     "/leaderboard",
     "/profile",
     "/profile/body",
