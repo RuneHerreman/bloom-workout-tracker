@@ -78,5 +78,10 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   Stored as a `jsonb` column on `Foods` and inside the entries'/ingredients' JSON (rows from before read as empty).
 - The API sends the map as `other` on `NutrientsData`; unknown keys and core keys in `other` are refused (400).
   `GET /api/food/nutrients` serves the catalog; the food form draws "More nutrients" from it, behind
-  `loggingAids.detailedNutrients`. Plan for the rest (sources, breakdown, targets, barcodes):
+  `loggingAids.detailedNutrients`.
+- Sources map their own names to catalog keys in their adapter: `OpenFoodFacts/OffNutrients.cs` (OFF stores `_100g`
+  values in grams, alcohol in % vol; sodium from salt ÷ 2.5 when missing; values over 100 g per 100 g are dropped as
+  unit typos) and `GenericFoods/FdcNutrients.cs` (FDC nutrient numbers, already in the catalog's units; omega-3 is
+  ALA + EPA + DPA + DHA). `GenericFoods.Other` is `jsonb`; rerun `import-generic-foods` to fill it. The frontend sends
+  a product's `other` back when saving it, so the copy keeps it. Plan for the rest (sources, breakdown, targets, barcodes):
   `docs/plans/nutrients-targets-barcodes.md`.

@@ -1,3 +1,4 @@
+using Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -14,6 +15,7 @@ public sealed class GenericFoodConfiguration : IEntityTypeConfiguration<GenericF
         builder.Property(f => f.Name).HasMaxLength(GenericFood.MaxNameLength).IsRequired();
         foreach (var p in new[] { nameof(GenericFood.Kcal), nameof(GenericFood.ProteinG), nameof(GenericFood.CarbsG), nameof(GenericFood.FatG), nameof(GenericFood.FibreG) })
             builder.Property(p).HasPrecision(8, 2);
+        builder.Property(f => f.Other).HasConversion(NutrientColumns.OtherConverter, NutrientColumns.OtherComparer).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();
         builder.ComplexCollection(f => f.Portions, p => p.ToJson());
         builder.HasIndex(f => f.Dataset);
     }

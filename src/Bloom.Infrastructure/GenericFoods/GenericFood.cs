@@ -26,5 +26,7 @@ public sealed class GenericFood
     public decimal? CarbsG { get; init; }
     public decimal? FatG { get; init; }
     public decimal? FibreG { get; init; }
+    /// <summary>Every other nutrient the dataset gives, by catalog key, per 100 g in the catalog's unit.</summary>
+    public IReadOnlyDictionary<string, decimal> Other { get; init; } = new Dictionary<string, decimal>();
     public List<GenericFoodPortion> Portions { get; init; } = [];
 }

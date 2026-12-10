@@ -25,11 +25,11 @@ internal static class NutrientColumns
             n.Property(p).HasPrecision(8, 1);
     }
 
-    private static readonly ValueConverter<IReadOnlyDictionary<string, decimal>, string> OtherConverter = new(
+    internal static readonly ValueConverter<IReadOnlyDictionary<string, decimal>, string> OtherConverter = new(
         v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
         v => JsonSerializer.Deserialize<Dictionary<string, decimal>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<string, decimal>());
 
-    private static readonly ValueComparer<IReadOnlyDictionary<string, decimal>> OtherComparer = new(
+    internal static readonly ValueComparer<IReadOnlyDictionary<string, decimal>> OtherComparer = new(
         (a, b) => a!.Count == b!.Count && a.All(p => b.ContainsKey(p.Key) && b[p.Key] == p.Value),
         v => v.Aggregate(0, (h, p) => HashCode.Combine(h, p.Key, p.Value)),
         v => v.ToDictionary(p => p.Key, p => p.Value));

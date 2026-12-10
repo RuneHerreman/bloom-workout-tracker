@@ -2438,6 +2438,9 @@ export interface components {
             fatG: null | number | string;
             /** Format: double */
             fibreG: null | number | string;
+            other?: null | {
+                [key: string]: number | string;
+            };
         };
         /** @enum {unknown} */
         PromptFrequency: "Always" | "TemplateSessionsOnly" | "Never";

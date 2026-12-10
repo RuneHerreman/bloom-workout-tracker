@@ -62,7 +62,8 @@ test.describe("food search", () => {
 test.describe("generic foods", () => {
     const medium = { name: "1 medium (7\" to 7-7/8\" long)", grams: 118 };
     const banana = { externalId: "usda:173944", source: "Generic", dataset: "USDA", name: "Bananas, raw", brand: null, complete: true,
-        per100G: { kcal: 89, proteinG: 1.09, carbsG: 22.8, fatG: 0.33, fibreG: 2.6 }, servings: [{ name: "1 cup, sliced", grams: 150 }, medium] };
+        per100G: { kcal: 89, proteinG: 1.09, carbsG: 22.8, fatG: 0.33, fibreG: 2.6, other: { potassium: 358, vitamin_c: 8.7, sugars: 12.23 } },
+        servings: [{ name: "1 cup, sliced", grams: 150 }, medium] };
     const searchAnswer = {
         foods: [],
         products: [
@@ -95,7 +96,9 @@ test.describe("generic foods", () => {
             await expect(p.getByRole("textbox", { name: "Amount" })).toBeVisible();
             await expect(p.getByRole("combobox", { name: "Unit" }).getByRole("option", { name: `${medium.name} (118 g)` })).toHaveCount(1);
         });
-        expect(saved).toMatchObject({ externalId: "usda:173944", source: "Generic", servings: banana.servings });
+        // The dataset's other nutrients go with the copy (#nutrients step 2).
+        expect(saved).toMatchObject({ externalId: "usda:173944", source: "Generic", servings: banana.servings,
+            per100G: { kcal: 89, other: { potassium: 358, vitamin_c: 8.7, sugars: 12.23 } } });
     });
 });
 
