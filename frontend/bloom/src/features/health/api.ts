@@ -1,4 +1,5 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
+import { offlineCache } from "../../offline/offlineCache.ts";
 
 /** One day of movement from the preferred source. */
 export interface DailyActivityData {
@@ -68,4 +69,51 @@ export function peekHealth(from: string, to: string): HealthData | undefined {
 /** Drop every cached range after something changed the data (a sync or a disconnect). */
 export function forgetHealth(): void {
     cache.clear();
+}
+
+// ── Today (#79) ───────────────────────────────────────────────────────────────
+
+/** One signal of readiness (#88): the last 7 days against your own normal range. */
+export interface ReadinessSignalData {
+    signal: "Hrv" | "RestingHr" | "Sleep";
+    source: string | null;
+    /** Null while the baseline is building or this week has too few readings. */
+    state: "Below" | "Within" | "Above" | null;
+    baseline: "NoData" | "Building" | "Provisional" | "Stable";
+    /** Days with a reading in the last 60. */
+    days: number;
+    /** That day's reading (sleep: last night) in ms, bpm or minutes; null when it isn't in yet. */
+    latest: number | null;
+    weekMean: number | null;
+    low: number | null;
+    high: number | null;
+    reason: string;
+    /** When the source changed and the baseline started over. */
+    note: string | null;
+}
+
+export interface ReadinessData {
+    date: string;
+    state: "NoData" | "Building" | "Normal" | "Reduced" | "Low";
+    baseline: "NoData" | "Building" | "Provisional" | "Stable";
+    reasons: string[];
+    signals: ReadinessSignalData[];
+}
+
+export interface GetReadinessOutput {
+    /** Null when Training science, Health data or the Readiness card is switched off. */
+    readiness: ReadinessData | null;
+}
+
+/** How recovered you look on a day. Kept on the device, so the Today card opens offline. */
+export async function getReadiness(date: string): Promise<ReadinessData | null> {
+    const out = await offlineCache.withFallback(`health:readiness:${date}`,
+        () => fetchFromServer<GetReadinessOutput>(`health/readiness?date=${date}`, "GET"));
+    return out.readiness;
+}
+
+/** One day's numbers as they are now: unlike `getHealth` asked again every time, because steps keep counting. */
+export function getHealthDay(date: string): Promise<HealthData> {
+    return offlineCache.withFallback(`health:day:${date}`,
+        () => fetchFromServer<HealthData>(`health?from=${date}&to=${date}`, "GET"));
 }
