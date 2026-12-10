@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Shared.Exceptions;
@@ -20,10 +21,15 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
     private const decimal KilojoulesPerKcal = 4.184m;
     private const int MaxNameLength = 120;
     private const int MaxBrandLength = 80;
+    /// <summary>Longer queries are searched as typed only: the brand guesses grow with every word.</summary>
+    private const int MaxBrandSplitWords = 6;
 
     public async Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default)
     {
-        var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(query)}&page_size={limit}&fields={Fields}";
+        var q = SearchQuery(query);
+        if (q.Length == 0) return new FoodSearchResult([]);
+        var langs = Uri.EscapeDataString(options.Value.SearchLanguages);
+        var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(q)}&langs={langs}&page_size={limit}&fields={Fields}";
         using var doc = await Get(url, ct);
         if (doc is null || !doc.RootElement.TryGetProperty("hits", out var hits) || hits.ValueKind != JsonValueKind.Array)
             return new FoodSearchResult([]);
@@ -40,6 +46,78 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
     }
 
     private string BaseUrl => options.Value.BaseUrl.TrimEnd('/');
+
+    /// <summary>
+    /// The query for Search-a-licious. Its text search doesn't look at brands, which are tags ("xx:albert-heijn"), so
+    /// "skyr albert heijn" would find nothing. Besides the words as typed, it also tries the leading or trailing words
+    /// as the brand: (skyr albert heijn) OR ((skyr) AND brands:"xx:albert-heijn") OR ((albert heijn) AND brands:"xx:skyr")…
+    /// Every AND sits in brackets: mixed AND/OR without them is a 400. Only letters and digits get through, so nothing
+    /// typed can change the query's syntax.
+    /// Typos are forgiven ("skur labert heijn", "colruit"): the same query again with every word and brand fuzzy, under
+    /// the exact one boosted, so what you typed right still comes first.
+    /// </summary>
+    public static string SearchQuery(string query)
+    {
+        var words = Words(query);
+        if (words.Count == 0) return "";
+        return $"({Clauses(words, fuzzy: false)})^{ExactBoost} OR ({Clauses(words, fuzzy: true)})";
+    }
+
+    private const int ExactBoost = 4;
+
+    /// <summary>
+    /// Edits a word may be off by: none under 4 letters (too many short words are one letter apart), one up to 7, then two.
+    /// The suffix is Lucene's fuzzy marker ("skur~1"); on a quoted brand tag it works the same.
+    /// </summary>
+    public static string Fuzz(string word) => word.Length < 4 ? "" : word.Length < 8 ? "~1" : "~2";
+
+    private static string Clauses(List<string> words, bool fuzzy)
+    {
+        var clauses = new List<string> { Text(words) };
+        if (words.Count <= MaxBrandSplitWords)
+        {
+            clauses.Add(Brand(words));
+            for (var k = 1; k < words.Count; k++)
+            {
+                clauses.Add($"({Text(words[..^k])} AND {Brand(words[^k..])})");
+                clauses.Add($"({Text(words[k..])} AND {Brand(words[..k])})");
+            }
+        }
+        return string.Join(" OR ", clauses.Where(c => !c.Contains("()", StringComparison.Ordinal)).Distinct());
+
+        // A lone and/or/not would read as an operator in the text; in a brand ("Côte d'Or") it's just a word.
+        string Text(List<string> textWords) =>
+            $"({string.Join(' ', textWords.Where(w => w is not ("and" or "or" or "not")).Select(w => fuzzy ? w + Fuzz(w) : w))})";
+        string Brand(List<string> brandWords)
+        {
+            var slug = Slug(brandWords);
+            return $"brands:\"xx:{slug}\"{(fuzzy ? Fuzz(slug) : "")}";
+        }
+    }
+
+    /// <summary>The runs of letters and digits, lower case. Lucene's operators and quotes fall away.</summary>
+    private static List<string> Words(string text)
+    {
+        var words = new List<string>();
+        var word = new StringBuilder();
+        foreach (var c in text.ToLowerInvariant().Append(' '))
+        {
+            if (char.IsLetterOrDigit(c)) { word.Append(c); continue; }
+            if (word.Length == 0) continue;
+            words.Add(word.ToString());
+            word.Clear();
+        }
+        return words;
+    }
+
+    /// <summary>A brand as Open Food Facts tags it: "Côte d'Or" is "cote-d-or".</summary>
+    private static string Slug(IEnumerable<string> words)
+    {
+        var plain = new StringBuilder();
+        foreach (var c in string.Join('-', words).Normalize(NormalizationForm.FormD))
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) plain.Append(c);
+        return plain.ToString().Normalize(NormalizationForm.FormC);
+    }
 
     /// <summary>The parsed response; null for "not found". Anything else that goes wrong means the service is unavailable.</summary>
     private async Task<JsonDocument?> Get(string url, CancellationToken ct)
@@ -106,7 +184,11 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
         };
         if (string.IsNullOrWhiteSpace(first)) return null;
         var colon = first.IndexOf(':', StringComparison.Ordinal);
-        var name = (colon is 2 && first[..2].All(char.IsAsciiLetterLower) ? first[3..] : first).Trim();
+        if (colon is not 2 || !first[..2].All(char.IsAsciiLetterLower)) return first.Trim();
+        // A tag: "albert-heijn" reads as "Albert Heijn"; one typed with capitals ("BONI") is kept as it was.
+        var tag = first[3..].Trim();
+        if (tag.Any(char.IsUpper)) return tag;
+        var name = string.Join(' ', tag.Split('-', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
         return name.Length == 0 ? null : name;
     }
 

@@ -1,4 +1,6 @@
+using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared.ValueObjects;
 using Bloom.Infrastructure.Persistence.EntityFramework.Queries;
@@ -82,5 +84,32 @@ public sealed class QueryTests(PostgresFixture db)
         Assert.Equal((exercise.Id.Value, "Strength"), (mapped.Id, mapped.Type));
         Assert.Contains(mapped.TargetMuscles, m => m.Value == "Chest");
         Assert.Equal(4, history.WeeklyActiveDaysGoal);
+    }
+
+    [SkippableFact]
+    public async Task Training_sets_are_flattened_out_of_the_workout_json()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var workout = LoggedWorkout.Create(user.Id, "Mixed",
+        [
+            LoggedExercise.Create(exercise.Id, 0,
+            [
+                LoggedSet.CreateStrength(0, 10, 60m, WeightUnit.Kg, null, SetMarker.WarmUp),
+                LoggedSet.CreateStrength(1, 5, 225m, WeightUnit.Lbs, 2),
+            ]),
+            LoggedExercise.Create(exercise.Id, 1, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(95), 3.1m, DistanceUnit.Miles)]),
+        ], loggedAt: new DateTime(2026, 11, 3, 7, 30, 0, DateTimeKind.Utc));
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
+
+        await using var qctx = db.NewQueryContext();
+        var sets = await new TrainingSetsQuery(qctx).Fetch(user.Id.Value);
+
+        Assert.Equal(3, sets.Count);
+        Assert.All(sets, s => Assert.Equal(new DateTime(2026, 11, 3, 7, 30, 0, DateTimeKind.Utc), s.LoggedAt));
+        Assert.Equal(SetMarker.WarmUp, sets[0].Marker);
+        Assert.Equal((5, 225m, WeightUnit.Lbs, 2), (sets[1].Reps!.Value, sets[1].Weight!.Value, sets[1].WeightUnit!.Value, sets[1].Rir!.Value));
+        Assert.Equal(ExerciseType.Cardio, sets[2].Type);
+        Assert.Equal((3.1m, DistanceUnit.Miles, TimeSpan.FromMinutes(95)), (sets[2].Distance!.Value, sets[2].DistanceUnit!.Value, sets[2].Duration!.Value));
     }
 }

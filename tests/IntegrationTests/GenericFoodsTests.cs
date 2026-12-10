@@ -60,6 +60,7 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         var rows = ctx.GenericFoods.Count(f => f.Id == "usda:173944");
         var found = (await new GenericFoodDatabase(ctx).Search("banana", 10)).Found;
         var nothing = (await new GenericFoodDatabase(ctx).Search("zzqx nothing", 10)).Found;
+        var typo = (await new GenericFoodDatabase(ctx).Search("bananna", 10)).Found;
 
         Assert.Equal(1, rows);
         Assert.Equal(["Bananas, raw", "Babyfood, fruit, bananas with tapioca, strained",
@@ -68,6 +69,7 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         Assert.Equal(358m, found[0].Per100G.Other!["potassium"]); // the jsonb column round-trips
         Assert.Contains(new FoodCandidatePortion("1 medium (7\" to 7-7/8\" long)", 118), found[0].Portions!);
         Assert.Empty(nothing);
+        Assert.Equal("Bananas, raw", typo[0].Name);   // nothing as typed: typos forgiven, the plain food first
     }
 
     [SkippableFact]

@@ -8,15 +8,39 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 public class FoodRepository(DomainDbContext context)
     : EfCoreGenericRepository<Food, FoodId>(context), IFoodRepository
 {
+    /// <summary>
+    /// The user's foods, every word typed in the name or the brand ("skyr albert heijn" finds Skyr by Albert Heijn). When
+    /// that finds nothing, typos are forgiven (<see cref="FuzzyWords"/>): "skur" finds Skyr, closest first.
+    /// </summary>
     public async Task<IReadOnlyList<Food>> ForUser(UserId userId, string? search = null, int limit = 200, CancellationToken ct = default)
     {
         var q = Context.Foods.Where(f => f.UserId == userId);
-        if (!string.IsNullOrWhiteSpace(search))
+        var words = search?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [];
+        foreach (var word in words)
         {
-            var pattern = $"%{search.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            var pattern = $"%{word.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
             q = q.Where(f => EF.Functions.ILike(f.Name, pattern, "\\") || (f.Brand != null && EF.Functions.ILike(f.Brand, pattern, "\\")));
         }
-        return await q.OrderBy(f => f.Name).Take(limit).ToListAsync(ct);
+        var found = await q.OrderBy(f => f.Name).Take(limit).ToListAsync(ct);
+        return found.Count > 0 || words.Length == 0 ? found : await Fuzzy(userId, search!, limit, ct);
+    }
+
+    private async Task<IReadOnlyList<Food>> Fuzzy(UserId userId, string search, int limit, CancellationToken ct)
+    {
+        var query = FuzzyWords.Words(search);
+        if (query.Count == 0) return [];
+        // Names and brands only: a user's library is small enough to compare in memory.
+        var names = await Context.Foods.Where(f => f.UserId == userId).Select(f => new { f.Id, f.Name, f.Brand }).ToListAsync(ct);
+        var ids = names
+            .Select(f => (f.Id, f.Name, Edits: FuzzyWords.Distance(query, FuzzyWords.Words($"{f.Name} {f.Brand}"))))
+            .Where(f => f.Edits != null)
+            .OrderBy(f => f.Edits).ThenBy(f => f.Name, StringComparer.Ordinal)
+            .Take(limit)
+            .Select(f => f.Id)
+            .ToList();
+        if (ids.Count == 0) return [];
+        var foods = await Context.Foods.Where(f => ids.Contains(f.Id)).ToListAsync(ct);
+        return ids.Select(id => foods.First(f => f.Id == id)).ToList();
     }
 
     public async Task<IReadOnlyList<Food>> WithIds(UserId userId, IReadOnlyCollection<FoodId> ids, CancellationToken ct = default)

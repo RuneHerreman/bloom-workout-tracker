@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Upload } from "lucide-react";
+import { TrendingUp, Upload } from "lucide-react";
 import type { ExpenditureData, FoodDayStatus, NutritionTargetsData } from "../types.ts";
 import ExpenditureLine from "./ExpenditureLine.tsx";
 
@@ -31,7 +31,10 @@ function DayDetails({ targets, status, statusBusy, onStatus, onEditTargets, expe
                 {/* Without targets the day total above offers "Set targets"; one place is enough. */}
                 {targets && <button type="button" className="food-text-btn food-action-btn" onClick={onEditTargets}>Edit targets</button>}
             </div>
-            <Link to="/import?from=macrofactor" className="food-import-link"><Upload size={14} aria-hidden /> Import from MacroFactor</Link>
+            <div className="food-details-links">
+                <Link to="/insights/calories" className="food-import-link"><TrendingUp size={14} aria-hidden /> Nutrition graphs</Link>
+                <Link to="/import?from=macrofactor" className="food-import-link"><Upload size={14} aria-hidden /> Import from MacroFactor</Link>
+            </div>
         </section>
     );
 }

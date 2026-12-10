@@ -1,8 +1,7 @@
 import type { CheckInData, NutritionGoalData } from "../types.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
-import { formatKcal } from "../foodMath.ts";
+import { GOAL_LABEL, formatKcal } from "../foodMath.ts";
 
-const GOAL_LABEL: Record<string, string> = { Lose: "losing", Maintain: "maintaining", Gain: "gaining" };
 
 interface CheckInBlockProps {
     goal: NutritionGoalData | null;

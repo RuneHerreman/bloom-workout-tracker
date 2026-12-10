@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { NutrientsData, NutritionTargetsData } from "../types.ts";
 import { addNutrients, fill, formatKcal } from "../foodMath.ts";
 import { MACROS, NUTRIENT_ROWS } from "./Macro.tsx";
+import Segmented from "../../../components/general/Segmented.tsx";
 
 const grams1 = (g: number) => (Math.round(g * 10) / 10).toLocaleString("en-GB");
 
@@ -29,23 +30,14 @@ export function FoodFacts({ n }: { n: NutrientsData }) {
     );
 }
 
-/** A two-way switch (Plate | Day, Food | Day): the shared segmented control, as radios. */
-export function ScopeSwitch<T extends string>({ label, options, value, onChange }: {
+/** A two-way switch (Plate | Day, Food | Day): the shared segmented control, compact. */
+export function ScopeSwitch<T extends string>(props: {
     label: string;
     options: readonly { value: T; label: string }[];
     value: T;
     onChange: (value: T) => void;
 }) {
-    return (
-        <div className="segmented segmented-sm food-scope" role="radiogroup" aria-label={label}>
-            {options.map(o => (
-                <button key={o.value} type="button" role="radio" aria-checked={value === o.value}
-                    className={`segmented-item${value === o.value ? " active" : ""}`} onClick={() => onChange(o.value)}>
-                    {o.label}
-                </button>
-            ))}
-        </div>
-    );
+    return <Segmented {...props} size="sm" className="food-scope" />;
 }
 
 const RING_R = 18.5;

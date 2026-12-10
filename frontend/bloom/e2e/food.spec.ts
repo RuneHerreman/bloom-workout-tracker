@@ -185,7 +185,6 @@ test.describe("faster food logging", () => {
         await sheet.getByRole("textbox", { name: /^Protein/ }).fill("5");
         await sheet.getByRole("textbox", { name: /^Fat/ }).fill("2");
         await sheet.getByRole("textbox", { name: /^Carbs/ }).fill("20");
-        await sheet.getByText("More nutrients").click();
         await sheet.getByRole("textbox", { name: /^Sodium/ }).fill("225");
         await sheet.getByRole("textbox", { name: /^B1, thiamine/ }).fill("0,1");
         await sheet.getByRole("button", { name: "Add food", exact: true }).click();
@@ -310,31 +309,28 @@ test.describe("expenditure estimate", () => {
         });
     });
 
-    test("/insights (body, energy balance)", async ({ page }, info) => {
+    test("/insights/energy-balance (weekly surplus and deficit)", async ({ page }, info) => {
         const allOff = info.project.name.endsWith("-all-off");
         await mockExpenditure(page, { kcal: 2980, quality: "High", reason: null, formulaKcal: 2710, weeks: twelveWeeks() });
-        await checkPage(page, "/insights", info, async p => {
-            await p.getByRole("tab", { name: "Body" }).click();
-            const heading = p.getByRole("heading", { name: "Energy balance" });
+        await checkPage(page, "/insights/energy-balance", info, async p => {
             if (allOff) {
-                // Nutrition off: no panel, and nothing is fetched or worked out for it.
-                await expect(heading).toHaveCount(0);
+                // Nutrition off: the module-off page, and nothing is fetched or worked out for it.
+                await expect(p.getByRole("heading", { name: "Energy balance" })).toHaveCount(0);
                 return;
             }
-            await expect(heading).toBeVisible();
-            await expect(p.locator(".energy-chart .recharts-bar-rectangle").first()).toBeVisible();
-            await expect(p.getByText("how sure: high")).toBeVisible();
+            await expect(p.getByRole("heading", { name: "Energy balance", level: 1 })).toBeVisible();
+            await expect(p.locator(".tchart rect").first()).toBeVisible();
         });
     });
 
-    test("/insights (body, energy balance, dark)", async ({ page }, info) => {
+    test("/insights/expenditure (dark)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await page.addInitScript(() => localStorage.setItem("theme", "dark"));
         await mockExpenditure(page, { kcal: 2980, quality: "Medium", reason: null, formulaKcal: 2710, weeks: twelveWeeks() });
-        await checkPage(page, "/insights", info, async p => {
-            await p.getByRole("tab", { name: "Body" }).click();
+        await checkPage(page, "/insights/expenditure", info, async p => {
             await expect(p.locator("html")).toHaveClass(/dark/);
-            await expect(p.getByRole("heading", { name: "Energy balance" })).toBeVisible();
+            await expect(p.getByText("Current estimate")).toBeVisible();
+            await expect(p.getByText("Medium")).toBeVisible();
         });
     });
 });
@@ -630,8 +626,8 @@ test.describe("setting targets", () => {
     });
 });
 
-// #122: the targets dialog suggests numbers (expenditure + the macro calculator's split for the latest weigh-in), and
-// the page's actions read as actions. Expenditure, weigh-ins and targets are answered here.
+// #122: the targets dialog shows what Bloom suggests (the expenditure moved by your goal, the check-in's macros, for the
+// latest weigh-in or else your profile weight). Expenditure, weigh-ins and targets are answered here.
 test.describe("suggested targets", () => {
     const one = (page: Page, path: string, json: unknown) =>
         page.route(url => url.pathname.endsWith(path), route => route.request().method() === "GET" ? route.fulfill({ json }) : route.fallback());
@@ -650,18 +646,22 @@ test.describe("suggested targets", () => {
         await one(page, "/api/food/targets", { targets: null });
     });
 
-    test("/food (targets: start from the expenditure)", async ({ page }) => {
+    test("/food (targets: use what Bloom suggests)", async ({ page }) => {
         await one(page, "/api/food/expenditure", { expenditure });
         await one(page, "/api/body", weighIn);
         const dialog = await openDialog(page);
-        await dialog.getByRole("button", { name: "Start from your expenditure (~2,580 kcal)" }).click();
+        const suggests = dialog.getByRole("region", { name: "Bloom suggests" });
+        await expect(suggests).toContainText("2,580 kcal");
+        await expect(suggests).toContainText("130 g protein · 360 g carbs · 70 g fat");
+        await suggests.getByRole("button", { name: "Use these" }).click();
 
         await expect(field(dialog, "Calories")).toHaveValue("2580");
         await expect(field(dialog, "Protein")).toHaveValue("130");
         await expect(field(dialog, "Carbs")).toHaveValue("360");
         await expect(field(dialog, "Fat")).toHaveValue("70");
         // Filled in: nothing left to offer.
-        await expect(dialog.getByRole("button", { name: /Start from|Fill in macros/ })).toHaveCount(0);
+        await expect(suggests.getByText("In use")).toBeVisible();
+        await expect(dialog.getByRole("button", { name: /Use these|Fill in macros/ })).toHaveCount(0);
     });
 
     test("/food (targets: fill in macros for typed calories)", async ({ page }) => {
@@ -669,7 +669,7 @@ test.describe("suggested targets", () => {
         await one(page, "/api/body", weighIn);
         const dialog = await openDialog(page);
         await field(dialog, "Calories").fill("2000");
-        await dialog.getByRole("button", { name: "Fill in macros for these calories" }).click();
+        await dialog.getByRole("button", { name: "Fill in macros for 2,000 kcal" }).click();
 
         await expect(field(dialog, "Calories")).toHaveValue("2000");
         await expect(field(dialog, "Protein")).toHaveValue("130");
@@ -677,22 +677,23 @@ test.describe("suggested targets", () => {
         await expect(field(dialog, "Fat")).toHaveValue("55");
     });
 
-    test("/food (targets: no weigh-in, no suggestion)", async ({ page }) => {
+    test("/food (targets: no weigh-in, the profile weight is used)", async ({ page }) => {
         await one(page, "/api/food/expenditure", { expenditure });
         await one(page, "/api/body", []);
         const dialog = await openDialog(page);
-        await expect(dialog.getByText("macro calculator")).toBeVisible();
-        await expect(dialog.getByRole("button", { name: /Start from|Fill in macros/ })).toHaveCount(0);
+        // The seeded user weighs 80 kg in their profile: the same numbers as with that weigh-in.
+        await expect(dialog.getByRole("region", { name: "Bloom suggests" })).toContainText("130 g protein · 360 g carbs · 70 g fat");
     });
 
-    test("/food (targets: expenditure estimate off, nothing to start from)", async ({ page }) => {
+    test("/food (targets: expenditure estimate off, nothing to suggest)", async ({ page }) => {
         await one(page, "/api/food/expenditure", { expenditure: null });
         await one(page, "/api/body", weighIn);
         const dialog = await openDialog(page);
-        await expect(dialog.getByRole("button", { name: /Start from/ })).toHaveCount(0);
+        await expect(dialog.getByRole("region", { name: "Bloom suggests" })).toHaveCount(0);
+        await expect(dialog.getByText("macro calculator")).toBeVisible();
         // Typed calories still get their macros.
         await field(dialog, "Calories").fill("2000");
-        await expect(dialog.getByRole("button", { name: "Fill in macros for these calories" })).toBeVisible();
+        await expect(dialog.getByRole("button", { name: "Fill in macros for 2,000 kcal" })).toBeVisible();
     });
 });
 
@@ -742,7 +743,7 @@ test.describe("nutrient breakdown", () => {
             from: "2026-12-07", to: "2026-12-13", loggedDays: 3, average: n(1800, { sodium: 2100 }), coverage: { fibre: 1, sodium: 1 },
         } }));
         await checkPage(page, "/food", info, async p => {
-            await p.getByRole("button", { name: "Nutrients" }).click();
+            await p.getByRole("button", { name: "Nutrients", exact: true }).click();
             const dialog = p.getByRole("dialog", { name: "Nutrients" });
             // By the name at the start of the row: a partial row's name also holds "partial".
             const row = (name: string) => dialog.locator(".food-nutrients-row").filter({ has: p.locator(".food-nutrients-name", { hasText: new RegExp(`^${name}(?:partial|$)`) }) });
@@ -789,7 +790,7 @@ test.describe("nutrient targets", () => {
             return route.fulfill({ json: saved ? targets({ min: 200, source: "Custom" }) : targets({ min: 110, source: "Reference" }) });
         });
         await page.goto("/food");
-        await page.getByRole("button", { name: "Nutrients" }).click();
+        await page.getByRole("button", { name: "Nutrients", exact: true }).click();
         const dialog = page.getByRole("dialog", { name: "Nutrients" });
         const row = (name: string) => dialog.locator(".food-nutrients-row").filter({ has: page.locator(".food-nutrients-name", { hasText: new RegExp(`^${name}(?:partial|$)`) }) });
         await expect(row("Vitamin C")).toContainText("/ 110 mg");
