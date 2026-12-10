@@ -53,6 +53,10 @@ internal static class PreferencesJson
         GoalReachedNotification = p.GoalReachedNotification,
         ConnectionProblemNotification = p.ConnectionProblemNotification,
         HideSensitiveNumbers = p.HideSensitiveNumbers,
+        HiddenDashboardCards = p.HiddenDashboardCards.OrderBy(c => c).ToList(),
+        PinnedDashboardCards = p.PinnedDashboardCards.ToList(),
+        DashboardRings = p.DashboardRings.ToList(),
+        DashboardTodayStyle = p.DashboardTodayStyle,
     }, Options);
 
     public static UserPreferences Deserialize(string json)
