@@ -3740,6 +3740,49 @@
           }
         }
       },
+      "AverageTargetsData": {
+        "required": [
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "BestEffortData": {
         "required": [
           "key",
@@ -4901,6 +4944,12 @@
               "null",
               "boolean"
             ]
+          },
+          "trainingDayTargets": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -4916,7 +4965,8 @@
           "adjustedWeightSuggestions",
           "expenditureEstimate",
           "weeklyCheckIn",
-          "nutrientTargets"
+          "nutrientTargets",
+          "trainingDayTargets"
         ],
         "type": "object",
         "properties": {
@@ -4951,6 +5001,9 @@
             "type": "boolean"
           },
           "nutrientTargets": {
+            "type": "boolean"
+          },
+          "trainingDayTargets": {
             "type": "boolean"
           }
         }
@@ -8426,6 +8479,15 @@
           },
           "checkInDay": {
             "type": "string"
+          },
+          "trainingShiftPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -8474,6 +8536,22 @@
               "string"
             ],
             "format": "int32"
+          },
+          "dayKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "average": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AverageTargetsData"
+              }
+            ]
           }
         }
       },
@@ -9505,6 +9583,22 @@
           },
           "checkInDay": {
             "type": "string"
+          },
+          "trainingShiftPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

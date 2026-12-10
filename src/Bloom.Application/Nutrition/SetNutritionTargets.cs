@@ -11,7 +11,7 @@ public sealed record SetNutritionTargetsInput(int Kcal, int ProteinG, int CarbsG
 public sealed record SetNutritionTargetsOutput(NutritionTargetsData Targets);
 
 /// <summary>Sets your daily calorie and macro targets (by hand, or from the macro calculator).</summary>
-public class SetNutritionTargets(IUnitOfWork uow, ICurrentUser currentUser, TimeProvider time, ILogger<SetNutritionTargets> logger)
+public class SetNutritionTargets(IUnitOfWork uow, ICurrentUser currentUser, ITrainingDaysQuery trainingDays, TimeProvider time, ILogger<SetNutritionTargets> logger)
     : IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>
 {
     public async Task<SetNutritionTargetsOutput> Execute(SetNutritionTargetsInput input, CancellationToken ct = default)
@@ -24,10 +24,12 @@ public class SetNutritionTargets(IUnitOfWork uow, ICurrentUser currentUser, Time
 
         var repo = uow.Repo<INutritionTargetsRepository>();
         var targets = await repo.ForUser(currentUser.UserId, ct);
+        var goal = await uow.Repo<INutritionGoalRepository>().ForUser(currentUser.UserId, ct);
+        var split = await TrainingDayTargets.SplitFor(uow, trainingDays, currentUser.UserId, goal, from, ct);
         if (targets is null)
-            targets = NutritionTargets.Create(currentUser.UserId, from, input.Kcal, input.ProteinG, input.CarbsG, input.FatG);
+            targets = NutritionTargets.Create(currentUser.UserId, from, input.Kcal, input.ProteinG, input.CarbsG, input.FatG, split);
         else
-            targets.Set(from, input.Kcal, input.ProteinG, input.CarbsG, input.FatG);
+            targets.Set(from, input.Kcal, input.ProteinG, input.CarbsG, input.FatG, split);
         await repo.Save(targets);
         await uow.Do(ct);
 

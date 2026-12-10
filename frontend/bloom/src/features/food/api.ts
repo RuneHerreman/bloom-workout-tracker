@@ -107,28 +107,20 @@ export function setFoodDayStatus(date: string, status: FoodDayStatus): Promise<F
     return fetchFromServer<FoodDayData>(`food/days/${date}/status`, "PUT", { status });
 }
 
-const _targets = new Map<string, Promise<NutritionTargetsData | null>>();
-
 /**
  * The targets that applied on a day (yyyy-MM-dd), or null when none were set by then. Targets have a history (#111):
- * accepting a check-in changes today and later, earlier days keep theirs. Remembered per day, also on the device.
+ * accepting a check-in changes today and later, earlier days keep theirs. Always asked again, because logging a workout
+ * turns a rest day into a training day (#130); the last answer per day is kept on the device for offline.
  */
-export function getTargets(date: string): Promise<NutritionTargetsData | null> {
-    let found = _targets.get(date);
-    if (!found) {
-        found = remember(offlineCache.withFallback(`food:targets:${date}`,
-            () => fetchFromServer<GetNutritionTargetsOutput>(`food/targets?date=${date}`, "GET"))
-            .then(o => o.targets)
-            .catch(e => { _targets.delete(date); throw e; }));
-        _targets.set(date, found);
-    }
-    return found;
+export async function getTargets(date: string): Promise<NutritionTargetsData | null> {
+    const out = await offlineCache.withFallback(`food:targets:${date}`,
+        () => fetchFromServer<GetNutritionTargetsOutput>(`food/targets?date=${date}`, "GET"));
+    return out.targets;
 }
 
 /** Sets the targets from a day on. */
 export async function setTargets(body: SetNutritionTargetsBody): Promise<NutritionTargetsData> {
     const targets = await fetchFromServer<NutritionTargetsData>("food/targets", "PUT", body);
-    _targets.clear();
     _nutrientTargets.clear();
     return targets;
 }
@@ -152,7 +144,6 @@ export function checkInNow(today: string): Promise<CheckInData> {
 /** Takes the suggestion (or your edit) as your targets from `from` on. */
 export async function acceptCheckIn(id: string, body: AcceptCheckInBody): Promise<NutritionTargetsData> {
     const targets = await fetchFromServer<NutritionTargetsData>(`food/check-ins/${id}/accept`, "POST", body);
-    _targets.clear();
     _nutrientTargets.clear();
     return targets;
 }

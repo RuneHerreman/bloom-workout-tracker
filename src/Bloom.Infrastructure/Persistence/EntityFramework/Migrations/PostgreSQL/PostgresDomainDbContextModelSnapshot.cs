@@ -619,6 +619,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<int>("TrainingShiftPct")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -1663,6 +1666,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<int>("Kcal");
 
                             b1.Property<int>("ProteinG");
+
+                            b1.Property<decimal?>("TrainingDaysPerWeek");
+
+                            b1.Property<int?>("TrainingShiftPct");
 
                             b1.HasKey("NutritionTargetsId", "__synthesizedOrdinal");
 
