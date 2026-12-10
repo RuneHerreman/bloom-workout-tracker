@@ -85,6 +85,10 @@
     --macro-fat:     #ffc446;
     --macro-carbs:   #4db179;
     --macro-on:      #1a1a1a; /* text on a macro fill: AA on all three, light and dark */
+    /* The other nutrient groups next to the macros (MacroFactor's): vitamins violet, minerals rose, the rest blue. Fills only. */
+    --nutrient-vitamins: #a78bfa;
+    --nutrient-minerals: #f2738c;
+    --nutrient-other:    #6c9cf0;
     --marker-drop:    #3b7352;
     --marker-failure: #b91c1c;
 
@@ -159,6 +163,9 @@
     --macro-protein: #ff8660;
     --macro-fat:     #ffc446;
     --macro-carbs:   #4db179;
+    --nutrient-vitamins: #b39dfc;
+    --nutrient-minerals: #f4869b;
+    --nutrient-other:    #82abf3;
     --marker-drop:    #7fd6a6;
     --marker-failure: #f28b82;
 

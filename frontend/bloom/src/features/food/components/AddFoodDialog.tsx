@@ -17,7 +17,9 @@ import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm from "./FoodForm.tsx";
 import NumberField from "./NumberField.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
-import { CarbBreakdown, FoodFacts, ScopeSwitch, TargetImpact } from "./FoodFacts.tsx";
+import { ScopeSwitch } from "./FoodFacts.tsx";
+import NutrientBreakdown from "./NutrientBreakdown.tsx";
+import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
 import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 
 interface AddFoodDialogProps {
@@ -387,16 +389,16 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                 </button>
             </div>
 
-            {step.kind !== "pick" && (
-                <div className={`food-step-title${step.kind === "plate" ? " is-plate" : step.kind === "amount" ? " is-food" : ""}`}>
+            {/* A food has its own title row (FoodDetail). */}
+            {step.kind !== "pick" && step.kind !== "amount" && (
+                <div className={`food-step-title${step.kind === "plate" ? " is-plate" : ""}`}>
                     {back && (
                         <button type="button" className="food-icon-btn food-step-back" aria-label="Back" onClick={back}>
                             <ChevronLeft size={20} aria-hidden />
                         </button>
                     )}
                     <p className="food-step-name">
-                        {step.kind === "amount" ? <FoodName name={step.food.name} brand={step.food.brand} />
-                            : step.kind === "product" ? <FoodName name={step.product.name} brand={step.product.brand} />
+                        {step.kind === "product" ? <FoodName name={step.product.name} brand={step.product.brand} />
                             : title}
                     </p>
                 </div>
@@ -589,7 +591,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
             )}
 
             {step.kind === "plate" && (
-                <PlateView plate={plate} totals={plateTotals} day={dayTotals} targets={targets}
+                <PlateView plate={plate} totals={plateTotals} day={dayTotals} targets={targets} date={date}
                     onChange={updateOnPlate} onEditQuick={item => setStep({ kind: "quick-edit", item })}
                     onRemove={key => setPlate(list => { const next = list.filter(i => i.key !== key); if (!next.length) setStep({ kind: "pick" }); return next; })} />
             )}
@@ -614,11 +616,11 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
             {step.kind === "new" && (
                 <FoodForm
                     initialName={typedBarcode ? "" : query.trim()}
+                    initialBarcode={typedBarcode ? q : undefined}
                     onCancel={() => setStep({ kind: "pick" })}
                     onSave={async body => {
-                        const food = typedBarcode
-                            ? await saveDatabaseFood({ ...body, externalId: q })
-                            : await createFood(body);
+                        // A barcode no database knows becomes your own food with that barcode: the next scan finds it.
+                        const food = await createFood(body);
                         setFoods(list => [...(list ?? []), food]);
                         setStep({ kind: "amount", food });
                     }}
@@ -674,7 +676,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
 
             {step.kind === "amount" && (
                 <AmountForm key={step.food.id} food={step.food} last={step.last} busy={logging}
-                    plate={plateSum} error={plateError} targets={targets} day={withPlate}
+                    plate={plateSum} error={plateError} targets={targets} date={date} day={withPlate} onBack={() => setStep({ kind: "pick" })}
                     onAdd={addToPlate} onLog={item => logAll([item])}
                     onEdit={() => setStep(step.food.recipe ? { kind: "recipe", food: step.food } : { kind: "edit", food: step.food })} />
             )}
@@ -724,10 +726,13 @@ interface AmountFormProps {
     onLog: (item: PlateItem) => void;
     /** Open the food (or recipe) itself to change its values. */
     onEdit: () => void;
+    onBack: () => void;
+    /** The day the food goes on (yyyy-MM-dd). */
+    date: string;
 }
 
 /** A food: its numbers for the amount picked, what that does to the day, and a bottom bar with the amount and the two actions. */
-function AmountForm({ food, last, busy, plate, error: plateError, day, targets, onAdd, onLog, onEdit }: AmountFormProps) {
+function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onEdit, onBack }: AmountFormProps) {
     const first = food.servings[0];
     const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
     const [unit, setUnit] = useState<AmountUnit>(
@@ -755,17 +760,10 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
 
     const count = plate.count + (amountError ? 0 : 1);
     return (
-        <form className="food-form food-sheet-form" onSubmit={submit} noValidate>
-            <FoodFacts n={shown} />
-            {/* MacroFactor's round actions under the numbers, in their columns. */}
-            <div className="food-entry-actions">
-                <button type="button" className="food-round-action" onClick={onEdit}>
-                    <span aria-hidden><Pencil size={18} /></span>{food.recipe ? "Edit recipe" : "Edit food"}
-                </button>
-            </div>
-            <TargetImpact n={shown} day={day} targets={targets} />
-            <CarbBreakdown n={shown} targets={targets} />
-            <div className="food-sheet-foot food-amount-foot">
+        <FoodDetail name={food.name} brand={food.brand} onBack={onBack} n={shown} day={day} targets={targets} date={date} onSubmit={submit}
+            breakdownId="food-detail-nutrients"
+            actions={<RoundAction icon={<Pencil size={18} />} label={food.recipe ? "Edit recipe" : "Edit food"} onClick={onEdit} />}
+            foot={<>
                 {plateError && <p className="food-error" role="alert">{plateError}</p>}
                 <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} error={tried ? amountError : null} onUnit={u => {
                     setUnit(u);
@@ -779,8 +777,7 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
                         {busy ? "Logging…" : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
                     </button>
                 </div>
-            </div>
-        </form>
+            </>} />
     );
 }
 
@@ -952,12 +949,13 @@ function PlateRow({ item, onChange, onEditQuick, onRemove }: {
  * against the target when there is one (the tick), otherwise as its share of the day with the plate. Day: where the
  * day ends up with the plate, against the target; without one there's nothing to measure, so the number stands alone.
  */
-function PlateView({ plate, totals, day, targets, onChange, onEditQuick, onRemove }: {
+function PlateView({ plate, totals, day, targets, date, onChange, onEditQuick, onRemove }: {
     plate: PlateItem[];
     totals: NutrientsData;
     /** What's logged today, without the plate. */
     day: NutrientsData;
     targets: NutritionTargetsData | null;
+    date: string;
     onChange: (key: string, item: PlateItem) => void;
     onEditQuick: (item: PlateItem) => void;
     onRemove: (key: string) => void;
@@ -1004,8 +1002,8 @@ function PlateView({ plate, totals, day, targets, onChange, onEditQuick, onRemov
                     })}
                 </ul>
             </section>
-            {/* As on a food: what the plate's carbs are made of (MacroFactor's plate shows it too). */}
-            <CarbBreakdown n={totals} targets={targets} />
+            {/* As on a food: every nutrient the plate brings, partial where only some of its foods list one. */}
+            <NutrientBreakdown n={totals} items={plate.map(p => p.preview.nutrients)} targets={targets} date={date} headingId="food-plate-nutrients" />
         </div>
     );
 }

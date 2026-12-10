@@ -23,6 +23,7 @@ public sealed record PreferenceChanges
     public bool? AdjustedWeightSuggestions { get; init; }
     public bool? ExpenditureEstimate { get; init; }
     public bool? WeeklyCheckIn { get; init; }
+    public bool? NutrientTargets { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }

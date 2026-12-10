@@ -103,7 +103,8 @@ public sealed class FoodSearchTests : ApplicationTestBase
         Assert.True(byName.OnlineUnavailable);
         Assert.Equal(["Skyr with honey"], byName.Foods.Select(f => f.Name));
         Assert.Empty(byName.Products);
-        Assert.True(byBarcode.OnlineUnavailable);
+        // A barcode one of your foods has is answered by that food: the database isn't asked, so nothing is missing.
+        Assert.False(byBarcode.OnlineUnavailable);
         Assert.Equal(["Nutella"], byBarcode.Foods.Select(f => f.Name));
     }
 

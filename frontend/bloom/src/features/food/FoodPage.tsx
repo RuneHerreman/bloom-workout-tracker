@@ -10,7 +10,7 @@ import { localToday } from "../body/api.ts";
 import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
-import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
+import { atTime, defaultTime, latestFoodDate, mondayOf, shiftDate } from "./timeline.ts";
 import { canScanBarcodes } from "./barcode.ts";
 import WeekStrip from "./components/WeekStrip.tsx";
 import DayBars from "./components/DayBars.tsx";
@@ -19,6 +19,7 @@ import FoodTimeline, { type DayEntry } from "./components/FoodTimeline.tsx";
 import AddFoodDialog from "./components/AddFoodDialog.tsx";
 import EntryDialog from "./components/EntryDialog.tsx";
 import TargetsDialog from "./components/TargetsDialog.tsx";
+import NutrientsDialog from "./components/NutrientsDialog.tsx";
 import CopySaveDialog from "./components/CopySaveDialog.tsx";
 import GoalDialog from "./components/GoalDialog.tsx";
 import CheckInBlock from "./components/CheckInBlock.tsx";
@@ -33,6 +34,7 @@ type Dialog =
     | { kind: "goal" }
     | { kind: "edit-check-in"; checkIn: CheckInData }
     | { kind: "actions"; entries: FoodEntryData[]; all: boolean }
+    | { kind: "nutrients" }
     | null;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -40,6 +42,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function dayLabel(date: string, today: string): string {
     if (date === today) return "Today";
     if (date === shiftDate(today, -1)) return "Yesterday";
+    if (date === shiftDate(today, 1)) return "Tomorrow";
     const [y, m, d] = date.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", {
         weekday: "long", day: "numeric", month: "long", ...(String(y) !== today.slice(0, 4) ? { year: "numeric" } : {}),
@@ -50,7 +53,7 @@ function FoodContent() {
     const today = localToday();
     const [params, setParams] = useSearchParams();
     const asked = params.get("date");
-    const date = asked && DATE_RE.test(asked) && asked <= today ? asked : today;
+    const date = asked && DATE_RE.test(asked) && asked <= latestFoodDate(today) ? asked : today;
     const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true });
 
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
@@ -222,7 +225,7 @@ function FoodContent() {
                         <button type="button" className="food-icon-btn food-date-btn" onClick={openPicker}>
                             <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
                         </button>
-                        <input ref={dateInput} type="date" className="food-date" value={date} max={today} tabIndex={-1} aria-hidden
+                        <input ref={dateInput} type="date" className="food-date" value={date} max={latestFoodDate(today)} tabIndex={-1} aria-hidden
                             onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
                     </span>
                 }
@@ -236,7 +239,8 @@ function FoodContent() {
                         <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
                             onSelect={setDate} onWeek={setWeek} />
                         {settled || entries.length > 0
-                            ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets} />
+                            ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets}
+                                onNutrients={() => { setNotice(null); setDialog({ kind: "nutrients" }); }} />
                             : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
                         {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
                         <p className="food-notice-line" role="status">{notice}</p>
@@ -291,6 +295,9 @@ function FoodContent() {
                         if (to === date) { if (status === "synced") load(date); } else setDate(to);
                     }}
                     onSaved={name => { setDialog(null); setNotice(`Saved “${name}”. Find it under Add.`); }} />
+            )}
+            {dialog?.kind === "nutrients" && (
+                <NutrientsDialog dayLabel={label} monday={week} totals={totals} coverage={day?.coverage} targets={targets} date={date} today={today} onClose={() => setDialog(null)} />
             )}
             {dialog?.kind === "targets" && (
                 <TargetsDialog targets={targets} from={today} onClose={() => setDialog(null)}

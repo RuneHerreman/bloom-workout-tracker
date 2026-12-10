@@ -57,7 +57,8 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - `IFoodDatabase` is one port with three adapters, composed in `Main/Modules/GenericFoods`: `CombinedFoodDatabase` over
   `GenericFoodDatabase` (the local `GenericFoods` table) and the cached Open Food Facts client. A plain query lists
   generic foods first (at most half the list), then products; a query that contains a whole brand of the products
-  found ("yoplait skyr") lists the products first. Barcodes go to Open Food Facts only.
+  found ("yoplait skyr") lists the products first. A barcode finds your own food with it first; only an unknown one
+  goes to Open Food Facts.
 - Open Food Facts down: the generic matches still come back with `FoodSearchResult.Incomplete`, which the use case turns
   into `OnlineUnavailable`; only when nothing generic matched does it throw as before.
 - The table is reference data, not a domain aggregate. `import-generic-foods <zip|json>...` (`GenericFoodImporter`,
@@ -85,3 +86,24 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   ALA + EPA + DPA + DHA). `GenericFoods.Other` is `jsonb`; rerun `import-generic-foods` to fill it. The frontend sends
   a product's `other` back when saving it, so the copy keeps it. Plan for the rest (sources, breakdown, targets, barcodes):
   `docs/plans/nutrients-targets-barcodes.md`.
+
+## Nutrient targets **(tested: `NutrientTargetsTests`, `UserPreferencesTests`, `e2e/food.spec.ts`)**
+- Every nutrient but energy and the macros has a goal (min) and/or a limit (max). The reference values are **computed,
+  not stored**: `Application/Nutrition/NutrientReference.cs`, EFSA first and US/WHO where EFSA has none, from age, sex,
+  weight (the trend of the last 60 days, else the profile) and the calorie target. Without a sex it takes the lower of
+  the two values; without calories the shares of kcal are left out. Each row says where its value comes from (`Basis`).
+- Your own values are `NutrientOverride`s in `DailyTargets.Nutrients`, so they're dated like the calorie targets:
+  `SetNutrients(from, …)` applies from that day on and earlier days keep theirs; setting new calorie targets carries
+  them forward. An override is a min/max of your own, or `Off`. Only what differs from the reference is stored.
+- `GET/PUT /api/food/nutrient-targets` (needs calorie targets first). Off with `feedback.nutrientTargets`: the bars show
+  no targets and the endpoint returns null, nothing is deleted. The breakdown's bars put the goal tick at 60 % of the
+  bar and a limit at its end.
+
+## Barcodes **(tested: `BarcodeTests`, `BarcodeLookupTests`, `e2e/food.spec.ts`)**
+- `Barcode` (Domain value object) keeps EAN-8, UPC-A, EAN-13 and GTIN-14 as GTIN-14 after checking the GS1 check digit,
+  so a product matches however it was scanned; 6–7 digit store codes stay as typed. Shown without the padding.
+- Stored in `FoodBarcodes` (FoodId, Code), at most 10 per food, none on a recipe. One food per barcode **per user** is
+  enforced in the use cases (`FoodBarcodes.Set`), not by an index: a barcode on another of your foods is a 409
+  (`BarcodeTakenException`) unless the request says `moveBarcodes`, which takes it off that food.
+- Saving an Open Food Facts product gives the copy its barcode, unless another of your foods already has it. The
+  migration copied existing products' `ExternalId` into `FoodBarcodes`.

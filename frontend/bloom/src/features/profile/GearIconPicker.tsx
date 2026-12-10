@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { GEAR_KINDS, KIND_LABELS, type GearKind } from "./gearKinds.ts";
 import GearIcon from "./GearIcon.tsx";
+import { useBackCloses } from "../../hooks/useBackCloses.ts";
 
 interface Props {
     name: string;
@@ -20,6 +21,8 @@ interface Props {
  */
 function GearIconPicker({ name, kind, picked, guessed, disabled, onPick }: Props) {
     const [open, setOpen] = useState(false);
+    // Back (the phone gesture) closes it instead of leaving the page.
+    useBackCloses(() => setOpen(false), open);
     const rootRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {

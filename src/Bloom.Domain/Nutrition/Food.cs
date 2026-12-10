@@ -32,15 +32,20 @@ public class Food : AggregateRoot<FoodId>
     public const string RecipeServingName = "serving";
     /// <summary>An icon is one emoji (a few code units for flags and joined sequences).</summary>
     public const int MaxIconLength = 16;
+    /// <summary>A product can have several barcodes (multipacks, a new label).</summary>
+    public const int MaxBarcodes = 10;
 
     private List<ServingSize> _servings = [];
     private List<RecipeIngredient> _ingredients = [];
+    private List<Barcode> _barcodes = [];
 
     public UserId UserId { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string? Brand { get; private set; }
     public Nutrients Per100G { get; private set; } = Nutrients.Zero;
     public IReadOnlyList<ServingSize> Servings => _servings.AsReadOnly();
+    /// <summary>The barcodes that find this food when scanned, before any food database is asked.</summary>
+    public IReadOnlyList<Barcode> Barcodes => _barcodes.AsReadOnly();
     public FoodSource Source { get; private set; }
     /// <summary>The food's id where it came from (a barcode for Open Food Facts), so a second import reuses this copy.</summary>
     public string? ExternalId { get; private set; }
@@ -135,6 +140,25 @@ public class Food : AggregateRoot<FoodId>
         ValidateState();
     }
 
+    /// <summary>
+    /// The food's barcodes, replacing the ones it had. Not a change to its values. Uniqueness across your foods is the
+    /// caller's to keep (a barcode on another food moves, see <see cref="RemoveBarcode"/>).
+    /// </summary>
+    public void SetBarcodes(IEnumerable<Barcode> barcodes)
+    {
+        var next = barcodes.Distinct().ToList();
+        if (next.SequenceEqual(_barcodes)) return;
+        _barcodes = next;
+        UpdatedAt = DateTime.UtcNow;
+        ValidateState();
+    }
+
+    /// <summary>Takes a barcode off this food (it moved to another of your foods).</summary>
+    public void RemoveBarcode(Barcode barcode)
+    {
+        if (_barcodes.Remove(barcode)) UpdatedAt = DateTime.UtcNow;
+    }
+
     /// <summary>The nutrients in <paramref name="grams"/> of this food.</summary>
     public Nutrients For(decimal grams) => Per100G.Scale(grams / 100m);
 
@@ -172,6 +196,9 @@ public class Food : AggregateRoot<FoodId>
             throw new ArgumentException("Per 100 g a food has at most 900 kcal and 100 g of macros.", nameof(Per100G));
         Asserts.EnsureLessThan(_servings.Count, MaxServings + 1);
         Asserts.EnsureLessThan(_ingredients.Count, MaxIngredients + 1);
+        Asserts.EnsureLessThan(_barcodes.Count, MaxBarcodes + 1);
+        if (IsRecipe && _barcodes.Count > 0)
+            throw new ArgumentException("A recipe has no barcode.", nameof(Barcodes));
         if (IsRecipe != (_ingredients.Count > 0))
             throw new ArgumentException("Only a recipe has ingredients, and a recipe has at least one.", nameof(Ingredients));
         if (_ingredients.Any(i => i.FoodId == Id))

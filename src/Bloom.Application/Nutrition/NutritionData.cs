@@ -19,7 +19,8 @@ public sealed record ServingSizeData(string Name, decimal Grams);
 /// <param name="UpdatedAt">When it last changed, for sorting your library.</param>
 public sealed record FoodData(
     Guid Id, string Name, string? Brand, NutrientsData Per100G, IReadOnlyList<ServingSizeData> Servings, string Source, string? ExternalId,
-    RecipeData? Recipe = null, string? Icon = null, DateTime? CreatedAt = null, DateTime? UpdatedAt = null);
+    RecipeData? Recipe = null, string? Icon = null, DateTime? CreatedAt = null, DateTime? UpdatedAt = null,
+    IReadOnlyList<string>? Barcodes = null);
 
 public sealed record RecipeIngredientData(Guid FoodId, string Name, decimal Grams);
 
@@ -47,10 +48,29 @@ public sealed record FoodEntryData(
 
 /// <param name="Status">Complete, or Incomplete when not everything eaten was logged.</param>
 /// <param name="Entries">By time eaten (LoggedAt).</param>
-public sealed record FoodDayData(DateOnly Date, string Status, IReadOnlyList<FoodEntryData> Entries, NutrientsData Totals);
+/// <param name="Coverage">Per nutrient (fibre and the other nutrients), the share of the day's calories from foods that
+/// know it, 0–1; missing = no food does. See <see cref="NutrientCoverage"/>.</param>
+public sealed record FoodDayData(
+    DateOnly Date, string Status, IReadOnlyList<FoodEntryData> Entries, NutrientsData Totals,
+    IReadOnlyDictionary<string, decimal>? Coverage = null);
 
 /// <param name="From">The first day these targets apply to.</param>
 public sealed record NutritionTargetsData(DateOnly From, int Kcal, int ProteinG, int CarbsG, int FatG);
+
+/// <summary>One nutrient's target on a day.</summary>
+/// <param name="Min">The goal: aim for at least this much (catalog unit); null = none.</param>
+/// <param name="Max">The limit: stay under this; null = none.</param>
+/// <param name="Source">Reference, Custom (your own) or Off (you switched its target off).</param>
+/// <param name="Basis">Where the numbers come from ("EFSA PRI, men; limit EFSA UL"), or "Your own".</param>
+/// <param name="ReferenceMin">The reference goal, also when yours replaces it (the editor's starting point).</param>
+/// <param name="ReferenceMax">The reference limit, likewise.</param>
+public sealed record NutrientTargetData(
+    string Key, decimal? Min, decimal? Max, string Source, string? Basis, decimal? ReferenceMin, decimal? ReferenceMax);
+
+/// <param name="Nutrients">Every nutrient with a target (or switched off), catalog order; energy and macros aren't here.</param>
+/// <param name="SexMissing">No sex in the profile: values that differ use the lower of men's and women's.</param>
+/// <param name="HasCalorieTargets">Calorie targets set: per-calorie limits need them, and your own targets are saved with them.</param>
+public sealed record NutrientTargetsData(DateOnly Date, IReadOnlyList<NutrientTargetData> Nutrients, bool SexMissing, bool HasCalorieTargets);
 
 /// <param name="Goal">Lose, Maintain or Gain.</param>
 /// <param name="RatePct">% of body weight per week (always positive; 0 when maintaining).</param>
@@ -96,7 +116,8 @@ internal static class NutritionMapping
             ? new RecipeData(f.Ingredients.Select(i => new RecipeIngredientData(i.FoodId.Value, i.Name, i.Grams)).ToList(),
                 f.CookedGrams, f.RecipeServings, f.RecipeGrams)
             : null,
-        f.Icon, DateTime.SpecifyKind(f.CreatedAt, DateTimeKind.Utc), DateTime.SpecifyKind(f.UpdatedAt, DateTimeKind.Utc));
+        f.Icon, DateTime.SpecifyKind(f.CreatedAt, DateTimeKind.Utc), DateTime.SpecifyKind(f.UpdatedAt, DateTimeKind.Utc),
+        f.Barcodes.Select(b => b.Display).ToList());
 
     public static MealItemData ToData(this MealItem i) => new(
         i.FoodId?.Value, i.Name, i.Brand, i.Grams, i.ServingName, i.ServingCount, i.Nutrients.ToData());
@@ -110,11 +131,12 @@ internal static class NutritionMapping
         DateTime.SpecifyKind(e.LoggedAt, DateTimeKind.Utc), e.Imported);
 
     public static FoodDayData ToData(this FoodDay d) =>
-        new(d.Date, d.Status.ToString(), d.Entries.OrderBy(e => e.LoggedAt).Select(e => e.ToData()).ToList(), d.Totals.ToData());
+        new(d.Date, d.Status.ToString(), d.Entries.OrderBy(e => e.LoggedAt).Select(e => e.ToData()).ToList(), d.Totals.ToData(),
+            NutrientCoverage.Of(d.Entries.Select(e => e.Nutrients).ToList()));
 
     /// <summary>A day nothing was logged on yet: complete, empty.</summary>
     public static FoodDayData EmptyDay(DateOnly date) =>
-        new(date, nameof(FoodDayStatus.Complete), [], Nutrients.Zero.ToData());
+        new(date, nameof(FoodDayStatus.Complete), [], Nutrients.Zero.ToData(), new Dictionary<string, decimal>());
 
     public static NutritionTargetsData ToData(this DailyTargets t) => new(t.From, t.Kcal, t.ProteinG, t.CarbsG, t.FatG);
 
@@ -156,6 +178,21 @@ internal static class NutritionInput
     public static void Date(DateOnly date)
     {
         if (date > LatestAllowedDate()) throw new InvalidNutritionException("The date can't be in the future.");
+        if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
+    }
+
+    /// <summary>How far ahead food can be logged: planning tomorrow's meals, or a week of meal prep.</summary>
+    public const int PlanAheadDays = 366;
+
+    /// <summary>
+    /// A day food is logged on or read for: up to a year ahead, so you can plan meals. What depends on what really
+    /// happened (expenditure, check-ins, targets from a date) keeps <see cref="Date"/>, and the expenditure only reads
+    /// days up to today, so planned food never counts as eaten.
+    /// </summary>
+    public static void FoodDate(DateOnly date)
+    {
+        if (date > DateOnly.FromDateTime(DateTime.UtcNow).AddDays(PlanAheadDays))
+            throw new InvalidNutritionException("Food can be planned at most a year ahead.");
         if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
     }
 
