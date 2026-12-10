@@ -10,7 +10,7 @@ import { localToday } from "../body/api.ts";
 import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
-import { atTime, defaultTime, latestFoodDate, mondayOf, shiftDate } from "./timeline.ts";
+import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
 import { canScanBarcodes } from "./barcode.ts";
 import WeekStrip from "./components/WeekStrip.tsx";
 import DayBars from "./components/DayBars.tsx";
@@ -53,7 +53,7 @@ function FoodContent() {
     const today = localToday();
     const [params, setParams] = useSearchParams();
     const asked = params.get("date");
-    const date = asked && DATE_RE.test(asked) && asked <= latestFoodDate(today) ? asked : today;
+    const date = asked && DATE_RE.test(asked) ? asked : today;
     const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true });
 
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
@@ -225,7 +225,7 @@ function FoodContent() {
                         <button type="button" className="food-icon-btn food-date-btn" onClick={openPicker}>
                             <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
                         </button>
-                        <input ref={dateInput} type="date" className="food-date" value={date} max={latestFoodDate(today)} tabIndex={-1} aria-hidden
+                        <input ref={dateInput} type="date" className="food-date" value={date} tabIndex={-1} aria-hidden
                             onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
                     </span>
                 }

@@ -204,9 +204,12 @@ public sealed class FoodLogTests : ApplicationTestBase
         await Assert.ThrowsAsync<InvalidNutritionException>(() => Log(_alice).Execute(new LogFoodEntryInput(Day)));
 
     [Fact]
-    public async Task Log_InTheFuture_ShouldBeRefused() =>
-        await Assert.ThrowsAsync<InvalidNutritionException>(() => Log(_alice).Execute(
-            new LogFoodEntryInput(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3), Nutrients: new NutrientsData(100, 0, 0, 0))));
+    public async Task Log_InTheFuture_ShouldWork_ToPlanMeals()
+    {
+        var planned = await Log(_alice).Execute(
+            new LogFoodEntryInput(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(400), Nutrients: new NutrientsData(100, 0, 0, 0)));
+        Assert.Equal(100, planned.Entry.Nutrients.Kcal);
+    }
 
     [Fact]
     public async Task UpdateEntry_ShouldChangeTheAmount()

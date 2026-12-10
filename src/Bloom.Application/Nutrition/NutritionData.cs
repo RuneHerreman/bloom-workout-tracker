@@ -181,18 +181,13 @@ internal static class NutritionInput
         if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
     }
 
-    /// <summary>How far ahead food can be logged: planning tomorrow's meals, or a week of meal prep.</summary>
-    public const int PlanAheadDays = 366;
-
     /// <summary>
-    /// A day food is logged on or read for: up to a year ahead, so you can plan meals. What depends on what really
-    /// happened (expenditure, check-ins, targets from a date) keeps <see cref="Date"/>, and the expenditure only reads
-    /// days up to today, so planned food never counts as eaten.
+    /// A day food is logged on or read for: any day ahead is fine, to plan meals. What depends on what really happened
+    /// (expenditure, check-ins, targets from a date) keeps <see cref="Date"/>, and the expenditure only reads days up to
+    /// today, so planned food never counts as eaten.
     /// </summary>
     public static void FoodDate(DateOnly date)
     {
-        if (date > DateOnly.FromDateTime(DateTime.UtcNow).AddDays(PlanAheadDays))
-            throw new InvalidNutritionException("Food can be planned at most a year ahead.");
         if (date < EarliestAllowedDate) throw new InvalidNutritionException("The date is too far in the past.");
     }
 
