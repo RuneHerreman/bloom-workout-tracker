@@ -21,6 +21,7 @@ export const routeLoaders = {
     "/leaderboard": () => import("./features/leaderboard/LeaderboardPage.tsx"),
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),
+    "/methods":     () => import("./features/methods/MethodsPage.tsx"),
     "/import":      () => import("./features/import/ImportPage.tsx"),
     "/insights/routes": () => import("./features/routes/RouteExplorerPage.tsx"),
     "/activities":  () => import("./features/activity/ActivityPage.tsx"),

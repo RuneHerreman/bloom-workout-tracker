@@ -1,0 +1,2 @@
+/* Reference links stand alone on their line: a hit box of at least 24 px. */
+.methods-refs a { display: inline-block; padding-block: 0.25rem; }

@@ -27,12 +27,12 @@ export function formatTick(t: number, prev: number | undefined, spanDays: number
     return showYear ? `${month} ’${String(d.getFullYear()).slice(2)}` : month;
 }
 
-/** Rounds the value range out to 1/2/2.5/5 × 10ⁿ steps so ticks read 60, 80, 100… */
-export function niceAxis(min: number, max: number, count = 4): { domain: [number, number]; ticks: number[] } {
+/** Rounds the value range out to 1/2/2.5/5 × 10ⁿ steps so ticks read 60, 80, 100… The axis never goes below `floor`. */
+export function niceAxis(min: number, max: number, count = 4, floor = 0): { domain: [number, number]; ticks: number[] } {
     const raw = Math.max((max - min) / count, 1e-6);
     const mag = 10 ** Math.floor(Math.log10(raw));
     const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) ?? 10 * mag;
-    const lo = Math.max(0, Math.floor(min / step) * step);
+    const lo = Math.max(floor, Math.floor(min / step) * step);
     const hi = Math.ceil(max / step) * step;
     const ticks: number[] = [];
     for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 100) / 100);

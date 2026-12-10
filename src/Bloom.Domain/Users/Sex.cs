@@ -1,6 +1,6 @@
 namespace Bloom.Domain.Users;
 
-/// <summary>Only used for resting-energy estimates, which have a different constant per sex.</summary>
+/// <summary>Only used in formulas with a different constant per sex: resting energy and training load (TRIMP).</summary>
 public enum Sex
 {
     Male,
