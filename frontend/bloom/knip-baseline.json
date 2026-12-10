@@ -2,8 +2,6 @@
   "exports src/features/exercises/api.ts getExercise",
   "exports src/features/exercises/muscles.ts areasOf",
   "exports src/features/export/importData.ts suggestExercise",
-  "exports src/features/insights/cardioTransforms.ts ZONE_THRESHOLDS",
-  "exports src/features/insights/cardioTransforms.ts buildAtlCtlSeries",
   "exports src/features/logbook/api.ts createCardioSet",
   "exports src/features/logbook/api.ts createPlyometricSet",
   "exports src/features/logbook/api.ts createStrengthSet",

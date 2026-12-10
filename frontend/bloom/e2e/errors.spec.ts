@@ -6,8 +6,8 @@ import { checkPage } from "./helpers.ts";
 test.describe("error page", () => {
     test("/insights (a page that crashes)", async ({ page }, info) => {
         test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one run per form factor");
-        await page.route(url => url.pathname.endsWith("/features/insights/InsightsPage.tsx"), route => route.fulfill({
-            contentType: "text/javascript", body: "export default function InsightsPage() { throw new Error('test crash'); }",
+        await page.route(url => url.pathname.endsWith("/features/insights/InsightsIndexPage.tsx"), route => route.fulfill({
+            contentType: "text/javascript", body: "export default function InsightsIndexPage() { throw new Error('test crash'); }",
         }));
         await checkPage(page, "/insights", info, async p => {
             await expect(p.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
@@ -20,7 +20,7 @@ test.describe("error page", () => {
 
     test("/insights (a page from an older version)", async ({ page }, info) => {
         test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one run per form factor");
-        await page.route(url => url.pathname.endsWith("/features/insights/InsightsPage.tsx"), route => route.abort());
+        await page.route(url => url.pathname.endsWith("/features/insights/InsightsIndexPage.tsx"), route => route.abort());
         await checkPage(page, "/insights", info, async p => {
             await expect(p.getByRole("heading", { name: "Bloom was updated" })).toBeVisible();
             await expect(p.getByText("Technical details")).toHaveCount(0);
