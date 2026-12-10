@@ -12,3 +12,4 @@
   source starts over, with a `Note`.
 - Combined: no signal on its worse side (HRV or sleep below, resting heart rate above) = Normal, one = Reduced, more = Low.
 - Off (null) when Training science, Health data or the Readiness card is off.
+- Shown on the dashboard's Today card (#79: `features/dashboard/components/TodayWidget.tsx`, words in `today.ts`, tested by `today.test.ts` and `e2e/today.spec.ts`).
