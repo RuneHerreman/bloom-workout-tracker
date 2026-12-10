@@ -24,7 +24,11 @@ import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
 import NutritionWidget from "./components/NutritionWidget.tsx";
-import { useFeature } from "../../context/PreferencesContext.tsx";
+import GoalsWidget from "./components/GoalsWidget.tsx";
+import GoalNotice from "../goals/components/GoalNotice.tsx";
+import { getGoals, type GoalData } from "../goals/api.ts";
+import { goalTitle, privateTitle } from "../goals/goalText.ts";
+import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import {
     buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, calculateDashboardStats, formatVolume, suggestNext,
 } from "./transforms.ts";
@@ -72,6 +76,10 @@ function DashboardPage() {
     const [logs, setLogs] = useState<LoggedWorkout[] | null>(() => peekLogs() ?? null);
     const [exerciseList, setExerciseList] = useState<Exercise[] | null>(() => peekExercises() ?? null);
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
+    const goalsOn = useFeature("goals");
+    const hideNumbers = usePreferences().preferences.privacy.hideSensitiveNumbers;
+    const [goals, setGoals] = useState<GoalData[] | null>(null);
+    const [goalsFailed, setGoalsFailed] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -82,9 +90,17 @@ function DashboardPage() {
             .catch(e => setError(e instanceof Error ? e.message : "Failed to load dashboard"));
     }, []);
 
+    useEffect(() => {
+        if (!goalsOn) return;
+        let live = true;
+        getGoals().then(g => { if (live) setGoals(g); }).catch(() => { if (live) setGoalsFailed(true); });
+        return () => { live = false; };
+    }, [goalsOn]);
+
     const loading = !logs || !exerciseList;
     const goal = user?.activeDays || 3;
     const exercises = useMemo(() => Object.fromEntries((exerciseList ?? []).map(e => [e.id, e])), [exerciseList]);
+    const titleOf = (g: GoalData) => (hideNumbers ? privateTitle : goalTitle)(g, exercises[g.exerciseId ?? ""]?.name);
     const stats = useMemo(() => (logs ? calculateDashboardStats(logs, goal) : null), [logs, goal]);
     const activity = useMemo(() => buildActivity(logs ?? []), [logs]);
     const lifts = useMemo(() => buildKeyLifts(logs ?? [], exercises, 3), [logs, exercises]);
@@ -118,6 +134,7 @@ function DashboardPage() {
             {loading || !stats ? <DashboardSkeleton /> : (
                 <div className="dashboard-body">
                     <div className="dash-top">
+                        {goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
                         {stats.workoutsThisMonth === 0 && (
                             <div className="dash-prompt">
                                 <div>
@@ -187,8 +204,9 @@ function DashboardPage() {
                         <div className="dash-activity"><ActivityWidget data={activity} /></div>
                         <div className="dash-focus"><MuscleFocusWidget focus={focus} /></div>
                     </div>
-                    <div className={`dash-side${nutrition ? " has-food" : ""}`}>
+                    <div className="dash-side">
                         <div className="dash-next"><TodayWidget next={next} hasTemplates={templates.length > 0} /></div>
+                        {goalsOn && <div className="dash-goals"><GoalsWidget goals={goals} failed={goalsFailed} titleOf={titleOf} hideNumbers={hideNumbers} /></div>}
                         {nutrition && <div className="dash-food"><NutritionWidget /></div>}
                         <div className="dash-notes">
                             <TechnicalPointsWidget initialContent={user?.technicalPoints} onSave={updateTechnicalPoints} />

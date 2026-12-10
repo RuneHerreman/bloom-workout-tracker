@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Moon, Sun, LogOut, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, UserRound, Apple } from "lucide-react";
+import { Moon, Sun, LogOut, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, UserRound, Apple, Target } from "lucide-react";
 import "../assets/css/sidebar.css";
 import { prefetchRoute } from "../routePrefetch.ts";
 import { getMe } from "../features/auth/api.ts";
@@ -19,6 +19,7 @@ function SidebarComponent() {
     const { dark, toggle } = useDarkModeContext();
     const { logout } = useAuth();
     const leaderboardOn = useFeature("leaderboard");
+    const goalsOn = useFeature("goals");
     const nutritionOn = useFeature("nutrition");
 
     useEffect(() => {
@@ -37,6 +38,7 @@ function SidebarComponent() {
             {nutritionOn && <NavLink to="/food" className={navClass} onPointerEnter={() => prefetchRoute("/food")} onFocus={() => prefetchRoute("/food")}><Apple size={14}/> Food</NavLink>}
             <NavLink to="/insights" className={navClass} onPointerEnter={() => prefetchRoute("/insights")} onFocus={() => prefetchRoute("/insights")}><TrendingUp size={14}/> Insights</NavLink>
             <NavLink to="/review/week" className={navClass} onPointerEnter={() => prefetchRoute("/review/week")} onFocus={() => prefetchRoute("/review/week")}><CalendarCheck size={14}/> Weekly review</NavLink>
+            {goalsOn && <NavLink to="/goals" className={navClass} onPointerEnter={() => prefetchRoute("/goals")} onFocus={() => prefetchRoute("/goals")}><Target size={14}/> Goals</NavLink>}
             {leaderboardOn && <NavLink to="/leaderboard" className={navClass} onPointerEnter={() => prefetchRoute("/leaderboard")} onFocus={() => prefetchRoute("/leaderboard")}><Trophy size={14}/> Leaderboard</NavLink>}
 
             <span className="sidebar-section-label">Tools</span>

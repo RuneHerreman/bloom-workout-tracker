@@ -123,6 +123,43 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("Exercises", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Goals.Goal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("AchievedOn")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("AchievementSeen")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("Deadline")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("StartValue")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Goals", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.GoogleHealth.GoogleHealthConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1145,6 +1182,53 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         });
 
                     b.Navigation("TargetMuscles");
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Goals.Goal", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("Bloom.Domain.Goals.ValueObjects.GoalTarget", "Target", b1 =>
+                        {
+                            b1.Property<Guid>("GoalId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal?>("DistanceKm")
+                                .HasPrecision(8, 3)
+                                .HasColumnType("numeric(8,3)");
+
+                            b1.Property<Guid?>("ExerciseId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)");
+
+                            b1.Property<int?>("Periods")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("Reps")
+                                .HasColumnType("integer");
+
+                            b1.Property<decimal>("Value")
+                                .HasPrecision(10, 2)
+                                .HasColumnType("numeric(10,2)");
+
+                            b1.HasKey("GoalId");
+
+                            b1.ToTable("Goals");
+
+                            b1.WithOwner()
+                                .HasForeignKey("GoalId");
+                        });
+
+                    b.Navigation("Target")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Bloom.Domain.GoogleHealth.GoogleHealthConnection", b =>

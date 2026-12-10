@@ -1,0 +1,41 @@
+using Bloom.Application.Contracts;
+using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
+using Microsoft.EntityFrameworkCore;
+
+namespace Bloom.Infrastructure.Persistence.EntityFramework.Queries;
+
+public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
+{
+    public async Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime from, CancellationToken ct = default)
+    {
+        // Picked out by the database, so the GPX files inside the exercises are never read.
+        var sets = await (
+            from l in context.LoggedWorkouts
+            where l.UserId == userId && l.LoggedAt >= @from
+            from e in l.LoggedExercises
+            from s in e.Sets
+            select new
+            {
+                l.Id,
+                l.LoggedAt,
+                e.ExerciseId,
+                s.Type,
+                s.Marker,
+                s.Reps,
+                s.Rir,
+                s.Duration,
+                WeightValue = (decimal?)s.Weight!.Value,
+                WeightUnit = (WeightUnit?)s.Weight.Unit,
+                DistanceValue = (decimal?)s.Distance!.Value,
+                DistanceUnit = (DistanceUnit?)s.Distance.Unit,
+            }).ToListAsync(ct);
+
+        return [.. sets.OrderBy(s => s.LoggedAt).Select(s => new TrainingSetData(
+            s.Id, s.LoggedAt, s.ExerciseId, s.Type, s.Marker, s.Reps, s.Rir,
+            s.WeightValue is { } w && s.WeightUnit is { } wu ? new WeightData { Value = w, Unit = wu } : null,
+            s.DistanceValue is { } d && s.DistanceUnit is { } du ? new DistanceData { Value = d, Unit = du } : null,
+            s.Duration))];
+    }
+}

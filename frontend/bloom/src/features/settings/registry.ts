@@ -42,8 +42,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "The Food page: log what you eat against your calorie and macro targets." : `The Food page is hidden. ${off}` },
     { group: "modules", key: "trainingScience", label: "Training science", kind: "switch", available: true,
       hint: on => on ? "Training load in Insights, readiness, the check-in before a session and the weights suggested from it." : `Training load, readiness, its check-in and suggested weights are hidden and not calculated. ${off}` },
-    { group: "modules", key: "goals", label: "Goals", kind: "switch", available: false,
-      hint: on => on ? "Goals with progress on the dashboard." : `Goals are hidden. ${off}` },
+    { group: "modules", key: "goals", label: "Goals", kind: "switch", available: true,
+      hint: on => on ? "The Goals page and your progress on the dashboard." : `Goals are hidden. ${off}` },
     { group: "modules", key: "progressPhotos", label: "Progress photos", kind: "switch", available: false,
       hint: on => on ? "Progress photos and side-by-side comparison." : `Photos are hidden, not deleted.` },
 
@@ -94,7 +94,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "notifications", key: "monthlyRecapEmail", label: "Monthly recap email", kind: "switch", available: false, hint: () => "On the 1st of each month." },
     { group: "notifications", key: "yearInReviewEmail", label: "Year in review email", kind: "switch", available: true, hint: () => "On 1 January, with a link to your year." },
     { group: "notifications", key: "checkInEmail", label: "Check-in email", kind: "switch", available: true, hint: () => "When your weekly check-in is ready." },
-    { group: "notifications", key: "goalReached", label: "Goal reached", kind: "switch", available: false, hint: () => "When you reach a goal." },
+    { group: "notifications", key: "goalReached", label: "Goal reached", kind: "switch", available: true, hint: () => "A notice on the dashboard when you reach a goal." },
     { group: "notifications", key: "connectionProblems", label: "Connection problems", kind: "switch", available: false, hint: () => "When a connected app needs reconnecting." },
 
     // Privacy
