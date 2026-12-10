@@ -16,6 +16,12 @@ public sealed class OpenFoodFactsOptions
     /// </summary>
     public string SearchUrl { get; set; } = "https://search.openfoodfacts.org";
 
+    /// <summary>
+    /// The languages whose product names text search looks in. Without them only English names are searched, and a Dutch
+    /// "Skyr Yoghurt Perzik" from Albert Heijn isn't found.
+    /// </summary>
+    public string SearchLanguages { get; set; } = "en,nl,fr,de";
+
     /// <summary>Open Food Facts asks every client to name itself. Generic on purpose: no personal data.</summary>
     public string UserAgent { get; set; } = "Bloom/1.0 (self-hosted health tracker)";
 

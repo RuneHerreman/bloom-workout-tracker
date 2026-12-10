@@ -140,15 +140,50 @@ public class OpenFoodFactsClientTests
         // Long decimals are rounded (macros to one decimal, the others to two); a product without serving has none.
         Assert.Equal(new FoodCandidateNutrients(62.9m, 12m, 4.6m, 0m, 0m, new Dictionary<string, decimal> { ["sugars"] = 2.29m }), found[1].Per100G);
         Assert.Null(found[1].ServingGrams);
-        Assert.Equal("western-family", found[1].Brand);
+        Assert.Equal("Western Family", found[1].Brand);   // the tag "xx:western-family", readable
         Assert.Equal(3.7m, found[4].Per100G.CarbsG);
 
         // Search-a-licious, not the legacy /cgi/search.pl (rate limited to ~10 requests a minute, 503 beyond).
         var uri = handler.Requests.Single().RequestUri!;
         Assert.Equal("search.openfoodfacts.org", uri.Host);
         Assert.Equal("/search", uri.AbsolutePath);
-        Assert.Contains("q=skyr", uri.Query, StringComparison.Ordinal);
+        var query = Uri.UnescapeDataString(uri.Query);
+        Assert.Contains("q=((skyr) OR brands:\"xx:skyr\")^4 OR ((skyr~1) OR brands:\"xx:skyr\"~1)&", query, StringComparison.Ordinal);
+        Assert.Contains("langs=en,nl,fr,de", query, StringComparison.Ordinal);
         Assert.Contains("page_size=5", uri.Query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_brand_typed_with_the_name_is_searched_as_the_brand_too()
+    {
+        // Brands are tags in Search-a-licious, so "skyr albert heijn" as plain text found nothing.
+        var q = OpenFoodFactsClient.SearchQuery("Skyr Albert Heijn");
+
+        Assert.StartsWith("((skyr albert heijn) OR ", q, StringComparison.Ordinal);
+        Assert.Contains("((skyr) AND brands:\"xx:albert-heijn\")", q, StringComparison.Ordinal);
+        Assert.Contains("((albert heijn) AND brands:\"xx:skyr\")", q, StringComparison.Ordinal);
+        Assert.Contains("brands:\"xx:cote-d-or\"", OpenFoodFactsClient.SearchQuery("Côte d'Or"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Typos_are_forgiven_after_what_was_typed_exactly()
+    {
+        // "skur labert heijn" finds Albert Heijn's skyr; the exact query is boosted so a right spelling still comes first.
+        var q = OpenFoodFactsClient.SearchQuery("skur labert heijn");
+
+        Assert.StartsWith("((skur labert heijn) OR ", q, StringComparison.Ordinal);
+        Assert.Contains(")^4 OR (", q, StringComparison.Ordinal);
+        Assert.Contains("((skur~1) AND brands:\"xx:labert-heijn\"~2)", q, StringComparison.Ordinal);
+        Assert.Equal("", OpenFoodFactsClient.Fuzz("ah"));
+        Assert.Equal("~1", OpenFoodFactsClient.Fuzz("skur"));
+        Assert.Equal("~2", OpenFoodFactsClient.Fuzz("chocolate"));
+    }
+
+    [Fact]
+    public void Nothing_typed_changes_the_query_syntax()
+    {
+        Assert.Equal("((skyr) OR brands:\"xx:skyr\")^4 OR ((skyr~1) OR brands:\"xx:skyr\"~1)", OpenFoodFactsClient.SearchQuery("skyr\" )*"));
+        Assert.Equal("", OpenFoodFactsClient.SearchQuery("  :() \" "));
     }
 
     [Fact]

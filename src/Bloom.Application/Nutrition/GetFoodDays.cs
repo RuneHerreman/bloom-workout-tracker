@@ -15,7 +15,8 @@ public sealed record GetFoodDaysOutput(IReadOnlyList<FoodDaySummaryData> Days);
 /// <summary>Totals against targets for a run of days, in one call: every day is in the list, logged or not.</summary>
 public class GetFoodDays(IUnitOfWork uow, ICurrentUser currentUser, ITrainingDaysQuery trainingDays) : IUseCase<GetFoodDaysInput, GetFoodDaysOutput>
 {
-    public const int MaxDays = 42;
+    /// <summary>A year and a bit: the Insights nutrition graphs read a whole range in one call.</summary>
+    public const int MaxDays = 400;
 
     public async Task<GetFoodDaysOutput> Execute(GetFoodDaysInput input, CancellationToken ct = default)
     {

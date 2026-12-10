@@ -51,6 +51,11 @@ public sealed class FoodRepositoryTests(PostgresFixture db)
         Assert.Equal(["Skyr", "Wholegrain bread"], (await repo.ForUser(user.Id)).Select(f => f.Name));
         Assert.Equal(["Wholegrain bread"], (await repo.ForUser(user.Id, "BREAD")).Select(f => f.Name));
         Assert.Equal(["Wholegrain bread"], (await repo.ForUser(user.Id, "50%")).Select(f => f.Name));
+        // Every word in the name or the brand, then typos forgiven when nothing matches as typed.
+        Assert.Equal(["Wholegrain bread"], (await repo.ForUser(user.Id, "bread bakery")).Select(f => f.Name));
+        Assert.Equal(["Skyr"], (await repo.ForUser(user.Id, "skur")).Select(f => f.Name));
+        Assert.Equal(["Wholegrain bread"], (await repo.ForUser(user.Id, "wholegrian bred")).Select(f => f.Name));
+        Assert.Empty(await repo.ForUser(user.Id, "pizza"));
         Assert.Equal(skyr.Id, (await repo.ByExternalId(user.Id, FoodSource.OpenFoodFacts, "5701234567890"))!.Id);
         Assert.Null(await repo.ByExternalId(other.Id, FoodSource.OpenFoodFacts, "5701234567890"));
     }

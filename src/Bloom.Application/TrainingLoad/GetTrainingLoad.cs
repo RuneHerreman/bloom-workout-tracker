@@ -173,7 +173,7 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
     private async Task<int?> RestingHr(User user, HeartRateZones zones, DateOnly to, CancellationToken ct)
     {
         if (zones.RestingHr is not null || !user.Preferences.HealthDataModule) return zones.RestingHr;
-        var from = DateOnly.FromDayNumber(Math.Max(0, to.DayNumber - GetHeartRateZones.RestingWindowDays));
+        var from = DateOnly.FromDayNumber(Math.Max(0, to.DayNumber - AutomaticZones.RestingWindowDays));
         var readings = (await uow.Repo<IHeartMetricsRepository>().ForUser(user.Id, from, to, ct))
             .Where(h => h.RestingHr is > 0).Select(h => h.RestingHr!.Value).Order().ToList();
         return readings.Count == 0 ? null : readings[readings.Count / 2];

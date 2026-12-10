@@ -27,8 +27,6 @@ export const SERIES: Record<BodySeries, { label: string; unit: string; alpha: nu
     lean: { label: "Lean mass", unit: "kg", alpha: BODY_FAT_TREND_ALPHA },
 };
 
-/** Body fat and lean mass need at least this many readings before they're shown. */
-export const MIN_BODY_FAT_READINGS = 2;
 
 function parts(date: string): [number, number, number] {
     const [y, m, d] = date.split("-").map(Number);

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { ExpenditureData } from "../types.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import { formatKcal } from "../foodMath.ts";
@@ -13,7 +14,7 @@ function ExpenditureLine({ expenditure }: { expenditure: ExpenditureData }) {
     const fromImport = expenditure.quality === "Imported";
     return (
         <div className="food-expenditure">
-            <span className="food-expenditure-label">Expenditure</span>
+            <Link to="/insights/expenditure" className="food-expenditure-label food-expenditure-link">Expenditure</Link>
             <b>~{formatKcal(expenditure.kcal)} kcal</b>
             <span className="food-muted food-expenditure-note">
                 {fromImport ? "Starting from your MacroFactor estimate"

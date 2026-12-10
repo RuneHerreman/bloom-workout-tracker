@@ -1,0 +1,40 @@
+import { useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
+import { BUCKETS_FOR, defaultBucket, RANGES, type Bucket, type RangeKey } from "../range.ts";
+import type { MetricDef } from "../metrics.ts";
+
+/** The averagings a metric offers for a range (expenditure is weekly by nature, so never daily). */
+export function bucketsFor(def: MetricDef, range: RangeKey): Bucket[] {
+    const all = [...BUCKETS_FOR[range]];
+    if (!def.buckets) return all;
+    const both = all.filter(b => def.buckets!.includes(b));
+    return both.length ? both : [def.buckets[0]];
+}
+
+/**
+ * Range and averaging live in the URL (?range=6M&avg=Week), so Back and a shared link keep them. Without them the page
+ * opens on the metric's own default; nothing is remembered between visits.
+ */
+export function useRange(def: MetricDef) {
+    const [params, setParams] = useSearchParams();
+    const asked = params.get("range") as RangeKey | null;
+    const range: RangeKey = asked && RANGES.includes(asked) ? asked : def.defaultRange;
+    const buckets = bucketsFor(def, range);
+    const askedBucket = params.get("avg") as Bucket | null;
+    const preferred = defaultBucket(range, def.daily);
+    const bucket: Bucket = askedBucket && buckets.includes(askedBucket) ? askedBucket : buckets.includes(preferred) ? preferred : buckets[0];
+
+    const setRange = useCallback((r: RangeKey) => setParams(p => {
+        const next = new URLSearchParams(p);
+        next.set("range", r);
+        next.delete("avg");
+        return next;
+    }, { replace: true }), [setParams]);
+    const setBucket = useCallback((b: Bucket) => setParams(p => {
+        const next = new URLSearchParams(p);
+        next.set("avg", b);
+        return next;
+    }, { replace: true }), [setParams]);
+
+    return { range, bucket, buckets, setRange, setBucket };
+}

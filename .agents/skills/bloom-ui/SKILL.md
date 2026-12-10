@@ -1,6 +1,6 @@
 ---
 name: bloom-ui
-description: Design and build frontend UI in Bloom (components, popups, tiles, settings screens, CSS) so it fits the existing look and works on phone, tablet and desktop the first time. Use before writing or changing anything in frontend/bloom/src; use responsive-ui-check afterwards to run the layout suite.
+description: Design and build frontend UI in Bloom (components, popups, tiles, settings screens, CSS) live in the built-in browser, so it fits the existing look and works on phone, tablet and desktop. Use before writing or changing anything in frontend/bloom/src. Tests and verify run only at the very end, when the user asks for them.
 ---
 
 # Build UI in Bloom
@@ -9,16 +9,33 @@ The rules in `AGENTS.md` ("Frontend UI/UX rules") still apply; this is how to ge
 of "that looks off". The usual failures: something small built big, a popup in the wrong place, a heavier style
 than the rest of the app, and "done" said before anyone looked at it on a real screen.
 
-## 1. Look at it the way the user will
-- Check on the dev server: `npm run dev` in `frontend/bloom` (port 5173, `.env.development.local` points it at
-  the API on 5080). **Leave it running** unless the user says to stop it.
+## 1. Work live in the built-in browser
+UI work means: open the site in the built-in browser (the Claude app's browser pane), look at it, change the code,
+look again, and repeat until it is right. Not offline screenshot scripts, not designer/reviewer subagent loops, not
+test runs between steps.
+
+- Start the dev server with `preview_start {name: "bloom-frontend"}` (`.claude/launch.json`: Vite on 5173,
+  `.env.development.local` points it at the API on 5080). Vite hot-reloads, so every save shows up in the pane.
+  **Leave it running** unless the user says to stop it.
 - 5080 is the user's own Docker stack with their real data. While checking there, hover, open and press Escape;
-  never save, rate, delete or submit. Never run `npm run e2e` against it (e2e uses its own API on 5180 and the
-  throwaway database on 5433).
-- Open the changed screen at **phone 375, tablet 1024 and desktop 1440**, and in **dark mode** (`.dark` on the
-  root). Zoom into the component you changed; a whole-page screenshot hides misalignment.
+  never save, rate, delete or submit.
+- Does the branch add or change API endpoints? The 5080 image is older and answers 404. Use this branch's API instead:
+  `npm run e2e:db`, then `preview_start` `bloom-api-e2e` (5180) and `bloom-frontend-e2e` (5174). Log in as the
+  seeded user from `DomainDbSeeder.cs`. That database is throwaway, so saving there is fine.
+- The loop, per change:
+  1. edit the code;
+  2. look at the changed screen in the pane (`computer {action: "screenshot"}`, `zoom` into the component you
+     changed: a whole-page screenshot hides misalignment);
+  3. check what a screenshot can't show with `read_page`, `read_console_messages` and `javascript_tool`
+     (computed styles, element sizes, overflow);
+  4. not right yet? Back to 1. Match the user's reference screenshots closely, not "a bit more similar".
+- Check every size with `resize_window`: **phone** (`preset: "mobile"`, 375), **tablet** (`preset: "tablet"`,
+  then 1024×768 too) and **desktop** (1440×900; the pane scales it down to fit, so zoom in to judge details).
+  Then **dark mode** (`colorScheme: "dark"`, or `.dark` on the root). Reset with `preset: "desktop"` when done.
 - Exercise every state: empty, filled, hovered, focused, open, long text, and the "everything off" user.
-- Type check, lint and e2e prove nothing broke, not that it looks right. Show the user a screenshot of the result.
+- When it looks right, send the user a screenshot (`SendUserFile` or the pane) and **wait for their OK**. Their
+  feedback starts the next round of the same loop.
+- Type check (`npm run build`) and lint are fine while working. They prove it compiles, not that it looks right.
 
 ## 2. Size a feature by its weight
 - A small or optional thing (a rating, a toggle, a one-line note) lives inline or as a tile in an existing panel
@@ -61,7 +78,9 @@ than the rest of the app, and "done" said before anyone looked at it on a real s
 - Components live in their feature folder (`features/<feature>/components`); shared ones in `components/general`.
 
 ## 6. Done
-1. `node scripts/verify.mjs --e2e` green, and the report screenshots for the changed pages at phone, tablet and
-   desktop looked at (`npm run e2e:report`).
-2. The user has seen a screenshot of the change on the dev server.
-3. Nothing outside what was asked changed shape.
+1. The user has seen the change live / in a screenshot at phone, tablet and desktop (and dark mode) and approved it.
+2. Nothing outside what was asked changed shape.
+3. **Only then, and only when the user asks for it:** run the gate once, at the very end:
+   `node scripts/verify.mjs --e2e` (the layout/a11y suite, see `responsive-ui-check`), fix what it reports, commit.
+   Never run e2e or verify after each step or each feedback round; on a multi-step task they run once, after the
+   last step. Never run `npm run e2e` against 5080 (e2e has its own API on 5180 and database on 5433).

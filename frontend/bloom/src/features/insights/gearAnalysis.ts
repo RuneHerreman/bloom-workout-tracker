@@ -1,6 +1,6 @@
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
-import { buckets, inRange, isWorkingStrengthSet, toKg, toKm, toMinutes, type Range } from "./analysis.ts";
+import { inRange, isWorkingStrengthSet, toKg, toKm, toMinutes, type Range } from "./analysis.ts";
 
 /** One exercise in one workout that used the item. */
 export interface GearSession {
@@ -123,21 +123,6 @@ export function gearUsage(logs: LoggedWorkout[], exercises: Record<string, Exerc
     }).sort((a, b) =>
         // Used in the period first (most sessions first), then by last use, then the unused ones.
         b.period.sessions - a.period.sessions || (b.lastUsed ?? "").localeCompare(a.lastUsed ?? "") || a.name.localeCompare(b.name));
-}
-
-/** Per week or month across the period: what the chart shows. */
-export function gearByBucket(sessions: GearSession[], range: Range) {
-    const { unit, items } = buckets(range);
-    const points = items.map(b => ({ key: b.key, label: b.label, longLabel: b.longLabel, km: 0, minutes: 0, sets: 0, volumeKg: 0, sessions: 0 }));
-    for (const s of sessions) {
-        const t = new Date(s.date).getTime();
-        const i = items.findIndex(b => t >= b.start.getTime() && t <= b.end.getTime());
-        if (i < 0) continue;
-        const p = points[i];
-        p.km += s.km; p.minutes += s.minutes; p.sets += s.sets; p.volumeKg += s.volumeKg; p.sessions += 1;
-    }
-    for (const p of points) { p.km = Math.round(p.km * 10) / 10; p.volumeKg = Math.round(p.volumeKg); p.minutes = Math.round(p.minutes); }
-    return { unit, points };
 }
 
 /** Total distance over time, for wear: one point per session that covered distance. */

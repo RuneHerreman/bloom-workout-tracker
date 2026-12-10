@@ -54,6 +54,7 @@
     /* Shape */
     --sidebar-width:        13rem;
     --widget-border-radius: 0.5rem;
+    --radius-lg:            1rem;      /* big surfaces: sheets and popups */
     --radius-md:            0.375rem;
     --radius-sm:            0.25rem;
     --radius-extra-sm:      0.15rem;
@@ -89,6 +90,14 @@
     --nutrient-vitamins: #a78bfa;
     --nutrient-minerals: #f2738c;
     --nutrient-other:    #6c9cf0;
+
+    /* Charts (Insights): two series hues checked for colour-blind separation and 3:1 on the card, a hairline grid,
+       recessive axis text, and the target line. */
+    --chart-1:      #0f9a68;
+    --chart-2:      #e05a24;
+    --chart-1-wash: rgb(15 154 104 / 0.1);
+    --chart-grid:   #ece7dd;
+    --chart-target: #73685e;
     --marker-drop:    #3b7352;
     --marker-failure: #b91c1c;
 
@@ -166,6 +175,11 @@
     --nutrient-vitamins: #b39dfc;
     --nutrient-minerals: #f4869b;
     --nutrient-other:    #82abf3;
+    --chart-1:      #2aa877;
+    --chart-2:      #e8693a;
+    --chart-1-wash: rgb(42 168 119 / 0.12);
+    --chart-grid:   #2a2a2a;
+    --chart-target: #a3a3a3;
     --marker-drop:    #7fd6a6;
     --marker-failure: #f28b82;
 

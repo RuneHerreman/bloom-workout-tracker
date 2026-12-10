@@ -1,0 +1,69 @@
+import type { ChartPoint, ChartSeries } from "../../../components/charts/TimeChart.tsx";
+import type { Bucket } from "../range.ts";
+
+/** The big numbers above a chart: the range's average and difference, or one point while you scrub. */
+export interface Headline {
+    label: string;
+    value: string;
+    unit?: string;
+    /** Signed change over the range; the tone says whether that's good for this metric. */
+    diff?: { label: string; value: string; tone: "good" | "bad" | "neutral" } | null;
+}
+
+export interface LegendItem {
+    label: string;
+    color: string;
+    kind: "line" | "dot" | "bar" | "target";
+    /** One sentence on what it is. */
+    note?: string;
+}
+
+export interface Fact { label: string; value: string }
+
+/** `onOpen` makes the row a button (e.g. to edit a weigh-in). */
+export interface DataRow { key: string; label: string; value: string; sub?: string; onOpen?: () => void; openLabel?: string }
+
+/** Everything a metric page shows, built by the metric's data hook. */
+export interface MetricModel {
+    loading: boolean;
+    error?: string | null;
+    /** Nothing to chart yet: says what would fill it. */
+    empty?: string | null;
+    bucket: Bucket;
+    /** Bucket start dates, one per point. */
+    starts: string[];
+    points: ChartPoint[];
+    series: ChartSeries[];
+    target?: number | null;
+    invert?: boolean;
+    fromZero?: boolean;
+    /** Privacy: the chart keeps its shape but no numbers. */
+    hideValues?: boolean;
+    summary: Headline;
+    /** The header for one point; the page puts the date in front of it. */
+    pointHeadline: (index: number) => Omit<Headline, "label"> & { label?: string };
+    legend: LegendItem[];
+    facts: Fact[];
+    /** Newest first. */
+    rows: DataRow[];
+}
+
+/** A model with nothing in it yet, for the first render. */
+export function loadingModel(bucket: Bucket): MetricModel {
+    return {
+        loading: true, bucket, starts: [], points: [], series: [],
+        summary: { label: "Average", value: "–" }, pointHeadline: () => ({ value: "–" }), legend: [], facts: [], rows: [],
+    };
+}
+
+/** "+1.2", "−0.4", "±0": a real minus sign. */
+export function signed(v: number, digits = 1): string {
+    const r = Number(v.toFixed(digits));
+    return `${r > 0 ? "+" : r < 0 ? "−" : "±"}${Math.abs(r).toFixed(digits)}`;
+}
+
+/** The tone of a change: up is good for strength, bad for resting heart rate, either for weight (depends on the goal). */
+export function toneOf(change: number, upIsGood: boolean | null): "good" | "bad" | "neutral" {
+    if (upIsGood === null || Math.abs(change) < 1e-9) return "neutral";
+    return (change > 0) === upIsGood ? "good" : "bad";
+}

@@ -57,6 +57,6 @@ public interface ITrainingSessionsQuery
 
 public interface ITrainingSetsQuery
 {
-    /// <summary>Every set the user logged from <paramref name="from"/> (inclusive) on, oldest first.</summary>
-    Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime from, CancellationToken ct = default);
+    /// <summary>Every set the user logged from <paramref name="from"/> (inclusive; null: all time) on, warm-ups included, oldest first.</summary>
+    Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime? from, CancellationToken ct = default);
 }

@@ -5,13 +5,10 @@ import { KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 /**
  * The day against its targets, MacroFactor's header: calories, protein, fat, carbs as "eaten / target" on one line
  * each, a bar in the macro's colour under it. Going over just fills the bar: no red, no warnings (Bloom learns from what
- * you ate, it doesn't grade it). Without targets it offers to set them right there (#121).
+ * you ate, it doesn't grade it). Without targets it offers to set them right there (#121). Every nutrient of the day
+ * opens from the page header's nutrients button.
  */
-function DayBars({ totals, targets, onSetTargets, onNutrients }: {
-    totals: NutrientsData; targets: NutritionTargetsData | null; onSetTargets: () => void;
-    /** Opens every nutrient of the day (vitamins, minerals, the breakdowns). */
-    onNutrients?: () => void;
-}) {
+function DayBars({ totals, targets, onSetTargets }: { totals: NutrientsData; targets: NutritionTargetsData | null; onSetTargets: () => void }) {
     const left = targets ? targets.kcal - totals.kcal : null;
     return (
         <section className="food-bars" aria-label="Day total">
@@ -35,14 +32,11 @@ function DayBars({ totals, targets, onSetTargets, onNutrients }: {
                     );
                 })}
             </ul>
-            {(!targets || targets.dayKind || onNutrients) && (
+            {(!targets || targets.dayKind) && (
                 <p className="food-left food-left-unset">
                     {!targets && <span className="food-muted">No targets for this day.</span>}
                     {targets?.dayKind && <span className="food-muted">{targets.dayKind} day · {formatKcal(targets.kcal)} kcal</span>}
-                    <span className="food-bars-actions">
-                        {!targets && <button type="button" className="food-text-btn food-action-btn" onClick={onSetTargets}>Set targets</button>}
-                        {onNutrients && <button type="button" className="food-text-btn food-action-btn" onClick={onNutrients}>Nutrients</button>}
-                    </span>
+                    {!targets && <button type="button" className="food-text-btn food-action-btn" onClick={onSetTargets}>Set targets</button>}
                 </p>
             )}
         </section>

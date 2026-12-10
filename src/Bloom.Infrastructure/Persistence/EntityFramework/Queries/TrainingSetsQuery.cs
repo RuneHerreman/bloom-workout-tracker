@@ -8,12 +8,12 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Queries;
 
 public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
 {
-    public async Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime from, CancellationToken ct = default)
+    public async Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, DateTime? from, CancellationToken ct = default)
     {
         // Picked out by the database, so the GPX files inside the exercises are never read.
         var sets = await (
             from l in context.LoggedWorkouts
-            where l.UserId == userId && l.LoggedAt >= @from
+            where l.UserId == userId && (@from == null || l.LoggedAt >= @from)
             from e in l.LoggedExercises
             from s in e.Sets
             select new

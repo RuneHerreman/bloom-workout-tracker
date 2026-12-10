@@ -9,10 +9,14 @@ public sealed record ClearHeartRateZonesInput;
 
 public sealed record ClearHeartRateZonesOutput;
 
-/// <summary>Removes the user's zones; the time in zone stored on their activities is dropped by the background recount.</summary>
+/// <summary>
+/// Drops the user's own zones and goes back to automatic ones, worked out right away; activities are recounted in the
+/// background (<see cref="Routes.RecalculateZoneTimes"/>).
+/// </summary>
 public class ClearHeartRateZones(
     IUnitOfWork uow,
     ICurrentUser currentUser,
+    TimeProvider time,
     ILogger<ClearHeartRateZones> logger
 ) : IUseCase<ClearHeartRateZonesInput, ClearHeartRateZonesOutput>
 {
@@ -23,11 +27,12 @@ public class ClearHeartRateZones(
         if (!user.HasValue)
             throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
 
-        user.Value.SetHeartRateZones(null);
+        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        user.Value.SetHeartRateZones((await AutomaticZones.Figures(uow, user.Value, today, ct)).Zones());
         await repo.Save(user.Value);
         await uow.Do(ct);
 
-        logger.LogInformation("Heart-rate zones cleared | Id: {UserId}", currentUser.UserId);
+        logger.LogInformation("Heart-rate zones back to automatic | Id: {UserId}", currentUser.UserId);
         return new ClearHeartRateZonesOutput();
     }
 }

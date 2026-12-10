@@ -7,6 +7,7 @@ import type { WorkoutTemplate } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { areaOf, covers, isArea, musclesOf, MUSCLE_TREE } from "../exercises/muscles.ts";
 import { exerciseProgress, muscleBalance, toKg, type MuscleVolume, type Range } from "../insights/analysis.ts";
+import { e1rm } from "../../utils/bodyMath.ts";
 
 const DAY = 86_400_000;
 
@@ -111,6 +112,91 @@ export function calculateDashboardStats(workouts: LoggedWorkout[], goal: number,
         lastWorkoutAt: workouts.reduce<string | null>((l, w) => (!l || w.loggedAt > l ? w.loggedAt : l), null),
         workoutsLastMonth: between(lastMonthStart, monthStart).length,
     };
+}
+
+export interface TrainingSeries {
+    /** The last 8 weeks, oldest first (the last one is this week). */
+    weeks: { workouts: number; volumeKg: number; atGoal: boolean }[];
+    /** Records per month, the last 6 months, oldest first. */
+    recordsPerMonth: number[];
+    /** Whether you trained, per day: the last 30 days, oldest first. */
+    days: boolean[];
+}
+
+/** The small series behind the dashboard's training and habit cards. */
+export function buildTrainingSeries(workouts: LoggedWorkout[], goal: number, now = new Date()): TrainingSeries {
+    const thisWeek = startOfWeek(now);
+    const weeks = Array.from({ length: 8 }, (_, i) => {
+        const from = addDays(thisWeek, (i - 7) * 7), to = addDays(from, 7);
+        const inWeek = workouts.filter(w => { const t = new Date(w.loggedAt); return t >= from && t < to; });
+        const days = new Set(inWeek.map(w => dayKey(new Date(w.loggedAt)))).size;
+        return { workouts: inWeek.length, volumeKg: inWeek.reduce((t, w) => t + workoutVolumeKg(w), 0), atGoal: days >= goal };
+    });
+    const recordsPerMonth = Array.from({ length: 6 }, (_, i) => {
+        const from = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+        const to = new Date(now.getFullYear(), now.getMonth() - 4 + i, 1);
+        return countRecords(workouts, from, to);
+    });
+    const trained = new Set(workouts.map(w => dayKey(new Date(w.loggedAt))));
+    const today = startOfDay(now);
+    const days = Array.from({ length: 30 }, (_, i) => trained.has(dayKey(addDays(today, i - 29))));
+    return { weeks, recordsPerMonth, days };
+}
+
+const isWorkingSet = (s: LoggedWorkout["exercises"][number]["sets"][number]) =>
+    s.type !== "Cardio" && s.marker !== "WarmUp" && (s.reps ?? 0) > 0;
+
+/** `weeks` weeks ending with this one, as [from, to) Monday boundaries, oldest first. */
+function lastWeeks(weeks: number, now: Date): { from: Date; to: Date }[] {
+    const thisWeek = startOfWeek(now);
+    return Array.from({ length: weeks }, (_, i) => {
+        const from = addDays(thisWeek, (i - weeks + 1) * 7);
+        return { from, to: addDays(from, 7) };
+    });
+}
+
+const inRange = (w: LoggedWorkout, r: { from: Date; to: Date }) => {
+    const t = new Date(w.loggedAt);
+    return t >= r.from && t < r.to;
+};
+
+export interface OneRepMaxSeries {
+    exerciseId: string;
+    /** The best estimated 1RM per week (null: not trained that week), oldest first. */
+    weeks: (number | null)[];
+    /** The latest week's estimate. */
+    current: number;
+}
+
+/**
+ * The estimated 1RM of the lift you trained in the most sessions over the last 12 weeks, per week: the best set's
+ * estimate (weight, reps and reps in reserve), so a heavy triple and a hard set of eight compare.
+ */
+export function estimatedOneRepMax(workouts: LoggedWorkout[], now = new Date(), weeks = 12): OneRepMaxSeries | null {
+    const ranges = lastWeeks(weeks, now);
+    const recent = workouts.filter(w => inRange(w, { from: ranges[0].from, to: ranges[ranges.length - 1].to }));
+    const sessions = new Map<string, number>();
+    for (const w of recent) for (const ex of w.exercises)
+        if (ex.sets.some(s => isWorkingSet(s) && toKg(s.weight, s.weightUnit) > 0)) sessions.set(ex.exerciseId, (sessions.get(ex.exerciseId) ?? 0) + 1);
+    const top = [...sessions.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (!top || top[1] < 2) return null;
+    const best = ranges.map(r => {
+        let max = 0;
+        for (const w of recent) if (inRange(w, r)) for (const ex of w.exercises) if (ex.exerciseId === top[0])
+            for (const s of ex.sets) if (isWorkingSet(s)) max = Math.max(max, e1rm(toKg(s.weight, s.weightUnit), s.reps!, s.rir));
+        return max > 0 ? max : null;
+    });
+    const current = [...best].reverse().find((v): v is number => v != null)!;
+    return { exerciseId: top[0], weeks: best, current };
+}
+
+/** The average reps in reserve of the working sets that have one, per week (null: none logged), oldest first. */
+export function effortPerWeek(workouts: LoggedWorkout[], now = new Date(), weeks = 8): (number | null)[] {
+    return lastWeeks(weeks, now).map(r => {
+        const rirs = workouts.filter(w => inRange(w, r))
+            .flatMap(w => w.exercises.flatMap(ex => ex.sets.filter(s => isWorkingSet(s) && s.rir != null).map(s => s.rir!)));
+        return rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
+    });
 }
 
 /** Exercises whose heaviest weight in [from, to) beats everything before `from`. */

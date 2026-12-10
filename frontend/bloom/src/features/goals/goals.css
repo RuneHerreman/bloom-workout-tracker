@@ -58,6 +58,7 @@
 
 .goal-body { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 0.6rem; }
 .goal-body[hidden] { display: none; }
+.body-key-raw { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--viz-axis); opacity: 0.7; }
 .goal-key-bar { width: 0.6rem; height: 0.75rem; border-radius: 0.15rem; background: var(--viz-1); }
 .goal-key-target { width: 1.4rem; height: 0.6rem; background: repeating-linear-gradient(90deg, var(--viz-goal) 0 4px, transparent 4px 8px) center / 100% 1.5px no-repeat; }
 .goal-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.75rem; margin: 0; }
