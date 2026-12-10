@@ -22,8 +22,8 @@ public class CopyFoodEntries(IUnitOfWork uow, ICurrentUser currentUser, ILogger<
 {
     public async Task<CopyFoodEntriesOutput> Execute(CopyFoodEntriesInput input, CancellationToken ct = default)
     {
-        NutritionInput.Date(input.FromDate);
-        NutritionInput.Date(input.ToDate);
+        NutritionInput.FoodDate(input.FromDate);
+        NutritionInput.FoodDate(input.ToDate);
         var userId = currentUser.UserId;
 
         var days = uow.Repo<IFoodDayRepository>();

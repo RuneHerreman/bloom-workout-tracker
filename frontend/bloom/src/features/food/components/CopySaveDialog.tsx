@@ -3,6 +3,7 @@ import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { FoodEntryData } from "../types.ts";
 import { createSavedMeal } from "../api.ts";
 import { copyFoodEntries } from "../outbox.ts";
+import { latestFoodDate } from "../timeline.ts";
 
 interface CopySaveDialogProps {
     /** The day shown (yyyy-MM-dd). */
@@ -30,7 +31,7 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
     async function copy(e: FormEvent) {
         e.preventDefault();
         if (busy) return;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(to) || to > today) { setError("Pick a day up to today."); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(to) || to > latestFoodDate(today)) { setError("Pick a day at most a year ahead."); return; }
         setError(null);
         setBusy("copy");
         try {
@@ -63,7 +64,7 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
                 <div className="food-action-row">
                     <label className="tool-field">
                         <span>Copy {all ? "the day" : `the ${what}`} to</span>
-                        <input type="date" value={to} max={today} onChange={e => setTo(e.target.value)} />
+                        <input type="date" value={to} max={latestFoodDate(today)} onChange={e => setTo(e.target.value)} />
                     </label>
                     <button type="submit" className="button-component green food-primary" disabled={!!busy}>
                         {busy === "copy" ? "Copying…" : "Copy"}

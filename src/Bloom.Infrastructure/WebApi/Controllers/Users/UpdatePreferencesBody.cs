@@ -28,7 +28,8 @@ public sealed record FeedbackPatch(
     bool? LastSessionPlaceholders = null,
     bool? AdjustedWeightSuggestions = null,
     bool? ExpenditureEstimate = null,
-    bool? WeeklyCheckIn = null);
+    bool? WeeklyCheckIn = null,
+    bool? NutrientTargets = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(

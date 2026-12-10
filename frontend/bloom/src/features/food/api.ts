@@ -1,6 +1,7 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
-import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData } from "./types.ts";
+import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
+import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { forgetBody } from "../body/api.ts";
 
@@ -14,6 +15,35 @@ export function getNutrients(): Promise<NutrientData[]> {
         .then(r => r.nutrients)
         .catch(e => { _nutrients = null; throw e; });
     return _nutrients;
+}
+
+/** Every nutrient on an average logged day from `from` to `to` (yyyy-MM-dd, both included). */
+export function getNutrientSummary(from: string, to: string): Promise<NutrientSummaryData> {
+    return fetchFromServer<NutrientSummaryData>(`food/nutrients/summary?from=${from}&to=${to}`, "GET");
+}
+
+const _nutrientTargets = new Map<string, Promise<NutrientTargetsData | null>>();
+
+/**
+ * Every nutrient's goal and limit on a day (yyyy-MM-dd): yours, else the reference values. Null when nutrient targets are
+ * switched off. Remembered per day for the visit.
+ */
+export function getNutrientTargets(date: string): Promise<NutrientTargetsData | null> {
+    let found = _nutrientTargets.get(date);
+    if (!found) {
+        found = remember(fetchFromServer<GetNutrientTargetsOutput>(`food/nutrient-targets?date=${date}`, "GET")
+            .then(o => o.targets)
+            .catch(e => { _nutrientTargets.delete(date); throw e; }));
+        _nutrientTargets.set(date, found);
+    }
+    return found;
+}
+
+/** Your own nutrient targets from a day on; an empty list resets to the reference values. */
+export async function setNutrientTargets(body: SetNutrientTargetsBody): Promise<NutrientTargetsData> {
+    const targets = await fetchFromServer<NutrientTargetsData>("food/nutrient-targets", "PUT", body);
+    _nutrientTargets.clear();
+    return targets;
 }
 
 let _foods: Promise<FoodData[]> | null = null;
@@ -99,6 +129,7 @@ export function getTargets(date: string): Promise<NutritionTargetsData | null> {
 export async function setTargets(body: SetNutritionTargetsBody): Promise<NutritionTargetsData> {
     const targets = await fetchFromServer<NutritionTargetsData>("food/targets", "PUT", body);
     _targets.clear();
+    _nutrientTargets.clear();
     return targets;
 }
 
@@ -122,6 +153,7 @@ export function checkInNow(today: string): Promise<CheckInData> {
 export async function acceptCheckIn(id: string, body: AcceptCheckInBody): Promise<NutritionTargetsData> {
     const targets = await fetchFromServer<NutritionTargetsData>(`food/check-ins/${id}/accept`, "POST", body);
     _targets.clear();
+    _nutrientTargets.clear();
     return targets;
 }
 

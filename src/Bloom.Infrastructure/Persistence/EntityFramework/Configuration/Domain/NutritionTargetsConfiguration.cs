@@ -26,6 +26,13 @@ public class NutritionTargetsConfiguration : IEntityTypeConfiguration<NutritionT
             h.Property(p => p.ProteinG);
             h.Property(p => p.CarbsG);
             h.Property(p => p.FatG);
+            h.OwnsMany(p => p.Nutrients, n =>
+            {
+                n.Property(o => o.Key);
+                n.Property(o => o.Min);
+                n.Property(o => o.Max);
+                n.Property(o => o.Off);
+            });
         });
 
         builder.HasOne<User>()

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
 import { Check, Backpack, Settings2, X } from "lucide-react";
+import { useBackCloses } from "../../hooks/useBackCloses.ts";
 
 interface GearPickerProps {
     /** Gear attached to this exercise. */
@@ -18,6 +19,8 @@ interface GearPickerProps {
  */
 function GearPicker({ selected, available, onChange }: GearPickerProps) {
     const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+    // Back (the phone gesture) closes it instead of leaving the page.
+    useBackCloses(() => setMenu(null), menu !== null);
     const btnRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
 

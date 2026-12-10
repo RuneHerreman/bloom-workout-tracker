@@ -16,7 +16,7 @@ public class LogSavedMeal(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Log
 {
     public async Task<LogSavedMealOutput> Execute(LogSavedMealInput input, CancellationToken ct = default)
     {
-        NutritionInput.Date(input.Date);
+        NutritionInput.FoodDate(input.Date);
         var userId = currentUser.UserId;
 
         var saved = await OwnSavedMeal.Load(uow.Repo<ISavedMealRepository>(), currentUser, input.SavedMealId);

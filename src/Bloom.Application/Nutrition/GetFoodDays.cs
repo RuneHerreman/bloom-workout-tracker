@@ -19,7 +19,7 @@ public class GetFoodDays(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<G
 
     public async Task<GetFoodDaysOutput> Execute(GetFoodDaysInput input, CancellationToken ct = default)
     {
-        NutritionInput.Date(input.From);
+        NutritionInput.FoodDate(input.From);
         var count = Math.Clamp(input.Days, 1, MaxDays);
         var to = input.From.AddDays(count - 1);
         var logged = (await uow.Repo<IFoodDayRepository>().ForUser(currentUser.UserId, input.From, to, ct)).ToDictionary(d => d.Date);
