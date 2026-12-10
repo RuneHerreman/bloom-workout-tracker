@@ -10,9 +10,6 @@ import type { components } from "../../assets/js/data/api.gen.ts";
 
 export type ZoneMethod = "Automatic" | "MaxHr" | "HeartRateReserve" | "Lthr";
 
-/** The methods where you type the figures yourself. */
-export type ManualMethod = Exclude<ZoneMethod, "Automatic">;
-
 export interface HeartRateZones {
     method: ZoneMethod;
     maxHr: number | null;
