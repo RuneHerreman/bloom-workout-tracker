@@ -6,12 +6,15 @@ export interface LayoutIssue {
     detail: string;
 }
 
-/** Wait until the page has data, fonts and no loading placeholders, so we measure the real layout. */
+/** Wait until the page has data, fonts, no loading placeholders and no running entrance animations, so we measure the real layout. */
 export async function settle(page: Page) {
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .skeleton, .loading, .spinner'), null, { timeout: 10_000 })
         .catch(() => { /* a page may legitimately keep a spinner; the checks still run */ });
+    // A dialog or card that is still fading in measures as too faint; endless animations (skeletons) are left alone.
+    await page.waitForFunction(() => document.getAnimations()
+        .every(a => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity), null, { timeout: 3_000 }).catch(() => {});
 }
 
 /**

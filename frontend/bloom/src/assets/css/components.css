@@ -792,7 +792,7 @@
 @media (pointer: coarse) {
     /* Text links and text buttons: padding grows the hit box, the equal negative margin
        gives the space back, so nothing around them moves. */
-    :root :is(.widget-link, .link-btn, .imp-link, .review-link, .log-read-name, #login-action a, #home-navbar-links a) {
+    :root :is(.widget-link, .dash-section-link, .metric-back, .metric-extra .text-btn, .food-expenditure-link, .link-btn, .imp-link, .review-link, .log-read-name, #login-action a, #home-navbar-links a) {
         padding-block: 0.375rem;
         margin-block: -0.375rem;
     }

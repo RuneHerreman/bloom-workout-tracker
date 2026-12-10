@@ -58,7 +58,7 @@ function FoodContent() {
 
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
     const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
-    // `/food?targets=set` (the dashboard's "Set targets") opens the targets dialog straight away.
+    // `/food?targets=set` opens the targets dialog straight away.
     const [dialog, setDialog] = useState<Dialog>(() => params.get("targets") === "set" ? { kind: "targets" } : null);
     const [statusBusy, setStatusBusy] = useState(false);
     const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);

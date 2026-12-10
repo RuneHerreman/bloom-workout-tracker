@@ -14,15 +14,22 @@ test.describe("heart-rate zones settings", () => {
                 saved.push(body);
                 return route.fulfill({ json: { zones: { ...body, upperBounds: body.upperBounds ?? [114, 133, 152, 171] } } });
             }
-            return route.fulfill({ json: { zones: null, suggestion: { maxHr: 178, restingHr: 52 } } });
+            return route.fulfill({ json: {
+                zones: null,   // automatic until the user saves something
+                automatic: { maxHr: 178, maxHrSource: "Activities", maxHrOn: "2026-11-02", restingHr: 52, upperBounds: [128, 140, 153, 165] },
+            } });
         });
         return saved;
     };
 
-    test("/profile/zones (prefilled from data, saved with calculated bounds)", async ({ page }, info) => {
+    test("/profile/zones (automatic, then max heart rate saved with calculated bounds)", async ({ page }, info) => {
         test.skip(allOff(info), "the section is hidden with the module off");
         const saved = await mock(page);
         await checkPage(page, "/profile/zones", info, async p => {
+            await expect(p.getByText("Reached in your activities")).toBeVisible();
+            await expect(p.getByTestId("zone-range-1")).toHaveText("≤ 128");
+
+            await p.getByRole("radio", { name: "Max heart rate" }).click();
             const max = p.getByLabel("Max heart rate (bpm)");
             await expect(max).toHaveValue("178");   // the highest heart rate in the user's activities
             await expect(p.getByTestId("zone-range-1")).toHaveText("≤ 107");
@@ -45,6 +52,7 @@ test.describe("heart-rate zones settings", () => {
         const saved = await mock(page);
         await page.goto("/profile/zones");
         await settle(page);
+        await page.getByRole("radio", { name: "Max heart rate" }).click();
         await page.getByLabel("Zone 2 upper bound in bpm").fill("100");
         await expect(page.getByRole("alert")).toContainText("above the previous");
         await expect(page.getByRole("button", { name: "Save zones" })).toBeDisabled();
