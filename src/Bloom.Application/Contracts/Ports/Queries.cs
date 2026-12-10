@@ -42,3 +42,9 @@ public interface ITrainingHistoryQuery
     /// </summary>
     Task<TrainingHistoryData> Fetch(Guid userId, DateTime before, CancellationToken ct = default);
 }
+
+public interface ITrainingSetsQuery
+{
+    /// <summary>Every set the user logged, warm-ups included, oldest workout first. Leaves the GPX tracks in the database.</summary>
+    Task<IReadOnlyList<TrainingSetData>> Fetch(Guid userId, CancellationToken ct = default);
+}
