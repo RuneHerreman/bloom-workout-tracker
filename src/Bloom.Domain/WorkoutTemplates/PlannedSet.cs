@@ -8,6 +8,8 @@ public readonly record struct PlannedSetId(Guid Value) : IEntityId;
 
 public class PlannedSet : Entity<PlannedSetId>
 {
+    public const int MaxRir = 10;
+
     public ExerciseType Type { get; private set; }
     public int Order { get; private set; }
     // Cardio
@@ -16,6 +18,8 @@ public class PlannedSet : Entity<PlannedSetId>
 
     // Strength / Plyo
     public PlannedReps? Reps { get; private set; }
+    /// <summary>Reps in reserve to aim for; null = no target.</summary>
+    public int? Rir { get; private set; }
 
     private PlannedSet() { }
 
@@ -37,7 +41,7 @@ public class PlannedSet : Entity<PlannedSetId>
         return set;
     }
 
-    public static PlannedSet CreateStrengthLike(ExerciseType type, int order, int reps)
+    public static PlannedSet CreateStrengthLike(ExerciseType type, int order, int reps, int? rir = null)
     {
         if (type is not (ExerciseType.Strength or ExerciseType.Plyometric))
             throw new ArgumentOutOfRangeException(nameof(type), type, "Type must be Strength or Plyometric.");
@@ -45,6 +49,7 @@ public class PlannedSet : Entity<PlannedSetId>
         var set = new PlannedSet(EntityId.New<PlannedSetId>(), type, order)
         {
             Reps = PlannedReps.Create(reps),
+            Rir = rir,
             Duration = null,
             Distance = null
         };
@@ -62,11 +67,13 @@ public class PlannedSet : Entity<PlannedSetId>
                 Asserts.EnsureNotEmpty(Duration);
                 Asserts.EnsureNotEmpty(Distance);
                 Asserts.EnsureTrue(Reps is null);
+                Asserts.EnsureTrue(Rir is null);
                 break;
 
             case ExerciseType.Strength:
             case ExerciseType.Plyometric:
                 Asserts.EnsureNotEmpty(Reps);
+                Asserts.EnsureTrue(Rir is null or (>= 0 and <= MaxRir));
                 Asserts.EnsureTrue(Duration is null);
                 Asserts.EnsureTrue(Distance is null);
                 break;

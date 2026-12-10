@@ -39,6 +39,7 @@ public class WorkoutTemplateDataConfiguration : IEntityTypeConfiguration<Workout
 
                 sets.Property(s => s.Duration).IsRequired(false);
                 sets.Property(s => s.Reps).IsRequired(false);
+                sets.Property(s => s.Rir).IsRequired(false);
 
                 sets.OwnsOne(s => s.Distance, d =>
                 {

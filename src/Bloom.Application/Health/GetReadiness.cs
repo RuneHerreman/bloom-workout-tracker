@@ -52,18 +52,24 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
         if (!p.TrainingScienceModule || !p.HealthDataModule || !p.ReadinessCard)
             return new GetReadinessOutput(null);
 
-        var from = input.Date.AddDays(1 - ReadinessMath.WindowDays);
-        var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(currentUser.UserId, from, input.Date, ct);
-        var sleep = await uow.Repo<ISleepSessionRepository>().ForUser(currentUser.UserId, from, input.Date, ct);
+        return new GetReadinessOutput(await For(uow, currentUser.UserId, input.Date, options, ct));
+    }
+
+    /// <summary>Readiness from the measurements, whatever is switched on: the caller checks that.</summary>
+    internal static async Task<ReadinessData> For(IUnitOfWork uow, UserId userId, DateOnly date, ReadinessOptions options, CancellationToken ct)
+    {
+        var from = date.AddDays(1 - ReadinessMath.WindowDays);
+        var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(userId, from, date, ct);
+        var sleep = await uow.Repo<ISleepSessionRepository>().ForUser(userId, from, date, ct);
 
         ReadinessSignalData[] signals =
         [
-            Assess(Hrv, BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), input.Date),
-            Assess(RestingHr, BySource(heart, h => h.RestingHr), input.Date),
+            Assess(Hrv, BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), date, options),
+            Assess(RestingHr, BySource(heart, h => h.RestingHr), date, options),
             Assess(Sleep, sleep.GroupBy(s => s.Source).ToDictionary(g => g.Key,
-                g => g.GroupBy(s => s.Date).Select(d => new Reading(d.Key, d.Sum(s => s.AsleepMin))).ToList()), input.Date),
+                g => g.GroupBy(s => s.Date).Select(d => new Reading(d.Key, d.Sum(s => s.AsleepMin))).ToList()), date, options),
         ];
-        return new GetReadinessOutput(Combine(input.Date, signals));
+        return Combine(date, signals);
     }
 
     /// <param name="Worse">The side of normal that speaks against training hard.</param>
@@ -80,7 +86,7 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
 
     private static readonly SignalKind[] Kinds = [Hrv, RestingHr, Sleep];
 
-    private ReadinessSignalData Assess(SignalKind kind, Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date)
+    private static ReadinessSignalData Assess(SignalKind kind, Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date, ReadinessOptions options)
     {
         if (Preferred(bySource, date) is not { } source)
             return new ReadinessSignalData(kind.Key, null, null, nameof(BaselineState.NoData), 0, null, null, null, null, $"No {Lower(kind.Name)} data.", null);

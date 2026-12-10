@@ -1,0 +1,73 @@
+import { useId, useState } from "react";
+import Overlay from "../../../components/general/OverlayComponent.tsx";
+import Button from "../../../components/general/ButtonComponent.tsx";
+import type { CheckInAnswers } from "../../health/api.ts";
+
+const ITEMS: { key: keyof CheckInAnswers; label: string; low: string; high: string }[] = [
+    { key: "fatigue", label: "Fatigue", low: "Fresh", high: "Exhausted" },
+    { key: "sleepQuality", label: "Sleep quality", low: "Terrible", high: "Great" },
+    { key: "soreness", label: "Soreness", low: "None", high: "Very sore" },
+    { key: "stress", label: "Stress", low: "Relaxed", high: "Very stressed" },
+    { key: "mood", label: "Mood", low: "Very low", high: "Great" },
+];
+
+interface ReadinessCheckInOverlayProps {
+    /** Stores the answers and starts the session; rejects when they couldn't be stored. */
+    onSubmit: (answers: CheckInAnswers) => Promise<void>;
+    /** Starts the session without answering. */
+    onSkip: () => void;
+}
+
+/** Five quick questions before a session (#89). Closing it any way other than answering skips it. */
+function ReadinessCheckInOverlay({ onSubmit, onSkip }: ReadinessCheckInOverlayProps) {
+    const id = useId();
+    const [answers, setAnswers] = useState<Partial<CheckInAnswers>>({});
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState(false);
+    const complete = ITEMS.every(i => answers[i.key] !== undefined);
+
+    async function submit() {
+        setSaving(true);
+        setError(false);
+        try {
+            await onSubmit(answers as CheckInAnswers);
+        } catch {
+            setError(true);
+            setSaving(false);
+        }
+    }
+
+    return (
+        <Overlay title="How do you feel?" onClose={onSkip}>
+            <div className="check-in">
+                {ITEMS.map(item => (
+                    <fieldset key={item.key} className="check-in-item">
+                        <legend>{item.label}</legend>
+                        <div className="check-in-scale">
+                            {[1, 2, 3, 4, 5].map(n => (
+                                <label key={n} className="check-in-option">
+                                    <input
+                                        type="radio"
+                                        name={`${id}-${item.key}`}
+                                        checked={answers[item.key] === n}
+                                        onChange={() => setAnswers(a => ({ ...a, [item.key]: n }))}
+                                        aria-label={n === 1 ? `1, ${item.low}` : n === 5 ? `5, ${item.high}` : String(n)}
+                                    />
+                                    <span>{n}</span>
+                                </label>
+                            ))}
+                        </div>
+                        <div className="check-in-ends" aria-hidden><span>{item.low}</span><span>{item.high}</span></div>
+                    </fieldset>
+                ))}
+                {error && <p className="error-banner" role="alert">Your check-in couldn't be saved. Try again, or skip it.</p>}
+                <div className="check-in-actions">
+                    <Button text="Skip" style="grey" disabled={saving} onClick={onSkip} />
+                    <Button text="Start session" style="green" disabled={!complete || saving} onClick={submit} />
+                </div>
+            </div>
+        </Overlay>
+    );
+}
+
+export default ReadinessCheckInOverlay;

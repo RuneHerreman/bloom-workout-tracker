@@ -35,6 +35,7 @@ public sealed record PlannedSetData
     public ExerciseType Type { get; init; }
     public int Order { get; init; }
     public int? Reps { get; init; }
+    public int? Rir { get; init; }
     public TimeSpan? Duration { get; init; }
     public PlannedDistanceData? Distance { get; init; }
 }

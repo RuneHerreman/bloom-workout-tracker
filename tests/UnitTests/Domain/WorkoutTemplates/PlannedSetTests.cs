@@ -7,6 +7,18 @@ namespace UnitTests.Domain.WorkoutTemplates;
 
 public sealed class PlannedSetTests
 {
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(10, true)]
+    [InlineData(11, false)]
+    public void Target_rir_is_optional_and_between_0_and_10(int rir, bool valid)
+    {
+        Assert.Null(PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 5).Rir);
+        if (valid) Assert.Equal(rir, PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 5, rir).Rir);
+        else Assert.Throws<ArgumentException>(() => PlannedSet.CreateStrengthLike(ExerciseType.Strength, 0, 5, rir));
+    }
+
     [Fact]
     public void CreateCardio_WithValidInput_ShouldSetCardioFields()
     {
