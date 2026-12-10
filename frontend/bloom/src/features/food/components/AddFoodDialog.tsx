@@ -21,6 +21,7 @@ import { ScopeSwitch } from "./FoodFacts.tsx";
 import NutrientBreakdown from "./NutrientBreakdown.tsx";
 import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
 import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
+import Segmented from "../../../components/general/Segmented.tsx";
 
 interface AddFoodDialogProps {
     date: string;
@@ -39,7 +40,6 @@ interface AddFoodDialogProps {
 type Step =
     | { kind: "pick" }
     | { kind: "new" }
-    | { kind: "scan" }
     | { kind: "product"; product: ProductData }
     | { kind: "amount"; food: FoodData; last?: RecentFoodData }
     | { kind: "quick-edit"; item: PlateItem }
@@ -141,7 +141,9 @@ function VerifiedMark({ dataset }: { dataset: string | null }) {
  */
 function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose, onLogged }: AddFoodDialogProps) {
     const timeInput = useRef<HTMLInputElement>(null);
-    const [tab, setTab] = useState<"foods" | "quick" | "library">("foods");
+    const scanning = useMemo(canScanBarcodes, []);
+    // MacroFactor's order: Scan first (where there's a camera), then Search, Quick add, Library.
+    const [tab, setTab] = useState<"scan" | "foods" | "quick" | "library">(scan && scanning ? "scan" : "foods");
     const [libKind, setLibKind] = useState<"recipes" | "foods" | "meals">("foods");
     const [libSort, setLibSort] = useState<LibrarySort>("created");
     const [libFilter, setLibFilter] = useState("");
@@ -149,8 +151,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const [plate, setPlate] = useState<PlateItem[]>([]);
     const [logging, setLogging] = useState(false);
     const [plateError, setPlateError] = useState<string | null>(null);
-    const scanning = useMemo(canScanBarcodes, []);
-    const [step, setStep] = useState<Step>(scan && scanning ? { kind: "scan" } : { kind: "pick" });
+    const [step, setStep] = useState<Step>({ kind: "pick" });
     const [foods, setFoods] = useState<FoodData[] | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
@@ -346,7 +347,6 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const title =
         step.kind === "new" ? "New food"
         : step.kind === "recipe" ? (step.food ? `Edit ${step.food.name}` : "New recipe")
-        : step.kind === "scan" ? "Scan a barcode"
         : step.kind === "product" ? step.product.name
         : step.kind === "edit" ? `Edit ${step.food.name}`
         : step.kind === "amount" ? step.food.name
@@ -359,7 +359,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const plateSum = { count: plate.length, kcal: plateTotals.kcal };
 
     return (
-        <Overlay title={title} onClose={onClose} panelClassName={`food-dialog food-sheet${step.kind === "pick" && tab === "foods" ? " is-tall" : ""}`}>
+        <Overlay title={title} onClose={onClose} panelClassName="food-dialog food-sheet">
             {/* One bar, MacroFactor's: (close) · time · the day with this plate · the plate. */}
             <div className="food-sheet-bar">
                 {/* A pill showing the time and day; tapping it opens the clock picker (a wheel on phones), not typed digits. */}
@@ -406,6 +406,11 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
 
             {step.kind === "pick" && (
                 <div className="food-tabs" role="tablist" aria-label="How to add">
+                    {scanning && (
+                        <button type="button" role="tab" aria-selected={tab === "scan"} className="food-tab" onClick={() => setTab("scan")}>
+                            <ScanBarcode size={16} aria-hidden /> Scan
+                        </button>
+                    )}
                     <button type="button" role="tab" aria-selected={tab === "foods"} className="food-tab" onClick={() => setTab("foods")}>
                         <Search size={16} aria-hidden /> Search
                     </button>
@@ -511,7 +516,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                             <input id="food-search-input" type="search" value={query} placeholder="Search for a food" autoFocus
                                 onChange={e => { setQuery(e.target.value); setPickError(null); }} />
                             {scanning && (
-                                <button type="button" className="food-scan-btn" aria-label="Scan" title="Scan a barcode" onClick={() => setStep({ kind: "scan" })}>
+                                <button type="button" className="food-scan-btn" aria-label="Scan" title="Scan a barcode" onClick={() => setTab("scan")}>
                                     <ScanBarcode size={19} aria-hidden />
                                 </button>
                             )}
@@ -530,13 +535,8 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                 <div className="food-pick">
                     {/* MacroFactor's library: recipes, foods or saved meals; sorted as you like; filtered from the bottom. */}
                     <div className="food-library-bar">
-                        <div className="food-segment food-library-kinds" role="radiogroup" aria-label="Show">
-                            {(["recipes", "foods", "meals"] as const).map(k => (
-                                <button key={k} type="button" role="radio" aria-checked={libKind === k} onClick={() => setLibKind(k)}>
-                                    {k === "recipes" ? "Recipes" : k === "foods" ? "Foods" : "Meals"}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented label="Show" fill className="food-library-kinds" value={libKind} onChange={setLibKind}
+                            options={[{ value: "recipes", label: "Recipes" }, { value: "foods", label: "Foods" }, { value: "meals", label: "Meals" }]} />
                         <button type="button" className="food-round-add" aria-label={libKind === "recipes" ? "New recipe" : "New food"}
                             title={libKind === "recipes" ? "New recipe" : "New food"}
                             onClick={() => setStep(libKind === "recipes" ? { kind: "recipe" } : { kind: "new" })}>
@@ -606,10 +606,10 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                 </div>
             )}
 
-            {step.kind === "scan" && (
+            {step.kind === "pick" && tab === "scan" && (
                 <BarcodeScanner
-                    onCancel={() => setStep({ kind: "pick" })}
-                    onDetected={code => { setQuery(code); setStep({ kind: "pick" }); }}
+                    onCancel={() => setTab("foods")}
+                    onDetected={code => { setQuery(code); setTab("foods"); }}
                 />
             )}
 

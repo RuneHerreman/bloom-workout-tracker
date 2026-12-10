@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { CalendarDays, Salad } from "lucide-react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
@@ -143,6 +143,17 @@ function FoodContent() {
     };
     const scanning = useMemo(() => canScanBarcodes(), []);
 
+    // The phone's + sheet opens the add sheet (or the scanner) here; the state is used once, then cleared.
+    const location = useLocation();
+    const navigate = useNavigate();
+    const fromNav = location.state as { addFood?: boolean; scan?: boolean } | null;
+    useEffect(() => {
+        if (!fromNav?.addFood) return;
+        navigate(location.pathname + location.search, { replace: true, state: null });
+        add(null, !!fromNav.scan);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [fromNav]);
+
     /** The log's hover shortcut: the same as Remove in the entry dialog. */
     async function removeEntry(entry: FoodEntryData) {
         setNotice(null);
@@ -196,15 +207,29 @@ function FoodContent() {
             onEdit={() => { if (pendingCheckIn) setDialog({ kind: "edit-check-in", checkIn: pendingCheckIn }); }} />
     ) : null;
     const label = dayLabel(date, today);
-    // Phones: the strip and totals stay pinned while the log scrolls; once you've scrolled, the strip folds away and the
-    // totals stay (MacroFactor). Two thresholds, so the fold doesn't flicker at the edge.
+    // Phones: the strip and totals stay pinned while the log scrolls; once you've scrolled further down, the strip folds
+    // away and the totals stay (MacroFactor). Only your own scrolling counts: opening the log at "now" scrolls the page
+    // too, and that alone mustn't fold it. Measured from where you started (the highest point since), with two
+    // thresholds so the fold doesn't flicker at the edge.
     const [folded, setFolded] = useState(false);
     useEffect(() => {
         const main = document.querySelector<HTMLElement>(".app-main");
         if (!main) return;
-        const onScroll = () => setFolded(f => (f ? main.scrollTop > 24 : main.scrollTop > 140));
+        let base: number | null = null;
+        const start = () => { if (base === null) base = main.scrollTop; };
+        const onScroll = () => {
+            if (base === null) return;
+            base = Math.min(base, main.scrollTop);
+            const down = main.scrollTop - base;
+            setFolded(f => (f ? down > 24 : down > 80));
+        };
+        const inputs = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
+        inputs.forEach(e => main.addEventListener(e, start, { passive: true }));
         main.addEventListener("scroll", onScroll, { passive: true });
-        return () => main.removeEventListener("scroll", onScroll);
+        return () => {
+            inputs.forEach(e => main.removeEventListener(e, start));
+            main.removeEventListener("scroll", onScroll);
+        };
     }, []);
     const dateInput = useRef<HTMLInputElement>(null);
     function openPicker() {
@@ -221,12 +246,19 @@ function FoodContent() {
                 subtitle={label === "Today" || label === "Yesterday" ? label
                     : new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) })}
                 action={
-                    <span className="food-date-picker">
-                        <button type="button" className="food-icon-btn food-date-btn" onClick={openPicker}>
-                            <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
+                    <span className="food-page-actions">
+                        {/* Every nutrient of the day (vitamins, minerals, the breakdowns), next to the day picker. */}
+                        <button type="button" className="food-header-chip"
+                            onClick={() => { setNotice(null); setDialog({ kind: "nutrients" }); }}>
+                            <Salad size={18} aria-hidden /><span>Nutrients</span>
                         </button>
-                        <input ref={dateInput} type="date" className="food-date" value={date} tabIndex={-1} aria-hidden
-                            onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
+                        <span className="food-date-picker">
+                            <button type="button" className="food-icon-btn food-date-btn" title="Go to a day" onClick={openPicker}>
+                                <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
+                            </button>
+                            <input ref={dateInput} type="date" className="food-date" value={date} tabIndex={-1} aria-hidden
+                                onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
+                        </span>
                     </span>
                 }
             />
@@ -239,8 +271,7 @@ function FoodContent() {
                         <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
                             onSelect={setDate} onWeek={setWeek} />
                         {settled || entries.length > 0
-                            ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets}
-                                onNutrients={() => { setNotice(null); setDialog({ kind: "nutrients" }); }} />
+                            ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets} />
                             : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
                         {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
                         <p className="food-notice-line" role="status">{notice}</p>
@@ -302,6 +333,7 @@ function FoodContent() {
             {dialog?.kind === "targets" && (
                 <TargetsDialog targets={targets} from={today} onClose={() => setDialog(null)}
                     suggest={{ expenditureKcal: showExpenditure ? expenditure?.kcal ?? null : null, goal: showCheckIn ? weekly?.goal ?? null : null }}
+                    onGoal={showCheckIn ? () => setDialog({ kind: "goal" }) : undefined}
                     onSaved={() => { setDialog(null); targetsSaved(); }} />
             )}
             {dialog?.kind === "goal" && (

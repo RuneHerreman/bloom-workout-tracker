@@ -21,7 +21,7 @@ function BarcodeScanner({ onDetected, onCancel }: BarcodeScannerProps) {
 
         async function start() {
             try {
-                const detector = createBarcodeDetector();
+                const detector = await createBarcodeDetector();
                 stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
                 if (stopped) return;
                 const video = videoRef.current!;

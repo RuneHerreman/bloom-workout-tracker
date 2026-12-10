@@ -1,4 +1,4 @@
-/** The browser's BarcodeDetector (Chromium on Android, macOS and ChromeOS; Safari 17+). Not in TypeScript's DOM types yet. */
+/** The browser's own BarcodeDetector (Chromium on Android, macOS and ChromeOS). Not in TypeScript's DOM types yet. */
 interface DetectedBarcode { rawValue: string }
 interface BarcodeDetectorLike { detect(source: HTMLVideoElement): Promise<DetectedBarcode[]> }
 type BarcodeDetectorConstructor = new (options?: { formats?: string[] }) => BarcodeDetectorLike;
@@ -12,14 +12,29 @@ function detectorClass(): BarcodeDetectorConstructor | undefined {
     return (globalThis as { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
 }
 
-/** The camera needs HTTPS (or localhost), a camera API and BarcodeDetector. Elsewhere, people type the number. */
+/**
+ * The camera needs HTTPS (or localhost) and a camera API. Reading the barcode works everywhere: the browser's own
+ * BarcodeDetector where there is one (Chrome on Android), otherwise a WebAssembly reader (iPhone, Firefox, desktop).
+ */
 export function canScanBarcodes(): boolean {
-    return typeof window !== "undefined" && window.isSecureContext && !!detectorClass()
+    return typeof window !== "undefined" && window.isSecureContext
         && typeof navigator.mediaDevices?.getUserMedia === "function";
 }
 
-export function createBarcodeDetector(): BarcodeDetectorLike {
-    const Detector = detectorClass();
-    if (!Detector) throw new Error("Barcode scanning isn't supported in this browser.");
-    return new Detector({ formats: FORMATS });
+/**
+ * A detector for food barcodes. The WebAssembly reader is only downloaded when the camera opens, and from Bloom
+ * itself (not a CDN), so a self-hosted Bloom works offline and nothing leaves your server.
+ */
+export async function createBarcodeDetector(): Promise<BarcodeDetectorLike> {
+    const Native = detectorClass();
+    if (Native) {
+        const supported = await (Native as unknown as { getSupportedFormats?: () => Promise<string[]> }).getSupportedFormats?.().catch(() => []) ?? [];
+        if (FORMATS.some(f => supported.includes(f))) return new Native({ formats: FORMATS });
+    }
+    const [{ BarcodeDetector, prepareZXingModule }, { default: wasmUrl }] = await Promise.all([
+        import("barcode-detector/ponyfill"),
+        import("zxing-wasm/reader/zxing_reader.wasm?url"),
+    ]);
+    prepareZXingModule({ overrides: { locateFile: (path: string, prefix: string) => (path.endsWith(".wasm") ? wasmUrl : prefix + path) } });
+    return new BarcodeDetector({ formats: FORMATS as never }) as unknown as BarcodeDetectorLike;
 }

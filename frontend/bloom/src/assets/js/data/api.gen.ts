@@ -733,6 +733,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Workouts, active days, working sets, volume, average reps in reserve and records per day, week or month (UTC days, weeks from Monday). */
+        get: operations["GetTrainingSeriesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/lifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Estimated 1RM per session of one lift (default: the most trained), plus a summary of every lift trained in the period. */
+        get: operations["GetLiftSeriesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/muscles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Working sets per body area per day, week or month for one area (default: the most trained), plus every area's total. */
+        get: operations["GetMuscleSeriesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/cardio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Cardio sessions, distance, time and pace per day, week or month, for one activity or all, plus every activity's total and the sessions. */
+        get: operations["GetCardioSeriesController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body": {
         parameters: {
             query?: never;
@@ -1392,6 +1460,16 @@ export interface components {
             lastUsedAt: null | string;
             expired: boolean;
         };
+        AutomaticZonesData: {
+            /** Format: int32 */
+            maxHr: number | string;
+            maxHrSource: components["schemas"]["MaxHrSource"];
+            /** Format: date */
+            maxHrOn: null | string;
+            /** Format: int32 */
+            restingHr: null | number | string;
+            upperBounds: (number | string)[];
+        };
         BestEffortData: {
             key: string;
             label: string;
@@ -1449,6 +1527,43 @@ export interface components {
             weightKg: number | string;
             /** Format: double */
             bodyFatPct?: null | number | string;
+        };
+        CardioActivitySummary: {
+            /** Format: uuid */
+            exerciseId: string;
+            name: string;
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: double */
+            distanceKm: number | string;
+            /** Format: double */
+            minutes: number | string;
+        };
+        CardioPoint: {
+            /** Format: date */
+            start: string;
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: double */
+            distanceKm: number | string;
+            /** Format: double */
+            minutes: number | string;
+            /** Format: double */
+            paceSecPerKm: null | number | string;
+        };
+        CardioSession: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            distanceKm: number | string;
+            /** Format: double */
+            minutes: number | string;
+            /** Format: double */
+            paceSecPerKm: null | number | string;
         };
         CardioSummary: {
             /** Format: double */
@@ -1574,6 +1689,24 @@ export interface components {
             /** Format: int32 */
             activeMinutes?: null | number | string;
         };
+        /** @enum {unknown} */
+        DashboardCard: "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort" | "TrainingDays" | "FoodLogging" | "WeighIns" | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg" | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv" | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus";
+        DashboardPatch: {
+            hiddenCards?: null | components["schemas"]["DashboardCard"][];
+            pinnedCards?: null | components["schemas"]["DashboardCard"][];
+            rings?: null | components["schemas"]["DashboardRing"][];
+            todayStyle?: null | components["schemas"]["DashboardTodayStyle"];
+        };
+        DashboardPreferences: {
+            hiddenCards: components["schemas"]["DashboardCard"][];
+            pinnedCards: components["schemas"]["DashboardCard"][];
+            rings: components["schemas"]["DashboardRing"][];
+            todayStyle: components["schemas"]["DashboardTodayStyle"];
+        };
+        /** @enum {unknown} */
+        DashboardRing: "Calories" | "Training" | "Protein" | "Sleep" | "Steps";
+        /** @enum {unknown} */
+        DashboardTodayStyle: "Rings" | "Bars";
         DatabaseFoodBody: {
             externalId: string;
             name: string;
@@ -1747,6 +1880,18 @@ export interface components {
         GetBestEffortsOutput: {
             records: components["schemas"]["BestEffortRecordData"][];
         };
+        GetCardioSeriesOutput: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            bucket: components["schemas"]["InsightBucket"];
+            activities: components["schemas"]["CardioActivitySummary"][];
+            /** Format: uuid */
+            selected: null | string;
+            points: components["schemas"]["CardioPoint"][];
+            sessions: components["schemas"]["CardioSession"][];
+        };
         GetExpenditureOutput: {
             expenditure: null | components["schemas"]["ExpenditureData"];
         };
@@ -1760,7 +1905,27 @@ export interface components {
         };
         GetHeartRateZonesOutput: {
             zones: null | components["schemas"]["HeartRateZonesData"];
-            suggestion: components["schemas"]["HeartRateSuggestion"];
+            automatic: components["schemas"]["AutomaticZonesData"];
+        };
+        GetLiftSeriesOutput: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            lifts: components["schemas"]["LiftSummary"][];
+            /** Format: uuid */
+            selected: null | string;
+            sessions: components["schemas"]["LiftSession"][];
+        };
+        GetMuscleSeriesOutput: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            bucket: components["schemas"]["InsightBucket"];
+            muscles: components["schemas"]["MuscleSummary"][];
+            selected: null | string;
+            points: components["schemas"]["MusclePoint"][];
         };
         GetNutrientTargetsOutput: {
             targets: null | components["schemas"]["NutrientTargetsData"];
@@ -1824,6 +1989,16 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+        };
+        GetTrainingSeriesOutput: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            bucket: components["schemas"]["InsightBucket"];
+            /** Format: int32 */
+            weeklyGoal: number | string;
+            points: components["schemas"]["TrainingPoint"][];
         };
         GetWeeklyCheckInOutput: {
             enabled: boolean;
@@ -1922,14 +2097,8 @@ export interface components {
             /** Format: double */
             skinTempDeltaC?: null | number | string;
         };
-        HeartRateSuggestion: {
-            /** Format: int32 */
-            maxHr: null | number | string;
-            /** Format: int32 */
-            restingHr: null | number | string;
-        };
         /** @enum {unknown} */
-        HeartRateZoneMethod: "MaxHr" | "HeartRateReserve" | "Lthr";
+        HeartRateZoneMethod: "MaxHr" | "HeartRateReserve" | "Lthr" | "Automatic";
         HeartRateZonesData: {
             method: components["schemas"]["HeartRateZoneMethod"];
             /** Format: int32 */
@@ -2138,6 +2307,8 @@ export interface components {
             sourceId?: null | string;
         };
         /** @enum {unknown} */
+        InsightBucket: "Day" | "Week" | "Month";
+        /** @enum {unknown} */
         InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
         LeaderboardEntryResponse: {
             username: string;
@@ -2158,6 +2329,35 @@ export interface components {
             /** Format: int32 */
             month: number | string;
             entries: components["schemas"]["LeaderboardEntryResponse"][];
+        };
+        LiftSession: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            e1rmKg: number | string;
+            /** Format: double */
+            heaviestKg: number | string;
+            /** Format: int32 */
+            repsAtHeaviest: number | string;
+            /** Format: int32 */
+            sets: number | string;
+            /** Format: double */
+            volumeKg: number | string;
+            isRecord: boolean;
+        };
+        LiftSummary: {
+            /** Format: uuid */
+            exerciseId: string;
+            name: string;
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: double */
+            currentE1rmKg: number | string;
+            /** Format: double */
+            changePct: null | number | string;
+            spark: (number | string)[];
         };
         ListNutrientsOutput: {
             nutrients: components["schemas"]["NutrientData"][];
@@ -2297,6 +2497,8 @@ export interface components {
             entries: components["schemas"]["FoodEntryData"][];
             day: components["schemas"]["FoodDayData"];
         };
+        /** @enum {unknown} */
+        MaxHrSource: "Activities" | "Age";
         MealItemData: {
             /** Format: uuid */
             foodId: null | string;
@@ -2340,6 +2542,19 @@ export interface components {
             muscleGroup: string;
             /** Format: double */
             sets: number | string;
+        };
+        MusclePoint: {
+            /** Format: date */
+            start: string;
+            /** Format: int32 */
+            sets: number | string;
+        };
+        MuscleSummary: {
+            muscle: string;
+            /** Format: int32 */
+            sets: number | string;
+            /** Format: double */
+            setsPerWeek: number | string;
         };
         NotificationPatch: {
             weeklyRecapEmail?: null | boolean;
@@ -2494,6 +2709,7 @@ export interface components {
             loggingAids: components["schemas"]["LoggingAidPreferences"];
             notifications: components["schemas"]["NotificationPreferences"];
             privacy: components["schemas"]["PrivacyPreferences"];
+            dashboard: components["schemas"]["DashboardPreferences"];
         };
         PrivacyPatch: {
             hideSensitiveNumbers?: null | boolean;
@@ -2774,6 +2990,22 @@ export interface components {
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
         };
+        TrainingPoint: {
+            /** Format: date */
+            start: string;
+            /** Format: int32 */
+            workouts: number | string;
+            /** Format: int32 */
+            activeDays: number | string;
+            /** Format: int32 */
+            sets: number | string;
+            /** Format: double */
+            volumeKg: number | string;
+            /** Format: double */
+            avgRir: null | number | string;
+            /** Format: int32 */
+            records: number | string;
+        };
         UndoImportBatchOutput: {
             /** Format: int32 */
             workouts: number | string;
@@ -2858,6 +3090,7 @@ export interface components {
             loggingAids?: null | components["schemas"]["LoggingAidPatch"];
             notifications?: null | components["schemas"]["NotificationPatch"];
             privacy?: null | components["schemas"]["PrivacyPatch"];
+            dashboard?: null | components["schemas"]["DashboardPatch"];
         };
         UpdateTechnicalPointsBody: {
             technicalPoints: null | string;
@@ -4388,6 +4621,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetYearInReviewOutput"];
+                };
+            };
+        };
+    };
+    GetTrainingSeriesController: {
+        parameters: {
+            query: {
+                From?: string;
+                To: string;
+                Bucket?: components["schemas"]["InsightBucket"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetTrainingSeriesOutput"];
+                };
+            };
+        };
+    };
+    GetLiftSeriesController: {
+        parameters: {
+            query: {
+                ExerciseId?: string;
+                From?: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetLiftSeriesOutput"];
+                };
+            };
+        };
+    };
+    GetMuscleSeriesController: {
+        parameters: {
+            query: {
+                Muscle?: string;
+                From?: string;
+                To: string;
+                Bucket?: components["schemas"]["InsightBucket"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetMuscleSeriesOutput"];
+                };
+            };
+        };
+    };
+    GetCardioSeriesController: {
+        parameters: {
+            query: {
+                ExerciseId?: string;
+                From?: string;
+                To: string;
+                Bucket?: components["schemas"]["InsightBucket"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetCardioSeriesOutput"];
                 };
             };
         };
