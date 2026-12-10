@@ -1,7 +1,7 @@
 import type { Preferences, PreferencesPatch } from "./types.ts";
 import type { PromptFrequency } from "./types.ts";
 
-type Group = Exclude<keyof Preferences, "feedback"> | "feedback";
+type Group = Exclude<keyof Preferences, "dashboard">;
 
 /** One switch (or choice) on the settings page. */
 export interface SettingDef {

@@ -13,7 +13,16 @@ public sealed record UpdatePreferencesBody(
     PromptPatch? Prompts = null,
     LoggingAidPatch? LoggingAids = null,
     NotificationPatch? Notifications = null,
-    PrivacyPatch? Privacy = null);
+    PrivacyPatch? Privacy = null,
+    DashboardPatch? Dashboard = null);
+
+/// <summary>A list given here replaces the stored one.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record DashboardPatch(
+    IReadOnlyList<DashboardCard>? HiddenCards = null,
+    IReadOnlyList<DashboardCard>? PinnedCards = null,
+    IReadOnlyList<DashboardRing>? Rings = null,
+    DashboardTodayStyle? TodayStyle = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ModulePatch(bool? Cardio = null, bool? HealthData = null, bool? Nutrition = null, bool? TrainingScience = null, bool? Goals = null, bool? ProgressPhotos = null, bool? Leaderboard = null);

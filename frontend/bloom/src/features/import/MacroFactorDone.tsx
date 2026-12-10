@@ -51,7 +51,7 @@ function MacroFactorDone({ done, onUndo, onAgain, onOpen }: { done: MacroFactorI
             )}
             <div className="imp-row">
                 <button className="imp-btn primary" onClick={() => onOpen("/food")}>Open food log</button>
-                {weighIns > 0 && <button className="imp-btn secondary" onClick={() => onOpen("/insights")}>See your trend</button>}
+                {weighIns > 0 && <button className="imp-btn secondary" onClick={() => onOpen("/insights/weight")}>See your trend</button>}
             </div>
             {result.batchId && (
                 <div className="imp-undo">

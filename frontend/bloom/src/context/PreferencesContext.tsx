@@ -48,7 +48,7 @@ export function usePreferences(): PreferencesContextType {
     return context;
 }
 
-type Module = keyof Preferences["modules"];
+export type Module = keyof Preferences["modules"];
 
 /** Whether a module (a whole feature) is turned on. */
 // eslint-disable-next-line react-refresh/only-export-components

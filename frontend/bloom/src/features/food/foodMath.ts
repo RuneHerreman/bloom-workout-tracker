@@ -1,5 +1,5 @@
-import { macroTargets, type Goal } from "../../utils/bodyMath.ts";
-import type { FoodEntryData, NutrientsData, ServingSizeData, WeightGoal } from "./types.ts";
+import { calorieTarget, macroTargets, type Goal } from "../../utils/bodyMath.ts";
+import type { FoodEntryData, MacroSplit, NutrientsData, NutritionGoalData, ServingSizeData } from "./types.ts";
 
 /** Accepts "150", "1.5" and "1,5"; empty is null, junk is NaN. */
 export function parseAmount(v: string): number | null {
@@ -114,13 +114,29 @@ export function recipePer100G(ingredients: readonly { per100G: NutrientsData; gr
     return nutrientsFor(sum, 100 * 100 / totalGrams);
 }
 
+/** A weight goal as it reads in a sentence ("your goal of losing 0.5% a week"). */
+export const GOAL_LABEL: Record<string, string> = { Lose: "losing", Maintain: "maintaining", Gain: "gaining" };
+
+/** Fat's share of the calories per split, as the weekly check-in has it (`CheckInMath.FatShare`). */
+const FAT_SHARE: Record<MacroSplit, number> = { Balanced: 0.25, LowFat: 0.2, LowCarb: 0.4 };
+
+/** What a suggestion needs from the weekly goal; none is maintain. */
+type SuggestGoal = Pick<NutritionGoalData, "goal" | "ratePct" | "proteinPerKg" | "split">;
+
 /**
- * Targets to start from in the targets dialog (#122): the calories (the expenditure estimate, rounded to 10, or what
- * was typed) with the macro calculator's split for your weight and goal. Maintain when there's no goal.
+ * Targets Bloom suggests in the targets dialog (#122), with the weekly check-in's maths (`CheckInMath.cs`): from your
+ * expenditure, calories ± your goal's rate × weight × 7,700 / 7, never under resting energy × 1.1; from calories you
+ * typed, just the macros for them. Macros as the check-in splits them: protein by g/kg, fat by the split, carbs the rest.
  */
-export function suggestTargets(p: { kcal: number; weightKg: number; goal?: WeightGoal | null; proteinPerKg?: number | null }) {
-    const kcal = Math.round(p.kcal / 10) * 10;
-    const goal: Goal = p.goal === "Lose" ? "lose" : p.goal === "Gain" ? "gain" : "maintain";
-    const { proteinG, carbsG, fatG } = macroTargets({ kcal, weightKg: p.weightKg, goal, proteinPerKg: p.proteinPerKg ?? undefined });
-    return { kcal, proteinG, carbsG, fatG };
+export function suggestTargets(p: { kcal: number; weightKg: number; goal?: SuggestGoal | null; bmrKcal?: number | null; fromExpenditure?: boolean }) {
+    const g = p.goal ?? null;
+    const signedRate = !g || g.goal === "Maintain" ? 0 : g.goal === "Lose" ? -g.ratePct : g.ratePct;
+    const target = p.fromExpenditure
+        ? calorieTarget({ tdee: p.kcal, bmr: p.bmrKcal ?? 0, weightKg: p.weightKg, ratePctPerWeek: signedRate })
+        : { kcal: Math.round(p.kcal / 10) * 10, delta: 0, capped: false };
+    const goal: Goal = g?.goal === "Lose" ? "lose" : g?.goal === "Gain" ? "gain" : "maintain";
+    const { proteinG, carbsG, fatG } = macroTargets({
+        kcal: target.kcal, weightKg: p.weightKg, goal, proteinPerKg: g?.proteinPerKg ?? undefined, fatShare: FAT_SHARE[g?.split ?? "Balanced"],
+    });
+    return { kcal: target.kcal, proteinG, carbsG, fatG, deltaKcal: Math.round(target.kcal - Math.round(p.kcal / 10) * 10), floored: target.capped };
 }

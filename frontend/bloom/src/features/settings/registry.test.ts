@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { applyPatch } from "./api.ts";
+import { applyPatch, withDefaults } from "./api.ts";
 import { DEFAULT_PREFERENCES } from "./defaults.ts";
 import { SETTINGS, SETTING_GROUPS, isOn, patchFor, readSetting } from "./registry.ts";
 
 const allKeys = Object.entries(DEFAULT_PREFERENCES)
     .flatMap(([group, values]) => Object.keys(values).map(key => `${group}.${key}`))
-    // Muted topics are changed from an insight's "dismiss", not from a switch.
-    .filter(k => k !== "feedback.mutedInsightTopics");
+    // Muted topics are changed from an insight's "dismiss", the dashboard from its own settings sheet: not from a switch.
+    .filter(k => k !== "feedback.mutedInsightTopics" && !k.startsWith("dashboard."));
 
 describe("settings registry", () => {
     it("has exactly one entry for every setting", () => {
@@ -40,5 +40,16 @@ describe("settings registry", () => {
         expect(next.modules.cardio).toBe(false);
         expect(next.modules.leaderboard).toBe(true);
         expect(DEFAULT_PREFERENCES.modules.cardio).toBe(true);
+    });
+});
+
+describe("withDefaults", () => {
+    it("fills a group an older cached copy doesn't have, and keeps what it has", () => {
+        const cached = structuredClone(DEFAULT_PREFERENCES) as Partial<typeof DEFAULT_PREFERENCES>;
+        delete cached.dashboard;
+        cached.modules!.nutrition = false;
+        const filled = withDefaults(cached as typeof DEFAULT_PREFERENCES);
+        expect(filled.dashboard).toEqual(DEFAULT_PREFERENCES.dashboard);
+        expect(filled.modules.nutrition).toBe(false);
     });
 });

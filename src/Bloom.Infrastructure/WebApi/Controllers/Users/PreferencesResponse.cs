@@ -10,7 +10,8 @@ public sealed record PreferencesResponse(
     PromptPreferences Prompts,
     LoggingAidPreferences LoggingAids,
     NotificationPreferences Notifications,
-    PrivacyPreferences Privacy);
+    PrivacyPreferences Privacy,
+    DashboardPreferences Dashboard);
 
 public sealed record ModulePreferences(bool Cardio, bool HealthData, bool Nutrition, bool TrainingScience, bool Goals, bool ProgressPhotos, bool Leaderboard);
 
@@ -37,6 +38,12 @@ public sealed record NotificationPreferences(bool WeeklyRecapEmail, bool Monthly
 
 public sealed record PrivacyPreferences(bool HideSensitiveNumbers, bool ShowOnLeaderboard);
 
+public sealed record DashboardPreferences(
+    IReadOnlyList<DashboardCard> HiddenCards,
+    IReadOnlyList<DashboardCard> PinnedCards,
+    IReadOnlyList<DashboardRing> Rings,
+    DashboardTodayStyle TodayStyle);
+
 internal static class PreferencesMapping
 {
     public static PreferencesResponse ToResponse(UserPreferences p, bool showOnLeaderboard) => new(
@@ -45,5 +52,6 @@ internal static class PreferencesMapping
         new PromptPreferences(p.SessionRpePrompt, p.ReadinessCheckIn),
         new LoggingAidPreferences(p.QuickLog, p.VoiceLogging, p.RecentFoodsFirst, p.DetailedNutrients, p.FoodTimelineFrom, p.FoodTimelineTo),
         new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.CheckInEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
-        new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard));
+        new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard),
+        new DashboardPreferences(p.HiddenDashboardCards.OrderBy(c => c).ToList(), p.PinnedDashboardCards, p.DashboardRings, p.DashboardTodayStyle));
 }

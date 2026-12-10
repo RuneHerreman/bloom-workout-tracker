@@ -90,7 +90,24 @@ public sealed class ZoneTimeTests : ApplicationTestBase
 
     // ── Saving zones ─────────────────────────────────────────────────────────
 
-    private UpdateHeartRateZones Update() => new(UnitOfWork, StubCurrentUser.With(_user.Id), CreateLogger<UpdateHeartRateZones>());
+    /// <summary>10 Dec 2026: the runner (born 1 Jan 1990) is 36, so the age estimate is 208 − 0.7 × 36 = 183.</summary>
+    private static readonly TimeProvider Now = new FixedTime(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+    private static readonly DateOnly Today = new(2026, 12, 10);
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private UpdateHeartRateZones Update() => new(UnitOfWork, StubCurrentUser.With(_user.Id), Now, CreateLogger<UpdateHeartRateZones>());
+    private RefreshAutomaticZones Refresh() => new(UnitOfWork, Now, CreateLogger<RefreshAutomaticZones>());
+
+    private async Task RestingHr(params (int DaysAgo, int Bpm)[] readings)
+    {
+        foreach (var (days, bpm) in readings)
+            await HeartMetricsRepository.Save(Bloom.Domain.Health.HeartMetrics.Create(_user.Id, Today.AddDays(-days),
+                Bloom.Domain.Health.HealthDataSource.Manual, $"r{days}", restingHr: bpm));
+    }
 
     [Fact]
     public async Task Saving_max_hr_190_calculates_and_returns_the_five_zones()
@@ -116,33 +133,87 @@ public sealed class ZoneTimeTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task The_zones_can_be_cleared()
+    public async Task Clearing_your_own_zones_goes_back_to_automatic_ones()
     {
         await Seed();
         await Update().Execute(new UpdateHeartRateZonesInput(HeartRateZoneMethod.MaxHr, 190, null, null, null));
 
-        await new ClearHeartRateZones(UnitOfWork, StubCurrentUser.With(_user.Id), CreateLogger<ClearHeartRateZones>())
+        await new ClearHeartRateZones(UnitOfWork, StubCurrentUser.With(_user.Id), Now, CreateLogger<ClearHeartRateZones>())
             .Execute(new ClearHeartRateZonesInput());
 
-        Assert.Null(_user.HeartRateZones);
+        Assert.Equal(HeartRateZoneMethod.Automatic, _user.HeartRateZones!.Method);
+        Assert.Equal(183, _user.HeartRateZones.MaxHr);
     }
 
     [Fact]
-    public async Task The_form_is_prefilled_from_the_highest_activity_hr_and_the_median_resting_hr()
+    public async Task Choosing_automatic_works_the_figures_out_and_ignores_any_sent()
     {
         await Seed();
-        await Workout(RouteAnalyzerTests.Fixture);
-        await Backfill().Process(10, CancellationToken.None);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        foreach (var (days, bpm) in new[] { (1, 52), (2, 48), (3, 50), (200, 80) })
-            await HeartMetricsRepository.Save(Bloom.Domain.Health.HeartMetrics.Create(_user.Id, today.AddDays(-days),
-                Bloom.Domain.Health.HealthDataSource.Manual, $"r{days}", restingHr: bpm));
+        await RestingHr((1, 50));
 
-        var output = await new GetHeartRateZones(UnitOfWork, StubCurrentUser.With(_user.Id), TimeProvider.System).Execute(new GetHeartRateZonesInput());
+        var output = await Update().Execute(new UpdateHeartRateZonesInput(HeartRateZoneMethod.Automatic, 150, 70, null, null));
+
+        // Heart-rate reserve from 50 to 183: 50 + 133 × 0.6, 0.7, 0.8, 0.9.
+        Assert.Equal(HeartRateZoneMethod.Automatic, output.Zones.Method);
+        Assert.Equal(183, output.Zones.MaxHr);
+        Assert.Equal(50, output.Zones.RestingHr);
+        Assert.Equal([130, 143, 156, 170], output.Zones.UpperBounds);
+    }
+
+    [Fact]
+    public async Task The_read_shows_the_automatic_figures_from_age_and_the_median_resting_hr()
+    {
+        await Seed();
+        await Workout(RouteAnalyzerTests.Fixture); // one activity peaking at 178: below the age estimate, and unconfirmed
+        await Backfill().Process(10, CancellationToken.None);
+        await RestingHr((1, 52), (2, 48), (3, 50), (200, 80));
+
+        var output = await new GetHeartRateZones(UnitOfWork, StubCurrentUser.With(_user.Id), Now).Execute(new GetHeartRateZonesInput());
 
         Assert.Null(output.Zones);
-        Assert.Equal(178, output.Suggestion.MaxHr);
-        Assert.Equal(50, output.Suggestion.RestingHr); // the 200-day-old reading is outside the window
+        Assert.Equal(183, output.Automatic.MaxHr);
+        Assert.Equal(MaxHrSource.Age, output.Automatic.MaxHrSource);
+        Assert.Null(output.Automatic.MaxHrOn);
+        Assert.Equal(50, output.Automatic.RestingHr); // the 200-day-old reading is outside the window
+    }
+
+    // ── Automatic zones in the background ────────────────────────────────────
+
+    [Fact]
+    public async Task Users_without_zones_get_automatic_ones_and_a_second_run_changes_nothing()
+    {
+        await Seed();
+
+        Assert.Equal(1, await Refresh().Process(CancellationToken.None));
+        Assert.Equal(HeartRateZoneMethod.Automatic, _user.HeartRateZones!.Method);
+        Assert.Equal([110, 128, 146, 165], _user.HeartRateZones.UpperBounds); // 60–90 % of 183
+        Assert.Equal(0, await Refresh().Process(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Automatic_zones_follow_a_new_resting_heart_rate_but_your_own_zones_are_left_alone()
+    {
+        await Seed();
+        await Refresh().Process(CancellationToken.None);
+        await RestingHr((1, 50));
+
+        Assert.Equal(1, await Refresh().Process(CancellationToken.None));
+        Assert.Equal(50, _user.HeartRateZones!.RestingHr);
+
+        await Update().Execute(new UpdateHeartRateZonesInput(HeartRateZoneMethod.MaxHr, 190, null, null, null));
+        await RestingHr((2, 60));
+        Assert.Equal(0, await Refresh().Process(CancellationToken.None));
+        Assert.Equal([114, 133, 152, 171], _user.HeartRateZones!.UpperBounds);
+    }
+
+    [Fact]
+    public async Task With_cardio_off_no_zones_are_worked_out()
+    {
+        await Seed();
+        _user.UpdatePreferences(new PreferenceChanges { CardioModule = false });
+
+        Assert.Equal(0, await Refresh().Process(CancellationToken.None));
+        Assert.Null(_user.HeartRateZones);
     }
 
     // ── Recounting ───────────────────────────────────────────────────────────

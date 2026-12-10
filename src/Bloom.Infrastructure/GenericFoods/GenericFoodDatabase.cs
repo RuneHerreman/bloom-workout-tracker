@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
+using Bloom.Infrastructure.Persistence;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +29,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             q = q.Where(f => EF.Functions.ILike(f.Name, pattern, "\\"));
         }
         var pool = await q.OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(Pool).ToListAsync(ct);
+        if (pool.Count == 0) return new FoodSearchResult(await Fuzzy(query, limit, ct));
 
         var ranked = pool
             .Select(f => (Food: f, Rank: Rank(f.Name, words)))
@@ -38,6 +41,36 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             .ToList();
         return new FoodSearchResult(ranked);
     }
+
+    /// <summary>
+    /// Nothing matched as typed: forgive typos ("chiken brest", "bananna"), closest first, then plain before branded and
+    /// shorter names first. The names are kept in memory per database, read again when the table's size changes (an import).
+    /// </summary>
+    private async Task<List<FoodCandidate>> Fuzzy(string query, int limit, CancellationToken ct)
+    {
+        var words = FuzzyWords.Words(query);
+        if (words.Count == 0) return [];
+        var key = context.Database.GetConnectionString() ?? "";
+        var count = await context.GenericFoods.CountAsync(ct);
+        if (!Names.TryGetValue(key, out var cached) || cached.Count != count)
+        {
+            var rows = await context.GenericFoods.AsNoTracking().Select(f => new { f.Id, f.Name }).ToListAsync(ct);
+            cached = (count, rows.Select(r => (r.Id, r.Name, FuzzyWords.Words(r.Name))).ToList());
+            Names[key] = cached;
+        }
+        var ids = cached.Names
+            .Select(n => (n.Id, n.Name, Edits: FuzzyWords.Distance(words, n.Words)))
+            .Where(n => n.Edits != null)
+            .OrderBy(n => n.Edits).ThenBy(n => Rank(n.Name, words).Branded).ThenBy(n => n.Name.Length).ThenBy(n => n.Name, StringComparer.Ordinal)
+            .Take(limit)
+            .Select(n => n.Id)
+            .ToList();
+        if (ids.Count == 0) return [];
+        var foods = await context.GenericFoods.AsNoTracking().Where(f => ids.Contains(f.Id)).ToListAsync(ct);
+        return ids.Select(id => ToCandidate(foods.First(f => f.Id == id))).ToList();
+    }
+
+    private static readonly ConcurrentDictionary<string, (int Count, List<(string Id, string Name, List<string> Words)> Names)> Names = new();
 
     public Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default) => Task.FromResult<FoodCandidate?>(null);
 

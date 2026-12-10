@@ -32,9 +32,38 @@ export async function checkPage(page: Page, path: string, testInfo: TestInfo, in
     const axe = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
-    const blocking = axe.violations.filter(v => v.impact === "serious" || v.impact === "critical");
+    const blocking = [];
+    for (const v of axe.violations.filter(v => v.impact === "serious" || v.impact === "critical")) {
+        const nodes = v.id === "target-size" ? await withoutScrolledUnder(page, v.nodes) : v.nodes;
+        if (nodes.length) blocking.push({ ...v, nodes });
+    }
     const summary = blocking.map(v => `  [axe:${v.id}] ${v.help}\n      ${v.nodes.slice(0, 4).map(n => n.target.join(" ")).join("\n      ")}`).join("\n");
     expect.soft(blocking.length, `Accessibility violations on ${path} at ${testInfo.project.name}:\n${summary}\n`).toBe(0);
 
     expect.soft(errors, "uncaught errors in the page").toEqual([]);
+}
+
+/**
+ * Drops targets that only count as too small because a fixed or sticky bar (the bottom nav, a dialog's backdrop)
+ * happens to cover part of them at this scroll position. Their full size is checked by findLayoutIssues.
+ */
+async function withoutScrolledUnder<T extends { target: unknown[]; failureSummary?: string }>(page: Page, nodes: T[]): Promise<T[]> {
+    const kept: T[] = [];
+    for (const node of nodes) {
+        const covered = node.failureSummary?.includes("obscured") && await page.evaluate(selector => {
+            const el = document.querySelector(selector);
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            if (r.width < 24 || r.height < 24) return false;
+            const x = r.left + r.width / 2;
+            return [r.top + 2, r.top + r.height / 2, r.bottom - 2].some(y => {
+                for (let a = document.elementFromPoint(x, y); a && !a.contains(el); a = a.parentElement) {
+                    if (["fixed", "sticky"].includes(getComputedStyle(a).position)) return true;
+                }
+                return false;
+            });
+        }, String(node.target[0]));
+        if (!covered) kept.push(node);
+    }
+    return kept;
 }

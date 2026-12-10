@@ -128,7 +128,7 @@ test.describe("goals", () => {
         // The preferences are known now, so from here on nothing may ask.
         page.on("request", r => { if (/\/api\/goals/.test(r.url())) asked++; });
         await page.locator('a[href="/dashboard"]:visible').first().click();
-        await expect(page.locator(".dash-side").first()).toBeVisible();
+        await expect(page.locator(".dashboard-body .dash-section").first()).toBeVisible();
         await expect(page.locator(".goals-widget")).toHaveCount(0);
         await expect(page.locator('a[href="/goals"]')).toHaveCount(0);
         expect(asked).toBe(0);

@@ -87,13 +87,29 @@ describe("recipePer100G", () => {
         const s = suggestTargets({ kcal: 2584, weightKg: 80 });
         expect(s.kcal).toBe(2580);
         // No goal is maintain: the same macros the calculator gives.
-        expect(s).toEqual({ kcal: 2580, ...pick(macroTargets({ kcal: 2580, weightKg: 80, goal: "maintain" })) });
-        // The weekly goal and its protein carry over.
-        expect(suggestTargets({ kcal: 2200, weightKg: 80, goal: "Lose" }).proteinG).toBe(175);
-        expect(suggestTargets({ kcal: 2200, weightKg: 80, goal: "Gain", proteinPerKg: 2 }).proteinG).toBe(160);
+        expect(pick(s)).toEqual(pick(macroTargets({ kcal: 2580, weightKg: 80, goal: "maintain" })));
+        // The weekly goal's protein carries over.
+        const lose = { goal: "Lose", ratePct: 0.5, proteinPerKg: 2.2, split: "Balanced" } as const;
+        expect(suggestTargets({ kcal: 2200, weightKg: 80, goal: lose }).proteinG).toBe(175);
+        expect(suggestTargets({ kcal: 2200, weightKg: 80, goal: { ...lose, goal: "Gain", proteinPerKg: 2 } }).proteinG).toBe(160);
         // Every calorie is accounted for, within rounding.
         const { proteinG, carbsG, fatG } = suggestTargets({ kcal: 2500, weightKg: 70 });
         expect(Math.abs(proteinG * 4 + carbsG * 4 + fatG * 9 - 2500)).toBeLessThanOrEqual(20);
+    });
+
+    it("suggests calories from the expenditure and the goal, like the weekly check-in", () => {
+        const lose = { goal: "Lose", ratePct: 0.5, proteinPerKg: 2.2, split: "Balanced" } as const;
+        // 80 kg × 0.5 % = 0.4 kg a week × 7,700 / 7 = 440 kcal a day under the expenditure.
+        const s = suggestTargets({ kcal: 2580, weightKg: 80, goal: lose, bmrKcal: 1700, fromExpenditure: true });
+        expect(s.kcal).toBe(2140);
+        expect(s.deltaKcal).toBe(-440);
+        expect(s.floored).toBe(false);
+        // Never under resting energy × 1.1.
+        const floored = suggestTargets({ kcal: 2000, weightKg: 80, goal: { ...lose, ratePct: 1 }, bmrKcal: 1700, fromExpenditure: true });
+        expect(floored.kcal).toBe(1870);
+        expect(floored.floored).toBe(true);
+        // Typed calories aren't moved; the split sets the fat.
+        expect(suggestTargets({ kcal: 2000, weightKg: 80, goal: { ...lose, split: "LowCarb" } }).fatG).toBe(90);
     });
 });
 

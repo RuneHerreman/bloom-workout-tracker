@@ -1,13 +1,14 @@
 import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Moon, Sun, LogOut, LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, UserRound, Apple, Target } from "lucide-react";
+import { Moon, Sun, LogOut, UserRound } from "lucide-react";
+import { visibleGroups } from "./navigation.ts";
 import "../assets/css/sidebar.css";
 import { prefetchRoute } from "../routePrefetch.ts";
 import { getMe } from "../features/auth/api.ts";
 import type { User } from "../features/auth/api.ts";
 import { useDarkModeContext } from "../context/DarkModeContext.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
-import { useFeature } from "../context/PreferencesContext.tsx";
+import { usePreferences } from "../context/PreferencesContext.tsx";
 
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -18,9 +19,8 @@ function SidebarComponent() {
     const [user, setUser] = useState<User | null>(null);
     const { dark, toggle } = useDarkModeContext();
     const { logout } = useAuth();
-    const leaderboardOn = useFeature("leaderboard");
-    const goalsOn = useFeature("goals");
-    const nutritionOn = useFeature("nutrition");
+    const { preferences } = usePreferences();
+    const groups = visibleGroups(m => preferences.modules[m]);
 
     useEffect(() => {
         getMe().then(setUser).catch(() => null);
@@ -32,18 +32,16 @@ function SidebarComponent() {
                 <img src="/media/bloom_logo.png" alt="Bloom"/>
             </NavLink>
 
-            <NavLink to="/dashboard" className={navClass} onPointerEnter={() => prefetchRoute("/dashboard")} onFocus={() => prefetchRoute("/dashboard")}><LayoutDashboard size={14}/> Dashboard</NavLink>
-            <NavLink to="/templates" className={navClass} onPointerEnter={() => prefetchRoute("/templates")} onFocus={() => prefetchRoute("/templates")}><LayoutTemplate size={14}/> Templates</NavLink>
-            <NavLink to="/logbook" className={navClass} onPointerEnter={() => prefetchRoute("/logbook")} onFocus={() => prefetchRoute("/logbook")}><BookOpen size={14}/> Log Book</NavLink>
-            {nutritionOn && <NavLink to="/food" className={navClass} onPointerEnter={() => prefetchRoute("/food")} onFocus={() => prefetchRoute("/food")}><Apple size={14}/> Food</NavLink>}
-            <NavLink to="/insights" className={navClass} onPointerEnter={() => prefetchRoute("/insights")} onFocus={() => prefetchRoute("/insights")}><TrendingUp size={14}/> Insights</NavLink>
-            <NavLink to="/review/week" className={navClass} onPointerEnter={() => prefetchRoute("/review/week")} onFocus={() => prefetchRoute("/review/week")}><CalendarCheck size={14}/> Weekly review</NavLink>
-            {goalsOn && <NavLink to="/goals" className={navClass} onPointerEnter={() => prefetchRoute("/goals")} onFocus={() => prefetchRoute("/goals")}><Target size={14}/> Goals</NavLink>}
-            {leaderboardOn && <NavLink to="/leaderboard" className={navClass} onPointerEnter={() => prefetchRoute("/leaderboard")} onFocus={() => prefetchRoute("/leaderboard")}><Trophy size={14}/> Leaderboard</NavLink>}
-
-            <span className="sidebar-section-label">Tools</span>
-            <NavLink to="/tools/macro-calculator" className={navClass} onPointerEnter={() => prefetchRoute("/tools/macro-calculator")} onFocus={() => prefetchRoute("/tools/macro-calculator")}><Calculator size={14}/> Macro Calculator</NavLink>
-            <NavLink to="/tools/one-rep-max" className={navClass} onPointerEnter={() => prefetchRoute("/tools/one-rep-max")} onFocus={() => prefetchRoute("/tools/one-rep-max")}><Dumbbell size={14}/> 1RM Calculator</NavLink>
+            {groups.map((g, i) => (
+                <div key={g.title ?? i} className="sidebar-group" role="group" aria-labelledby={g.title ? `nav-${g.title}` : undefined}>
+                    {g.title && <span className="sidebar-section-label" id={`nav-${g.title}`}>{g.title}</span>}
+                    {g.pages.map(p => (
+                        <NavLink key={p.to} to={p.to} className={navClass} onPointerEnter={() => prefetchRoute(p.to)} onFocus={() => prefetchRoute(p.to)}>
+                            <p.icon size={16} aria-hidden /> {p.label}
+                        </NavLink>
+                    ))}
+                </div>
+            ))}
 
             <div className="sidebar-user">
                 <NavLink to="/profile" className={navClass} title="Profile and settings" onPointerEnter={() => prefetchRoute("/profile")} onFocus={() => prefetchRoute("/profile")}>

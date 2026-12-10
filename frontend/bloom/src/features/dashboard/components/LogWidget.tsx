@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import MoreLink from "../../../components/general/MoreLink.tsx";
 import GeneralWidget from "./GeneralWidget.tsx";
 import WidgetHeader from "./WidgetHeader.tsx";
 import { formatWorkoutDate } from "../../../utils/workoutUtils.ts";
@@ -15,7 +16,7 @@ function LogWidget({ entries = [] }: { entries?: LogEntryData[] }) {
             header={
                 <WidgetHeader
                     title="Recent workouts"
-                    action={<NavLink to="/logbook" className="widget-link">View all →</NavLink>}
+                    action={<MoreLink to="/logbook">View all</MoreLink>}
                 />
             }
             content={

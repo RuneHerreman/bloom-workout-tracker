@@ -3,90 +3,56 @@ import { checkPage } from "./helpers.ts";
 import { settle } from "./layout.ts";
 import { recordsFixture } from "./activityFixture.ts";
 
-// Steps, sleep, resting HR and HRV live on a tab of Insights (Health data module). global-setup.ts seeds 60 days.
-test.describe("insights health tab", () => {
-    test("/insights (health)", async ({ page }, info) => {
-        const allOff = info.project.name.endsWith("-all-off");
+const allOff = (name: string) => name.endsWith("-all-off");
+
+// Steps, sleep, resting HR and HRV each have a page (Health data module). global-setup.ts seeds 60 days.
+test.describe("insights recovery", () => {
+    test("/insights (recovery tiles)", async ({ page }, info) => {
         await checkPage(page, "/insights", info, async p => {
-            const tab = p.getByRole("tab", { name: "Health" });
-            if (allOff) {
-                // Module off: the tab is hidden, and the data stays for when it's turned back on.
-                await expect(tab).toHaveCount(0);
-                return;
-            }
-            await tab.click();
-            await expect(p.getByRole("heading", { name: "Resting heart rate" })).toBeVisible();
-            await expect(p.locator(".health-chart")).toHaveCount(4);
-            await expect(p.getByText("7-day average").first()).toBeVisible();
+            const recovery = p.getByRole("heading", { name: "Recovery" });
+            // Module off: the section is hidden, and the data stays for when it's turned back on.
+            if (allOff(info.project.name)) { await expect(recovery).toHaveCount(0); return; }
+            await expect(recovery).toBeVisible();
+            for (const key of ["sleep", "hrv", "resting-hr", "steps"]) await expect(p.locator(`a[href="/insights/${key}"]`)).toBeVisible();
         });
     });
 
-    // The suite runs light; the health charts' colours (band, goal, bars) are checked against dark surfaces here.
-    test("/insights (health, dark)", async ({ page }, info) => {
-        test.skip(info.project.name.endsWith("-all-off"), "the Health tab is hidden with the module off");
+    // The suite runs light; the charts' colours are checked against dark surfaces here.
+    test("/insights/resting-hr (dark)", async ({ page }, info) => {
+        test.skip(allOff(info.project.name), "recovery is hidden with the module off");
         await page.addInitScript(() => localStorage.setItem("theme", "dark"));
-        await checkPage(page, "/insights", info, async p => {
-            await p.getByRole("tab", { name: "Health" }).click();
+        await checkPage(page, "/insights/resting-hr", info, async p => {
             await expect(p.locator("html")).toHaveClass(/dark/);
-            await expect(p.locator(".health-chart")).toHaveCount(4);
+            await expect(p.locator(".tchart")).toBeVisible();
         });
     });
 
-    test("/insights (health, no data)", async ({ page }, info) => {
-        test.skip(info.project.name.endsWith("-all-off"), "the Health tab is hidden with the module off");
+    test("/insights/hrv (no data)", async ({ page }, info) => {
+        test.skip(allOff(info.project.name), "recovery is hidden with the module off");
         await page.route(url => url.pathname.endsWith("/api/health"), route => route.fulfill({ json: { activity: [], sleep: [], heart: [] } }));
-        await checkPage(page, "/insights", info, async p => {
-            await p.getByRole("tab", { name: "Health" }).click();
-            await expect(p.getByRole("heading", { name: "No health data yet" })).toBeVisible();
-            await expect(p.getByRole("link", { name: "Profile → Access tokens" })).toBeVisible();
+        await checkPage(page, "/insights/hrv", info, async p => {
+            await expect(p.locator(".metric-empty")).toBeVisible();
+            await expect(p.locator(".tchart")).toHaveCount(0);
         });
     });
 });
 
-// Personal records over every GPS activity sit on the Cardio tab of Insights.
+// Personal records over every GPS activity.
 test.describe("insights personal records", () => {
     const mockRecords = (page: Page) => page.route(url => url.pathname.endsWith("/api/routes/best-efforts"), route => route.fulfill({ json: recordsFixture() }));
 
-    test("/insights (cardio, personal records)", async ({ page }, info) => {
-        test.skip(info.project.name.endsWith("-all-off"), "the Cardio tab is hidden with the module off");
-        await mockRecords(page);
-        await checkPage(page, "/insights", info, async p => {
-            await p.getByRole("tab", { name: "Cardio" }).click();
-            const panel = p.getByTestId("personal-records");
-            await expect(panel).toBeVisible();
-            await expect(panel.getByTestId("record-5k")).toContainText("26:25");
-            await expect(panel.getByTestId("record-5k")).toContainText("Improved 1 time");
-            await expect(panel.getByTestId("record-power-20m")).toContainText("262 W");
-            await expect(panel.getByRole("heading", { name: "Cycling" })).toBeVisible();
-            await expect(panel.getByTestId("pr-badge")).toHaveCount(1);   // only the 5 km, set inside the period
+    for (const theme of ["light", "dark"]) {
+        test(`/insights/best-efforts (${theme})`, async ({ page }, info) => {
+            test.skip(allOff(info.project.name), "cardio is hidden with the module off");
+            await mockRecords(page);
+            if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+            await checkPage(page, "/insights/best-efforts", info, async p => {
+                await expect(p.getByRole("heading", { name: "5 km running" })).toBeVisible();
+                await expect(p.locator(".metric-headline")).toContainText("26:25");
+                await expect(p.locator(".metric-facts")).toContainText("Improvements1");
+            });
         });
-    });
-
-    test("/insights (cardio, personal records, dark)", async ({ page }, info) => {
-        test.skip(info.project.name.endsWith("-all-off"), "the Cardio tab is hidden with the module off");
-        await mockRecords(page);
-        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
-        await checkPage(page, "/insights", info, async p => {
-            await p.getByRole("tab", { name: "Cardio" }).click();
-            await expect(p.locator("html")).toHaveClass(/dark/);
-            await expect(p.getByTestId("personal-records")).toBeVisible();
-        });
-    });
-
-    test("the records stay, the PR badge goes when PR celebrations are off", async ({ page }, info) => {
-        test.skip(info.project.name.endsWith("-all-off"), "the Cardio tab is hidden with the module off");
-        await mockRecords(page);
-        await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
-            if (route.request().method() !== "GET") return route.continue();
-            const body = await (await route.fetch()).json();
-            await route.fulfill({ json: { ...body, feedback: { ...body.feedback, prCelebrations: false } } });
-        });
-        await page.goto("/insights");
-        await settle(page);
-        await page.getByRole("tab", { name: "Cardio" }).click();
-        await expect(page.getByTestId("record-5k")).toBeVisible();
-        await expect(page.getByTestId("pr-badge")).toHaveCount(0);
-    });
+    }
 });
 
 // #87: fitness, fatigue and form. The API's answer is mocked, so every viewport shows the same twelve weeks.
@@ -115,14 +81,13 @@ test.describe("insights training load", () => {
         page.route(url => url.pathname.endsWith("/api/training-load"), route => route.fulfill({ json: { load } }));
 
     async function open(p: Page) {
-        await p.getByRole("tab", { name: "Load" }).click();
-        await expect(p.getByRole("heading", { name: "Training load" })).toBeVisible();
+        await expect(p.getByRole("heading", { name: "Training load", level: 1 })).toBeVisible();
     }
 
-    test("/insights (load)", async ({ page }, info) => {
-        test.skip(off(info.project.name), "the Load tab is hidden with the module off");
+    test("/insights/load", async ({ page }, info) => {
+        test.skip(off(info.project.name), "training load is hidden with the module off");
         await mock(page, loadFixture());
-        await checkPage(page, "/insights", info, async p => {
+        await checkPage(page, "/insights/load", info, async p => {
             await open(p);
             const panel = p.locator(".load-panel");
             await expect(panel.locator(".load-chart .recharts-line")).toHaveCount(3);
@@ -135,17 +100,17 @@ test.describe("insights training load", () => {
         });
     });
 
-    test("/insights (load, dark)", async ({ page }, info) => {
-        test.skip(off(info.project.name), "the Load tab is hidden with the module off");
+    test("/insights/load (dark)", async ({ page }, info) => {
+        test.skip(off(info.project.name), "training load is hidden with the module off");
         await page.addInitScript(() => localStorage.setItem("theme", "dark"));
         await mock(page, loadFixture());
-        await checkPage(page, "/insights", info, async p => { await open(p); await expect(p.locator("html")).toHaveClass(/dark/); });
+        await checkPage(page, "/insights/load", info, async p => { await open(p); await expect(p.locator("html")).toHaveClass(/dark/); });
     });
 
-    test("/insights (load, the tooltip explains the lines)", async ({ page }, info) => {
-        test.skip(off(info.project.name), "the Load tab is hidden with the module off");
+    test("/insights/load (the tooltip explains the lines)", async ({ page }, info) => {
+        test.skip(off(info.project.name), "training load is hidden with the module off");
         await mock(page, loadFixture());
-        await page.goto("/insights");
+        await page.goto("/insights/load");
         await open(page);
         const chart = page.locator(".load-chart");
         await chart.scrollIntoViewIfNeeded();
@@ -157,10 +122,10 @@ test.describe("insights training load", () => {
         await expect(page.getByRole("tooltip")).toContainText("Fitness minus fatigue");
     });
 
-    test("/insights (load, under four weeks)", async ({ page }, info) => {
-        test.skip(off(info.project.name), "the Load tab is hidden with the module off");
+    test("/insights/load (under four weeks)", async ({ page }, info) => {
+        test.skip(off(info.project.name), "training load is hidden with the module off");
         await mock(page, loadFixture(84, 12));
-        await checkPage(page, "/insights", info, async p => {
+        await checkPage(page, "/insights/load", info, async p => {
             await open(p);
             await expect(p.locator(".load-panel")).toContainText("Fitness is still building: 12 of 28 days");
             await expect(p.locator(".load-panel dt")).toHaveText(["Fitness", "Fatigue"]);
@@ -168,11 +133,10 @@ test.describe("insights training load", () => {
         });
     });
 
-    test("/insights (load, nothing rated and no zones)", async ({ page }, info) => {
-        test.skip(off(info.project.name), "the Load tab is hidden with the module off");
+    test("/insights/load (nothing rated and no zones)", async ({ page }, info) => {
+        test.skip(off(info.project.name), "training load is hidden with the module off");
         await mock(page, loadFixture(84, 0));
-        await page.goto("/insights");
-        await page.getByRole("tab", { name: "Load" }).click();
+        await page.goto("/insights/load");
         await expect(page.getByRole("heading", { name: "No training load yet" })).toBeVisible();
 
         await mock(page, { ...loadFixture(), trimpMethod: null });
@@ -187,8 +151,10 @@ test.describe("insights training load", () => {
         page.on("request", r => { if (r.url().includes("/training-load")) calls.push(r.url()); });
         await page.goto("/insights");
         await settle(page);
-        await expect(page.getByRole("tab", { name: "Strength" })).toBeVisible();
-        await expect(page.getByRole("tab", { name: "Load" })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Training", exact: true })).toBeVisible();
+        await expect(page.locator('a[href="/insights/load"]')).toHaveCount(0);
+        await page.goto("/insights/load");
+        await expect(page.getByText("Training load is turned off")).toBeVisible();
         expect(calls).toEqual([]);
         await page.goto("/methods");
         await expect(page.getByText("Training science is turned off")).toBeVisible();

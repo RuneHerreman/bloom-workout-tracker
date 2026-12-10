@@ -1,5 +1,6 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { PlayIcon } from "lucide-react";
+import MoreLink from "../../../components/general/MoreLink.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import { RESTED_DAYS, type MuscleRest, type UpNext as UpNextData } from "../transforms.ts";
 
@@ -13,7 +14,7 @@ function sinceLastDone(iso: string | null): string {
 
 const restLabel = (m: MuscleRest) => (Number.isFinite(m.days) ? `${m.muscle} · ${m.days}d` : m.muscle);
 
-const MAX_CHIPS = 5;
+const MAX_CHIPS = 3;
 
 /** The template's main muscles first; the rest collapse into "+N". */
 function Chips({ muscles, kind }: { muscles: MuscleRest[]; kind: "rested" | "recovering" }) {
@@ -40,7 +41,7 @@ function UpNext({ next, hasTemplates }: { next: UpNextData | null; hasTemplates:
         return (
             <div className="up-next-empty">
                 <p>{hasTemplates ? "Add exercises to a template to get a suggestion." : "Save your usual workouts as templates and Bloom suggests the one you're most rested for."}</p>
-                <NavLink to="/templates" className="widget-link">Go to templates →</NavLink>
+                <MoreLink to="/templates">Go to templates</MoreLink>
             </div>
         );
     }
@@ -48,7 +49,7 @@ function UpNext({ next, hasTemplates }: { next: UpNextData | null; hasTemplates:
         <section className="up-next" aria-label="Up next">
             <div className="up-next-head">
                 <div>
-                    <p className="up-next-label" title={`Based on which muscles have had ${RESTED_DAYS}+ days of rest`}>Up next</p>
+                    <p className="up-next-label">Up next</p>
                     <p className="up-next-name">{next.template.name}</p>
                     <p className="up-next-meta">{sinceLastDone(next.lastDone)} · {next.template.exercises.length} exercises</p>
                 </div>
@@ -61,14 +62,8 @@ function UpNext({ next, hasTemplates }: { next: UpNextData | null; hasTemplates:
             </div>
             {next.rested.length > 0 && (
                 <div className="up-next-group">
-                    <span className="up-next-label">Rested</span>
+                    <span className="up-next-label">Rested {RESTED_DAYS}+ days</span>
                     <Chips muscles={next.rested} kind="rested" />
-                </div>
-            )}
-            {next.recovering.length > 0 && (
-                <div className="up-next-group">
-                    <span className="up-next-label">Still recovering</span>
-                    <Chips muscles={next.recovering} kind="recovering" />
                 </div>
             )}
         </section>

@@ -92,6 +92,20 @@ const SCENARIOS = {
         await dialog(page).getByRole("button", { name: /^Log/ }).last().click();
         await page.waitForTimeout(300);
     } },
+    "dashboard": { path: "/dashboard", full: true, run: async page => { await page.waitForTimeout(1500); } },
+    "dashboard-settings": { path: "/dashboard", run: async page => {
+        await page.getByRole("button", { name: "Dashboard settings" }).click();
+        await page.waitForTimeout(500);
+    } },
+    // Phone only: the + sheet and the More sheet.
+    "nav-log": { path: "/dashboard", run: async page => {
+        await page.getByRole("button", { name: "Log", exact: true }).click();
+        await page.waitForTimeout(400);
+    } },
+    "nav-more": { path: "/dashboard", run: async page => {
+        await page.getByRole("button", { name: "More" }).click();
+        await page.waitForTimeout(400);
+    } },
     "food-entry": { path: "/food", run: async page => {
         await page.getByRole("button", { name: /Penne/ }).first().click();
         await page.waitForTimeout(500);

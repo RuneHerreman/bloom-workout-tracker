@@ -5,10 +5,9 @@ import InfoHint from "../../../components/general/InfoHint.tsx";
 import PageLoader from "../../../components/general/PageLoader.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { isSessionRpeEnabled } from "../../logbook/sessionRpe.ts";
-import type { Range } from "../analysis.ts";
+import { shiftDate } from "../../food/timeline.ts";
 import { getTrainingLoad, type TrainingLoadData, type TrainingLoadDay } from "../api.ts";
 import { localTime } from "../bodySeries.ts";
-import { isoDate } from "../healthSeries.ts";
 import { buildingNote, coverageNote, estimateNote, explain, rampNote, signed } from "../loadText.ts";
 import { formatTick, niceAxis, timeTicks } from "./chartAxis.ts";
 import { AXIS_TICK, VizTooltip } from "./ChartParts.tsx";
@@ -143,18 +142,17 @@ function CardioPanel({ load, points, period }: { load: TrainingLoadData; points:
     );
 }
 
-/** Training load (#87): fitness, fatigue and form from every rated session, over the Insights period. */
-function LoadView({ range }: { range: Range }) {
+/** Training load (#87): fitness, fatigue and form from every rated session, over the page's period; null for all of it. */
+function LoadView({ from: asked, to }: { from: string | null; to: string }) {
     const { preferences } = usePreferences();
-    const to = isoDate(range.end);
-    const from = isoDate(new Date(Math.max(range.start.getTime(), range.end.getTime() - MAX_DAYS * DAY)));
-    const [result, setResult] = useState<{ key: string; load: TrainingLoadData | null } | null>(null);
+    const from = asked ?? shiftDate(to, 1 - MAX_DAYS);
+    const [result, setResult] = useState<{ load: TrainingLoadData | null } | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         let live = true;
         getTrainingLoad(from, to)
-            .then(load => { if (live) { setResult({ key: `${from}|${to}`, load }); setError(null); } })
+            .then(load => { if (live) { setResult({ load }); setError(null); } })
             .catch(e => { if (live) setError(e instanceof Error ? e.message : "Couldn't load your training load"); });
         return () => { live = false; };
     }, [from, to]);
@@ -164,7 +162,7 @@ function LoadView({ range }: { range: Range }) {
 
     if (error) return <div className="error-banner">{error}</div>;
     if (!result) return <PageLoader label="Loading your training load…" />;
-    if (!load || points.length === 0) return <p className="viz-empty viz-empty-page">Training science is turned off.</p>;
+    if (!load || points.length === 0) return <p className="metric-empty">Training science is turned off.</p>;
 
     const ratingOff = !isSessionRpeEnabled(preferences.prompts.sessionRpe);
     const ratingNote = ratingOff && <>Session effort is turned off, so new sessions get no load. <Link to="/profile/feedback">Turn it on</Link></>;
@@ -172,7 +170,7 @@ function LoadView({ range }: { range: Range }) {
 
     if (load.dataDays === 0) {
         return (
-            <section className="panel health-empty">
+            <section className="panel load-empty">
                 <h2 className="panel-title">No training load yet</h2>
                 <p>
                     Rate how hard a session was in your <Link to="/logbook">logbook</Link>. Bloom turns that rating and the session's length into a load,
@@ -212,7 +210,7 @@ function LoadView({ range }: { range: Range }) {
                 </ul>
                 <DayBars points={points} value="load" ariaLabel={`Load per day between ${period}`} tooltip={p => <DayTooltip point={p} />} />
                 <ul className="trend-legend">
-                    <li><span className="trend-key health-key-bar" aria-hidden />Daily load <InfoHint title="Daily load" label="What is daily load?">{hints.load}</InfoHint></li>
+                    <li><span className="trend-key load-key-bar" aria-hidden />Daily load <InfoHint title="Daily load" label="What is daily load?">{hints.load}</InfoHint></li>
                     {points.some(p => p.gap !== null) && <li><span className="trend-key load-key-gap" aria-hidden />Session without a load</li>}
                 </ul>
                 {notes.map(n => <p key={n} className="load-note">{n}</p>)}

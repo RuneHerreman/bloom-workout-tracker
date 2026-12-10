@@ -178,9 +178,10 @@ that run every route as a user with everything off.
 Add it to `App.tsx` **and** `e2e/routes.ts` so the layout suite covers it at every viewport.
 
 ### Building UI
-Follow `.agents/skills/bloom-ui/SKILL.md` before changing anything in `frontend/bloom/src`: check on the dev server
-at phone/tablet/desktop and dark mode, size features by their weight, popups (bottom sheet on phones, anchored
-popover wider), and the known CSS gotchas.
+Follow `.agents/skills/bloom-ui/SKILL.md` before changing anything in `frontend/bloom/src`: work live in the built-in
+browser on the dev server (look, change, look again until it's right) at phone/tablet/desktop and dark mode, size
+features by their weight, popups (bottom sheet on phones, anchored popover wider), and the known CSS gotchas.
+Tests and `verify.mjs` run once at the very end, after the user approved the look and asked for them.
 
 ## Definition of done
 **CI on the PR is the full gate** (every check, the e2e suite at every viewport). Locally, check what you touched and
@@ -191,7 +192,8 @@ don't rerun suites that can't have changed: that's where the time goes.
 2. Before committing: `node scripts/verify.mjs` once (`--e2e` when the UI changed: phone + desktop), with Docker running so
    the integration tests run. It only checks the side(s) you touched and runs them in parallel. Once it's green, commit;
    for a follow-up change, rerun that change's tests instead of all of verify.
-3. UI changed → look at the phone, tablet and desktop screenshots (`npm run e2e:report`, or a quick `--project=tablet` run).
+   **UI work:** not after every step or feedback round; only once, at the very end, when the user asks for it.
+3. UI changed → the user approved it live in the browser at phone, tablet and desktop before any test run.
 4. The issue's acceptance criteria are each covered by a test; nothing from "out of scope" slipped in.
 5. New rule worth keeping? Encode it as a test (architecture/breakpoint/e2e) and mention it here.
 6. Small follow-up fixes (typo, style tweak, one-line bug): the relevant test or a type check, commit, push. CI catches the rest.

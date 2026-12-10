@@ -51,6 +51,10 @@ public static class UpdateUserPreferencesController
             GoalReachedNotification = b.Notifications?.GoalReached,
             ConnectionProblemNotification = b.Notifications?.ConnectionProblems,
             HideSensitiveNumbers = b.Privacy?.HideSensitiveNumbers,
+            HiddenDashboardCards = b.Dashboard?.HiddenCards,
+            PinnedDashboardCards = b.Dashboard?.PinnedCards,
+            DashboardRings = b.Dashboard?.Rings,
+            DashboardTodayStyle = b.Dashboard?.TodayStyle,
         };
         var output = await request.UseCase.Execute(new UpdateUserPreferencesInput(changes, b.Privacy?.ShowOnLeaderboard), ct);
         return TypedResults.Ok(PreferencesMapping.ToResponse(output.Preferences, output.ShowOnLeaderboard));

@@ -70,7 +70,7 @@ function everythingOff() {
     const inverted = new Set(["hideSensitiveNumbers"]);
     return Object.fromEntries(Object.entries(DEFAULT_PREFERENCES).map(([group, values]) => [group,
         Object.fromEntries(Object.entries(values)
-            .filter(([, v]) => typeof v === "boolean" || typeof v === "string")
+            .filter(([, v]) => typeof v === "boolean" || (group === "prompts" && typeof v === "string"))
             .map(([key, v]) => [key, typeof v === "string" ? "Never" : inverted.has(key)])),
     ]));
 }

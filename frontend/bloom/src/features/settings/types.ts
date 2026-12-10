@@ -2,6 +2,14 @@ export type PromptFrequency = "Always" | "TemplateSessionsOnly" | "Never";
 
 export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
 
+export type DashboardCard = "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort"
+    | "TrainingDays" | "FoodLogging" | "WeighIns"
+    | "Calories" | "Protein" | "Carbs" | "Fat" | "Expenditure" | "EnergyBalance" | "ProteinPerKg"
+    | "WeightTrend" | "Sleep" | "Steps" | "RestingHeartRate" | "Hrv"
+    | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals";
+export type DashboardRing = "Calories" | "Training" | "Protein" | "Sleep" | "Steps";
+export type DashboardTodayStyle = "Rings" | "Bars";
+
 /** Every setting, grouped the way the settings page shows them. */
 export interface PreferencesResponse {
     modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean };
@@ -22,6 +30,8 @@ export interface PreferencesResponse {
     loggingAids: { quickLog: boolean; voiceLogging: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
+    /** Set from the dashboard's own settings sheet, not the settings page. */
+    dashboard: { hiddenCards: DashboardCard[]; pinnedCards: DashboardCard[]; rings: DashboardRing[]; todayStyle: DashboardTodayStyle };
 }
 
 type PatchOf<T> = { [G in keyof T]?: { [K in keyof T[G]]?: T[G][K] | null } | null };

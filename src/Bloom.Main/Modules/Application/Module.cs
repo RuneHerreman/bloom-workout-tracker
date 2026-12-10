@@ -6,6 +6,7 @@ using Bloom.Application.Exercises;
 using Bloom.Application.Goals;
 using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
+using Bloom.Application.Insights;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Nutrition;
@@ -65,6 +66,11 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
         services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
+        //      INSIGHTS
+        services.AddScoped<IUseCase<GetTrainingSeriesInput, GetTrainingSeriesOutput>, GetTrainingSeries>();
+        services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
+        services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();
+        services.AddScoped<IUseCase<GetCardioSeriesInput, GetCardioSeriesOutput>, GetCardioSeries>();
         //      TRAINING LOAD
         services.AddSingleton(new TrainingLoadOptions(
             Math.Max(1, configuration.GetValue("TrainingLoad:FitnessDays", 42)),
@@ -86,6 +92,7 @@ public static class ApplicationModule
         services.AddScoped<WorkoutRouteSync>();
         services.AddScoped<IScheduledJob, BackfillRoutes>();
         services.AddScoped<IScheduledJob, RecalculateZoneTimes>();
+        services.AddScoped<IScheduledJob, RefreshAutomaticZones>();
         services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();

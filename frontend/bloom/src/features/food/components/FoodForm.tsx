@@ -9,6 +9,7 @@ import { FoodIcon } from "./FoodIcon.tsx";
 import NumberField from "./NumberField.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
+import Segmented from "../../../components/general/Segmented.tsx";
 
 /** Starting values for a new food, e.g. a product from the food database with gaps (null = not known). */
 export interface FoodDraft {
@@ -276,10 +277,8 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
             {step === "basis" && (
                 <>
                     <h3 className="food-wizard-title">What will you be entering nutrition for?</h3>
-                    <div className="food-segment" role="radiogroup" aria-label="Values are for">
-                        <button type="button" role="radio" aria-checked={basis === "serving"} onClick={() => setBasis("serving")}>Serving</button>
-                        <button type="button" role="radio" aria-checked={basis === "100g"} onClick={() => setBasis("100g")}>100 g</button>
-                    </div>
+                    <Segmented label="Values are for" fill value={basis} onChange={setBasis}
+                        options={[{ value: "serving", label: "Serving" }, { value: "100g", label: "100 g" }]} />
                     {basis === "serving" ? (
                         <>
                             <h4 className="food-wizard-subtitle">Describe this serving</h4>
@@ -389,19 +388,19 @@ function FoodForm({ food, draft, notice, initialName = "", initialBarcode, onSav
 
 /**
  * Every other nutrient the label lists, grouped like the breakdown (sugars under carbs, omega-3 under polyunsaturated),
- * all optional: an empty field is unknown, not zero. Folded until opened, open when something is filled in.
+ * all optional: an empty field is unknown, not zero. Always shown, a heading per group.
  */
 function MoreNutrients({ catalog, values, onChange }: { catalog: NutrientData[]; values: Record<string, string>; onChange: (key: string, value: string) => void }) {
-    const filled = Object.values(values).filter(v => v.trim() !== "").length;
     const depth = (n: NutrientData): number => {
         const parent = n.parent ? catalog.find(p => p.key === n.parent) : undefined;
         return parent && !parent.core ? depth(parent) + 1 : 0;
     };
     return (
-        <details className="food-more-nutrients" open={filled > 0 || undefined}>
-            <summary>
-                More nutrients<em>{filled > 0 ? `${filled} filled` : "optional"}</em>
-            </summary>
+        <section className="food-more-nutrients" aria-labelledby="food-more-nutrients-title">
+            <div className="food-more-nutrients-head">
+                <h4 id="food-more-nutrients-title" className="food-wizard-subtitle">More nutrients</h4>
+                <span>All optional</span>
+            </div>
             {MORE_GROUPS.map(({ group, title }) => {
                 const list = catalog.filter(n => n.group === group && !n.core);
                 if (list.length === 0) return null;
@@ -417,7 +416,7 @@ function MoreNutrients({ catalog, values, onChange }: { catalog: NutrientData[];
                     </fieldset>
                 );
             })}
-        </details>
+        </section>
     );
 }
 
