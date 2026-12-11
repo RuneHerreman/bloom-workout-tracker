@@ -13,13 +13,15 @@ interface ChartReadoutProps {
     hovered?: Reading | null;
     /** A smaller stat on the right ("Change", "+0.4 kg"); it stays while hovering. */
     side?: Reading & { tone?: "good" | "bad" };
+    /** One line for a small chart in a stack (GPX analysis): the title on the left, the value on the right. */
+    compact?: boolean;
 }
 
 /** The headline above a chart, like the metric pages: a small label over a big number at the top left. It never changes height: hovering swaps the text, not the layout. */
-function ChartReadout({ rest, hovered, side }: ChartReadoutProps) {
+function ChartReadout({ rest, hovered, side, compact }: ChartReadoutProps) {
     const shown = hovered ?? rest;
     return (
-        <div className="ui-readout">
+        <div className={`ui-readout${compact ? " compact" : ""}`}>
             <div className="ui-readout-main" data-active={hovered ? true : undefined}>
                 <span className="ui-readout-label">{shown.label}</span>
                 <span className="ui-readout-value">{shown.value}{shown.unit && <span className="ui-readout-unit"> {shown.unit}</span>}</span>

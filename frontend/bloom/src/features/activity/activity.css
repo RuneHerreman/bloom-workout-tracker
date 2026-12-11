@@ -143,6 +143,8 @@
 
 .activity-cursor-readout {
     margin: 0;
+    /* One line always (rest and hover), so hovering never moves the charts below. */
+    flex: 1; min-width: 0; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     font-size: var(--text-sm);
     color: var(--ink-muted);
     font-variant-numeric: tabular-nums;
@@ -172,17 +174,6 @@
 
 .activity-chart { padding: 0.35rem 0; border-top: 0.0625rem solid var(--border-light); min-width: 0; }
 .activity-chart:first-of-type { border-top: none; }
-
-.activity-chart-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
-.activity-chart-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
-.activity-chart-value { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; text-align: right; }
-.activity-chart-value strong { color: var(--ink); font-size: var(--text-md); }
 
 .activity-chart-frame { width: 100%; border-radius: var(--radius-sm); }
 .activity-chart-surface {

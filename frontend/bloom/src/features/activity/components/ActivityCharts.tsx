@@ -1,3 +1,4 @@
+import Segmented from "../../../components/general/Segmented.tsx";
 import { useMemo, useState } from "react";
 import {
     formatClock, formatPaceMinKm, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries,
@@ -98,20 +99,15 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
     return (
         <div className="activity-charts">
             <div className="activity-charts-bar">
-                <p className="activity-cursor-readout" aria-live="off">
+                <p className="activity-cursor-readout" aria-live="off" title="Hover or tap a chart to follow along on the map. Drag across it to select a stretch.">
                     {cursor != null
                         ? <>{axis === "time" ? formatClock(xs[cursor]) : `${xs[cursor].toFixed(2)} km`}
                             {axis === "time" ? ` · ${(streams.distanceM[cursor] / 1000).toFixed(2)} km` : streams.timeS ? ` · ${formatClock(streams.timeS[cursor])}` : ""}</>
-                        : "Hover or tap a chart to follow along on the map. Drag across it to select a stretch."}
+                        : "Hover or tap a chart"}
                 </p>
                 {canTime && (
-                    <div className="activity-toggle" role="group" aria-label="Chart x axis">
-                        {(["distance", "time"] as const).map(m => (
-                            <button key={m} type="button" aria-pressed={axis === m} onClick={() => setMode(m)}>
-                                {m === "distance" ? "Distance" : "Time"}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented size="sm" label="Chart x axis" value={axis} onChange={setMode}
+                        options={[{ value: "distance", label: "Distance" }, { value: "time", label: "Time" }]} />
                 )}
             </div>
             {specs.map((spec, i) => (

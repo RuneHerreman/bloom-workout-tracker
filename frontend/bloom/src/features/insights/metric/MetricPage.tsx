@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import TimeChart from "../../../components/charts/TimeChart.tsx";
+import ChartReadout from "../../../components/ui/ChartReadout.tsx";
+import Legend from "../../../components/ui/Legend.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import { BUCKET_LABEL, bucketLabel, bucketMs, RANGES, type Bucket, type RangeKey } from "../range.ts";
@@ -52,19 +54,9 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
             {picker}
 
             <section className="metric-panel metric-main" aria-label={`${title} chart`}>
-                <div className="metric-headline" aria-live="polite">
-                    <div className="metric-headline-main">
-                        <span className="metric-headline-label">{head.label}</span>
-                        <span className="metric-headline-value">
-                            {head.value}{head.unit && <span className="metric-headline-unit"> {head.unit}</span>}
-                        </span>
-                    </div>
-                    {head.diff && (
-                        <div className="metric-headline-side">
-                            <span className="metric-headline-label">{head.diff.label}</span>
-                            <span className={`metric-headline-diff tone-${head.diff.tone}`}>{head.diff.value}</span>
-                        </div>
-                    )}
+                <div aria-live="polite">
+                    <ChartReadout rest={model.summary} hovered={point ? head : null}
+                        side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone } : undefined} />
                 </div>
 
                 {model.error ? <p className="metric-empty">{model.error}</p>
@@ -76,6 +68,10 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
                             label={`${title}, ${BUCKET_LABEL[model.bucket].toLowerCase()}. Use the arrow keys to read each point.`} />
                     )}
 
+                {model.legend.length > 0 && (
+                    <Legend items={model.legend.map(l => ({ label: l.label, color: l.color, dashed: l.kind === "target", hint: l.note }))} />
+                )}
+
                 {/* One tray: the range, and (when there's a choice) the averaging behind a divider. */}
                 <div className="metric-range-tray">
                     <Segmented label="Range" options={RANGES.map(r => ({ value: r, label: r }))} value={range} onChange={onRange} fill />
@@ -83,20 +79,6 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
                 </div>
                 {controls && <div className="metric-extra">{controls}</div>}
             </section>
-
-            {model.legend.length > 0 && (
-                <section className="metric-panel metric-legend" aria-label="Legend">
-                    {model.legend.map(l => (
-                        <div key={l.label} className="metric-legend-item">
-                            <span className={`metric-key metric-key-${l.kind}`} style={{ ["--key" as string]: l.color }} aria-hidden />
-                            <span>
-                                <span className="metric-legend-label">{l.label}</span>
-                                {l.note && <span className="metric-legend-note">{l.note}</span>}
-                            </span>
-                        </div>
-                    ))}
-                </section>
-            )}
 
             {children}
 

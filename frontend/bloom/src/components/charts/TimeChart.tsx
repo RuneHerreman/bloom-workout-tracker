@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { compactNumber, dateTickLabel, dateTicks, niceScale } from "./axis.ts";
+import { nearestWithData, stepWithData } from "./nearest.ts";
 import "./charts.css";
 
 export interface ChartSeries {
@@ -109,13 +110,12 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
 
     const xTicks = n ? dateTicks(t0, t1) : [];
 
+    // Hover and arrow keys only ever land on a point that has a value for a shown series.
+    const keys = series.map(s => s.key);
     const pick = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
         if (!box || !n) return;
-        const x = clientX - box.left;
-        let best = 0, dist = Infinity;
-        points.forEach((p, i) => { const d = Math.abs(xOf(p.t) - x); if (d < dist) { dist = d; best = i; } });
-        onSelect(best);
+        onSelect(nearestWithData(points, i => xOf(points[i].t), clientX - box.left, keys));
     };
     const onPointerDown = (e: PointerEvent) => { pressed.current = true; pick(e.clientX); };
     const onPointerMove = (e: PointerEvent) => { if (e.pointerType === "mouse" || pressed.current) pick(e.clientX); };
@@ -124,8 +124,7 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
         if (!n) return;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
-            const step = e.key === "ArrowLeft" ? -1 : 1;
-            onSelect(Math.max(0, Math.min(n - 1, (selected ?? (step > 0 ? -1 : n)) + step)));
+            onSelect(stepWithData(points, selected, e.key === "ArrowLeft" ? -1 : 1, keys));
         } else if (e.key === "Escape") onSelect(null);
     };
 

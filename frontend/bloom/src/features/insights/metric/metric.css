@@ -8,17 +8,6 @@
 .metric-panel { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.1rem 1.25rem; border-radius: var(--radius-lg); background: var(--surface-lighter); border: 0.0625rem solid transparent; box-shadow: var(--shadow-card); min-width: 0; }
 .metric-section-title { margin: 0; font-size: var(--text-md); font-weight: 550; color: var(--ink); }
 
-/* The big numbers: label small and muted, value large in the sans. */
-.metric-headline { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; min-height: 3.6rem; }
-.metric-headline-main, .metric-headline-side { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.metric-headline-side { align-items: flex-end; text-align: right; }
-.metric-headline-label { font-size: var(--text-sm); color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.metric-headline-value { font-size: 2rem; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
-.metric-headline-unit { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
-.metric-headline-diff { font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
-.metric-headline-diff.tone-good { color: var(--trend-up); }
-.metric-headline-diff.tone-bad { color: var(--trend-down); }
-
 .metric-chart-skeleton { height: 14rem; border-radius: var(--radius-md); }
 .metric-empty { display: grid; place-items: center; min-height: 14rem; margin: 0; padding: 1rem; text-align: center; font-size: var(--text-sm); color: var(--ink-muted); }
 
@@ -37,17 +26,6 @@
 .metric-bucket-menu button.active, .metric-sheet-options button.active { font-weight: 600; }
 .metric-extra { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .metric-extra > .segmented { flex: 1; }
-
-/* Legend: a short key beside each label (never coloured text). */
-.metric-legend { gap: 0.7rem; }
-.metric-legend-item { display: flex; align-items: flex-start; gap: 0.7rem; font-size: var(--text-sm); }
-.metric-legend-label { display: block; font-weight: 500; color: var(--ink); }
-.metric-legend-note { display: block; color: var(--ink-muted); }
-.metric-key { flex-shrink: 0; width: 1.1rem; height: 1.1rem; margin-top: 0.05rem; position: relative; }
-.metric-key-line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--key); }
-.metric-key-dot::before { content: ""; position: absolute; inset: 0.25rem; border-radius: 50%; background: var(--key); }
-.metric-key-bar::before { content: ""; position: absolute; left: 0.3rem; right: 0.3rem; top: 0.15rem; bottom: 0.15rem; border-radius: 2px 2px 0 0; background: var(--key); }
-.metric-key-target::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed var(--key); }
 
 .metric-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.25rem; margin: 0; }
 .metric-facts > div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
@@ -102,7 +80,6 @@
     .metric-page { padding: 1rem 1rem 6rem; gap: 0.75rem; }
     .metric-panel { padding: 1rem; }
     .metric-range-tray .segmented-item, .metric-bucket-btn { min-height: 2.5rem; }
-    .metric-headline-value { font-size: 1.75rem; }
 }
 @media (max-width: 480px) {
     .metric-range-tray .segmented-item { padding-inline: 0.2rem; font-size: var(--text-xs); }

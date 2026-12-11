@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { nearestIndex, type Series } from "../activityData.ts";
+import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import { toRange, type Range } from "../rangeStats.ts";
 
 /** A horizontal stripe behind the line, between two values of the chart's unit (null = open ended). */
@@ -240,14 +241,11 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
 
     return (
         <section className="activity-chart" data-chart={spec.key} style={{ "--chart-color": spec.color } as CSSProperties}>
-            <header className="activity-chart-head">
-                <h3 className="activity-chart-title">{spec.title}</h3>
-                <p className="activity-chart-value" data-testid={`${spec.key}-value`}>
-                    {cursor != null
-                        ? (cv != null ? <><strong>{spec.format(cv)}</strong> <span>{spec.unit}</span></> : <span>no reading</span>)
-                        : <span>{spec.summary ?? ""}</span>}
-                </p>
-            </header>
+            <div data-testid={`${spec.key}-value`} aria-live="off">
+                <ChartReadout compact
+                    rest={{ label: spec.title, value: spec.summary ?? "" }}
+                    hovered={cursor != null ? { label: spec.title, value: cv != null ? spec.format(cv) : "no reading", unit: cv != null ? spec.unit : undefined } : null} />
+            </div>
             <div
                 ref={ref}
                 className="activity-chart-frame"
