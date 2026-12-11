@@ -87,6 +87,16 @@
     font-size: var(--text-sm);
 }
 
+#login-checks a {
+    color: inherit;
+    padding: 0.35rem 0;
+    margin: -0.35rem 0;
+}
+
+#login-checks a:hover {
+    color: var(--ink);
+}
+
 #login-action {
     margin-top: 1.5rem;
     width: 70%;
@@ -131,6 +141,35 @@
     align-items: center;
     border-radius: 0;
     box-shadow: none;
+}
+
+.login-page .loginsignup-form > .auth-notice {
+    color: var(--primary);
+    font-weight: 550;
+    margin-bottom: 0.25rem;
+}
+
+.auth-help {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    line-height: 140%;
+}
+
+.auth-help summary {
+    cursor: pointer;
+    padding: 0.35rem 0;
+    color: var(--ink);
+}
+
+.auth-help pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 150%;
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border: 0.1rem solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--ink);
 }
 
 .error-message {

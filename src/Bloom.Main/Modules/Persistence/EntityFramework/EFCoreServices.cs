@@ -9,6 +9,7 @@ using Bloom.Domain.Imports;
 using Bloom.Domain.Insights;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
+using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
@@ -102,6 +103,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(checkInRepository);
                 uow.RegisterRepository(sp.GetRequiredService<IGoalRepository>());
                 uow.RegisterRepository(sp.GetRequiredService<IInsightFeedbackRepository>());
+                uow.RegisterRepository(sp.GetRequiredService<IPasswordResetRepository>());
 
                 return uow;
             });
@@ -133,7 +135,8 @@ public static class EFCoreServices
             .AddScoped<INutritionGoalRepository, NutritionGoalRepository>()
             .AddScoped<ICheckInRepository, CheckInRepository>()
             .AddScoped<IGoalRepository, GoalRepository>()
-            .AddScoped<IInsightFeedbackRepository, InsightFeedbackRepository>();
+            .AddScoped<IInsightFeedbackRepository, InsightFeedbackRepository>()
+            .AddScoped<IPasswordResetRepository, PasswordResetRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)

@@ -127,7 +127,7 @@ For a production deployment, ensure `Jwt__Key` is a strong random value and neve
 
 ### Email (SMTP)
 
-Bloom can send email (test messages now, recaps later) through any SMTP server. Without a host, email is simply off:
+Bloom can send email (password resets, the year in review) through any SMTP server. Without a host, email is simply off:
 anything that tries to send logs a warning and moves on, and **Send test email** (Profile, Feedback & prompts) tells
 you that email isn't set up. Set these as environment variables (never commit real values); `appsettings.json` holds
 empty defaults.
@@ -141,6 +141,13 @@ empty defaults.
 | `Email__FromName` | `Bloom` | Display name of the sender. |
 | `Email__Tls` | `StartTls` | `StartTls`, `SslOnConnect` or `None` (trusted local relay only). |
 | `App__BaseUrl` | empty | Where you open Bloom in a browser, e.g. `https://bloom.example.com` (no path). Emails link back to it. Without it, emails that contain a link are not sent. Not the same as `Webhooks__PublicBaseUrl`. |
+
+**Forgotten password.** With SMTP and `App__BaseUrl` set, *Forgot password?* on the login page mails a reset link.
+Without them, make one on the server and pass it on; it works once, for an hour:
+
+```bash
+docker compose exec bloom-api dotnet Bloom.Main.dll reset-password you@example.com
+```
 
 **Year in review email.** People who switch on *Notifications → Year in review email* get one mail in January with a
 link to `/year/<previous year>`. It needs SMTP and `App__BaseUrl`. The scheduler checks hourly during January (UTC) and
