@@ -1,9 +1,20 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
-import { register } from "../api.ts";
+import { register, updateSex, type Sex } from "../api.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
 import PasswordInput from "./PasswordInput.tsx";
+
+/** "31/12/1990" (or . or -) to "1990-12-31"; empty when it isn't a real past date. */
+function parseBirthDate(text: string): string {
+    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text.trim());
+    if (!m) return "";
+    const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const date = new Date(Date.UTC(y, mo - 1, d));
+    if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return "";
+    if (date > new Date() || y < 1900) return "";
+    return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
 
 function SignupCredentials() {
     const [step, setStep] = useState(1);
@@ -18,6 +29,8 @@ function SignupCredentials() {
     const [weight, setWeight] = useState(0);
     const [activeDays, setActiveDays] = useState(0);
     const [birthDate, setBirthDate] = useState("");
+    const [birthText, setBirthText] = useState("");
+    const [sex, setSex] = useState<Sex | "">("");
     const { markAuthenticated } = useAuth();
     const navigate = useNavigate();
 
@@ -40,8 +53,15 @@ function SignupCredentials() {
     const handleSignUp = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!checkPasswordMatch()) return;
+        if (!birthDate) {
+            setErrorMessage("Enter your date of birth as DD/MM/YYYY");
+            return;
+        }
         try {
             await register(email, password, height, weight, username, firstName, lastName, activeDays, birthDate);
+            if (sex) {
+                try { await updateSex(sex); } catch { /* optional; can be set later in the profile */ }
+            }
             markAuthenticated();
             navigate("/dashboard");
         } catch (error) {
@@ -196,12 +216,27 @@ function SignupCredentials() {
                         <div>
                             <label htmlFor="birthDate">Date of birth</label>
                             <input
-                                type="date"
+                                type="text"
                                 id="birthDate"
+                                inputMode="numeric"
+                                autoComplete="bday"
+                                placeholder="DD/MM/YYYY"
+                                maxLength={10}
                                 required
-                                max={new Date().toISOString().split("T")[0]}
-                                onChange={(e) => setBirthDate(e.target.value)}>
-                            </input>
+                                value={birthText}
+                                onChange={(e) => {
+                                    const text = e.target.value.replace(/[^\d/.-]/g, "");
+                                    setBirthText(text);
+                                    setBirthDate(parseBirthDate(text));
+                                }} />
+                        </div>
+                        <div>
+                            <label htmlFor="sex">Sex</label>
+                            <select id="sex" value={sex} onChange={(e) => setSex(e.target.value as Sex | "")}>
+                                <option value="">Prefer not to say</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
                         </div>
                         <p className="error-message">{errorMessage}</p>
                         <div id="login-action">

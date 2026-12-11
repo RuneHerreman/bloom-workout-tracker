@@ -86,9 +86,24 @@ export function SleepMetric({ def }: { def: MetricDef }) {
     const model = useMemo(() => dailyModel(p, data, loading, error, from, {
         days: sleepDays, kind: "bars", format: hm, target: 8, targetLabel: "8 hours", upIsGood: true,
         legend: "Time asleep", note: "Naps count towards the day you woke up.", empty: noSource,
-        extraFacts: days => [{ label: "Nights of 7h+", value: `${days.filter(d => d.value >= 7).length} of ${days.length}` }],
+        extraFacts: days => [
+            { label: "Nights of 7h+", value: `${days.filter(d => d.value >= 7).length} of ${days.length}` },
+            ...stageFacts(data),
+        ],
     }), [p, data, loading, error, from]);
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+/** Average minutes per night in each sleep stage, over the nights that report it. */
+function stageFacts(h: HealthData | null | undefined) {
+    if (!h) return [];
+    const stages: [string, (s: HealthData["sleep"][number]) => number | null][] = [
+        ["Deep sleep", s => s.deepMin], ["REM sleep", s => s.remMin], ["Light sleep", s => s.lightMin], ["Awake in bed", s => s.awakeMin],
+    ];
+    return stages.flatMap(([label, get]) => {
+        const v = h.sleep.map(get).filter((x): x is number => x != null);
+        return v.length ? [{ label: `${label} (avg)`, value: hm(v.reduce((a, b) => a + b, 0) / v.length / 60) }] : [];
+    });
 }
 
 export function HrvMetric({ def }: { def: MetricDef }) {
