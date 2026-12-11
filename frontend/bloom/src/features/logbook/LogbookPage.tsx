@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
-import { useLocation, useBlocker, useNavigate } from "react-router-dom";
+import { useLocation, useBlocker, useNavigate, useParams } from "react-router-dom";
 import { getLogs, createLog, deleteLog, peekLogs } from "./api.ts";
 import type { LoggedWorkout, SessionAdvice } from "./api.ts";
 import type { LoggedExercise } from "./api.ts";
@@ -31,7 +31,7 @@ import type { SyncState } from "./components/SyncBadge.tsx";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
 import { shouldPrompt } from "./sessionRpe.ts";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
-import { type NavState, SEPARATE_SCREENS } from "./logbookTypes.ts";
+import type { NavState } from "./logbookTypes.ts";
 import "./logbook.css";
 
 const localToday = () => toDateInputValue(new Date().toISOString());
@@ -57,22 +57,25 @@ const LogbookPage = () => {
     const [exercises, setExercises] = useState<Record<string, Exercise>>(
         () => Object.fromEntries((peekExercises() ?? []).map(e => [e.id, e]))
     );
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    // The open log lives in the address (/logbook/:id), so reload reopens it and Back leaves it.
+    const selectedId = useParams().id ?? null;
     const [dirtyInfo, setDirtyInfo] = useState<{ save: () => Promise<void>; name: string; date: string } | null>(null);
-    const [pendingAction, setPendingAction] = useState<{ type: 'select'; id: string } | { type: 'back' } | null>(null);
+    // Read at navigation time, so a navigation made right after saving or discarding isn't blocked by stale state.
+    const dirtyRef = useRef(false);
     const [dialogSaving, setDialogSaving] = useState(false);
     // Sessions saved on this device that the server doesn't have yet (offline, #74), shown with the saved logs.
     const outboxEntries = useOutboxEntries();
     // Server ids of sessions that synced while this page was open: they show "Synced" until you leave.
     const [syncedIds, setSyncedIds] = useState<ReadonlySet<string>>(new Set());
     const selectedLogRef = useRef<LoggedWorkout | null>(null);
+    const selectedIdRef = useRef(selectedId);
+    selectedIdRef.current = selectedId;
     const handledTemplateStart = useRef<string | null>(null);
 
-    const blocker = useBlocker(() => dirtyInfo !== null);
+    const blocker = useBlocker(() => dirtyRef.current);
     const navState = location.state as NavState;
 
     useEffect(() => {
-        setSelectedId(navState?.selectedLogId ?? null);
         if (navState?.openStart) setStartOpen(true);
     }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -114,8 +117,9 @@ const LogbookPage = () => {
     useEffect(() => logOutbox.onSynced((entry, serverId) => {
         setLogs(prev => prev.some(l => l.id === serverId) ? prev : [{ ...entryLog(entry), id: serverId }, ...prev].sort(newestFirst));
         setSyncedIds(prev => new Set(prev).add(serverId));
-        setSelectedId(current => current === entry.clientId ? serverId : current);
-    }), [entryLog]);
+        // It was open under its device id: carry on under the real one, in the same history entry.
+        if (selectedIdRef.current === entry.clientId) navigate(`/logbook/${serverId}`, { replace: true });
+    }), [entryLog, navigate]);
 
     const setDraft = useCallback((next: LoggedWorkout | null) => {
         setDraftState(next);
@@ -133,17 +137,16 @@ const LogbookPage = () => {
     }, []);
 
     /**
-     * Opens a log (or the draft). On a phone the list and the log are separate screens, so opening one adds a history
-     * entry: the back gesture then returns to the list instead of leaving the logbook. Switching from one open log to
-     * another replaces that entry, so one back always lands on the list. Wider screens show both side by side.
+     * Opens a log (or the draft). From the list it adds a history entry, so Back returns to the list; switching from one
+     * open log to another replaces that entry, so one Back always leaves the logs instead of stepping through them.
      */
     const showLog = useCallback((id: string) => {
-        if (matchMedia(SEPARATE_SCREENS).matches) {
-            navigate(location.pathname, { state: { selectedLogId: id, fromList: true }, replace: selectedId !== null });
-        } else {
-            setSelectedId(id);
-        }
-    }, [navigate, location.pathname, selectedId]);
+        if (id === selectedIdRef.current) return;
+        navigate(`/logbook/${id}`, { replace: selectedIdRef.current !== null });
+    }, [navigate]);
+
+    /** Back to a fresh list, replacing the open log's entry. */
+    const leaveLog = useCallback(() => navigate("/logbook", { replace: true }), [navigate]);
 
     const selectedLog = useMemo(
         () => (isDraftId(selectedId) ? draft : allLogs.find(l => l.id === selectedId) ?? null),
@@ -183,7 +186,7 @@ const LogbookPage = () => {
             showToast({
                 message: `Previous draft “${previous.name || "Untitled"}” discarded`,
                 actionLabel: "Undo",
-                onAction: () => { setDraft(previous); setDraftFromTemplate(previousFromTemplate); setSelectedId(DRAFT_ID); },
+                onAction: () => { setDraft(previous); setDraftFromTemplate(previousFromTemplate); showLog(DRAFT_ID); },
             });
         }
     }, [draft, draftFromTemplate, setDraft, setDraftFromTemplate, showToast, showLog]);
@@ -254,6 +257,7 @@ const LogbookPage = () => {
 
     function handleDraftSaved(saved: LoggedWorkout, outcome: "synced" | "queued") {
         const ask = shouldPrompt(rpeFrequency, draftFromTemplate);
+        dirtyRef.current = false;
         setDraft(null);
         if (outcome === "queued") {
             // Only on this device for now: the outbox shows it in the list. Rating it needs the server, so no prompt.
@@ -277,7 +281,7 @@ const LogbookPage = () => {
         getTemplates().then(async ts => {
             const template = ts.find(t => t.id === templateId);
             if (template) await handleStartFromTemplate(template);
-            navigate(location.pathname, { replace: true, state: { selectedLogId: template ? DRAFT_ID : undefined } });
+            navigate(template ? `/logbook/${DRAFT_ID}` : "/logbook", { replace: true });
         });
     }, [loading, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -287,13 +291,14 @@ const LogbookPage = () => {
         if (isDraftId(id)) {
             const discarded = draft;
             const discardedFromTemplate = draftFromTemplate;
+            dirtyRef.current = false;
             setDraft(null);
-            setSelectedId(null);
+            if (selectedId === id) leaveLog();
             if (discarded) {
                 showToast({
                     message: "Draft discarded",
                     actionLabel: "Undo",
-                    onAction: () => { setDraft(discarded); setDraftFromTemplate(discardedFromTemplate); setSelectedId(DRAFT_ID); },
+                    onAction: () => { setDraft(discarded); setDraftFromTemplate(discardedFromTemplate); showLog(DRAFT_ID); },
                 });
             }
             return;
@@ -301,7 +306,7 @@ const LogbookPage = () => {
 
         if (outboxEntries.some(e => e.clientId === id)) {
             await logOutbox.discard(id);
-            if (selectedId === id) setSelectedId(null);
+            if (selectedId === id) leaveLog();
             showToast({ message: "Unsynced log discarded" });
             return;
         }
@@ -309,7 +314,7 @@ const LogbookPage = () => {
         const removed = logs.find(l => l.id === id);
         if (!removed) return;
         setLogs(prev => prev.filter(l => l.id !== id));
-        if (selectedId === id) setSelectedId(null);
+        if (selectedId === id) { dirtyRef.current = false; leaveLog(); }
         try {
             await deleteLog(id);
         } catch {
@@ -325,7 +330,7 @@ const LogbookPage = () => {
                 const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe);
                 const restored = { ...removed, id: newId };
                 setLogs(prev => [restored, ...prev].sort(newestFirst));
-                setSelectedId(newId);
+                showLog(newId);
             },
         });
     }
@@ -355,6 +360,7 @@ const LogbookPage = () => {
     // ── Unsaved-changes guard ─────────────────────────────────────────────────
 
     const handleDirtyChange = useCallback((isDirty: boolean, save: () => Promise<void>) => {
+        dirtyRef.current = isDirty;
         if (isDirty) {
             const log = selectedLogRef.current;
             setDirtyInfo({
@@ -367,29 +373,7 @@ const LogbookPage = () => {
         }
     }, []);
 
-    // Stable between edits so the memoised sidebar doesn't re-render all its cards.
-    const handleSelect = useCallback((id: string) => {
-        if (dirtyInfo && id !== selectedId) {
-            setPendingAction({ type: 'select', id });
-        } else {
-            showLog(id);
-        }
-    }, [dirtyInfo, selectedId, showLog]);
-
-    function handleBack() {
-        // Opened from the list on a phone: step back through history like the back gesture does. The unsaved-changes
-        // guard (useBlocker) still asks first.
-        if (navState?.fromList) {
-            navigate(-1);
-            return;
-        }
-        if (dirtyInfo) {
-            setPendingAction({ type: 'back' });
-        } else {
-            setSelectedId(null);
-        }
-    }
-
+    // Opening another log or leaving is a navigation: the blocker holds it while there are unsaved changes and asks first.
     async function handleDialogSave() {
         setDialogSaving(true);
         try {
@@ -401,24 +385,20 @@ const LogbookPage = () => {
     }
 
     function handleDialogDiscard() {
-        setDirtyInfo(null);
         proceed();
     }
 
     function handleDialogCancel() {
         if (blocker.state === "blocked") blocker.reset();
-        setPendingAction(null);
     }
 
     function proceed() {
-        if (blocker.state === "blocked") blocker.proceed();
-        if (pendingAction?.type === 'select') setSelectedId(pendingAction.id);
-        if (pendingAction?.type === 'back') setSelectedId(null);
-        setPendingAction(null);
+        dirtyRef.current = false;
         setDirtyInfo(null);
+        if (blocker.state === "blocked") blocker.proceed();
     }
 
-    const showDialog = pendingAction !== null || blocker.state === "blocked";
+    const showDialog = blocker.state === "blocked";
 
     useShortcut("k", () => { if (!startOpen) setStartOpen(true); }, true);
 
@@ -484,10 +464,10 @@ const LogbookPage = () => {
                     selectedId={selectedId}
                     syncStates={syncStates}
                     loading={loading}
-                    onSelect={handleSelect}
+                    onSelect={showLog}
                 />
                 <div className="panel-detail">
-                    <button className="panel-back-btn" onClick={handleBack}>
+                    <button className="panel-back-btn" onClick={leaveLog}>
                         <ChevronLeft size={16} /> Logbook
                     </button>
                     {selectedLog ? (
@@ -514,6 +494,11 @@ const LogbookPage = () => {
                         />
                     ) : selectedId && loading ? (
                         <DetailSkeleton />
+                    ) : selectedId ? (
+                        <div className="panel-empty">
+                            <p>That log isn't here. It may have been deleted.</p>
+                            <Button text="Back to the logbook" style="green" onClick={leaveLog} />
+                        </div>
                     ) : (
                         <div className="panel-empty">
                             <p>Select a log, or start a new one.</p>

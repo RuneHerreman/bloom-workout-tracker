@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoggedExercise, LoggedSet } from "./api.ts";
-import { defaultSet, duplicateSet, findMissingReps, prefilledFirstSet, resolveHints } from "./logbookUtils.ts";
+import { cardioSummary, defaultSet, duplicateSet, findMissingReps, prefilledFirstSet, resolveHints } from "./logbookUtils.ts";
 
 const strength = (reps: number | null, weight: number | null, extra: Partial<LoggedSet> = {}): LoggedSet => ({
     type: "Strength", order: 1, reps, weight, weightUnit: "kg", rir: null, marker: null,
@@ -44,5 +44,21 @@ describe("findMissingReps", () => {
         const ex = exercise([strength(5, 60), strength(null, 60)]);
         expect(findMissingReps([ex])).toEqual({ exercise: ex, setIndex: 1 });
         expect(findMissingReps([exercise([strength(null, 60, { hint: { reps: 8 } })])])).toBeNull();
+    });
+});
+
+describe("cardioSummary", () => {
+    const set = (type: "Cardio" | "Strength", distance: number | null, duration: string | null) =>
+        ({ type, order: 1, reps: type === "Strength" ? 5 : null, weight: null, weightUnit: null, rir: null, duration, distance, distanceUnit: "km" });
+    const log = (...sets: ReturnType<typeof set>[]) => ({ exercises: [{ sets }] }) as unknown as import("./api.ts").LoggedWorkout;
+
+    it("reads distance and time of a cardio-only log", () => {
+        expect(cardioSummary(log(set("Cardio", 5.2, "00:26:00")))).toBe("5.2 km · 26 min");
+        expect(cardioSummary(log(set("Cardio", null, "01:05:00")))).toBe("1h 05m");
+    });
+    it("is null for strength or mixed logs and empty cardio", () => {
+        expect(cardioSummary(log(set("Strength", null, null)))).toBeNull();
+        expect(cardioSummary(log(set("Cardio", 1, null), set("Strength", null, null)))).toBeNull();
+        expect(cardioSummary(log(set("Cardio", null, null)))).toBeNull();
     });
 });

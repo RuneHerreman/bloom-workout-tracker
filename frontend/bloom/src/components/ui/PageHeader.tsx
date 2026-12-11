@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Info } from "lucide-react";
 import "./ui.css";
@@ -12,8 +12,8 @@ export interface PageHeaderProps {
     title: string;
     /** Sentence-case context under the title (today's date, a count). */
     subtitle?: string;
-    /** A back button left of the title: `label` names where it goes ("Insights" gives "Back to Insights"). */
-    back?: { to: string; label: string; state?: unknown };
+    /** A back button left of the title: `label` names where it goes ("Insights" gives "Back to Insights"). `onClick` can take over from the link, e.g. to step back in history. */
+    back?: { to: string; label: string; state?: unknown; onClick?: (e: MouseEvent<HTMLAnchorElement>) => void };
     actions?: ReactNode;
     shortcuts?: Shortcut[];
 }
@@ -24,7 +24,7 @@ function PageHeader({ title, subtitle, back, actions, shortcuts }: PageHeaderPro
         <header className="page-header">
             <div className="page-header-main">
                 {back && (
-                    <Link to={back.to} state={back.state} className="ui-back" aria-label={`Back to ${back.label}`}>
+                    <Link to={back.to} state={back.state} onClick={back.onClick} className="ui-back" aria-label={`Back to ${back.label}`}>
                         <ChevronLeft size={22} aria-hidden />
                     </Link>
                 )}

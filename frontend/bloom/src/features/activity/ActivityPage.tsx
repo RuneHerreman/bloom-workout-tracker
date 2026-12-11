@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ChevronLeft, MapPinOff } from "lucide-react";
-import HeaderComponent from "../../components/general/HeaderComponent.tsx";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { MapPinOff } from "lucide-react";
+import PageHeader from "../../components/ui/PageHeader.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
@@ -40,6 +40,11 @@ function ActivityContent({ id }: { id: string }) {
     const [selection, setSelection] = useState<Range | null>(null);
     const efforts = useRouteBestEfforts(id);
     const statsRef = useRef<HTMLDivElement>(null);
+    // Back to where you came from (the log, the routes list); opened by address, the link goes to its log.
+    const navigate = useNavigate();
+    const goBack = (e: MouseEvent<HTMLAnchorElement>) => {
+        if ((window.history.state?.idx ?? 0) > 0) { e.preventDefault(); navigate(-1); }
+    };
     const clearSelection = useCallback(() => setSelection(null), []);
     // A split selected from the table: bring the stats into view if they're off screen.
     const selectSplit = useCallback((range: Range | null) => {
@@ -70,10 +75,10 @@ function ActivityContent({ id }: { id: string }) {
 
     return (
         <div className="activity-page">
-            <HeaderComponent
+            <PageHeader
                 title={streams ? sportLabel(streams.sport) : "Activity"}
                 subtitle={subtitle}
-                action={<Link to="/logbook" className="activity-back"><ChevronLeft size={16} aria-hidden /> Logbook</Link>}
+                back={{ to: `/logbook/${id}`, label: "Logbook", onClick: goBack }}
             />
             <div className="activity-body">
                 {!settled && (

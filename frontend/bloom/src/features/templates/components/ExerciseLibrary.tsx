@@ -2,7 +2,8 @@ import { useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback, use
 import { createPortal } from "react-dom";
 import type { Exercise } from "../../exercises/api.ts";
 import { X, Info, Search, Plus, Pencil, Sparkles } from "lucide-react";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import Chip from "../../../components/ui/Chip.tsx";
+import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import ExerciseForm from "../../exercises/components/ExerciseForm.tsx";
 import { useRecentExercises } from "../hooks/useRecentExercises.ts";
 import { useLoggedExerciseUsage } from "../hooks/useLoggedExerciseUsage.ts";
@@ -27,14 +28,8 @@ function MuscleChips({ area, muscles, active, onToggle }: { area: string; muscle
     const on = active.has(area);
     return (
         <>
-            <button className={`exercise-library-chip${on ? " active" : ""}`} aria-pressed={on} onClick={() => onToggle(area)}>
-                {area}
-            </button>
-            {on && muscles.map(m => (
-                <button key={m} className={`exercise-library-chip sub${active.has(m) ? " active" : ""}`} aria-pressed={active.has(m)} onClick={() => onToggle(m)}>
-                    {m}
-                </button>
-            ))}
+            <Chip selected={on} onClick={() => onToggle(area)}>{area}</Chip>
+            {on && muscles.map(m => <Chip key={m} sub selected={active.has(m)} onClick={() => onToggle(m)}>{m}</Chip>)}
         </>
     );
 }
@@ -117,32 +112,29 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
     onEdit?: (exercise: Exercise) => void;
 }) {
     return (
-        <li
-            className={`exercise-library-row${highlighted ? " highlighted" : ""}`}
+        <ListCardItem
+            className="exercise-library-row"
+            highlighted={highlighted}
             onClick={() => onSelect(e)}
+            leading={<span className={`type-dot ${e.type.toLowerCase()}`} data-label={TYPE_LABELS[e.type] ?? e.type} />}
+            trailing={e.description ? <InfoTooltip description={e.description} /> : undefined}
+            actions={e.isCustom && onEdit ? (
+                <button
+                    type="button"
+                    className="exercise-library-edit"
+                    aria-label={`Edit ${e.name}`}
+                    onClick={() => onEdit(e)}
+                >
+                    <Pencil size={12} />
+                </button>
+            ) : undefined}
         >
-            <span className={`type-dot ${e.type.toLowerCase()}`} data-label={TYPE_LABELS[e.type] ?? e.type} />
-            <div>
-                <p className="exercise-library-name">
-                    {e.name}
-                    {e.isCustom && <span className="exercise-custom-badge">Custom</span>}
-                </p>
-                <p className="exercise-library-muscles">{e.targetMuscles.join(", ")}</p>
-            </div>
-            <span className="exercise-library-row-end">
-                {e.isCustom && onEdit && (
-                    <button
-                        type="button"
-                        className="exercise-library-edit"
-                        aria-label={`Edit ${e.name}`}
-                        onClick={ev => { ev.stopPropagation(); onEdit(e); }}
-                    >
-                        <Pencil size={12} />
-                    </button>
-                )}
-                {e.description ? <InfoTooltip description={e.description} /> : null}
+            <span className="exercise-library-name">
+                {e.name}
+                {e.isCustom && <span className="exercise-custom-badge">Custom</span>}
             </span>
-        </li>
+            <span className="exercise-library-muscles">{e.targetMuscles.join(", ")}</span>
+        </ListCardItem>
     );
 });
 
@@ -157,7 +149,7 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: Exercis
     const [search, setSearch] = useState("");
     const [activeMuscles, setActiveMuscles] = useState<Set<string>>(new Set());
     const searchRef = useRef<HTMLInputElement>(null);
-    const listRef = useRef<HTMLUListElement>(null);
+    const listRef = useRef<HTMLDivElement>(null);
     const { recentIds, addRecent } = useRecentExercises();
     const usage = useLoggedExerciseUsage();
 
@@ -229,7 +221,7 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: Exercis
     function moveHighlight(index: number) {
         if (index >= visibleCount - 5) setShown({ list: filtered, count: visibleCount + PAGE });
         setHighlight({ list: filtered, index });
-        const item = listRef.current?.children[index] as HTMLElement | undefined;
+        const item = listRef.current?.querySelector("ul")?.children[index] as HTMLElement | undefined;
         item?.scrollIntoView({ block: "nearest" });
     }
 
@@ -319,7 +311,7 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: Exercis
                     onKeyDown={handleKeyDown}
                 />
                 {hasFilters && (
-                    <Button style="exercise-library-clear" onClick={clearAll} aria-label="Clear filters" text={"Clear all"} icon={<X size={13} />} />
+                    <button type="button" className="exercise-library-clear" onClick={clearAll}><X size={13} aria-hidden /> Clear all</button>
                 )}
                 <button
                     type="button"
@@ -331,12 +323,7 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: Exercis
             </div>
             <div className="exercise-library-chips">
                 {hasCustom && (
-                    <button
-                        className={`exercise-library-chip custom${onlyCustom ? " active" : ""}`}
-                        onClick={() => setOnlyCustom(v => !v)}
-                    >
-                        <Sparkles size={10} /> My exercises
-                    </button>
+                    <Chip selected={onlyCustom} icon={<Sparkles size={12} aria-hidden />} onClick={() => setOnlyCustom(v => !v)}>My exercises</Chip>
                 )}
                 {MUSCLE_TREE.map(({ area, muscles }) => (
                     <MuscleChips key={area} area={area} muscles={muscles} active={activeMuscles} onToggle={toggleMuscle} />
@@ -348,32 +335,36 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: Exercis
             {!isFiltering && recents.length > 0 && (
                 <>
                     <p className="exercise-library-section-label">Recently used</p>
-                    <ul className="exercise-library-list exercise-library-recents">
+                    <ListCard flat label="Recently used">
                         {recents.map(e => (
                             <ExerciseRow key={e.id} exercise={e} onSelect={handleSelect} onEdit={handleEdit} />
                         ))}
-                    </ul>
+                    </ListCard>
+                    <p className="exercise-library-section-label">All exercises</p>
                 </>
             )}
-            <hr className="exercise-library-divider" />
-            <ul ref={listRef} className={`exercise-library-list${deferredSearch !== search ? " is-stale" : ""}`}>
-                {filtered.length === 0 ? (
-                    <div className="exercise-library-empty">
-                        <p>No exercises found</p>
-                        <button
-                            type="button"
-                            className="exercise-library-create-cta"
-                            onClick={() => setView({ mode: "create", name: search.trim() })}
-                        >
-                            <Plus size={13} />
-                            {search.trim() ? <>Create “{search.trim()}”</> : "Create a custom exercise"}
-                        </button>
-                    </div>
-                ) : visible.map((e, i) => (
-                    <ExerciseRow key={e.id} exercise={e} highlighted={i === highlighted} onSelect={handleSelect} onEdit={handleEdit} />
-                ))}
-                {hasMore && <li ref={sentinelRef} className="exercise-library-more" aria-hidden />}
-            </ul>
+            {filtered.length === 0 ? (
+                <div className="exercise-library-empty">
+                    <p>No exercises found</p>
+                    <button
+                        type="button"
+                        className="exercise-library-create-cta"
+                        onClick={() => setView({ mode: "create", name: search.trim() })}
+                    >
+                        <Plus size={13} />
+                        {search.trim() ? <>Create “{search.trim()}”</> : "Create a custom exercise"}
+                    </button>
+                </div>
+            ) : (
+                <div ref={listRef} className={`exercise-library-list${deferredSearch !== search ? " is-stale" : ""}`}>
+                    <ListCard flat label="Exercises">
+                        {visible.map((e, i) => (
+                            <ExerciseRow key={e.id} exercise={e} highlighted={i === highlighted} onSelect={handleSelect} onEdit={handleEdit} />
+                        ))}
+                        {hasMore && <li ref={sentinelRef} className="exercise-library-more" aria-hidden />}
+                    </ListCard>
+                </div>
+            )}
         </div>
     );
 }

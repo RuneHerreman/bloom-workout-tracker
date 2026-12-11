@@ -53,7 +53,7 @@ function ActivityWidget({ data, loading }: { data: ActivityData; loading?: boole
                                     data-kind={day.kind}
                                     style={{ gridColumn: c + 2, gridRow: r + 2 }}
                                     title={label}
-                                    onClick={clickable ? () => navigate("/logbook", { state: { selectedLogId: day.logId } }) : undefined}
+                                    onClick={clickable ? () => navigate(`/logbook/${day.logId}`) : undefined}
                                 />
                             );
                         }))}

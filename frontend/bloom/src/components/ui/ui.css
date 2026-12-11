@@ -188,6 +188,14 @@
 .ui-list-card-trailing > * { align-self: center; }
 button.ui-list-card-row { cursor: pointer; transition: box-shadow var(--transition); }
 button.ui-list-card-row:hover { box-shadow: var(--shadow-widget); }
+/* A row with a control of its own (edit) beside the button: that control is a sibling, never inside the button. */
+.ui-list-card-item { position: relative; }
+.ui-list-card.flat { gap: 0.125rem; }
+.ui-list-card.flat .ui-list-card-row { border: 0.0625rem solid transparent; border-radius: var(--radius-md); box-shadow: none; background: transparent; }
+.ui-list-card.flat button.ui-list-card-row:hover, .ui-list-card.flat .ui-list-card-item.highlighted > .ui-list-card-row { box-shadow: none; background: var(--surface-less-light); }
+.ui-list-card-item.highlighted > .ui-list-card-row { box-shadow: var(--shadow-widget); }
+.ui-list-card-item.has-actions > .ui-list-card-row { padding-right: 3rem; }
+.ui-list-card-actions { position: absolute; top: 50%; right: 0.5rem; display: flex; align-items: center; transform: translateY(-50%); }
 button.ui-list-card-row:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 
 /* ── Chip (and Segmented, in insights-shared.css, shares its tray colours and radii) ──────────────────────────────── */
@@ -210,6 +218,7 @@ button.ui-list-card-row:focus-visible { outline: 0.125rem solid var(--primary-li
 button.ui-chip { cursor: pointer; transition: background var(--transition), border-color var(--transition); }
 button.ui-chip:hover { background: var(--surface-less-light); }
 button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+.ui-chip.sub { min-height: 1.5rem; padding-inline: 0.55rem; border-style: dashed; font-size: var(--text-xs); }
 .ui-chip.selected { background: var(--surface-less-light); border-color: var(--ink-muted); font-weight: 600; }
 
 /* ── Sheet: the anchored popover (a bottom sheet at ≤768 is the Overlay) ──────────────────────────────────────────── */

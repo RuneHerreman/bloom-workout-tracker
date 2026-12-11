@@ -62,7 +62,7 @@ function App() {
                 <Route element={<ProtectedLayout />}>
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
-                    <Route path="/logbook" element={<LogbookPage/>}/>
+                    <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>

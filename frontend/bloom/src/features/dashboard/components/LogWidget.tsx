@@ -12,7 +12,7 @@ const RECENT_ROWS = 5;
 
 function LogWidget({ entries = [], loading }: { entries?: LogEntryData[]; loading?: boolean }) {
     const navigate = useNavigate();
-    const open = (id: string) => navigate("/logbook", { state: { selectedLogId: id } });
+    const open = (id: string) => navigate(`/logbook/${id}`);
 
     return (
         <Card className="log-widget-card" aria-busy={loading || undefined}>

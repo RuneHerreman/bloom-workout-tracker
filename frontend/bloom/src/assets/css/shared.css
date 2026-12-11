@@ -432,18 +432,21 @@
 /* A row in a list, not a card: the panel is white already, so spacing tells rows apart, and the one you point
    at or have open is filled (the open one also gets a bar, like the main navigation). */
 .sidebar-card {
-    padding: 0.7rem 0.7rem;
+    padding: 0.4rem 0.7rem;
     border-radius: 0.5rem;
     cursor: pointer;
-    display: flex;
+    /* Two lines: the name, and under it the date and what was done, lined up past the type dot. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 0.55rem;
+    column-gap: 0.55rem;
+    row-gap: 0;
     border: 0.0625rem solid transparent;
     transition: background var(--transition);
     position: relative;
 }
 
-.sidebar-card + .sidebar-card { margin-top: -0.625rem; }
+.sidebar-card + .sidebar-card { margin-top: 0.125rem; }
 
 .sidebar-card:hover { background: var(--surface-less-light); }
 
@@ -483,26 +486,19 @@
 }
 
 .sidebar-card-meta {
-    font-size: var(--text-2xs);
+    grid-column: 2;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--text-xs);
     color: var(--ink-muted);
     letter-spacing: 0.01em;
-    flex-shrink: 0;
     text-box: trim-both cap alphabetic;
     padding-block: 0.25em;
 }
 
-/* Narrow list: the meta line would squeeze the name to nothing, so it drops
-   under the name instead (lined up with it, past the type dot). */
 .feature-sidebar-list { container-type: inline-size; }
-@container (max-width: 14rem) {
-    .sidebar-card {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        column-gap: 0.55rem;
-        row-gap: 0.15rem;
-    }
-    .sidebar-card-meta { grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}
 
 /* =============================================================================
    COMPONENT — TYPE SYSTEM (dot + badge)
@@ -693,27 +689,30 @@
 
 .exercise-library-search-icon {
     position: absolute;
-    left: 0.65rem;
+    left: 1rem;
     color: var(--ink-muted);
     pointer-events: none;
     flex-shrink: 0;
 }
 
+/* A pill, like the food search. */
 .exercise-library-search {
     flex: 1;
-    min-height: 2.25rem;
-    padding: 0.5rem 0.75rem 0.5rem 2rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem 0.5rem 2.6rem;
     border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface-lighter);
+    border-radius: 1.375rem;
+    background: var(--surface-less-light);
     color: var(--ink);
     outline: none;
     box-sizing: border-box;
-    transition: border-color var(--transition);
+    transition: border-color var(--transition), background var(--transition);
     font-size: var(--text-base);
 }
 
-.exercise-library-search:focus { border-color: var(--primary-light); }
+.exercise-library-search:focus { border-color: var(--primary-light); background: var(--surface-lighter); }
+.exercise-library-search-wrap:has(.exercise-library-clear) .exercise-library-search { padding-right: 6rem; }
 
 .exercise-library-chip { white-space: nowrap; }
 
@@ -890,6 +889,20 @@
 .set-row .weight-cell:focus-within {
     background: var(--surface-light);
 }
+/* In the dark, the page is darker than the card: a hovered cell lifts instead. */
+.dark .set-row > input:hover,
+.dark .set-row > input:focus,
+.dark .set-row .distance-input:hover,
+.dark .set-row .distance-input:focus-within,
+.dark .set-row .duration-input:hover,
+.dark .set-row .duration-input:focus-within,
+.dark .set-row .weight-cell:hover,
+.dark .set-row .weight-cell:focus-within {
+    background: var(--surface-less-light);
+}
+
+/* The native calendar and clock icons follow the theme. */
+.dark input[type="date"], .dark input[type="time"], .dark input[type="datetime-local"], .dark input[type="month"] { color-scheme: dark; }
 
 .set-row input[type=number]::-webkit-inner-spin-button,
 .set-row input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }

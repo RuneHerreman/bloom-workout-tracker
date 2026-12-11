@@ -23,8 +23,7 @@ import { adviceLines, buildSuggester, withSuggestion } from "../suggestions.ts";
 import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
-import Overlay from "../../../components/general/OverlayComponent.tsx";
-import ExerciseLibrary from "../../templates/components/ExerciseLibrary.tsx";
+import AddExerciseDialog from "../../templates/components/AddExerciseDialog.tsx";
 import { Save, Trash2, Plus, MoreHorizontal, BookmarkPlus, Pencil, Rows3 } from "lucide-react";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";
 import { recentExerciseIds } from "../../quicklog/match.ts";
@@ -337,13 +336,12 @@ function LogDetail({
     return (
         <div className="detail-view">
             {addExerciseOpen && (
-                <Overlay title="Add exercise" panelClassName="overlay-panel-fixed" onClose={() => setAddExerciseOpen(false)}>
-                    <ExerciseLibrary
-                        exercises={exerciseList}
-                        onSelect={e => handleAddExercise(e.id, e.type)}
-                        onSaved={onExerciseCreated}
-                    />
-                </Overlay>
+                <AddExerciseDialog
+                    exercises={exerciseList}
+                    onSelect={e => handleAddExercise(e.id, e.type)}
+                    onSaved={onExerciseCreated}
+                    onClose={() => setAddExerciseOpen(false)}
+                />
             )}
 
             {error && <div className="error-banner" role="alert">{error}</div>}

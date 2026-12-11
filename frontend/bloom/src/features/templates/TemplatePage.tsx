@@ -9,12 +9,11 @@ import type { Exercise } from "../exercises/api.ts";
 import TemplateSideBar from "./components/TemplateSideBar.tsx";
 import TemplateDetail from "./components/TemplateDetail.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import Overlay from "../../components/general/OverlayComponent.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { PlusIcon, ChevronLeft, Download, Upload } from "lucide-react";
 import { buildTemplatesJson, templatesFilename, downloadBlob } from "../export/exportData.ts";
 import AddExerciseButton from "./components/AddExerciseButton.tsx";
-import ExerciseLibrary from "./components/ExerciseLibrary.tsx";
+import AddExerciseDialog from "./components/AddExerciseDialog.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { useToast } from "../../context/ToastContext.tsx";
 import "./templates.css";
@@ -221,16 +220,15 @@ const TemplatePage = () => {
                 ]}
             />
             {addExerciseOpen && (
-                <Overlay title="Add exercise" panelClassName="overlay-panel-fixed" onClose={() => setAddExerciseOpen(false)}>
-                    <ExerciseLibrary
-                        exercises={exerciseList}
-                        onSelect={e => {
-                            setPendingExerciseId(e.id);
-                            setAddExerciseOpen(false);
-                        }}
-                        onSaved={e => setExercises(prev => ({ ...prev, [e.id]: e }))}
-                    />
-                </Overlay>
+                <AddExerciseDialog
+                    exercises={exerciseList}
+                    onSelect={e => {
+                        setPendingExerciseId(e.id);
+                        setAddExerciseOpen(false);
+                    }}
+                    onSaved={e => setExercises(prev => ({ ...prev, [e.id]: e }))}
+                    onClose={() => setAddExerciseOpen(false)}
+                />
             )}
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <TemplateSideBar
