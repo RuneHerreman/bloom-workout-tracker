@@ -45,7 +45,7 @@ public class GetGoals(IUnitOfWork uow, ICurrentUser currentUser, ITrainingSetsQu
             var changed = false;
             foreach (var goal in open)
             {
-                var p = progress[goal.Id] = GoalMath.Of(goal, history.Points(goal.Target), input.Today);
+                var p = progress[goal.Id] = GoalMath.Of(goal, history.Points(goal.Target), input.Today, user.Preferences.Predictions);
                 if (!goal.SetReached(p.ReachedOn)) continue;
                 await uow.Save<IGoalRepository>(goal);
                 changed = true;

@@ -160,3 +160,90 @@ test.describe("insights training load", () => {
         await expect(page.getByText("Training science is turned off")).toBeVisible();
     });
 });
+
+// #92: race times under the best efforts and a band ahead of a lift, with the API's answers mocked.
+test.describe("predictions", () => {
+    const off = (name: string) => name.endsWith("-all-off");
+    const iso = (ahead: number) => {
+        const d = new Date();
+        d.setDate(d.getDate() + ahead);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const LIFT = "00000000-0000-4000-8000-0000000000aa";
+
+    const race = (key: string, label: string, seconds: number | null, neededLabel: string | null = null) => ({
+        key, label, seconds, fastSeconds: seconds && seconds * 0.97, slowSeconds: seconds && seconds * 1.03, neededLabel, fromLabel: "5 km", fromSeconds: 1500, fromDate: iso(-5),
+    });
+
+    async function mock(page: Page) {
+        const asked: string[] = [];
+        page.on("request", r => { if (/\/api\/predictions\//.test(r.url())) asked.push(r.url()); });
+        await page.route(url => url.pathname.endsWith("/api/routes/best-efforts"), route => route.fulfill({ json: recordsFixture() }));
+        await page.route(url => url.pathname.endsWith("/api/predictions/races"), route => route.fulfill({ json: { predictions: {
+            exponent: 1.06, personal: false, typicalErrorPct: 3, checks: 5,
+            races: [race("10k", "10 km", 3127), race("half", "Half marathon", null, "10 km"), race("marathon", "Marathon", null, "Half marathon")],
+        } } }));
+        const sessions = Array.from({ length: 24 }, (_, i) => ({
+            workoutId: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, date: iso(-(23 - i) * 3), e1rmKg: 100 + i + (i % 3), heaviestKg: 90 + i, repsAtHeaviest: 3, sets: 4, volumeKg: 2000, isRecord: i === 20,
+        }));
+        await page.route(url => url.pathname.endsWith("/api/insights/lifts"), route => route.fulfill({ json: {
+            from: iso(-80), to: iso(0), selected: LIFT, sessions,
+            lifts: [{ exerciseId: LIFT, name: "Squat", sessions: 24, currentE1rmKg: 125, changePct: 25, spark: [100, 110, 125] }],
+        } }));
+        await page.route(url => url.pathname.endsWith(`/api/predictions/lifts/${LIFT}`), route => route.fulfill({ json: { prediction: {
+            days: Array.from({ length: 85 }, (_, i) => ({ date: iso(i), kg: 124 + i * 0.1, lowKg: 121 + i * 0.05, highKg: 127 + i * 0.15 })),
+            sessions: 24, typicalErrorKg: 2.1, typicalErrorPct: 1.8, checks: 12,
+        } } }));
+        return asked;
+    }
+
+    for (const theme of ["light", "dark"]) {
+        test(`/insights/best-efforts (race predictions, ${theme})`, async ({ page }, info) => {
+            test.skip(off(info.project.name), "cardio is hidden with the module off");
+            await mock(page);
+            if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+            await checkPage(page, "/insights/best-efforts", info, async p => {
+                const panel = p.locator(".race-predictions");
+                await expect(panel).toContainText("52:07");
+                await expect(panel).toContainText("population default (exponent 1.06)");
+                await expect(panel).toContainText("Run a half marathon first");
+            });
+        });
+
+        test(`/insights/lifts (the projection, ${theme})`, async ({ page }, info) => {
+            test.skip(off(info.project.name), "predictions are off");
+            await mock(page);
+            if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+            await checkPage(page, "/insights/lifts", info, async p => {
+                await expect(p.locator(".tchart-band")).toHaveAttribute("d", /^M.+Z$/);
+                await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+L/);
+                await expect(p.locator(".metric-legend")).toContainText("typically 2.1 kg (1.8%) off");
+                await expect(p.locator(".metric-facts")).toContainText("±2.1 kg");
+                await expect(p.locator(".metric-facts")).toContainText("125.2–139.6 kg");
+                // The last point is twelve weeks ahead: its range replaces the headline.
+                await p.locator(".tchart").focus();
+                await p.keyboard.press("ArrowLeft");
+                await expect(p.locator(".metric-headline")).toContainText("Likely range");
+            });
+        });
+    }
+
+    test("off: no predictions, and nothing asked", async ({ page }) => {
+        await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+            const prefs = await (await route.fetch()).json();
+            prefs.feedback.predictions = false;
+            prefs.modules.cardio = true;
+            return route.fulfill({ json: prefs });
+        });
+        const asked = await mock(page);
+        await page.goto("/insights/lifts");
+        await expect(page.locator(".metric-facts")).toContainText("Records");
+        await expect(page.locator(".tchart-band")).toHaveCount(0);
+        // The cached preferences may say otherwise for a moment; from here on nothing may ask.
+        asked.length = 0;
+        await page.goto("/insights/best-efforts");
+        await expect(page.locator(".metric-headline")).toContainText("26:25");
+        await expect(page.locator(".race-predictions")).toHaveCount(0);
+        expect(asked).toEqual([]);
+    });
+});
