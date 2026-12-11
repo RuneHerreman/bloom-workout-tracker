@@ -103,7 +103,7 @@ test.describe("readiness", () => {
         page.on("request", r => { if (/session-readiness|check-in/.test(r.url())) calls.push(r.url()); });
         await page.goto("/logbook");
         await openStart(page);
-        await page.getByRole("button", { name: "Empty workout" }).click();
+        await page.getByRole("button", { name: "Create workout" }).click();
         await expect(page.getByLabel("Workout name")).toBeVisible();
         await expect(page.getByRole("dialog")).toHaveCount(0);
         await expect(page.locator(".session-advice")).toHaveCount(0);
