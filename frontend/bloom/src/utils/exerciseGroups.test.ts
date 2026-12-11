@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { ExerciseGroup } from "../assets/js/data/apiShared.ts";
-import { canLinkWithNext, groupLabel, linkWithNext, nextInRound, normalizeGroups, parseGroup, unlinkExercise } from "./exerciseGroups.ts";
+import { canLinkWithNext, groupLabel, linkWithNext, nextInRound, normalizeGroups, parseGroup, unlinkAfter } from "./exerciseGroups.ts";
 
 interface Item { id: string; group?: ExerciseGroup | null }
 const g = (letter: string, position: number): ExerciseGroup => ({ letter, position });
@@ -39,18 +39,16 @@ describe("linkWithNext", () => {
     });
 });
 
-describe("unlinkExercise", () => {
+describe("unlinkAfter", () => {
     it("turns both exercises of a pair back into normal ones (acceptance: unlink)", () => {
-        const pair = linkWithNext(plain("a", "b"), 0);
-        expect(labels(unlinkExercise(pair, 0))).toEqual(["-", "-"]);
-        expect(labels(unlinkExercise(pair, 1))).toEqual(["-", "-"]);
+        expect(labels(unlinkAfter(linkWithNext(plain("a", "b"), 0), 0))).toEqual(["-", "-"]);
     });
 
-    it("keeps the rest of a circuit together", () => {
-        const circuit = normalizeGroups([{ id: "a", group: g("A", 1) }, { id: "b", group: g("A", 2) }, { id: "c", group: g("A", 3) }]);
-        expect(labels(unlinkExercise(circuit, 2))).toEqual(["A1", "A2", "-"]);
-        expect(labels(unlinkExercise(circuit, 0))).toEqual(["-", "A1", "A2"]);
-        expect(labels(unlinkExercise(circuit, 1))).toEqual(["-", "-", "-"]);
+    it("cuts a circuit at that link and keeps each side that still has two", () => {
+        const circuit = normalizeGroups(["a", "b", "c", "d"].map((id, i) => ({ id, group: g("A", i + 1) })));
+        expect(labels(unlinkAfter(circuit, 0))).toEqual(["-", "A1", "A2", "A3"]);
+        expect(labels(unlinkAfter(circuit, 1))).toEqual(["A1", "A2", "B1", "B2"]);
+        expect(labels(unlinkAfter(circuit, 2))).toEqual(["A1", "A2", "A3", "-"]);
     });
 });
 

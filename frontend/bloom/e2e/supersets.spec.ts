@@ -5,6 +5,9 @@ import { API_URL } from "../playwright.config.ts";
 // Supersets and circuits (#75). The API answers are mocked with a superset (A1 curl, A2 pushdown) between normal exercises,
 // built from three real exercises of the catalogue so names and types are right.
 test.describe("supersets", () => {
+    // With a mouse it's the chain between two cards, on touch a "Superset" button in the card.
+    const linkName = /^Superset( with next)?$/;
+
     async function threeExercises(page: Page) {
         const res = await page.request.get(`${API_URL}/api/exercises`);
         const strength = ((await res.json()) as { id: string; type: string }[]).filter(e => e.type === "Strength").slice(0, 3);
@@ -32,19 +35,21 @@ test.describe("supersets", () => {
             await p.locator(".sidebar-card", { hasText: "E2E superset template" }).click();
             await expect(p.locator(".exercise-group-label")).toHaveCount(0);
 
-            // Link the 2nd and 3rd exercise: they read A1 / A2 and share the coloured line.
-            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Superset with next" }).click();
+            // Link the 2nd and 3rd exercise: they read A1 / A2 and a line joins them.
+            await p.locator(".exercise-card").nth(1).getByRole("button", { name: linkName }).click();
             await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2"]);
             await expect(p.locator(".exercise-card.in-group")).toHaveCount(2);
             await expect(p.locator(".exercise-card").nth(0).locator(".exercise-group-label")).toHaveCount(0);
             await expect(p.getByRole("button", { name: "Save changes" }).first()).toBeEnabled();
 
-            // The exercise above can join too (a circuit), and unlinking makes everything normal again.
-            await p.locator(".exercise-card").nth(0).getByRole("button", { name: "Superset with next" }).click();
+            // The exercise above can join too (a circuit), and cutting the links makes everything normal again.
+            await p.locator(".exercise-card").nth(0).getByRole("button", { name: linkName }).click();
             await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2", "A3"]);
-            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Unlink" }).click();
+            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Unlink superset" }).click();
+            await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2"]);
+            await p.locator(".exercise-card").nth(0).getByRole("button", { name: "Unlink superset" }).click();
             await expect(p.locator(".exercise-group-label")).toHaveCount(0);
-            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Superset with next" }).click();
+            await p.locator(".exercise-card").nth(1).getByRole("button", { name: linkName }).click();
             await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2"]);
         });
     });
