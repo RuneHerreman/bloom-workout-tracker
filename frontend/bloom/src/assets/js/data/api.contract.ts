@@ -18,13 +18,14 @@ import type * as T8 from "../../../features/google-health/api.ts";
 import type * as T9 from "../../../features/health/api.ts";
 import type * as T10 from "../../../features/insights/api.ts";
 import type * as T12 from "../../../features/logbook/api.ts";
-import type * as T13 from "../../../features/profile/types.ts";
-import type * as T14 from "../../../features/review/api.ts";
-import type * as T15 from "../../../features/routes/api.ts";
-import type * as T16 from "../../../features/settings/api.ts";
-import type * as T17 from "../../../features/settings/types.ts";
-import type * as T19 from "../../../features/templates/api.ts";
-import type * as T20 from "../../../features/year/api.ts";
+import type * as T13 from "../../../features/predictions/api.ts";
+import type * as T14 from "../../../features/profile/types.ts";
+import type * as T15 from "../../../features/review/api.ts";
+import type * as T16 from "../../../features/routes/api.ts";
+import type * as T17 from "../../../features/settings/api.ts";
+import type * as T18 from "../../../features/settings/types.ts";
+import type * as T20 from "../../../features/templates/api.ts";
+import type * as T21 from "../../../features/year/api.ts";
 
 type S = components["schemas"];
 
@@ -124,6 +125,7 @@ export type ApiContract = [
     Assert<Fits<T6.SetNutrientTargetsBody, Wire<S["SetNutrientTargetsBody"]>>>,
     Assert<Fits<Wire<S["GoalPointData"]>, Loose<T7.GoalPointData>>>,
     Assert<Fits<Wire<S["GoalProgressData"]>, Loose<T7.GoalProgressData>>>,
+    Assert<Fits<Wire<S["GoalEtaData"]>, Loose<T7.GoalEtaData>>>,
     Assert<Fits<Wire<S["GoalData"]>, Loose<T7.GoalData>>>,
     Assert<Fits<Wire<S["GetGoalsOutput"]>, Loose<T7.GetGoalsOutput>>>,
     Assert<Fits<T7.CreateGoalBody, Wire<S["CreateGoalBody"]>>>,
@@ -168,38 +170,44 @@ export type ApiContract = [
     Assert<Fits<Wire<S["UpdateLoggedWorkoutResponse"]>, Loose<T12.UpdateLoggedWorkoutResponse>>>,
     Assert<Fits<T12.ImportWorkoutBody, Wire<S["ImportWorkoutBody"]>>>,
     Assert<Fits<Wire<S["ImportBatchSummary"]>, Loose<T12.ImportBatchSummary>>>,
-    Assert<Fits<Wire<S["AccessTokenData"]>, Loose<T13.AccessTokenData>>>,
-    Assert<Fits<T13.CreateAccessTokenBody, Wire<S["CreateAccessTokenBody"]>>>,
-    Assert<Fits<Wire<S["CreateAccessTokenResponse"]>, Loose<T13.CreateAccessTokenResponse>>>,
-    Assert<Fits<Wire<S["MuscleGroupSets"]>, Loose<T14.MuscleGroupSets>>>,
-    Assert<Fits<Wire<S["CardioSummary"]>, Loose<T14.CardioSummary>>>,
-    Assert<Fits<Wire<S["HealthSummary"]>, Loose<T14.HealthSummary>>>,
-    Assert<Fits<Wire<S["PeriodMetrics"]>, Loose<T14.PeriodMetrics>>>,
-    Assert<Fits<Wire<S["PeriodPr"]>, Loose<T14.PeriodPr>>>,
-    Assert<Fits<Wire<S["GoalProgress"]>, Loose<T14.GoalProgress>>>,
-    Assert<Fits<Wire<S["GetPeriodSummaryOutput"]>, Loose<T14.GetPeriodSummaryOutput>>>,
-    Assert<Fits<Wire<S["RoutePolylineData"]>, Loose<T15.RoutePolylineData>>>,
-    Assert<Fits<Wire<S["SendTestEmailResponse"]>, Loose<T16.SendTestEmailResponse>>>,
-    Assert<Fits<Wire<S["PromptFrequency"]>, Loose<T17.PromptFrequency>>>,
-    Assert<Fits<Wire<S["InsightTopic"]>, Loose<T17.InsightTopic>>>,
-    Assert<Fits<Wire<S["DashboardCard"]>, Loose<T17.DashboardCard>>>,
-    Assert<Fits<Wire<S["DashboardRing"]>, Loose<T17.DashboardRing>>>,
-    Assert<Fits<Wire<S["DashboardTodayStyle"]>, Loose<T17.DashboardTodayStyle>>>,
-    Assert<Fits<Wire<S["PreferencesResponse"]>, Loose<T17.PreferencesResponse>>>,
-    Assert<Fits<T17.UpdatePreferencesBody, Wire<S["UpdatePreferencesBody"]>>>,
-    Assert<Fits<T19.PlannedSetBody, Wire<S["PlannedSetBody"]>>>,
-    Assert<Fits<T19.TemplateExerciseBody, Wire<S["TemplateExerciseBody"]>>>,
-    Assert<Fits<T19.CreateWorkoutTemplateBody, Wire<S["CreateWorkoutTemplateBody"]>>>,
-    Assert<Fits<Wire<S["CreateWorkoutTemplateResponse"]>, Loose<T19.CreateWorkoutTemplateResponse>>>,
-    Assert<Fits<T19.UpdateWorkoutTemplateBody, Wire<S["UpdateWorkoutTemplateBody"]>>>,
-    Assert<Fits<Wire<S["UpdateWorkoutTemplateResponse"]>, Loose<T19.UpdateWorkoutTemplateResponse>>>,
-    Assert<Fits<Wire<S["PlannedSet"]>, Loose<T19.PlannedSet>>>,
-    Assert<Fits<Wire<S["TemplateExercise"]>, Loose<T19.TemplateExercise>>>,
-    Assert<Fits<Wire<S["WorkoutTemplate"]>, Loose<T19.WorkoutTemplate>>>,
-    Assert<Fits<Wire<S["YearTopExercise"]>, Loose<T20.YearTopExercise>>>,
-    Assert<Fits<Wire<S["YearStreak"]>, Loose<T20.YearStreak>>>,
-    Assert<Fits<Wire<S["YearBestMonth"]>, Loose<T20.YearBestMonth>>>,
-    Assert<Fits<Wire<S["YearActiveDay"]>, Loose<T20.YearActiveDay>>>,
-    Assert<Fits<Wire<S["YearGoalWeeks"]>, Loose<T20.YearGoalWeeks>>>,
-    Assert<Fits<Wire<S["GetYearInReviewOutput"]>, Loose<T20.GetYearInReviewOutput>>>,
+    Assert<Fits<Wire<S["RacePredictionData"]>, Loose<T13.RacePredictionData>>>,
+    Assert<Fits<Wire<S["RacePredictionsData"]>, Loose<T13.RacePredictionsData>>>,
+    Assert<Fits<Wire<S["GetRacePredictionsOutput"]>, Loose<T13.GetRacePredictionsOutput>>>,
+    Assert<Fits<Wire<S["LiftPredictionDay"]>, Loose<T13.LiftPredictionDay>>>,
+    Assert<Fits<Wire<S["LiftPredictionData"]>, Loose<T13.LiftPredictionData>>>,
+    Assert<Fits<Wire<S["GetLiftPredictionOutput"]>, Loose<T13.GetLiftPredictionOutput>>>,
+    Assert<Fits<Wire<S["AccessTokenData"]>, Loose<T14.AccessTokenData>>>,
+    Assert<Fits<T14.CreateAccessTokenBody, Wire<S["CreateAccessTokenBody"]>>>,
+    Assert<Fits<Wire<S["CreateAccessTokenResponse"]>, Loose<T14.CreateAccessTokenResponse>>>,
+    Assert<Fits<Wire<S["MuscleGroupSets"]>, Loose<T15.MuscleGroupSets>>>,
+    Assert<Fits<Wire<S["CardioSummary"]>, Loose<T15.CardioSummary>>>,
+    Assert<Fits<Wire<S["HealthSummary"]>, Loose<T15.HealthSummary>>>,
+    Assert<Fits<Wire<S["PeriodMetrics"]>, Loose<T15.PeriodMetrics>>>,
+    Assert<Fits<Wire<S["PeriodPr"]>, Loose<T15.PeriodPr>>>,
+    Assert<Fits<Wire<S["GoalProgress"]>, Loose<T15.GoalProgress>>>,
+    Assert<Fits<Wire<S["GetPeriodSummaryOutput"]>, Loose<T15.GetPeriodSummaryOutput>>>,
+    Assert<Fits<Wire<S["RoutePolylineData"]>, Loose<T16.RoutePolylineData>>>,
+    Assert<Fits<Wire<S["SendTestEmailResponse"]>, Loose<T17.SendTestEmailResponse>>>,
+    Assert<Fits<Wire<S["PromptFrequency"]>, Loose<T18.PromptFrequency>>>,
+    Assert<Fits<Wire<S["InsightTopic"]>, Loose<T18.InsightTopic>>>,
+    Assert<Fits<Wire<S["DashboardCard"]>, Loose<T18.DashboardCard>>>,
+    Assert<Fits<Wire<S["DashboardRing"]>, Loose<T18.DashboardRing>>>,
+    Assert<Fits<Wire<S["DashboardTodayStyle"]>, Loose<T18.DashboardTodayStyle>>>,
+    Assert<Fits<Wire<S["PreferencesResponse"]>, Loose<T18.PreferencesResponse>>>,
+    Assert<Fits<T18.UpdatePreferencesBody, Wire<S["UpdatePreferencesBody"]>>>,
+    Assert<Fits<T20.PlannedSetBody, Wire<S["PlannedSetBody"]>>>,
+    Assert<Fits<T20.TemplateExerciseBody, Wire<S["TemplateExerciseBody"]>>>,
+    Assert<Fits<T20.CreateWorkoutTemplateBody, Wire<S["CreateWorkoutTemplateBody"]>>>,
+    Assert<Fits<Wire<S["CreateWorkoutTemplateResponse"]>, Loose<T20.CreateWorkoutTemplateResponse>>>,
+    Assert<Fits<T20.UpdateWorkoutTemplateBody, Wire<S["UpdateWorkoutTemplateBody"]>>>,
+    Assert<Fits<Wire<S["UpdateWorkoutTemplateResponse"]>, Loose<T20.UpdateWorkoutTemplateResponse>>>,
+    Assert<Fits<Wire<S["PlannedSet"]>, Loose<T20.PlannedSet>>>,
+    Assert<Fits<Wire<S["TemplateExercise"]>, Loose<T20.TemplateExercise>>>,
+    Assert<Fits<Wire<S["WorkoutTemplate"]>, Loose<T20.WorkoutTemplate>>>,
+    Assert<Fits<Wire<S["YearTopExercise"]>, Loose<T21.YearTopExercise>>>,
+    Assert<Fits<Wire<S["YearStreak"]>, Loose<T21.YearStreak>>>,
+    Assert<Fits<Wire<S["YearBestMonth"]>, Loose<T21.YearBestMonth>>>,
+    Assert<Fits<Wire<S["YearActiveDay"]>, Loose<T21.YearActiveDay>>>,
+    Assert<Fits<Wire<S["YearGoalWeeks"]>, Loose<T21.YearGoalWeeks>>>,
+    Assert<Fits<Wire<S["GetYearInReviewOutput"]>, Loose<T21.GetYearInReviewOutput>>>,
 ];

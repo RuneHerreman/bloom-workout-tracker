@@ -2191,6 +2191,85 @@
         ]
       }
     },
+    "/api/predictions/races": {
+      "get": {
+        "tags": [
+          "Predictions"
+        ],
+        "description": "Race times (5 km to marathon) predicted from your best efforts of the last 12 weeks, with a range. Null when Predictions or Cardio are switched off or there\u0027s nothing to go by.",
+        "operationId": "GetRacePredictionsController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetRacePredictionsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/predictions/lifts/{ExerciseId}": {
+      "get": {
+        "tags": [
+          "Predictions"
+        ],
+        "description": "One lift\u0027s estimated 1RM for the next 12 weeks with an 80% range, and how far off such predictions were in the past. Null when Predictions are switched off or there\u0027s too little history.",
+        "operationId": "GetLiftPredictionController",
+        "parameters": [
+          {
+            "name": "ExerciseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetLiftPredictionOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/body": {
       "get": {
         "tags": [
@@ -6440,6 +6519,24 @@
           }
         }
       },
+      "GetLiftPredictionOutput": {
+        "required": [
+          "prediction"
+        ],
+        "type": "object",
+        "properties": {
+          "prediction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiftPredictionData"
+              }
+            ]
+          }
+        }
+      },
       "GetLiftSeriesOutput": {
         "required": [
           "from",
@@ -6617,6 +6714,24 @@
               },
               {
                 "$ref": "#/components/schemas/GoalProgress"
+              }
+            ]
+          }
+        }
+      },
+      "GetRacePredictionsOutput": {
+        "required": [
+          "predictions"
+        ],
+        "type": "object",
+        "properties": {
+          "predictions": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RacePredictionsData"
               }
             ]
           }
@@ -7250,6 +7365,33 @@
           }
         }
       },
+      "GoalEtaData": {
+        "required": [
+          "outlook",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "outlook": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "GoalPointData": {
         "required": [
           "date",
@@ -7385,6 +7527,16 @@
             "items": {
               "$ref": "#/components/schemas/GoalPointData"
             }
+          },
+          "eta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GoalEtaData"
+              }
+            ]
           }
         }
       },
@@ -8675,6 +8827,97 @@
             "items": {
               "$ref": "#/components/schemas/LeaderboardEntryResponse"
             }
+          }
+        }
+      },
+      "LiftPredictionData": {
+        "required": [
+          "days",
+          "sessions",
+          "typicalErrorKg",
+          "typicalErrorPct",
+          "checks"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiftPredictionDay"
+            }
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "typicalErrorKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "typicalErrorPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "checks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LiftPredictionDay": {
+        "required": [
+          "date",
+          "kg",
+          "lowKg",
+          "highKg"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "lowKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "highKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -10640,6 +10883,122 @@
           },
           "readinessCheckIn": {
             "$ref": "#/components/schemas/PromptFrequency"
+          }
+        }
+      },
+      "RacePredictionData": {
+        "required": [
+          "key",
+          "label",
+          "seconds",
+          "fastSeconds",
+          "slowSeconds",
+          "neededLabel",
+          "fromLabel",
+          "fromSeconds",
+          "fromDate"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fastSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "slowSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "neededLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromLabel": {
+            "type": "string"
+          },
+          "fromSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "RacePredictionsData": {
+        "required": [
+          "exponent",
+          "personal",
+          "typicalErrorPct",
+          "checks",
+          "races"
+        ],
+        "type": "object",
+        "properties": {
+          "exponent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "typicalErrorPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "checks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "races": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RacePredictionData"
+            }
           }
         }
       },
@@ -12897,6 +13256,9 @@
     },
     {
       "name": "Insights"
+    },
+    {
+      "name": "Predictions"
     },
     {
       "name": "Body"

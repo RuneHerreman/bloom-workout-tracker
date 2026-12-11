@@ -1,4 +1,5 @@
 using Bloom.Application.Body;
+using Bloom.Application.Predictions;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Goals.ValueObjects;
 
@@ -12,10 +13,17 @@ public sealed record GoalPointData(DateOnly Date, double Value, double? Trend);
 /// <param name="Done">How far along, 0 to 1.</param>
 /// <param name="ReachedOn">The first day the target was met between the start and the deadline.</param>
 /// <param name="RatePerWeek">How fast the trend moves; null when there's too little recent data, and for totals.</param>
-/// <param name="ProjectedOn">When it's reached if the trend goes on; null when it's reached, moving away, or too early to say.</param>
+/// <param name="ProjectedOn">When it's reached if the trend goes on; null when it's reached, moving away, too early to say, or Predictions are switched off.</param>
+/// <param name="Eta">For a lift: the range of days it's likely reached in; null when it's reached, too early to say, or Predictions are switched off.</param>
 /// <param name="PeriodsDone">Weeks or months in a row so far.</param>
 public sealed record GoalProgressData(
-    double? Current, double Done, DateOnly? ReachedOn, double? RatePerWeek, DateOnly? ProjectedOn, int? PeriodsDone, IReadOnlyList<GoalPointData> Points);
+    double? Current, double Done, DateOnly? ReachedOn, double? RatePerWeek, DateOnly? ProjectedOn, int? PeriodsDone, IReadOnlyList<GoalPointData> Points,
+    GoalEtaData? Eta = null);
+
+/// <param name="Outlook">"OnTrend" (From, maybe To), "Later" (more than 12 weeks away) or "NotOnTrend" (flat or falling).</param>
+/// <param name="From">The earliest likely day.</param>
+/// <param name="To">The latest likely day; null when it may take more than 12 weeks.</param>
+public sealed record GoalEtaData(string Outlook, DateOnly? From, DateOnly? To);
 
 /// <summary>Works out a goal's progress from the logged data. Pure.</summary>
 public static class GoalMath
@@ -39,8 +47,26 @@ public static class GoalMath
         _ => new(120, 4, 21, WeightTrend.Alpha),
     };
 
-    public static GoalProgressData Of(Goal goal, IReadOnlyList<GoalPoint> points, DateOnly today) =>
-        goal.Target.IsPeriodic ? Periodic(goal, points, today) : Measured(goal, points, today);
+    public static GoalProgressData Of(Goal goal, IReadOnlyList<GoalPoint> points, DateOnly today, bool predictions = true)
+    {
+        var progress = goal.Target.IsPeriodic ? Periodic(goal, points, today) : Measured(goal, points, today);
+        if (!predictions) return progress with { ProjectedOn = null };
+        return goal.Target.Kind == GoalKind.Lift ? WithEta(progress, (double)goal.Target.Value, points, today) : progress;
+    }
+
+    /// <summary>A lift's date comes from the same projection as its chart in Insights, so never more than 12 weeks ahead.</summary>
+    private static GoalProgressData WithEta(GoalProgressData progress, double target, IReadOnlyList<GoalPoint> points, DateOnly today)
+    {
+        progress = progress with { ProjectedOn = null };
+        if (progress.ReachedOn is not null || TrendProjection.Fit([.. points.Select(p => new TrendPoint(p.Date, p.Value))], today) is not { } line) return progress;
+        if (!line.Rising) return progress with { Eta = new GoalEtaData("NotOnTrend", null, null) };
+
+        DateOnly? First(Func<DateOnly, double> value) => Enumerable.Range(0, TrendProjection.HorizonDays + 1)
+            .Select(i => today.AddDays(i)).Where(d => value(d) >= target).Select(d => (DateOnly?)d).FirstOrDefault();
+        return First(d => line.At(d) + line.TrendMargin(d)) is not { } from
+            ? progress with { Eta = new GoalEtaData("Later", null, null) }
+            : progress with { ProjectedOn = First(line.At), Eta = new GoalEtaData("OnTrend", from, First(d => line.At(d) - line.TrendMargin(d))) };
+    }
 
     private static GoalProgressData Measured(Goal goal, IReadOnlyList<GoalPoint> points, DateOnly today)
     {

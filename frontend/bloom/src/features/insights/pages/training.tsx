@@ -11,6 +11,9 @@ import { bucketize, bucketLabel, type Bucket } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { avg, dayLabel, fmt, per, perLabel, present, rangeProps, toPoints, usePeriod, type Period } from "./shared.ts";
 import Picker from "./Picker.tsx";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { getLiftPrediction } from "../../predictions/api.ts";
+import { kgRange, liftNote, projectionPoints } from "../../predictions/predictionText.ts";
 
 function useTraining(p: Period) {
     const path = trainingPath(p.from, p.today, p.bucket);
@@ -158,13 +161,21 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
     const { id } = useParams();
     const path = liftsPath(id ?? null, p.from, p.today);
     const { data, loading, error } = useLoad(path, () => getLiftSeries(id ?? null, p.from, p.today), () => peekSeries<LiftSeries>(path));
+    const predictions = usePreferences().preferences.feedback.predictions;
+    const lift = data?.selected ?? null;
+    const prediction = useLoad(predictions && lift ? `prediction:${lift}` : null, () => getLiftPrediction(lift!)).data;
 
     const model = useMemo((): MetricModel => {
         if (!data) return { ...loadingModel(p.bucket), loading, error };
         const sessions = data.sessions;
         const best = bucketize(sessions, s => s.date, s => s.e1rmKg, data.from, data.to, p.bucket, vs => Math.max(...vs));
         const records = bucketize(sessions.filter(s => s.isRecord), s => s.date, s => s.e1rmKg, data.from, data.to, p.bucket, vs => Math.max(...vs));
-        const starts = best.map(b => b.start);
+        const projected = prediction ? projectionPoints(prediction, p.today, p.bucket, p.range) : [];
+        // The projection starts in the last bucket and runs on past it.
+        const past = best.map(b => b.start);
+        const starts = [...past, ...projected.map(x => x.start).filter(s => s > past[past.length - 1])];
+        const dayAt = new Map(projected.map(x => [x.start, x.day]));
+        const ahead = starts.map(s => dayAt.get(s) ?? null);
         const first = sessions[0], last = sessions[sessions.length - 1];
         const top = sessions.reduce<typeof first | null>((b, s) => (!b || s.e1rmKg > b.e1rmKg ? s : b), null);
         const heaviest = sessions.reduce<typeof first | null>((b, s) => (!b || s.heaviestKg > b.heaviestKg ? s : b), null);
@@ -172,8 +183,12 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
             loading: false, error, bucket: p.bucket,
             empty: sessions.length ? null : data.lifts.length ? "No sessions of this lift in this period." : "Log a weighted lift to see its estimated 1RM.",
             starts,
-            points: toPoints(starts, { e1rm: best.map(b => b.value), pr: records.map(b => b.value) }),
+            points: toPoints(starts, {
+                e1rm: best.map(b => b.value), pr: records.map(b => b.value),
+                ...(prediction ? { ahead: ahead.map(d => d?.kg ?? null), low: ahead.map(d => d?.lowKg ?? null), high: ahead.map(d => d?.highKg ?? null) } : {}),
+            }),
             series: [
+                ...(prediction ? [{ key: "ahead", label: "Projection", kind: "line" as const, color: "var(--chart-1)", dashed: true, band: ["low", "high"] as [string, string] }] : []),
                 { key: "e1rm", label: "Estimated 1RM", kind: "line", color: "var(--chart-1)" },
                 { key: "pr", label: "Record", kind: "dots", color: "var(--chart-2)" },
             ],
@@ -181,23 +196,30 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                 label: "Est. 1RM", value: last ? fmt(last.e1rmKg, 1) : "–", unit: "kg",
                 diff: sessions.length > 1 ? { label: "Difference", value: `${signed(last.e1rmKg - first.e1rmKg)} kg`, tone: toneOf(last.e1rmKg - first.e1rmKg, true) } : null,
             },
-            pointHeadline: i => ({ value: best[i].value == null ? "–" : fmt(best[i].value!, 1), unit: "kg" }),
+            pointHeadline: i => {
+                const value = best[i]?.value, day = ahead[i];
+                if (value == null && day) return { value: fmt(day.kg, 1), unit: "kg", diff: { label: "Likely range", value: kgRange(day), tone: "neutral" } };
+                return { value: value == null ? "–" : fmt(value, 1), unit: "kg" };
+            },
             legend: [
                 { label: "Estimated 1RM", color: "var(--chart-1)", kind: "line", note: `The best set's estimate ${p.bucket === "Day" ? "per session" : per(p.bucket)}, from weight, reps and reps in reserve.` },
                 { label: "Record", color: "var(--chart-2)", kind: "dot", note: "Higher than every session before it." },
+                ...(prediction ? [{ label: "Projection", color: "var(--chart-1)", kind: "target" as const, note: liftNote(prediction) }] : []),
             ],
             facts: [
                 { label: "Best est. 1RM", value: top ? `${fmt(top.e1rmKg, 1)} kg` : "–" },
                 { label: "Heaviest set", value: heaviest ? `${fmt(heaviest.heaviestKg, 1)} kg × ${heaviest.repsAtHeaviest}` : "–" },
                 { label: "Sessions", value: fmt(sessions.length) },
                 { label: "Records", value: fmt(sessions.filter(s => s.isRecord).length) },
+                ...(prediction ? [{ label: "In 12 weeks", value: kgRange(prediction.days[prediction.days.length - 1]) }] : []),
+                ...(prediction?.typicalErrorKg != null ? [{ label: "Typical error", value: `±${fmt(prediction.typicalErrorKg, 1)} kg` }] : []),
             ],
             rows: [...sessions].reverse().map(s => ({
                 key: s.workoutId, label: dayLabel(s.date), value: `${fmt(s.e1rmKg, 1)} kg`,
                 sub: `${fmt(s.heaviestKg, 1)} kg × ${s.repsAtHeaviest} · ${s.sets} sets${s.isRecord ? " · Record" : ""}`,
             })),
         };
-    }, [data, loading, error, p.bucket]);
+    }, [data, loading, error, prediction, p.bucket, p.range, p.today]);
 
     const name = data?.lifts.find(l => l.exerciseId === data.selected)?.name;
     return (

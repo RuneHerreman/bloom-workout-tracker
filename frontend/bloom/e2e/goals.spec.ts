@@ -34,6 +34,12 @@ test.describe("goals", () => {
     };
     const ARCHIVED = { ...base, id: "00000000-0000-4000-8000-000000000005", kind: "BodyWeight", target: 70, status: "Archived", progress: null };
 
+    const LIFT = {
+        ...base, id: "00000000-0000-4000-8000-000000000006", kind: "Lift", target: 140, startValue: 120,
+        progress: { ...progress, current: 131, done: 0.55, ratePerWeek: 0.6, projectedOn: iso(40), eta: { outlook: "OnTrend", from: iso(25), to: iso(60) } },
+    };
+    const STUCK = { ...LIFT, id: "00000000-0000-4000-8000-000000000007", target: 150, progress: { ...LIFT.progress, projectedOn: null, eta: { outlook: "NotOnTrend", from: null, to: null } } };
+
     /** Answers everything under /api/goals; returns what was sent. */
     async function mock(page: Page, goals: unknown[]) {
         const sent: { method: string; path: string; body: unknown }[] = [];
@@ -62,6 +68,19 @@ test.describe("goals", () => {
             await expect(weight).toContainText("On track: around");
             await card(p, "3 sessions a week").getByRole("button", { name: /sessions/ }).click();
             await p.getByText("Archived (1)").click();
+        });
+    });
+
+    // #92
+    test("/goals (a lift's likely dates)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "goals are off");
+        await mock(page, [LIFT, STUCK]);
+        await checkPage(page, "/goals", info, async p => {
+            const rising = card(p, "140 kg");
+            await expect(rising).toContainText(/Likely between .+ and /);
+            await rising.getByRole("button", { name: /140 kg/ }).click();
+            await expect(rising.locator("dt", { hasText: "Likely" })).toBeVisible();
+            await expect(card(p, "150 kg")).toContainText("Not on your current trend.");
         });
     });
 
