@@ -17,7 +17,7 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import LogWeightButton from "../body/LogWeightButton.tsx";
 import { localToday } from "../body/api.ts";
 import { PlusIcon, SlidersHorizontal } from "lucide-react";
-import { formatWorkoutDate, formatDate } from "../../utils/workoutUtils.ts";
+import { formatDate } from "../../utils/workoutUtils.ts";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
 import ActivityWidget from "./components/ActivityWidget.tsx";
@@ -53,6 +53,8 @@ const SLEEP_GOAL_MIN = 8 * 60;
 const STEPS_GOAL = 10_000;
 
 const hoursMinutes = (min: number) => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`;
+/** "7:05": short enough to sit inside a ring. */
+const clock = (min: number) => `${Math.floor(Math.round(min) / 60)}:${String(Math.round(min) % 60).padStart(2, "0")}`;
 
 /** Mirrors the new layout so nothing jumps when the data lands. */
 function DashboardSkeleton() {
@@ -152,7 +154,7 @@ function DashboardPage() {
                 return {
                     key: r, label: "Calories", to: "/food", share: t ? fill(eaten, t.kcal) : 0,
                     main: !food ? "–" : hideNumbers && t ? `${Math.round((eaten / t.kcal) * 100)}%` : formatKcal(left == null ? eaten : Math.abs(left)),
-                    sub: !food ? "kcal" : hideNumbers && t ? "of target" : left == null ? "kcal eaten" : left >= 0 ? "kcal left" : "kcal over",
+                    sub: !food ? "kcal" : hideNumbers && t ? "of target" : left == null ? "eaten" : left >= 0 ? "kcal left" : "kcal over",
                 };
             }
             case "Protein": {
@@ -172,7 +174,7 @@ function DashboardPage() {
             case "Sleep":
                 return {
                     key: r, label: "Sleep", to: metricPath("sleep"), color: "var(--viz-2)",
-                    share: (lastNight ?? 0) / SLEEP_GOAL_MIN, main: lastNight == null ? "–" : hoursMinutes(lastNight), sub: "last night",
+                    share: (lastNight ?? 0) / SLEEP_GOAL_MIN, main: lastNight == null ? "–" : clock(lastNight), sub: "hours",
                 };
             case "Steps": {
                 const steps = stepsByDay.get(today) ?? 0;
@@ -207,7 +209,7 @@ function DashboardPage() {
     const t = food?.targets ?? null;
     const nutrient = (key: "kcal" | "proteinG" | "fatG" | "carbsG", title: string, unit: string, color: string) => {
         const nutrientLink = metricPath(key === "kcal" ? "calories" : key === "proteinG" ? "protein" : "macros");
-        return <MetricCard title={title} period="Today" to={nutrientLink}
+        return <MetricCard compact title={title} period="Today" to={nutrientLink}
             chart={<TargetBar value={food?.totals[key] ?? 0} target={t?.[key] ?? null} color={color} />}
             value={!food ? "–" : hideNumbers && key === "kcal" ? (t ? `${Math.round((food.totals.kcal / t.kcal) * 100)}` : "Hidden") : key === "kcal" ? formatKcal(food.totals.kcal) : formatGrams(food.totals[key])}
             unit={hideNumbers && key === "kcal" ? (t ? "% of target" : undefined) : unit} />;
@@ -337,7 +339,6 @@ function DashboardPage() {
         <div className="dashboard">
             <HeaderComponent
                 title="Dashboard"
-                subtitle={`${user?.firstName ? `Hi ${user.firstName} · ` : ""}${formatWorkoutDate(now)}`}
                 action={
                     <>
                         <LogWeightButton initiallyOpen={weightOpen} />

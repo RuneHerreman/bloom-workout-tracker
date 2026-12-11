@@ -36,7 +36,8 @@ test.describe("today card", () => {
         await mockToday(page, reduced, day);
         await checkPage(page, "/dashboard", info, async p => {
             await expect(card(p)).toContainText("Recovery is a bit low");
-            await expect(card(p)).toContainText("HRV is 18% below your normal");
+            await card(p).getByRole("button", { name: "Why?" }).click();
+            await expect(p.getByRole("tooltip")).toContainText("HRV is 18% below your normal");
             await expect(card(p)).toContainText("7 h 25 min");
             await expect(card(p)).toContainText("6,412");
         });
