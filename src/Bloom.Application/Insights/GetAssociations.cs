@@ -5,6 +5,7 @@ using Bloom.Application.Routes;
 using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
+using Bloom.Domain.Insights;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
@@ -22,7 +23,7 @@ public sealed record GetAssociationsOutput(AssociationsData? Associations);
 /// <param name="Days">The most training days there are with both a performance and something to compare it with.</param>
 /// <param name="NeededDays">How many that takes.</param>
 /// <param name="Tested">How many relationships were looked at.</param>
-/// <param name="Insights">The surest first.</param>
+/// <param name="Insights">The surest first, without the dismissed ones.</param>
 public sealed record AssociationsData(string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights);
 
 /// <summary>Something that goes together with how this person performs; not necessarily its cause.</summary>
@@ -43,9 +44,18 @@ public sealed record AssociationsData(string State, int Days, int NeededDays, in
 /// <param name="From">The first of those days.</param>
 /// <param name="To">The last of those days.</param>
 /// <param name="Method">How it's worked out: /methods#&lt;method&gt;.</param>
+/// <param name="Topic">The topic that switches it off; null when it has none.</param>
+/// <param name="Useful">What this person said of it; null when they didn't.</param>
+/// <param name="Points">The days behind it, oldest first.</param>
 public sealed record InsightData(
     string Outcome, string Predictor, double Effect, double Low, double High, string Unit, bool Better,
-    double? Step, string? StepUnit, int Days, int? GroupDays, DateOnly From, DateOnly To, string Method);
+    double? Step, string? StepUnit, int Days, int? GroupDays, DateOnly From, DateOnly To, string Method,
+    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points);
+
+/// <summary>One training day, with the predictor and the performance.</summary>
+/// <param name="X">Two groups: 1 if the predictor is true that day, else 0. Otherwise how far it was from its own trend, in <see cref="InsightData.StepUnit"/>.</param>
+/// <param name="Y">How far the performance was from its own trend, in <see cref="InsightData.Unit"/>.</param>
+public sealed record InsightPoint(DateOnly Date, double X, double Y);
 
 /// <summary>
 /// What goes together with how someone performs (#90): gathers the last year and hands it to <see cref="InsightEngine"/>.
@@ -102,23 +112,50 @@ public class GetAssociations(
         ]);
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
-        List<InsightData> insights = [.. result.Associations.Select(a => Describe(a, shared, pace))];
+        List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
+            result.Associations.Select(a => Describe(a, shared, pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
         return new GetAssociationsOutput(new AssociationsData(
-            result.Tested == 0 ? "NotEnoughData" : insights.Count == 0 ? "NoneFound" : "Found",
+            result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
             result.MostDays, InsightEngine.MinDays, result.Tested, insights));
     }
+
+    private static List<InsightData> WithFeedback(IEnumerable<InsightData> insights, IReadOnlyList<InsightFeedback> feedback) =>
+        [.. insights
+            .Select(i => (Insight: i, Feedback: feedback.SingleOrDefault(f => f.Outcome == i.Outcome && f.Predictor == i.Predictor)))
+            // Per unit of the predictor, as the step of training fatigue moves along with the data.
+            .Where(x => x.Feedback?.Hides(x.Insight.Effect / (x.Insight.Step ?? 1)) != true)
+            .Select(x => x.Insight with { Useful = x.Feedback?.Useful })];
+
+    /// <summary>The insights there can be, each with the topic that switches it off.</summary>
+    private static readonly Dictionary<string, InsightTopic?> Topics = new()
+    {
+        ["HrvAboveNormal"] = InsightTopic.Hrv,
+        ["RestingHrAboveNormal"] = InsightTopic.Hrv,
+        ["SleepLastNight"] = InsightTopic.Sleep,
+        ["SleepThreeNights"] = InsightTopic.Sleep,
+        ["CheckInFatigue"] = InsightTopic.CheckIn,
+        ["CheckInSleepQuality"] = InsightTopic.CheckIn,
+        ["CheckInSoreness"] = InsightTopic.CheckIn,
+        ["CheckInStress"] = InsightTopic.CheckIn,
+        ["CheckInMood"] = InsightTopic.CheckIn,
+        ["TrainingFatigue"] = InsightTopic.Load,
+        ["LaterThanUsual"] = null,
+    };
+
+    internal static bool IsInsight(string outcome, string predictor) => outcome is Strength or RunningPace && Topics.ContainsKey(predictor);
 
     // ── Performance ──
 
     /// <summary>Per lift: the day's best estimated one rep max.</summary>
     private static List<PerformanceSeries> StrengthSeries(IEnumerable<TrainingSetData> sets) =>
-        [.. sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 } && s.Reps is > 0 and <= MaxReps)
+        [.. StrengthByLift(sets).Values.Where(d => d.Count >= MinSeriesDays).Select(d => new PerformanceSeries(d))];
+
+    /// <summary>The ln of each lift's best estimated one rep max per day, without the days that weren't an attempt.</summary>
+    internal static Dictionary<Guid, Dictionary<DateOnly, double>> StrengthByLift(IEnumerable<TrainingSetData> sets) =>
+        sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 } && s.Reps is > 0 and <= MaxReps)
             .GroupBy(s => s.ExerciseId)
-            .Select(lift => lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
-                .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir)))))
-            .Select(Attempts)
-            .Where(d => d.Count >= MinSeriesDays)
-            .Select(d => new PerformanceSeries(d))];
+            .ToDictionary(lift => lift.Key, lift => Attempts(lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
+                .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))));
 
     /// <summary>Metres per heartbeat: how fast someone runs at a given heart rate.</summary>
     private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs)
@@ -228,7 +265,8 @@ public class GetAssociations(
             : (Percent(a.Effect), Percent(a.Low), Percent(a.High));
         return new InsightData(a.Outcome, a.Predictor, effect, low, high, running ? "SecondsPerKm" : "Percent", a.Effect > 0,
             slope?.Step, slope is null ? null : slope.Key.StartsWith("Sleep", StringComparison.Ordinal) ? "Hours" : slope.Key == "TrainingFatigue" ? "Load" : "Points",
-            a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : StrengthMethod);
+            a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : StrengthMethod,
+            Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))]);
 
         static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
         double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);

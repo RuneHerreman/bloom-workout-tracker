@@ -13,6 +13,7 @@ import { useShortcut } from "../../../hooks/useShortcut.ts";
 import { groupFlags, linkWithNext, normalizeGroups, unlinkExercise } from "../../../utils/exerciseGroups.ts";
 import LogExerciseCard from "./LogExerciseCard.tsx";
 import LogSummary from "./LogSummary.tsx";
+import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
 import { isSessionRpeEnabled } from "../sessionRpe.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
@@ -438,6 +439,7 @@ function LogDetail({
                         onDone={() => onSessionRpePromptDone?.()}
                     />
                 ) : undefined} />
+            {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
 
             {readOnly ? (
                 <>

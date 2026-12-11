@@ -5,6 +5,7 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import GeneralWidget from "../dashboard/components/GeneralWidget.tsx";
 import WidgetHeader from "../dashboard/components/WidgetHeader.tsx";
+import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { getPeriodSummary, type PeriodSummary } from "./api.ts";
 import { against, formatKg, formatMinutes, formatNumber, percentChange, signed } from "./format.ts";
@@ -158,6 +159,8 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
     const { current: cur, previous: prev, average: avg, goal } = data;
     const hasAverage = data.averagePeriods > 0;
     const isCurrentWeek = toIsoDate(startOfWeek(new Date())) === data.from;
+    // Insights are about the year up to now, so they'd be out of place in an old review.
+    const recent = monday >= addDays(startOfWeek(new Date()), -7);
     const cmp = (previous: number, average: number, fmt: (n: number) => string = formatNumber) =>
         against(fmt(previous), hasAverage ? fmt(average) : null);
 
@@ -257,6 +260,7 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                     )}
                 </div>
             </div>
+            {recent && <InsightNotes max={2} />}
             <p className="review-foot">
                 Weeks run Monday to Sunday, counted in UTC. {weekName(monday)} is compared with the week before it and the average of the four before that.{" "}
                 <Link to={`/year/${monday.getFullYear()}`} className="review-link">See your {monday.getFullYear()} in review</Link>

@@ -256,3 +256,76 @@ test.describe("predictions", () => {
         expect(asked).toEqual([]);
     });
 });
+
+// #91: insight notes. The engine's answer is mocked: an insight needs months of data that goes together.
+test.describe("insight notes", () => {
+    const insight = {
+        outcome: "Strength", predictor: "HrvAboveNormal", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
+        days: 40, groupDays: 20, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "Hrv", useful: null,
+        points: Array.from({ length: 40 }, (_, i) => ({ date: `2026-${String(6 + Math.floor(i / 10)).padStart(2, "0")}-${String(1 + (i % 10) * 2).padStart(2, "0")}`, x: i % 2, y: (i % 2 ? 2 : -2) + (i % 7) - 3 })),
+    };
+    const slope = { ...insight, predictor: "SleepLastNight", effect: 2, low: 1, high: 3, step: 1, stepUnit: "Hours", groupDays: null, topic: "Sleep",
+        points: insight.points.map((p, i) => ({ ...p, x: (i % 9) / 4 - 1 })) };
+
+    async function mock(page: Page, insights: unknown[]) {
+        const asked: string[] = [];
+        await page.route(url => url.pathname.endsWith("/api/insights/associations"), route => {
+            asked.push(route.request().url());
+            return route.fulfill({ json: { associations: { state: insights.length ? "Found" : "NoneFound", days: 40, neededDays: 20, tested: 5, insights } } });
+        });
+        await page.route(url => url.pathname.endsWith("/api/insights/associations/feedback"), route => {
+            asked.push(route.request().postData() ?? "");
+            return route.fulfill({ status: 204 });
+        });
+        return asked;
+    }
+
+    test("/insights/lifts (insight)", async ({ page }, info) => {
+        const asked = await mock(page, [insight, slope]);
+        await checkPage(page, "/insights/lifts", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".insight-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            await expect(p.locator(".insight-note")).toHaveCount(2);
+            await expect(p.locator(".insight-note").first()).toContainText("your lifts were 4% stronger on average");
+            await expect(p.locator(".insight-note").first()).toContainText("90% interval 2.1 to 5.8% stronger · 40 training days");
+        });
+    });
+
+    for (const [n, name] of ["two groups", "an amount"].entries()) {
+        test(`how do we know? (${name})`, async ({ page }, info) => {
+            test.skip(allOff(info.project.name), "insights are hidden with the setting off");
+            await mock(page, [insight, slope]);
+            await checkPage(page, "/insights/lifts", info, async p => {
+                await p.getByRole("button", { name: "How do we know?" }).nth(n).click();
+                const dialog = p.getByRole("dialog");
+                await expect(dialog.locator(".insight-chart-dot")).toHaveCount(40);
+                await expect(dialog.locator(".insight-groups > div")).toHaveCount(2);
+                await expect(dialog.getByRole("link", { name: "Read the full method" })).toHaveAttribute("href", "/methods#insights-strength");
+            });
+        });
+    }
+
+    test("no insight shows nothing", async ({ page }, info) => {
+        test.skip(allOff(info.project.name), "insights are hidden with the setting off");
+        const asked = await mock(page, []);
+        await page.goto("/insights/lifts");
+        await expect.poll(() => asked.length).toBeGreaterThan(0);
+        await settle(page);
+        await expect(page.locator(".insight-notes")).toHaveCount(0);
+    });
+
+    test("dismissing hides it and offers the topic", async ({ page }, info) => {
+        test.skip(allOff(info.project.name), "insights are hidden with the setting off");
+        const asked = await mock(page, [insight]);
+        await checkPage(page, "/insights/lifts", info, async p => {
+            await p.getByRole("button", { name: "Dismiss this insight" }).click();
+            await expect(p.getByRole("button", { name: "Don't show insights about HRV and resting heart rate" })).toBeVisible();
+            await expect(p.getByRole("button", { name: "Undo" })).toBeVisible();
+            expect(JSON.parse(asked[asked.length - 1])).toMatchObject({ predictor: "HrvAboveNormal", dismissal: { low: 2.1, high: 5.8 } });
+        });
+    });
+});

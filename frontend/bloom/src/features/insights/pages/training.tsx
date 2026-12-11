@@ -11,6 +11,7 @@ import { bucketize, bucketLabel, type Bucket } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { avg, dayLabel, fmt, per, perLabel, present, rangeProps, toPoints, usePeriod, type Period } from "./shared.ts";
 import Picker from "./Picker.tsx";
+import InsightNotes from "../components/InsightNotes.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { getLiftPrediction } from "../../predictions/api.ts";
 import { kgRange, liftNote, projectionPoints } from "../../predictions/predictionText.ts";
@@ -230,7 +231,9 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                         id: l.exerciseId, name: l.name, meta: `${l.sessions} ${unitOf(l.sessions, "session")} · ${fmt(l.currentE1rmKg, 1)} kg`,
                         spark: l.spark, change: l.changePct == null ? null : { text: `${signed(l.changePct, 0)}%`, tone: toneOf(l.changePct, true) },
                     }))} />
-            ) : null} />
+            ) : null}>
+            <InsightNotes outcome="Strength" max={2} />
+        </MetricPage>
     );
 }
 
