@@ -48,7 +48,7 @@ public class GetLoggedExerciseVolume(
             .SelectMany(l => l.LoggedExercises
                 .SelectMany(e => e.Sets
                     .Where(s => s.Weight != null)
-                    .Select(s => new { l.LoggedAt, e.ExerciseId, s.Weight })))
+                    .Select(s => new { l.LoggedAt, e.ExerciseId, Weight = s.LoadKg is { } load ? new WeightData { Value = load } : s.Weight })))
             .Where(x => x.LoggedAt.Year * 12 + x.LoggedAt.Month >= fromOrdinal &&
                         x.LoggedAt.Year * 12 + x.LoggedAt.Month <= toOrdinal)
             .GroupBy(x => x.ExerciseId)

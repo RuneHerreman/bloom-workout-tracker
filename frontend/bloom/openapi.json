@@ -5549,6 +5549,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "bodyweightShare": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -5916,7 +5925,8 @@
           "description",
           "type",
           "isCustom",
-          "targetMuscles"
+          "targetMuscles",
+          "bodyweightShare"
         ],
         "type": "object",
         "properties": {
@@ -5941,6 +5951,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "bodyweightShare": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -9852,7 +9871,8 @@
           "weight",
           "weightUnit",
           "rir",
-          "marker"
+          "marker",
+          "loadKg"
         ],
         "type": "object",
         "properties": {
@@ -9927,6 +9947,15 @@
               "null",
               "string"
             ]
+          },
+          "loadKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

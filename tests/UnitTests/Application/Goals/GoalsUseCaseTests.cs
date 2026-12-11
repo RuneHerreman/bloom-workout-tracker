@@ -65,6 +65,18 @@ public sealed class GoalsUseCaseTests : ApplicationTestBase
     private async Task<IReadOnlyList<GoalData>?> All() =>
         (await new GetGoals(UnitOfWork, Me, _query, _clock, CreateLogger<GetGoals>()).Execute(new GetGoalsInput(_clock.Today))).Goals;
 
+    [Fact]
+    public async Task A_lift_goal_on_a_bodyweight_exercise_counts_the_total_load()
+    {
+        void PullUp(int day, decimal weight) => _query.Sets.Add(new TrainingSetData(Guid.NewGuid(), At(day), _squat.Id.Value, ExerciseType.Strength,
+            null, 1, 0, new WeightData { Value = weight }, null, null, LoadKg: 80 + weight));
+        PullUp(-3, -20);
+        var id = await Create("Lift", 100, exercise: _squat.Id.Value, reps: 1);
+        PullUp(5, 20);
+
+        Assert.Equal((60m, 100.0, "Achieved"), await Get(id, 6) is var g ? (g.StartValue!.Value, g.Progress!.Current!.Value, g.Status) : default);
+    }
+
     // ── "Squat 140 kg by June": a heavier top set moves it ──
 
     [Fact]

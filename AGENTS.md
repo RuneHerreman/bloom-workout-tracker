@@ -124,7 +124,7 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
 ### Feature notes (read the one you need)
 Feature-specific rules live in `.agents/docs/`, so they're only loaded when you work on that area:
 - `routes-and-zones.md`: GPX/TCX processing (`ActivityRoute`, `WorkoutRouteSync`, backfill), heart-rate zones, best efforts.
-- `logging.md`: offline outbox and client ids, supersets/circuits (`ExerciseGroup`).
+- `logging.md`: offline outbox and client ids, supersets/circuits (`ExerciseGroup`), bodyweight exercises (total load).
 - `training-load.md`: the Load tab (fitness, fatigue, form, TRIMP) and the `/methods` page.
 - `goals.md`: goals are evaluated on read; reached dates follow the data.
 - `predictions.md`: race times, lift projections and goal dates (Riegel, the trend fit, backtests).

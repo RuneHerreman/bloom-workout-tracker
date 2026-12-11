@@ -152,7 +152,7 @@ public class GetAssociations(
 
     /// <summary>The ln of each lift's best estimated one rep max per day, without the days that weren't an attempt.</summary>
     internal static Dictionary<Guid, Dictionary<DateOnly, double>> StrengthByLift(IEnumerable<TrainingSetData> sets) =>
-        sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 } && s.Reps is > 0 and <= MaxReps)
+        sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0 and <= MaxReps)
             .GroupBy(s => s.ExerciseId)
             .ToDictionary(lift => lift.Key, lift => Attempts(lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
                 .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))));

@@ -103,6 +103,9 @@ public class ImportLoggedWorkouts(
             .Select(e => e.Id)
             .ToHashSet();
 
+        var builder = await LoggedExerciseBuilder.Load(
+            uow, userId, input.Workouts.SelectMany(w => w.Exercises).Select(e => e.ExerciseId), input.Body?.Select(b => (b.Date, b.WeightKg)), ct);
+
         var imported = 0;
         var skipped = 0;
         var failures = new List<ImportFailure>();
@@ -134,7 +137,7 @@ public class ImportLoggedWorkouts(
                 var log = LoggedWorkout.Create(
                     userId,
                     w.Name,
-                    w.Exercises.Select(e => e.ToLoggedExercise()).ToList(),
+                    builder.Build(w.Exercises, loggedAt),
                     w.Note,
                     loggedAt,
                     sourceId is null ? null : ExternalIdPrefix + sourceId

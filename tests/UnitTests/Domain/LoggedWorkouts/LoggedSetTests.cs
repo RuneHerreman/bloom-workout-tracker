@@ -96,7 +96,7 @@ public sealed class LoggedSetTests
             BindingFlags.NonPublic | BindingFlags.Static)!;
 
         TargetInvocationException ex = Assert.Throws<TargetInvocationException>(() =>
-            method.Invoke(null, [ExerciseType.Cardio, 0, 1, 1m, WeightUnit.Kg, 1, null]));
+            method.Invoke(null, [ExerciseType.Cardio, 0, 1, 1m, WeightUnit.Kg, 1, null, false]));
 
         Assert.IsType<ArgumentOutOfRangeException>(ex.InnerException);
     }

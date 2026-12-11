@@ -40,7 +40,8 @@ public class UpdateLoggedWorkout(
         if (log.Value.UserId != userId)
             throw new LoggedWorkoutAccessDeniedException($"User {userId} does not own LoggedWorkout {input.LoggedWorkoutId}");
 
-        var exercises = input.Exercises.Select(e => e.ToLoggedExercise()).ToList();
+        var exercises = (await LoggedExerciseBuilder.Load(uow, userId, input.Exercises.Select(e => e.ExerciseId), ct: ct))
+            .Build(input.Exercises, input.LoggedAt);
         log.Value.Update(input.Name, input.Note, input.LoggedAt, exercises,
             input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null);
 

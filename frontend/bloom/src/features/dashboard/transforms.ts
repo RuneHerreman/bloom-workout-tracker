@@ -1,3 +1,4 @@
+import { totalKg } from "../../utils/bodyweight.ts";
 // Turns raw logs into what the dashboard shows: this week against the goal,
 // this month against the same point last month, key lifts, records, a year of
 // activity and where the last four weeks of sets went.
@@ -6,7 +7,7 @@ import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { areaOf, covers, isArea, musclesOf, MUSCLE_TREE } from "../exercises/muscles.ts";
-import { exerciseProgress, muscleBalance, toKg, type MuscleVolume, type Range } from "../insights/analysis.ts";
+import { exerciseProgress, muscleBalance, type MuscleVolume, type Range } from "../insights/analysis.ts";
 import { e1rm } from "../../utils/bodyMath.ts";
 
 const DAY = 86_400_000;
@@ -26,7 +27,7 @@ const isCardioOnly = (w: LoggedWorkout) => {
 
 export function workoutVolumeKg(w: LoggedWorkout): number {
     return w.exercises.reduce((t, ex) =>
-        t + ex.sets.reduce((s, set) => s + (set.type === "Cardio" ? 0 : toKg(set.weight, set.weightUnit) * (set.reps ?? 0)), 0), 0);
+        t + ex.sets.reduce((s, set) => s + (set.type === "Cardio" ? 0 : totalKg(set) * (set.reps ?? 0)), 0), 0);
 }
 
 export function formatVolume(kg: number): { value: string; unit: string } {
@@ -177,13 +178,13 @@ export function estimatedOneRepMax(workouts: LoggedWorkout[], now = new Date(), 
     const recent = workouts.filter(w => inRange(w, { from: ranges[0].from, to: ranges[ranges.length - 1].to }));
     const sessions = new Map<string, number>();
     for (const w of recent) for (const ex of w.exercises)
-        if (ex.sets.some(s => isWorkingSet(s) && toKg(s.weight, s.weightUnit) > 0)) sessions.set(ex.exerciseId, (sessions.get(ex.exerciseId) ?? 0) + 1);
+        if (ex.sets.some(s => isWorkingSet(s) && totalKg(s) > 0)) sessions.set(ex.exerciseId, (sessions.get(ex.exerciseId) ?? 0) + 1);
     const top = [...sessions.entries()].sort((a, b) => b[1] - a[1])[0];
     if (!top || top[1] < 2) return null;
     const best = ranges.map(r => {
         let max = 0;
         for (const w of recent) if (inRange(w, r)) for (const ex of w.exercises) if (ex.exerciseId === top[0])
-            for (const s of ex.sets) if (isWorkingSet(s)) max = Math.max(max, e1rm(toKg(s.weight, s.weightUnit), s.reps!, s.rir));
+            for (const s of ex.sets) if (isWorkingSet(s)) max = Math.max(max, e1rm(totalKg(s), s.reps!, s.rir));
         return max > 0 ? max : null;
     });
     const current = [...best].reverse().find((v): v is number => v != null)!;
@@ -208,7 +209,7 @@ function countRecords(workouts: LoggedWorkout[], from: Date, to: Date): number {
         if (t >= to) continue;
         const target = t >= from ? during : before;
         for (const ex of w.exercises) {
-            const max = Math.max(0, ...ex.sets.filter(s => s.type !== "Cardio" && s.marker !== "WarmUp").map(s => toKg(s.weight, s.weightUnit)));
+            const max = Math.max(0, ...ex.sets.filter(s => s.type !== "Cardio" && s.marker !== "WarmUp").map(s => totalKg(s)));
             if (max > 0) target.set(ex.exerciseId, Math.max(target.get(ex.exerciseId) ?? 0, max));
         }
     }

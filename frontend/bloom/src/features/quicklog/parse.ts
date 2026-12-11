@@ -85,7 +85,7 @@ export function parseQty(text: string): Qty | null {
 
 interface Tok { text: string; start: number; end: number }
 
-const NOTATION_START_RE = /^(?:\d|@|(?:rir|rpe)\d?)/i;
+const NOTATION_START_RE = /^(?:\d|[+\-−]\d|@|(?:rir|rpe)\d?)/i;
 
 function isNumberish(text: string): boolean {
     return NUM_ONLY_RE.test(text);
@@ -135,6 +135,12 @@ function classify(tok: Tok): Fact | null {
         return q && (q.kind === "num" || q.kind === "weight") ? { t: "qty", q, tok } : null;
     }
     if (REPS_LIST_RE.test(text)) return { t: "reps", reps: text.split("/").map(Number), tok };
+    // "+10" / "-20kg": weight added to, or taken off, a bodyweight exercise.
+    if (/^[+\-−]/.test(text)) {
+        const q = parseQty(text.slice(1));
+        if (!q || (q.kind !== "num" && q.kind !== "weight")) return null;
+        return { t: "qty", q: text[0] === "+" ? q : { ...q, value: -q.value }, tok };
+    }
     const q = parseQty(text);
     if (q) return { t: "qty", q, tok };
     const cross = CROSS_RE.exec(text);

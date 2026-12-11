@@ -1,4 +1,5 @@
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 
@@ -37,6 +38,10 @@ public sealed record LoggedSetData
     public DistanceData? Distance { get; init; }
     public int? Reps { get; init; }
     public WeightData? Weight { get; init; }
+    /// <summary>Bodyweight exercises only: the share of body weight moved plus what was added or assisted. Not stored.</summary>
+    public decimal? LoadKg { get; init; }
+    /// <summary>What the set moved, in kg: what records, volume and estimates go by. Null without a weight.</summary>
+    public decimal? TotalKg => LoadKg ?? Weight?.Kg;
     public int? Rir { get; init; }
 }
 
@@ -50,4 +55,5 @@ public sealed record WeightData
 {
     public decimal Value { get; init; }
     public WeightUnit Unit { get; init; }
+    public decimal Kg => TotalLoad.Kg(Value, Unit, null, 0);
 }

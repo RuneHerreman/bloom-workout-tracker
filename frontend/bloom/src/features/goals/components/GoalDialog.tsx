@@ -152,6 +152,10 @@ function GoalDialog({ exercises, logs, onClose, onCreated }: GoalDialogProps) {
                     {kind === "Distance" && text("Months in a row", months, setMonths)}
                 </div>
 
+                {kind === "Lift" && exercises.find(x => x.id === exerciseId)?.bodyweightShare != null && (
+                    <p className="tool-hint">Count your body weight in: the goal is the total you lift, with what you add or minus the assistance.</p>
+                )}
+
                 <label className="tool-field">
                     <span>Deadline <em>optional</em></span>
                     <input type="date" value={deadline} min={dayFrom(1)} onChange={e => setDeadline(e.target.value)} />

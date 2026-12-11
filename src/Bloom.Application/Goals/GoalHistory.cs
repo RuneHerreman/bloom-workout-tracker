@@ -24,7 +24,6 @@ public sealed class GoalHistory
     /// <summary>How far before a goal its history goes: a year of months for a distance goal, the trend for the others.</summary>
     public const int LookBackDays = 366;
 
-    private const double KgPerLb = 0.45359237;
     private const double KmPerMile = 1.609344;
     /// <summary>A 10 km run may read 9.9 km on the watch.</summary>
     private const double DistanceTolerance = 0.99;
@@ -79,8 +78,8 @@ public sealed class GoalHistory
     {
         foreach (var s in _sets)
         {
-            if (s.ExerciseId != target.ExerciseId!.Value.Value || s.Marker == SetMarker.WarmUp || s.Weight is null || s.Reps is not { } reps) continue;
-            var kg = (double)s.Weight.Value * (s.Weight.Unit == WeightUnit.Lbs ? KgPerLb : 1);
+            if (s.ExerciseId != target.ExerciseId!.Value.Value || s.Marker == SetMarker.WarmUp || s.TotalKg is not { } total || s.Reps is not { } reps) continue;
+            var kg = (double)total;
             var value = target.Reps is { } needed ? (reps >= needed ? kg : null) : OneRepMax.Estimate(kg, reps, s.Rir);
             if (value is > 0) yield return new GoalPoint(Day(s.LoggedAt), Math.Round(value.Value, 2));
         }

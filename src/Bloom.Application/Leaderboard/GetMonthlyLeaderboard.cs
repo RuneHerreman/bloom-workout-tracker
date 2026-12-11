@@ -39,7 +39,6 @@ public class GetMonthlyLeaderboard(
     IFindLoggedWorkoutsQuery logsQuery
 ) : IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>
 {
-    private const decimal LbsToKg = 0.45359237m;
 
     public async Task<GetMonthlyLeaderboardOutput> Execute(GetMonthlyLeaderboardInput input, CancellationToken ct = default)
     {
@@ -76,7 +75,7 @@ public class GetMonthlyLeaderboard(
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets)
             .Where(s => s.Marker != SetMarker.WarmUp && s.Reps is > 0 && s.Weight is not null)
-            .Sum(s => s.Reps!.Value * ToKg(s.Weight!));
+            .Sum(s => s.Reps!.Value * s.TotalKg!.Value);
 
         var bestBefore = BestWeightPerExercise(before);
         var bestInMonth = BestWeightPerExercise(inMonth);
@@ -101,10 +100,7 @@ public class GetMonthlyLeaderboard(
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets
                 .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp)
-                .Select(s => (e.ExerciseId, Kg: ToKg(s.Weight!))))
+                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value)))
             .GroupBy(x => x.ExerciseId)
             .ToDictionary(g => g.Key, g => g.Max(x => x.Kg));
-
-    private static decimal ToKg(WeightData weight) =>
-        weight.Unit == WeightUnit.Lbs ? weight.Value * LbsToKg : weight.Value;
 }

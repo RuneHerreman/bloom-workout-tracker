@@ -122,3 +122,29 @@ describe("the target RIR of a template", () => {
         expect(resolveHints([ex])[0].sets.map(s => s.rir)).toEqual([2, 0]);
     });
 });
+
+describe("bodyweight exercises", () => {
+    const own = () => 80;
+    const pullUp = (logs: LoggedWorkout[], a: SessionAdvice | null = null) => buildSuggester(logs, a, NOW, own)("bench", { order: 1, reps: 5 });
+
+    it("suggests what to add, not the total", () => {
+        expect(pullUp([log(3, set(5, 10, 2, { loadKg: 90 }))])).toMatchObject({ weight: 10, weightUnit: "kg" });
+    });
+
+    it("suggests assistance below 0, and plain body weight as 0", () => {
+        expect(pullUp([log(3, set(5, -20, 2, { loadKg: 60 }))])).toMatchObject({ weight: -20 });
+        expect(pullUp([log(3, set(5, 0, 2, { loadKg: 80 }))])).toMatchObject({ weight: 0 });
+    });
+
+    it("follows body weight: 2 kg heavier since means less on the belt", () => {
+        expect(pullUp([log(3, set(5, 10, 2, { loadKg: 88 }))])).toMatchObject({ weight: 7.5 });
+    });
+
+    it("works before a session has synced, without a total from the server", () => {
+        expect(pullUp([log(3, set(5, 10, 2))])).toMatchObject({ weight: 10 });
+    });
+
+    it("holds when readiness is low", () => {
+        expect(pullUp([log(3, set(5, 10, 2, { loadKg: 90 })), log(20, set(5, 30, 2, { loadKg: 110 }))], advice({ low: true }))).toMatchObject({ weight: 27.5 });
+    });
+});

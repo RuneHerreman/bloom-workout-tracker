@@ -44,7 +44,8 @@ public sealed record LoggedSetBody(
     [Range(1, int.MaxValue, ErrorMessage = "Reps must be greater than 0")]
     int? Reps,
 
-    [Range(0.01, double.MaxValue, ErrorMessage = "Weight must be greater than 0")]
+    /// <summary>On a bodyweight exercise: what was added to body weight, or (below 0) assisted. Refused below 0 on any other.</summary>
+    [Range(-1000, 10000, ErrorMessage = "Weight must be between -1000 and 10000")]
     decimal? Weight,
 
     [RegularExpression("^(Kg|Lbs)$", ErrorMessage = "WeightUnit must be Kg or Lbs")]

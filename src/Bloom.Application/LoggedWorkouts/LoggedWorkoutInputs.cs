@@ -33,9 +33,9 @@ public sealed record LoggedSetInput(
 
 public static class LoggedExerciseInputExtensions
 {
-    public static LoggedExercise ToLoggedExercise(this LoggedExerciseInput input)
+    public static LoggedExercise ToLoggedExercise(this LoggedExerciseInput input, bool bodyweight = false)
     {
-        var sets = input.Sets.Select(s => s.ToLoggedSet()).ToList();
+        var sets = input.Sets.Select(s => s.ToLoggedSet(bodyweight)).ToList();
         return LoggedExercise.Create(
             EntityId.New<ExerciseId>(input.ExerciseId),
             input.Order,
@@ -47,7 +47,7 @@ public static class LoggedExerciseInputExtensions
         );
     }
 
-    public static LoggedSet ToLoggedSet(this LoggedSetInput input)
+    public static LoggedSet ToLoggedSet(this LoggedSetInput input, bool bodyweight = false)
     {
         var type = Enum.Parse<ExerciseType>(input.Type, ignoreCase: true);
         var marker = ParseMarker(input.Marker);
@@ -68,7 +68,8 @@ public static class LoggedExerciseInputExtensions
                 input.Weight ?? throw new ArgumentException("Weight required for Strength set"),
                 Enum.Parse<WeightUnit>(input.WeightUnit ?? throw new ArgumentException("WeightUnit required for Strength set"), ignoreCase: true),
                 input.Rir,
-                marker
+                marker,
+                bodyweight
             ),
             ExerciseType.Plyometric => LoggedSet.CreatePlyometric(
                 input.Order,
@@ -76,7 +77,8 @@ public static class LoggedExerciseInputExtensions
                 input.Weight ?? throw new ArgumentException("Weight required for Plyometric set"),
                 Enum.Parse<WeightUnit>(input.WeightUnit ?? throw new ArgumentException("WeightUnit required for Plyometric set"), ignoreCase: true),
                 input.Rir,
-                marker
+                marker,
+                bodyweight
             ),
             _ => throw new ArgumentOutOfRangeException(nameof(input), input.Type, "Unsupported exercise type")
         };

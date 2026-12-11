@@ -36,7 +36,7 @@ public class GetLoggedExercisePrs(
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets
                 .Where(s => s.Weight != null)
-                .Select(s => new { e.ExerciseId, s.Weight }))
+                .Select(s => new { e.ExerciseId, Weight = s.LoadKg is { } load ? new WeightData { Value = load } : s.Weight }))
             .GroupBy(x => x.ExerciseId)
             .ToDictionary(g => g.Key, g => g.MaxBy(x => x.Weight!.Value)!.Weight!);
 
