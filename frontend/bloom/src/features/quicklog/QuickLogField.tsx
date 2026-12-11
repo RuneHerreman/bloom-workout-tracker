@@ -62,7 +62,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd 
             distanceUnit: last?.distanceUnit ?? FALLBACK_DEFAULTS.distanceUnit,
         };
     }, [exercise, previousSets]);
-    const built = useMemo(() => (exercise ? buildSets(parse.sets, exercise.type, defaults) : null), [exercise, parse.sets, defaults]);
+    const built = useMemo(() => (exercise ? buildSets(parse.sets, exercise.type, defaults, !!exercise.bodyweightShare) : null), [exercise, parse.sets, defaults]);
 
     const trimmed = text.trim();
     const canAdd = !!exercise && !!built && !built.problem && parse.ok;
@@ -123,7 +123,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd 
                                 <ul className="quicklog-sets">
                                     {built.sets.length === 0
                                         ? <li>Just the exercise; fill in the sets after.</li>
-                                        : summarizeSets(built.sets).map(line => <li key={line}>{line}</li>)}
+                                        : summarizeSets(built.sets, !!exercise?.bodyweightShare).map(line => <li key={line}>{line}</li>)}
                                 </ul>
                             )}
                             {matches.length > 1 && (

@@ -50,7 +50,8 @@ public class CreateLoggedWorkout(
             }
         }
 
-        var exercises = input.Exercises.Select(e => e.ToLoggedExercise()).ToList();
+        var exercises = (await LoggedExerciseBuilder.Load(uow, userId, input.Exercises.Select(e => e.ExerciseId), ct: ct))
+            .Build(input.Exercises, input.LoggedAt);
 
         var log = LoggedWorkout.Create(
             userId,

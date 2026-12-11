@@ -100,7 +100,7 @@ export interface ParsedFile {
     workouts: ParsedWorkout[];
     templates: ParsedTemplate[];
     /** Custom exercise definitions shipped with the file (Bloom JSON). */
-    customExercises: { sourceId: string | null; name: string; description: string; type: ExerciseType; targetMuscles: string[] }[];
+    customExercises: { sourceId: string | null; name: string; description: string; type: ExerciseType; targetMuscles: string[]; bodyweightShare?: number | null }[];
     /** Rows or entries that couldn't be read, with the reason. */
     warnings: string[];
     /**
@@ -256,7 +256,7 @@ function parseJson(text: string, fileName: string): ParsedFile {
             exercises?: { exerciseId?: string; exerciseName?: string | null; exerciseType?: string | null; note?: string | null; gear?: string[]; group?: unknown; gpx?: string; sets?: JsonSet[] }[];
         }[];
         templates?: { name?: string; exercises?: { exerciseId?: string; exerciseName?: string | null; note?: string | null; gear?: string[]; group?: unknown; sets?: JsonSet[] }[] }[];
-        customExercises?: { id?: string; name?: string; description?: string; type?: string; targetMuscles?: string[] }[];
+        customExercises?: { id?: string; name?: string; description?: string; type?: string; targetMuscles?: string[]; bodyweightShare?: number | null }[];
         body?: unknown;
     };
     try {
@@ -273,7 +273,7 @@ function parseJson(text: string, fileName: string): ParsedFile {
     const customs = (data.customExercises ?? []).flatMap(c => {
         const type = asType(c.type);
         if (!c.name || !type) return [];
-        return [{ sourceId: c.id ?? null, name: c.name, description: c.description || "Imported custom exercise", type, targetMuscles: c.targetMuscles ?? [] }];
+        return [{ sourceId: c.id ?? null, name: c.name, description: c.description || "Imported custom exercise", type, targetMuscles: c.targetMuscles ?? [], bodyweightShare: c.bodyweightShare ?? null }];
     });
     const customById = new Map(customs.map(c => [c.sourceId, c]));
     const ref = (id: string | undefined, name: string | null | undefined, type: string | null | undefined): ParsedExerciseRef => {
@@ -379,7 +379,7 @@ const unguard = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
  * before importing: Strength and Plyometric need reps (1+) and a weight (0+).
  * Cardio sets can have a distance, a duration, both or neither.
  */
-export function workoutProblems(w: ParsedWorkout): string[] {
+export function workoutProblems(w: ParsedWorkout, isBodyweight: (exerciseName: string) => boolean = () => false): string[] {
     const problems = new Set<string>();
     if (w.exercises.length === 0) problems.add("has no exercises");
     for (const e of w.exercises) {
@@ -387,7 +387,7 @@ export function workoutProblems(w: ParsedWorkout): string[] {
         for (const s of e.sets) {
             if (s.type !== "Cardio") {
                 if (!(s.reps && s.reps >= 1)) problems.add(`${e.ref.name}: a set has no reps`);
-                if (s.weight == null || s.weight < 0) problems.add(`${e.ref.name}: a set has no weight (use 0 for bodyweight)`);
+                if (s.weight == null || (s.weight < 0 && !isBodyweight(e.ref.name))) problems.add(`${e.ref.name}: a set has no weight (use 0 for bodyweight)`);
             }
         }
     }
@@ -492,7 +492,7 @@ function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileNam
 
 export interface ImportPlan {
     /** Source exercise (by lower-cased name) → existing exercise, or a custom one to create. */
-    exercises: Map<string, { existing: Exercise } | { create: { name: string; description: string; type: ExerciseType; targetMuscles: string[] } }>;
+    exercises: Map<string, { existing: Exercise } | { create: { name: string; description: string; type: ExerciseType; targetMuscles: string[]; bodyweightShare?: number | null } }>;
     newWorkouts: ParsedWorkout[];
     duplicateWorkouts: number;
     newTemplates: ParsedTemplate[];
@@ -530,6 +530,7 @@ export function planImport(file: ParsedFile, catalog: Exercise[], logs: LoggedWo
                 description: def?.description || `Imported from ${file.fileName}`,
                 type: def?.type ?? ref.type ?? (setType as ExerciseType | null) ?? "Strength",
                 targetMuscles: def?.targetMuscles ?? ref.muscles,
+                ...(def?.bodyweightShare ? { bodyweightShare: def.bodyweightShare } : {}),
             },
         });
     }
@@ -586,7 +587,7 @@ export function toTemplateExercises(t: ParsedTemplate, idFor: (ref: ParsedExerci
 /** What to do with one exercise name from the file. */
 export type Decision =
     | { kind: "existing"; exerciseId: string | null }
-    | { kind: "create"; name: string; type: ExerciseType; muscles: string[] }
+    | { kind: "create"; name: string; type: ExerciseType; muscles: string[]; bodyweightShare?: number | null }
     /** Leave this exercise out (e.g. a placeholder like "CANT REMEMBER"). */
     | { kind: "skip" };
 

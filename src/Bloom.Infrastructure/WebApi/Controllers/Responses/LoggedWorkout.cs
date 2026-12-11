@@ -32,7 +32,8 @@ public record LoggedSet(
     decimal? Weight,
     string? WeightUnit,
     int? Rir,
-    string? Marker
+    string? Marker,
+    decimal? LoadKg
 );
 
 public static class LoggedWorkoutExtensions
@@ -70,6 +71,7 @@ public static class LoggedWorkoutExtensions
             data.Weight?.Value,
             data.Weight?.Unit.ToString(),
             data.Rir,
-            data.Marker?.ToString()
+            data.Marker?.ToString(),
+            data.LoadKg
         );
 }

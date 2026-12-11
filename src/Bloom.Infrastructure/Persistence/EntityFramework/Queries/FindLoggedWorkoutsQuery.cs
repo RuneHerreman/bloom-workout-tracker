@@ -13,9 +13,10 @@ public class FindLoggedWorkoutsQuery(QueryDbContext context) : IFindLoggedWorkou
         CancellationToken ct = default
     )
     {
-        return await context.LoggedWorkouts
+        var workouts = await context.LoggedWorkouts
             .Where(filter)
             .OrderByDescending(l => l.LoggedAt)
             .ToListAsync(ct);
+        return await BodyweightLoads.Fill(context, workouts, ct);
     }
 }

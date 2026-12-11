@@ -83,7 +83,6 @@ public class GetPeriodSummary(
 {
     public const int MaxDays = 366;
     private const int AverageOver = 4;
-    private const decimal LbsToKg = 0.45359237m;
     private const decimal MilesToKm = 1.609344m;
 
     public async Task<GetPeriodSummaryOutput> Execute(GetPeriodSummaryInput input, CancellationToken ct = default)
@@ -154,7 +153,7 @@ public class GetPeriodSummary(
 
         var volume = strengthSets
             .Where(x => x.Set.Reps is > 0 && x.Set.Weight is not null)
-            .Sum(x => x.Set.Reps!.Value * ToKg(x.Set.Weight!));
+            .Sum(x => x.Set.Reps!.Value * x.Set.TotalKg!.Value);
 
         var bySetsByGroup = strengthSets
             .Where(x => exercises.ContainsKey(x.Exercise.ExerciseId))
@@ -204,7 +203,7 @@ public class GetPeriodSummary(
             .OrderBy(w => w.LoggedAt)
             .SelectMany(w => w.LoggedExercises.SelectMany(e => e.Sets
                 .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp)
-                .Select(s => (e.ExerciseId, Kg: ToKg(s.Weight!), Date: DateOnly.FromDateTime(w.LoggedAt)))))
+                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value, Date: DateOnly.FromDateTime(w.LoggedAt)))))
             .GroupBy(x => x.ExerciseId)
             .Select(g => (Id: g.Key, Best: g.MaxBy(x => x.Kg), Rows: g))
             .Where(x => bestBefore.TryGetValue(x.Id, out var prev) && x.Best.Kg > prev)
@@ -220,7 +219,7 @@ public class GetPeriodSummary(
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets
                 .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp)
-                .Select(s => (e.ExerciseId, Kg: ToKg(s.Weight!))))
+                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value)))
             .GroupBy(x => x.ExerciseId)
             .ToDictionary(g => g.Key, g => g.Max(x => x.Kg));
 
@@ -265,8 +264,6 @@ public class GetPeriodSummary(
         loggedAt >= ToUtc(from) && loggedAt < ToUtc(to.AddDays(1));
 
     private static DateTime ToUtc(DateOnly date) => date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-
-    private static decimal ToKg(WeightData weight) => weight.Unit == WeightUnit.Lbs ? weight.Value * LbsToKg : weight.Value;
 
     private static decimal ToKm(DistanceData distance) => distance.Unit == DistanceUnit.Miles ? distance.Value * MilesToKm : distance.Value;
 }

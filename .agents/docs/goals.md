@@ -8,3 +8,4 @@
   and the goal is open again. Archived goals aren't evaluated.
 - Sessions a week and km a month count weeks/months **in a row**.
 - The Goal reached notification only sets `announce`; the dashboard shows it until `POST goals/{id}/seen`.
+- A lift goal on a bodyweight exercise is the **total load** (body weight included, see `logging.md`).

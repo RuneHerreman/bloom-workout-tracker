@@ -58,7 +58,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
     {
         var best = new Dictionary<Guid, decimal>();
         var days = new List<DateOnly>();
-        foreach (var workout in sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 })
+        foreach (var workout in sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0)
                      .GroupBy(s => (s.WorkoutId, s.ExerciseId)))
         {
             var heaviest = workout.Max(InsightSeries.Kg);

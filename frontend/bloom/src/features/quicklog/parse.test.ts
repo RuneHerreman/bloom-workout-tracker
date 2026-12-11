@@ -21,6 +21,8 @@ const OK: [string, string, Expected[]][] = [
     ["bench 80 3x8", "bench", Array(3).fill({ reps: 8, weight: 80 })],
     ["Bench Press 5X5 100", "Bench Press", Array(5).fill({ reps: 5, weight: 100 })],
     ["incline db press 4x10 22.5kg", "incline db press", Array(4).fill({ reps: 10, weight: 22.5, weightUnit: "kg" })],
+    ["pull up 3x8 +10", "pull up", Array(3).fill({ reps: 8, weight: 10 })],
+    ["pull up 3x8 -20kg", "pull up", Array(3).fill({ reps: 8, weight: -20, weightUnit: "kg" })],
     ["pull up 3x10", "pull up", Array(3).fill({ reps: 10 })],
     ["pushups 2x15", "pushups", Array(2).fill({ reps: 15 })],
     ["curl 3x12 15 rir2", "curl", Array(3).fill({ reps: 12, weight: 15, rir: 2 })],

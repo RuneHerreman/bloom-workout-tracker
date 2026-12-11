@@ -1995,6 +1995,8 @@ export interface components {
             description: string;
             type: string;
             targetMuscles: string[];
+            /** Format: double */
+            bodyweightShare?: null | number | string;
         };
         DailyActivityData: {
             /** Format: date */
@@ -2075,6 +2077,8 @@ export interface components {
             type: string;
             isCustom: boolean;
             targetMuscles: string[];
+            /** Format: double */
+            bodyweightShare: null | number | string;
         };
         ExerciseGroup: {
             letter: string;
@@ -2939,6 +2943,8 @@ export interface components {
             /** Format: int32 */
             rir: null | number | string;
             marker: null | string;
+            /** Format: double */
+            loadKg: null | number | string;
         };
         LoggedSetBody: {
             type: string;

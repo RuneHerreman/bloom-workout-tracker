@@ -22,6 +22,9 @@ public record Weight : ValueObject
         return weight;
     }
 
+    /// <summary>What was added to (above 0) or taken off (below 0) the body weight a bodyweight exercise moves.</summary>
+    public static Weight CreateOnTopOfBodyweight(decimal value, WeightUnit unit) => new(decimal.Round(value, 2), unit);
+
     private void Validate()
     {
         Asserts.EnsureNotNegative(Value);

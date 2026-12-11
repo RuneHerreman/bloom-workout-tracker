@@ -40,7 +40,7 @@ export function initialChoices(plan: ImportPlan, catalog: Exercise[]): Map<strin
         const best = rankExercises(target.create.name, catalog)[0];
         out.set(key, best && best.score >= STRONG_MATCH
             ? { decision: { kind: "existing", exerciseId: best.exercise.id }, checked: false }
-            : { decision: { kind: "create", name: target.create.name, type: target.create.type, muscles: target.create.targetMuscles }, checked: false });
+            : { decision: { kind: "create", name: target.create.name, type: target.create.type, muscles: target.create.targetMuscles, bodyweightShare: target.create.bodyweightShare }, checked: false });
     }
     return out;
 }
@@ -183,6 +183,10 @@ export function prepareWorkouts(
         return d.kind === "create" ? d.type : (byId.get(d.exerciseId ?? "")?.type as ExerciseType | undefined) ?? null;
     };
     const idFor = (key: string) => { const d = choices.get(key)?.decision; return d?.kind === "existing" ? d.exerciseId : null; };
+    const isBodyweight = (key: string) => {
+        const d = choices.get(key)?.decision;
+        return !!(d?.kind === "create" ? d.bodyweightShare : byId.get(idFor(key) ?? "")?.bodyweightShare);
+    };
     const reps = usualReps(workouts, logs, idFor);
 
     const ok: ParsedWorkout[] = [];
@@ -207,7 +211,7 @@ export function prepareWorkouts(
                     filled.sets++; filledHere = true;
                     if (!notes.includes("reps")) notes.push("reps");
                 }
-                if ((weight == null || weight < 0) && fixes.zeroWeight) {
+                if ((weight == null || (weight < 0 && !isBodyweight(key))) && fixes.zeroWeight) {
                     weight = 0; weightUnit = "Kg";
                     zeroed.sets++; zeroedHere = true;
                     if (!notes.includes("weight")) notes.push("weight");
@@ -224,7 +228,7 @@ export function prepareWorkouts(
         if (filledHere) filled.workouts++;
         if (zeroedHere) zeroed.workouts++;
         const prepared = { ...w, exercises };
-        const problems = workoutProblems(prepared);
+        const problems = workoutProblems(prepared, name => isBodyweight(keyOf(name)));
         if (problems.length) rejected.push({ workout: prepared, problems }); else ok.push(prepared);
     }
     return { ok, rejected, emptied, filledReps: filled, zeroWeights: zeroed };

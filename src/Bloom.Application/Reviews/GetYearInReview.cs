@@ -60,7 +60,6 @@ public class GetYearInReview(
 ) : IUseCase<GetYearInReviewInput, GetYearInReviewOutput>
 {
     private const int TopExerciseCount = 5;
-    private const decimal LbsToKg = 0.45359237m;
 
     public async Task<GetYearInReviewOutput> Execute(GetYearInReviewInput input, CancellationToken ct = default)
     {
@@ -145,7 +144,7 @@ public class GetYearInReview(
             volume[m] += w.LoggedExercises
                 .SelectMany(e => e.Sets)
                 .Where(s => s.Marker != SetMarker.WarmUp && s.Type != Domain.Exercises.Enums.ExerciseType.Cardio && s.Reps is > 0 && s.Weight is not null)
-                .Sum(s => s.Reps!.Value * ToKg(s.Weight!));
+                .Sum(s => s.Reps!.Value * s.TotalKg!.Value);
         }
 
         sessionsByMonth = counts;
@@ -174,5 +173,4 @@ public class GetYearInReview(
 
     private static DateTime ToUtc(DateOnly date) => date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
-    private static decimal ToKg(WeightData weight) => weight.Unit == WeightUnit.Lbs ? weight.Value * LbsToKg : weight.Value;
 }

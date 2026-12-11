@@ -17,6 +17,8 @@ import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
 import { isSessionRpeEnabled } from "../sessionRpe.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { assistanceProblem, withLoads } from "../../../utils/bodyweight.ts";
+import { useBodyWeight } from "../../body/useBodyWeight.ts";
 import { adviceLines, buildSuggester, withSuggestion } from "../suggestions.ts";
 import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
@@ -106,7 +108,16 @@ function LogDetail({
     // "Never" hides the whole feature here; a rating already on the log is kept untouched.
     const { preferences } = usePreferences();
     const suggestionsOn = isDraft && preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions;
-    const suggest = useMemo(() => suggestionsOn ? buildSuggester(history, log.advice) : undefined, [suggestionsOn, history, log.advice]);
+    const bodyWeight = useBodyWeight();
+    const suggest = useMemo(() => {
+        if (!suggestionsOn) return undefined;
+        const now = new Date();
+        const kg = bodyWeight(now.toISOString());
+        return buildSuggester(history, log.advice, now, id => {
+            const share = exercises[id]?.bodyweightShare;
+            return share && kg != null ? share * kg : null;
+        });
+    }, [suggestionsOn, history, log.advice, bodyWeight, exercises]);
     const rpeEnabled = isSessionRpeEnabled(preferences.prompts.sessionRpe) && !isDraft && !unsynced;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -295,16 +306,27 @@ function LogDetail({
             }
             const loggedAt = currentLoggedAt();
             const cleaned = resolveHints(logExercises).map(ex => ({ ...ex, note: ex.note?.trim() ? ex.note.trim() : null }));
+            const bodyKg = bodyWeight(loggedAt);
+            for (const ex of cleaned) {
+                const info = exercises[ex.exerciseId];
+                if (!info?.bodyweightShare || bodyKg == null) continue;
+                const at = ex.sets.findIndex(s => (s.weight ?? 0) < 0 && assistanceProblem(s, info.bodyweightShare!, bodyKg));
+                if (at < 0) continue;
+                setError(`${info.name}: ${assistanceProblem(ex.sets[at], info.bodyweightShare, bodyKg)}`);
+                document.querySelectorAll(`[data-exercise-id="${ex.order}"] .set-row`)[at]?.querySelector<HTMLInputElement>(".weight-cell input")?.focus();
+                return;
+            }
+            const loaded = withLoads(cleaned, exercises, bodyKg);
             const finalName = name.trim() || "Untitled workout";
             if (isDraft) {
                 const result = await saveNewLog(finalName, cleaned, note || null, loggedAt);
                 const id = result.status === "synced" ? result.id : result.entry.clientId;
-                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: cleaned, advice: null }, result.status);
+                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: loaded, advice: null }, result.status);
                 return;
             }
             await updateLog(log.id, finalName, loggedAt, cleaned, note || null, sessionRpe);
             setLogExercises(cleaned);
-            onSave(log.id, finalName, loggedAt, note || null, cleaned);
+            onSave(log.id, finalName, loggedAt, note || null, loaded);
         } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to save log");
         } finally {
@@ -324,11 +346,13 @@ function LogDetail({
                 </Overlay>
             )}
 
-            {error && <div className="error-banner">{error}</div>}
+            {error && <div className="error-banner" role="alert">{error}</div>}
 
             {showSticky && canSave && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
                     <Button text={isDraft ? "Save log" : "Save changes"} style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                    {/* The banner is out of sight here, and Save would seem to do nothing. */}
+                    {error && <p className="error-banner sticky-save-error" aria-hidden>{error}</p>}
                 </div>
             )}
             <div className="detail-header">

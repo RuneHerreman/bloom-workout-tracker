@@ -1,6 +1,7 @@
 import type { Exercise } from "../../exercises/api.ts";
 import type { LoggedExercise, LoggedSet } from "../api.ts";
 import { setParts } from "../logbookUtils.ts";
+import { bodyweightLabel } from "../../../utils/bodyweight.ts";
 import { MapPin } from "lucide-react";
 import { groupAttrs, groupFlags, groupLabel } from "../../../utils/exerciseGroups.ts";
 import "../log-read.css";
@@ -30,14 +31,15 @@ function groupSets(sets: LoggedSet[]) {
     return groups;
 }
 
-/** What was done ("3 × 8", "5.2 km") and with what ("59 kg", "reps", "26m 0s"). */
-function describe(set: LoggedSet, count: number): { main: string; side: string } {
+/** What was done ("3 × 8", "5.2 km") and with what ("59 kg", "BW + 10 kg", "reps", "26m 0s"). */
+function describe(set: LoggedSet, count: number, bodyweight: boolean): { main: string; side: string } {
     const p = setParts(set);
     if (set.type === "Cardio") {
         const main = [p.value, p.unit].filter(Boolean).join(" ");
         return { main: count > 1 ? `${count} × ${main}` : main, side: p.detail };
     }
-    const load = set.weight != null && set.weight > 0 ? `${p.value} ${p.unit}` : "reps";
+    const load = bodyweight && set.weight != null ? bodyweightLabel(set.weight, set.weightUnit)
+        : set.weight != null && set.weight > 0 ? `${p.value} ${p.unit}` : "reps";
     const rir = set.rir != null ? ` @${set.rir}` : "";
     return { main: `${count} × ${set.reps ?? "—"}`, side: `${load}${rir}` };
 }
@@ -71,7 +73,7 @@ function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewPro
                         <ul className="log-read-sets" aria-label={`${name} sets`}>
                             {groupSets(sets).map((g, j) => {
                                 const m = g.set.marker ? MARKER[g.set.marker] : undefined;
-                                const d = describe(g.set, g.count);
+                                const d = describe(g.set, g.count, !!info?.bodyweightShare);
                                 return (
                                     <li key={j} className={`log-read-set${m ? ` ${m.cls}` : ""}`} title={m?.title}>
                                         {m && <b className="log-read-marker">{m.short}</b>}

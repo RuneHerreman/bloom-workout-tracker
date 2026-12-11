@@ -12,6 +12,24 @@
     cursor: text;
 }
 
+/* Bodyweight exercises: + / − beside the amount, as tall as the row so a thumb finds it. */
+.bodyweight-cell { padding: 0; }
+.bodyweight-cell input { padding-left: 0; }
+.weight-sign {
+    flex: 0 0 1.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-right: 0.0625rem solid var(--border);
+    background: var(--surface-light);
+    color: var(--ink);
+    font: 600 var(--text-md) / 1 var(--sans), sans-serif;
+    cursor: pointer;
+}
+
+.sticky-save-bar:has(.sticky-save-error) { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+.sticky-save-error { max-width: min(22rem, calc(100vw - 1rem)); margin: 0; }
+
 .weight-cell .unit-label {
     position: absolute;
     top: 50%;
@@ -504,6 +522,14 @@
     .logbook-page .log-body.is-strength .set-row {
         grid-template-columns: 2.75rem 1fr 1fr 1fr 3.5rem;
     }
+
+    /* Room for the + / − button beside the amount; the header and the field's name already say kg. */
+    .logbook-page .log-body.is-bodyweight .set-grid-header,
+    .logbook-page .log-body.is-bodyweight .set-row { grid-template-columns: 2.75rem 1fr 1.45fr 1fr 3.5rem; }
+    .logbook-page .set-row .bodyweight-cell { padding: 0; align-items: stretch; }
+    .logbook-page .bodyweight-cell input { padding-right: 0; }
+    .logbook-page .bodyweight-cell .unit-label { display: none; }
+    .logbook-page .weight-sign { flex-basis: 2rem; }
 
     .logbook-page .log-body.is-cardio .set-grid-header,
     .logbook-page .log-body.is-cardio .set-row {

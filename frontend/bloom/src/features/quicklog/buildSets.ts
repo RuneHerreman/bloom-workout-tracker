@@ -1,3 +1,4 @@
+import { bodyweightLabel } from "../../utils/bodyweight.ts";
 import type { LoggedSet } from "../logbook/api.ts";
 import { secondsToDuration, type ParsedSet } from "./parse.ts";
 
@@ -18,13 +19,16 @@ export interface BuiltSets {
  * Turns parsed sets into logger sets for an exercise of the given type. Cardio takes distance and
  * duration; strength and plyometric take reps, weight and duration (a plank) but no distance.
  */
-export function buildSets(parsed: readonly ParsedSet[], exerciseType: string, defaults: SetDefaults = FALLBACK_DEFAULTS): BuiltSets {
+export function buildSets(parsed: readonly ParsedSet[], exerciseType: string, defaults: SetDefaults = FALLBACK_DEFAULTS, bodyweight = false): BuiltSets {
     const cardio = exerciseType === "Cardio";
     if (cardio && parsed.some(s => s.reps !== null || s.weight !== null)) {
         return { sets: [], problem: "This is a cardio exercise: give a distance and/or time (5k 25:30), not reps or weight." };
     }
     if (!cardio && parsed.some(s => s.distance !== null)) {
         return { sets: [], problem: "This exercise has no distance: give reps and weight (3x8 80)." };
+    }
+    if (!bodyweight && parsed.some(s => (s.weight ?? 0) < 0)) {
+        return { sets: [], problem: "Weight can't be below 0 here: only bodyweight exercises take assistance." };
     }
     const sets = parsed.map((s, i): LoggedSet => ({
         type: exerciseType,
@@ -48,10 +52,11 @@ const DURATION_LABEL = (sec: number) => {
 };
 
 /** "8 × 80 kg", "5 km in 25m 30s", "60s @ RIR 2": one line for a set. */
-export function describeSet(s: LoggedSet): string {
+export function describeSet(s: LoggedSet, bodyweight = false): string {
     const parts: string[] = [];
     if (s.reps !== null) parts.push(`${s.reps} reps`);
-    if (s.weight !== null) parts.push(`${s.reps !== null ? "× " : ""}${trim(s.weight)} ${(s.weightUnit ?? "kg").toLowerCase()}`);
+    if (bodyweight) parts.push(`${s.reps !== null ? "× " : ""}${bodyweightLabel(s.weight, s.weightUnit)}`);
+    else if (s.weight !== null) parts.push(`${s.reps !== null ? "× " : ""}${trim(s.weight)} ${(s.weightUnit ?? "kg").toLowerCase()}`);
     if (s.distance !== null) parts.push(`${trim(s.distance)} ${(s.distanceUnit ?? "km").toLowerCase()}`);
     if (s.duration) {
         const [h, m, sec] = s.duration.split(":").map(Number);
@@ -62,10 +67,10 @@ export function describeSet(s: LoggedSet): string {
 }
 
 /** Consecutive identical sets collapse: "3 × 8 reps × 80 kg". */
-export function summarizeSets(sets: readonly LoggedSet[]): string[] {
+export function summarizeSets(sets: readonly LoggedSet[], bodyweight = false): string[] {
     const lines: { text: string; count: number }[] = [];
     for (const s of sets) {
-        const text = describeSet(s);
+        const text = describeSet(s, bodyweight);
         const last = lines.at(-1);
         if (last && last.text === text) last.count++; else lines.push({ text, count: 1 });
     }

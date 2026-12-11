@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { LoggedExercise, LoggedWorkout } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import { resolveHints } from "../logbookUtils.ts";
+import { withLoads } from "../../../utils/bodyweight.ts";
+import { useBodyWeight } from "../../body/useBodyWeight.ts";
 import { summarizeSession } from "../sessionSummary.ts";
 import { formatVolume } from "../../dashboard/transforms.ts";
 import { formatDuration } from "../../insights/analysis.ts";
@@ -59,9 +61,11 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
         try { localStorage.setItem(VIEW_KEY, v); } catch { /* private mode: just don't remember */ }
     }
 
+    const bodyWeight = useBodyWeight();
+    const bodyKg = bodyWeight(loggedAt);
     const s = useMemo(
-        () => summarizeSession(name, loggedAt, resolveHints(exercises), exerciseInfo, history),
-        [name, loggedAt, exercises, exerciseInfo, history],
+        () => summarizeSession(name, loggedAt, withLoads(resolveHints(exercises), exerciseInfo, bodyKg), exerciseInfo, history),
+        [bodyKg, name, loggedAt, exercises, exerciseInfo, history],
     );
 
     const hasStrength = s.workingSets > 0;

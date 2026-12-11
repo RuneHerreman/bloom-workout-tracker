@@ -39,9 +39,12 @@ export interface LoggedSet {
     distance: number | null;
     distanceUnit: DistanceUnit | null;
     reps: number | null;
+    /** On a bodyweight exercise: what was added (+) or assisted (-). */
     weight: number | null;
     weightUnit: string | null;
     rir: number | null;
+    /** From the server, bodyweight exercises only: the total load (body weight included). Never sent back. */
+    loadKg?: number | null;
     /** Set type marker — warm-up, drop set, failure. Null/absent for a regular working set. */
     marker?: SetMarker | null;
     /**
@@ -258,7 +261,8 @@ const UNIT_SPELLING: Record<string, string> = { kg: "Kg", lbs: "Lbs", km: "Km", 
 /** The API only takes "Kg", "Lbs", "Km" and "Miles"; the logbook's blank sets use lower case ("kg"), which it would refuse. */
 export function withApiUnits(sets: LoggedSet[]): LoggedSet[] {
     const spell = <T extends string | null>(unit: T): T => (unit ? (UNIT_SPELLING[unit.toLowerCase()] ?? unit) as T : unit);
-    return sets.map(s => ({ ...s, weightUnit: spell(s.weightUnit), distanceUnit: spell(s.distanceUnit) }));
+    // undefined: left out of the JSON, as the server works the total load out itself.
+    return sets.map(s => ({ ...s, ...(s.loadKg !== undefined ? { loadKg: undefined } : {}), weightUnit: spell(s.weightUnit), distanceUnit: spell(s.distanceUnit) }));
 }
 
 async function encodeExercises(exercises: LoggedExercise[]): Promise<LoggedExercise[]> {

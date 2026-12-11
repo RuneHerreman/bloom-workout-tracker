@@ -1,6 +1,6 @@
+import { totalKg } from "../../../utils/bodyweight.ts";
 import type { LoggedWorkout } from "../../logbook/api.ts";
 import { e1rm, repsToFailure, RELIABLE_REPS } from "../../../utils/bodyMath.ts";
-import { toKg } from "../../insights/analysis.ts";
 
 export interface BestSet {
     weightKg: number;
@@ -51,7 +51,7 @@ export function liftHistories(logs: LoggedWorkout[], now = new Date()): LiftHist
             let rough: BestSet | null = null;
             for (const s of ex.sets) {
                 if (s.type === "Cardio" || s.marker === "WarmUp") continue;
-                const kg = toKg(s.weight, s.weightUnit);
+                const kg = totalKg(s);
                 if (!(kg > 0) || !((s.reps ?? 0) > 0)) continue;
                 const isRough = repsToFailure(s.reps!, s.rir) > RELIABLE_REPS;
                 const set: BestSet = { weightKg: Math.round(kg * 100) / 100, reps: s.reps!, rir: s.rir, e1rm: e1rm(kg, s.reps!, s.rir), date: log.loggedAt, rough: isRough };

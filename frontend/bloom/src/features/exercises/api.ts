@@ -8,6 +8,7 @@ export interface CustomExerciseBody {
     description: string;
     type: ExerciseType;
     targetMuscles: string[];
+    bodyweightShare?: number | null;
 }
 
 
@@ -19,6 +20,8 @@ export interface Exercise {
     type: ExerciseType;
     /** True for exercises the current user created themselves. */
     isCustom?: boolean;
+    /** Bodyweight exercises: the share of body weight it moves (1 = all of it). Null for any other. */
+    bodyweightShare?: number | null;
     /** Areas ("Back") or muscles in them ("Lats"), from the muscle tree; each gets a full working set. */
     targetMuscles: string[];
 }

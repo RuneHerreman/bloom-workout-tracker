@@ -17,6 +17,7 @@ public class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.Property(e => e.Name).IsRequired();
         builder.Property(e => e.Description).IsRequired();
         builder.Property(e => e.Type).IsRequired().HasConversion<string>();
+        builder.Property(e => e.BodyweightShare).HasColumnType("numeric(4,3)").IsRequired(false);
         builder.Property(e => e.OwnerUserId).IsRequired(false);
         builder.Ignore(e => e.IsCustom);
 

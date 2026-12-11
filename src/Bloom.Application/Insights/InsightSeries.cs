@@ -19,7 +19,6 @@ public static class InsightSeries
     /// <summary>A day per point stops being readable well before this.</summary>
     public const int MaxDailyPoints = 400;
 
-    private const decimal LbsToKg = 0.45359237m;
     private const decimal MilesToKm = 1.609344m;
 
     /// <summary>Past this many reps to failure a set is scored as this many (same as the frontend's e1rm).</summary>
@@ -68,8 +67,9 @@ public static class InsightSeries
 
     public static bool IsWorking(TrainingSetData set) => set.Marker != SetMarker.WarmUp;
 
+    /// <summary>The weight moved; for a bodyweight exercise its total load.</summary>
     public static decimal Kg(TrainingSetData set) =>
-        set.Weight is not { } w ? 0 : w.Unit == WeightUnit.Lbs ? w.Value * LbsToKg : w.Value;
+        set.TotalKg ?? 0;
 
     public static decimal Km(TrainingSetData set) =>
         set.Distance is not { } d ? 0 : d.Unit == DistanceUnit.Miles ? d.Value * MilesToKm : d.Value;

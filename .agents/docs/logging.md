@@ -1,4 +1,4 @@
-# Logging: offline outbox and supersets
+# Logging: offline outbox, supersets and bodyweight exercises
 
 Read this when you touch the logbook, drafts, sync, templates or exercise groups.
 
@@ -24,3 +24,13 @@ Read this when you touch the logbook, drafts, sync, templates or exercise groups
   A1/A2). `ExerciseGroups.EnsureValid` runs in both aggregates: a group is a run of neighbouring exercises, at least two,
   positions 1..n in exercise order **(tested: `ExerciseGroupTests`)**. The frontend keeps lists valid with
   `utils/exerciseGroups.ts` (`normalizeGroups`); in the logger, Enter on a set's last cell follows the group.
+
+## Bodyweight exercises (#157) **(tested: `BodyweightLoggingTests`, `BodyweightApiTests`, `bodyweight.test.ts`, `bodyweightExport.test.ts`, `e2e/bodyweight.spec.ts`)**
+- `Exercise.BodyweightShare` (0.01-1, null for a normal exercise) is the share of body weight it moves. Its sets' weight is
+  what was added (+) or assisted (−); that stays exactly as logged.
+- **Total load** (`TotalLoad`) = share × body weight that day (`BodyWeightHistory`: last weigh-in up to then, else the first
+  after, else the profile's) ± the logged weight. Never stored: the query adapters fill in `LoadKg` (`BodyweightLoads`).
+- **Anything that calculates with weight uses the total**: `TotalKg` in C#, `totalKg(set)` in TypeScript. Only logging itself
+  (the field, suggestions, export's weight column) uses the logged weight. Sets the server hasn't seen: `withLoads`.
+- `loadKg` is never sent to the API. Assistance that leaves nothing to lift, and weight under 0 on a normal exercise, are
+  refused (`LoggedExerciseBuilder`).
