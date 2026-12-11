@@ -163,7 +163,8 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
     /// </summary>
     private async Task<Trimp?> TrimpFor(User user, DateOnly to, CancellationToken ct)
     {
-        if (!user.Preferences.CardioModule || user.HeartRateZones is not { } zones) return null;
+        if (!user.Preferences.CardioModule) return null;
+        var zones = await AutomaticZones.InUse(uow, user, to, ct);
         if (zones.MaxHr is { } max && user.Sex is { } sex && await RestingHr(user, zones, to, ct) is { } rest && rest < max)
             return new Trimp("Banister", e => e is { MovingSeconds: { } s, AvgHr: { } hr } ? TrainingLoadMath.BanisterTrimp(s / 60, hr, rest, max, sex) : null);
         return new Trimp("Edwards", e => e.ZoneTimes is { IsEmpty: false } z ? TrainingLoadMath.EdwardsTrimp(z.Seconds) : null);

@@ -227,13 +227,14 @@ public sealed class RouteTests(PostgresFixture db)
         var second = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Zones before 2", Fixture, at.AddDays(1))));
         try
         {
-            // Nothing set yet: no zones, no counting, but the automatic figures the data gives.
+            // Nothing saved yet: activities are already measured in the automatic zones.
             var empty = await client.GetFromJsonAsync<JsonElement>("/api/users/me/heart-rate-zones");
             Assert.Equal(JsonValueKind.Null, empty.GetProperty("zones").ValueKind);
             Assert.True(empty.GetProperty("automatic").GetProperty("maxHr").GetInt32() >= 150);
             Assert.Equal(4, empty.GetProperty("automatic").GetProperty("upperBounds").GetArrayLength());
             var plain = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{first}/streams");
-            Assert.Equal(JsonValueKind.Null, plain.GetProperty("zoneSeconds").ValueKind);
+            Assert.Equal("Automatic", plain.GetProperty("zones").GetProperty("method").GetString());
+            Assert.Equal(JsonValueKind.Array, plain.GetProperty("zoneSeconds").ValueKind);
 
             // Bad input is a 400, nothing is saved.
             Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/users/me/heart-rate-zones", new { method = "HeartRateReserve", maxHr = 190 })).StatusCode);

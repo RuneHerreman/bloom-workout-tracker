@@ -15,7 +15,7 @@ public sealed record GetRouteStreamsInput(Guid WorkoutId);
 /// The resampled streams of one route, every channel <see cref="Count"/> long: <c>distanceM</c> and <c>lat</c>/<c>lon</c>
 /// always, the rest only when the file had them (null otherwise; gaps inside a channel are null elements).
 /// Pass the same index into every array to sync charts and the map; <c>timeS</c> is seconds since the start.
-/// <c>zones</c> are the user's heart-rate zones (null when not set) and <c>zoneSeconds</c> the moving time spent in each
+/// <c>zones</c> are the user's heart-rate zones (automatic unless they set their own) and <c>zoneSeconds</c> the moving time spent in each
 /// of the five (null when the activity has no heart rate or clock), adding up to the moving time.
 /// </summary>
 public sealed record GetRouteStreamsOutput(
@@ -53,7 +53,8 @@ public sealed record RouteStatsData(
 /// version built) is processed on the spot, so opening an activity never waits for the job. No file or module off is
 /// "not found"; a file that can't be read is "unprocessable", with the reason.
 /// </summary>
-public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutRouteSync sync) : IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>
+public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutRouteSync sync, TimeProvider time)
+    : IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>
 {
     public async Task<GetRouteStreamsOutput> Execute(GetRouteStreamsInput input, CancellationToken ct = default)
     {
@@ -81,7 +82,9 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
 
         // The stored counting if it was made with the current zones; right after an edit the background recount may not
         // have reached this route yet, so it is counted on the spot (cheap, and never saved from a read).
-        var zones = (await uow.Repo<IUserRepository>().ById(currentUser.UserId)) is { HasValue: true } user ? user.Value.HeartRateZones : null;
+        var user = await uow.Repo<IUserRepository>().ById(currentUser.UserId);
+        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var zones = user.HasValue ? await AutomaticZones.InUse(uow, user.Value, today, ct) : null;
         double[]? zoneSeconds = null;
         if (zones is not null)
         {

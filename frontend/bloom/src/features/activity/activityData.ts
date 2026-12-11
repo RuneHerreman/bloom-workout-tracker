@@ -31,7 +31,7 @@ export interface Streams {
     cadence: Series | null;
     powerW: Series | null;
     speedMps: Series | null;
-    /** The user's heart-rate zones when they have set them (#51). */
+    /** The user's heart-rate zones (#51): automatic unless they set their own. */
     zones?: HeartRateZones | null;
     /** Moving seconds in each of the five zones, adding up to the moving time; null without heart rate or clock. */
     zoneSeconds?: number[] | null;

@@ -20,4 +20,8 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   (`ActivityRoute.ZoneTimes`: moving seconds per zone, scaled to add up to moving time, with the bounds' fingerprint).
   Saved at workout save time, and `RecalculateZoneTimes` (an `IScheduledJob`, module-aware) recounts every route whose
   fingerprint differs from the user's zones; `GetRouteStreams` counts on the spot when the stored one is stale, never writing.
+  **Automatic is the default**: the figures come from `AutomaticHeartRate` (age estimate, raised by a peak two activities
+  reached, plus typical resting HR) and `RefreshAutomaticZones` keeps them saved and current. `HeartRateZones == null` only
+  means "not saved yet", so every reader goes through `AutomaticZones.InUse` instead of the property. Removing your own
+  zones goes back to automatic.
   Zone colours live in `--zone-1..5` (`shared.css`) and `features/zones/zones.ts` (`zoneColour`, `zoneColourVar`, `zoneOf`); a test keeps them equal.

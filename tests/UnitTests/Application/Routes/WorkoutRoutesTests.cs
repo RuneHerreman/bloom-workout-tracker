@@ -255,7 +255,7 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         await Seed();
         var created = await Creator().Execute(Run(_run.Id.Value, RouteAnalyzerTests.Fixture));
 
-        var output = await new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes).Execute(new GetRouteStreamsInput(created.LoggedWorkoutId));
+        var output = await new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes, TimeProvider.System).Execute(new GetRouteStreamsInput(created.LoggedWorkoutId));
 
         Assert.Equal("Outdoor Run", output.Sport);
         Assert.Equal(output.Count, output.DistanceM.Length);
@@ -264,9 +264,9 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         Assert.NotEmpty(output.Polyline);
 
         await Assert.ThrowsAsync<RouteNotFoundException>(() =>
-            new GetRouteStreams(UnitOfWork, StubCurrentUser.Random(), Routes).Execute(new GetRouteStreamsInput(created.LoggedWorkoutId)));
+            new GetRouteStreams(UnitOfWork, StubCurrentUser.Random(), Routes, TimeProvider.System).Execute(new GetRouteStreamsInput(created.LoggedWorkoutId)));
         await Assert.ThrowsAsync<RouteNotFoundException>(() =>
-            new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes).Execute(new GetRouteStreamsInput(Guid.NewGuid())));
+            new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes, TimeProvider.System).Execute(new GetRouteStreamsInput(Guid.NewGuid())));
     }
 
     [Fact]
@@ -276,7 +276,7 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         var created = await Creator().Execute(Run(_run.Id.Value, "<gpx>broken"));
 
         var error = await Assert.ThrowsAsync<RouteUnprocessableException>(() =>
-            new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes).Execute(new GetRouteStreamsInput(created.LoggedWorkoutId)));
+            new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes, TimeProvider.System).Execute(new GetRouteStreamsInput(created.LoggedWorkoutId)));
         Assert.False(string.IsNullOrWhiteSpace(error.Message));
     }
 
@@ -287,7 +287,7 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         var legacy = await LegacyWorkout(_user, RouteAnalyzerTests.Fixture, new DateTime(2026, 1, 1));
         Assert.Empty(ActivityRouteRepository.All);
 
-        var output = await new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes).Execute(new GetRouteStreamsInput(legacy.Id.Value));
+        var output = await new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes, TimeProvider.System).Execute(new GetRouteStreamsInput(legacy.Id.Value));
 
         Assert.InRange(output.Stats.DistanceM, 10400, 10500);
         Assert.Single(ActivityRouteRepository.All);
@@ -301,7 +301,7 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         var legacy = await LegacyWorkout(_user, RouteAnalyzerTests.Fixture, new DateTime(2026, 1, 1));
 
         await Assert.ThrowsAsync<RouteNotFoundException>(() =>
-            new GetRouteStreams(UnitOfWork, StubCurrentUser.Random(), Routes).Execute(new GetRouteStreamsInput(legacy.Id.Value)));
+            new GetRouteStreams(UnitOfWork, StubCurrentUser.Random(), Routes, TimeProvider.System).Execute(new GetRouteStreamsInput(legacy.Id.Value)));
         Assert.Empty(ActivityRouteRepository.All);
     }
 

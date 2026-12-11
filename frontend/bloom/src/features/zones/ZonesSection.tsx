@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { HeartPulse, RotateCcw, Sparkles } from "lucide-react";
+import { HeartPulse, RotateCcw } from "lucide-react";
 import { getZones, saveZones, type AutomaticZones, type ZonesState } from "./api.ts";
 import {
     METHODS, ZONE_COUNT, ZONE_NAMES, boundsProblem, calculateBounds, formatRange, zoneColourVar, zoneRanges,
@@ -91,8 +91,7 @@ function ZonesSection() {
     const problem = !typed ? "Fill in every zone bound." : boundsProblem(typed);
     const needs = draft.method === "MaxHr" ? "max heart rate" : draft.method === "Lthr" ? "threshold heart rate" : "max and resting heart rate";
     const ranges = typed ? zoneRanges(typed) : null;
-    // No zones saved yet means automatic: the background job saves them shortly.
-    const dirty = automatic ? (saved != null && saved.method !== "Automatic") : !saved || draft.method !== saved.method || (draft.edited
+    const dirty = automatic ? saved?.method !== "Automatic" : !saved || draft.method !== saved.method || (draft.edited
         || figures.maxHr !== saved.maxHr || figures.restingHr !== saved.restingHr || figures.lthr !== saved.lthr
         || (typed != null && typed.some((b, i) => b !== saved.upperBounds[i])));
 
@@ -262,21 +261,15 @@ function ZonesSection() {
                 {draft.edited && typed && problem && <p className="zones-problem" role="alert">{problem}</p>}
 
                 <div className="profile-section-actions zones-actions">
-                    {automatic && !dirty
-                        ? <p className="zones-hint zones-auto-note">Kept up to date as new activities and resting readings come in.</p>
-                        : (
-                            <>
-                                {!automatic && draft.edited && calculated && (
-                                    <button type="button" className="button-component grey" onClick={resetBounds} disabled={busy}>
-                                        <RotateCcw size={14} aria-hidden /> Recalculate
-                                    </button>
-                                )}
-                                <button type="submit" className="button-component white" disabled={busy || !!problem || (!calculated && !draft.edited) || !dirty}>
-                                    {automatic ? <Sparkles size={14} aria-hidden /> : <HeartPulse size={14} aria-hidden />}
-                                    {busy ? " Saving…" : automatic ? " Use automatic zones" : " Save zones"}
-                                </button>
-                            </>
-                        )}
+                    {automatic && !dirty && <p className="zones-hint zones-auto-note">Saved. Kept up to date as new data comes in.</p>}
+                    {!automatic && draft.edited && calculated && (
+                        <button type="button" className="button-component grey" onClick={resetBounds} disabled={busy}>
+                            <RotateCcw size={14} aria-hidden /> Recalculate
+                        </button>
+                    )}
+                    <button type="submit" className="button-component white" disabled={busy || !!problem || (!calculated && !draft.edited) || !dirty}>
+                        <HeartPulse size={14} aria-hidden /> {busy ? "Saving…" : "Save zones"}
+                    </button>
                 </div>
             </form>
         </section>
