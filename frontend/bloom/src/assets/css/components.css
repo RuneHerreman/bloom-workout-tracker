@@ -10,7 +10,6 @@
 }
 
 /* Shared floating-surface look for portalled popovers / menus */
-.info-hint-pop,
 .set-marker-menu,
 .gear-menu {
     position: fixed;
@@ -36,7 +35,7 @@
     margin-left: 0.2rem;
     color: var(--ink-muted);
     opacity: 0.6;
-    cursor: help;
+    cursor: pointer;
     border-radius: 50%;
     vertical-align: middle;
     transition: opacity var(--transition), color var(--transition), background var(--transition);
@@ -49,31 +48,6 @@
     color: var(--primary-light);
     background: color-mix(in srgb, var(--primary-light) 10%, transparent);
     outline: none;
-}
-
-/* `translate`, not `transform`: the pop-in animation owns `transform`, and with it
-   the popover lost its centring and ran off the right edge on phones. */
-.info-hint-pop {
-    translate: -50% 0.5rem;
-    width: max-content;
-    max-width: 17rem;
-    padding: 0.7rem 0.85rem;
-    font-size: var(--text-sm);
-    line-height: 1.45;
-    color: var(--ink);
-    text-transform: none;
-    letter-spacing: normal;
-    text-align: left;
-}
-
-.info-hint-pop.above { translate: -50% calc(-100% - 0.5rem); }
-
-.info-hint-title {
-    font-family: var(--sans), sans-serif;
-    font-size: var(--text-sm);
-    font-weight: 550;
-    color: var(--dark-text);
-    margin-bottom: 0.3rem;
 }
 
 .info-hint-body { display: flex; flex-direction: column; gap: 0.4rem; color: var(--ink-muted); }

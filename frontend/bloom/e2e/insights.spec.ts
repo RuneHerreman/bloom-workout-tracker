@@ -119,7 +119,7 @@ test.describe("insights training load", () => {
         for (const text of ["Fitness, what you're used to", "Fatigue, what you still carry", "Form, fitness − fatigue", "Load that day"])
             await expect(chart.locator(".viz-tooltip")).toContainText(text);
         await page.getByRole("button", { name: "What is form?" }).click();
-        await expect(page.getByRole("tooltip")).toContainText("Fitness minus fatigue");
+        await expect(page.getByRole("dialog")).toContainText("Fitness minus fatigue");
     });
 
     test("/insights/load (under four weeks)", async ({ page }, info) => {

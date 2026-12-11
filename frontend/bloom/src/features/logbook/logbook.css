@@ -768,7 +768,7 @@
 
 /* ── Session effort (Foster CR-10): a tile of the summary, edited in a popover (wide) or bottom sheet (phone) ──
    --rpe-i (0..1) per step warms the colour from the surface towards the accent. */
-.log-summary-effort, .effort-popover, .effort-sheet { --rpe-warm: var(--accent); }
+.log-summary-effort, .ui-sheet-pop, .effort-sheet { --rpe-warm: var(--accent); }
 .effort-btn {
     display: inline-flex;
     align-items: center;
@@ -799,43 +799,9 @@
 }
 .rpe-meter > span.on { background: color-mix(in srgb, var(--rpe-warm) calc(35% + var(--rpe-i) * 65%), var(--primary-light)); }
 
-.effort-popover {
-    position: fixed;
-    z-index: 210;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    width: min(19rem, calc(100vw - 1rem));
-    padding: 0.7rem 0.9rem 0.75rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface-lighter);
-    box-shadow: var(--shadow-sm);
-    animation: effort-pop 140ms ease-out;
-}
-/* The caret: a rotated square at --caret-x, pointing at the rating on the tile. */
-.effort-popover::before {
-    content: "";
-    position: absolute;
-    left: var(--caret-x, 1.5rem);
-    top: -0.3125rem;
-    width: 0.5625rem;
-    height: 0.5625rem;
-    border: inherit;
-    border-right: none;
-    border-bottom: none;
-    border-radius: 0.125rem 0 0 0;
-    background: inherit;
-    transform: translateX(-50%) rotate(45deg);
-}
-.effort-popover[data-side="above"]::before { top: auto; bottom: -0.3125rem; transform: translateX(-50%) rotate(225deg); }
-@keyframes effort-pop { from { opacity: 0; transform: translateY(-0.25rem); } }
-.effort-popover[data-side="above"] { animation-name: effort-pop-up; }
-@keyframes effort-pop-up { from { opacity: 0; transform: translateY(0.25rem); } }
-@media (prefers-reduced-motion: reduce) { .effort-popover { animation: none; } }
-.effort-popover-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.effort-popover-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
-.effort-popover .link-btn { min-height: 1.5rem; padding-inline: 0.5rem; margin-inline: -0.5rem; font-size: var(--text-sm); }
+.effort-popover-actions { display: flex; justify-content: flex-end; }
+.effort-popover-actions:empty { display: none; }
+.effort-popover-actions .link-btn { min-height: 1.5rem; padding-inline: 0.5rem; margin-inline: -0.5rem; font-size: var(--text-sm); }
 
 .effort-sheet .overlay-content { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
 .effort-sheet-body { --thumb: 1.75rem; display: flex; flex-direction: column; gap: 0.75rem; }

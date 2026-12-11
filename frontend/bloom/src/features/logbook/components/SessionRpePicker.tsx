@@ -4,7 +4,9 @@ import { describeSessionRpe, SESSION_RPE_ANCHORS, SESSION_RPE_VALUES } from "../
 
 interface SessionRpePickerProps {
     /** Accessible name of the group (the visible heading's id). */
-    labelledBy: string;
+    labelledBy?: string;
+    /** Used as the group's name when there is no visible heading to point at. */
+    label?: string;
     value: number | null;
     /** `picked` is true for a click/tap or Enter, false while stepping through with the arrow keys. */
     onChange: (value: number, picked: boolean) => void;
@@ -17,7 +19,7 @@ const intensity = (n: number) => ({ "--rpe-i": n / 10 }) as CSSProperties;
  * Foster's CR-10 as the signal meter of the summary tile, grown big enough to pick from: 0-10 as one radiogroup of
  * rising bars. Hovering or focusing a bar lights the meter up to it; the line underneath names that number.
  */
-function SessionRpePicker({ labelledBy, value, onChange }: SessionRpePickerProps) {
+function SessionRpePicker({ labelledBy, label, value, onChange }: SessionRpePickerProps) {
     const refs = useRef<(HTMLButtonElement | null)[]>([]);
     const [preview, setPreview] = useState<number | null>(null);
     // Roving tabindex: the picked value is the tab stop, or the first bar while nothing is picked.
@@ -44,7 +46,7 @@ function SessionRpePicker({ labelledBy, value, onChange }: SessionRpePickerProps
 
     return (
         <div className="rpe-picker-wrap">
-            <div className="rpe-picker" role="radiogroup" aria-labelledby={labelledBy} onMouseLeave={() => setPreview(null)}>
+            <div className="rpe-picker" role="radiogroup" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : label} onMouseLeave={() => setPreview(null)}>
                 {SESSION_RPE_VALUES.map(n => {
                     const anchor = SESSION_RPE_ANCHORS[n];
                     const lit = shown !== null && n <= shown;

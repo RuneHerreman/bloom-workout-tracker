@@ -1,9 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties, RefObject } from "react";
-import { createPortal } from "react-dom";
-import Overlay from "../../../components/general/OverlayComponent.tsx";
-import { useFocusTrap } from "../../../hooks/useFocusTrap.ts";
-import { below } from "../../../utils/breakpoints.ts";
+import { useEffect, useId, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import Sheet from "../../../components/ui/Sheet.tsx";
 import SessionRpePicker from "./SessionRpePicker.tsx";
 import { describeSessionRpe, SESSION_RPE_ANCHORS, SESSION_RPE_TICKS, SESSION_RPE_VALUES } from "../sessionRpe.ts";
 
@@ -15,14 +12,6 @@ interface SessionEffortStatProps {
     /** The prompt has been answered or skipped. */
     onDone: () => void;
 }
-
-const PHONE = below("md");
-const subscribe = (cb: () => void) => {
-    const mq = matchMedia(PHONE);
-    mq.addEventListener("change", cb);
-    return () => mq.removeEventListener("change", cb);
-};
-const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(PHONE).matches, () => false);
 
 /** The signal bars: one per step 1-10, lit up to the rating, warming towards 10. */
 function EffortMeter({ value }: { value: number }) {
@@ -43,7 +32,6 @@ function EffortMeter({ value }: { value: number }) {
  */
 function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatProps) {
     const [open, setOpen] = useState(false);
-    const phone = usePhone();
     const buttonRef = useRef<HTMLButtonElement>(null);
     const tileRef = useRef<HTMLDivElement>(null);
     const shown = open || prompt;
@@ -77,91 +65,35 @@ function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatP
             </dd>
             <dd className="log-summary-caption">
                 {value === null ? "How hard was it?" : describeSessionRpe(value)}
-                {shown && (phone
-                    ? <EffortSheet title={title} value={value} prompt={prompt} onSave={save} onClose={close} />
-                    : <EffortPopover title={title} value={value} prompt={prompt} anchor={tileRef} onSave={save} onClose={close} />)}
+                {shown && (
+                    <Sheet title={title} subtitle="The whole session, 0 to 10. You can change it later." anchor={tileRef} onClose={close}
+                        width={19} panelClassName="effort-sheet"
+                        phoneChildren={<EffortSliderBody value={value} prompt={prompt} onSave={save} onClose={close} />}>
+                        <SessionRpePicker label={title} value={value} onChange={(n, picked) => (picked ? save(n) : undefined)} />
+                        <div className="effort-popover-actions">
+                            {prompt
+                                ? <button type="button" className="link-btn" onClick={close}>Skip</button>
+                                : value !== null && <button type="button" className="link-btn" onClick={() => save(null)}>Clear</button>}
+                        </div>
+                    </Sheet>
+                )}
             </dd>
         </div>
     );
 }
 
-interface PanelProps {
-    title: string;
+interface SliderProps {
     value: number | null;
     prompt: boolean;
     onSave: (value: number | null) => void;
     onClose: () => void;
 }
 
-/** Wide screens: a small card under the tile (never over its caption) with the bar meter; a pick saves and closes. */
-function EffortPopover({ title, value, prompt, anchor, onSave, onClose }: PanelProps & { anchor: RefObject<HTMLElement | null> }) {
-    const ref = useRef<HTMLDivElement>(null);
-    const titleId = useId();
-    const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean } | null>(null);
-    useFocusTrap(ref, onClose, root => root.querySelector<HTMLElement>("[role=radio][tabindex='0']"));
-
-    // Hangs from the tile: starts at its left edge, or ends at its right edge when the tile is narrower than the
-    // card (the summary's last column), so it never pokes out past the summary. A caret points at the rating.
-    useLayoutEffect(() => {
-        function place() {
-            const tile = anchor.current;
-            const el = ref.current;
-            if (!tile || !el) return;
-            const a = tile.getBoundingClientRect();
-            const btn = tile.querySelector(".effort-btn")?.getBoundingClientRect() ?? a;
-            const margin = 8;
-            const gap = 8;
-            const width = el.offsetWidth;
-            const preferred = a.left + width <= a.right ? a.left : a.right - width;
-            const left = Math.min(Math.max(margin, preferred), window.innerWidth - width - margin);
-            const fitsBelow = a.bottom + gap + el.offsetHeight <= window.innerHeight - margin;
-            const top = fitsBelow ? a.bottom + gap : Math.max(margin, a.top - el.offsetHeight - gap);
-            const caret = Math.min(Math.max(16, btn.left + Math.min(btn.width, 40) / 2 - left), width - 16);
-            setPos({ top, left, caret, above: !fitsBelow });
-        }
-        place();
-        document.addEventListener("scroll", place, { capture: true, passive: true });
-        window.addEventListener("resize", place);
-        return () => {
-            document.removeEventListener("scroll", place, { capture: true });
-            window.removeEventListener("resize", place);
-        };
-    }, [anchor]);
-
-    // A click anywhere else closes it (the button that opened it included).
-    useEffect(() => {
-        function onDown(e: PointerEvent) {
-            const target = e.target as Node;
-            // A click on the tile is left to its button, which toggles it.
-            if (!ref.current?.contains(target) && !anchor.current?.contains(target)) onClose();
-        }
-        document.addEventListener("pointerdown", onDown, true);
-        return () => document.removeEventListener("pointerdown", onDown, true);
-    }, [onClose, anchor]);
-
-    return createPortal(
-        <div ref={ref} className="effort-popover" role="dialog" aria-labelledby={titleId}
-            data-side={pos?.above ? "above" : "below"}
-            style={pos ? { top: pos.top, left: pos.left, "--caret-x": `${pos.caret}px` } as CSSProperties : { visibility: "hidden" }}>
-            <div className="effort-popover-head">
-                <h2 id={titleId} className="effort-popover-title">{title}</h2>
-                {prompt
-                    ? <button type="button" className="link-btn" onClick={onClose}>Skip</button>
-                    : value !== null && <button type="button" className="link-btn" onClick={() => onSave(null)}>Clear</button>}
-            </div>
-            <SessionRpePicker labelledBy={titleId} value={value}
-                onChange={(n, picked) => (picked ? onSave(n) : undefined)} />
-        </div>,
-        document.body,
-    );
-}
-
-/** Phones: a bottom sheet with a big slider, the anchor names under it, and Save. */
-function EffortSheet({ title, value, prompt, onSave, onClose }: PanelProps) {
+/** Phones: the sheet's body is a big slider, the anchor names under it, and Save. */
+function EffortSliderBody({ value, prompt, onSave, onClose }: SliderProps) {
     const [draft, setDraft] = useState(value ?? 5);
     const sliderId = useId();
-    return createPortal(
-        <Overlay title={title} subtitle="The whole session, 0 to 10. You can change it later." onClose={onClose} panelClassName="effort-sheet">
+    return (
             <div className="effort-sheet-body">
                 <output htmlFor={sliderId} className="effort-sheet-value" style={{ "--rpe-i": draft / 10 } as CSSProperties}>
                     <strong>{draft}</strong>
@@ -183,8 +115,6 @@ function EffortSheet({ title, value, prompt, onSave, onClose }: PanelProps) {
                     <button type="button" className="button-component green" onClick={() => onSave(draft)}>Save</button>
                 </div>
             </div>
-        </Overlay>,
-        document.body,
     );
 }
 

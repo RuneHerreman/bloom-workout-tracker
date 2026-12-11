@@ -13,6 +13,12 @@ interface SheetProps {
     anchor: RefObject<HTMLElement | null>;
     /** Popover width in rem on wide screens. */
     width?: number;
+    /** A line under the title on phones (the bottom sheet's header). */
+    subtitle?: string;
+    /** Styles the phone's bottom sheet panel. */
+    panelClassName?: string;
+    /** What a phone shows instead of `children`, when a bottom sheet wants different controls (a slider for a meter). */
+    phoneChildren?: ReactNode;
 }
 
 /**
@@ -20,14 +26,15 @@ interface SheetProps {
  * 1px border, a focus trap, Escape and an outside click close it, it flips above when there is no room and follows
  * scroll and resize. Render it only while it is open.
  */
-function Sheet({ title, onClose, children, anchor, width = 20 }: SheetProps) {
+function Sheet({ title, onClose, children, anchor, width = 20, subtitle, panelClassName, phoneChildren }: SheetProps) {
     const phone = useBelow("md");
+    // Portalled: the sheet is opened from inside cards and lists whose layout (grids, clipping) would otherwise box it in.
     return phone
-        ? <Overlay title={title} onClose={onClose}>{children}</Overlay>
+        ? createPortal(<Overlay title={title} subtitle={subtitle} panelClassName={panelClassName} onClose={onClose}>{phoneChildren ?? children}</Overlay>, document.body)
         : <Popover title={title} onClose={onClose} anchor={anchor} width={width}>{children}</Popover>;
 }
 
-function Popover({ title, onClose, children, anchor, width }: Required<SheetProps>) {
+function Popover({ title, onClose, children, anchor, width }: Pick<SheetProps, "title" | "onClose" | "children" | "anchor"> & { width: number }) {
     const ref = useRef<HTMLDivElement>(null);
     const titleId = useId();
     const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean } | null>(null);
