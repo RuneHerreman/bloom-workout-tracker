@@ -161,6 +161,15 @@ test.describe("insights training load", () => {
     });
 });
 
+// #90: what the insight engine's method ids link to.
+test("/methods explains the insights", async ({ page }, info) => {
+    test.skip(info.project.name.endsWith("-all-off"), "the page is off with Training science");
+    await page.goto("/methods");
+    for (const id of ["insights", "insights-strength", "insights-running"])
+        await expect(page.locator(`#${id}`)).toBeAttached();
+    await expect(page.getByText("Benjamini Y., Hochberg Y. (1995)")).toBeVisible();
+});
+
 // #92: race times under the best efforts and a band ahead of a lift, with the API's answers mocked.
 test.describe("predictions", () => {
     const off = (name: string) => name.endsWith("-all-off");

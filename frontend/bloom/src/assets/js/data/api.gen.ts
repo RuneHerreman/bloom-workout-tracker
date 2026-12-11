@@ -801,6 +801,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights/associations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What is linked to how you perform in your own data of the last year: only effects that hold up statistically (see /methods#insights). Associations, not causes. Null when Training science or Insights is switched off. */
+        get: operations["GetAssociationsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/predictions/races": {
         parameters: {
             query?: never;
@@ -1648,6 +1665,16 @@ export interface components {
             lastUsedAt: null | string;
             expired: boolean;
         };
+        AssociationsData: {
+            state: string;
+            /** Format: int32 */
+            days: number | string;
+            /** Format: int32 */
+            neededDays: number | string;
+            /** Format: int32 */
+            tested: number | string;
+            insights: components["schemas"]["InsightData"][];
+        };
         AutomaticZonesData: {
             /** Format: int32 */
             maxHr: number | string;
@@ -2105,6 +2132,9 @@ export interface components {
             loggedAt: string;
             /** @default false */
             imported: boolean;
+        };
+        GetAssociationsOutput: {
+            associations: null | components["schemas"]["AssociationsData"];
         };
         GetBestEffortsOutput: {
             records: components["schemas"]["BestEffortRecordData"][];
@@ -2615,6 +2645,30 @@ export interface components {
         };
         /** @enum {unknown} */
         InsightBucket: "Day" | "Week" | "Month";
+        InsightData: {
+            outcome: string;
+            predictor: string;
+            /** Format: double */
+            effect: number | string;
+            /** Format: double */
+            low: number | string;
+            /** Format: double */
+            high: number | string;
+            unit: string;
+            better: boolean;
+            /** Format: double */
+            step: null | number | string;
+            stepUnit: null | string;
+            /** Format: int32 */
+            days: number | string;
+            /** Format: int32 */
+            groupDays: null | number | string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            method: string;
+        };
         /** @enum {unknown} */
         InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
         LeaderboardEntryResponse: {
@@ -5172,6 +5226,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetCardioSeriesOutput"];
+                };
+            };
+        };
+    };
+    GetAssociationsController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetAssociationsOutput"];
                 };
             };
         };

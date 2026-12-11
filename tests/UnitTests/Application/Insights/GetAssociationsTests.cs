@@ -1,0 +1,216 @@
+using System.Text.Json;
+using Bloom.Application.Contracts;
+using Bloom.Application.Health;
+using Bloom.Application.Insights;
+using Bloom.Application.TrainingLoad;
+using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.Health;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Routes;
+using Bloom.Domain.Routes.ValueObjects;
+using Bloom.Domain.Shared;
+using Bloom.Domain.Users;
+using Bloom.Domain.Users.ValueObjects;
+using UnitTests.Application.Mocks;
+using UnitTests.Application.Shared;
+
+namespace UnitTests.Application.Insights;
+
+/// <summary>From logged data to insights (#90); the statistics themselves are in <see cref="InsightEngineTests"/>.</summary>
+public sealed class GetAssociationsTests : ApplicationTestBase
+{
+    private static readonly DateOnly Today = new(2026, 12, 10);
+    private static readonly Guid Squat = Guid.NewGuid();
+    private readonly User _user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
+    private readonly FakeTrainingSetsQuery _sets = new();
+    private readonly FakeTrainingSessionsQuery _sessions = new();
+    private readonly Dictionary<DateOnly, bool> _hrvAbove = [];
+
+    /// <summary>Training days, every third day up to today.</summary>
+    private static IEnumerable<DateOnly> Days(int count) => Enumerable.Range(0, count).Select(i => Today.AddDays(-3 * (count - 1 - i)));
+
+    private static double Wobble(int i) => (i * 7 % 5 - 2) * 0.004;
+
+    /// <summary>HRV that goes up and down every ten days, and whether that makes each day's week above normal.</summary>
+    private async Task Hrv(int days)
+    {
+        List<Reading> readings = [];
+        for (var ago = days + 70; ago >= 0; ago--)
+        {
+            var (date, ms) = (Today.AddDays(-ago), ago / 10 % 2 == 0 ? 70m : 55m);
+            await HeartMetricsRepository.Save(HeartMetrics.Create(_user.Id, date, HealthDataSource.Oura, $"h{ago}", null, ms));
+            readings.Add(new Reading(date, Math.Log((double)ms)));
+        }
+        foreach (var r in readings)
+            _hrvAbove[r.Date] = ReadinessMath.Assess(readings.Where(x => x.Date <= r.Date), r.Date, new ReadinessOptions()).State == SignalState.Above;
+    }
+
+    private void Lift(DateOnly date, double kg, int reps = 1) =>
+        _sets.Sets.Add(new TrainingSetData(Guid.NewGuid(), date.ToDateTime(new TimeOnly(18, 0), DateTimeKind.Utc), Squat, ExerciseType.Strength, null,
+            reps, 0, new WeightData { Value = (decimal)kg }, null, null));
+
+    /// <summary>Stronger by the day, plus 4% whenever HRV is above normal.</summary>
+    private async Task StrongerWithHrv(int sessions = 60)
+    {
+        await Hrv(sessions * 3);
+        foreach (var (date, i) in Days(sessions).Select((d, i) => (d, i)))
+            Lift(date, 100 * (1 + i * 0.002) * (_hrvAbove[date] ? 1.04 : 1) * (1 + Wobble(i)));
+    }
+
+    private async Task<AssociationsData?> Get()
+    {
+        await UserRepository.Save(_user);
+        var currentUser = StubCurrentUser.With(_user.Id);
+        return (await new GetAssociations(UnitOfWork, currentUser, _sets, new GetTrainingLoad(UnitOfWork, currentUser, _sessions, new TrainingLoadOptions()), new ReadinessOptions())
+            .Execute(new GetAssociationsInput(Today))).Associations;
+    }
+
+    [Fact]
+    public async Task Four_percent_stronger_with_hrv_above_normal_is_found()
+    {
+        await StrongerWithHrv();
+
+        var r = (await Get())!;
+
+        Assert.Equal("Found", r.State);
+        var i = Assert.Single(r.Insights);
+        Assert.Equal(("Strength", "HrvAboveNormal", "Percent", true), (i.Outcome, i.Predictor, i.Unit, i.Better));
+        Assert.InRange(4, i.Low, i.High);
+        Assert.Equal((null, null), (i.Step, i.StepUnit));
+        Assert.Equal((60, Days(60).First(), Today), (i.Days, i.From, i.To));
+        Assert.InRange(i.GroupDays!.Value, 8, 52);
+    }
+
+    [Fact]
+    public async Task An_insight_serialises_with_its_effect_interval_n_period_and_method()
+    {
+        await StrongerWithHrv();
+
+        var json = JsonSerializer.SerializeToElement(await Get(), JsonSerializerOptions.Web).GetProperty("insights")[0];
+
+        foreach (var name in (string[])["effect", "low", "high", "days"])
+            Assert.Equal(JsonValueKind.Number, json.GetProperty(name).ValueKind);
+        Assert.Equal("2026-12-10", json.GetProperty("to").GetString());
+        Assert.Equal(JsonValueKind.String, json.GetProperty("from").ValueKind);
+        Assert.Equal("insights-strength", json.GetProperty("method").GetString());
+    }
+
+    [Fact]
+    public async Task Getting_stronger_without_any_effect_gives_no_insight()
+    {
+        await Hrv(180);
+        foreach (var (date, i) in Days(60).Select((d, i) => (d, i))) Lift(date, 100 * (1 + i * 0.004) * (1 + Wobble(i)));
+
+        var r = (await Get())!;
+
+        Assert.Equal(("NoneFound", 60), (r.State, r.Days));
+        Assert.True(r.Tested > 0);
+        Assert.Empty(r.Insights);
+    }
+
+    [Fact]
+    public async Task Twelve_sessions_are_not_enough_data()
+    {
+        await StrongerWithHrv(12);
+        var r = (await Get())!;
+        Assert.Equal(("NotEnoughData", 12, 20, 0), (r.State, r.Days, r.NeededDays, r.Tested));
+        Assert.Empty(r.Insights);
+    }
+
+    [Fact]
+    public async Task No_data_at_all_is_not_enough_data() => Assert.Equal(("NotEnoughData", 0), ((await Get())!.State, (await Get())!.Days));
+
+    [Fact]
+    public async Task Sets_of_more_than_ten_reps_and_light_days_say_nothing_about_strength()
+    {
+        await StrongerWithHrv();
+        var before = (await Get())!.Insights;
+        foreach (var date in Days(60)) Lift(date, 200, reps: 11);
+        Lift(Today.AddDays(-1), 40);
+
+        Assert.Equivalent(before, (await Get())!.Insights);
+    }
+
+    [Fact]
+    public async Task Faster_running_at_the_same_heart_rate_is_in_seconds_per_km()
+    {
+        await Hrv(180);
+        foreach (var (date, i) in Days(60).Select((d, i) => (d, i)))
+        {
+            // 6:00 per km at 150 bpm; 4% more metres per heartbeat when HRV is above normal.
+            var metres = 10_000 * (_hrvAbove[date] ? 1.04 : 1) * (1 + Wobble(i));
+            await ActivityRouteRepository.Save(ActivityRoute.CreateProcessed(_user.Id, EntityId.New<LoggedWorkoutId>(), "Outdoor Run",
+                date.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), "hash", DateTime.UtcNow,
+                RouteStats.Create(metres, 3600, 3600, null, null, 150, 170, null, null), "poly", RouteStreams.Create([0, 100], null, [50, 50.1], [4, 4.1], null, null, null, null, null)));
+        }
+
+        var pace = Assert.Single((await Get())!.Insights);
+
+        Assert.Equal(("RunningPace", "HrvAboveNormal", "SecondsPerKm", true, "insights-running"), (pace.Outcome, pace.Predictor, pace.Unit, pace.Better, pace.Method));
+        Assert.InRange(pace.Effect, -18, -10);
+        Assert.True(pace.Low < pace.Effect && pace.Effect < pace.High);
+
+        _user.UpdatePreferences(new PreferenceChanges { CardioModule = false });
+        Assert.Empty((await Get())!.Insights);
+    }
+
+    [Fact]
+    public async Task Training_load_counts_from_the_day_before()
+    {
+        // One hard session in three leaves fatigue behind, which costs strength in the next.
+        List<TrainingSessionData> sessions = [];
+        var days = Days(60).ToList();
+        for (var i = 0; i < days.Count; i++)
+        {
+            var at = days[i].ToDateTime(new TimeOnly(18, 0), DateTimeKind.Utc);
+            sessions.Add(new TrainingSessionData(Guid.NewGuid(), at, i % 3 == 0 ? 10 : 2, 20, 0, 0));
+            Lift(days[i], 100 * (i % 3 == 1 ? 0.95 : 1) * (1 + Wobble(i)));
+        }
+        await UserRepository.Save(_user);
+        var currentUser = StubCurrentUser.With(_user.Id);
+        var result = (await new GetAssociations(UnitOfWork, currentUser, _sets,
+            new GetTrainingLoad(UnitOfWork, currentUser, new FakeTrainingSessionsQuery([.. sessions]), new TrainingLoadOptions()), new ReadinessOptions())
+            .Execute(new GetAssociationsInput(Today))).Associations!;
+
+        var fatigue = Assert.Single(result.Insights);
+        Assert.Equal(("TrainingFatigue", "Load", false), (fatigue.Predictor, fatigue.StepUnit, fatigue.Better));
+        Assert.True(fatigue.Step > 1);
+    }
+
+    [Fact]
+    public async Task Sleep_is_per_hour_and_a_muted_topic_is_left_out()
+    {
+        foreach (var (date, i) in Days(60).Select((d, i) => (d, i)))
+        {
+            var hours = 6 + i * 7 % 4;
+            var woke = date.ToDateTime(new TimeOnly(7, 0), DateTimeKind.Utc);
+            await SleepSessionRepository.Save(SleepSession.Create(_user.Id, HealthDataSource.Oura, $"n{i}", woke.AddHours(-10), woke, 0, hours * 60));
+            Lift(date, 100 * (1 + 0.02 * hours) * (1 + (i * 3 % 5 - 2) * 0.004));
+        }
+
+        var sleep = Assert.Single((await Get())!.Insights);
+        Assert.Equal(("SleepLastNight", 1.0, "Hours"), (sleep.Predictor, sleep.Step, sleep.StepUnit));
+        Assert.InRange(sleep.Effect, 1.4, 2.2);
+        Assert.Null(sleep.GroupDays);
+
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [InsightTopic.Sleep] });
+        Assert.Empty((await Get())!.Insights);
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [], HealthDataModule = false });
+        Assert.Empty((await Get())!.Insights);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Switched_off_it_does_nothing_and_comes_back(bool science, bool insights)
+    {
+        await StrongerWithHrv();
+        _user.UpdatePreferences(new PreferenceChanges { TrainingScienceModule = science, Insights = insights });
+        Assert.Null(await Get());
+        Assert.Equal((0, 0), (_sets.Calls, _sessions.Calls));
+
+        _user.UpdatePreferences(new PreferenceChanges { TrainingScienceModule = true, Insights = true });
+        Assert.NotEmpty((await Get())!.Insights);
+    }
+}

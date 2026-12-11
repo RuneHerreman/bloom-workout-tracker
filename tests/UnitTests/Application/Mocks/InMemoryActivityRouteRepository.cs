@@ -69,7 +69,7 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
     public Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<RouteEffort>>([.. _store.Values
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
-            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.Stats!.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))]);
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))]);
 
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {
