@@ -759,11 +759,6 @@
 /* One list for own foods, generic foods and Open Food Facts results; the sheet scrolls, not the list. */
 .food-pick-results { display: flex; flex-direction: column; gap: 0.75rem; }
 .food-pick-heading { margin: 0.5rem 0 0.25rem 0.5rem; font-size: var(--text-base); font-weight: 450; color: var(--ink); }
-.food-pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-/* Rows separated by a hairline, like a phone list; the plus button rows keep it on the whole row. */
-/* MacroFactor: the hairline starts at the text, not under the icon. */
-.food-pick-list > li + li { border-top: 0.0625rem solid var(--border-light); margin-left: 3.25rem; }
-.food-pick-list > li + li .food-pick-item { margin-left: -3.25rem; width: calc(100% + 3.25rem); }
 .food-pick-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; }
 /* A food's picture takes its main macro's colour; without values it stays Bloom green. */
 /* A food's picture: a colour emoji, or MacroFactor's teal fork and knife when nothing fits. */
@@ -772,25 +767,6 @@
 .dark .food-icon.is-plain { color: var(--primary); }
 .food-pick-kcal { display: inline-flex; align-items: center; gap: 0.15rem; flex-shrink: 0; margin-left: auto; align-self: flex-start; padding-top: 0.1rem; font-size: var(--text-base); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .food-pick-kcal b { font-weight: 500; }
-.food-pick-item {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    min-height: 3.25rem;
-    padding: 0.7rem 0.5rem;
-    box-sizing: border-box;
-    border: none;
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-base);
-    text-align: left;
-    cursor: pointer;
-}
-.food-pick-item:hover { background: var(--surface-less-light); }
-.food-pick-item:disabled { cursor: progress; }
 .food-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Generic foods (USDA): curated, lab-derived values. Only the icon carries the colour; the text stays muted ink. */
 .food-verified { display: inline-flex; align-items: center; gap: 0.2rem; }
@@ -800,11 +776,9 @@
 .food-online-status { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
 .food-online-status:empty { display: none; }
 
-.food-pick-row { display: flex; align-items: center; gap: 0.25rem; }
-.food-pick-row .food-pick-item { flex: 1; min-width: 0; width: auto; }
 .food-pick-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
-.food-pick-item .food-pick-name { font-size: var(--text-base); }
-.food-pick-item .food-brand { color: var(--ink); }
+.food-pick-text .food-pick-name { font-size: var(--text-base); }
+.food-pick-text .food-brand { color: var(--ink); }
 .food-pick-amount { display: flex; align-items: center; gap: 0.4rem; min-width: 0; font-size: var(--text-base); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .food-notice {
     margin: 0;

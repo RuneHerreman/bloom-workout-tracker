@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft } from "lucide-react";
-import { createBarcodeDetector, isBarcode } from "../barcode.ts";
+import { Camera } from "lucide-react";
+import { canScanLive, createBarcodeDetector, isBarcode, readBarcodeFromImage } from "../barcode.ts";
 
 interface BarcodeScannerProps {
     onDetected: (barcode: string) => void;
@@ -11,10 +12,23 @@ interface BarcodeScannerProps {
 function BarcodeScanner({ onDetected, onCancel }: BarcodeScannerProps) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [error, setError] = useState<string | null>(null);
+    const [reading, setReading] = useState(false);
+    const [photoMiss, setPhotoMiss] = useState(false);
+    const live = canScanLive();
     const detected = useRef(onDetected);
     useEffect(() => { detected.current = onDetected; }, [onDetected]);
 
+    async function onPhoto(file: File | undefined) {
+        if (!file) return;
+        setReading(true);
+        setPhotoMiss(false);
+        const code = await readBarcodeFromImage(file).catch(() => null);
+        setReading(false);
+        if (code) detected.current(code); else setPhotoMiss(true);
+    }
+
     useEffect(() => {
+        if (!live) return;
         let stream: MediaStream | null = null;
         let timer: number | undefined;
         let stopped = false;
@@ -50,13 +64,23 @@ function BarcodeScanner({ onDetected, onCancel }: BarcodeScannerProps) {
             window.clearInterval(timer);
             stream?.getTracks().forEach(t => t.stop());
         };
-    }, []);
+    }, [live]);
 
     return (
         <div className="food-scanner">
-            {error ? (
-                <p className="food-error" role="alert">{error}</p>
-            ) : (
+            {error && <p className="food-error" role="alert">{error}</p>}
+            {(!live || error) && (
+                <div className="food-actions">
+                    <label className="button-component green food-primary food-photo-btn">
+                        <Camera size={18} aria-hidden /> {reading ? "Reading…" : "Take a photo of the barcode"}
+                        <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={reading}
+                            onChange={e => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                    {!live && <p className="tool-hint">Live scanning needs HTTPS, so Bloom opens your camera app instead.</p>}
+                    {photoMiss && <p className="food-error" role="alert">No barcode found. Get closer, keep it flat and sharp, and try again.</p>}
+                </div>
+            )}
+            {live && !error && (
                 <>
                     <div className="food-scanner-frame">
                         <video ref={videoRef} muted playsInline aria-label="Camera view for the barcode" />

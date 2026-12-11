@@ -1,4 +1,5 @@
-import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
+import { persistedPeek } from "../../utils/persistedPeek.ts";
+import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
 import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
@@ -46,13 +47,19 @@ export async function setNutrientTargets(body: SetNutrientTargetsBody): Promise<
     return targets;
 }
 
+const foodStore = persistedPeek<FoodData[]>("foods");
 let _foods: Promise<FoodData[]> | null = null;
 
 /** Your foods, by name. Cached for the visit and on the device, so search works offline. */
 export function getFoods(): Promise<FoodData[]> {
-    _foods ??= remember(offlineCache.withFallback("food:foods", () => fetchFromServer<FoodData[]>("food/foods", "GET"))
+    _foods ??= remember(foodStore.track(offlineCache.withFallback("food:foods", () => fetchFromServer<FoodData[]>("food/foods", "GET")))
         .catch(e => { _foods = null; throw e; }));
     return _foods;
+}
+
+/** Foods already loaded, or the last visit's answer, so the add-food dialog opens with its list. */
+export function peekFoods(): FoodData[] | undefined {
+    return peek(_foods) ?? foodStore.read();
 }
 
 export async function createFood(body: FoodBody): Promise<FoodData> {

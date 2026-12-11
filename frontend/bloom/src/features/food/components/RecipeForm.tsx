@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Search, X } from "lucide-react";
+import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import type { FoodData, NutrientsData } from "../types.ts";
 import { createRecipe, updateRecipe } from "../api.ts";
 import { formatKcal, parseAmount, recipePer100G } from "../foodMath.ts";
@@ -150,16 +151,13 @@ function RecipeForm({ recipe, foods, onSaved, onCancel, onDelete }: RecipeFormPr
                     </label>
                 )}
                 {options.length > 0 && (
-                    <ul className="food-pick-list" aria-label="Matching foods">
+                    <ListCard flat label="Matching foods">
                         {options.map(f => (
-                            <li key={f.id}>
-                                <button type="button" className="food-pick-item" onClick={() => add(f)}>
-                                    <span className="food-pick-name">{f.name}{f.brand && <span className="food-muted"> · {f.brand}</span>}</span>
-                                    <span className="food-muted">{formatKcal(f.per100G.kcal)} kcal / 100 g</span>
-                                </button>
-                            </li>
+                            <ListCardItem key={f.id} onClick={() => add(f)} trailing={`${formatKcal(f.per100G.kcal)} kcal / 100 g`}>
+                                {f.name}{f.brand && <span className="food-muted"> · {f.brand}</span>}
+                            </ListCardItem>
                         ))}
-                    </ul>
+                    </ListCard>
                 )}
                 {q && options.length === 0 && (
                     <p className="tool-hint">No food of yours matches “{query.trim()}”. Add it as a food first.</p>
