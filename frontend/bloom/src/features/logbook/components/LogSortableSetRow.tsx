@@ -2,6 +2,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { LoggedSet } from "../api.ts";
 import DurationInput from "../../templates/components/DurationInput.tsx";
+import BodyweightCell from "./BodyweightCell.tsx";
 import SetMarkerButton from "./SetMarkerButton.tsx";
 import { markerShort } from "../logbookUtils.ts";
 import { GripVertical, X } from "lucide-react";
@@ -19,13 +20,15 @@ interface LogSortableSetRowProps {
     type: string | undefined;
     /** Exercise name, for screen-reader labels. */
     exerciseName: string;
+    /** The weight is added to, or taken off, your body weight. */
+    bodyweight?: boolean;
     onSetChange: (id: string, set: LoggedSet) => void;
     onDelete: (id: string) => void;
 }
 
 const toNumber = (raw: string) => (raw === "" ? null : Number(raw));
 
-function LogSortableSetRow({ item, number, type, exerciseName, onSetChange, onDelete }: LogSortableSetRowProps) {
+function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = false, onSetChange, onDelete }: LogSortableSetRowProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
 
     const isCardio = type === "Cardio";
@@ -85,7 +88,9 @@ function LogSortableSetRow({ item, number, type, exerciseName, onSetChange, onDe
                         onFocus={e => e.target.select()}
                         onChange={e => onSetChange(item.id, { ...item.set, reps: toNumber(e.target.value) })}
                     />
-                    <label className="weight-cell">
+                    {bodyweight ? (
+                        <BodyweightCell set={item.set} label={label} onChange={weight => onSetChange(item.id, { ...item.set, weight })} />
+                    ) : <label className="weight-cell">
                         <input
                             type="number"
                             inputMode="decimal"
@@ -98,7 +103,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, onSetChange, onDe
                             onChange={e => onSetChange(item.id, { ...item.set, weight: toNumber(e.target.value) })}
                         />
                         <span className="unit-label" aria-hidden>kg</span>
-                    </label>
+                    </label>}
                     <input
                         type="number"
                         inputMode="numeric"

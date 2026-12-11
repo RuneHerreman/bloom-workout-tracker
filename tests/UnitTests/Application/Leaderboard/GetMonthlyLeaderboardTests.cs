@@ -63,6 +63,18 @@ public sealed class GetMonthlyLeaderboardTests
     }
 
     [Fact]
+    public async Task Execute_ShouldCountTheTotalLoadOfBodyweightSets()
+    {
+        // 10 × (80 + 10) and 10 × (80 − 20).
+        var logs = new[] { Log(_alice, March, _bench, Set(10, 10m) with { LoadKg = 90m }, Set(10, -20m) with { LoadKg = 60m }) };
+
+        var output = await BuildUseCase(_alice, logs, User(_alice, "alice"))
+            .Execute(new GetMonthlyLeaderboardInput(2026, 3));
+
+        Assert.Equal(1500m, output.Entries[0].TotalVolumeKg);
+    }
+
+    [Fact]
     public async Task Execute_ShouldConvertPoundsToKilograms()
     {
         var logs = new[] { Log(_alice, March, _bench, Set(10, 100m, WeightUnit.Lbs)) };

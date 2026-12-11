@@ -9,6 +9,8 @@ public readonly record struct ExerciseId(Guid Value) : IEntityId;
 
 public class Exercise : AggregateRoot<ExerciseId>
 {
+    public const decimal MinBodyweightShare = 0.01m;
+
     private readonly List<TargetMuscle> _targetMuscles = [];
 
     public ExerciseName Name { get; private set; } = null!; // set by EF or the factory
@@ -21,6 +23,12 @@ public class Exercise : AggregateRoot<ExerciseId>
     /// ("Back") or muscles in it ("Lats"). Every one gets a full working set.
     /// </summary>
     public IReadOnlyList<TargetMuscle> TargetMuscles => _targetMuscles.AsReadOnly();
+
+    /// <summary>
+    /// The share of your body weight a bodyweight exercise moves (1 for a pull-up); null for any other exercise.
+    /// When set, a logged weight is what was added (above 0) or assisted (below 0).
+    /// </summary>
+    public decimal? BodyweightShare { get; private set; }
 
     public bool IsCustom => OwnerUserId is not null;
 
@@ -46,7 +54,8 @@ public class Exercise : AggregateRoot<ExerciseId>
         string description,
         ExerciseType type,
         IEnumerable<string> muscleGroups,
-        ExerciseId? id = null
+        ExerciseId? id = null,
+        decimal? bodyweightShare = null
     )
     {
         var muscles = muscleGroups.ToList();
@@ -62,6 +71,7 @@ public class Exercise : AggregateRoot<ExerciseId>
             ownerUserId: null
         );
         exercise.SetMuscles(muscles);
+        exercise.BodyweightShare = bodyweightShare;
 
         exercise.ValidateState();
 
@@ -75,7 +85,8 @@ public class Exercise : AggregateRoot<ExerciseId>
         string description,
         ExerciseType type,
         IEnumerable<string> muscleGroups,
-        ExerciseId? id = null
+        ExerciseId? id = null,
+        decimal? bodyweightShare = null
     )
     {
         Asserts.EnsureNotEmpty(ownerUserId);
@@ -88,6 +99,7 @@ public class Exercise : AggregateRoot<ExerciseId>
             ownerUserId
         );
         exercise.SetMuscles(muscleGroups);
+        exercise.BodyweightShare = bodyweightShare;
 
         exercise.ValidateState();
 
@@ -98,14 +110,23 @@ public class Exercise : AggregateRoot<ExerciseId>
         string name,
         string description,
         ExerciseType type,
-        IEnumerable<string> muscleGroups
+        IEnumerable<string> muscleGroups,
+        decimal? bodyweightShare = null
     )
     {
         Name = ExerciseName.Create(name);
         Description = ExerciseDescription.Create(description);
         Type = type;
         SetMuscles(muscleGroups);
+        BodyweightShare = bodyweightShare;
 
+        ValidateState();
+    }
+
+    /// <summary>Marks the exercise as a bodyweight one (null: not), with the share of body weight it moves.</summary>
+    public void SetBodyweightShare(decimal? share)
+    {
+        BodyweightShare = share;
         ValidateState();
     }
 
@@ -120,5 +141,12 @@ public class Exercise : AggregateRoot<ExerciseId>
     public bool HasMuscles(IEnumerable<string> muscles) =>
         _targetMuscles.Select(m => m.Value).SequenceEqual(MuscleTree.Normalize(muscles));
 
-    public override void ValidateState() { }
+    public override void ValidateState()
+    {
+        if (BodyweightShare is not { } share) return;
+        if (Type == ExerciseType.Cardio)
+            throw new ArgumentException("A cardio exercise can't be a bodyweight exercise.");
+        if (share is < MinBodyweightShare or > 1)
+            throw new ArgumentException("A bodyweight exercise moves between 1% and 100% of your body weight.");
+    }
 }

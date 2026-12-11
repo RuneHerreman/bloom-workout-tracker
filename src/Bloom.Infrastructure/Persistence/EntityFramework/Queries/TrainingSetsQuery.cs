@@ -32,10 +32,17 @@ public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
                 DistanceUnit = (DistanceUnit?)s.Distance.Unit,
             }).ToListAsync(ct);
 
-        return [.. sets.OrderBy(s => s.LoggedAt).Select(s => new TrainingSetData(
+        var loads = await BodyweightLoads.For(context, [userId], ct);
+
+        return [.. sets.OrderBy(s => s.LoggedAt).Select(s =>
+        {
+            var weight = s.WeightValue is { } w && s.WeightUnit is { } wu ? new WeightData { Value = w, Unit = wu } : null;
+            return new TrainingSetData(
             s.Id, s.LoggedAt, s.ExerciseId, s.Type, s.Marker, s.Reps, s.Rir,
-            s.WeightValue is { } w && s.WeightUnit is { } wu ? new WeightData { Value = w, Unit = wu } : null,
+            weight,
             s.DistanceValue is { } d && s.DistanceUnit is { } du ? new DistanceData { Value = d, Unit = du } : null,
-            s.Duration))];
+            s.Duration,
+            loads.Kg(userId, s.ExerciseId, s.LoggedAt, weight));
+        })];
     }
 }

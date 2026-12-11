@@ -35,6 +35,8 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
     const [type, setType] = useState<ExerciseType>(exercise?.type ?? "Strength");
     const [muscles, setMuscles] = useState<string[]>(() => normalizeMuscles(exercise?.targetMuscles ?? []));
     const [description, setDescription] = useState(exercise?.description ?? "");
+    const [bodyweight, setBodyweight] = useState(exercise?.bodyweightShare != null);
+    const [sharePct, setSharePct] = useState(String(Math.round((exercise?.bodyweightShare ?? 1) * 1000) / 10));
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -43,12 +45,15 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
 
     useEffect(() => { nameRef.current?.focus(); }, []);
 
+    const share = Number(sharePct) / 100;
+    const isBodyweight = bodyweight && type !== "Cardio";
     const errors = {
+        share: isBodyweight && !(share >= 0.01 && share <= 1) ? "Between 1 and 100%" : null,
         name: name.trim() === "" ? "Give your exercise a name" : null,
         muscles: muscles.length === 0 ? "Pick at least one area or muscle" : null,
         description: description.trim() === "" ? "Add a short description or cue" : null,
     };
-    const valid = !errors.name && !errors.muscles && !errors.description;
+    const valid = !errors.name && !errors.share && !errors.muscles && !errors.description;
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -56,7 +61,7 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
         if (!valid || saving) return;
         setSaving(true);
         setError(null);
-        const body = { name: name.trim(), type, targetMuscles: muscles, description: description.trim() };
+        const body = { name: name.trim(), type, targetMuscles: muscles, description: description.trim(), bodyweightShare: isBodyweight ? share : null };
         try {
             const saved = editing
                 ? await updateCustomExercise(exercise.id, body)
@@ -128,6 +133,25 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
                     ))}
                 </div>
             </fieldset>
+
+            {type !== "Cardio" && (
+                <div className="exercise-form-field">
+                    <label className="exercise-form-check">
+                        <input type="checkbox" checked={bodyweight} onChange={e => setBodyweight(e.target.checked)} />
+                        <span>Bodyweight exercise: log only added or assisted weight</span>
+                    </label>
+                    {bodyweight && (
+                        <label className="exercise-form-field">
+                            <span>Share of your body weight it moves (%)</span>
+                            <input type="number" inputMode="decimal" min={1} max={100} step="any" value={sharePct}
+                                onChange={e => setSharePct(e.target.value)} aria-invalid={!!errors.share} />
+                            {errors.share
+                                ? <small className="exercise-form-error">{errors.share}</small>
+                                : <small>Pull-ups and dips move 100%, a push-up about 64%.</small>}
+                        </label>
+                    )}
+                </div>
+            )}
 
             <MuscleTreePicker
                 value={muscles}

@@ -57,6 +57,22 @@ function RirHeader() {
     );
 }
 
+function BodyweightHeader() {
+    return (
+        <p className="set-grid-header-hint">
+            BW ± kg
+            <InfoHint title="Body weight and extra" label="What does the weight mean here?">
+                <p>This exercise moves your body weight, so enter only the difference:</p>
+                <ul className="info-hint-scale">
+                    <li><b>+</b> Weight you added, like a belt</li>
+                    <li><b>−</b> Weight a machine took off</li>
+                    <li><b>0</b> Just your body weight</li>
+                </ul>
+            </InfoHint>
+        </p>
+    );
+}
+
 function SetHeader() {
     return (
         <p className="set-grid-header-hint">
@@ -126,8 +142,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const exerciseType = exerciseInfo?.type ?? "Strength";
     const exerciseName = exerciseInfo?.name ?? "Unknown exercise";
     const isCardio = exerciseType === "Cardio";
+    const bodyweight = !!exerciseInfo?.bodyweightShare;
     const cardioModule = useFeature("cardio");
-    const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}`;
+    const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}${bodyweight ? " is-bodyweight" : ""}`;
     const numbers = workingSetNumbers(items.map(i => i.set));
     const gear = exercise.gear ?? [];
     // Gear is a cardio thing (shoes, bikes); other exercises only show it once something is attached.
@@ -206,7 +223,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     {isCardio ? (
                         <><p>Distance</p><p>Duration</p></>
                     ) : (
-                        <><p>Reps</p><p>Weight</p><RirHeader /></>
+                        <><p>Reps</p>{bodyweight ? <BodyweightHeader /> : <p>Weight</p>}<RirHeader /></>
                     )}
                     <span />
                 </div>
@@ -219,6 +236,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                                 number={numbers[index]}
                                 type={exerciseType}
                                 exerciseName={exerciseName}
+                                bodyweight={bodyweight}
                                 onSetChange={handleSetChange}
                                 onDelete={handleDeleteSet}
                             />

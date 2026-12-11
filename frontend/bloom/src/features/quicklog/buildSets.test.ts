@@ -12,6 +12,13 @@ describe("buildSets", () => {
         expect(summarizeSets(sets)).toEqual(["3 sets: 8 reps × 80 kg"]);
     });
 
+    it("takes added and assisted weight on a bodyweight exercise only", () => {
+        const build = (text: string, bodyweight: boolean) => buildSets(parseQuickLog(text).sets, "Strength", undefined, bodyweight);
+        expect(summarizeSets(build("pull up 3x8 +10", true).sets, true)).toEqual(["3 sets: 8 reps × BW + 10 kg"]);
+        expect(build("pull up 3x8 -20", true).sets[0].weight).toBe(-20);
+        expect(build("bench 3x8 -20", false).problem).toMatch(/below 0/);
+    });
+
     it("uses the unit from the text, else the default (last time's)", () => {
         expect(buildSets(parseQuickLog("bench 3x8 175lb").sets, "Strength").sets[0].weightUnit).toBe("lbs");
         expect(buildSets(parseQuickLog("bench 3x8 175").sets, "Strength", { weightUnit: "lbs", distanceUnit: "km" }).sets[0].weightUnit).toBe("lbs");

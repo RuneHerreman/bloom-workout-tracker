@@ -21,9 +21,12 @@ import { useToast } from "../../context/ToastContext.tsx";
 import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
+import { useBodyWeight } from "../body/useBodyWeight.ts";
 import { buildSuggester, sessionAdvice } from "./suggestions.ts";
 import { getSessionReadiness, saveCheckIn, type CheckInAnswers, type GetSessionReadinessOutput } from "../health/api.ts";
 import { entryToLog, logOutbox, useOutboxEntries } from "./outbox.ts";
+import type { OutboxEntry } from "./outboxCore.ts";
+import { withLoads } from "../../utils/bodyweight.ts";
 import type { SyncState } from "./components/SyncBadge.tsx";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
 import { shouldPrompt } from "./sessionRpe.ts";
@@ -90,9 +93,15 @@ const LogbookPage = () => {
         getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
     }, []);
 
+    const bodyWeight = useBodyWeight();
+    // The server works out what bodyweight sets really moved; a session it hasn't seen yet needs that done here.
+    const entryLog = useCallback((entry: OutboxEntry) => {
+        const waiting = entryToLog(entry);
+        return { ...waiting, exercises: withLoads(waiting.exercises, exercises, bodyWeight(waiting.loggedAt)) };
+    }, [exercises, bodyWeight]);
     const allLogs = useMemo(
-        () => [...outboxEntries.map(entryToLog), ...logs].sort(newestFirst),
-        [outboxEntries, logs]
+        () => [...outboxEntries.map(entryLog), ...logs].sort(newestFirst),
+        [outboxEntries, logs, entryLog]
     );
     const syncStates = useMemo(() => {
         const states = new Map<string, SyncState>();
@@ -103,10 +112,10 @@ const LogbookPage = () => {
 
     // An offline session reached the server: it becomes a normal log with its real id (and stays open if it was).
     useEffect(() => logOutbox.onSynced((entry, serverId) => {
-        setLogs(prev => prev.some(l => l.id === serverId) ? prev : [{ ...entryToLog(entry), id: serverId }, ...prev].sort(newestFirst));
+        setLogs(prev => prev.some(l => l.id === serverId) ? prev : [{ ...entryLog(entry), id: serverId }, ...prev].sort(newestFirst));
         setSyncedIds(prev => new Set(prev).add(serverId));
         setSelectedId(current => current === entry.clientId ? serverId : current);
-    }), []);
+    }), [entryLog]);
 
     const setDraft = useCallback((next: LoggedWorkout | null) => {
         setDraftState(next);
@@ -219,9 +228,14 @@ const LogbookPage = () => {
     }, [scienceOn, suggestionsOn, checkInPrompt, allLogs]);
 
     const handleStartFromTemplate = useCallback((template: WorkoutTemplate) => begin(true, advice => {
-        const suggest = suggestionsOn ? buildSuggester(allLogs, advice) : undefined;
+        const now = new Date();
+        const kg = bodyWeight(now.toISOString());
+        const suggest = suggestionsOn ? buildSuggester(allLogs, advice, now, id => {
+            const share = exercises[id]?.bodyweightShare;
+            return share && kg != null ? share * kg : null;
+        }) : undefined;
         startDraft(createDraft(template.name, templateToExercises(template, previousSets, suggest, !!advice?.extraRir), advice), true);
-    }), [begin, suggestionsOn, allLogs, previousSets, startDraft]);
+    }), [begin, suggestionsOn, bodyWeight, exercises, allLogs, previousSets, startDraft]);
 
     function handleStartBlank() {
         void begin(false, advice => startDraft(createDraft("", [], advice)));
@@ -249,7 +263,8 @@ const LogbookPage = () => {
             return;
         }
         setRpePromptId(ask ? saved.id : null);
-        setLogs(prev => [saved, ...prev].sort(newestFirst));
+        // The outbox may have listed it already, when it synced.
+        setLogs(prev => [saved, ...prev.filter(l => l.id !== saved.id)].sort(newestFirst));
         showLog(saved.id);
         showToast({ message: `“${saved.name}” saved to your logbook` });
     }

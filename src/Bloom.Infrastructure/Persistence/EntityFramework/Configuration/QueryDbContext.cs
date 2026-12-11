@@ -11,6 +11,7 @@ public class QueryDbContext : DbContext
     public DbSet<WorkoutTemplateData> WorkoutTemplates { get; set; } = null!;
     public DbSet<LoggedWorkoutData> LoggedWorkouts { get; set; } = null!;
     public DbSet<UserData> Users { get; set; } = null!;
+    public DbSet<WeighInData> WeighIns { get; set; } = null!;
 
 
     protected QueryDbContext()
@@ -24,7 +25,8 @@ public class QueryDbContext : DbContext
             .ApplyConfiguration(new ExerciseDataConfiguration())
             .ApplyConfiguration(new WorkoutTemplateDataConfiguration())
             .ApplyConfiguration(new LoggedWorkoutDataConfiguration())
-            .ApplyConfiguration(new UserDataConfiguration());
+            .ApplyConfiguration(new UserDataConfiguration())
+            .ApplyConfiguration(new WeighInDataConfiguration());
 
         base.OnModelCreating(modelBuilder);
     }

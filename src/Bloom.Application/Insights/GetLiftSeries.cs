@@ -38,7 +38,7 @@ public class GetLiftSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuer
 
         // Every session of every weighted lift, all time: records need what came before the period.
         var sessions = sets
-            .Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 } && s.Reps is > 0)
+            .Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0)
             .GroupBy(s => (s.WorkoutId, s.ExerciseId))
             .Select(g => (g.Key.ExerciseId, Session: ToSession(g.Key.WorkoutId, g.ToList())))
             .GroupBy(x => x.ExerciseId)

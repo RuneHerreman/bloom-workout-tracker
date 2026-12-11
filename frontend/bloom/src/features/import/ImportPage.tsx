@@ -163,7 +163,7 @@ function ImportPage() {
                 const d = choices.get(key)!.decision;
                 if (d.kind === "skip") continue;
                 if (d.kind === "existing") { ids.set(key, d.exerciseId!); continue; }
-                const made = await createCustomExercise({ name: d.name.trim(), description: `Imported from ${parsed.fileName}`, type: d.type, targetMuscles: d.muscles });
+                const made = await createCustomExercise({ name: d.name.trim(), description: `Imported from ${parsed.fileName}`, type: d.type, targetMuscles: d.muscles, bodyweightShare: d.bodyweightShare ?? null });
                 ids.set(key, made.id);
                 exerciseIds.push(made.id);
             }

@@ -1,3 +1,4 @@
+import { totalKg } from "../../utils/bodyweight.ts";
 import type { BodyEntry } from "../body/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
@@ -47,11 +48,6 @@ function durationSeconds(raw: string | null): number | null {
     return h * 3600 + m * 60 + s;
 }
 
-function toKg(weight: number | null, unit: string | null): number {
-    if (weight == null) return 0;
-    return (unit ?? "kg").toLowerCase() === "lbs" ? weight * 0.45359237 : weight;
-}
-
 function toKm(distance: number | null, unit: string | null): number {
     if (distance == null) return 0;
     const u = (unit ?? "km").toLowerCase();
@@ -80,7 +76,7 @@ export function setRows(logs: LoggedWorkout[], exercises: Record<string, Exercis
             const sets = [...ex.sets].sort((a, b) => a.order - b.order);
             const numbers = workingSetNumbers(sets);
             sets.forEach((s, i) => {
-                const volume = s.reps != null && s.weight != null ? round(s.reps * toKg(s.weight, s.weightUnit)) : null;
+                const volume = s.reps != null && s.weight != null ? round(s.reps * totalKg(s)) : null;
                 rows.push([
                     when, localTime(when), log.name,
                     info?.name ?? "Unknown exercise", info?.type ?? s.type, info?.targetMuscles.join(", ") ?? "",
@@ -103,7 +99,7 @@ export const WORKOUT_COLUMNS = [
 export function workoutRows(logs: LoggedWorkout[]): CellValue[][] {
     return sortedLogs(logs).map(log => {
         const sets = log.exercises.flatMap(e => e.sets);
-        const volume = sets.reduce((n, s) => n + (s.reps ?? 0) * toKg(s.weight, s.weightUnit) * (s.marker === "WarmUp" ? 0 : 1), 0);
+        const volume = sets.reduce((n, s) => n + (s.reps ?? 0) * totalKg(s) * (s.marker === "WarmUp" ? 0 : 1), 0);
         const km = sets.reduce((n, s) => n + toKm(s.distance, s.distanceUnit), 0);
         const seconds = sets.reduce((n, s) => n + (durationSeconds(s.duration) ?? 0), 0);
         return [

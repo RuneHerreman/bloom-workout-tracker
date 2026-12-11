@@ -1,3 +1,4 @@
+import { totalKg } from "../../utils/bodyweight.ts";
 // Turns raw logs into answers: am I getting stronger, am I consistent,
 // is my training balanced, and what needs attention.
 
@@ -18,9 +19,6 @@ export const inRange = (iso: string, r: Range) => {
 };
 
 // ── Set maths ─────────────────────────────────────────────────────────────────
-
-export const toKg = (w: number | null, unit: string | null) =>
-    w == null ? 0 : (unit ?? "kg").toLowerCase() === "lbs" ? w * 0.45359237 : w;
 
 export const toKm = (d: number | null, unit: string | null) => {
     if (d == null) return 0;
@@ -79,11 +77,11 @@ export function exerciseProgress(
     const sorted = [...logs].sort((a, b) => new Date(a.loggedAt).getTime() - new Date(b.loggedAt).getTime());
     for (const log of sorted) {
         for (const ex of log.exercises) {
-            const sets = ex.sets.filter(s => isWorkingStrengthSet(s) && (s.weight ?? 0) > 0 && (s.reps ?? 0) > 0);
+            const sets = ex.sets.filter(s => isWorkingStrengthSet(s) && totalKg(s) > 0 && (s.reps ?? 0) > 0);
             if (!sets.length) continue;
             let best = 0, top = { weight: 0, reps: 0 }, volume = 0, heaviest = 0, heaviestReps = 0, bestSetVolume = 0;
             for (const s of sets) {
-                const kg = toKg(s.weight, s.weightUnit);
+                const kg = totalKg(s);
                 const est = e1rm(kg, s.reps!, s.rir); // reps in reserve count as reps left
                 volume += kg * s.reps!;
                 if (kg > heaviest || (kg === heaviest && s.reps! > heaviestReps)) { heaviest = kg; heaviestReps = s.reps!; }

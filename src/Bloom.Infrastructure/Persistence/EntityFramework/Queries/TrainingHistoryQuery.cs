@@ -26,6 +26,6 @@ public class TrainingHistoryQuery(QueryDbContext context) : ITrainingHistoryQuer
             .Select(u => u.ActiveDays)
             .FirstOrDefaultAsync(ct);
 
-        return new TrainingHistoryData(workouts, exercises, goal);
+        return new TrainingHistoryData(await BodyweightLoads.Fill(context, workouts, ct), exercises, goal);
     }
 }

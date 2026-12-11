@@ -45,6 +45,8 @@ public class LoggedWorkoutDataConfiguration : IEntityTypeConfiguration<LoggedWor
                 sets.Property(s => s.Duration).IsRequired(false);
                 sets.Property(s => s.Reps).IsRequired(false);
                 sets.Property(s => s.Rir).IsRequired(false);
+                sets.Ignore(s => s.LoadKg);
+                sets.Ignore(s => s.TotalKg);
 
                 sets.OwnsOne(s => s.Distance, d =>
                 {
@@ -55,6 +57,7 @@ public class LoggedWorkoutDataConfiguration : IEntityTypeConfiguration<LoggedWor
                 sets.OwnsOne(s => s.Weight, w =>
                 {
                     w.Property(p => p.Value);
+                    w.Ignore(p => p.Kg);
                     w.Property(p => p.Unit).HasConversion<string>();
                 });
             });

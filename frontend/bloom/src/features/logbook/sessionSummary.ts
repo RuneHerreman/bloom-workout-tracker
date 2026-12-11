@@ -1,6 +1,7 @@
+import { totalKg } from "../../utils/bodyweight.ts";
 import type { LoggedExercise, LoggedWorkout } from "./api.ts";
 import type { Exercise } from "../exercises/api.ts";
-import { isWorkingStrengthSet, toKg, toKm, toMinutes } from "../insights/analysis.ts";
+import { isWorkingStrengthSet, toKm, toMinutes } from "../insights/analysis.ts";
 import { areaOf, areaOrder, musclesOf } from "../exercises/muscles.ts";
 
 export { areaOf };
@@ -33,11 +34,11 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 
 function workingVolumeKg(exercises: LoggedExercise[]): number {
     return exercises.reduce((t, ex) =>
-        t + ex.sets.filter(isWorkingStrengthSet).reduce((s, set) => s + toKg(set.weight, set.weightUnit) * (set.reps ?? 0), 0), 0);
+        t + ex.sets.filter(isWorkingStrengthSet).reduce((s, set) => s + totalKg(set) * (set.reps ?? 0), 0), 0);
 }
 
 function heaviestKg(ex: LoggedExercise): number {
-    return Math.max(0, ...ex.sets.filter(s => isWorkingStrengthSet(s) && (s.reps ?? 0) > 0).map(s => toKg(s.weight, s.weightUnit)));
+    return Math.max(0, ...ex.sets.filter(s => isWorkingStrengthSet(s) && (s.reps ?? 0) > 0).map(s => totalKg(s)));
 }
 
 /**

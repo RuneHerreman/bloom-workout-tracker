@@ -1,6 +1,7 @@
+import { totalKg } from "../../utils/bodyweight.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
-import { inRange, isWorkingStrengthSet, toKg, toKm, toMinutes, type Range } from "./analysis.ts";
+import { inRange, isWorkingStrengthSet, toKm, toMinutes, type Range } from "./analysis.ts";
 
 /** One exercise in one workout that used the item. */
 export interface GearSession {
@@ -87,7 +88,7 @@ export function gearUsage(logs: LoggedWorkout[], exercises: Record<string, Exerc
                 if (s.marker === "WarmUp") continue;
                 sets += 1;
                 reps += s.reps ?? 0;
-                if (isWorkingStrengthSet(s) && s.reps) volumeKg += toKg(s.weight, s.weightUnit) * s.reps;
+                if (isWorkingStrengthSet(s) && s.reps) volumeKg += totalKg(s) * s.reps;
             }
             const session: GearSession = { logId: log.id, date: log.loggedAt, exerciseId: ex.exerciseId, km, minutes, sets, reps, volumeKg };
             for (const g of new Set(ex.gear)) {

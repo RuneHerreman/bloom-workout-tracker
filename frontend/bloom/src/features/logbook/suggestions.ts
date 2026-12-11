@@ -1,4 +1,5 @@
 import { MAX_REPS, estimateOneRepMax, repsToFailure, weightForReps, roundDownToStep } from "../../utils/bodyMath.ts";
+import { loggedKg } from "../../utils/bodyweight.ts";
 import type { LoggedSet, LoggedWorkout, SessionAdvice } from "./api.ts";
 
 // Suggested weights (#89): shown as placeholders, the user always decides. The rules are written down in
@@ -29,10 +30,14 @@ interface ExerciseHistory {
     recentMax: number;
 }
 
-function historyOf(logs: LoggedWorkout[], exerciseId: string, now: Date): ExerciseHistory | null {
+/** A bodyweight exercise is worked out on the total load, body weight included. */
+const inTotal = (s: LoggedSet, ownKg: number | null): LoggedSet =>
+    ownKg === null || s.type === "Cardio" ? s : { ...s, weight: s.loadKg ?? ownKg + loggedKg(s), weightUnit: "kg" };
+
+function historyOf(logs: LoggedWorkout[], exerciseId: string, now: Date, ownKg: number | null): ExerciseHistory | null {
     const sessions = logs
         .filter(l => new Date(l.loggedAt) <= now)
-        .map(l => ({ day: dayOf(l.loggedAt), at: new Date(l.loggedAt).getTime(), sets: l.exercises.filter(e => e.exerciseId === exerciseId).flatMap(e => e.sets).filter(isWorkingSet) }))
+        .map(l => ({ day: dayOf(l.loggedAt), at: new Date(l.loggedAt).getTime(), sets: l.exercises.filter(e => e.exerciseId === exerciseId).flatMap(e => e.sets).map(s => inTotal(s, ownKg)).filter(isWorkingSet) }))
         .filter(s => s.sets.length > 0)
         .sort((a, b) => b.at - a.at);
     if (sessions.length === 0) return null;
@@ -57,6 +62,7 @@ export interface SetTarget {
 }
 
 export interface SuggestedLoad {
+    /** On a bodyweight exercise: what to add, or (below 0) the assistance. */
     weight: number;
     weightUnit: "kg" | "lbs";
     /** Null when neither the plan, the last session nor the easing names one. */
@@ -65,11 +71,15 @@ export interface SuggestedLoad {
 
 export type Suggester = (exerciseId: string, target: SetTarget) => SuggestedLoad | null;
 
+/** The kilos of your own body an exercise moves today; null when it isn't a bodyweight exercise. */
+export type OwnWeight = (exerciseId: string) => number | null;
+
 /** Suggests loads from the logs, held or eased as `advice` says. Null for a set it knows nothing about. */
-export function buildSuggester(logs: LoggedWorkout[], advice: SessionAdvice | null | undefined, now = new Date()): Suggester {
+export function buildSuggester(logs: LoggedWorkout[], advice: SessionAdvice | null | undefined, now = new Date(), ownWeight: OwnWeight = () => null): Suggester {
     const cache = new Map<string, ExerciseHistory | null>();
     return (exerciseId, { order, reps, plannedRir }) => {
-        if (!cache.has(exerciseId)) cache.set(exerciseId, historyOf(logs, exerciseId, now));
+        const own = ownWeight(exerciseId);
+        if (!cache.has(exerciseId)) cache.set(exerciseId, historyOf(logs, exerciseId, now, own));
         const history = cache.get(exerciseId);
         if (!history || !reps || reps > MAX_REPS) return null;
 
@@ -83,9 +93,12 @@ export function buildSuggester(logs: LoggedWorkout[], advice: SessionAdvice | nu
         if (repsToFailure(reps, known) > MAX_REPS) return null;
 
         const step = PLATE_STEP[unit];
-        let weight = loadFor(recentMax, reps, rir, step);
-        if (advice?.low) weight = Math.max(Math.min(weight, heldLoad(lastSets, lastMax, reps, rir, step)), weight - step);
-        return weight > 0 ? { weight, weightUnit: unit, rir: known === null && extra === 0 ? null : rir } : null;
+        // What goes on the belt (or the assistance) is rounded, not the total.
+        const toLog = (total: number) => roundDownToStep(total - (own ?? 0), step);
+        let weight = toLog(loadFor(recentMax, reps, rir, 0));
+        if (advice?.low) weight = Math.max(Math.min(weight, own === null ? heldLoad(lastSets, lastMax, reps, rir, step) : toLog(heldLoad(lastSets, lastMax, reps, rir, 0))), weight - step);
+        weight = weight === 0 ? 0 : weight;
+        return weight + (own ?? 0) > 0 && (own !== null || weight > 0) ? { weight, weightUnit: unit, rir: known === null && extra === 0 ? null : rir } : null;
     };
 }
 

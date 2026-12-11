@@ -101,6 +101,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("BodyweightShare")
+                        .HasColumnType("numeric(4,3)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");

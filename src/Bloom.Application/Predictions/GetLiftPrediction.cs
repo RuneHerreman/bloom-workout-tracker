@@ -37,7 +37,7 @@ public class GetLiftPrediction(IUnitOfWork uow, ICurrentUser currentUser, ITrain
 
         var from = input.Today.AddDays(-LookBackDays).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         List<TrendPoint> points = [.. (await setsQuery.Fetch(currentUser.UserId.Value, from, ct))
-            .Where(s => s.ExerciseId == input.ExerciseId && InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 } && s.Reps is > 0)
+            .Where(s => s.ExerciseId == input.ExerciseId && InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0)
             .GroupBy(s => InsightSeries.Day(s.LoggedAt))
             .OrderBy(g => g.Key)
             .Select(g => new TrendPoint(g.Key, (double)g.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))];

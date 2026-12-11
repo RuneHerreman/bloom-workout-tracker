@@ -52,11 +52,12 @@ public class LoggedSet : Entity<LoggedSetId>
         return set;
     }
 
-    public static LoggedSet CreateStrength(int order, int reps, decimal weight, WeightUnit unit, int? rir, SetMarker? marker = null)
-        => CreateStrengthLike(ExerciseType.Strength, order, reps, weight, unit, rir, marker);
+    /// <param name="bodyweight">The exercise moves body weight: the weight is added to it, or (below 0) assistance.</param>
+    public static LoggedSet CreateStrength(int order, int reps, decimal weight, WeightUnit unit, int? rir, SetMarker? marker = null, bool bodyweight = false)
+        => CreateStrengthLike(ExerciseType.Strength, order, reps, weight, unit, rir, marker, bodyweight);
 
-    public static LoggedSet CreatePlyometric(int order, int reps, decimal weight, WeightUnit unit, int? rir, SetMarker? marker = null)
-        => CreateStrengthLike(ExerciseType.Plyometric, order, reps, weight, unit, rir, marker);
+    public static LoggedSet CreatePlyometric(int order, int reps, decimal weight, WeightUnit unit, int? rir, SetMarker? marker = null, bool bodyweight = false)
+        => CreateStrengthLike(ExerciseType.Plyometric, order, reps, weight, unit, rir, marker, bodyweight);
 
     private static LoggedSet CreateStrengthLike(
         ExerciseType type,
@@ -65,7 +66,8 @@ public class LoggedSet : Entity<LoggedSetId>
         decimal weight,
         WeightUnit unit,
         int? rir,
-        SetMarker? marker = null)
+        SetMarker? marker,
+        bool bodyweight)
     {
         if (type is not (ExerciseType.Strength or ExerciseType.Plyometric))
             throw new ArgumentOutOfRangeException(nameof(type), type, "Type must be Strength or Plyometric.");
@@ -73,7 +75,7 @@ public class LoggedSet : Entity<LoggedSetId>
         var set = new LoggedSet(EntityId.New<LoggedSetId>(), type, order)
         {
             Reps = ValueObjects.Reps.Create(reps),
-            Weight = ValueObjects.Weight.Create(weight, unit),
+            Weight = bodyweight ? ValueObjects.Weight.CreateOnTopOfBodyweight(weight, unit) : ValueObjects.Weight.Create(weight, unit),
             Rir = rir.HasValue ? ValueObjects.RIR.Create(rir.Value) : null,
             Marker = marker,
 

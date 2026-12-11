@@ -32,6 +32,18 @@ public sealed class LiftPredictionTests : ApplicationTestBase
         return (await new GetLiftPrediction(UnitOfWork, StubCurrentUser.With(_user.Id), _query).Execute(new GetLiftPredictionInput(Squat, Today))).Prediction;
     }
 
+    [Fact]
+    public async Task A_bodyweight_lift_is_predicted_by_its_total_load()
+    {
+        // Logged as 20 kg and up on top of 80 kg of body weight.
+        Train(30, i => 20 + i * 0.5 + Wobble(i));
+        var sets = _query.Sets.ToList();
+        _query.Sets.Clear();
+        foreach (var s in sets) _query.Sets.Add(s with { LoadKg = 80 + s.Weight!.Value });
+
+        Assert.InRange((await Get())!.Days[0].Kg, 126, 132);
+    }
+
     private static double Wobble(int i) => (i % 5 - 2) * 0.8;
 
     [Fact]
