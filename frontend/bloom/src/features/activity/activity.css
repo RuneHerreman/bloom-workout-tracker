@@ -66,9 +66,8 @@
     grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
     margin: 0;
     background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
-    box-shadow: var(--shadow-sm);
 }
 
 .activity-stat {
@@ -129,9 +128,8 @@
     display: flex;
     flex-direction: column;
     background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
-    box-shadow: var(--shadow-sm);
     padding: 0.75rem 1rem 0.5rem;
 }
 
@@ -245,9 +243,8 @@
 .activity-table-scroll {
     overflow-x: auto;
     background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
-    box-shadow: var(--shadow-sm);
 }
 
 .activity-splits { width: 100%; border-collapse: collapse; font-size: var(--text-base); font-variant-numeric: tabular-nums; }
@@ -352,9 +349,8 @@
     gap: 1rem;
     padding: 1rem 1.25rem;
     background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
-    box-shadow: var(--shadow-sm);
 }
 .activity-zones-bar { display: flex; height: 1.25rem; gap: 0.125rem; border-radius: var(--radius-sm); overflow: hidden; }
 .activity-zones-seg { min-width: 0; }
@@ -394,9 +390,8 @@
     position: relative;   /* contains the visually hidden header, which would otherwise widen the page */
     overflow-x: auto;
     background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
-    box-shadow: var(--shadow-sm);
 }
 .best-efforts { width: 100%; border-collapse: collapse; font-size: var(--text-base); font-variant-numeric: tabular-nums; }
 .best-efforts th, .best-efforts td { padding: 0.5rem 0.9rem; text-align: right; white-space: nowrap; border-bottom: 0.0625rem solid var(--border-light); }
