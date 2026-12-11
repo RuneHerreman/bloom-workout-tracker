@@ -801,6 +801,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/predictions/races": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Race times (5 km to marathon) predicted from your best efforts of the last 12 weeks, with a range. Null when Predictions or Cardio are switched off or there's nothing to go by. */
+        get: operations["GetRacePredictionsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/predictions/lifts/{ExerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One lift's estimated 1RM for the next 12 weeks with an 80% range, and how far off such predictions were in the past. Null when Predictions are switched off or there's too little history. */
+        get: operations["GetLiftPredictionController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body": {
         parameters: {
             query?: never;
@@ -2105,6 +2139,9 @@ export interface components {
             zones: null | components["schemas"]["HeartRateZonesData"];
             automatic: components["schemas"]["AutomaticZonesData"];
         };
+        GetLiftPredictionOutput: {
+            prediction: null | components["schemas"]["LiftPredictionData"];
+        };
         GetLiftSeriesOutput: {
             /** Format: date */
             from: string;
@@ -2145,6 +2182,9 @@ export interface components {
             averagePeriods: number | string;
             prs: components["schemas"]["PeriodPr"][];
             goal: null | components["schemas"]["GoalProgress"];
+        };
+        GetRacePredictionsOutput: {
+            predictions: null | components["schemas"]["RacePredictionsData"];
         };
         GetReadinessOutput: {
             readiness: null | components["schemas"]["ReadinessData"];
@@ -2257,6 +2297,13 @@ export interface components {
             announce: boolean;
             progress: null | components["schemas"]["GoalProgressData"];
         };
+        GoalEtaData: {
+            outlook: string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+        };
         GoalPointData: {
             /** Format: date */
             date: string;
@@ -2288,6 +2335,7 @@ export interface components {
             /** Format: int32 */
             periodsDone: null | number | string;
             points: components["schemas"]["GoalPointData"][];
+            eta?: null | components["schemas"]["GoalEtaData"];
         };
         GoogleHealthStatusResponse: {
             available: boolean;
@@ -2588,6 +2636,27 @@ export interface components {
             /** Format: int32 */
             month: number | string;
             entries: components["schemas"]["LeaderboardEntryResponse"][];
+        };
+        LiftPredictionData: {
+            days: components["schemas"]["LiftPredictionDay"][];
+            /** Format: int32 */
+            sessions: number | string;
+            /** Format: double */
+            typicalErrorKg: null | number | string;
+            /** Format: double */
+            typicalErrorPct: null | number | string;
+            /** Format: int32 */
+            checks: number | string;
+        };
+        LiftPredictionDay: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            kg: number | string;
+            /** Format: double */
+            lowKg: number | string;
+            /** Format: double */
+            highKg: number | string;
         };
         LiftSession: {
             /** Format: uuid */
@@ -3033,6 +3102,32 @@ export interface components {
         PromptPreferences: {
             sessionRpe: components["schemas"]["PromptFrequency"];
             readinessCheckIn: components["schemas"]["PromptFrequency"];
+        };
+        RacePredictionData: {
+            key: string;
+            label: string;
+            /** Format: double */
+            seconds: null | number | string;
+            /** Format: double */
+            fastSeconds: null | number | string;
+            /** Format: double */
+            slowSeconds: null | number | string;
+            neededLabel: null | string;
+            fromLabel: string;
+            /** Format: double */
+            fromSeconds: number | string;
+            /** Format: date */
+            fromDate: string;
+        };
+        RacePredictionsData: {
+            /** Format: double */
+            exponent: number | string;
+            personal: boolean;
+            /** Format: double */
+            typicalErrorPct: null | number | string;
+            /** Format: int32 */
+            checks: number | string;
+            races: components["schemas"]["RacePredictionData"][];
         };
         RateLoggedWorkoutSessionBody: {
             /** Format: int32 */
@@ -5077,6 +5172,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetCardioSeriesOutput"];
+                };
+            };
+        };
+    };
+    GetRacePredictionsController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetRacePredictionsOutput"];
+                };
+            };
+        };
+    };
+    GetLiftPredictionController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path: {
+                ExerciseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetLiftPredictionOutput"];
                 };
             };
         };

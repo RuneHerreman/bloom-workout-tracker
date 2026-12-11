@@ -12,6 +12,7 @@ import { toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { avg, dayLabel, fmt, per, perLabel, rangeProps, toPoints, usePeriod } from "./shared.ts";
 import Picker from "./Picker.tsx";
+import RacePredictions from "../../predictions/RacePredictions.tsx";
 
 type Show = "distance" | "time" | "pace";
 const SHOWS: { value: Show; label: string }[] = [{ value: "distance", label: "Distance" }, { value: "time", label: "Time" }, { value: "pace", label: "Pace" }];
@@ -121,6 +122,8 @@ export function BestEffortsMetric({ def }: { def: MetricDef }) {
             picker={data && data.length > 0 ? (
                 <Picker base={metricPath("best-efforts")} selected={record ? recordId(record) : null} allLabel="All efforts" chips={5}
                     items={data.map(r => ({ id: recordId(r), name: `${r.label} ${r.sport === "Running" ? "run" : "ride"}`, meta: `Best ${effortValue(r.best.effort)}` }))} />
-            ) : null} />
+            ) : null}>
+            {record?.sport === "Running" && <RacePredictions />}
+        </MetricPage>
     );
 }

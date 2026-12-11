@@ -15,6 +15,10 @@ export interface ChartSeries {
     area?: boolean;
     /** Raw readings behind a trend: smaller, quieter dots. */
     quiet?: boolean;
+    /** A dashed line (a projection). */
+    dashed?: boolean;
+    /** The keys of the low and high values a wash is drawn between. */
+    band?: [low: string, high: string];
 }
 
 export interface ChartPoint {
@@ -84,6 +88,7 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
         series.forEach(s => { if (!s.stack && p.values[s.key] != null) all.push(p.values[s.key]!); });
         stacks.forEach(group => all.push(group.reduce((sum, s) => sum + (p.values[s.key] ?? 0), 0)));
     });
+    series.forEach(s => s.band?.forEach(k => points.forEach(p => { if (p.values[k] != null) all.push(p.values[k]!); })));
     if (target != null) all.push(target);
     const hasBars = series.some(s => s.kind === "bars");
     let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
@@ -133,6 +138,12 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
         const pts = points.filter(p => p.values[s.key] != null);
         if (pts.length < 2) return "";
         return `${linePath(s)}L${xOf(pts[pts.length - 1].t).toFixed(1)},${base.toFixed(1)}L${xOf(pts[0].t).toFixed(1)},${base.toFixed(1)}Z`;
+    };
+    const bandPath = ([low, high]: [string, string]) => {
+        const pts = points.filter(p => p.values[low] != null && p.values[high] != null);
+        if (pts.length < 2) return "";
+        const at = (p: ChartPoint, k: string) => `${xOf(p.t).toFixed(1)},${yOf(p.values[k]!).toFixed(1)}`;
+        return `M${[...pts.map(p => at(p, high)), ...pts.reverse().map(p => at(p, low))].join("L")}Z`;
     };
     const bar = (x: number, yTop: number, yBottom: number, color: string, key: string, roundTop: boolean) => {
         const h = Math.max(0, yBottom - yTop);
@@ -196,6 +207,7 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                         </g>
                     )}
 
+                    {series.map(s => s.band && <path key={`b-${s.key}`} d={bandPath(s.band)} fill="var(--chart-1-wash)" className="tchart-band" />)}
                     {series.filter(s => s.kind === "line" && s.area).map(s => <path key={`a-${s.key}`} d={areaPath(s)} fill="var(--chart-1-wash)" />)}
                     {series.filter(s => s.kind === "dots").map(s => points.map((p, i) => p.values[s.key] == null ? null : (
                         <circle key={`${s.key}-${i}`} cx={xOf(p.t)} cy={yOf(p.values[s.key]!)} r={s.quiet ? 2.5 : 3.5}
@@ -203,8 +215,8 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                     )))}
                     {series.filter(s => s.kind === "line").map(s => (
                         <g key={`l-${s.key}`}>
-                            <path d={linePath(s)} fill="none" stroke={s.color} className="tchart-line" />
-                            {(n <= DOT_LIMIT ? points.map((_, i) => i) : selected != null ? [selected] : []).map(i => {
+                            <path d={linePath(s)} fill="none" stroke={s.color} className={s.dashed ? "tchart-line tchart-dashed" : "tchart-line"} />
+                            {(n <= DOT_LIMIT && !s.dashed ? points.map((_, i) => i) : selected != null ? [selected] : []).map(i => {
                                 const v = points[i]?.values[s.key];
                                 return v == null ? null : (
                                     <circle key={i} cx={xOf(points[i].t)} cy={yOf(v)} r={selected === i ? 4.5 : 2.75} fill={s.color} className={selected === i ? "tchart-dot" : "tchart-dot tchart-dot-small"} />

@@ -78,13 +78,48 @@ export function nowText(g: GoalData): string {
     return `${formatValue(g.kind, p.current)} now${g.startValue != null ? ` · started at ${formatValue(g.kind, g.startValue)}` : ""}`;
 }
 
-/** When it's going to happen, in a sentence. */
-export function outlookText(g: GoalData, now = new Date()): string {
+/** When a lift is likely reached: "between 5 May and 20 Jun". Null without dates. */
+function etaRange(g: GoalData, now: Date): string | null {
+    const eta = g.progress?.eta;
+    if (!eta?.from) return null;
+    const from = formatGoalDate(eta.from, now);
+    if (!eta.to) return `from ${from}, but it may take more than 12 weeks`;
+    return eta.to === eta.from ? `around ${from}` : `between ${from} and ${formatGoalDate(eta.to, now)}`;
+}
+
+/** The same for a tight spot: "5 May – 20 Jun", "Around 5 May". Null without a date. */
+export function shortEta(g: GoalData, now = new Date()): string | null {
+    const eta = g.progress?.eta;
+    if (eta?.from) {
+        const from = formatGoalDate(eta.from, now);
+        return !eta.to ? `From ${from}` : eta.to === eta.from ? `Around ${from}` : `${from} – ${formatGoalDate(eta.to, now)}`;
+    }
+    return g.progress?.projectedOn ? `Around ${formatGoalDate(g.progress.projectedOn, now)}` : null;
+}
+
+function liftOutlook(g: GoalData, now: Date): string {
+    const eta = g.progress?.eta, deadline = g.deadline && formatGoalDate(g.deadline, now);
+    if (!eta) return "A likely date shows after about 8 weeks of this lift.";
+    if (eta.outlook === "NotOnTrend") return "Not on your current trend.";
+    const when = etaRange(g, now);
+    if (!when) return "More than 12 weeks away on your current trend.";
+    if (!deadline) return `Likely ${when}.`;
+    if (eta.from! > g.deadline!) return `Likely ${when}, after your deadline of ${deadline}.`;
+    return `${eta.to && eta.to <= g.deadline! ? "On track: likely" : "Likely"} ${when}; deadline ${deadline}.`;
+}
+
+/** When it's going to happen, in a sentence. `predictions`: whether they're on in Settings. */
+export function outlookText(g: GoalData, now = new Date(), predictions = true): string {
     const p = g.progress;
     if (g.status === "Achieved") return `Reached on ${formatGoalDate(g.achievedOn!, now)}`;
     if (!p || g.status === "Archived") return "";
     const when = p.projectedOn ? formatGoalDate(p.projectedOn, now) : null;
-    if (g.status === "Missed") return `The deadline was ${formatGoalDate(g.deadline!, now)}${when ? `; at this pace you get there around ${when}` : ""}.`;
+    if (g.status === "Missed") {
+        const there = etaRange(g, now) ?? (when && `around ${when}`);
+        return `The deadline was ${formatGoalDate(g.deadline!, now)}${there ? `; at this pace you get there ${there}` : ""}.`;
+    }
+    if (!predictions) return g.deadline ? `Deadline ${formatGoalDate(g.deadline, now)}.` : "";
+    if (g.kind === "Lift") return liftOutlook(g, now);
     if (when) {
         if (g.deadline && p.projectedOn! > g.deadline) return `At this pace around ${when}, after your deadline of ${formatGoalDate(g.deadline, now)}.`;
         return `${g.deadline ? "On track" : "At this pace"}: around ${when}${g.deadline ? `, deadline ${formatGoalDate(g.deadline, now)}` : ""}.`;
@@ -96,8 +131,7 @@ export function outlookText(g: GoalData, now = new Date()): string {
 /** For a row on the dashboard. */
 export function shortOutlook(g: GoalData, now = new Date()): string {
     if (g.status === "Missed") return "Deadline passed";
-    if (g.progress?.projectedOn) return `Around ${formatGoalDate(g.progress.projectedOn, now)}`;
-    return g.deadline ? `By ${formatGoalDate(g.deadline, now)}` : "";
+    return shortEta(g, now) ?? (g.deadline ? `By ${formatGoalDate(g.deadline, now)}` : "");
 }
 
 /** "−0.7 kg a week". */

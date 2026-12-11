@@ -10,6 +10,7 @@ using Bloom.Application.Insights;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Nutrition;
+using Bloom.Application.Predictions;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
 using Bloom.Application.Strava;
@@ -77,6 +78,9 @@ public static class ApplicationModule
             Math.Max(1, configuration.GetValue("TrainingLoad:FatigueDays", 7)),
             Math.Max(0, configuration.GetValue("TrainingLoad:MinutesPerSet", 3d))));
         services.AddScoped<IUseCase<GetTrainingLoadInput, GetTrainingLoadOutput>, GetTrainingLoad>();
+        //      PREDICTIONS
+        services.AddScoped<IUseCase<GetRacePredictionsInput, GetRacePredictionsOutput>, GetRacePredictions>();
+        services.AddScoped<IUseCase<GetLiftPredictionInput, GetLiftPredictionOutput>, GetLiftPrediction>();
         //      GOALS
         services.AddScoped<IUseCase<GetGoalsInput, GetGoalsOutput>, GetGoals>();
         services.AddScoped<IUseCase<CreateGoalInput, CreateGoalOutput>, CreateGoal>();
