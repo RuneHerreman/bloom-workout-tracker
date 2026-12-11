@@ -9,15 +9,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.75rem;
-    min-height: 1.75rem;
-    margin-left: -0.35rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    margin-left: -0.5rem;
     border-radius: 50%;
     color: var(--ink);
     transition: background var(--transition);
 }
-/* The serif title sits a touch above its line box centre: lift the chevron to its optical middle. */
-.ui-back svg { transform: translateY(-0.125rem); }
+/* The serif title sits a touch above its line box centre: lift the whole button (so its hover circle stays centred on the chevron). */
+.ui-back { transform: translateY(-0.125rem); }
+/* A left-pointing chevron's mass sits at its arms, so it reads shifted left in its circle: nudge it right. */
+.ui-back svg { transform: translateX(0.0625rem); }
 .ui-back:hover { background: var(--surface-less-light); }
 .ui-back:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 @media (pointer: coarse) {
