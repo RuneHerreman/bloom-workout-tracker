@@ -1203,12 +1203,15 @@
         width: 100%;
         max-width: 100%;
         min-width: unset;
+        /* A short sheet (an info hint) still has room to breathe, and clears the home indicator. */
+        min-height: 11rem;
         max-height: 80vh;
         overflow: hidden;
         border-radius: var(--widget-border-radius) var(--widget-border-radius) 0 0;
         border-bottom: none;
         animation: overlay-slide-up 0.2s ease-out both;
     }
+  .overlay-content { padding-bottom: calc(var(--card-pad) + env(safe-area-inset-bottom, 0px)); }
   @keyframes overlay-slide-up {
         from { opacity: 0; transform: translateY(2rem); }
         to   { opacity: 1; transform: translateY(0); }
