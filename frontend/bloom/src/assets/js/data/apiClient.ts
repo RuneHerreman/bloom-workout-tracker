@@ -41,7 +41,7 @@ export function onServerContact(listener: () => void): () => void {
 }
 
 // Pages where a 401 is expected (not logged in yet) and must not trigger a redirect.
-const PUBLIC_PATHS = ["/", "/login", "/signup"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
 
 export async function fetchFromServer<T>(
     path: string,
@@ -73,7 +73,8 @@ export async function fetchFromServer<T>(
         throw sessionExpired;
     }
 
-    if (response.status === 204) {
+    // 202 has no body either: accepted, handled later.
+    if (response.status === 204 || response.status === 202) {
         return undefined as T;
     }
 

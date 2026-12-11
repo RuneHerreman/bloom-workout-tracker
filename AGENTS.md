@@ -131,7 +131,7 @@ Feature-specific rules live in `.agents/docs/`, so they're only loaded when you 
 - `insights.md`: the insight engine (what goes together with performance) and its statistics.
 - `nutrition.md`: food log and the expenditure estimate.
 - `readiness.md`: HRV, resting heart rate and sleep against a personal baseline; the check-in and suggested weights.
-- `auth-and-integrations.md`: personal access tokens and scopes, webhooks, email, scheduled jobs (`IScheduledJob`),
+- `auth-and-integrations.md`: signing in, password resets and rate limits, personal access tokens and scopes, webhooks, email, scheduled jobs (`IScheduledJob`),
   adding a health data source.
 
 ## Feature toggles **(tested)**

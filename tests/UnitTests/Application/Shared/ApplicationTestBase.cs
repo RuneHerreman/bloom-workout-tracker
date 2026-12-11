@@ -9,6 +9,7 @@ using Bloom.Domain.Imports;
 using Bloom.Domain.Insights;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
+using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Strava;
@@ -46,6 +47,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryCheckInRepository CheckInRepository;
     protected readonly InMemoryGoalRepository GoalRepository = new();
     protected readonly InMemoryInsightFeedbackRepository InsightFeedbackRepository = new();
+    protected readonly InMemoryPasswordResetRepository PasswordResetRepository = new();
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
@@ -85,6 +87,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<ICheckInRepository>(CheckInRepository);
         UnitOfWork.RegisterRepository<IGoalRepository>(GoalRepository);
         UnitOfWork.RegisterRepository<IInsightFeedbackRepository>(InsightFeedbackRepository);
+        UnitOfWork.RegisterRepository<IPasswordResetRepository>(PasswordResetRepository);
         UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
         UnitOfWork.RegisterRepository<IUserRepository>(UserRepository);
         UnitOfWork.RegisterRepository<IExerciseRepository>(ExerciseRepository);

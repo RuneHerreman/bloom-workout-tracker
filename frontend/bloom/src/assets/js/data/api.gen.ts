@@ -38,6 +38,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Whether this Bloom can mail a password reset link. */
+        get: operations["GetPasswordResetOptionsController"];
+        put?: never;
+        /** @description Ask for a password reset link by email. Answers the same whether or not the address has an account. */
+        post: operations["RequestPasswordResetController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/password-reset/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Whether a password reset link still works. */
+        post: operations["CheckPasswordResetController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/password-reset/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Choose a new password with a reset link. Ends every session; the link works once. */
+        post: operations["ResetPasswordController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/logout": {
         parameters: {
             query?: never;
@@ -1857,6 +1909,12 @@ export interface components {
             limited: boolean;
             status: string;
         };
+        CheckPasswordResetBody: {
+            token: string;
+        };
+        CheckPasswordResetOutput: {
+            usable: boolean;
+        };
         CopyFoodEntriesBody: {
             /** Format: date */
             fromDate: string;
@@ -2231,6 +2289,9 @@ export interface components {
         };
         GetNutritionTargetsOutput: {
             targets: null | components["schemas"]["NutritionTargetsData"];
+        };
+        GetPasswordResetOptionsOutput: {
+            byEmail: boolean;
         };
         GetPeriodSummaryOutput: {
             /** Format: date */
@@ -3339,6 +3400,13 @@ export interface components {
             /** Format: int32 */
             templates: number | string;
         };
+        RequestPasswordResetBody: {
+            email: string;
+        };
+        ResetPasswordBody: {
+            token: string;
+            newPassword: string;
+        };
         RoutePolylineData: {
             /** Format: uuid */
             workoutId: string;
@@ -3818,6 +3886,94 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LoginUserBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetPasswordResetOptionsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetPasswordResetOptionsOutput"];
+                };
+            };
+        };
+    };
+    RequestPasswordResetController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPasswordResetBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CheckPasswordResetController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckPasswordResetBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckPasswordResetOutput"];
+                };
+            };
+        };
+    };
+    ResetPasswordController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordBody"];
             };
         };
         responses: {

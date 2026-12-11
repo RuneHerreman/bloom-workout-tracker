@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { login } from "../api.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
@@ -11,6 +11,7 @@ function LoginCredentials() {
     const [errorMessage, setErrorMessage] = useState("");
     const { markAuthenticated } = useAuth();
     const navigate = useNavigate();
+    const passwordReset = (useLocation().state as { passwordReset?: boolean } | null)?.passwordReset === true;
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,6 +29,7 @@ function LoginCredentials() {
         <section id="login" className="loginsignup-form">
             <h1>Log in</h1>
             <p>Log into your account to start saving your progress and sync on other devices</p>
+            {passwordReset && <p className="auth-notice" role="status">Your password is changed. Log in with the new one.</p>}
             <form onSubmit={handleLogin}>
                 <div>
                     <label htmlFor="email"></label>
@@ -51,9 +53,9 @@ function LoginCredentials() {
                         onChange={(e) => setPassword(e.target.value)}
                     />
                 </div>
-                {errorMessage && <p className="error-message">{errorMessage}</p>}
+                {errorMessage && <p className="error-message" role="alert">{errorMessage}</p>}
                 <div id="login-checks">
-                    <a id="forgot-password">Forgot password?</a>
+                    <Link to="/forgot-password">Forgot password?</Link>
                 </div>
                 <div id="login-action">
                     <button type="submit">Log In</button>

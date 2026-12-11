@@ -9,6 +9,12 @@ public interface IAppLinks
     /// <summary>Absolute link to the year-in-review page, or null when <see cref="IsConfigured"/> is false.</summary>
     string? YearInReview(int year);
 
+    /// <summary>
+    /// Absolute link to choose a new password, or null when <see cref="IsConfigured"/> is false. The secret is in the
+    /// fragment, which browsers don't send, so it ends up in no server's log.
+    /// </summary>
+    string? PasswordReset(string secret);
+
     /// <summary>Absolute link to the food log, or null when <see cref="IsConfigured"/> is false.</summary>
     string? Food();
 }

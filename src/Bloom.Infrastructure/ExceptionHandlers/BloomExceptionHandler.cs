@@ -1,3 +1,4 @@
+using Bloom.Infrastructure.WebApi;
 using Bloom.Shared.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
@@ -14,6 +15,12 @@ public sealed class BloomExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
+        if (exception is TooManyAttemptsException tooMany)
+        {
+            await AuthRateLimit.WriteTooMany(httpContext, tooMany.RetryAfter, cancellationToken);
+            return true;
+        }
+
         var (status, detail) = exception switch
         {
             UserAlreadyExistsException e => (StatusCodes.Status409Conflict, e.Message),
@@ -53,6 +60,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             GoogleHealthReconnectRequiredException e => (StatusCodes.Status409Conflict, e.Message),
             GoogleHealthApiException => (StatusCodes.Status502BadGateway, "Google Health refused the request; try again later."),
 
+            PasswordResetLinkInvalidException e => (StatusCodes.Status410Gone, e.Message),
             EmailNotConfiguredException e => (StatusCodes.Status409Conflict, e.Message),
             EmailDeliveryException => (StatusCodes.Status502BadGateway, "The mail server didn't accept the email. Check the SMTP settings and the server log."),
 

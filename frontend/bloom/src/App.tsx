@@ -6,6 +6,8 @@ import ProtectedRoute from "./components/ProtectedRoute.tsx";
 import AppLayout from "./components/AppLayout.tsx";
 import HomePage from "./features/home/HomePage.tsx";
 import LoginPage from "./features/auth/LoginPage.tsx";
+import ForgotPasswordPage from "./features/auth/ForgotPasswordPage.tsx";
+import ResetPasswordPage from "./features/auth/ResetPasswordPage.tsx";
 import SignUpPage from "./features/auth/SignUpPage.tsx";
 import PageLoader from "./components/general/PageLoader.tsx";
 import { PreferencesProvider } from "./context/PreferencesContext.tsx";
@@ -53,6 +55,8 @@ function App() {
                 <Route path="/" element={<HomePage/>}/>
                 <Route path="/login" element={<LoginPage/>}/>
                 <Route path="/signup" element={<SignUpPage/>}/>
+                <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
+                <Route path="/reset-password" element={<ResetPasswordPage/>}/>
                 <Route element={<ProtectedLayout />}>
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
