@@ -630,11 +630,12 @@ test.describe("food timeline", () => {
             const remove = p.getByRole("button", { name: "Remove Banana" });
             await expect(p.getByRole("button", { name: /^Banana/ })).toBeVisible();
             if (info.project.name === "phone") {
-                // Touch has no hover: the bin is left out, the entry's dialog has Remove.
-                await expect(remove).toBeHidden();
-                return;
+                // Touch has no hover: the bin waits off to the right until the card is swiped.
+                await expect(remove).not.toBeInViewport();
+                await remove.scrollIntoViewIfNeeded();
+            } else {
+                await p.getByRole("button", { name: /^Banana/ }).hover();
             }
-            await p.getByRole("button", { name: /^Banana/ }).hover();
             await expect(remove).toBeVisible();
             await remove.click();
             await expect.poll(() => removed.length).toBe(1);

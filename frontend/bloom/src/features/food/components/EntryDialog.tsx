@@ -158,7 +158,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onCo
                 </>}>
                 {quick && (
                     <>
-                        <NumberField big label="Calories" unit="kcal" value={kcal} onChange={setKcal} error={kcalError} />
+                        <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} error={kcalError} />
                         <div className="food-macro-fields">
                             <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
                             <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
