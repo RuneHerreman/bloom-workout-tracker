@@ -107,7 +107,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd 
                 />
                 <button type="submit" className="quicklog-add" disabled={!trimmed}>
                     <CornerDownLeft size={14} aria-hidden />
-                    Add
+                    <span className="quicklog-add-text">Add</span>
                 </button>
             </div>
 
