@@ -163,7 +163,8 @@ internal static class NutritionMapping
             .Select(p => new ServingSizeData(p.Name.Trim(), p.Grams)));
         servings = servings.DistinctBy(s => s.Name.ToLowerInvariant()).Take(Food.MaxServings).ToList();
         return new ProductData(c.ExternalId, c.Source.ToString(), c.Dataset, c.Name, c.Brand,
-            new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG, n.Other ?? new Dictionary<string, decimal>()), servings, IsComplete(n));
+            new ProductNutrientsData(n.Kcal, n.ProteinG, n.CarbsG, n.FatG, n.FibreG, n.Other ?? new Dictionary<string, decimal>()), servings,
+            IsComplete(n) && (c.Source != FoodSource.OpenFoodFacts || !LabelCheck.Contradicts(n)));
     }
 
     private static bool IsComplete(FoodCandidateNutrients n)
