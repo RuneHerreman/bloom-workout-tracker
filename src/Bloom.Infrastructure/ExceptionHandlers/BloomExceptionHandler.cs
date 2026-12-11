@@ -43,7 +43,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or LoggedWorkoutAccessDeniedException
                 or WorkoutTemplateNotFoundException
                 or WorkoutTemplateAccessDeniedException
-                or StravaConnectionNotFoundException
+                or ActivitySourceNotConnectedException
                 or ImportBatchNotFoundException
                 or BodyMeasurementNotFoundException
                 or AccessTokenNotFoundException
@@ -70,7 +70,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             NutritionModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
             GoalsModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
 
-            StravaRateLimitedException => (StatusCodes.Status429TooManyRequests, "Strava rate limit reached; try again later."),
+            ActivitySourceRateLimitedException => (StatusCodes.Status429TooManyRequests, "The connected app's rate limit was reached; try again later."),
 
             BloomGeneralException e => (StatusCodes.Status400BadRequest, e.Message),
 

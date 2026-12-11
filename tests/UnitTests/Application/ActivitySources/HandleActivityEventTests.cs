@@ -1,0 +1,131 @@
+using Bloom.Application.ActivitySources;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
+
+namespace UnitTests.Application.ActivitySources;
+
+public sealed class HandleActivityEventTests : ActivitySourceTestBase
+{
+    private Task<HandleActivityEventOutput> Handle(ActivityChange change, string account = AccountId) =>
+        new HandleActivityEvent(UnitOfWork, Sources, Importer(), CreateLogger<HandleActivityEvent>())
+            .Execute(new HandleActivityEventInput(Source.Name, account, ActivityId, change));
+
+    [Fact]
+    public async Task Created_activity_is_imported_as_a_cardio_workout()
+    {
+        await Connect();
+        Source.Has(Activity());
+
+        var output = await Handle(ActivityChange.Created);
+
+        Assert.Equal(ActivityEventOutcome.Imported, output.Outcome);
+        var workout = await ImportedWorkout();
+        Assert.NotNull(workout);
+        Assert.Equal("Morning Run", workout.Name);
+        Assert.Equal(User.Id, workout.UserId);
+    }
+
+    [Fact]
+    public async Task Updated_activity_changes_name_and_exercise_without_duplicating_the_workout()
+    {
+        await Connect();
+        Source.Has(Activity());
+        await Handle(ActivityChange.Created);
+        var runId = (await ImportedWorkout())!.LoggedExercises.Single().ExerciseId;
+
+        Source.Has(Activity("Evening Ride", "Road Cycling"));
+        var output = await Handle(ActivityChange.Updated);
+
+        Assert.Equal(ActivityEventOutcome.Updated, output.Outcome);
+        var workout = (await ImportedWorkout())!;
+        Assert.Equal("Evening Ride", workout.Name);
+        Assert.NotEqual(runId, workout.LoggedExercises.Single().ExerciseId);
+        Assert.Single(await LoggedWorkoutRepository.GetExistingExternalIds(User.Id, [ActivityWorkoutMapper.ExternalId(Source.Name, ActivityId)]));
+    }
+
+    [Fact]
+    public async Task Update_takes_the_sources_rating_but_keeps_one_made_in_bloom_when_the_source_has_none()
+    {
+        await Connect();
+        Source.Has(Activity() with { PerceivedExertion = 6 });
+        await Handle(ActivityChange.Created);
+        Assert.Equal(6, (await ImportedWorkout())!.SessionRpe!.Value);
+
+        var workout = (await ImportedWorkout())!;
+        workout.RateSession(SessionRpe.Create(8));
+        await LoggedWorkoutRepository.Save(workout);
+        Source.Has(Activity("Renamed run"));
+        await Handle(ActivityChange.Updated);
+
+        Assert.Equal(8, (await ImportedWorkout())!.SessionRpe!.Value);
+    }
+
+    [Fact]
+    public async Task Deleted_activity_deletes_the_workout_without_calling_the_source()
+    {
+        await Connect();
+        Source.Has(Activity());
+        await Handle(ActivityChange.Created);
+
+        var output = await Handle(ActivityChange.Deleted);
+
+        Assert.Equal(ActivityEventOutcome.Deleted, output.Outcome);
+        Assert.Null(await ImportedWorkout());
+        Assert.Equal(1, Source.FetchCount(ActivityId)); // only the create fetched it
+    }
+
+    [Fact]
+    public async Task Deleting_an_activity_that_was_never_imported_does_nothing()
+    {
+        await Connect();
+
+        Assert.Equal(ActivityEventOutcome.NothingToDo, (await Handle(ActivityChange.Deleted)).Outcome);
+    }
+
+    [Fact]
+    public async Task Event_for_an_unknown_account_is_ignored()
+    {
+        Source.Has(Activity());
+
+        var output = await Handle(ActivityChange.Created, account: "12345");
+
+        Assert.Equal(ActivityEventOutcome.Ignored, output.Outcome);
+        Assert.Empty(Source.Fetches);
+    }
+
+    [Fact]
+    public async Task Event_is_ignored_while_cardio_is_off()
+    {
+        await Connect();
+        Source.Has(Activity());
+        TurnCardioOff();
+
+        var output = await Handle(ActivityChange.Created);
+
+        Assert.Equal(ActivityEventOutcome.Ignored, output.Outcome);
+        Assert.Null(await ImportedWorkout());
+        Assert.Empty(Source.Fetches);
+    }
+
+    [Fact]
+    public async Task Created_activity_the_source_no_longer_has_does_nothing()
+    {
+        await Connect();
+
+        var output = await Handle(ActivityChange.Created);
+
+        Assert.Equal(ActivityEventOutcome.NothingToDo, output.Outcome);
+        Assert.Null(await ImportedWorkout());
+    }
+
+    [Fact]
+    public async Task Deauthorisation_removes_the_connection()
+    {
+        await Connect();
+        var useCase = new HandleActivitySourceDeauthorization(UnitOfWork, CreateLogger<HandleActivitySourceDeauthorization>());
+
+        var output = await useCase.Execute(new HandleActivitySourceDeauthorizationInput(Source.Name, AccountId));
+
+        Assert.True(output.Removed);
+        Assert.False((await ActivitySourceConnectionRepository.ByExternalAccount(Source.Name, AccountId)).HasValue);
+    }
+}

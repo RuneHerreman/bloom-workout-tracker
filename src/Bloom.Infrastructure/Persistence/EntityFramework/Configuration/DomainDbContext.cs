@@ -1,4 +1,5 @@
 using Bloom.Domain.AccessTokens;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
@@ -12,7 +13,6 @@ using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
-using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Infrastructure.GenericFoods;
@@ -30,7 +30,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<LoggedWorkout> LoggedWorkouts { get; set; } = null!;
     public DbSet<User> Users { get; set; } = null!;
     public DbSet<WorkoutTemplate> WorkoutTemplates { get; set; } = null!;
-    public DbSet<StravaConnection> StravaConnections { get; set; } = null!;
+    public DbSet<ActivitySourceConnection> ActivitySourceConnections { get; set; } = null!;
     public DbSet<ImportBatch> ImportBatches { get; set; } = null!;
     public DbSet<BodyMeasurement> BodyMeasurements { get; set; } = null!;
     public DbSet<DailyActivity> DailyActivities { get; set; } = null!;
@@ -90,8 +90,8 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new SavedMealConfiguration())
             .ApplyConfiguration(new GoalConfiguration())
             .ApplyConfiguration(new GenericFoodConfiguration())
-            .ApplyConfiguration(new StravaConnectionConfiguration(
-                dataProtectionProvider?.CreateProtector("Strava.Tokens")))
+            .ApplyConfiguration(new ActivitySourceConnectionConfiguration(
+                dataProtectionProvider?.CreateProtector(ActivitySourceConnectionConfiguration.TokenPurpose)))
             .ApplyConfiguration(new GoogleHealthConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector("GoogleHealth.Tokens")));
 

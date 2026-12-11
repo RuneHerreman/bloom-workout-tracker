@@ -1,4 +1,5 @@
 using Bloom.Application.AccessTokens;
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Emailing;
@@ -13,7 +14,6 @@ using Bloom.Application.Nutrition;
 using Bloom.Application.Predictions;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
-using Bloom.Application.Strava;
 using Bloom.Application.TrainingLoad;
 using Bloom.Application.Users;
 using Bloom.Application.WorkoutTemplates;
@@ -109,6 +109,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();
+        services.AddScoped<IScheduledJob, AutoSyncActivities>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
@@ -215,13 +216,16 @@ public static class ApplicationModule
         //      LEADERBOARD
         services.AddScoped<IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>, GetMonthlyLeaderboard>();
         //      STRAVA
-        services.AddScoped<IUseCase<GetStravaStatusInput, GetStravaStatusOutput>, GetStravaStatus>();
-        services.AddScoped<IUseCase<ConnectStravaInput, ConnectStravaOutput>, ConnectStrava>();
-        services.AddScoped<IUseCase<DisconnectStravaInput>, DisconnectStrava>();
-        services.AddScoped<IUseCase<ImportAllStravaActivitiesInput, ImportAllStravaActivitiesOutput>, ImportAllStravaActivities>();
-        services.AddScoped<IUseCase<SyncStravaActivitiesInput, SyncStravaActivitiesOutput>, SyncStravaActivities>();
-        services.AddScoped<IUseCase<HandleStravaActivityEventInput, HandleStravaActivityEventOutput>, HandleStravaActivityEvent>();
-        services.AddScoped<IUseCase<HandleStravaDeauthorizationInput, HandleStravaDeauthorizationOutput>, HandleStravaDeauthorization>();
+        // Activity sources (Strava, ...): one set of use cases for every connector behind IActivitySource.
+        services.AddScoped<ActivityWorkoutMapper>();
+        services.AddScoped<ActivityImporter>();
+        services.AddScoped<IUseCase<GetActivitySourceStatusInput, GetActivitySourceStatusOutput>, GetActivitySourceStatus>();
+        services.AddScoped<IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput>, ConnectActivitySource>();
+        services.AddScoped<IUseCase<DisconnectActivitySourceInput>, DisconnectActivitySource>();
+        services.AddScoped<IUseCase<ImportActivityHistoryInput, ImportActivityHistoryOutput>, ImportActivityHistory>();
+        services.AddScoped<IUseCase<SyncActivitiesInput, SyncActivitiesOutput>, SyncActivities>();
+        services.AddScoped<IUseCase<HandleActivityEventInput, HandleActivityEventOutput>, HandleActivityEvent>();
+        services.AddScoped<IUseCase<HandleActivitySourceDeauthorizationInput, HandleActivitySourceDeauthorizationOutput>, HandleActivitySourceDeauthorization>();
         //      GOOGLE HEALTH
         services.AddScoped<IUseCase<GetGoogleHealthStatusInput, GetGoogleHealthStatusOutput>, GetGoogleHealthStatus>();
         services.AddScoped<IUseCase<ConnectGoogleHealthInput, ConnectGoogleHealthOutput>, ConnectGoogleHealth>();

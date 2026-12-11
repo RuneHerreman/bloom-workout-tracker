@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.AccessTokens;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
@@ -13,7 +14,6 @@ using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
-using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Infrastructure.Persistence;
@@ -24,7 +24,6 @@ using Bloom.Infrastructure.Persistence.EntityFramework.Interceptors;
 using Bloom.Infrastructure.Persistence.EntityFramework.Queries;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 using Bloom.Infrastructure.Persistence.EntityFramework.Seeders;
-using Bloom.Infrastructure.Strava;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bloom.Main.Modules.Persistence.EntityFramework;
@@ -57,7 +56,7 @@ public static class EFCoreServices
                 IExerciseRepository exerciseRepository = sp.GetRequiredService<IExerciseRepository>();
                 ILoggedWorkoutRepository loggedWorkoutRepository = sp.GetRequiredService<ILoggedWorkoutRepository>();
 
-                IStravaConnectionRepository stravaConnectionRepository = sp.GetRequiredService<IStravaConnectionRepository>();
+                IActivitySourceConnectionRepository activitySourceConnectionRepository = sp.GetRequiredService<IActivitySourceConnectionRepository>();
                 IImportBatchRepository importBatchRepository = sp.GetRequiredService<IImportBatchRepository>();
                 IBodyMeasurementRepository bodyMeasurementRepository = sp.GetRequiredService<IBodyMeasurementRepository>();
                 IDailyActivityRepository dailyActivityRepository = sp.GetRequiredService<IDailyActivityRepository>();
@@ -83,7 +82,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(workoutTemplateRepository);
                 uow.RegisterRepository(exerciseRepository);
                 uow.RegisterRepository(loggedWorkoutRepository);
-                uow.RegisterRepository(stravaConnectionRepository);
+                uow.RegisterRepository(activitySourceConnectionRepository);
                 uow.RegisterRepository(importBatchRepository);
                 uow.RegisterRepository(bodyMeasurementRepository);
                 uow.RegisterRepository(dailyActivityRepository);
@@ -116,7 +115,7 @@ public static class EFCoreServices
             .AddScoped<IWorkoutTemplateRepository, WorkoutTemplateRepository>()
             .AddScoped<IExerciseRepository, ExerciseRepository>()
             .AddScoped<ILoggedWorkoutRepository, LoggedWorkoutRepository>()
-            .AddScoped<IStravaConnectionRepository, StravaConnectionRepository>()
+            .AddScoped<IActivitySourceConnectionRepository, ActivitySourceConnectionRepository>()
             .AddScoped<IImportBatchRepository, ImportBatchRepository>()
             .AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository>()
             .AddScoped<IDailyActivityRepository, DailyActivityRepository>()

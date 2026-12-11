@@ -24,7 +24,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Provider callbacks live under `/webhooks/<provider>` (never `/api`): that prefix is the only thing the deployment
   exposes to the internet (README, "Public webhooks"). They are anonymous, so the group is rate limited and kept out of
   OpenAPI; verify tokens/subscription ids in the adapter/use case, and re-fetch from the provider instead of trusting payloads.
-- Answer within the provider's deadline and hand work to a background inbox port (see `IStravaEventInbox`); a provider
+- Answer within the provider's deadline and hand work to a background inbox (see `StravaEventInbox`, which also checks the subscription id before calling a use case); a provider
   adapter builds its callback URL from `WebhookOptions.PublicBaseUrl`. Name such ports `*Inbox`, not `*Queue` (CA1711).
 
 
@@ -39,7 +39,16 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Feature folders named `Email` clash with the `Email` value object, so the namespaces are `Emailing`.
 
 
+## Activity sources (Strava, Garmin, ...)
+Apps that record activities share one port, `IActivitySource` (`Contracts/Ports`), and one set of use cases in
+`Application/ActivitySources` (connect, status, sync, history import, webhook events, `AutoSyncActivities`). The core
+never names a vendor: a connector is an adapter in `Infrastructure/<Source>` that maps its own sport types to catalog
+exercise names, registered in its Main module as `IActivitySource`; its endpoints pass its `Name` to the use cases.
+Connections are `ActivitySourceConnection` (one per person per source, tokens encrypted at rest); imported workouts get
+the external id `<source>:<activity id>`. `AutoSyncActivities` polls every connection every 15 minutes (6 hours while the
+source pushes webhooks), skipping people with Cardio & routes off.
+
 ## Adding a health data source
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,
-idempotent imports via `ExternalId`, tokens encrypted at rest (see `StravaConnectionConfiguration`).
+idempotent imports via `ExternalId`, tokens encrypted at rest (see `ActivitySourceConnectionConfiguration`).

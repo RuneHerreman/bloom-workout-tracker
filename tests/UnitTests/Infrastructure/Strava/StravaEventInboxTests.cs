@@ -1,4 +1,3 @@
-using Bloom.Application.Contracts.Ports;
 using Bloom.Infrastructure.Strava;
 
 namespace UnitTests.Infrastructure.Strava;
