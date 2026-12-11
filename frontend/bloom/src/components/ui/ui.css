@@ -18,8 +18,6 @@
 }
 /* The serif title sits a touch above its line box centre: lift the whole button (so its hover circle stays centred on the chevron). */
 .ui-back { transform: translateY(-0.125rem); }
-/* A left-pointing chevron's mass sits at its arms, so it reads shifted left in its circle: nudge it right. */
-.ui-back svg { transform: translateX(0.0625rem); }
 .ui-back:hover { background: var(--surface-less-light); }
 .ui-back:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 @media (pointer: coarse) {
