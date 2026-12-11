@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import MetricTile, { SkeletonTile } from "../../components/ui/MetricTile.tsx";
+import TileGrid from "../../components/ui/TileGrid.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
@@ -166,17 +167,17 @@ function InsightsIndexPage() {
                 {sections.map(s => (
                     <section key={s.key} className="dash-section" aria-labelledby={`ins-${s.key}`}>
                         <SectionHeader id={`ins-${s.key}`} title={s.title} />
-                        <div className="dash-grid">
+                        <TileGrid>
                             {METRICS.filter(m => m.section === s.key && (!m.module || preferences.modules[m.module])).map(m => {
                                 const t = tileFor(m, o, hide);
                                 return (
-                                    <div key={m.key} className="dash-cell dash-cell-metric">
+                                    <div key={m.key} className="ui-tile-cell ui-tile-cell-metric">
                                         {t ? <MetricTile title={t.title ?? m.title} period={t.period} chart={t.chart} value={t.value} unit={t.unit} empty={t.empty} to={t.to ?? metricPath(m.key)} />
                                             : <SkeletonTile title={m.title} />}
                                     </div>
                                 );
                             })}
-                        </div>
+                        </TileGrid>
                     </section>
                 ))}
             </div>

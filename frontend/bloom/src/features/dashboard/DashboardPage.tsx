@@ -11,6 +11,7 @@ import { getTemplates, peekTemplates } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
+import TileGrid from "../../components/ui/TileGrid.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
@@ -62,9 +63,9 @@ function DashboardSkeleton() {
     return (
         <div className="dashboard-body" role="status" aria-label="Loading dashboard">
             <Skeleton height="10rem" radius="var(--radius-lg)" />
-            <div className="dash-grid">
+            <TileGrid>
                 {[0, 1, 2, 3].map(i => <Skeleton key={i} height="9rem" radius="var(--radius-lg)" />)}
-            </div>
+            </TileGrid>
         </div>
     );
 }
@@ -332,7 +333,7 @@ function DashboardPage() {
 
     const card = (c: DashboardCard) => {
         const content = renderCard(c);
-        return content && <div key={c} className={`dash-cell dash-cell-${CARD_BY_KEY[c].size}`}>{content}</div>;
+        return content && <div key={c} className={`ui-tile-cell ui-tile-cell-${CARD_BY_KEY[c].size}`}>{content}</div>;
     };
     const pinned = dashboard.pinnedCards.filter(cardOn);
 
@@ -381,7 +382,7 @@ function DashboardPage() {
                     {pinned.length > 0 && (
                         <section className="dash-section" aria-labelledby="dash-pinned">
                             <SectionHeader id="dash-pinned" title="Pinned" />
-                            <div className="dash-grid">{pinned.map(card)}</div>
+                            <TileGrid>{pinned.map(card)}</TileGrid>
                         </section>
                     )}
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import TileGrid from "../../../components/ui/TileGrid.tsx";
 import SectionHeader from "../../../components/ui/SectionHeader.tsx";
 import "../../../assets/css/tiles.css";
 
@@ -16,7 +17,7 @@ function DashSection({ id, title, to, link, children }: DashSectionProps) {
     return (
         <section className="dash-section" aria-labelledby={id}>
             <SectionHeader id={id} title={title} more={{ to, label: link }} />
-            <div className="dash-grid">{children}</div>
+            <TileGrid>{children}</TileGrid>
         </section>
     );
 }

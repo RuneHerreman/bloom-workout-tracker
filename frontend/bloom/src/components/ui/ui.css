@@ -100,16 +100,18 @@
 .ui-tile-grid > * { min-width: 0; }
 @media (max-width: 1300px) { .ui-tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1024px) { .ui-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* A cell holding a wider card (Today, Goals) spans two columns of four, and the whole row once there are three or two (no holes). */
+.ui-tile-cell { display: flex; flex-direction: column; min-width: 0; }
+.ui-tile-cell > * { flex: 1; min-width: 0; }
+.ui-tile-cell-wide { grid-column: span 2; }
+.ui-tile-cell-full { grid-column: 1 / -1; }
+@media (max-width: 1300px) { .ui-tile-cell-wide { grid-column: 1 / -1; } }
 /* Phones: still two across, with smaller tiles. */
 @media (max-width: 480px) {
-    .ui-tile-grid .ui-tile,
-    .dash-grid .ui-tile { --card-pad: 0.8rem; }
-    .ui-tile-grid .ui-tile-chart,
-    .dash-grid .ui-tile-chart { height: 2.5rem; margin: 0.5rem 0; }
-    .ui-tile-grid .ui-tile-value,
-    .dash-grid .ui-tile-value { font-size: var(--text-md); }
-    .ui-tile-grid .ui-tile-value.is-word,
-    .dash-grid .ui-tile-value.is-word { font-size: var(--text-base); }
+    .ui-tile-grid .ui-tile { --card-pad: 0.8rem; }
+    .ui-tile-grid .ui-tile-chart { height: 2.5rem; margin: 0.5rem 0; }
+    .ui-tile-grid .ui-tile-value { font-size: var(--text-md); }
+    .ui-tile-grid .ui-tile-value.is-word { font-size: var(--text-base); }
 }
 
 /* ── Stat grid: every stat a tinted cell, so a short last row still looks intended ────────────────────────────── */
