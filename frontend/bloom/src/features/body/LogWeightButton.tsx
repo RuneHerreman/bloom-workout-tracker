@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Scale } from "lucide-react";
 import { useBackCloses } from "../../hooks/useBackCloses.ts";
 import { getBody, logBody, localToday, formatEntryDate, type BodyEntry } from "./api.ts";
+import Sheet from "../../components/ui/Sheet.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import "../../assets/css/tools-shared.css";
 import "./body.css";
@@ -40,9 +41,8 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
     const [date, setDate] = useState(localToday);
     const [error, setError] = useState<string | null>(null);
     const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
-    const wrapRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const weightRef = useRef<HTMLInputElement>(null);
-    const titleId = useId();
 
     // "Hide sensitive numbers": don't show or prefill earlier readings; logging still works.
     const hideNumbers = usePreferences().preferences.privacy.hideSensitiveNumbers;
@@ -63,22 +63,6 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
             })
             .catch(() => setEntries([]));
     }
-
-    useEffect(() => {
-        if (!open) return;
-        weightRef.current?.focus();
-        weightRef.current?.select();
-        function onDown(e: PointerEvent) {
-            if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-        }
-        function onKey(e: KeyboardEvent) { if (e.key === "Escape") setOpen(false); }
-        document.addEventListener("pointerdown", onDown);
-        document.addEventListener("keydown", onKey);
-        return () => {
-            document.removeEventListener("pointerdown", onDown);
-            document.removeEventListener("keydown", onKey);
-        };
-    }, [open]);
 
     // The prefilled weight arrives with the log; select it so typing replaces it.
     useEffect(() => { if (open && entries) weightRef.current?.select(); }, [open, entries]);
@@ -105,8 +89,9 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
     }
 
     return (
-        <div className={`log-weight ${className}`} ref={wrapRef}>
+        <div className={`log-weight ${className}`}>
             <button
+                ref={triggerRef}
                 type="button"
                 className="button-component modern log-weight-trigger"
                 aria-haspopup="dialog"
@@ -117,11 +102,10 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
             </button>
 
             {open && (
-                <form className="log-weight-popover" role="dialog" aria-labelledby={titleId} onSubmit={submit} noValidate>
-                    <div className="log-weight-head">
-                        <p id={titleId} className="log-weight-title">Log weight</p>
-                        {last && <p className="log-weight-last">Last: {fmt(last.weightKg)} kg · {formatEntryDate(last.date)}</p>}
-                    </div>
+                <Sheet title="Log weight"
+                    anchor={triggerRef} width={19} onClose={() => setOpen(false)}>
+                <form className="log-weight-form" onSubmit={submit} noValidate>
+                    {last && <p className="log-weight-last">Last: {fmt(last.weightKg)} kg · {formatEntryDate(last.date)}</p>}
 
                     <div className="log-weight-fields">
                         <label className="tool-field">
@@ -162,6 +146,7 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
                         </button>
                     </div>
                 </form>
+                </Sheet>
             )}
         </div>
     );

@@ -8,28 +8,8 @@
 .dark .log-weight-trigger { color: var(--ink); }
 .log-weight-trigger[aria-expanded="true"] { border-color: var(--primary-light); }
 
-.log-weight-popover {
-    position: absolute;
-    top: calc(100% + 0.4rem);
-    right: 0;
-    z-index: 60;
-    width: 19rem;
-    max-width: calc(100vw - 2rem);
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--widget-border-radius);
-    background: var(--surface-lighter);
-    box-shadow: var(--shadow-widget);
-    text-align: left;
-    animation: pop-in 0.14s ease both;
-}
-
-.log-weight-head { display: flex; flex-direction: column; gap: 0.2rem; line-height: 1.3; }
-.log-weight-title { font-size: var(--text-md); font-weight: 550; color: var(--dark-text); }
-.log-weight-last { font-size: var(--text-xs); color: var(--ink-muted); }
+.log-weight-form { display: flex; flex-direction: column; gap: 0.75rem; text-align: left; }
+.log-weight-last { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
 
 .log-weight-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 

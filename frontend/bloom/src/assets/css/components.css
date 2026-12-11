@@ -627,10 +627,13 @@
 .icon-btn.danger:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-lighter); }
 
 .overlay-title {
-    font-size: var(--text-xl);
-    font-weight: 400;
-    color: var(--dark-text);
-    line-height: 1.2;
+    margin: 0;
+    font-family: var(--sans), sans-serif;
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .overlay-subtitle { font-size: var(--text-sm); color: var(--ink-muted); }
