@@ -1561,3 +1561,16 @@
 
 /* Goal dialog: the two long options share the width and wrap instead of scrolling on a narrow phone (#130). */
 .food-day-split .segmented-item { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; }
+
+/* ── Meals left today (#179) ── */
+.food-meals-left {
+    display: flex; align-items: center; gap: 0.5rem; min-width: 0; margin: 0; padding: 0.25rem 0;
+    font: inherit; font-size: var(--text-sm); color: var(--ink-muted); text-align: left;
+    background: none; border: 0;
+}
+.food-meals-left svg { flex-shrink: 0; }
+.food-meals-left-text { min-width: 0; overflow-wrap: anywhere; }
+.food-meals-left strong { color: var(--ink); font-weight: 650; }
+.food-meals-left.is-action { cursor: pointer; border-radius: var(--radius-sm); min-height: 2rem; }
+.food-meals-left.is-action:hover strong { text-decoration: underline; }
+@media (pointer: coarse) { .food-meals-left.is-action { min-height: 2.75rem; } }

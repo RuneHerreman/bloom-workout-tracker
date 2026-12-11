@@ -3108,6 +3108,50 @@
         ]
       }
     },
+    "/api/food/next-meal": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "The meals probably left today and what each can hold of what is left, from your own eating times. Null when switched off or without targets.",
+        "operationId": "GetNextMealController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "At",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetNextMealOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/expenditure": {
       "get": {
         "tags": [
@@ -6275,6 +6319,12 @@
               "null",
               "boolean"
             ]
+          },
+          "foodSuggestions": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -6291,7 +6341,8 @@
           "expenditureEstimate",
           "weeklyCheckIn",
           "nutrientTargets",
-          "trainingDayTargets"
+          "trainingDayTargets",
+          "foodSuggestions"
         ],
         "type": "object",
         "properties": {
@@ -6329,6 +6380,9 @@
             "type": "boolean"
           },
           "trainingDayTargets": {
+            "type": "boolean"
+          },
+          "foodSuggestions": {
             "type": "boolean"
           }
         }
@@ -6914,6 +6968,24 @@
             "items": {
               "$ref": "#/components/schemas/MusclePoint"
             }
+          }
+        }
+      },
+      "GetNextMealOutput": {
+        "required": [
+          "plan"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NextMealData"
+              }
+            ]
           }
         }
       },
@@ -10145,6 +10217,17 @@
               "string"
             ],
             "format": "int32"
+          },
+          "mealsPerDay": {
+            "maximum": 6,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -10156,7 +10239,8 @@
           "recentFoodsFirst",
           "detailedNutrients",
           "foodTimelineFrom",
-          "foodTimelineTo"
+          "foodTimelineTo",
+          "mealsPerDay"
         ],
         "type": "object",
         "properties": {
@@ -10181,6 +10265,14 @@
             "format": "int32"
           },
           "foodTimelineTo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "mealsPerDay": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -10309,6 +10401,67 @@
           },
           "nutrients": {
             "$ref": "#/components/schemas/NutrientsData"
+          }
+        }
+      },
+      "MealLeftData": {
+        "required": [
+          "time",
+          "share",
+          "snack",
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "share": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "snack": {
+            "type": "boolean"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -10500,6 +10653,28 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "NextMealData": {
+        "required": [
+          "left",
+          "meals",
+          "isDefault"
+        ],
+        "type": "object",
+        "properties": {
+          "left": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MealLeftData"
+            }
+          },
+          "isDefault": {
+            "type": "boolean"
           }
         }
       },

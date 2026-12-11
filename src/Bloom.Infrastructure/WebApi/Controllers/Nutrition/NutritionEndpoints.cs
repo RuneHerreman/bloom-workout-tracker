@@ -66,6 +66,10 @@ public static class NutritionEndpoints
             .WithName(nameof(GetRecentFoodsController))
             .WithDescription("Foods logged in the 30 days up to today, most often logged first, each with the amount logged last time.");
 
+        food.MapGet("/next-meal", GetNextMealController.Invoke)
+            .WithName(nameof(GetNextMealController))
+            .WithDescription("The meals probably left today and what each can hold of what is left, from your own eating times. Null when switched off or without targets.");
+
         food.MapGet("/expenditure", GetExpenditureController.Invoke)
             .WithName(nameof(GetExpenditureController))
             .WithDescription("Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off.");

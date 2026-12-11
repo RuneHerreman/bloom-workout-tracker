@@ -1146,6 +1146,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/next-meal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The meals probably left today and what each can hold of what is left, from your own eating times. Null when switched off or without targets. */
+        get: operations["GetNextMealController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/expenditure": {
         parameters: {
             query?: never;
@@ -2149,6 +2166,7 @@ export interface components {
             weeklyCheckIn?: null | boolean;
             nutrientTargets?: null | boolean;
             trainingDayTargets?: null | boolean;
+            foodSuggestions?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2162,6 +2180,7 @@ export interface components {
             weeklyCheckIn: boolean;
             nutrientTargets: boolean;
             trainingDayTargets: boolean;
+            foodSuggestions: boolean;
         };
         FoodBody: {
             name: string;
@@ -2287,6 +2306,9 @@ export interface components {
             muscles: components["schemas"]["MuscleSummary"][];
             selected: null | string;
             points: components["schemas"]["MusclePoint"][];
+        };
+        GetNextMealOutput: {
+            plan: null | components["schemas"]["NextMealData"];
         };
         GetNutrientTargetsOutput: {
             targets: null | components["schemas"]["NutrientTargetsData"];
@@ -2985,6 +3007,8 @@ export interface components {
             foodTimelineFrom?: null | number | string;
             /** Format: int32 */
             foodTimelineTo?: null | number | string;
+            /** Format: int32 */
+            mealsPerDay?: null | number | string;
         };
         LoggingAidPreferences: {
             quickLog: boolean;
@@ -2995,6 +3019,8 @@ export interface components {
             foodTimelineFrom: number | string;
             /** Format: int32 */
             foodTimelineTo: number | string;
+            /** Format: int32 */
+            mealsPerDay: number | string;
         };
         LoginUserBody: {
             email: string;
@@ -3025,6 +3051,21 @@ export interface components {
             /** Format: double */
             servingCount: null | number | string;
             nutrients: components["schemas"]["NutrientsData"];
+        };
+        MealLeftData: {
+            /** Format: date-time */
+            time: string;
+            /** Format: double */
+            share: number | string;
+            snack: boolean;
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            proteinG: number | string;
+            /** Format: int32 */
+            carbsG: number | string;
+            /** Format: int32 */
+            fatG: number | string;
         };
         ModulePatch: {
             cardio?: null | boolean;
@@ -3070,6 +3111,11 @@ export interface components {
             sets: number | string;
             /** Format: double */
             setsPerWeek: number | string;
+        };
+        NextMealData: {
+            left: components["schemas"]["NutrientsData"];
+            meals: components["schemas"]["MealLeftData"][];
+            isDefault: boolean;
         };
         NotificationPatch: {
             weeklyRecapEmail?: null | boolean;
@@ -5950,6 +5996,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetRecentFoodsOutput"];
+                };
+            };
+        };
+    };
+    GetNextMealController: {
+        parameters: {
+            query: {
+                Date: string;
+                At: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetNextMealOutput"];
                 };
             };
         };
