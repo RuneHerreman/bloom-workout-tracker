@@ -143,7 +143,7 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                                                     <button type="button" className="food-entry-card food-entry-btn" onClick={() => onOpen(e)}>
                                                         <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
                                                     </button>
-                                                    {/* With a mouse: hover a card for a quick remove. Touch has Remove in the entry. */}
+                                                    {/* With a mouse: hover a card for a quick remove. Touch: swipe the card left. */}
                                                     <button type="button" className="food-entry-remove" aria-label={`Remove ${e.name}`} title="Remove" onClick={() => onRemove(e)}>
                                                         <Trash2 size={15} aria-hidden />
                                                     </button>
