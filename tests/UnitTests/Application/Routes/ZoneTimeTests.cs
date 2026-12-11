@@ -39,7 +39,7 @@ public sealed class ZoneTimeTests : ApplicationTestBase
     }
 
     private BackfillRoutes Backfill() => new(UnitOfWork, Routes, CreateLogger<BackfillRoutes>());
-    private RecalculateZoneTimes Recount() => new(UnitOfWork, CreateLogger<RecalculateZoneTimes>());
+    private RecalculateZoneTimes Recount() => new(UnitOfWork, Now, CreateLogger<RecalculateZoneTimes>());
     private async Task<ActivityRoute> RouteOf(LoggedWorkout w) => (await ActivityRouteRepository.ByWorkout(w.Id)).Value;
     private static Guid Id(LoggedWorkout w) => w.Id.Value;
 
@@ -270,19 +270,16 @@ public sealed class ZoneTimeTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Removing_the_zones_drops_the_stored_counting()
+    public async Task With_nothing_saved_yet_activities_are_counted_in_automatic_zones()
     {
         await Seed();
         await Workout(RouteAnalyzerTests.Fixture);
         await Backfill().Process(10, CancellationToken.None);
-        _user.SetHeartRateZones(Zones190);
-        await Recount().Process(10, CancellationToken.None);
-        Assert.NotNull(ActivityRouteRepository.All.Single().ZoneTimes);
 
-        _user.SetHeartRateZones(null);
-        await Recount().Process(10, CancellationToken.None);
+        Assert.Equal(1, await Recount().Process(10, CancellationToken.None));
 
-        Assert.Null(ActivityRouteRepository.All.Single().ZoneTimes);
+        Assert.Equal("110-128-146-165", ActivityRouteRepository.All.Single().ZoneTimes!.Fingerprint);
+        Assert.Equal(0, await Recount().Process(10, CancellationToken.None));
     }
 
     [Fact]
@@ -322,11 +319,11 @@ public sealed class ZoneTimeTests : ApplicationTestBase
         await Seed();
         var workout = await Workout(RouteAnalyzerTests.Fixture);
         await Backfill().Process(10, CancellationToken.None);
-        var read = new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes);
+        var read = new GetRouteStreams(UnitOfWork, StubCurrentUser.With(_user.Id), Routes, Now);
 
-        var without = await read.Execute(new GetRouteStreamsInput(Id(workout)));
-        Assert.Null(without.Zones);
-        Assert.Null(without.ZoneSeconds);
+        var automatic = await read.Execute(new GetRouteStreamsInput(Id(workout)));
+        Assert.Equal(HeartRateZoneMethod.Automatic, automatic.Zones!.Method);
+        Assert.Equal(automatic.Stats.MovingSeconds!.Value, automatic.ZoneSeconds!.Sum(), 1);
 
         _user.SetHeartRateZones(Zones190);
         var counted = await read.Execute(new GetRouteStreamsInput(Id(workout)));

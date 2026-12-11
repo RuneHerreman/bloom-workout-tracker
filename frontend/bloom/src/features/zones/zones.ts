@@ -33,9 +33,9 @@ export const ZONE_NAMES = ["Recovery", "Endurance", "Tempo", "Threshold", "Maxim
 
 export const METHODS: { value: ZoneMethod; label: string; hint: string }[] = [
     { value: "Automatic", label: "Automatic", hint: "Bloom works out your max and resting heart rate from your activities, age and resting readings, and keeps the zones current." },
-    { value: "MaxHr", label: "% of max heart rate", hint: "Zones from your highest heart rate." },
-    { value: "HeartRateReserve", label: "Heart-rate reserve", hint: "Uses max and resting heart rate, so easy zones start higher for fit people." },
-    { value: "Lthr", label: "% of threshold (LTHR)", hint: "Zones from your lactate-threshold heart rate, about what you hold for 30 to 60 minutes." },
+    { value: "MaxHr", label: "Max HR", hint: "Percentages of your highest heart rate." },
+    { value: "HeartRateReserve", label: "HR reserve", hint: "Uses max and resting heart rate, so easy zones start higher for fit people." },
+    { value: "Lthr", label: "Threshold", hint: "Percentages of your lactate-threshold heart rate, about what you hold for 30 to 60 minutes." },
 ];
 
 /** Colours per zone, light and dark theme. Keep equal to --zone-1..5 in shared.css (zones.test.ts checks). */

@@ -164,12 +164,12 @@ public sealed class GetTrainingLoadTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Without_zones_or_with_cardio_off_there_is_no_trimp()
+    public async Task Without_saved_zones_trimp_uses_automatic_ones_and_with_cardio_off_there_is_none()
     {
         var id = Guid.NewGuid();
         await Route(id, 45, 150);
-        var noZones = (await Get(Session(0, 5, cardio: 45, id: id)))!;
-        Assert.Equal((null, 1), (noZones.TrimpMethod, noZones.HeartRateSessions));
+        var noneSaved = (await Get(Session(0, 5, cardio: 45, id: id)))!;
+        Assert.Equal(("Edwards", 1), (noneSaved.TrimpMethod, noneSaved.HeartRateSessions));
 
         _user.SetHeartRateZones(HeartRateZones.Create(HeartRateZoneMethod.MaxHr, 190, null, null));
         _user.UpdatePreferences(new PreferenceChanges { CardioModule = false });
