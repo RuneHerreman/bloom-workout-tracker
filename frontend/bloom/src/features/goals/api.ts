@@ -25,6 +25,16 @@ export interface GoalProgressData {
     /** Weeks or months in a row so far. */
     periodsDone: number | null;
     points: GoalPointData[];
+    /** For a lift: when it's likely reached; null when it's reached, too early to say, or Predictions are off. */
+    eta?: GoalEtaData | null;
+}
+
+export interface GoalEtaData {
+    /** OnTrend has dates; Later is more than 12 weeks away; NotOnTrend is flat or falling. */
+    outlook: "OnTrend" | "Later" | "NotOnTrend";
+    from: string | null;
+    /** Null when it may take more than 12 weeks. */
+    to: string | null;
 }
 
 export interface GoalData {

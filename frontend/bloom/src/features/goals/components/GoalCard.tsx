@@ -1,16 +1,18 @@
 import { useId, useState, type FormEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { archiveGoal, deleteGoal, extendGoal, type GoalData } from "../api.ts";
-import { formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText } from "../goalText.ts";
+import { formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText, shortEta } from "../goalText.ts";
 import GoalBar from "./GoalBar.tsx";
 import GoalChart from "./GoalChart.tsx";
 import { dayFrom } from "../days.ts";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
 
 const STATUS = { Active: null, Achieved: "Reached", Missed: "Missed", Archived: "Archived" } as const;
 
 function facts(g: GoalData): { label: string; value: string }[] {
     const p = g.progress!;
     const needed = neededPerWeek(g);
+    const eta = p.eta ? shortEta(g) : p.projectedOn ? formatGoalDate(p.projectedOn) : null;
     return [
         ...(isPeriodic(g.kind)
             ? [
@@ -22,7 +24,7 @@ function facts(g: GoalData): { label: string; value: string }[] {
                 { label: "Trend", value: p.ratePerWeek == null ? "—" : rateText(g.kind, p.ratePerWeek) },
                 ...(needed == null ? [] : [{ label: "Needed", value: rateText(g.kind, needed) }]),
             ]),
-        ...(p.projectedOn ? [{ label: "Projected", value: formatGoalDate(p.projectedOn) }] : []),
+        ...(eta ? [{ label: p.eta ? "Likely" : "Projected", value: eta }] : []),
         { label: "Deadline", value: g.deadline ? formatGoalDate(g.deadline) : "None" },
     ];
 }
@@ -45,6 +47,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const bodyId = useId();
+    const predictions = usePreferences().preferences.feedback.predictions;
     const title = goalTitle(goal, exercise);
     const done = goal.progress?.done ?? 0;
     const status = STATUS[goal.status];
@@ -119,7 +122,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
             </h2>
             <GoalBar done={done} reached={goal.status === "Achieved"} />
             <p className="goal-now">{nowText(goal)}</p>
-            <p className="goal-outlook">{outlookText(goal)}</p>
+            <p className="goal-outlook">{outlookText(goal, new Date(), predictions)}</p>
             <div id={bodyId} hidden={!open} className="goal-body">
                 {open && (
                     <>

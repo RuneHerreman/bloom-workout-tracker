@@ -21,6 +21,8 @@ interface MetricPageProps {
     picker?: ReactNode;
     /** Under the chart, before the legend (e.g. a Distance / Time / Pace switch). */
     controls?: ReactNode;
+    /** A panel of its own, before the facts (e.g. race predictions). */
+    children?: ReactNode;
 }
 
 const DATA_ROWS = 14;
@@ -29,7 +31,7 @@ const DATA_ROWS = 14;
  * One metric, MacroFactor-style: the range's average and change on top (a point's value while you scrub), the chart,
  * range and averaging, then what the marks mean, a few facts and the numbers themselves.
  */
-function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, controls }: MetricPageProps) {
+function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, controls, children }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     const [allRows, setAllRows] = useState(false);
     const select = useCallback((i: number | null) => setSelected(i), []);
@@ -95,6 +97,8 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
                     ))}
                 </section>
             )}
+
+            {children}
 
             {model.facts.length > 0 && (
                 <section className="metric-panel" aria-labelledby="metric-facts">

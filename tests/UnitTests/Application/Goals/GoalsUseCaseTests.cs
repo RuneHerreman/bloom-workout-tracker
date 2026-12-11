@@ -169,6 +169,52 @@ public sealed class GoalsUseCaseTests : ApplicationTestBase
         Assert.InRange(goal.Progress.ProjectedOn!.Value.DayNumber - Start.AddDays(20).DayNumber, 36, 42);
     }
 
+    // ── Lifts: a range of dates, from the same projection as Insights (#92) ──
+
+    /// <summary>Twice a week for 12 weeks, ending today.</summary>
+    private async Task<GoalData> LiftGoal(decimal target, Func<int, double> kg)
+    {
+        for (var i = 0; i < 24; i++) Lift(-(23 - i) * 7 / 2, (decimal)(kg(i) + (i % 3 - 1) * 0.5));
+        return await Get(await Create("Lift", target, exercise: _squat.Id.Value), 0);
+    }
+
+    [Fact]
+    public async Task A_rising_lift_gets_a_range_of_dates()
+    {
+        var p = (await LiftGoal(128, i => 100 + i)).Progress!;
+
+        Assert.Equal("OnTrend", p.Eta!.Outlook);
+        Assert.True(Start <= p.Eta.From && p.Eta.From < p.ProjectedOn && p.ProjectedOn < p.Eta.To);
+        Assert.True(p.Eta.To <= Start.AddDays(84));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-0.5)]
+    public async Task A_flat_or_falling_lift_is_not_on_trend(double perSession)
+    {
+        var p = (await LiftGoal(128, i => 100 + perSession * i)).Progress!;
+        Assert.Equal((new GoalEtaData("NotOnTrend", null, null), null), (p.Eta, p.ProjectedOn));
+    }
+
+    [Fact]
+    public async Task More_than_twelve_weeks_ahead_is_not_dated()
+    {
+        var p = (await LiftGoal(200, i => 100 + i)).Progress!;
+        Assert.Equal((new GoalEtaData("Later", null, null), null), (p.Eta, p.ProjectedOn));
+    }
+
+    [Fact]
+    public async Task Goals_have_no_dates_with_Predictions_off()
+    {
+        _user.UpdatePreferences(new PreferenceChanges { Predictions = false });
+        var lift = (await LiftGoal(128, i => 100 + i)).Progress!;
+        Assert.Equal((null, null), (lift.Eta, lift.ProjectedOn));
+        Assert.Null((await Get(await LosingWeight(), 20)).Progress!.ProjectedOn);
+        _user.UpdatePreferences(new PreferenceChanges { Predictions = true });
+        Assert.NotNull((await Get((await All())!.Single(g => g.Kind == "BodyWeight").Id, 20)).Progress!.ProjectedOn);
+    }
+
     [Fact]
     public async Task There_is_no_date_when_it_moves_away_or_there_is_too_little_to_go_by()
     {
