@@ -107,7 +107,7 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
     /// The source to judge by: the preferred one that reported often enough this week to say something, so one stray
     /// reading doesn't take over. Without any, the one with the most readings.
     /// </summary>
-    private static HealthDataSource? Preferred(Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date)
+    internal static HealthDataSource? Preferred(Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date)
     {
         if (bySource.Count == 0) return null;
         var week = date.AddDays(1 - ReadinessMath.WeekDays);
@@ -118,7 +118,7 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
     }
 
     /// <summary>Each source's readings on their own, one per day (the most recently updated).</summary>
-    private static Dictionary<HealthDataSource, List<Reading>> BySource(IEnumerable<HeartMetrics> records, Func<HeartMetrics, double?> value) =>
+    internal static Dictionary<HealthDataSource, List<Reading>> BySource(IEnumerable<HeartMetrics> records, Func<HeartMetrics, double?> value) =>
         records.Where(r => value(r) is not null).GroupBy(r => r.Source).ToDictionary(g => g.Key,
             g => HealthSourcePriority.PreferredPerDay(g).Select(r => new Reading(r.Date, value(r)!.Value)).ToList());
 
