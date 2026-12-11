@@ -421,7 +421,7 @@
 
 .sidebar-card:hover { background: var(--surface-less-light); }
 
-.sidebar-card.active { background: color-mix(in srgb, var(--primary-light) 14%, transparent); }
+.sidebar-card.active { background: color-mix(in srgb, var(--primary-light) 10%, transparent); }
 
 .sidebar-card.active::before {
     content: '';
