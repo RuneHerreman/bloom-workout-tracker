@@ -10,11 +10,13 @@ interface ChipProps {
     icon?: ReactNode;
     /** A smaller, dashed chip that narrows a parent chip (a muscle inside its area). */
     sub?: boolean;
+    /** `danger`: something that didn't work out (a name with no match). */
+    tone?: "danger";
 }
 
 /** A filter chip, or a plain label chip without `onClick`. Same look as `Segmented`. */
-function Chip({ children, selected, onClick, icon, sub }: ChipProps) {
-    const cls = `ui-chip${selected ? " selected" : ""}${sub ? " sub" : ""}`;
+function Chip({ children, selected, onClick, icon, sub, tone }: ChipProps) {
+    const cls = `ui-chip${selected ? " selected" : ""}${sub ? " sub" : ""}${tone ? ` ${tone}` : ""}`;
     return onClick
         ? <button type="button" className={cls} aria-pressed={!!selected} onClick={onClick}>{icon}{children}</button>
         : <span className={cls}>{icon}{children}</span>;

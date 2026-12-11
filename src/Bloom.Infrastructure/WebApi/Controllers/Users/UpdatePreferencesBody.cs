@@ -49,7 +49,7 @@ public sealed record PromptPatch(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record LoggingAidPatch(
     bool? QuickLog = null,
-    bool? VoiceLogging = null,
+    bool? VoiceInput = null,
     bool? RecentFoodsFirst = null,
     bool? DetailedNutrients = null,
     [property: Range(0, 23)] int? FoodTimelineFrom = null,

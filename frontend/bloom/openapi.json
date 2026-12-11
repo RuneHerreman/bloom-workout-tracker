@@ -10215,7 +10215,7 @@
               "boolean"
             ]
           },
-          "voiceLogging": {
+          "voiceInput": {
             "type": [
               "null",
               "boolean"
@@ -10261,7 +10261,7 @@
       "LoggingAidPreferences": {
         "required": [
           "quickLog",
-          "voiceLogging",
+          "voiceInput",
           "recentFoodsFirst",
           "detailedNutrients",
           "foodTimelineFrom",
@@ -10272,7 +10272,7 @@
           "quickLog": {
             "type": "boolean"
           },
-          "voiceLogging": {
+          "voiceInput": {
             "type": "boolean"
           },
           "recentFoodsFirst": {

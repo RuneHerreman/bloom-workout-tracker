@@ -42,7 +42,7 @@ internal static class PreferencesJson
         SessionRpePrompt = p.SessionRpePrompt,
         ReadinessCheckIn = p.ReadinessCheckIn,
         QuickLog = p.QuickLog,
-        VoiceLogging = p.VoiceLogging,
+        VoiceInput = p.VoiceInput,
         RecentFoodsFirst = p.RecentFoodsFirst,
         DetailedNutrients = p.DetailedNutrients,
         FoodTimelineFrom = p.FoodTimelineFrom,

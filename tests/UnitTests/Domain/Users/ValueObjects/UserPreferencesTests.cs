@@ -16,7 +16,7 @@ public sealed class UserPreferencesTests
                     && d.GoalsModule && d.ProgressPhotosModule && d.LeaderboardModule);
         Assert.True(d.Insights && d.Predictions && d.PrCelebrations && d.ReadinessCard && d.LastSessionPlaceholders);
         Assert.Empty(d.MutedInsightTopics);
-        Assert.True(d.QuickLog && d.VoiceLogging && d.RecentFoodsFirst && d.DetailedNutrients);
+        Assert.True(d.QuickLog && d.VoiceInput && d.RecentFoodsFirst && d.DetailedNutrients);
         Assert.True(d.GoalReachedNotification && d.ConnectionProblemNotification);
         Assert.Equal(PromptFrequency.Always, d.SessionRpePrompt);
         Assert.False(d.HideSensitiveNumbers);
@@ -52,6 +52,17 @@ public sealed class UserPreferencesTests
         Assert.True(next.WeeklyRecapEmail);
         Assert.True(next.CardioModule);
         Assert.False(next.MonthlyRecapEmail);
+    }
+
+    [Fact]
+    public void Voice_input_is_on_by_default_and_can_be_turned_off_and_on()
+    {
+        Assert.True(UserPreferences.Default.VoiceInput);
+
+        var off = UserPreferences.Default.Apply(new PreferenceChanges { VoiceInput = false });
+        Assert.False(off.VoiceInput);
+        Assert.True(off.QuickLog);
+        Assert.True(off.Apply(new PreferenceChanges { VoiceInput = true }).VoiceInput);
     }
 
     [Fact]

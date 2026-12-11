@@ -50,20 +50,35 @@
 .quicklog-preview {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.6rem 0.75rem;
-    border: 0.0625rem solid var(--border-light);
+    gap: 0.75rem;
+    padding: 0.75rem 0.85rem;
     border-radius: var(--widget-border-radius);
-    background: var(--surface-less-light);
+    background: var(--surface-lighter);
+    box-shadow: var(--shadow-card);
     font-size: var(--text-sm);
     color: var(--ink);
     min-width: 0;
 }
-.quicklog-preview p, .quicklog-preview ul { margin: 0; }
-.quicklog-exercise { font-weight: 600; overflow-wrap: anywhere; }
-.quicklog-sets { padding: 0; list-style: none; color: var(--ink-muted); }
+.quicklog-preview p { margin: 0; }
+.quicklog-entry { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.quicklog-entry + .quicklog-entry { padding-top: 0.75rem; border-top: 0.0625rem solid var(--border-light); }
+.quicklog-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+.quicklog-name { font-weight: 600; font-size: var(--text-base); overflow-wrap: anywhere; }
+.quicklog-change {
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: var(--text-xs);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.quicklog-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; min-width: 0; }
+.quicklog-chips > .ui-chip { max-width: 100%; overflow-wrap: anywhere; }
+.quicklog-hint { color: var(--ink-muted); }
 
-.quicklog-echo { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 .quicklog-unknown {
     background: var(--danger-lighter);
     color: var(--danger-text);
@@ -74,26 +89,69 @@
 .quicklog-problem { color: var(--ink-muted); }
 .quicklog-problem.shown { color: var(--danger-text); }
 
-.quicklog-choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.quicklog-choice {
-    max-width: 100%;
-    padding: 0.25rem 0.6rem;
-    border: 0.0625rem solid var(--border);
+/* Microphone: a 2rem icon button on desktop, a 2.75rem thumb button on phones. */
+.quicklog-mic {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
     border-radius: 999px;
-    background: var(--surface-lighter);
-    color: var(--ink);
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+}
+.quicklog-mic:hover { background: var(--surface-less-light); color: var(--ink); }
+.quicklog-mic:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.0625rem; }
+.quicklog-mic.listening { background: var(--primary-light); color: #fff; }
+.quicklog-mic.listening::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 0.125rem solid var(--primary-light);
+    animation: quicklog-pulse 1.4s ease-out infinite;
+}
+@keyframes quicklog-pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .quicklog-mic.listening::after { animation: none; opacity: 0.5; } }
+
+/* The syntax sheet: a plain divided list, one tap-to-try row per example. */
+.quicklog-help-note { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
+.quicklog-help-note code, .quicklog-example code { font-family: ui-monospace, monospace; }
+.quicklog-examples { margin: 0 -0.25rem; padding: 0; list-style: none; }
+.quicklog-examples li + li { border-top: 0.0625rem solid var(--border-light); }
+.quicklog-example {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    width: 100%;
+    padding: 0.55rem 0.5rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--ink-muted);
     font-family: var(--sans), sans-serif;
     font-size: var(--text-xs);
+    text-align: left;
     cursor: pointer;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
-.quicklog-choice.selected { border-color: var(--primary-light); background: var(--primary-faded); font-weight: 600; }
+.quicklog-example code { color: var(--ink); font-size: var(--text-sm); }
+.quicklog-example:hover { background: var(--surface-less-light); }
+.quicklog-example:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: -0.125rem; }
 
 @media (pointer: coarse) {
     .quicklog-add { min-height: 2.25rem; padding-inline: 0.9rem; }
-    .quicklog-choice { min-height: 2.75rem; padding-inline: 0.9rem; }
+    .quicklog-change { padding: 0.6rem 0; margin-block: -0.6rem; }
+}
+
+@media (max-width: 768px) {
+    .quicklog-mic { width: 2.75rem; height: 2.75rem; background: var(--surface-less-light); color: var(--ink); }
+    .quicklog-example { min-height: 2.75rem; justify-content: center; }
 }
 
 /* Phones: the button is just its icon, so the line you type on gets the room. */

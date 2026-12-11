@@ -78,8 +78,8 @@ export const SETTINGS: SettingDef[] = [
     // Logging aids
     { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: true,
       hint: on => on ? "Type \"bench 3x8 80\" to log an exercise." : "The quick-log field is hidden." },
-    { group: "loggingAids", key: "voiceLogging", label: "Voice logging", kind: "switch", available: false,
-      hint: on => on ? "Speak your sets; recognised on your device." : "The microphone button is hidden." },
+    { group: "loggingAids", key: "voiceInput", label: "Voice input", kind: "switch", available: true,
+      hint: on => on ? "A microphone button next to quick-log, where your browser supports it. Speech is processed by your browser's speech service." : "The microphone button is hidden." },
     { group: "loggingAids", key: "recentFoodsFirst", label: "Recent foods first", kind: "switch", available: true,
       hint: on => on ? "Adding food opens on what you ate lately, with last time's amount." : "Adding food opens on search." },
     { group: "loggingAids", key: "detailedNutrients", label: "Detailed nutrients", kind: "switch", available: true,

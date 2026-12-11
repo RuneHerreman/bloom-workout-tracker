@@ -219,6 +219,7 @@ button.ui-chip { cursor: pointer; transition: background var(--transition), bord
 button.ui-chip:hover { background: var(--surface-less-light); }
 button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 .ui-chip.sub { min-height: 1.5rem; padding-inline: 0.55rem; border-style: dashed; font-size: var(--text-xs); }
+.ui-chip.danger { border-color: transparent; background: var(--danger-lighter); color: var(--danger-text); }
 .ui-chip.selected { background: var(--surface-less-light); border-color: var(--ink-muted); font-weight: 600; }
 
 /* ── Sheet: the anchored popover (a bottom sheet at ≤768 is the Overlay) ──────────────────────────────────────────── */

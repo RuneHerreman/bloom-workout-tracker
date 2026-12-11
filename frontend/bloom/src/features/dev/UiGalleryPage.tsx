@@ -248,6 +248,7 @@ function UiGalleryPage() {
                     <div className="gallery-row">
                         {["Chest", "Back", "Legs", "Recently used"].map(c => <Chip key={c} selected={chip === c} onClick={() => setChip(c)}>{c}</Chip>)}
                         <Chip>Label only</Chip>
+                        <Chip tone="danger">No match: bnech</Chip>
                     </div>
                     <div className="gallery-row">
                         <Segmented label="Range" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M" }, { value: "3m", label: "3M" }, { value: "all", label: "All" }]} />

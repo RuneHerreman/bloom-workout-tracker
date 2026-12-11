@@ -5,7 +5,8 @@ import Sheet from "../ui/Sheet.tsx";
 interface InfoHintProps {
     /** Heading of the sheet. Without one the sheet is headed by `label`. */
     title?: string;
-    children: ReactNode;
+    /** The explanation; a function gets `close`, for content that acts and then dismisses the sheet. */
+    children: ReactNode | ((close: () => void) => ReactNode);
     /** Accessible label for the trigger icon. */
     label?: string;
     size?: number;
@@ -17,6 +18,7 @@ interface InfoHintProps {
  */
 function InfoHint({ title, children, label = "More info", size = 12 }: InfoHintProps) {
     const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
     // The sheet is portalled, but React still bubbles its events to the parents of the trigger (a label, a link, a
     // button): stop them here so using the sheet never counts as a click on those.
@@ -35,7 +37,7 @@ function InfoHint({ title, children, label = "More info", size = 12 }: InfoHintP
             </button>
             {open && (
                 <Sheet title={title ?? label} anchor={triggerRef} onClose={() => setOpen(false)} width={18}>
-                    <div className="info-hint-body">{children}</div>
+                    <div className="info-hint-body">{typeof children === "function" ? children(close) : children}</div>
                 </Sheet>
             )}
         </span>

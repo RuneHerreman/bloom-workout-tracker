@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseQuickLog, parseQty, secondsToDuration, type ParsedSet } from "./parse.ts";
+import { parseQuickLog, parseQuickLogLine, parseQty, secondsToDuration, type ParsedSet } from "./parse.ts";
 
 type Expected = Partial<ParsedSet>;
 const set = (over: Expected): ParsedSet => ({
@@ -95,7 +95,6 @@ const BAD: [string, string[]][] = [
     ["bench 3x8 80 @90", ["@90"]],
     ["run 5k 25:30 6k", ["6k"]],
     ["run 5k 25:99", ["25:99"]],
-    ["squat 100x5, 105 x five", ["x", "five"]],
     ["bench 3x8 80 then curls", ["then", "curls"]],
     ["bench 5/0/3", ["5/0/3"]],
     ["bench 3x8 80 rpe11", ["rpe11"]],
@@ -159,5 +158,221 @@ describe("secondsToDuration", () => {
         expect(secondsToDuration(1530)).toBe("00:25:30");
         expect(secondsToDuration(3730)).toBe("01:02:10");
         expect(secondsToDuration(60)).toBe("00:01:00");
+    });
+});
+
+// The looser, spoken-style grammar: every form must come out as the compact one.
+const x38_80 = Array(3).fill({ reps: 8, weight: 80 });
+const LOOSE: [string, string, Expected[]][] = [
+    // x / by / times
+    ["bench 3 by 8 80", "bench", x38_80],
+    ["bench 3 times 8 80", "bench", x38_80],
+    ["bench 3 X 8 80", "bench", x38_80],
+    ["bench 3 by 8 at 80", "bench", x38_80],
+    // sets of ... at ...
+    ["bench 3 sets of 8 at 80", "bench", x38_80],
+    ["bench 3 sets of 8 reps at 80", "bench", x38_80],
+    ["bench 3 sets of 8 with 80", "bench", x38_80],
+    ["bench 3 sets of 8 at 80 kg", "bench", Array(3).fill({ reps: 8, weight: 80, weightUnit: "kg" })],
+    ["bench 80 kg 3 sets of 8", "bench", Array(3).fill({ reps: 8, weight: 80, weightUnit: "kg" })],
+    ["bench 1 set of 8 at 80", "bench", [{ reps: 8, weight: 80 }]],
+    // number words
+    ["bench three sets of eight at eighty", "bench", x38_80],
+    ["bench three by eight at eighty", "bench", x38_80],
+    ["bench three times eight eighty", "bench", x38_80],
+    ["bench five by five at one hundred", "bench", Array(5).fill({ reps: 5, weight: 100 })],
+    ["bench 5 by 5 at one hundred five", "bench", Array(5).fill({ reps: 5, weight: 105 })],
+    ["squat 3 sets of 5 at one hundred twenty five", "squat", Array(3).fill({ reps: 5, weight: 125 })],
+    ["squat 3 sets of 5 at ninety-two", "squat", Array(3).fill({ reps: 5, weight: 92 })],
+    ["bench three sets of twelve at twenty", "bench", Array(3).fill({ reps: 12, weight: 20 })],
+    ["bench 3 sets of 8 at one hundred", "bench", Array(3).fill({ reps: 8, weight: 100 })],
+    // weight for reps
+    ["bench 80 kilos for 8", "bench", [{ reps: 8, weight: 80, weightUnit: "kg" }]],
+    ["bench 80 kilo for 8", "bench", [{ reps: 8, weight: 80, weightUnit: "kg" }]],
+    ["bench 80 kg for 8 reps", "bench", [{ reps: 8, weight: 80, weightUnit: "kg" }]],
+    ["bench 80 kilograms for 8 reps", "bench", [{ reps: 8, weight: 80, weightUnit: "kg" }]],
+    ["bench 175 pounds for 5", "bench", [{ reps: 5, weight: 175, weightUnit: "lbs" }]],
+    ["bench 175 lbs for 5 reps", "bench", [{ reps: 5, weight: 175, weightUnit: "lbs" }]],
+    ["bench eighty kilos for eight", "bench", [{ reps: 8, weight: 80, weightUnit: "kg" }]],
+    ["bench 8 reps at 80", "bench", [{ reps: 8, weight: 80 }]],
+    ["bench 80 for 8, 85 for 6", "bench", [{ reps: 8, weight: 80 }, { reps: 6, weight: 85 }]],
+    // RIR
+    ["bench 3x8 80 2 in reserve", "bench", Array(3).fill({ reps: 8, weight: 80, rir: 2 })],
+    ["bench 3x8 80 with 2 in reserve", "bench", Array(3).fill({ reps: 8, weight: 80, rir: 2 })],
+    ["bench 3x8 80 two in reserve", "bench", Array(3).fill({ reps: 8, weight: 80, rir: 2 })],
+    ["bench 3x8 80 rir two", "bench", Array(3).fill({ reps: 8, weight: 80, rir: 2 })],
+    ["bench 80 kilos for 8 rir 2", "bench", [{ reps: 8, weight: 80, weightUnit: "kg", rir: 2 }]],
+    // distance units
+    ["run 5 kilometers 25:30", "run", [{ distance: 5, distanceUnit: "km", durationSeconds: 1530 }]],
+    ["run five k 25:30", "run", [{ distance: 5, distanceUnit: "km", durationSeconds: 1530 }]],
+    ["run 3 mile 24:00", "run", [{ distance: 3, distanceUnit: "miles", durationSeconds: 1440 }]],
+    ["swim 500 meters", "swim", [{ distance: 500, distanceUnit: "meters" }]],
+    ["bike for 45 minutes", "bike", [{ durationSeconds: 2700 }]],
+    ["bike thirty minutes", "bike", [{ durationSeconds: 1800 }]],
+    // names with number words stay names
+    ["one arm row 3x8 20", "one arm row", Array(3).fill({ reps: 8, weight: 20 })],
+    // sets x reps x weight
+    ["bench 3x8x80", "bench", x38_80],
+    ["bench 3x8x80kg", "bench", Array(3).fill({ reps: 8, weight: 80, weightUnit: "kg" })],
+    ["bench 3×8×82.5", "bench", Array(3).fill({ reps: 8, weight: 82.5 })],
+    ["bench 3 x 8 x 80", "bench", x38_80],
+    ["bench 3 by 8 by 80", "bench", x38_80],
+    ["bench 3x8x80 rir 2", "bench", Array(3).fill({ reps: 8, weight: 80, rir: 2 })],
+    // a spoken sentence, as the recogniser returns it
+    ["Bench press 3 sets of 8 at 80 kilos", "Bench press", Array(3).fill({ reps: 8, weight: 80, weightUnit: "kg" })],
+];
+
+describe("parseQuickLog: looser grammar", () => {
+    it.each(LOOSE)("%s", (input, name, sets) => {
+        const parsed = parseQuickLog(input);
+        expect(parsed.unrecognized).toEqual([]);
+        expect(parsed.ok).toBe(true);
+        expect(parsed.name).toBe(name);
+        expect(parsed.sets).toEqual(sets.map(set));
+    });
+
+    it("reads 'x' between a number word and a number", () => {
+        expect(parseQuickLog("squat 100x5, 105 x five").sets).toEqual([{ reps: 5, weight: 100 }, { reps: 5, weight: 105 }].map(set));
+    });
+
+    it("still flags nonsense in the looser forms", () => {
+        expect(parseQuickLog("bench 3 sets of 8 at 80 banana").unrecognized.map(u => u.text)).toEqual(["banana"]);
+        expect(parseQuickLog("bench 3 sets of 8 at 80 at 90").ok).toBe(false);
+        expect(parseQuickLog("bench 3 sets of 8 for 6").ok).toBe(false);
+    });
+
+    it("keeps spans pointing at the original text through rewrites", () => {
+        const input = "bench three sets of eight at eighty banana";
+        const [span] = parseQuickLog(input).unrecognized;
+        expect(input.slice(span.start, span.end)).toBe("banana");
+    });
+});
+
+describe("parseQuickLogLine: several exercises in one line", () => {
+    const names = (input: string) => parseQuickLogLine(input).map(e => e.name);
+
+    it.each([
+        ["bench 3x8 80 and curls 3x12 14", ["bench", "curls"]],
+        ["bench 3x8 80 AND curls 3x12 14", ["bench", "curls"]],
+        ["bench 3x8 80; curls 3x12 14", ["bench", "curls"]],
+        ["bench 3x8 80;curls 3x12 14", ["bench", "curls"]],
+        ["bench 3x8 80\ncurls 3x12 14", ["bench", "curls"]],
+        ["bench 3x8 80 and curls 3x12 14 and squat 5x5 100", ["bench", "curls", "squat"]],
+        ["bench three sets of eight at eighty and curls three by twelve at fourteen", ["bench", "curls"]],
+        ["run 5k 25:30 and bench 3x8 80", ["run", "bench"]],
+    ])("%s", (input, expected) => expect(names(input)).toEqual(expected));
+
+    it("parses each part with its own sets", () => {
+        const [bench, curls] = parseQuickLogLine("bench 3x8 80 and curls 3x12 14");
+        expect(bench.sets).toEqual(Array(3).fill({ reps: 8, weight: 80 }).map(set));
+        expect(curls.sets).toEqual(Array(3).fill({ reps: 12, weight: 14 }).map(set));
+        expect(bench.ok && curls.ok).toBe(true);
+    });
+
+    it("does not split an exercise name that contains 'and'", () => {
+        expect(names("chin and dip 3x8")).toEqual(["chin and dip"]);
+        expect(names("bench 3x8 80 and chin and dip 3x6")).toEqual(["bench", "chin and dip"]);
+    });
+
+    it("reports spans against the whole line", () => {
+        const input = "bench 3x8 80 and curls 3x12 banana";
+        const parsed = parseQuickLogLine(input);
+        const span = parsed[1].unrecognized[0];
+        expect(input.slice(span.start, span.end)).toBe("banana");
+        expect(parsed[0].unrecognized).toEqual([]);
+    });
+
+    it("returns one entry for a single exercise and none for an empty line", () => {
+        expect(parseQuickLogLine("bench 3x8 80")).toHaveLength(1);
+        expect(parseQuickLogLine("  \n ")).toEqual([]);
+    });
+
+    it("keeps an empty segment from a trailing separator out of the result", () => {
+        expect(names("bench 3x8 80;")).toEqual(["bench"]);
+    });
+});
+
+// Found by feeding it the ways people really type: each of these used to be wrong, flagged, or silently misread.
+const REAL: [string, string, Expected[]][] = [
+    ["bench 8x80", "bench", [{ reps: 8, weight: 80 }]],
+    ["bench 8 x 80kg", "bench", [{ reps: 8, weight: 80, weightUnit: "kg" }]],
+    ["bench 135lb x 5", "bench", [{ reps: 5, weight: 135, weightUnit: "lbs" }]],
+    ["bench 3x8@80", "bench", x38_80],
+    ["bench, 3x8, 80", "bench", x38_80],
+    ["bench: 3x8 80", "bench", x38_80],
+    ["bench - 3x8 80", "bench", x38_80],
+    ["bench 3x8, 80kg", "bench", Array(3).fill({ reps: 8, weight: 80, weightUnit: "kg" })],
+    ["bench 3x8 80.", "bench", x38_80],
+    ["bench 3x8 80 kg.", "bench", Array(3).fill({ reps: 8, weight: 80, weightUnit: "kg" })],
+    ["bench 3x 8 80", "bench", x38_80],
+    ["bench 3 x8 80", "bench", x38_80],
+    ["did bench 3x8 80", "bench", x38_80],
+    ["bench did 3x8 80", "bench", x38_80],
+    ["bench for 3 sets of 8 at 80", "bench", x38_80],
+    ["bench 8 at 80", "bench", [{ reps: 8, weight: 80 }]],
+    ["bench 12 at 20", "bench", [{ reps: 12, weight: 20 }]],
+    ["bench eighty two point five for eight", "bench", [{ reps: 8, weight: 82.5 }]],
+    ["bench 80x8 85x6 90x4", "bench", [{ reps: 8, weight: 80 }, { reps: 6, weight: 85 }, { reps: 4, weight: 90 }]],
+    ["bench 80 x 8 and 85 x 6", "bench", [{ reps: 8, weight: 80 }, { reps: 6, weight: 85 }]],
+    ["bench 80 for 8, 85 for 6", "bench", [{ reps: 8, weight: 80 }, { reps: 6, weight: 85 }]],
+    ["bench eighty for eight, eighty five for six", "bench", [{ reps: 8, weight: 80 }, { reps: 6, weight: 85 }]],
+    ["bench 3x8 80 1 rir", "bench", Array(3).fill({ reps: 8, weight: 80, rir: 1 })],
+    ["bench 3x8 80 2 reps in reserve", "bench", Array(3).fill({ reps: 8, weight: 80, rir: 2 })],
+    ["ran 5k", "run", [{ distance: 5, distanceUnit: "km" }]],
+    ["run 5k in 25:30", "run", [{ distance: 5, distanceUnit: "km", durationSeconds: 1530 }]],
+    ["run 5 km in 25 minutes", "run", [{ distance: 5, distanceUnit: "km", durationSeconds: 1500 }]],
+    ["run 3 miles in 24 minutes", "run", [{ distance: 3, distanceUnit: "miles", durationSeconds: 1440 }]],
+    ["plank 3 x 1 minute", "plank", Array(3).fill({ durationSeconds: 60 })],
+    ["wall sit 2 sets of 45 seconds", "wall sit", Array(2).fill({ durationSeconds: 45 })],
+    ["pull ups 3 x 8 plus 10 kilos", "pull ups", Array(3).fill({ reps: 8, weight: 10, weightUnit: "kg" })],
+    ["chin up minus 20 kg 3x8", "chin up", Array(3).fill({ reps: 8, weight: -20, weightUnit: "kg" })],
+];
+
+describe("parseQuickLog: how people really type", () => {
+    it.each(REAL)("%s", (input, name, sets) => {
+        const parsed = parseQuickLog(input);
+        expect(parsed.unrecognized).toEqual([]);
+        expect(parsed.name).toBe(name);
+        expect(parsed.sets).toEqual(sets.map(set));
+    });
+});
+
+describe("parseQuickLogLine: more ways to separate exercises", () => {
+    it.each([
+        ["squat 5x5 100, bench 5x5 80", ["squat", "bench"]],
+        ["squat 5x5 100 then bench 5x5 80", ["squat", "bench"]],
+        ["squat 5x5 100 + bench 5x5 80", ["squat", "bench"]],
+        ["squat 5x5 100 & bench 5x5 80", ["squat", "bench"]],
+        ["bench 3x8 80, squat 3x5 100", ["bench", "squat"]],
+        ["squat 100x5, 105x5, 110x3", ["squat"]],
+        ["bench 80 for 8, eighty five for 6", ["bench"]],
+        ["run 5 km in 25 minutes and 30 seconds", ["run"]],
+        ["pull up +10 3x8", ["pull up"]],
+        ["sandbag carry 3x20m 40kg", ["sandbag carry"]],
+    ])("%s", (input, names) => expect(parseQuickLogLine(input).map(e => e.name)).toEqual(names));
+});
+
+describe("one weight per set", () => {
+    const w = (reps: number, ...weights: number[]) => weights.map(weight => ({ reps, weight }));
+    it.each([
+        ["bench 3x8 60 80 40", w(8, 60, 80, 40)],
+        ["bench 3x8 60, 80, 40", w(8, 60, 80, 40)],
+        ["bench 3 sets of 8 at 60 80 40", w(8, 60, 80, 40)],
+        ["bench three by eight sixty eighty forty", w(8, 60, 80, 40)],
+        ["bench 2x5 100 110", w(5, 100, 110)],
+        ["bench 8/8/6 60 70 80", [{ reps: 8, weight: 60 }, { reps: 8, weight: 70 }, { reps: 6, weight: 80 }]],
+    ])("%s", (input, sets) => {
+        const parsed = parseQuickLog(input);
+        expect(parsed.unrecognized).toEqual([]);
+        expect(parsed.sets).toEqual(sets.map(set));
+    });
+
+    it("keeps units per weight", () => {
+        expect(parseQuickLog("bench 2x5 100kg 110kg").sets).toEqual([{ reps: 5, weight: 100, weightUnit: "kg" }, { reps: 5, weight: 110, weightUnit: "kg" }].map(x => set(x as Expected)));
+    });
+
+    it("flags the extra weights when the count doesn't match the sets", () => {
+        expect(parseQuickLog("bench 3x8 60 80").unrecognized.map(u => u.text)).toEqual(["80"]);
+        expect(parseQuickLog("bench 3x8 60 80 40 20").unrecognized.map(u => u.text)).toEqual(["80", "40", "20"]);
     });
 });

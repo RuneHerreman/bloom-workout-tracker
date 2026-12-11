@@ -110,7 +110,7 @@ public record UserPreferences : ValueObject
 
     // ── Logging aids ──
     public bool QuickLog { get; init; } = true;
-    public bool VoiceLogging { get; init; } = true;
+    public bool VoiceInput { get; init; } = true;
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
     public bool RecentFoodsFirst { get; init; } = true;
     /// <summary>Food forms offer every nutrient (vitamins, minerals, the breakdowns), not only energy and macros.</summary>
@@ -186,7 +186,7 @@ public record UserPreferences : ValueObject
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,
-            VoiceLogging = changes.VoiceLogging ?? VoiceLogging,
+            VoiceInput = changes.VoiceInput ?? VoiceInput,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,
             DetailedNutrients = changes.DetailedNutrients ?? DetailedNutrients,
             FoodTimelineFrom = from,

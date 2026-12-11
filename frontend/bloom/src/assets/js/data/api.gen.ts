@@ -3004,7 +3004,7 @@ export interface components {
         };
         LoggingAidPatch: {
             quickLog?: null | boolean;
-            voiceLogging?: null | boolean;
+            voiceInput?: null | boolean;
             recentFoodsFirst?: null | boolean;
             detailedNutrients?: null | boolean;
             /** Format: int32 */
@@ -3014,7 +3014,7 @@ export interface components {
         };
         LoggingAidPreferences: {
             quickLog: boolean;
-            voiceLogging: boolean;
+            voiceInput: boolean;
             recentFoodsFirst: boolean;
             detailedNutrients: boolean;
             /** Format: int32 */

@@ -26,8 +26,8 @@ test.describe("quick-log", () => {
             }
             await field.fill("bench 3x8 80");
             const preview = p.locator(".quicklog-preview");
-            await expect(preview.locator(".quicklog-exercise")).toHaveText("Bench Press");
-            await expect(preview.locator(".quicklog-sets li")).toHaveText("3 sets: 8 reps × 80 kg");
+            await expect(preview.locator(".quicklog-name")).toHaveText("Bench Press");
+            await expect(preview.locator(".ui-chip")).toHaveText("3 × 8 · 80 kg");
 
             // Text it cannot read is pointed at, and nothing is added.
             await field.fill("bench 3x8 80 banana");

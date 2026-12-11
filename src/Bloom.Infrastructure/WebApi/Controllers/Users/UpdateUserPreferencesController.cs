@@ -39,7 +39,7 @@ public static class UpdateUserPreferencesController
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
             QuickLog = b.LoggingAids?.QuickLog,
-            VoiceLogging = b.LoggingAids?.VoiceLogging,
+            VoiceInput = b.LoggingAids?.VoiceInput,
             RecentFoodsFirst = b.LoggingAids?.RecentFoodsFirst,
             DetailedNutrients = b.LoggingAids?.DetailedNutrients,
             FoodTimelineFrom = b.LoggingAids?.FoodTimelineFrom,

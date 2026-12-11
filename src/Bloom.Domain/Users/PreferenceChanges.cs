@@ -28,7 +28,7 @@ public sealed record PreferenceChanges
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }
-    public bool? VoiceLogging { get; init; }
+    public bool? VoiceInput { get; init; }
     public bool? RecentFoodsFirst { get; init; }
     public bool? DetailedNutrients { get; init; }
     public int? FoodTimelineFrom { get; init; }
