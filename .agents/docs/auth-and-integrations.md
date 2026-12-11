@@ -45,7 +45,8 @@ Apps that record activities share one port, `IActivitySource` (`Contracts/Ports`
 never names a vendor: a connector is an adapter in `Infrastructure/<Source>` that maps its own sport types to catalog
 exercise names, registered in its Main module as `IActivitySource`; its endpoints pass its `Name` to the use cases.
 Connections are `ActivitySourceConnection` (one per person per source, tokens encrypted at rest); imported workouts get
-the external id `<source>:<activity id>`. `AutoSyncActivities` polls every connection every 15 minutes (6 hours while the
+the external id `<source>:<activity id>`. Each external id is unique per user (index), and `ActivityImporter` runs
+one import per person and source at a time, so overlapping syncs never save an activity twice. `AutoSyncActivities` polls every connection every 15 minutes (6 hours while the
 source pushes webhooks), skipping people with Cardio & routes off.
 
 ## Adding a health data source

@@ -26,6 +26,10 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
         builder.HasIndex(lw => new { lw.UserId, lw.ClientId })
             .IsUnique()
             .HasFilter("\"ClientId\" IS NOT NULL");
+        // One workout per imported activity and user: two imports racing past the "already there?" check can't both save it.
+        builder.HasIndex(lw => new { lw.UserId, lw.ExternalId })
+            .IsUnique()
+            .HasFilter("\"ExternalId\" IS NOT NULL");
 
         builder.HasOne<User>()
             .WithMany()
