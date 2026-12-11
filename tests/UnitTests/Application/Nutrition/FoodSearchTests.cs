@@ -78,6 +78,23 @@ public sealed class FoodSearchTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task ASavedProduct_ShouldHideItsDuplicates_ButNotOtherFlavoursOrBrands()
+    {
+        var twin = Skyr with { ExternalId = "3329770000009", Name = "SKYR nature 0% 450g", Per100G = new FoodCandidateNutrients(64, 9, 4, 1, 0) };
+        var vanilla = Skyr with { ExternalId = "3329770000010", Name = "Skyr vanille" };
+        var otherBrand = Skyr with { ExternalId = "5400000000010", Brand = "Delhaize" };
+        var search = new SearchFoods(UnitOfWork, StubCurrentUser.With(_alice), new StubFoodDatabase(twin, vanilla, otherBrand), CreateLogger<SearchFoods>());
+        await Save(_alice).Execute(new SaveDatabaseFoodInput(Skyr.ExternalId, Skyr.Name, Skyr.Brand, new NutrientsData(57, 9.5m, 3.6m, 0.5m)));
+
+        var byName = await search.Execute(new SearchFoodsInput("skyr"));
+        var scanned = await search.Execute(new SearchFoodsInput(twin.ExternalId));
+
+        Assert.Equal(["3329770077003"], byName.Foods.Select(f => f.ExternalId));
+        Assert.Equal(["3329770000010", "5400000000010"], byName.Products.Select(p => p.ExternalId));
+        Assert.Equal([twin.ExternalId], scanned.Products.Select(p => p.ExternalId));
+    }
+
+    [Fact]
     public async Task AnotherUsersCopy_ShouldNotCountAsYours()
     {
         var product = (await Search(_bob).Execute(new SearchFoodsInput("3329770077003"))).Products.Single();
@@ -125,6 +142,17 @@ public sealed class FoodSearchTests : ApplicationTestBase
     {
         var odd = new FoodCandidate("12345678", "Typo bar", null, new FoodCandidateNutrients(4500, 6, 57, 31, null), null);
         var search = new SearchFoods(UnitOfWork, StubCurrentUser.With(_alice), new StubFoodDatabase(odd), CreateLogger<SearchFoods>());
+
+        var product = (await search.Execute(new SearchFoodsInput("12345678"))).Products.Single();
+
+        Assert.False(product.Complete);
+    }
+
+    [Fact]
+    public async Task AScannedProductWhoseValuesContradict_ShouldBeFound_ButAskToCheckIt()
+    {
+        var typo = new FoodCandidate("12345678", "Mosterd", null, new FoodCandidateNutrients(127, 6.9m, 1.1m, 53, null), null);
+        var search = new SearchFoods(UnitOfWork, StubCurrentUser.With(_alice), new StubFoodDatabase(typo), CreateLogger<SearchFoods>());
 
         var product = (await search.Execute(new SearchFoodsInput("12345678"))).Products.Single();
 

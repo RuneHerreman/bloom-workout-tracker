@@ -68,8 +68,11 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
             }
         }
 
+        // The other records of a product you saved (another barcode, other calories) would only compete with your copy.
+        var saved = own.Where(f => f.ExternalId is not null).Select(f => (f.Source, Identity: FoodIdentity.Of(f.Name, f.Brand))).ToList();
         var products = found
             .Where(p => !copied.Contains((p.Source, p.ExternalId)))
+            .Where(p => isBarcode || !saved.Any(s => s.Source == p.Source && s.Identity.Covers(FoodIdentity.Of(p.Name, p.Brand))))
             .DistinctBy(p => (p.Source, p.ExternalId))
             .Select(p => p.ToData())
             .ToList();
