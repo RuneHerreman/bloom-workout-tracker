@@ -1,26 +1,24 @@
 import { useNavigate } from "react-router-dom";
 import MoreLink from "../../../components/ui/MoreLink.tsx";
-import GeneralWidget from "./GeneralWidget.tsx";
-import WidgetHeader from "./WidgetHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
 import { formatWorkoutDate } from "../../../utils/workoutUtils.ts";
 import type { LogEntryData } from "../transforms.ts";
 
 /** Recent sessions; the bar strip has one segment per exercise, coloured by type. */
-function LogWidget({ entries = [] }: { entries?: LogEntryData[] }) {
+/** Recent sessions shown (and skeleton rows). */
+const RECENT_ROWS = 5;
+
+function LogWidget({ entries = [], loading }: { entries?: LogEntryData[]; loading?: boolean }) {
     const navigate = useNavigate();
     const open = (id: string) => navigate("/logbook", { state: { selectedLogId: id } });
 
     return (
-        <GeneralWidget
-            className="log-widget-card"
-            header={
-                <WidgetHeader
-                    title="Recent workouts"
-                    action={<MoreLink to="/logbook">View all</MoreLink>}
-                />
-            }
-            content={
-                entries.length === 0
+        <Card className="log-widget-card" aria-busy={loading || undefined}>
+            <CardHeader title="Recent workouts" action={<MoreLink to="/logbook">View all</MoreLink>} />
+            {loading ? <Skeleton delayed height={`${RECENT_ROWS * 3.6}rem`} radius="var(--radius-md)" />
+                : entries.length === 0
                     ? <p className="widget-empty">Your logged workouts show up here.</p>
                     : (
                         <ul className="log-list">
@@ -41,9 +39,8 @@ function LogWidget({ entries = [] }: { entries?: LogEntryData[] }) {
                                 </li>
                             ))}
                         </ul>
-                    )
-            }
-        />
+                    )}
+        </Card>
     );
 }
 

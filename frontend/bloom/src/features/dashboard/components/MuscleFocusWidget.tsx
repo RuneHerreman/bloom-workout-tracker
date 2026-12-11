@@ -1,12 +1,13 @@
-import GeneralWidget from "./GeneralWidget.tsx";
-import WidgetHeader from "./WidgetHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
 import { SET_RANGE } from "../../insights/analysis.ts";
 import type { MuscleFocus } from "../transforms.ts";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Working sets per week per muscle over the last four weeks, against the usual 10–20 range. */
-function MuscleFocusWidget({ focus }: { focus: MuscleFocus }) {
+function MuscleFocusWidget({ focus, loading }: { focus: MuscleFocus; loading?: boolean }) {
     const max = Math.max(SET_RANGE.high, ...focus.muscles.map(m => m.setsPerWeek));
     const pct = (v: number) => `${(v / max) * 100}%`;
     const sessions = [
@@ -15,11 +16,10 @@ function MuscleFocusWidget({ focus }: { focus: MuscleFocus }) {
     ].filter(Boolean).join(" · ");
 
     return (
-        <GeneralWidget
-            className="muscle-widget"
-            header={<WidgetHeader title="Training focus" subtitle={`Last 4 weeks${sessions ? ` · ${sessions}` : ""}`} />}
-            content={
-                focus.muscles.length === 0
+        <Card className="muscle-widget" aria-busy={loading || undefined}>
+            <CardHeader title="Training focus" subtitle={loading ? "\u00a0" : `Last 4 weeks${sessions ? ` · ${sessions}` : ""}`} />
+            {loading ? <Skeleton delayed height="17rem" radius="var(--radius-md)" />
+                : focus.muscles.length === 0
                     ? <p className="widget-empty">No strength training in the last four weeks.</p>
                     : (
                         <>
@@ -45,9 +45,8 @@ function MuscleFocusWidget({ focus }: { focus: MuscleFocus }) {
                                 <p className="muscle-untrained">Not trained: {focus.untrained.join(", ")}</p>
                             )}
                         </>
-                    )
-            }
-        />
+                    )}
+        </Card>
     );
 }
 

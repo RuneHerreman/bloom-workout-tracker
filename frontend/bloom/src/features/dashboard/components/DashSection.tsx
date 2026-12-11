@@ -7,8 +7,8 @@ interface DashSectionProps {
     id: string;
     title: string;
     /** The page with everything about this section. */
-    to: string;
-    link: string;
+    to?: string;
+    link?: string;
     children: ReactNode;
 }
 
@@ -16,7 +16,7 @@ interface DashSectionProps {
 function DashSection({ id, title, to, link, children }: DashSectionProps) {
     return (
         <section className="dash-section" aria-labelledby={id}>
-            <SectionHeader id={id} title={title} more={{ to, label: link }} />
+            <SectionHeader id={id} title={title} more={to && link ? { to, label: link } : undefined} />
             <TileGrid>{children}</TileGrid>
         </section>
     );

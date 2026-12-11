@@ -2,11 +2,14 @@ import { useNavigate } from "react-router-dom";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import MoreLink from "../../../components/ui/MoreLink.tsx";
 import { metricPath } from "../../insights/metrics.ts";
-import GeneralWidget from "./GeneralWidget.tsx";
-import WidgetHeader from "./WidgetHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
 import { VizTooltip } from "../../insights/components/ChartParts.tsx";
 import type { KeyLift, LiftPoint } from "../transforms.ts";
 
+/** Rows of the table (the most-trained lifts); a skeleton is as tall as a full table. */
+const LIFT_ROWS = 3;
 const fmtKg = (v: number) => `${Math.round(v * 10) / 10} kg`;
 const fmtDay = (d: string | number) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const fmtMonth = (d: string) => new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
@@ -62,22 +65,19 @@ function LiftChart({ lift }: { lift: KeyLift }) {
 }
 
 /** One row per lift: name, six-month line, last session, record. */
-function KeyLiftsWidget({ lifts }: { lifts: KeyLift[] }) {
+function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolean }) {
     const navigate = useNavigate();
     const open = (id: string) => navigate(metricPath("lifts", id));
 
     return (
-        <GeneralWidget
-            className="key-lifts-widget"
-            header={
-                <WidgetHeader
-                    title="Key lifts"
-                    subtitle="Your most-trained lifts, heaviest set per session over 6 months"
-                    action={<MoreLink to={metricPath("lifts")}>All lifts</MoreLink>}
-                />
-            }
-            content={
-                lifts.length === 0
+        <Card className="key-lifts-widget" aria-busy={loading || undefined}>
+            <CardHeader
+                title="Key lifts"
+                subtitle="Your most-trained lifts, heaviest set per session over 6 months"
+                action={<MoreLink to={metricPath("lifts")}>All lifts</MoreLink>}
+            />
+            {loading ? <div className="lift-table"><Skeleton delayed height="1.5rem" /><Skeleton delayed height={`${LIFT_ROWS * 3.75}rem`} radius="var(--radius-md)" /></div>
+                : lifts.length === 0
                     ? <p className="widget-empty">Log a lift a couple of times and its progress shows up here.</p>
                     : (
                         <div className="lift-table" role="table" aria-label="Key lifts">
@@ -115,9 +115,8 @@ function KeyLiftsWidget({ lifts }: { lifts: KeyLift[] }) {
                                 </div>
                             ))}
                         </div>
-                    )
-            }
-        />
+                    )}
+        </Card>
     );
 }
 

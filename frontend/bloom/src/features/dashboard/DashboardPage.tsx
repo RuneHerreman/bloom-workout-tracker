@@ -11,10 +11,12 @@ import { getTemplates, peekTemplates } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
-import TileGrid from "../../components/ui/TileGrid.tsx";
-import Skeleton from "../../components/general/Skeleton.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
-import HeaderComponent from "../../components/general/HeaderComponent.tsx";
+import PageHeader from "../../components/ui/PageHeader.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import Skeleton from "../../components/general/Skeleton.tsx";
+import Card from "../../components/ui/Card.tsx";
+import { SkeletonTile } from "../../components/ui/MetricTile.tsx";
 import LogWeightButton from "../body/LogWeightButton.tsx";
 import { localToday } from "../body/api.ts";
 import { PlusIcon, SlidersHorizontal } from "lucide-react";
@@ -28,7 +30,6 @@ import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
 import MetricTile from "../../components/ui/MetricTile.tsx";
-import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { metricPath } from "../insights/metrics.ts";
 import DotGrid from "../../components/viz/DotGrid.tsx";
@@ -44,7 +45,7 @@ import { CARD_BY_KEY, CARDS, SECTIONS, ringsToShow } from "./cards.ts";
 import { lastDays, summarizeWeight, useDashboardData } from "./useDashboardData.ts";
 import GoalsWidget from "./components/GoalsWidget.tsx";
 import GoalNotice from "../goals/components/GoalNotice.tsx";
-import { getGoals, type GoalData } from "../goals/api.ts";
+import type { GoalData } from "../goals/api.ts";
 import { goalTitle, privateTitle } from "../goals/goalText.ts";
 import {
     buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, buildTrainingSeries, calculateDashboardStats, effortPerWeek, estimatedOneRepMax, formatVolume, suggestNext,
@@ -58,17 +59,8 @@ const hoursMinutes = (min: number) => `${Math.floor(min / 60)}h ${String(Math.ro
 /** "7:05": short enough to sit inside a ring. */
 const clock = (min: number) => `${Math.floor(Math.round(min) / 60)}:${String(Math.round(min) % 60).padStart(2, "0")}`;
 
-/** Mirrors the new layout so nothing jumps when the data lands. */
-function DashboardSkeleton() {
-    return (
-        <div className="dashboard-body" role="status" aria-label="Loading dashboard">
-            <Skeleton height="10rem" radius="var(--radius-lg)" />
-            <TileGrid>
-                {[0, 1, 2, 3].map(i => <Skeleton key={i} height="9rem" radius="var(--radius-lg)" />)}
-            </TileGrid>
-        </div>
-    );
-}
+/** Cards whose tile is the short one: a number over a bar. */
+const COMPACT = new Set<DashboardCard>(["Calories", "Protein", "Fat", "Carbs"]);
 
 function DashboardPage() {
     const navigate = useNavigate();
@@ -81,8 +73,6 @@ function DashboardPage() {
     const [exerciseList, setExerciseList] = useState<Exercise[] | null>(() => peekExercises() ?? null);
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
     const goalsOn = useFeature("goals");
-    const [goals, setGoals] = useState<GoalData[] | null>(null);
-    const [goalsFailed, setGoalsFailed] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     // The phone's + sheet sends "log weight" here: open its popover once.
@@ -100,20 +90,14 @@ function DashboardPage() {
             .catch(e => setError(e instanceof Error ? e.message : "Failed to load dashboard"));
     }, []);
 
-    const data = useDashboardData({ nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate });
+    const data = useDashboardData(user?.id, { nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate, goals: goalsOn });
+    const goals = data.goals ?? null;
+    const goalsFailed = data.goals === null && goalsOn;
 
-    useEffect(() => {
-        if (!goalsOn) return;
-        let live = true;
-        getGoals().then(g => { if (live) setGoals(g); }).catch(() => { if (live) setGoalsFailed(true); });
-        return () => { live = false; };
-    }, [goalsOn]);
-
-    const loading = !logs || !exerciseList;
     const goal = user?.activeDays || 3;
     const exercises = useMemo(() => Object.fromEntries((exerciseList ?? []).map(e => [e.id, e])), [exerciseList]);
     const titleOf = (g: GoalData) => (hideNumbers ? privateTitle : goalTitle)(g, exercises[g.exerciseId ?? ""]?.name);
-    const stats = useMemo(() => (logs ? calculateDashboardStats(logs, goal) : null), [logs, goal]);
+    const stats = useMemo(() => (logs && exerciseList ? calculateDashboardStats(logs, goal) : null), [logs, exerciseList, goal]);
     const activity = useMemo(() => buildActivity(logs ?? []), [logs]);
     const lifts = useMemo(() => buildKeyLifts(logs ?? [], exercises, 3), [logs, exercises]);
     const focus = useMemo(() => buildMuscleFocus(logs ?? [], exercises), [logs, exercises]);
@@ -217,8 +201,22 @@ function DashboardPage() {
             unit={hideNumbers && key === "kcal" ? (t ? "% of target" : undefined) : unit} />;
     };
 
+    /** A card that's still loading, in its final size: tiles show title and placeholders, wide widgets their own skeleton. */
+    const skeletonCard = (c: DashboardCard): ReactNode => {
+        switch (c) {
+            case "UpNext": return <TodayWidget next={null} hasTemplates={false} loading />;
+            case "Goals": return <GoalsWidget goals={null} failed={false} titleOf={titleOf} hideNumbers={hideNumbers} />;
+            case "YearCalendar": return <ActivityWidget data={buildActivity([])} loading />;
+            case "RecentWorkouts": return <LogWidget loading />;
+            case "KeyLifts": return <KeyLiftsWidget lifts={[]} loading />;
+            case "TrainingFocus": return <MuscleFocusWidget focus={{ muscles: [], untrained: [], strengthSessions: 0, cardioSessions: 0 }} loading />;
+            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title="Technique notes" subtitle="Cues to keep in mind while you train" /><Skeleton delayed height="13.4rem" radius="var(--radius-md)" /></Card>;
+            default: return <SkeletonTile title={CARD_BY_KEY[c].label} compact={COMPACT.has(c)} />;
+        }
+    };
+
     const renderCard = (c: DashboardCard): ReactNode => {
-        if (!stats) return null;
+        if (!stats) return skeletonCard(c);
         switch (c) {
             case "UpNext": return <TodayWidget next={next} hasTemplates={templates.length > 0} />;
             case "Goals": return <GoalsWidget goals={goals} failed={goalsFailed} titleOf={titleOf} hideNumbers={hideNumbers} />;
@@ -339,9 +337,9 @@ function DashboardPage() {
 
     return (
         <div className="dashboard">
-            <HeaderComponent
+            <PageHeader
                 title="Dashboard"
-                action={
+                actions={
                     <>
                         <LogWeightButton initiallyOpen={weightOpen} />
                         <Button text="Log workout" icon={<PlusIcon size={15} />} style="green hide-on-phone" onClick={startLog} />
@@ -354,22 +352,22 @@ function DashboardPage() {
 
             {error && <div className="error-banner" style={{ margin: "0 2rem" }}>{error}</div>}
 
-            {loading || !stats ? <DashboardSkeleton /> : (
-                <div className="dashboard-body">
-                    {goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
-                    {stats.workoutsThisMonth === 0 && !stats.lastWorkoutAt && (
-                        <div className="dash-prompt">
+            {(
+                <div className="dashboard-body" aria-busy={!stats || undefined}>
+                    {stats && goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
+                    {stats && stats.workoutsThisMonth === 0 && !stats.lastWorkoutAt && (
+                        <Card className="dash-prompt">
                             <div>
                                 <p className="dash-prompt-title">Log your first workout</p>
                                 <p className="dash-prompt-text">Your stats, records and progress show up here once you log a session.</p>
                             </div>
                             <Button text="Log workout" icon={<PlusIcon size={15} />} style="green" onClick={startLog} />
-                        </div>
+                        </Card>
                     )}
 
-                    <TodayCard rings={rings} style={dashboard.todayStyle}
-                        week={{ days: stats.weekDays, todayIndex: stats.todayIndex, trained: stats.weekDays.filter(Boolean).length, goal }} />
-                    {stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
+                    <TodayCard rings={rings} style={dashboard.todayStyle} loading={!stats}
+                        week={stats && { days: stats.weekDays, todayIndex: stats.todayIndex, trained: stats.weekDays.filter(Boolean).length, goal }} />
+                    {stats && stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
                         <p className="dash-nudge">
                             No workouts yet in {monthName}. {stats.workoutsLastMonth > 0
                                 ? `You trained ${stats.workoutsLastMonth} time${stats.workoutsLastMonth !== 1 ? "s" : ""} in ${lastMonthName}.`
@@ -380,10 +378,7 @@ function DashboardPage() {
                     <InsightNotes max={1} />
 
                     {pinned.length > 0 && (
-                        <section className="dash-section" aria-labelledby="dash-pinned">
-                            <SectionHeader id="dash-pinned" title="Pinned" />
-                            <TileGrid>{pinned.map(card)}</TileGrid>
-                        </section>
+                        <DashSection id="dash-pinned" title="Pinned">{pinned.map(card)}</DashSection>
                     )}
 
                     {SECTIONS.filter(s => !s.module || modules[s.module]).map(s => {

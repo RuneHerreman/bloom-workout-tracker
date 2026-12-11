@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import GeneralWidget from "./GeneralWidget.tsx";
-import WidgetHeader from "./WidgetHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
 import UpNext from "./UpNext.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
+import { peekMe } from "../../auth/api.ts";
 import { localToday } from "../../body/api.ts";
+import { createSwrCache } from "../../../utils/swrCache.ts";
+import { useSwr } from "../../../utils/useSwr.ts";
 import { getHealthDay, getReadiness, type HealthData, type ReadinessData } from "../../health/api.ts";
 import { metricPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
@@ -17,28 +19,26 @@ const QUIET = new Set(["normal", "week normal", "last night", "so far"]);
 /** The direction that's bad news for recovery, per number. */
 const WORSE: Record<string, string> = { Sleep: "below", HRV: "below", "Resting heart rate": "above" };
 
+interface TodayHealthData { day: HealthData | null; readiness: ReadinessData | null }
+
+/** The last answer per user: shown at once on a return visit, refreshed behind it, dropped by any write. */
+const todayCache = createSwrCache<TodayHealthData>("dashboard-today-health");
+
+/** Final height of the health half while it loads, so the card never grows when the numbers land. */
+const HEALTH_HEIGHT = "4.875rem";
+
 /** Recovery against your own baseline, then last night and steps so far; the reasons are one tap away. */
 function TodayHealth() {
     const today = localToday();
-    const [data, setData] = useState<{ day: HealthData | null; readiness: ReadinessData | null } | null>(null);
-    const [failed, setFailed] = useState(false);
-
-    useEffect(() => {
-        let live = true;
-        // The server answers null for readiness when a setting hides it. One failing doesn't take the other along.
-        Promise.allSettled([getHealthDay(today), getReadiness(today)]).then(([day, readiness]) => {
-            if (!live) return;
-            setFailed(day.status === "rejected" && readiness.status === "rejected");
-            setData({
-                day: day.status === "fulfilled" ? day.value : null,
-                readiness: readiness.status === "fulfilled" ? readiness.value : null,
-            });
-        });
-        return () => { live = false; };
+    // The server answers null for readiness when a setting hides it. One failing doesn't take the other along.
+    const { data, failed } = useSwr<TodayHealthData>(todayCache, peekMe()?.id, async () => {
+        const [day, readiness] = await Promise.allSettled([getHealthDay(today), getReadiness(today)]);
+        if (day.status === "rejected" && readiness.status === "rejected") throw new Error("health");
+        return { day: day.status === "fulfilled" ? day.value : null, readiness: readiness.status === "fulfilled" ? readiness.value : null };
     }, [today]);
 
-    if (!data) return <div className="today-health"><Skeleton height="5rem" radius="var(--radius-md)" /></div>;
-    if (failed) return <p className="today-empty">Couldn't load today's health data.</p>;
+    if (!data && !failed) return <div className="today-health"><Skeleton delayed height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>;
+    if (!data) return <p className="today-empty">Couldn't load today's health data.</p>;
 
     const { readiness } = data;
     const facts = todayFacts(data.day, readiness);
@@ -87,19 +87,17 @@ function TodayHealth() {
 }
 
 /** The morning card (#79): how recovered you look, last night, steps so far and the workout to start. */
-function TodayWidget({ next, hasTemplates }: { next: UpNextData | null; hasTemplates: boolean }) {
+function TodayWidget({ next, hasTemplates, loading }: { next: UpNextData | null; hasTemplates: boolean; loading?: boolean }) {
     const health = useFeature("healthData");
     return (
-        <GeneralWidget
-            className="today-widget"
-            header={<WidgetHeader title="Today" />}
-            content={
-                <div className="today">
-                    {health && <TodayHealth />}
-                    <UpNext next={next} hasTemplates={hasTemplates} />
-                </div>
-            }
-        />
+        <Card className="today-widget" aria-busy={loading || undefined}>
+            <CardHeader title="Today" />
+            <div className="today">
+                {health && <TodayHealth />}
+                {loading ? <div className="up-next"><Skeleton delayed height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>
+                    : <UpNext next={next} hasTemplates={hasTemplates} />}
+            </div>
+        </Card>
     );
 }
 

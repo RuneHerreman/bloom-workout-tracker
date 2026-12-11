@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import DOMPurify from "dompurify";
 import { Bold, Italic, List, Underline } from "lucide-react";
-import GeneralWidget from "./GeneralWidget.tsx";
-import WidgetHeader from "./WidgetHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
 
 interface TechnicalPointsWidgetProps {
     initialContent?: string | null;
@@ -87,16 +87,12 @@ function TechnicalPointsWidget({ initialContent, onSave }: TechnicalPointsWidget
     }
 
     return (
-        <GeneralWidget
-            className="notes-widget"
-            header={
-                <WidgetHeader
-                    title="Technique notes"
-                    subtitle="Cues to keep in mind while you train"
-                    action={<span className={`notes-status ${state}`} aria-live="polite">{SAVE_LABEL[state]}</span>}
-                />
-            }
-            content={
+        <Card className="notes-widget">
+            <CardHeader
+                title="Technique notes"
+                subtitle="Cues to keep in mind while you train"
+                action={<span className={`notes-status ${state}`} aria-live="polite">{SAVE_LABEL[state]}</span>}
+            />
                 <div className="technical-points">
                     <div className="technical-points-toolbar" role="toolbar" aria-label="Formatting">
                         {FORMATS.map(({ cmd, label, hint, icon: Icon }) => (
@@ -127,8 +123,7 @@ function TechnicalPointsWidget({ initialContent, onSave }: TechnicalPointsWidget
                         onBlur={() => state === "dirty" && save()}
                     />
                 </div>
-            }
-        />
+        </Card>
     );
 }
 

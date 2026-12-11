@@ -99,42 +99,19 @@
 .dash-settings-btn:hover { background: var(--surface-less-light); }
 .dash-settings-btn:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 
-.dash-prompt {
+.ui-card.dash-prompt {
+    flex-direction: row;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
-    padding: 1rem 1.25rem;
-    border: 0.0625rem solid color-mix(in srgb, var(--primary-light) 35%, var(--border));
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--primary-light) 6%, var(--surface-lighter));
 }
 .dash-prompt-title { font-size: var(--text-md); font-weight: 600; color: var(--dark-text); }
 .dash-prompt-text { margin-top: 0.2rem; font-size: var(--text-sm); color: var(--ink-muted); }
 .dash-nudge { margin: -1rem 0 0; padding: 0 0.25rem; font-size: var(--text-sm); color: var(--ink-muted); }
 
-/* Sections, the grid and the tiles live in assets/css/tiles.css (shared with the Insights index). The bigger
-   widgets wear the same card as a tile. */
-.dashboard .general-widget {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    border: 0.0625rem solid transparent;
-    box-shadow: var(--shadow-card);
-    border-radius: var(--radius-lg);
-    background: var(--surface-lighter);
-    color: var(--ink);
-    box-sizing: border-box;
-}
-.dashboard .general-widget-title { margin: 0; font-family: var(--sans), sans-serif; font-size: var(--text-md); font-weight: 550; color: var(--ink); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard .general-widget-desc { font-size: var(--text-sm); color: var(--ink-muted); }
-
-/* The bigger widgets wear the same card: the title sits in the card, no ruled header. */
-.dashboard .general-widget { padding: 0; gap: 0; justify-content: flex-start; }
-.dashboard .general-widget-header { padding: 1rem 1.1rem 0; min-height: 0; border-bottom: none; gap: 1rem; align-items: flex-start; }
-.dashboard .general-widget-content { padding: 0.75rem 1.1rem 1rem; justify-content: flex-start; }
+/* Sections, the grid, cards and tiles are shared (components/ui); this file only lays dashboard content out. */
 .widget-empty { margin: auto; padding: 1.25rem 0; font-size: var(--text-sm); color: var(--ink-muted); text-align: center; }
 
 /* ── Today ────────────────────────────────────────────────────────────────── */
@@ -244,23 +221,25 @@
 /* ── Key lifts (table) ───────────────────────────────────────────────────── */
 
 .key-lifts-widget { container-type: inline-size; }
-.lift-table { display: flex; flex-direction: column; margin: -0.25rem -1rem -0.875rem; }
+.lift-table { display: flex; flex-direction: column; margin: 0 calc(var(--card-pad) * -1) calc(var(--card-pad) * -0.5); }
 
 .lift-row {
     display: grid;
     grid-template-columns: minmax(7rem, 1fr) minmax(6rem, 1.4fr) 5.5rem 5.5rem;
     align-items: center;
     gap: 1rem;
-    padding: 0.6rem 1rem;
+    padding: 0.6rem var(--card-pad);
+    min-height: 3.75rem;
+    box-sizing: border-box;
     line-height: 1.3;
     cursor: pointer;
 }
 /* Rows run edge to edge with square ends, so separators stay straight. */
 .lift-row + .lift-row { border-top: 0.0625rem solid var(--border); }
 .lift-row:not(.lift-row-head):hover { background: var(--surface-less-light); }
-.lift-row:last-child { border-radius: 0 0 var(--widget-border-radius) var(--widget-border-radius); }
+.lift-row:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .lift-row:focus-visible { outline: 2px solid var(--viz-1); outline-offset: -2px; }
-.lift-row-head { cursor: default; padding-block: 0.15rem 0.45rem; font-size: var(--text-2xs); color: var(--ink-muted); }
+.lift-row-head { cursor: default; min-height: 0; padding-block: 0.15rem 0.45rem; font-size: var(--text-2xs); color: var(--ink-muted); }
 .lift-row .num { text-align: right; }
 
 .lift-row > span[role="cell"] { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
