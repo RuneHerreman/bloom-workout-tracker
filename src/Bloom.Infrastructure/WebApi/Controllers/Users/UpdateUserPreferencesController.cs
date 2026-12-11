@@ -44,6 +44,8 @@ public static class UpdateUserPreferencesController
             DetailedNutrients = b.LoggingAids?.DetailedNutrients,
             FoodTimelineFrom = b.LoggingAids?.FoodTimelineFrom,
             FoodTimelineTo = b.LoggingAids?.FoodTimelineTo,
+            MealsPerDay = b.LoggingAids?.MealsPerDay,
+            FoodSuggestions = b.Feedback?.FoodSuggestions,
             WeeklyRecapEmail = b.Notifications?.WeeklyRecapEmail,
             MonthlyRecapEmail = b.Notifications?.MonthlyRecapEmail,
             YearInReviewEmail = b.Notifications?.YearInReviewEmail,

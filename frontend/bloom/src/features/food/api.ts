@@ -1,5 +1,6 @@
 import { fetchFromServer, remember } from "../../assets/js/data/apiClient.ts";
-import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { NextMealData } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
 import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
@@ -163,6 +164,23 @@ export async function getRecentFoods(today: string, at?: Date): Promise<RecentFo
     const out = await offlineCache.withFallback(at ? `food:recent:${at.getHours()}` : "food:recent",
         () => fetchFromServer<GetRecentFoodsOutput>(`food/recent?today=${today}${query}`, "GET"));
     return out.foods;
+}
+
+/**
+ * The meals probably left today and what each can hold of what is left (#179), as of `now`. Null when Food suggestions or
+ * Nutrition is off, or no targets are set. Not remembered: it only means something right now.
+ */
+export async function getNextMeal(date: string, now: Date): Promise<NextMealData | null> {
+    const out = await fetchFromServer<GetNextMealOutput>(`food/next-meal?date=${date}&at=${encodeURIComponent(localIso(now))}`, "GET");
+    return out.plan;
+}
+
+/** `2026-12-11T14:05:00+01:00`: the moment with the browser's own offset, so the server can work in local hours. */
+function localIso(d: Date): string {
+    const pad = (n: number) => String(Math.abs(n)).padStart(2, "0");
+    const offset = -d.getTimezoneOffset();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`
+        + `${offset < 0 ? "-" : "+"}${pad(Math.trunc(offset / 60))}:${pad(offset % 60)}`;
 }
 
 /**

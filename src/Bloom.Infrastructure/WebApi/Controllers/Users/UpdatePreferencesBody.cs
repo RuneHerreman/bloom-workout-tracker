@@ -39,7 +39,8 @@ public sealed record FeedbackPatch(
     bool? ExpenditureEstimate = null,
     bool? WeeklyCheckIn = null,
     bool? NutrientTargets = null,
-    bool? TrainingDayTargets = null);
+    bool? TrainingDayTargets = null,
+    bool? FoodSuggestions = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(
@@ -53,7 +54,8 @@ public sealed record LoggingAidPatch(
     bool? RecentFoodsFirst = null,
     bool? DetailedNutrients = null,
     [property: Range(0, 23)] int? FoodTimelineFrom = null,
-    [property: Range(0, 23)] int? FoodTimelineTo = null);
+    [property: Range(0, 23)] int? FoodTimelineTo = null,
+    [property: Range(0, 6)] int? MealsPerDay = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NotificationPatch(bool? WeeklyRecapEmail = null, bool? MonthlyRecapEmail = null, bool? YearInReviewEmail = null, bool? CheckInEmail = null, bool? GoalReached = null, bool? ConnectionProblems = null);

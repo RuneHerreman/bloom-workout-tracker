@@ -103,6 +103,8 @@ public record UserPreferences : ValueObject
     public bool NutrientTargets { get; init; } = true;
     /// <summary>With "more on training days" in your goal, days show training or rest targets instead of the average (#130).</summary>
     public bool TrainingDayTargets { get; init; } = true;
+    /// <summary>Bloom suggests what to eat next: the meals left today and what each can hold (#179).</summary>
+    public bool FoodSuggestions { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -119,6 +121,8 @@ public record UserPreferences : ValueObject
     public int FoodTimelineFrom { get; init; } = 6;
     /// <summary>...to this one; hours outside it only show when something was eaten then.</summary>
     public int FoodTimelineTo { get; init; } = 23;
+    /// <summary>Meals a day for "meals left": 0 learns it from your log, 2-6 fixes it.</summary>
+    public int MealsPerDay { get; init; }
 
     // ── Notifications ──
     public bool WeeklyRecapEmail { get; init; }
@@ -157,6 +161,7 @@ public record UserPreferences : ValueObject
         var from = changes.FoodTimelineFrom ?? FoodTimelineFrom;
         var to = changes.FoodTimelineTo ?? FoodTimelineTo;
         Asserts.EnsureTrue(from is >= 0 and <= 23 && to is >= 0 and <= 23 && from < to);
+        if (changes.MealsPerDay is { } meals) Asserts.EnsureTrue(meals == 0 || meals is >= 2 and <= 6);
         foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
             Asserts.EnsureTrue(Enum.IsDefined(card));
         if (changes.DashboardRings is { } rings)
@@ -183,6 +188,7 @@ public record UserPreferences : ValueObject
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
             TrainingDayTargets = changes.TrainingDayTargets ?? TrainingDayTargets,
             NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
+            FoodSuggestions = changes.FoodSuggestions ?? FoodSuggestions,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,
@@ -191,6 +197,7 @@ public record UserPreferences : ValueObject
             DetailedNutrients = changes.DetailedNutrients ?? DetailedNutrients,
             FoodTimelineFrom = from,
             FoodTimelineTo = to,
+            MealsPerDay = changes.MealsPerDay ?? MealsPerDay,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
             MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
             YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,

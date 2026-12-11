@@ -149,6 +149,7 @@ public sealed class UserPreferencesTests
         {
             bool b => !b,
             PromptFrequency f => f == PromptFrequency.Never ? PromptFrequency.Always : PromptFrequency.Never,
+            int meals when name == nameof(UserPreferences.MealsPerDay) => meals + 4,
             int hour => name == nameof(UserPreferences.FoodTimelineFrom) ? hour + 1 : hour - 1,
             IReadOnlySet<InsightTopic> => new List<InsightTopic> { InsightTopic.Sleep },
             IReadOnlySet<DashboardCard> or IReadOnlyList<DashboardCard> => new List<DashboardCard> { DashboardCard.Steps },

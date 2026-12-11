@@ -52,6 +52,11 @@ function SettingRow({ def }: { def: SettingDef }) {
                             <option key={h} value={h} disabled={!hourAllowed(def.key, h, preferences.loggingAids)}>{hourLabel(h)}</option>
                         ))}
                     </select>
+                ) : def.kind === "choice" ? (
+                    <select className="profile-select" aria-labelledby={labelId} value={String(value)}
+                        disabled={!loaded || saving} onChange={e => save(Number(e.target.value))}>
+                        {def.options?.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
                 ) : (
                     <select className="profile-select" aria-labelledby={labelId} value={value as PromptFrequency}
                         disabled={!loaded || saving} onChange={e => save(e.target.value)}>
