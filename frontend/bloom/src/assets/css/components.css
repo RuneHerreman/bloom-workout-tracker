@@ -9,18 +9,6 @@
     to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Shared floating-surface look for portalled popovers / menus */
-.set-marker-menu,
-.gear-menu {
-    position: fixed;
-    z-index: 9999;
-    background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-    animation: pop-in 0.14s ease both;
-}
-
 /* =============================================================================
    INFO HINT
    ============================================================================= */
@@ -128,19 +116,7 @@
 /* Warm-ups read lighter so working sets stand out */
 .set-row.marker-w input { color: var(--ink-muted); }
 
-.set-marker-menu {
-    width: 15rem;
-    padding: 0.35rem;
-    display: flex;
-    flex-direction: column;
-}
-
-.set-marker-menu-title {
-    font-size: var(--text-2xs);
-    font-weight: 550;
-    color: var(--ink-muted);
-    padding: 0.35rem 0.5rem 0.3rem;
-}
+.set-marker-list { display: flex; flex-direction: column; margin: -0.25rem; }
 
 .set-marker-option {
     display: grid;
@@ -268,20 +244,6 @@
 }
 
 .gear-chip button:hover { opacity: 1; background: color-mix(in srgb, var(--primary-light) 15%, transparent); }
-
-.gear-menu {
-    width: 14.5rem;
-    padding: 0.35rem;
-    display: flex;
-    flex-direction: column;
-}
-
-.gear-menu-title {
-    font-size: var(--text-2xs);
-    font-weight: 550;
-    color: var(--ink-muted);
-    padding: 0.35rem 0.5rem 0.3rem;
-}
 
 .gear-menu-list { display: flex; flex-direction: column; max-height: 13rem; overflow-y: auto; }
 

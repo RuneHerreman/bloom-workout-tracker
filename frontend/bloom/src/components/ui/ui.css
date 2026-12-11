@@ -203,7 +203,7 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     flex-direction: column;
     gap: 0.5rem;
     width: min(var(--sheet-width, 20rem), calc(100vw - 1rem));
-    max-height: calc(100vh - 1rem);
+    max-height: min(32rem, calc(100vh - 1rem));
     overflow-y: auto;
     padding: 0.85rem 1rem 1rem;
     border: 0.0625rem solid var(--border);
