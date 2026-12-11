@@ -37,7 +37,7 @@
     flex-direction: column;
     gap: 1rem;
     padding: 0.85rem 1.15rem 1.15rem;
-    border: 0.0625rem solid var(--border-light);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
     background: var(--surface-lighter);
 }
@@ -312,7 +312,39 @@
 }
 .food-entry:hover .food-entry-remove, .food-entry-remove:focus-visible { opacity: 1; pointer-events: auto; }
 .food-entry-remove:hover { background: var(--danger-lighter); }
-@media (pointer: coarse) { .food-entry-remove { display: none; } }
+/* Touch: swipe a food to the left and Delete slides in (the row is a snapping scroller, so it's native). */
+@media (pointer: coarse) {
+    .food-entry:has(> .food-entry-remove) {
+        --time-col: 3.7rem;
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        /* Room for the card's shadow, which a scroller would cut off. */
+        padding-block: 0.2rem;
+        margin-block: -0.2rem;
+    }
+    .food-entry:has(> .food-entry-remove) > .food-entry-time { flex: 0 0 var(--time-col); scroll-snap-align: start; }
+    .food-entry:has(> .food-entry-remove) > .food-entry-card { flex: 0 0 calc(100% - var(--time-col) - 0.5rem); }
+    .food-entry > .food-entry-remove {
+        position: static;
+        flex: 0 0 4.5rem;
+        align-self: stretch;
+        width: auto;
+        height: auto;
+        opacity: 1;
+        pointer-events: auto;
+        border-radius: var(--radius-md);
+        background: var(--danger);
+        color: var(--surface-lighter);
+        scroll-snap-align: end;
+    }
+}
+@media (pointer: coarse) and (max-width: 480px) {
+    .food-entry:has(> .food-entry-remove) { --time-col: 3.2rem; }
+}
 /* Room for the bin, so it never sits on the amount at any width. */
 @media (pointer: fine) { .food-entry-btn .food-entry-meta { padding-right: 1.75rem; } }
 .food-entry-btn:hover { box-shadow: var(--shadow-widget); }
