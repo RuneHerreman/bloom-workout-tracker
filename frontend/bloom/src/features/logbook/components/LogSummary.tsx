@@ -7,6 +7,12 @@ import { summarizeSession } from "../sessionSummary.ts";
 import { formatVolume } from "../../dashboard/transforms.ts";
 import { formatDuration } from "../../insights/analysis.ts";
 import BodyMap from "./BodyMap.tsx";
+import { ChevronDown } from "lucide-react";
+
+const OPEN_KEY = "bloom.logSummary.musclesOpen";
+function readOpen(): boolean {
+    try { return localStorage.getItem(OPEN_KEY) === "1"; } catch { return false; }
+}
 
 const VIEW_KEY = "bloom.logSummary.muscleView";
 function readView(): "body" | "list" {
@@ -40,6 +46,12 @@ const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 
 function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat }: LogSummaryProps) {
     const [active, setActive] = useState<string | null>(null);
     const [showAll, setShowAll] = useState(false);
+    // Closed until asked for, so the sets are near the top; stays how you left it.
+    const [open, setOpen] = useState(readOpen);
+    function toggleOpen() {
+        setOpen(!open);
+        try { localStorage.setItem(OPEN_KEY, open ? "0" : "1"); } catch { /* private mode: just don't remember */ }
+    }
     // Narrow screens show one of the two; wide ones show both and ignore this.
     const [view, setView] = useState<"body" | "list">(readView);
     function pickView(v: "body" | "list") {
@@ -76,28 +88,26 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
 
     return (
         <section className="log-summary" aria-label="Session summary">
+            {/* A few numbers with their names, nothing else: whatever has nothing to say is left out. */}
             <dl className="log-summary-stats">
                 {hasStrength && (
                     <div>
                         <dt>Volume</dt>
                         <dd>{volume.value}<span>{volume.unit === "tonnes" ? "t" : "kg"}</span></dd>
-                        {s.previous && (
-                            <dd className="log-summary-caption">
-                                {change !== null && (
-                                    <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
-                                        {change > 0 ? "↑" : change < 0 ? "↓" : "→"} {Math.abs(change)}%
-                                    </span>
-                                )}
-                                {" "}<span className="log-summary-nowrap">vs {shortDate(s.previous.loggedAt)}</span>
+                        {change !== null && s.previous && (
+                            <dd className="log-summary-caption" title={`Compared with ${shortDate(s.previous.loggedAt)}`}>
+                                <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
+                                    {change > 0 ? "↑" : change < 0 ? "↓" : "→"} {Math.abs(change)}%
+                                </span>
+                                <span className="sr-only"> compared with {shortDate(s.previous.loggedAt)}</span>
                             </dd>
                         )}
                     </div>
                 )}
                 {hasStrength && (
                     <div>
-                        <dt>Working sets</dt>
+                        <dt>Sets</dt>
                         <dd>{s.workingSets}</dd>
-                        <dd className="log-summary-caption">{s.strengthExercises} exercise{s.strengthExercises !== 1 ? "s" : ""}</dd>
                     </div>
                 )}
                 {hasCardio && s.distanceKm > 0 && (
@@ -112,21 +122,25 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                         <dd className="log-summary-text">{formatDuration(Math.round(s.minutes))}</dd>
                     </div>
                 )}
-                {hasStrength && (
-                    <div title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n") || undefined}>
-                        <dt>Records</dt>
-                        <dd className={s.records.length ? "log-summary-record" : "is-zero"}>{s.records.length}</dd>
-                        <dd className="log-summary-caption">
-                            {s.records.length
-                                ? `${s.records[0].name} ${kg(s.records[0].weightKg)}${s.records.length > 1 ? ` +${s.records.length - 1}` : ""}`
-                                : "None this time"}
-                        </dd>
+                {s.records.length > 0 && (
+                    <div title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n")}>
+                        <dt>{s.records.length === 1 ? "Record" : "Records"}</dt>
+                        <dd className="log-summary-record">{s.records.length}</dd>
                     </div>
                 )}
                 {extraStat}
             </dl>
 
             {s.muscles.length > 0 && (
+                <button type="button" className="log-summary-disclosure" aria-expanded={open} onClick={toggleOpen}>
+                    <span>Muscles</span>
+                    <span className="log-summary-disclosure-names">
+                        {s.muscles.slice(0, 3).map(m => m.muscle).join(", ")}{s.muscles.length > 3 ? ` +${s.muscles.length - 3}` : ""}
+                    </span>
+                    <ChevronDown size={16} aria-hidden />
+                </button>
+            )}
+            {open && s.muscles.length > 0 && (
                 <div className={`log-summary-muscles show-${view}`}>
                     <div className="log-summary-muscles-head">
                         <p className="log-summary-label">Muscles worked <span>· working sets</span></p>

@@ -1,3 +1,4 @@
+import { muscleLine } from "../../../utils/muscleLine.ts";
 import { newId } from "../../../utils/id.ts";
 import { useState, useRef } from "react";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
@@ -9,9 +10,9 @@ import Button from "../../../components/general/ButtonComponent.tsx";
 import SortableSetRow, { type RowItem } from "./SortableSetRow.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
-import ExerciseGroupActions from "../../../components/general/ExerciseGroupActions.tsx";
+import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
-import { PlusIcon, GripVertical, X, StickyNote } from "lucide-react";
+import { PlusIcon, GripVertical, X, StickyNote, Link2 } from "lucide-react";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 interface TemplateExerciseCardProps {
@@ -107,7 +108,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
             <header>
                 <div>
                     <h3 className="exercise-name">{label && <span className="exercise-group-label" title="Superset / circuit">{label}</span>}{exerciseInfo?.name}</h3>
-                    <p className="exercise-info">{exerciseInfo?.type} · {exerciseInfo?.targetMuscles.join(" - ")}</p>
+                    <p className="exercise-info" title={exerciseInfo?.targetMuscles.join(", ")}>{exerciseInfo?.type} · {muscleLine(exerciseInfo?.targetMuscles)}</p>
                 </div>
                 <div className="exercise-card-actions">
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseInfo?.name ?? "exercise"}`}><GripVertical size={16} /></span>
@@ -159,13 +160,9 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                         onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
                     />
                 )}
-                {groupFlags && onLinkNext && onUnlink && (
-                    <ExerciseGroupActions
-                        grouped={!!exercise.group}
-                        canLinkNext={groupFlags.canLinkNext}
-                        onLinkNext={() => onLinkNext(exercise.exerciseId)}
-                        onUnlink={() => onUnlink(exercise.exerciseId)}
-                    />
+                {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
+                    // Touch screens only (CSS): with a mouse the link appears between the cards on hover.
+                    <Button text="Superset" style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.exerciseId)} />
                 )}
                 {showGear && (
                     <GearPicker
@@ -175,6 +172,13 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                     />
                 )}
             </section>
+            {groupFlags && onLinkNext && onUnlink && (groupFlags.linkedNext || groupFlags.canLinkNext) && (
+                <SupersetLink
+                    linked={groupFlags.linkedNext}
+                    onLink={() => onLinkNext(exercise.exerciseId)}
+                    onUnlink={() => onUnlink(exercise.exerciseId)}
+                />
+            )}
         </div>
     );
 }

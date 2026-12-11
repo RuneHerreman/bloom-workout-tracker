@@ -10,7 +10,7 @@ import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints
 import ExerciseDragChip from "../../templates/components/ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../../templates/hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
-import { groupFlags, linkWithNext, normalizeGroups, unlinkExercise } from "../../../utils/exerciseGroups.ts";
+import { groupFlags, linkWithNext, normalizeGroups, unlinkAfter } from "../../../utils/exerciseGroups.ts";
 import LogExerciseCard from "./LogExerciseCard.tsx";
 import LogSummary from "./LogSummary.tsx";
 import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
@@ -173,7 +173,7 @@ function LogDetail({
         const el = actionsRef.current;
         if (!el) return;
         const panel = el.closest('.panel-detail') as HTMLElement | null;
-        const top = Math.round(panel?.getBoundingClientRect().top ?? 0);
+        const top = Math.max(0, Math.round(panel?.getBoundingClientRect().top ?? 0));
         setPanelTop(top);
         const observer = new IntersectionObserver(
             ([entry]) => setShowSticky(!entry.isIntersecting),
@@ -229,7 +229,7 @@ function LogDetail({
     }
 
     function handleUnlink(exerciseOrder: number) {
-        setLogExercises(prev => unlinkExercise(prev, prev.findIndex(ex => ex.order === exerciseOrder)));
+        setLogExercises(prev => unlinkAfter(prev, prev.findIndex(ex => ex.order === exerciseOrder)));
     }
 
     function handleAddExercise(exerciseId: string, typeHint?: string) {
@@ -375,12 +375,12 @@ function LogDetail({
                 <div className="actions-row" ref={actionsRef}>
                     {readOnly ? (
                         <>
-                            {canSave && <Button text="Save changes" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />}
+                            {canSave && <Button text="Save changes" iconOnly style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />}
                             {!unsynced && <Button text="Edit" style={canSave ? "white" : "green"} icon={<Pencil size={14} />} onClick={() => setReadOnly(false)} />}
                         </>
                     ) : (
                         <>
-                            <Button text={isDraft ? "Save log" : "Save changes"} style="green" icon={<Save size={14} />} disabled={!canSave || saving} onClick={handleSave} />
+                            <Button text={isDraft ? "Save log" : "Save changes"} iconOnly style="green" icon={<Save size={14} />} disabled={!canSave || saving} onClick={handleSave} />
                             {!isDraft && (
                                 <button
                                     type="button"
@@ -449,6 +449,8 @@ function LogDetail({
             ) : (<>
             <textarea
                 className="log-note-area"
+                rows={1}
+                aria-label="Workout note"
                 placeholder="Add a note about this workout…"
                 value={note}
                 onChange={e => setNote(e.target.value)}

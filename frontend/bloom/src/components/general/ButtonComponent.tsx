@@ -8,14 +8,17 @@ interface ButtonComponentProps {
     style: string;
     onClick?: () => void;
     disabled?: boolean;
+    /** Just the icon; `text` still names it, for screen readers and the tooltip. */
+    iconOnly?: boolean;
 }
 
-function Button({ text, icon, target, style, onClick, disabled }: ButtonComponentProps) {
+function Button({ text, icon, target, style, onClick, disabled, iconOnly }: ButtonComponentProps) {
     if (onClick || disabled) {
         return (
-            <button type="button" className={`button-component ${style ?? ""}`} onClick={onClick} disabled={disabled}>
+            <button type="button" className={`button-component ${style ?? ""}${iconOnly ? " icon-only" : ""}`} onClick={onClick} disabled={disabled}
+                aria-label={iconOnly ? text : undefined} title={iconOnly ? text : undefined}>
                 {icon}
-                {text}
+                {!iconOnly && text}
             </button>
         );
     }
