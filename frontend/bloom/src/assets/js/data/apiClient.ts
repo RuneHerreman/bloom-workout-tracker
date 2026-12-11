@@ -1,3 +1,5 @@
+import { invalidateSwr } from "../../../utils/swrCache.ts";
+
 export const API_BASE_URL: string =
     import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5080/api/";
 
@@ -72,6 +74,9 @@ export async function fetchFromServer<T>(
         const sessionExpired: ApiError = { failure: true, error: "Session expired", status: 401 };
         throw sessionExpired;
     }
+
+    // Whatever the user wrote may feed a cached page: it asks the server again next time.
+    if (response.ok && httpVerb !== "GET") invalidateSwr();
 
     // 202 has no body either: accepted, handled later.
     if (response.status === 204 || response.status === 202) {

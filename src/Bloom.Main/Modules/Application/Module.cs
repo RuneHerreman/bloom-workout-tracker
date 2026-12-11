@@ -74,6 +74,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
         services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
         //      INSIGHTS
+        services.AddScoped<IUseCase<GetInsightsOverviewInput, GetInsightsOverviewOutput>, GetInsightsOverview>();
         services.AddScoped<IUseCase<GetTrainingSeriesInput, GetTrainingSeriesOutput>, GetTrainingSeries>();
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
         services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();

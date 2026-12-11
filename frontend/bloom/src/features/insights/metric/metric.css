@@ -1,12 +1,8 @@
 /* A metric page (Insights): one centred column on every screen, cards on the page floor. */
-.metric-page { display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 48rem; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
-.metric-top { display: flex; flex-direction: column; gap: 0.25rem; }
-.metric-back { display: inline-flex; align-items: center; gap: 0.15rem; align-self: flex-start; margin-left: -0.3rem; font-size: var(--text-sm); font-weight: 500; color: var(--ink-muted); text-decoration: none; }
-.metric-back:hover { color: var(--ink); }
-.metric-title { margin: 0.25rem 0 0; font-family: var(--serif), serif; font-size: var(--text-2xl); font-weight: 500; color: var(--ink); }
-
-.metric-panel { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.1rem 1.25rem; border-radius: var(--radius-lg); background: var(--surface-lighter); border: 0.0625rem solid transparent; box-shadow: var(--shadow-card); min-width: 0; }
-.metric-section-title { margin: 0; font-size: var(--text-md); font-weight: 550; color: var(--ink); }
+.metric-page { display: flex; flex-direction: column; min-height: 100%; }
+.metric-body { display: flex; flex-direction: column; gap: var(--grid-gap); width: 100%; max-width: var(--page-reading); margin: 0 auto; padding: 1.5rem var(--card-pad) 3rem; box-sizing: border-box; }
+/* The cards are `ui/Card`; this only lays out what is inside them. */
+.metric-panel { gap: 0.85rem; }
 
 .metric-chart-skeleton { height: 14rem; border-radius: var(--radius-md); }
 .metric-empty { display: grid; place-items: center; min-height: 14rem; margin: 0; padding: 1rem; text-align: center; font-size: var(--text-sm); color: var(--ink-muted); }
@@ -27,10 +23,6 @@
 .metric-extra { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .metric-extra > .segmented { flex: 1; }
 
-.metric-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.25rem; margin: 0; }
-.metric-facts > div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.metric-facts dt { font-size: var(--text-sm); color: var(--ink-muted); }
-.metric-facts dd { margin: 0; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .metric-note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink-muted); }
 
@@ -47,7 +39,7 @@
 .metric-row-btn:hover .metric-row-label { color: var(--ink); }
 .metric-row-btn:focus-visible { outline: 0.125rem solid var(--accent, currentColor); outline-offset: 0.25rem; }
 .metric-row-chevron { margin-left: 0.25rem; vertical-align: -0.125rem; color: var(--ink-muted); }
-.metric-row-value { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.metric-row-value { display: inline-flex; align-items: center; flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .metric-more { align-self: stretch; min-height: 2.75rem; margin: 0.25rem 0 -0.35rem; border: none; border-top: 0.0625rem solid var(--border-light); background: none; font: inherit; font-size: var(--text-sm); font-weight: 550; color: var(--primary); cursor: pointer; }
 .dark .metric-more { color: var(--primary-muted); }
 .metric-more:hover { text-decoration: underline; }
@@ -77,8 +69,7 @@
 .metric-search { width: 100%; height: var(--field-height); margin-bottom: 0.5rem; padding: 0 0.85rem; border: 0.0625rem solid var(--border-light); border-radius: var(--radius-md); background: var(--surface-light); font: inherit; color: var(--ink); }
 
 @media (max-width: 768px) {
-    .metric-page { padding: 1rem 1rem 6rem; gap: 0.75rem; }
-    .metric-panel { padding: 1rem; }
+    .metric-body { padding: 1rem 1rem 6rem; gap: 0.75rem; }
     .metric-range-tray .segmented-item, .metric-bucket-btn { min-height: 2.5rem; }
 }
 @media (max-width: 480px) {

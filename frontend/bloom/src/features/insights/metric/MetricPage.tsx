@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import TimeChart from "../../../components/charts/TimeChart.tsx";
+import PageHeader from "../../../components/ui/PageHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
+import StatGrid from "../../../components/ui/StatGrid.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Legend from "../../../components/ui/Legend.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
@@ -46,81 +49,75 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
 
     return (
         <div className="metric-page">
-            <header className="metric-top">
-                <Link to="/insights" className="metric-back"><ChevronLeft size={18} aria-hidden />Insights</Link>
-                <h1 className="metric-title">{title}</h1>
-            </header>
+            <PageHeader title={title} back={{ to: "/insights", label: "Insights" }} />
+            <div className="metric-body">
+                {picker}
 
-            {picker}
+                <Card as="section" className="metric-panel metric-main" aria-label={`${title} chart`}>
+                    <div aria-live="polite">
+                        <ChartReadout rest={model.summary} hovered={point ? head : null}
+                            side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone } : undefined} />
+                    </div>
 
-            <section className="metric-panel metric-main" aria-label={`${title} chart`}>
-                <div aria-live="polite">
-                    <ChartReadout rest={model.summary} hovered={point ? head : null}
-                        side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone } : undefined} />
-                </div>
+                    {model.error ? <p className="metric-empty">{model.error}</p>
+                        : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label="Loading" />
+                        : model.empty ? <p className="metric-empty">{model.empty}</p>
+                        : (
+                            <TimeChart points={model.points} span={bucketMs(model.bucket)} series={model.series} target={model.target}
+                                invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
+                                label={`${title}, ${BUCKET_LABEL[model.bucket].toLowerCase()}. Use the arrow keys to read each point.`} />
+                        )}
 
-                {model.error ? <p className="metric-empty">{model.error}</p>
-                    : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label="Loading" />
-                    : model.empty ? <p className="metric-empty">{model.empty}</p>
-                    : (
-                        <TimeChart points={model.points} span={bucketMs(model.bucket)} series={model.series} target={model.target}
-                            invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
-                            label={`${title}, ${BUCKET_LABEL[model.bucket].toLowerCase()}. Use the arrow keys to read each point.`} />
+                    {model.legend.length > 0 && (
+                        <Legend items={model.legend.map(l => ({ label: l.label, color: l.color, dashed: l.kind === "target", hint: l.note }))} />
                     )}
 
-                {model.legend.length > 0 && (
-                    <Legend items={model.legend.map(l => ({ label: l.label, color: l.color, dashed: l.kind === "target", hint: l.note }))} />
+                    {/* One tray: the range, and (when there's a choice) the averaging behind a divider. */}
+                    <div className="metric-range-tray">
+                        <Segmented label="Range" options={RANGES.map(r => ({ value: r, label: r }))} value={range} onChange={onRange} fill />
+                        {buckets.length > 1 && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
+                    </div>
+                    {controls && <div className="metric-extra">{controls}</div>}
+                </Card>
+
+                {children}
+
+                {model.facts.length > 0 && (
+                    <Card as="section" className="metric-panel" aria-label="Insights">
+                        <CardHeader title="Insights" />
+                        <StatGrid stats={model.facts.map(f => ({ label: f.label, value: f.value }))} />
+                    </Card>
                 )}
 
-                {/* One tray: the range, and (when there's a choice) the averaging behind a divider. */}
-                <div className="metric-range-tray">
-                    <Segmented label="Range" options={RANGES.map(r => ({ value: r, label: r }))} value={range} onChange={onRange} fill />
-                    {buckets.length > 1 && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
-                </div>
-                {controls && <div className="metric-extra">{controls}</div>}
-            </section>
+                {model.rows.length > 0 && (
+                    <Card as="section" className="metric-panel" aria-label="Data">
+                        <CardHeader title="Data" />
+                        <ul className="metric-rows">
+                            {rows.map(r => (
+                                <li key={r.key}>
+                                    {r.onOpen ? (
+                                        <button type="button" className="metric-row-btn" onClick={r.onOpen}>
+                                            <span className="metric-row-label"><span className="sr-only">{r.openLabel ?? "Open"}: </span>{r.label}{r.sub && <span className="metric-row-sub">{r.sub}</span>}</span>
+                                            <span className="metric-row-value">{r.value}<ChevronRight size={14} aria-hidden className="metric-row-chevron" /></span>
+                                        </button>
+                                    ) : (
+                                        <>
+                                            <span className="metric-row-label">{r.label}{r.sub && <span className="metric-row-sub">{r.sub}</span>}</span>
+                                            <span className="metric-row-value">{r.value}</span>
+                                        </>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                        {model.rows.length > DATA_ROWS && (
+                            <button type="button" className="metric-more" onClick={() => setAllRows(v => !v)}>
+                                {allRows ? "Show less" : `Show all ${model.rows.length}`}
+                            </button>
+                        )}
+                    </Card>
+                )}
 
-            {children}
-
-            {model.facts.length > 0 && (
-                <section className="metric-panel" aria-labelledby="metric-facts">
-                    <h2 id="metric-facts" className="metric-section-title">Insights</h2>
-                    <dl className="metric-facts">
-                        {model.facts.map(f => (
-                            <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>
-                        ))}
-                    </dl>
-                </section>
-            )}
-
-            {model.rows.length > 0 && (
-                <section className="metric-panel" aria-labelledby="metric-data">
-                    <h2 id="metric-data" className="metric-section-title">Data</h2>
-                    <ul className="metric-rows">
-                        {rows.map(r => (
-                            <li key={r.key}>
-                                {r.onOpen ? (
-                                    <button type="button" className="metric-row-btn" onClick={r.onOpen}>
-                                        <span className="metric-row-label"><span className="sr-only">{r.openLabel ?? "Open"}: </span>{r.label}{r.sub && <span className="metric-row-sub">{r.sub}</span>}</span>
-                                        <span className="metric-row-value">{r.value}<ChevronRight size={14} aria-hidden className="metric-row-chevron" /></span>
-                                    </button>
-                                ) : (
-                                    <>
-                                        <span className="metric-row-label">{r.label}{r.sub && <span className="metric-row-sub">{r.sub}</span>}</span>
-                                        <span className="metric-row-value">{r.value}</span>
-                                    </>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                    {model.rows.length > DATA_ROWS && (
-                        <button type="button" className="metric-more" onClick={() => setAllRows(v => !v)}>
-                            {allRows ? "Show less" : `Show all ${model.rows.length}`}
-                        </button>
-                    )}
-                </section>
-            )}
-
+            </div>
         </div>
     );
 }

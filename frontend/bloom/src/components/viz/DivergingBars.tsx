@@ -1,3 +1,5 @@
+import { barPath } from "./barPath.ts";
+
 interface DivergingBarsProps {
     /** One value per bar, oldest first; positive grows up, negative down from the zero line; null is an empty slot. */
     values: (number | null)[];
@@ -16,7 +18,7 @@ function DivergingBars({ values, up = "var(--viz-2)", down = "var(--viz-1)" }: D
         <svg className="minibars" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
             <line x1="0" x2="100" y1="20" y2="20" className="minibars-zero" vectorEffect="non-scaling-stroke" />
             {values.map((v, i) => v == null ? null : (
-                <rect key={i} x={i * w + w * 0.18} width={w * 0.64} y={v >= 0 ? 20 - h(v) : 20} height={h(v)} rx="1" fill={v >= 0 ? up : down} />
+                <path key={i} d={barPath(i * w + w * 0.18, v >= 0 ? 20 - h(v) : 20, w * 0.64, h(v), 1, v >= 0 ? "top" : "bottom")} fill={v >= 0 ? up : down} />
             ))}
         </svg>
     );

@@ -785,6 +785,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Everything the Insights index tiles draw, in one call: short series of training, body, cardio, health and food. A section is null when its module or setting is switched off (and isn't worked out). */
+        get: operations["GetInsightsOverviewController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/insights/training": {
         parameters: {
             query?: never;
@@ -2265,6 +2282,15 @@ export interface components {
             zones: null | components["schemas"]["HeartRateZonesData"];
             automatic: components["schemas"]["AutomaticZonesData"];
         };
+        GetInsightsOverviewOutput: {
+            training: components["schemas"]["OverviewTraining"];
+            loadFitness: null | (number | string)[];
+            body: components["schemas"]["OverviewBodyStats"];
+            cardio: null | components["schemas"]["OverviewCardio"];
+            health: null | components["schemas"]["OverviewHealth"];
+            food: null | components["schemas"]["OverviewFood"];
+            expenditure: null | components["schemas"]["OverviewExpenditure"];
+        };
         GetLiftPredictionOutput: {
             prediction: null | components["schemas"]["LiftPredictionData"];
         };
@@ -3177,6 +3203,80 @@ export interface components {
             fatG: number | string;
             dayKind?: null | string;
             average?: null | components["schemas"]["AverageTargetsData"];
+        };
+        OverviewBodyStats: {
+            /** Format: double */
+            trendKg: null | number | string;
+            weightLine: (number | string)[];
+            weightDots: (number | string)[];
+            bodyFat: (number | string)[];
+        };
+        OverviewCardio: {
+            weeklyKm: (number | string)[];
+            best: null | components["schemas"]["BestEffortData"];
+            bestSport: null | string;
+            bestProgression: (number | string)[];
+        };
+        OverviewExpenditure: {
+            /** Format: int32 */
+            kcal: number | string;
+            weekly: (null | number | string)[];
+            balance: (null | number | string)[];
+        };
+        OverviewFood: {
+            days: components["schemas"]["OverviewFoodDay"][];
+            /** Format: int32 */
+            targetKcal: null | number | string;
+            /** Format: int32 */
+            targetProteinG: null | number | string;
+        };
+        OverviewFoodDay: {
+            logged: boolean;
+            /** Format: double */
+            kcal: number | string;
+            /** Format: double */
+            proteinG: number | string;
+            /** Format: double */
+            fatG: number | string;
+            /** Format: double */
+            carbsG: number | string;
+        };
+        OverviewHealth: {
+            sleepMin: (null | number | string)[];
+            hrv: (null | number | string)[];
+            restingHr: (null | number | string)[];
+            steps: (null | number | string)[];
+        };
+        OverviewLift: {
+            /** Format: uuid */
+            exerciseId: string;
+            name: string;
+            /** Format: double */
+            currentE1rmKg: number | string;
+            spark: (number | string)[];
+        };
+        OverviewMuscle: {
+            muscle: string;
+            /** Format: int32 */
+            sets: number | string;
+            /** Format: double */
+            setsPerWeek: number | string;
+        };
+        OverviewTraining: {
+            /** Format: int32 */
+            weeklyGoal: number | string;
+            weeks: components["schemas"]["OverviewWeek"][];
+            monthlyRecords: (number | string)[];
+            lift: null | components["schemas"]["OverviewLift"];
+            muscles: components["schemas"]["OverviewMuscle"][];
+        };
+        OverviewWeek: {
+            /** Format: int32 */
+            workouts: number | string;
+            /** Format: double */
+            volumeKg: number | string;
+            /** Format: double */
+            avgRir: null | number | string;
         };
         PeriodMetrics: {
             /** Format: double */
@@ -5363,6 +5463,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetYearInReviewOutput"];
+                };
+            };
+        };
+    };
+    GetInsightsOverviewController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetInsightsOverviewOutput"];
                 };
             };
         };

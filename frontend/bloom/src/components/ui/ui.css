@@ -16,6 +16,8 @@
     color: var(--ink);
     transition: background var(--transition);
 }
+/* The serif title sits a touch above its line box centre: lift the chevron to its optical middle. */
+.ui-back svg { transform: translateY(-0.125rem); }
 .ui-back:hover { background: var(--surface-less-light); }
 .ui-back:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 @media (pointer: coarse) {
