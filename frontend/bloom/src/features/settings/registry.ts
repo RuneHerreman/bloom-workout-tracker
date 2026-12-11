@@ -50,7 +50,7 @@ export const SETTINGS: SettingDef[] = [
     // Feedback
     { group: "feedback", key: "lastSessionPlaceholders", label: "Last session as placeholders", kind: "switch", available: true,
       hint: on => on ? "New sets show what you did last time; leave a field empty to use it." : "New sets start empty." },
-    { group: "feedback", key: "insights", label: "Insights", kind: "switch", available: false,
+    { group: "feedback", key: "insights", label: "Insights", kind: "switch", available: true,
       hint: on => on ? "Short notes about what's linked to your performance, once there's enough data." : "No insight notes. Your data is still collected; turning this back on shows insights immediately." },
     { group: "feedback", key: "predictions", label: "Predictions", kind: "switch", available: true,
       hint: on => on ? "Race times, strength trends and goal dates with a realistic range." : "No race times, strength projections or goal dates." },

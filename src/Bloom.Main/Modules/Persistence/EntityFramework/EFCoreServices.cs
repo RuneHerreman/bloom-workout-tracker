@@ -6,6 +6,7 @@ using Bloom.Domain.Goals;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
+using Bloom.Domain.Insights;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Reviews;
@@ -100,6 +101,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(nutritionGoalRepository);
                 uow.RegisterRepository(checkInRepository);
                 uow.RegisterRepository(sp.GetRequiredService<IGoalRepository>());
+                uow.RegisterRepository(sp.GetRequiredService<IInsightFeedbackRepository>());
 
                 return uow;
             });
@@ -130,7 +132,8 @@ public static class EFCoreServices
             .AddScoped<IExpenditureHistoryRepository, ExpenditureHistoryRepository>()
             .AddScoped<INutritionGoalRepository, NutritionGoalRepository>()
             .AddScoped<ICheckInRepository, CheckInRepository>()
-            .AddScoped<IGoalRepository, GoalRepository>();
+            .AddScoped<IGoalRepository, GoalRepository>()
+            .AddScoped<IInsightFeedbackRepository, InsightFeedbackRepository>();
     }
 
     public static IServiceCollection AddQueries(this IServiceCollection services)

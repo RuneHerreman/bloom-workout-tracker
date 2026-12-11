@@ -135,5 +135,5 @@ public sealed class InsightEngineTests
 
     [Fact]
     public void The_same_data_gives_the_same_insights() =>
-        Assert.Equal(new Person(Effect: FourPercent).Run(5).Associations, new Person(Effect: FourPercent).Run(5).Associations);
+        Assert.Equivalent(new Person(Effect: FourPercent).Run(5).Associations, new Person(Effect: FourPercent).Run(5).Associations, strict: true);
 }

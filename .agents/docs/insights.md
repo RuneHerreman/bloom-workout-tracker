@@ -1,7 +1,7 @@
 # Insight engine **(tested: `InsightEngineTests`, `GetAssociationsTests`, `AssociationsApiTests`)**
 
 `GET /api/insights/associations?today=` (#90): what goes together with how someone performs, in their own last 365 days.
-Worked out on request, nothing stored. Null with Training science or Insights off. The UI for it is #91.
+Worked out on request, nothing stored but what people say about an insight (`InsightFeedback`). Null with Training science or Insights off.
 
 - `Application/Insights/InsightEngine.cs` is the pure statistics, `GetAssociations.cs` gathers the data.
 - **Outcomes** are in ln, so effects are percentages: each lift's best estimated 1RM of the day (sets ≤ 10 reps), and metres per
@@ -14,3 +14,11 @@ Worked out on request, nothing stored. Null with Training science or Insights of
 - **The p-value is a score test**: ordinary cluster-robust errors gave 11-14% of simulated people without any effect an insight.
   After touching the statistics, look at the simulated fluke rates and coverage in `InsightEngineTests`.
 - Off topics (`MutedInsightTopics`) and modules aren't tested at all, which also leaves the others more power.
+
+## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**
+
+- `InsightNotes` (a lift's page, cardio, dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
+- **Copy** lives in `features/insights/insightText.ts` and never says one thing brings about the other; a test checks every
+  sentence for causal words. A new predictor needs words there and a topic in `GetAssociations.Topics`.
+- **Dismissed** = hidden until the effect leaves the interval it had then, per unit of the predictor. Filtered on the server.
+- `GET /api/insights/workouts/{id}`: the session's main lift against a trend of only the sessions before it, so it never changes.

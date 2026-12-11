@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { saveInsightFeedback, type InsightData } from "../api.ts";
+import { evidence, headline } from "../insightText.ts";
+import { useInsights } from "../useInsights.ts";
+import InsightEvidence from "./InsightEvidence.tsx";
+import "../insight-notes.css";
+
+const TOPIC_NAME: Record<string, string> = { Sleep: "sleep", Hrv: "HRV and resting heart rate", CheckIn: "the check-in", Weather: "weather", Load: "training load" };
+
+/** What goes together with how you perform (#91), at most `max` at once; nothing at all without an insight. */
+function InsightNotes({ outcome, max }: { outcome?: "Strength" | "RunningPace"; max: number }) {
+    const insights = useInsights(outcome).slice(0, max);
+    if (insights.length === 0) return null;
+    return (
+        <section className="insight-notes" aria-label="What goes together with your performance">
+            {insights.map(i => <InsightNote key={`${i.outcome}.${i.predictor}`} insight={i} />)}
+        </section>
+    );
+}
+
+function InsightNote({ insight: i }: { insight: InsightData }) {
+    const { preferences, update } = usePreferences();
+    const [useful, setUseful] = useState(i.useful);
+    const [dismissed, setDismissed] = useState(false);
+    const [open, setOpen] = useState(false);
+    const [failed, setFailed] = useState(false);
+
+    async function save(nextUseful: boolean | null, nextDismissed: boolean) {
+        const before = [useful, dismissed] as const;
+        setUseful(nextUseful);
+        setDismissed(nextDismissed);
+        setFailed(false);
+        try {
+            await saveInsightFeedback(i, nextUseful, nextDismissed);
+        } catch {
+            setUseful(before[0]);
+            setDismissed(before[1]);
+            setFailed(true);
+        }
+    }
+
+    async function mute() {
+        setFailed(false);
+        try {
+            // The topic hides it from here on; without the dismissal it's back as soon as the topic is.
+            await update({ feedback: { mutedInsightTopics: [...preferences.feedback.mutedInsightTopics, i.topic!] } });
+            await saveInsightFeedback(i, useful, false);
+        } catch {
+            setFailed(true);
+        }
+    }
+
+    const error = failed && <p className="insight-note-error" role="alert">Couldn't save that. Try again.</p>;
+
+    if (dismissed) {
+        return (
+            <div className="insight-note insight-note-gone" role="status">
+                <p className="insight-note-meta">Hidden until it changes.</p>
+                <div className="insight-note-actions">
+                    <button type="button" className="insight-note-link" onClick={() => save(useful, false)}>Undo</button>
+                    {i.topic && <button type="button" className="insight-note-link" onClick={mute}>Don't show insights about {TOPIC_NAME[i.topic]}</button>}
+                </div>
+                {error}
+            </div>
+        );
+    }
+
+    return (
+        <div className="insight-note">
+            <Sparkles size={16} className="insight-note-icon" aria-hidden />
+            <div className="insight-note-body">
+                <p className="insight-note-text">{headline(i)}</p>
+                <p className="insight-note-meta">{evidence(i)}</p>
+                <div className="insight-note-actions">
+                    <button type="button" className="insight-note-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>How do we know?</button>
+                    <span className="insight-note-thumbs" role="group" aria-label="Is this useful?">
+                        <button type="button" aria-label="Useful" title="Useful" aria-pressed={useful === true} onClick={() => save(useful === true ? null : true, false)}><ThumbsUp size={15} aria-hidden /></button>
+                        <button type="button" aria-label="Not useful" title="Not useful" aria-pressed={useful === false} onClick={() => save(useful === false ? null : false, false)}><ThumbsDown size={15} aria-hidden /></button>
+                    </span>
+                </div>
+                {error}
+            </div>
+            <button type="button" className="insight-note-x" aria-label="Dismiss this insight" title="Dismiss" onClick={() => save(useful, true)}><X size={16} aria-hidden /></button>
+            {open && createPortal(<InsightEvidence insight={i} onClose={() => setOpen(false)} />, document.body)}
+        </div>
+    );
+}
+
+export default InsightNotes;
