@@ -28,6 +28,10 @@ public static class InsightsEndpoints
             .WithName(nameof(GetCardioSeriesController))
             .WithDescription("Cardio sessions, distance, time and pace per day, week or month, for one activity or all, plus every activity's total and the sessions.");
 
+        group.MapGet("/associations", GetAssociationsController.Invoke)
+            .WithName(nameof(GetAssociationsController))
+            .WithDescription("What is linked to how you perform in your own data of the last year: only effects that hold up statistically (see /methods#insights). Associations, not causes. Null when Training science or Insights is switched off.");
+
         return group;
     }
 }

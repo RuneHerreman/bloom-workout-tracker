@@ -12,8 +12,8 @@ public sealed record RoutePolyline(Guid WorkoutId, DateTime StartedAt, string Sp
 /// <summary>The best efforts of one processed route, without its streams.</summary>
 public sealed record RouteBestEfforts(Guid WorkoutId, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
 
-/// <summary>How long and how hard one processed route was, without its streams.</summary>
-public sealed record RouteEffort(Guid WorkoutId, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes);
+/// <summary>How far, how long and how hard one processed route was, without its streams.</summary>
+public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes);
 
 public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
 {

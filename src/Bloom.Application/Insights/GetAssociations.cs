@@ -1,0 +1,242 @@
+using Bloom.Application.Contracts;
+using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Health;
+using Bloom.Application.Routes;
+using Bloom.Application.TrainingLoad;
+using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.Health;
+using Bloom.Domain.Routes;
+using Bloom.Domain.Users;
+using Bloom.Domain.Users.ValueObjects;
+using Bloom.Shared.Exceptions;
+
+namespace Bloom.Application.Insights;
+
+/// <param name="Today">The client's date.</param>
+public sealed record GetAssociationsInput(DateOnly Today);
+
+/// <param name="Associations">Null when Training science or Insights is switched off.</param>
+public sealed record GetAssociationsOutput(AssociationsData? Associations);
+
+/// <param name="State">NotEnoughData, NoneFound or Found.</param>
+/// <param name="Days">The most training days there are with both a performance and something to compare it with.</param>
+/// <param name="NeededDays">How many that takes.</param>
+/// <param name="Tested">How many relationships were looked at.</param>
+/// <param name="Insights">The surest first.</param>
+public sealed record AssociationsData(string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights);
+
+/// <summary>Something that goes together with how this person performs; not necessarily its cause.</summary>
+/// <param name="Outcome">Strength or RunningPace.</param>
+/// <param name="Predictor">
+/// HrvAboveNormal, RestingHrAboveNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
+/// CheckInSoreness, CheckInStress, CheckInMood, TrainingFatigue or LaterThanUsual.
+/// </param>
+/// <param name="Effect">How much the outcome differs, in <see cref="Unit"/>.</param>
+/// <param name="Low">Bottom of the 90% confidence interval.</param>
+/// <param name="High">Top of the 90% confidence interval.</param>
+/// <param name="Unit">Percent (of the estimated one rep max) or SecondsPerKm (negative is faster).</param>
+/// <param name="Better">The effect is an improvement.</param>
+/// <param name="Step">What the effect is for: this much more of the predictor; null when it compares two groups of days.</param>
+/// <param name="StepUnit">Hours, Points or Load; null when it compares two groups of days.</param>
+/// <param name="Days">Training days it's based on.</param>
+/// <param name="GroupDays">How many of those the predictor is true for; null without groups.</param>
+/// <param name="From">The first of those days.</param>
+/// <param name="To">The last of those days.</param>
+/// <param name="Method">How it's worked out: /methods#&lt;method&gt;.</param>
+public sealed record InsightData(
+    string Outcome, string Predictor, double Effect, double Low, double High, string Unit, bool Better,
+    double? Step, string? StepUnit, int Days, int? GroupDays, DateOnly From, DateOnly To, string Method);
+
+/// <summary>
+/// What goes together with how someone performs (#90): gathers the last year and hands it to <see cref="InsightEngine"/>.
+/// Worked out when asked and never stored, so insights change and disappear along with the data.
+/// </summary>
+public class GetAssociations(
+    IUnitOfWork uow, ICurrentUser currentUser, ITrainingSetsQuery setsQuery,
+    IUseCase<GetTrainingLoadInput, GetTrainingLoadOutput> trainingLoad, ReadinessOptions readiness)
+    : IUseCase<GetAssociationsInput, GetAssociationsOutput>
+{
+    public const int WindowDays = 365;
+    public const string StrengthMethod = "insights-strength";
+    public const string RunningMethod = "insights-running";
+
+    private const string Strength = "Strength";
+    private const string RunningPace = "RunningPace";
+
+    /// <summary>The one rep max estimate is only good for sets up to this many reps.</summary>
+    private const int MaxReps = 10;
+    /// <summary>A lift done less often has no trend of its own.</summary>
+    private const int MinSeriesDays = 8;
+    /// <summary>A day this far (in ln) from the usual of the weeks around it wasn't an attempt, or is a typo.</summary>
+    private const double MaxDeviation = 0.2;
+    /// <summary>The heart rate takes a while to settle.</summary>
+    private const double MinRunSeconds = 600;
+    private const double MinRunMetres = 1000;
+
+    public async Task<GetAssociationsOutput> Execute(GetAssociationsInput input, CancellationToken ct = default)
+    {
+        if (input.Today.Year is < 2000 or > 9000) throw new BloomGeneralException("'today' must be today's date.");
+        var found = await uow.Repo<IUserRepository>().ById(currentUser.UserId);
+        if (!found.HasValue) throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
+        var user = found.Value;
+        var p = user.Preferences;
+        if (!p.TrainingScienceModule || !p.Insights) return new GetAssociationsOutput(null);
+
+        // A day of slack: a session's date is UTC, the client's today isn't.
+        var (from, to) = (input.Today.AddDays(-WindowDays), input.Today.AddDays(1));
+        var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
+            .Where(s => InsightSeries.Day(s.LoggedAt) <= to).ToList();
+        var runs = p.CardioModule ? await Runs(user.Id, from, to, ct) : [];
+
+        Outcome strength = new(Strength, StrengthSeries(sets));
+        Outcome running = new(RunningPace, RunningSeries(runs));
+        var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => s.LoggedAt);
+        var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
+        var shared = days.Count == 0 ? [] : await Predictors(user, days, from, to, ct);
+
+        // The usual time differs between lifting and running, so each outcome has its own.
+        var result = InsightEngine.Find(
+        [
+            (strength, [.. shared, LaterThanUsual(liftedAt)]),
+            (running, [.. shared, LaterThanUsual(runs.Select(r => r.StartedAt))]),
+        ]);
+
+        var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
+        List<InsightData> insights = [.. result.Associations.Select(a => Describe(a, shared, pace))];
+        return new GetAssociationsOutput(new AssociationsData(
+            result.Tested == 0 ? "NotEnoughData" : insights.Count == 0 ? "NoneFound" : "Found",
+            result.MostDays, InsightEngine.MinDays, result.Tested, insights));
+    }
+
+    // ── Performance ──
+
+    /// <summary>Per lift: the day's best estimated one rep max.</summary>
+    private static List<PerformanceSeries> StrengthSeries(IEnumerable<TrainingSetData> sets) =>
+        [.. sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.Weight is { Value: > 0 } && s.Reps is > 0 and <= MaxReps)
+            .GroupBy(s => s.ExerciseId)
+            .Select(lift => lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
+                .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir)))))
+            .Select(Attempts)
+            .Where(d => d.Count >= MinSeriesDays)
+            .Select(d => new PerformanceSeries(d))];
+
+    /// <summary>Metres per heartbeat: how fast someone runs at a given heart rate.</summary>
+    private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs)
+    {
+        var byDay = Attempts(runs.GroupBy(r => InsightSeries.Day(r.StartedAt)).ToDictionary(g => g.Key,
+            g => Math.Log(g.Sum(r => r.DistanceM) / g.Sum(r => r.AvgHr!.Value * r.MovingSeconds!.Value / 60))));
+        return byDay.Count < MinSeriesDays ? [] : [new PerformanceSeries(byDay)];
+    }
+
+    private async Task<List<RouteEffort>> Runs(UserId userId, DateOnly from, DateOnly to, CancellationToken ct) =>
+        [.. (await uow.Repo<IActivityRouteRepository>().EffortsOf(userId, ct))
+            .Where(r => InsightSeries.Day(r.StartedAt) >= from && InsightSeries.Day(r.StartedAt) <= to
+                        && BestEffortCatalogue.SportOf(r.Sport) == EffortSport.Running
+                        && r is { MovingSeconds: >= MinRunSeconds, DistanceM: >= MinRunMetres, AvgHr: > 0 })];
+
+    private static Dictionary<DateOnly, double> Attempts(Dictionary<DateOnly, double> byDay) =>
+        byDay.Where(d => Math.Abs(d.Value - Median(byDay
+                .Where(o => Math.Abs(o.Key.DayNumber - d.Key.DayNumber) <= InsightEngine.TrendDays).Select(o => o.Value))) <= MaxDeviation)
+            .ToDictionary(d => d.Key, d => d.Value);
+
+    // ── Predictors ──
+
+    private async Task<List<Predictor>> Predictors(User user, HashSet<DateOnly> days, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var p = user.Preferences;
+        var muted = p.MutedInsightTopics;
+        var predictors = new List<Predictor>();
+
+        if (p.HealthDataModule && !muted.Contains(InsightTopic.Hrv))
+        {
+            var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(user.Id, from.AddDays(-ReadinessMath.WindowDays), to, ct);
+            predictors.Add(AboveNormal("HrvAboveNormal", GetReadiness.BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), days));
+            predictors.Add(AboveNormal("RestingHrAboveNormal", GetReadiness.BySource(heart, h => h.RestingHr), days));
+        }
+
+        if (p.HealthDataModule && !muted.Contains(InsightTopic.Sleep))
+        {
+            var sessions = await uow.Repo<ISleepSessionRepository>().ForUser(user.Id, from.AddDays(-2), to, ct);
+            var hours = HealthSourcePriority.PreferredSleepPerDay(sessions).GroupBy(s => s.Date).ToDictionary(g => g.Key, g => g.Sum(s => s.AsleepMin) / 60.0);
+            predictors.Add(Slope("SleepLastNight", hours));
+            predictors.Add(Slope("SleepThreeNights", hours.Keys
+                .Where(d => hours.ContainsKey(d.AddDays(-1)) && hours.ContainsKey(d.AddDays(-2)))
+                .ToDictionary(d => d, d => (hours[d] + hours[d.AddDays(-1)] + hours[d.AddDays(-2)]) / 3)));
+        }
+
+        if (p.ReadinessCheckIn != PromptFrequency.Never && !muted.Contains(InsightTopic.CheckIn))
+        {
+            var checkIns = await uow.Repo<IWellnessCheckInRepository>().ForUser(user.Id, from, to, ct);
+            void Item(string key, Func<WellnessCheckIn, int> item) => predictors.Add(Slope(key, checkIns.ToDictionary(c => c.Date, c => (double)item(c))));
+            Item("CheckInFatigue", c => c.Fatigue);
+            Item("CheckInSleepQuality", c => c.SleepQuality);
+            Item("CheckInSoreness", c => c.Soreness);
+            Item("CheckInStress", c => c.Stress);
+            Item("CheckInMood", c => c.Mood);
+        }
+
+        if (!muted.Contains(InsightTopic.Load)
+            && (await trainingLoad.Execute(new GetTrainingLoadInput(from.AddDays(-1), to), ct)).Load is { } load)
+        {
+            // The day before's, as the session itself adds to today's. Without a form the average is still building up.
+            var fatigue = load.Days.Where(d => d.Form is not null && d.Fatigue is not null && days.Contains(d.Date.AddDays(1)))
+                .ToDictionary(d => d.Date.AddDays(1), d => d.Fatigue!.Value);
+            if (fatigue.Count > 1)
+            {
+                var mean = fatigue.Values.Average();
+                var sd = Math.Round(Math.Sqrt(fatigue.Values.Sum(v => (v - mean) * (v - mean)) / (fatigue.Count - 1)));
+                if (sd > 0) predictors.Add(new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue, sd));
+            }
+        }
+        return predictors;
+    }
+
+    private static Predictor Slope(string key, Dictionary<DateOnly, double> byDay) => new(key, PredictorKind.Slope, byDay);
+
+    /// <summary>Whether the week up to each day was above the normal of the time (#88); days without a verdict are left out.</summary>
+    private Predictor AboveNormal(string key, Dictionary<HealthDataSource, List<Reading>> bySource, IEnumerable<DateOnly> days)
+    {
+        var byDay = new Dictionary<DateOnly, double>();
+        foreach (var day in days)
+        {
+            var window = bySource
+                .Select(s => (s.Key, Value: s.Value.Where(r => r.Date <= day && r.Date > day.AddDays(-ReadinessMath.WindowDays)).ToList()))
+                .Where(s => s.Value.Count > 0).ToDictionary(s => s.Key, s => s.Value);
+            if (GetReadiness.Preferred(window, day) is { } source && ReadinessMath.Assess(window[source], day, readiness).State is { } state)
+                byDay[day] = state == SignalState.Above ? 1 : 0;
+        }
+        return new Predictor(key, PredictorKind.Grouped, byDay);
+    }
+
+    /// <summary>Whether a day's first session was later than half of them are. Exactly midnight is an import without a time.</summary>
+    private static Predictor LaterThanUsual(IEnumerable<DateTime> sessions)
+    {
+        var hours = sessions.Where(s => s.TimeOfDay != TimeSpan.Zero).GroupBy(InsightSeries.Day).ToDictionary(g => g.Key, g => g.Min(s => s.TimeOfDay.TotalHours));
+        var usual = hours.Count == 0 ? 0 : Median(hours.Values);
+        return new Predictor("LaterThanUsual", PredictorKind.Grouped, hours.ToDictionary(h => h.Key, h => h.Value > usual ? 1d : 0));
+    }
+
+    // ── In words and units ──
+
+    private static InsightData Describe(Association a, List<Predictor> predictors, double pace)
+    {
+        var slope = predictors.Find(x => x.Key == a.Predictor) is { Kind: PredictorKind.Slope } s ? s : null;
+        var running = a.Outcome == RunningPace;
+        // More metres per heartbeat is fewer seconds per km at the same heart rate, so the interval turns round.
+        var (effect, low, high) = running
+            ? (Pace(a.Effect), Pace(a.High), Pace(a.Low))
+            : (Percent(a.Effect), Percent(a.Low), Percent(a.High));
+        return new InsightData(a.Outcome, a.Predictor, effect, low, high, running ? "SecondsPerKm" : "Percent", a.Effect > 0,
+            slope?.Step, slope is null ? null : slope.Key.StartsWith("Sleep", StringComparison.Ordinal) ? "Hours" : slope.Key == "TrainingFatigue" ? "Load" : "Points",
+            a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : StrengthMethod);
+
+        static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
+        double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);
+    }
+
+    private static double Median(IEnumerable<double> values)
+    {
+        var sorted = values.Order().ToArray();
+        return sorted.Length % 2 == 1 ? sorted[sorted.Length / 2] : (sorted[sorted.Length / 2 - 1] + sorted[sorted.Length / 2]) / 2;
+    }
+}
