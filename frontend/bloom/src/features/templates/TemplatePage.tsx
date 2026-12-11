@@ -9,7 +9,6 @@ import type { Exercise } from "../exercises/api.ts";
 import TemplateSideBar from "./components/TemplateSideBar.tsx";
 import TemplateDetail from "./components/TemplateDetail.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import Button from "../../components/general/ButtonComponent.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { PlusIcon, ChevronLeft, Download, Upload } from "lucide-react";
@@ -169,7 +168,7 @@ const TemplatePage = () => {
     useShortcut("e", () => { if (selectedId && !addExerciseOpen) setAddExerciseOpen(true); }, true);
 
     return (
-        <div className="panel-page">
+        <div className="panel-page templates-page">
             {showDialog && dirtyInfo && (
                 <UnsavedChangesDialog
                     name={dirtyInfo.name}
@@ -191,7 +190,7 @@ const TemplatePage = () => {
                             disabled={templates.length === 0}
                             onClick={() => exportTemplates(templates)}
                         >
-                            <Download size={15} />
+                            <Upload size={15} />
                         </button>
                         <button
                             type="button"
@@ -200,9 +199,18 @@ const TemplatePage = () => {
                             title="Import templates"
                             onClick={() => navigate("/import")}
                         >
-                            <Upload size={15} />
+                            <Download size={15} />
                         </button>
-                        <Button text={"New template"} icon={<PlusIcon size={15} />} style={"green"} onClick={handleNewTemplate} disabled={creating} />
+                        <button
+                            type="button"
+                            className="header-icon-btn header-new-btn"
+                            aria-label="New template"
+                            title="New template"
+                            onClick={handleNewTemplate}
+                            disabled={creating}
+                        >
+                            <PlusIcon size={18} />
+                        </button>
                     </div>
                 }
                 shortcuts={[

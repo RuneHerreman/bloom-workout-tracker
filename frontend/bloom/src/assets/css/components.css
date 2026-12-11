@@ -212,8 +212,10 @@
     display: flex;
     align-items: flex-start;
     gap: 0.6rem;
-    padding: 0.7rem 1.25rem;
-    border-bottom: 0.0625rem solid var(--border);
+    margin: 0.5rem 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--marker-warmup) 25%, var(--surface-lighter));
+    border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--marker-warmup) 5%, var(--surface-lighter));
 }
 
@@ -483,6 +485,10 @@
 }
 
 .header-icon-btn:hover { color: var(--primary-light); border-color: var(--primary-light); }
+/* The page's main action as just a plus. */
+.header-icon-btn.header-new-btn { background: var(--primary-light); border-color: var(--primary-light); color: white; }
+.header-icon-btn.header-new-btn:hover { background: color-mix(in srgb, var(--primary-light) 85%, black); color: white; }
+.header-icon-btn.header-new-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* =============================================================================
    EXERCISE LIBRARY — CUSTOM EXERCISES

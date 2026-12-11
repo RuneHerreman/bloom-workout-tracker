@@ -12,10 +12,11 @@ import { workingSetNumbers, duplicateSet, defaultSet } from "../logbookUtils.ts"
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
-import ExerciseGroupActions from "../../../components/general/ExerciseGroupActions.tsx";
+import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
 import { Link } from "react-router-dom";
-import { PlusIcon, GripVertical, X, MapPin, StickyNote } from "lucide-react";
+import { PlusIcon, GripVertical, X, MapPin, StickyNote, ChevronRight, Link2 } from "lucide-react";
+import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
 
@@ -184,7 +185,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             <header>
                 <div>
                     <h3 className="exercise-name">{label && <span className="exercise-group-label" title="Superset / circuit">{label}</span>}{exerciseName}</h3>
-                    <p className="exercise-info">{exerciseType} · {exerciseInfo?.targetMuscles.join(" - ")}</p>
+                    <p className="exercise-info" title={exerciseInfo?.targetMuscles.join(", ")}>{exerciseType} · {muscleLine(exerciseInfo?.targetMuscles)}</p>
                 </div>
                 <div className="exercise-card-actions">
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseName}`}><GripVertical size={16} /></span>
@@ -235,13 +236,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                         onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
                     />
                 )}
-                {groupFlags && onLinkNext && onUnlink && (
-                    <ExerciseGroupActions
-                        grouped={!!exercise.group}
-                        canLinkNext={groupFlags.canLinkNext}
-                        onLinkNext={() => onLinkNext(exercise.order)}
-                        onUnlink={() => onUnlink(exercise.order)}
-                    />
+                {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
+                    // Touch screens only (CSS): with a mouse the link appears between the cards on hover.
+                    <Button text="Superset" style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.order)} />
                 )}
                 {showGear && (
                     <GearPicker
@@ -257,7 +254,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                             {activityId ? (
                                 <Link to={`/activities/${activityId}`} className="gpx-stats-link">
                                     <GpxSummary stats={gpxStats} />
-                                    <span className="gpx-activity-link">Analysis</span>
+                                    <span className="gpx-activity-link"><span className="gpx-activity-text">Analysis</span><ChevronRight size={16} aria-hidden /></span>
                                 </Link>
                             ) : (
                                 <GpxSummary stats={gpxStats} />
@@ -272,18 +269,26 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     )
                 )}
             </section>
+            {groupFlags && onLinkNext && onUnlink && (groupFlags.linkedNext || groupFlags.canLinkNext) && (
+                <SupersetLink
+                    linked={groupFlags.linkedNext}
+                    onLink={() => onLinkNext(exercise.order)}
+                    onUnlink={() => onUnlink(exercise.order)}
+                />
+            )}
         </div>
     );
 }
 
+/** What the attached GPS track recorded, on one line. */
 function GpxSummary({ stats }: { stats: GpxStats }) {
     return (
-        <>
-            <MapPin size={12} className="gpx-stats-icon" aria-hidden />
+        <span className="gpx-values">
+            <MapPin size={14} className="gpx-stats-icon" aria-hidden />
             <span>{stats.distanceKm.toFixed(2)} km</span>
-            {stats.elevationGainM > 0 && <span>+{Math.round(stats.elevationGainM)} m</span>}
             {stats.durationMs > 0 && <span>{formatDuration(stats.durationMs)}</span>}
-        </>
+            {stats.elevationGainM > 0 && <span title="Climb">+{Math.round(stats.elevationGainM)} m</span>}
+        </span>
     );
 }
 

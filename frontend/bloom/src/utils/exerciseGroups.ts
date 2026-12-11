@@ -67,9 +67,12 @@ export function linkWithNext<T extends Groupable>(list: T[], index: number): T[]
     }));
 }
 
-/** Makes exercise `index` a normal exercise again; the rest of its group stays together where it still can. */
-export function unlinkExercise<T extends Groupable>(list: T[], index: number): T[] {
-    return normalizeGroups(list.map((item, i) => (i === index ? { ...item, group: null } : item)));
+/** Cuts the link between exercise `index` and the one below it; each side stays together if it still has two. */
+export function unlinkAfter<T extends Groupable>(list: T[], index: number): T[] {
+    const letter = list[index]?.group?.letter;
+    if (!letter) return list;
+    return normalizeGroups(list.map((item, i) =>
+        i > index && item.group?.letter === letter ? { ...item, group: { letter: "~", position: 0 } } : item));
 }
 
 export interface GroupFlags {

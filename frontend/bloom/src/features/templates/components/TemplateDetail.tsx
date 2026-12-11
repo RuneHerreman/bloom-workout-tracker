@@ -8,10 +8,11 @@ import type { Exercise } from "../../exercises/api.ts";
 import ExerciseDragChip from "./ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
-import { groupFlags, linkWithNext, normalizeGroups, unlinkExercise } from "../../../utils/exerciseGroups.ts";
+import { groupFlags, linkWithNext, normalizeGroups, unlinkAfter } from "../../../utils/exerciseGroups.ts";
 import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
-import { Save, Trash2, Play, Download } from "lucide-react";
+import { Save, Trash2, Play, Upload, MoreHorizontal, Rows3, Pencil } from "lucide-react";
+import LogReadView from "../../logbook/components/LogReadView.tsx";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 interface TemplateDetailProps {
@@ -29,6 +30,15 @@ interface TemplateDetailProps {
     autoFocusTitle?: boolean;
 }
 
+const COMPACT_KEY = "bloom.templates.compact";
+
+/** A planned exercise in the shape the compact view reads: no weights, nothing recorded. */
+const asRead = (ex: TemplateExercise) => ({
+    ...ex,
+    gpxData: null,
+    sets: ex.sets.map(s => ({ ...s, rir: s.rir ?? null, weight: null, weightUnit: null })),
+});
+
 function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, userGear, autoFocusTitle }: TemplateDetailProps) {
     const [templateExercises, setTemplateExercises] = useState<TemplateExercise[]>(() =>
         [...template.exercises].sort((a, b) => a.order - b.order)
@@ -41,6 +51,29 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
     const titleInputRef = useRef<HTMLInputElement>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    // A per-device display choice, like the logbook's compact view.
+    const [compact, setCompact] = useState(() => {
+        try { return localStorage.getItem(COMPACT_KEY) === "1"; } catch { return false; }
+    });
+    function showCompact(on: boolean) {
+        setCompact(on);
+        try { localStorage.setItem(COMPACT_KEY, on ? "1" : "0"); } catch { /* private mode: just don't remember */ }
+    }
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!menuOpen) return;
+        function close(e: MouseEvent | KeyboardEvent) {
+            if (e instanceof KeyboardEvent ? e.key === "Escape" : !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+        }
+        document.addEventListener("mousedown", close);
+        document.addEventListener("keydown", close);
+        return () => {
+            document.removeEventListener("mousedown", close);
+            document.removeEventListener("keydown", close);
+        };
+    }, [menuOpen]);
 
     useMountEffect(() => {
         if (!autoFocusTitle) return;
@@ -80,7 +113,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     }
 
     function handleUnlink(exerciseId: string) {
-        setTemplateExercises(prev => unlinkExercise(prev, prev.findIndex(ex => ex.exerciseId === exerciseId)));
+        setTemplateExercises(prev => unlinkAfter(prev, prev.findIndex(ex => ex.exerciseId === exerciseId)));
     }
 
     function handleNoteChange(exerciseId: string, note: string) {
@@ -128,7 +161,8 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         const el = actionsRef.current;
         if (!el) return;
         const panel = el.closest('.panel-detail') as HTMLElement | null;
-        const top = Math.round(panel?.getBoundingClientRect().top ?? 0)  - 1 ;
+        // Never below 0: a panel that starts at the top of the screen would make "--1px", which throws.
+        const top = Math.max(0, Math.round(panel?.getBoundingClientRect().top ?? 0) - 1);
         setPanelTop(top);
         const observer = new IntersectionObserver(
             ([entry]) => setShowSticky(!entry.isIntersecting),
@@ -169,7 +203,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             {error && <div className="error-banner">{error}</div>}
             {showSticky && hasChanges && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
-                    <Button text="Save changes" style="white" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                    <Button text="Save changes" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
                 </div>
             )}
             <div className="detail-header">
@@ -180,7 +214,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     value={name}
                     onChange={e => setName(e.target.value)}
                 />
-                <div className="actions-row" ref={actionsRef}>
+                <div className="actions-row template-actions" ref={actionsRef}>
                     {onLogWorkout && (
                         <Button
                             text="Log workout"
@@ -190,30 +224,60 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                             onClick={() => onLogWorkout(template.id)}
                         />
                     )}
-                    <Button text="Save changes" style="white" icon={<Save size={14} />} disabled={!hasChanges || saving} onClick={handleSave} />
-                    {onExport && (
+                    <Button text="Save changes" iconOnly style="white" icon={<Save size={14} />} disabled={!hasChanges || saving} onClick={handleSave} />
+                    {compact ? (
+                        <Button text="Edit" style="grey" icon={<Pencil size={14} />} onClick={() => showCompact(false)} />
+                    ) : (
                         <button
                             type="button"
                             className="icon-btn"
-                            aria-label="Export this template"
-                            title={hasChanges ? "Export this template (as last saved)" : "Export this template"}
-                            onClick={() => onExport(template)}
+                            aria-label="Compact view"
+                            title="Compact view: read-only and denser"
+                            onClick={() => showCompact(true)}
                         >
-                            <Download size={15} />
+                            <Rows3 size={15} />
                         </button>
                     )}
-                    <button
-                        type="button"
-                        className="icon-btn danger"
-                        aria-label="Delete template"
-                        title="Delete template"
-                        onClick={() => onDelete(template.id)}
-                    >
-                        <Trash2 size={15} />
-                    </button>
+                    <div className="overflow-menu" ref={menuRef}>
+                        <button
+                            type="button"
+                            className="overflow-menu-trigger"
+                            aria-label="More actions"
+                            aria-expanded={menuOpen}
+                            onClick={() => setMenuOpen(o => !o)}
+                        >
+                            <MoreHorizontal size={16} />
+                        </button>
+                        {menuOpen && (
+                            <div className="overflow-menu-dropdown">
+                                {onExport && (
+                                    <button
+                                        type="button"
+                                        className="overflow-menu-item"
+                                        title={hasChanges ? "Exports the template as last saved" : undefined}
+                                        onClick={() => { setMenuOpen(false); onExport(template); }}
+                                    >
+                                        <Upload size={14} />
+                                        Export this template
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="overflow-menu-item danger"
+                                    onClick={() => { setMenuOpen(false); onDelete(template.id); }}
+                                >
+                                    <Trash2 size={14} />
+                                    Delete template
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
+            {compact ? (
+                <LogReadView exercises={templateExercises.map(asRead)} exerciseInfo={exercises} onEditExercise={() => showCompact(false)} />
+            ) : (
             <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
                 <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
                 <SortableContext items={templateExercises.map(ex => ex.exerciseId)} strategy={verticalListSortingStrategy}>
@@ -242,6 +306,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     )}
                 </DragOverlay>
             </DndContext>
+            )}
         </div>
     );
 }

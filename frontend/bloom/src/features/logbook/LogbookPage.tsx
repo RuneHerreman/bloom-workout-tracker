@@ -441,7 +441,7 @@ const LogbookPage = () => {
                             title="Export logs"
                             onClick={() => setExportOpen(true)}
                         >
-                            <Download size={15} />
+                            <Upload size={15} />
                         </button>
                         <button
                             type="button"
@@ -450,7 +450,7 @@ const LogbookPage = () => {
                             title="Import logs"
                             onClick={() => navigate("/import")}
                         >
-                            <Upload size={15} />
+                            <Download size={15} />
                         </button>
                         <Button text="Log workout" style="green hide-on-phone" icon={<Plus size={14} />} onClick={() => setStartOpen(true)} />
                     </div>
