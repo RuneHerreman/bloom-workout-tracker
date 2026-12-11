@@ -602,6 +602,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsUnique()
                         .HasFilter("\"ClientId\" IS NOT NULL");
 
+                    b.HasIndex("UserId", "ExternalId")
+                        .IsUnique()
+                        .HasFilter("\"ExternalId\" IS NOT NULL");
+
                     b.ToTable("LoggedWorkouts", (string)null);
                 });
 

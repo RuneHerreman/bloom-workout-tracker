@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Routes;
@@ -57,6 +58,7 @@ public class ActivityImporter(
     public async Task<(int Imported, DateTime? NewestActivityStart)> Import(
         IActivitySource source, string token, DateTime? since, UserId userId, IUnitOfWork uow, CancellationToken ct)
     {
+        using var _ = await OneAtATime(source, userId, ct);
         var logRepo = uow.Repo<ILoggedWorkoutRepository>();
         var imported = 0;
         DateTime? newest = null;
@@ -112,6 +114,7 @@ public class ActivityImporter(
     /// </summary>
     public async Task<UpsertResult> Upsert(IActivitySource source, string token, SourceActivity activity, UserId userId, IUnitOfWork uow, CancellationToken ct)
     {
+        using var _ = await OneAtATime(source, userId, ct);
         var mapped = await Map(source, token, activity, ct);
         if (mapped is null) return UpsertResult.Skipped;
         var (input, exercises) = mapped.Value;
@@ -170,6 +173,25 @@ public class ActivityImporter(
 
     private static SessionRpe? ToSessionRpe(CreateLoggedWorkoutInput input) =>
         input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null;
+
+    // shortcut: in-process only; with several API instances the unique (user, external id) index is what stops duplicates.
+    private static readonly ConcurrentDictionary<(UserId, string), SemaphoreSlim> Running = new();
+
+    /// <summary>
+    /// One import per person and source at a time. The on-load sync, a history import, the auto-sync and webhook events
+    /// can overlap; the second waits and then finds the workouts the first saved, instead of saving them again.
+    /// </summary>
+    private static async Task<IDisposable> OneAtATime(IActivitySource source, UserId userId, CancellationToken ct)
+    {
+        var gate = Running.GetOrAdd((userId, source.Name), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        return new Release(gate);
+    }
+
+    private sealed class Release(SemaphoreSlim gate) : IDisposable
+    {
+        public void Dispose() => gate.Release();
+    }
 }
 
 public static class ActivitySourceLookup
