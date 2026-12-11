@@ -90,7 +90,7 @@
 .lb-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
     background: var(--surface-lighter);
     overflow: hidden;
@@ -229,7 +229,7 @@
     align-items: center;
     gap: 0.85rem;
     padding: 0.75rem 1rem;
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
     background: var(--surface-lighter);
 }

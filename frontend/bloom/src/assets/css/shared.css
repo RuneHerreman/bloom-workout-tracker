@@ -50,6 +50,8 @@
     /* Shadows */
     --shadow-sm:     0 1px 4px rgba(38, 28, 10, 0.07);
     --shadow-widget: 0 2px 10px rgba(38, 28, 10, 0.09);
+    --shadow-card:       0 1px 3px rgba(38, 28, 10, 0.05);
+    --shadow-card-hover: 0 1px 5px rgba(38, 28, 10, 0.11);
 
     /* Shape */
     --sidebar-width:        13rem;
@@ -166,6 +168,8 @@
 
     --shadow-sm:     0 1px 4px rgb(0 0 0 / 0.35);
     --shadow-widget: 0 2px 12px rgb(0 0 0 / 0.4);
+    --shadow-card:       0 0 0 1px rgb(255 255 255 / 0.07);
+    --shadow-card-hover: 0 0 0 1px rgb(255 255 255 / 0.18);
 
     --marker-warmup:  #e2b862;
 

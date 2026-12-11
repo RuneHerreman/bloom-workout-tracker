@@ -23,7 +23,7 @@
     align-items: flex-start;
     gap: 0.3rem;
     padding: 0.85rem;
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid var(--border-light);
     border-radius: var(--widget-border-radius);
     background: var(--surface-lighter);
     text-align: left;

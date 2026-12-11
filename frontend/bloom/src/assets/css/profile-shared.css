@@ -5,7 +5,7 @@
     flex-direction: column;
     gap: 1.1rem;
     padding: 1.25rem 1.4rem;
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
     background: var(--surface-lighter);
     scroll-margin-top: 1.25rem;
