@@ -443,7 +443,7 @@
 .food-sheet .overlay-header > div, .food-entry-dialog .overlay-header > div {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
-.food-sheet .overlay-close, .food-entry-dialog .overlay-close { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--surface-less-light); color: var(--ink); }
+.food-sheet .overlay-close, .food-entry-dialog .overlay-close { margin-top: 0; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--surface-less-light); color: var(--ink); }
 
 /* How to add, as tabs with an underline (MacroFactor's logger), not a segmented pill. */
 .food-tabs { display: flex; gap: 1.5rem; margin: -0.25rem calc(-1 * var(--food-pad)) 0; padding: 0 var(--food-pad); overflow-x: auto; scrollbar-width: none; border-bottom: 0.125rem solid var(--border-light); }
