@@ -72,6 +72,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
         services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();
         services.AddScoped<IUseCase<GetCardioSeriesInput, GetCardioSeriesOutput>, GetCardioSeries>();
+        services.AddScoped<IUseCase<GetAssociationsInput, GetAssociationsOutput>, GetAssociations>();
         //      TRAINING LOAD
         services.AddSingleton(new TrainingLoadOptions(
             Math.Max(1, configuration.GetValue("TrainingLoad:FitnessDays", 42)),

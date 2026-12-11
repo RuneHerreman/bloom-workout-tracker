@@ -1,0 +1,255 @@
+namespace Bloom.Application.Insights;
+
+/// <summary>One series of a performance measure, such as one lift. Each series is compared with its own trend only.</summary>
+/// <param name="LnByDay">The natural logarithm of the day's performance, so that differences are percentages.</param>
+public sealed record PerformanceSeries(IReadOnlyDictionary<DateOnly, double> LnByDay);
+
+public enum PredictorKind
+{
+    /// <summary>Days are 1 (in the group) or 0 (not): the effect is the difference between the two.</summary>
+    Grouped,
+    /// <summary>Days have an amount: the effect is per <see cref="Predictor.Step"/> more of it.</summary>
+    Slope,
+}
+
+/// <param name="Step">How much more the effect is for; 1 for a group.</param>
+public sealed record Predictor(string Key, PredictorKind Kind, IReadOnlyDictionary<DateOnly, double> ByDay, double Step = 1);
+
+public sealed record Outcome(string Key, IReadOnlyList<PerformanceSeries> Series);
+
+/// <summary>An effect that passed every check. Effect, Low and High are differences in ln performance.</summary>
+/// <param name="Low">Bottom of the 90% confidence interval.</param>
+/// <param name="Days">Training days it's based on.</param>
+/// <param name="GroupDays">How many of those are in the group; null for a slope.</param>
+public sealed record Association(
+    string Outcome, string Predictor, double Effect, double Low, double High, int Days, int? GroupDays, DateOnly From, DateOnly To, double PValue);
+
+/// <param name="Tested">How many pairs had enough data to test; 0 means not enough data.</param>
+/// <param name="MostDays">The most training days any pair had.</param>
+public sealed record EngineResult(IReadOnlyList<Association> Associations, int Tested, int MostDays);
+
+/// <summary>
+/// Finds what goes together with how someone performs, in their own data (#90). Pure. Both the performance and the
+/// predictor are taken relative to their own trend (a local line over ±4 weeks), so progress over time isn't mistaken for
+/// an effect; then one is regressed on the other (Robinson 1988, Econometrica 56:931). A training day is the unit: lifts
+/// on the same day aren't independent. Explained to the user on /methods#insights.
+/// </summary>
+public static class InsightEngine
+{
+    public const int MinDays = 20;
+    public const int MinGroupDays = 8;
+    /// <summary>Four weeks either side.</summary>
+    public const int TrendDays = 28;
+    /// <summary>The share of reported insights allowed to be flukes (Benjamini–Hochberg).</summary>
+    public const double FalseDiscoveryRate = 0.1;
+    /// <summary>The smallest worthwhile change, in within-person SDs of the outcome.</summary>
+    public const double SwcFactor = 0.2;
+
+    private const int Resamples = 2000;
+    /// <summary>Always the same resamples: the same data always gives the same insights.</summary>
+    private const int Seed = 90;
+    /// <summary>A point that sets its own trend almost alone says nothing about deviations from it.</summary>
+    private const double MaxLeverage = 0.9;
+    private const double Tiny = 1e-12;
+
+    /// <param name="questions">Each outcome with what might go together with it. All count as tries, so ask them at once.</param>
+    public static EngineResult Find(IEnumerable<(Outcome Outcome, List<Predictor> Predictors)> questions)
+    {
+        var fits = new List<Fit>();
+        var mostDays = 0;
+        foreach (var (outcome, predictors) in questions)
+            foreach (var predictor in predictors)
+            {
+                var days = Residuals(outcome, predictor, out var used);
+                mostDays = Math.Max(mostDays, days.Count);
+                if (Regress(outcome, predictor, days, used) is { } fit) fits.Add(fit);
+            }
+
+        var found = Discoveries(fits)
+            .Where(f => Worthwhile(f))
+            .Select(f => ToAssociation(f, Interval(f)))
+            .Where(a => a.Low > 0 || a.High < 0)
+            .OrderBy(a => a.PValue)
+            .ToList();
+        return new EngineResult(found, fits.Count, mostDays);
+    }
+
+    /// <param name="X">The predictor's value that day, as measured.</param>
+    /// <param name="Sxx">Sum of squares of the detrended predictor.</param>
+    /// <param name="Sxy">Sum of products of the detrended predictor and performance.</param>
+    private sealed record Day(DateOnly Date, double X, double Sxx, double Sxy);
+
+    /// <param name="Points">Observations (a day has one per lift).</param>
+    /// <param name="TrendParameters">What the trends used up of them.</param>
+    private sealed record Used(int Points, double TrendParameters, double Syy);
+
+    private sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation);
+
+    private static List<Day> Residuals(Outcome outcome, Predictor predictor, out Used used)
+    {
+        var points = 0;
+        double parameters = 0, syy = 0;
+        var days = new SortedDictionary<DateOnly, Day>();
+        foreach (var series in outcome.Series)
+        {
+            var dates = series.LnByDay.Keys.Where(predictor.ByDay.ContainsKey).Order().ToArray();
+            if (dates.Length < 3) continue;
+            var x = Detrend(dates, predictor.ByDay, out var leverage);
+            var y = Detrend(dates, series.LnByDay, out _);
+            for (var i = 0; i < dates.Length; i++)
+            {
+                if (leverage[i] > MaxLeverage) continue;
+                points++;
+                parameters += leverage[i];
+                syy += y[i] * y[i];
+                var day = days.GetValueOrDefault(dates[i], new Day(dates[i], predictor.ByDay[dates[i]], 0, 0));
+                days[dates[i]] = day with { Sxx = day.Sxx + x[i] * x[i], Sxy = day.Sxy + x[i] * y[i] };
+            }
+        }
+        used = new Used(points, parameters, syy);
+        return [.. days.Values];
+    }
+
+    /// <summary>Each value minus a local line through the values around it (tricube weights).</summary>
+    /// <param name="leverage">How much each value counts towards its own trend, 0 to 1.</param>
+    private static double[] Detrend(DateOnly[] dates, IReadOnlyDictionary<DateOnly, double> values, out double[] leverage)
+    {
+        var residuals = new double[dates.Length];
+        leverage = new double[dates.Length];
+        var first = 0;
+        for (var i = 0; i < dates.Length; i++)
+        {
+            var at = dates[i].DayNumber;
+            while (dates[first].DayNumber <= at - TrendDays) first++;
+            double w = 0, wt = 0, wtt = 0, wv = 0, wtv = 0;
+            for (var j = first; j < dates.Length && dates[j].DayNumber < at + TrendDays; j++)
+            {
+                double t = dates[j].DayNumber - at;
+                var weight = Cube(1 - Cube(Math.Abs(t) / TrendDays));
+                var v = values[dates[j]];
+                w += weight;
+                wt += weight * t;
+                wtt += weight * t * t;
+                wv += weight * v;
+                wtv += weight * t * v;
+            }
+            var spread = w * wtt - wt * wt;
+            // Its own weight is 1 and its own t is 0, so the first line coefficient is the trend here.
+            var (trend, own) = spread > Tiny ? ((wtt * wv - wt * wtv) / spread, wtt / spread) : (wv / w, 1 / w);
+            residuals[i] = values[dates[i]] - trend;
+            leverage[i] = own;
+        }
+        return residuals;
+    }
+
+    private static Fit? Regress(Outcome outcome, Predictor predictor, List<Day> days, Used used)
+    {
+        if (days.Count < MinDays) return null;
+        if (predictor.Kind == PredictorKind.Grouped)
+        {
+            var inGroup = days.Count(d => d.X > 0.5);
+            if (inGroup < MinGroupDays || days.Count - inGroup < MinGroupDays) return null;
+        }
+        var sxx = days.Sum(d => d.Sxx);
+        var free = used.Points - used.TrendParameters - 1;
+        if (sxx <= Tiny || free < 1) return null;
+
+        // The trends were fitted to the same points, which makes what's left look tidier than it is.
+        var inflation = Math.Sqrt(used.Points / free);
+        var slope = days.Sum(d => d.Sxy) / sxx;
+        // A score test: the noise is estimated as if there were no effect. The usual standard error, estimated around the
+        // effect, is too small with this few days and let through a fluke for 1 in 8 people instead of 1 in 10.
+        var noise = Math.Sqrt(LongRunVariance([.. days.Select(d => d.Sxy)])) * inflation;
+        if (noise <= Tiny) return null;
+        return new Fit(outcome, predictor, days, used, slope, TwoSidedP(slope * sxx / noise), inflation);
+    }
+
+    /// <summary>
+    /// The variance of the sum of the scores, days clustered. Neighbouring training days resemble each other (a rough
+    /// week), so it also counts those (Newey and West 1987), and never less than without.
+    /// </summary>
+    private static double LongRunVariance(double[] scores)
+    {
+        var mean = scores.Average();
+        var lags = BlockLength(scores.Length);
+        double neighbours = 0;
+        for (var lag = 1; lag < lags; lag++)
+        {
+            double cross = 0;
+            for (var i = lag; i < scores.Length; i++) cross += (scores[i] - mean) * (scores[i - lag] - mean);
+            neighbours += 2 * (1 - (double)lag / lags) * cross;
+        }
+        return scores.Sum(s => s * s) + Math.Max(0, neighbours);
+    }
+
+    private static int BlockLength(int days) => (int)Math.Ceiling(Math.Cbrt(days));
+
+    /// <summary>The pairs that stay significant after accounting for how many were tried (Benjamini and Hochberg 1995).</summary>
+    private static IEnumerable<Fit> Discoveries(List<Fit> fits)
+    {
+        var sorted = fits.OrderBy(f => f.PValue).ToList();
+        var last = sorted.FindLastIndex(f => f.PValue <= FalseDiscoveryRate * (sorted.IndexOf(f) + 1) / sorted.Count);
+        return sorted.Take(last + 1);
+    }
+
+    /// <summary>
+    /// The effect is bigger than the smallest worthwhile change. A slope counts over two SDs of the predictor, the
+    /// difference between a typically low and a typically high day (Hopkins et al. 2009).
+    /// </summary>
+    private static bool Worthwhile(Fit fit)
+    {
+        var mean = fit.Days.Average(d => d.X);
+        var contrast = fit.Predictor.Kind == PredictorKind.Grouped
+            ? 1
+            : 2 * Math.Sqrt(fit.Days.Sum(d => (d.X - mean) * (d.X - mean)) / (fit.Days.Count - 1));
+        var sd = Math.Sqrt(fit.Used.Syy / (fit.Used.Points - fit.Used.TrendParameters));
+        return Math.Abs(fit.Slope) * contrast > SwcFactor * sd;
+    }
+
+    /// <summary>90% bootstrap interval of the slope, resampling runs of consecutive training days.</summary>
+    private static (double Low, double High) Interval(Fit fit)
+    {
+        var random = new Random(Seed);
+        var (days, n, length) = (fit.Days, fit.Days.Count, BlockLength(fit.Days.Count));
+        var slopes = new double[Resamples];
+        for (var r = 0; r < Resamples; r++)
+        {
+            double sxx = 0, sxy = 0;
+            for (var taken = 0; taken < n;)
+            {
+                var start = random.Next(n);
+                for (var k = 0; k < length && taken < n; k++, taken++)
+                {
+                    var day = days[(start + k) % n];
+                    sxx += day.Sxx;
+                    sxy += day.Sxy;
+                }
+            }
+            slopes[r] = sxx > Tiny ? sxy / sxx : fit.Slope;
+        }
+        Array.Sort(slopes);
+        // With this few runs of days to draw from, a plain bootstrap interval is too narrow: widen it as Student's t does.
+        var free = (double)n / length - 1;
+        const double z = 1.645;
+        var widen = fit.Inflation * Math.Sqrt((free + 1) / free) * (1 + (z * z + 1) / (4 * free));
+        double Bound(double share) => fit.Slope + (slopes[(int)(share * (Resamples - 1))] - fit.Slope) * widen;
+        return (Bound(0.05), Bound(0.95));
+    }
+
+    private static Association ToAssociation(Fit fit, (double Low, double High) interval)
+    {
+        var step = fit.Predictor.Step;
+        return new Association(fit.Outcome.Key, fit.Predictor.Key, fit.Slope * step, interval.Low * step, interval.High * step, fit.Days.Count,
+            fit.Predictor.Kind == PredictorKind.Grouped ? fit.Days.Count(d => d.X > 0.5) : null, fit.Days[0].Date, fit.Days[^1].Date, fit.PValue);
+    }
+
+    /// <summary>Of the normal distribution (Abramowitz and Stegun 7.1.26).</summary>
+    private static double TwoSidedP(double z)
+    {
+        var x = Math.Abs(z) / Math.Sqrt(2);
+        var u = 1 / (1 + 0.3275911 * x);
+        return u * (0.254829592 + u * (-0.284496736 + u * (1.421413741 + u * (-1.453152027 + u * 1.061405429)))) * Math.Exp(-x * x);
+    }
+
+    private static double Cube(double v) => v * v * v;
+}

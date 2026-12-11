@@ -2191,6 +2191,41 @@
         ]
       }
     },
+    "/api/insights/associations": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "description": "What is linked to how you perform in your own data of the last year: only effects that hold up statistically (see /methods#insights). Associations, not causes. Null when Training science or Insights is switched off.",
+        "operationId": "GetAssociationsController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAssociationsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/predictions/races": {
       "get": {
         "tags": [
@@ -4366,6 +4401,51 @@
           }
         }
       },
+      "AssociationsData": {
+        "required": [
+          "state",
+          "days",
+          "neededDays",
+          "tested",
+          "insights"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "neededDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tested": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "insights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsightData"
+            }
+          }
+        }
+      },
       "AutomaticZonesData": {
         "required": [
           "maxHr",
@@ -6356,6 +6436,24 @@
           "imported": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "GetAssociationsOutput": {
+        "required": [
+          "associations"
+        ],
+        "type": "object",
+        "properties": {
+          "associations": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssociationsData"
+              }
+            ]
           }
         }
       },
@@ -8733,6 +8831,106 @@
           "Week",
           "Month"
         ]
+      },
+      "InsightData": {
+        "required": [
+          "outcome",
+          "predictor",
+          "effect",
+          "low",
+          "high",
+          "unit",
+          "better",
+          "step",
+          "stepUnit",
+          "days",
+          "groupDays",
+          "from",
+          "to",
+          "method"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "predictor": {
+            "type": "string"
+          },
+          "effect": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "low": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "high": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "better": {
+            "type": "boolean"
+          },
+          "step": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "stepUnit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "groupDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "type": "string"
+          }
+        }
       },
       "InsightTopic": {
         "enum": [

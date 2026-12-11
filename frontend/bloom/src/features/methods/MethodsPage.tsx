@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
-import { useFeature } from "../../context/PreferencesContext.tsx";
+import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import "../docs/docs.css";
 import "./methods.css";
 
@@ -14,6 +14,13 @@ const REFERENCES: { text: string; url?: string }[] = [
     { text: "Impellizzeri F.M. et al. (2020). Acute:chronic workload ratio: conceptual issues and fundamental pitfalls. Int J Sports Physiol Perform 15:907–913.", url: "https://pubmed.ncbi.nlm.nih.gov/32502973/" },
 ];
 
+const INSIGHT_REFERENCES: typeof REFERENCES = [
+    { text: "Benjamini Y., Hochberg Y. (1995). Controlling the false discovery rate. J R Stat Soc B 57:289–300." },
+    { text: "Hopkins W.G. et al. (2009). Progressive statistics for studies in sports medicine and exercise science. Med Sci Sports Exerc 41:3–13.", url: "https://pubmed.ncbi.nlm.nih.gov/19092709/" },
+    { text: "Robinson P.M. (1988). Root-N-consistent semiparametric regression. Econometrica 56:931–954." },
+    { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
+];
+
 function Formula({ text, label }: { text: string; label: string }) {
     return <div className="docs-code"><pre tabIndex={0} aria-label={label}>{text}</pre></div>;
 }
@@ -21,10 +28,11 @@ function Formula({ text, label }: { text: string; label: string }) {
 /** How Bloom works things out: every formula with its source. */
 function MethodsPage() {
     const enabled = useFeature("trainingScience");
+    const { insights } = usePreferences().preferences.feedback;
     if (!enabled) return <ModuleOffPage title="Training science" />;
     return (
         <div className="docs">
-            <HeaderComponent title="Methods" subtitle="How Bloom works out your training load, and where the formulas come from" />
+            <HeaderComponent title="Methods" subtitle="How Bloom works things out, and where the formulas come from" />
             <div className="docs-body">
                 <nav className="docs-toc" aria-label="On this page">
                     <span className="docs-toc-title">On this page</span>
@@ -32,6 +40,7 @@ function MethodsPage() {
                     <a href="#fitness">Fitness, fatigue and form</a>
                     <a href="#ramp">How fast it changes</a>
                     <a href="#trimp">Cardio load (TRIMP)</a>
+                    {insights && <a href="#insights">Insights</a>}
                     <a href="#references">References</a>
                 </nav>
                 <article className="docs-article">
@@ -70,10 +79,38 @@ function MethodsPage() {
                         <p>Used otherwise, with your <Link to="/profile/zones">heart-rate zones</Link>.</p>
                         <Formula label="Edwards TRIMP formula" text="zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5" />
                     </section>
+                    {insights && <section id="insights">
+                        <h2>Insights</h2>
+                        <p>Bloom looks for things that go together with how well you perform, in your own data of the last year. You're only ever compared with yourself. An insight isn't proof of a cause: you may sleep badly and lift badly because of the same stressful week.</p>
+                        <h3 id="insights-strength">Strength</h3>
+                        <p>For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.</p>
+                        <h3 id="insights-running">Running</h3>
+                        <p>How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills, heat and wind aren't accounted for.</p>
+                        <h3>What it's compared with</h3>
+                        <ul>
+                            <li><b>HRV and resting heart rate:</b> days when your 7-day mean was above your normal range, against the other days.</li>
+                            <li><b>Sleep:</b> per hour more, last night and on average over three nights.</li>
+                            <li><b>Check-in:</b> per point more, for each of the five questions.</li>
+                            <li><b>Training load:</b> your fatigue of the day before, per one standard deviation more.</li>
+                            <li><b>Time of day:</b> sessions later than your usual time, against earlier ones.</li>
+                        </ul>
+                        <h3>Leaving out your progress</h3>
+                        <p>You get stronger over the months, and other things change along. So both your performance and what it's compared with are taken relative to their own trend: a line through the four weeks before and after each day, where nearby days weigh more. What's left is compared with a regression (Robinson 1988).</p>
+                        <Formula label="Insight effect formula" text={"a = performance − its trend\nb = predictor − its trend\neffect = sum(a × b) / sum(b × b)"} />
+                        <h3>When you get to see it</h3>
+                        <p>Most of what looks like a pattern is chance. An insight has to pass all of these:</p>
+                        <ul>
+                            <li><b>Enough data:</b> at least 20 training days, and at least 8 in each group. All lifts of a day count as one.</li>
+                            <li><b>Big enough to matter:</b> more than the smallest worthwhile change, 0.2 times how much you vary from day to day. For amounts, such as hours of sleep, that's the difference between a typical low and a typical high day (Hopkins et al. 2009).</li>
+                            <li><b>Clearly not zero:</b> the 90% confidence interval, from resampling your training days 2,000 times, is entirely on one side of zero.</li>
+                            <li><b>Not a lucky find:</b> who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 10 insights is expected to be a fluke.</li>
+                        </ul>
+                        <p>Nothing is stored. Every insight is worked out again from your latest data, so it can change or disappear.</p>
+                    </section>}
                     <section id="references">
                         <h2>References</h2>
                         <ul className="methods-refs">
-                            {REFERENCES.map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                            {[...REFERENCES, ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                         </ul>
                     </section>
                 </article>
