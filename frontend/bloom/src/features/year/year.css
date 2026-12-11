@@ -70,7 +70,7 @@
     row-gap: 0.25rem;
     align-items: baseline;
 }
-.year-top-rank { font-family: var(--serif), serif; font-size: var(--text-md); color: var(--ink-muted); }
+.year-top-rank { font-size: var(--text-md); color: var(--ink-muted); }
 .year-top-name { font-size: var(--text-base); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .year-top-meta { font-size: var(--text-2xs); color: var(--ink-muted); }
 .year-top-bar { grid-column: 2 / -1; height: 0.5rem; }

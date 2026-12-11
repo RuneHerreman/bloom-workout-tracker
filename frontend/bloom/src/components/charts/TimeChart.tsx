@@ -145,14 +145,16 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
         const at = (p: ChartPoint, k: string) => `${xOf(p.t).toFixed(1)},${yOf(p.values[k]!).toFixed(1)}`;
         return `M${[...pts.map(p => at(p, high)), ...pts.reverse().map(p => at(p, low))].join("L")}Z`;
     };
-    const bar = (x: number, yTop: number, yBottom: number, color: string, key: string, roundTop: boolean) => {
+    const bar = (x: number, yTop: number, yBottom: number, color: string, key: string, round: "top" | "bottom" | "none") => {
         const h = Math.max(0, yBottom - yTop);
         if (h < 0.5) return null;
         const r = Math.min(4, barW / 2, h);
-        // Rounded at the data end, square at the baseline.
-        const d = roundTop
+        // Only the outer end of a stack is rounded (the data end of its top segment); the baseline and the segments between stay square.
+        const d = round === "top"
             ? `M${x},${yBottom}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + barW - r}Q${x + barW},${yTop} ${x + barW},${yTop + r}V${yBottom}Z`
-            : `M${x},${yTop}V${yBottom - r}Q${x},${yBottom} ${x + r},${yBottom}H${x + barW - r}Q${x + barW},${yBottom} ${x + barW},${yBottom - r}V${yTop}Z`;
+            : round === "bottom"
+                ? `M${x},${yTop}V${yBottom - r}Q${x},${yBottom} ${x + r},${yBottom}H${x + barW - r}Q${x + barW},${yBottom} ${x + barW},${yBottom - r}V${yTop}Z`
+                : `M${x},${yTop}H${x + barW}V${yBottom}H${x}Z`;
         return <path key={key} d={d} fill={color} />;
     };
 
@@ -190,12 +192,12 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                                 {members.map(s => {
                                     const v = p.values[s.key];
                                     if (v == null || v === 0) return null;
-                                    if (v < 0) return bar(left, base, yOf(v), s.negativeColor ?? s.color, s.key, false);
+                                    if (v < 0) return bar(left, base, yOf(v), s.negativeColor ?? s.color, s.key, "bottom");
                                     const isTop = visible[visible.length - 1] === s;
                                     // A 2px surface gap between stacked segments.
                                     const yBottom = yOf(up) - (up > 0 ? 2 : 0);
                                     up += v;
-                                    return bar(left, yOf(up), yBottom, s.color, s.key, isTop);
+                                    return bar(left, yOf(up), yBottom, s.color, s.key, isTop ? "top" : "none");
                                 })}
                             </g>
                         );

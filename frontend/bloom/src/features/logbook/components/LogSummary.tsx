@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { LoggedExercise, LoggedWorkout } from "../api.ts";
+import ChangeArrow from "../../../components/ui/ChangeArrow.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import { resolveHints } from "../logbookUtils.ts";
 import { withLoads } from "../../../utils/bodyweight.ts";
@@ -101,7 +102,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                         {change !== null && s.previous && (
                             <dd className="log-summary-caption" title={`Compared with ${shortDate(s.previous.loggedAt)}`}>
                                 <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
-                                    {change > 0 ? "↑" : change < 0 ? "↓" : "→"} {Math.abs(change)}%
+                                    <ChangeArrow change={change} />{Math.abs(change)}%
                                 </span>
                                 <span className="sr-only"> compared with {shortDate(s.previous.loggedAt)}</span>
                             </dd>

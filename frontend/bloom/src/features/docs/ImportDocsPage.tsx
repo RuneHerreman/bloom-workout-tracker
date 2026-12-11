@@ -535,7 +535,7 @@ curl -X POST https://your-bloom/api/ingest/body \\
                         <ul>
                             <li><b>401</b>: no token, or it's revoked or expired. <b>403</b>: the token lacks <code>ingest:write</code>.</li>
                             <li><b>400</b>: the body isn't an array, has more than 1000 records, or a field has the wrong type (the whole batch is rejected).</li>
-                            <li><b>409</b>: <i>Health data</i> is turned off in Settings → Modules; nothing is stored until you turn it back on. (Weigh-ins are always accepted.)</li>
+                            <li><b>409</b>: <i>Health data</i> is turned off in Settings, then Modules; nothing is stored until you turn it back on. (Weigh-ins are always accepted.)</li>
                             <li>A weigh-in for a day you logged by hand in Bloom is <b>skipped</b>: what you typed wins. The newest day becomes your current weight.</li>
                         </ul>
                     </section>

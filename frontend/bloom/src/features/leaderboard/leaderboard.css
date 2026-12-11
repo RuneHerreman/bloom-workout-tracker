@@ -106,7 +106,7 @@
 
 .lb-stats > div:last-child { box-shadow: none; }
 
-.lb-stat-num { font-family: var(--serif), serif; font-size: var(--text-xl); color: var(--dark-text); line-height: 1.1; }
+.lb-stat-num { font-size: var(--text-xl); color: var(--dark-text); line-height: 1.1; }
 .lb-stat-label { font-size: var(--text-xs); color: var(--ink-muted); }
 
 /* Podium */
@@ -149,7 +149,7 @@
 
 .lb-podium-name em { font-style: normal; color: var(--ink-muted); font-weight: 400; }
 
-.lb-podium-value { font-family: var(--serif), serif; font-size: var(--text-lg); color: var(--dark-text); }
+.lb-podium-value { font-size: var(--text-lg); color: var(--dark-text); }
 
 .lb-podium-block {
     width: 100%;
@@ -178,7 +178,7 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--surface-lighter)), var(--surface-lighter));
 }
 
-.lb-podium-rank { font-family: var(--serif), serif; font-size: var(--text-xl); color: var(--ink-muted); line-height: 1; }
+.lb-podium-rank { font-size: var(--text-xl); color: var(--ink-muted); line-height: 1; }
 .place-1 .lb-podium-rank { color: var(--primary-light); font-size: var(--text-2xl); }
 
 .lb-podium-slot.me .lb-avatar { box-shadow: 0 0 0 0.15rem var(--surface-light), 0 0 0 0.3rem var(--primary-light); }
@@ -192,7 +192,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    font-family: var(--serif), serif;
+    
     color: var(--primary-muted);
     background: color-mix(in srgb, var(--primary-light) 14%, var(--surface-lighter));
     border: 0.0625rem solid color-mix(in srgb, var(--primary-light) 30%, transparent);
@@ -240,7 +240,7 @@
 }
 .dark .lb-row.me { box-shadow: none; }
 
-.lb-rank { font-family: var(--serif), serif; font-size: var(--text-lg); text-align: center; color: var(--ink-muted); }
+.lb-rank { font-size: var(--text-lg); text-align: center; color: var(--ink-muted); }
 .lb-rank.top-1 { color: var(--primary-light); }
 .lb-rank.top-2 { color: var(--primary-muted); }
 .lb-rank.top-3 { color: var(--accent); }
@@ -272,7 +272,7 @@
     background: var(--primary-light);
 }
 
-.lb-row-value { flex-shrink: 0; font-family: var(--serif), serif; font-size: var(--text-md); color: var(--dark-text); }
+.lb-row-value { flex-shrink: 0; font-size: var(--text-md); color: var(--dark-text); }
 .lb-row-value small { font-family: var(--sans), sans-serif; font-size: var(--text-2xs); color: var(--ink-muted); }
 
 .lb-bar {
@@ -318,7 +318,7 @@
 }
 
 .lb-empty-icon { color: var(--primary-light); opacity: 0.7; }
-.lb-empty-title { font-family: var(--serif), serif; font-size: var(--text-xl); color: var(--dark-text); }
+.lb-empty-title { font-size: var(--text-xl); color: var(--dark-text); }
 .lb-empty-sub { max-width: 26rem; font-size: var(--text-base); color: var(--ink-muted); line-height: 1.5; }
 
 /* Skeleton */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Download, Share2, Sprout, Trophy } from "lucide-react";
+import ChangeArrow from "../../components/ui/ChangeArrow.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
@@ -21,13 +22,12 @@ const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateStrin
 interface TileProps { label: string; value: string; unit?: string; change?: number; caption: ReactNode }
 
 function Tile({ label, value, unit, change, caption }: TileProps) {
-    const arrow = change === undefined ? null : change > 0 ? "↑" : change < 0 ? "↓" : "→";
     return (
         <div className="review-tile">
             <span className="review-tile-label">{label}</span>
             <div className="review-tile-value">{value}{unit && <span className="review-tile-unit">{unit}</span>}</div>
             <p className="review-tile-caption">
-                {arrow && <span className="review-change">{arrow} {Math.abs(change!)}%</span>}
+                {change !== undefined && <span className="review-change"><ChangeArrow change={change} />{Math.abs(change)}%</span>}
                 {caption}
             </p>
         </div>

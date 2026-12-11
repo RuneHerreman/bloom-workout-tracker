@@ -30,6 +30,8 @@ const MethodsPage     = lazy(routeLoaders["/methods"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
 const ActivityPage    = lazy(routeLoaders["/activities"]);
 const RouteExplorerPage = lazy(routeLoaders["/insights/routes"]);
+// The component gallery exists in dev builds only: the condition is a build-time constant, so production drops the chunk.
+const UiGalleryPage = import.meta.env.DEV ? lazy(() => import("./features/dev/UiGalleryPage.tsx")) : null;
 
 function ProtectedLayout() {
     const { pathname } = useLocation();
@@ -76,6 +78,7 @@ function App() {
                     <Route path="/methods" element={<MethodsPage/>}/>
                     <Route path="/import" element={<ImportPage/>}/>
                     <Route path="/activities/:id" element={<ActivityPage/>}/>
+                    {UiGalleryPage && <Route path="/dev/ui" element={<UiGalleryPage/>}/>}
                 </Route>
             </Routes>
         </AuthProvider>

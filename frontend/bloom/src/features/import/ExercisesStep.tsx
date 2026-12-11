@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Ban, Check, CheckCheck, ChevronRight, CircleHelp, Plus, Search, Sparkles, CircleCheck, CirclePlus } from "lucide-react";
 import type { Exercise } from "../exercises/api.ts";
+import InlineArrow from "../../components/ui/InlineArrow.tsx";
 import type { ExerciseType } from "../../types.ts";
 import { nameSimilarity, rankExercises } from "../export/importData.ts";
 import { candidatesFor, choiceProblem, statusOf, type Choice, type Evidence, type Status } from "./importSession.ts";
@@ -152,7 +153,7 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
                                         <span className="imp-name-text">
                                             <span className="imp-name-file">{ev.name}</span>
                                             <span className="imp-name-sub">
-                                                {st === "matched" ? `→ ${target}` : st === "new" ? `New · ${c?.decision.kind === "create" ? c.decision.type : ""}` : st === "skip" ? "Not imported" : target ? `${target}?` : "No close match"}
+                                                {st === "matched" ? <><InlineArrow />{target}</> : st === "new" ? `New · ${c?.decision.kind === "create" ? c.decision.type : ""}` : st === "skip" ? "Not imported" : target ? `${target}?` : "No close match"}
                                                 {" · "}{plural(ev.sets, "set")}
                                             </span>
                                         </span>

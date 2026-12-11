@@ -76,6 +76,16 @@
     --text-2xl:  2rem;      /* 32px  page titles */
     --text-3xl:  3rem;      /* 48px  hero numbers */
 
+    /* Spacing: one rhythm for cards, grids and page sections. Phones step down in the 768 query below. */
+    --card-pad:    1.25rem;
+    --card-inset:  var(--card-pad); /* a card's header action sits this far from the card's top and right edges */
+    --grid-gap:    1rem;
+    --section-gap: 2rem;
+
+    /* Page widths, centred: wide for grids, dashboards and split views; reading for metric detail, settings and docs. */
+    --page-wide:    78rem;
+    --page-reading: 47.5rem;
+
     --transition: 0.2s ease;
     --transition-spring: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 
@@ -116,6 +126,10 @@
         --text-sm:   0.875rem;   /* 14px */
         --text-base: 0.9375rem;  /* 15px */
         --text-md:   1.0625rem;  /* 17px */
+
+        --card-pad:    1rem;
+        --grid-gap:    0.75rem;
+        --section-gap: 1.5rem;
     }
 }
 
@@ -324,7 +338,6 @@
 }
 
 .panel-empty p {
-    font-family: var(--serif), serif;
     font-size: var(--text-lg);
     font-weight: 400;
     color: var(--ink-muted);

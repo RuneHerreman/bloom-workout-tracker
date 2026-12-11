@@ -1,0 +1,83 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { useFocusTrap } from "../../hooks/useFocusTrap.ts";
+import { useBelow } from "../../hooks/useBelow.ts";
+import Overlay from "../general/OverlayComponent.tsx";
+import "./ui.css";
+
+interface SheetProps {
+    title: string;
+    onClose: () => void;
+    children: ReactNode;
+    /** The whole element the sheet belongs to. The popover hangs from it; a phone ignores it. */
+    anchor: RefObject<HTMLElement | null>;
+    /** Popover width in rem on wide screens. */
+    width?: number;
+}
+
+/**
+ * The one popup: a bottom sheet at ≤768 (built on `Overlay`) and an anchored popover above that: caret, `--shadow-sm` and a
+ * 1px border, a focus trap, Escape and an outside click close it, it flips above when there is no room and follows
+ * scroll and resize. Render it only while it is open.
+ */
+function Sheet({ title, onClose, children, anchor, width = 20 }: SheetProps) {
+    const phone = useBelow("md");
+    return phone
+        ? <Overlay title={title} onClose={onClose}>{children}</Overlay>
+        : <Popover title={title} onClose={onClose} anchor={anchor} width={width}>{children}</Popover>;
+}
+
+function Popover({ title, onClose, children, anchor, width }: Required<SheetProps>) {
+    const ref = useRef<HTMLDivElement>(null);
+    const titleId = useId();
+    const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean } | null>(null);
+    useFocusTrap(ref, onClose);
+
+    useLayoutEffect(() => {
+        function place() {
+            const a = anchor.current?.getBoundingClientRect();
+            const el = ref.current;
+            if (!a || !el) return;
+            const margin = 8;
+            const gap = 10;
+            const w = el.offsetWidth;
+            // From the anchor's left edge; when that pokes out of the screen, slid back in (the caret keeps pointing at the anchor).
+            const left = Math.min(Math.max(margin, a.left), window.innerWidth - w - margin);
+            const fitsBelow = a.bottom + gap + el.offsetHeight <= window.innerHeight - margin;
+            const top = fitsBelow ? a.bottom + gap : Math.max(margin, a.top - el.offsetHeight - gap);
+            const caret = Math.min(Math.max(16, a.left + Math.min(a.width, 40) / 2 - left), w - 16);
+            setPos({ top, left, caret, above: !fitsBelow });
+        }
+        place();
+        document.addEventListener("scroll", place, { capture: true, passive: true });
+        window.addEventListener("resize", place);
+        return () => {
+            document.removeEventListener("scroll", place, { capture: true });
+            window.removeEventListener("resize", place);
+        };
+    }, [anchor]);
+
+    // A click anywhere else closes it. A click on the anchor is left to the anchor's own button, which toggles.
+    useEffect(() => {
+        function onDown(e: PointerEvent) {
+            const t = e.target as Node;
+            if (!ref.current?.contains(t) && !anchor.current?.contains(t)) onClose();
+        }
+        document.addEventListener("pointerdown", onDown, true);
+        return () => document.removeEventListener("pointerdown", onDown, true);
+    }, [onClose, anchor]);
+
+    const style = pos
+        ? { top: pos.top, left: pos.left, "--caret-x": `${pos.caret}px`, "--sheet-width": `${width}rem` }
+        : { visibility: "hidden", "--sheet-width": `${width}rem` };
+    return createPortal(
+        <div ref={ref} className="ui-sheet-pop" role="dialog" aria-labelledby={titleId} tabIndex={-1}
+            data-side={pos?.above ? "above" : "below"} style={style as CSSProperties}>
+            <h2 id={titleId} className="ui-sheet-title">{title}</h2>
+            <div className="ui-sheet-body">{children}</div>
+        </div>,
+        document.body,
+    );
+}
+
+export default Sheet;

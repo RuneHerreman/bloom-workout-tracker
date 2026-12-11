@@ -30,7 +30,7 @@ function GoogleHealthCard() {
         const params = new URLSearchParams(window.location.search);
         const result = params.get("google-health");
         if (result) {
-            if (result === "connected") setNotice("Google Health connected. The last 90 days are in Insights → Health.");
+            if (result === "connected") setNotice("Google Health connected. The last 90 days are in Insights, then Health.");
             else if (result === "import-failed") setError("Google Health is connected, but the first import failed. Press Sync now to try again.");
             else setError(RESULT_MESSAGES[result] ?? "Google Health wasn't connected.");
             params.delete("google-health");

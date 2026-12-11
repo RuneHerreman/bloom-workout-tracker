@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
+import "./ui.css";
 
 /** A small "see more" link with a chevron icon (never a text arrow), e.g. "All exercises ›". */
 function MoreLink({ to, state, children }: { to: string; state?: unknown; children: ReactNode }) {

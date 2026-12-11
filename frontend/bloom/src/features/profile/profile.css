@@ -43,7 +43,7 @@
     border-radius: 50%;
     background: color-mix(in srgb, var(--primary-light) 14%, transparent);
     color: var(--primary);
-    font-family: var(--serif), serif;
+    
     font-size: var(--text-lg);
 }
 .profile-id-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }

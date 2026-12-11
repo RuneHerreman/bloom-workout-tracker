@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import MoreLink from "../../../components/general/MoreLink.tsx";
+import MoreLink from "../../../components/ui/MoreLink.tsx";
 import GeneralWidget from "./GeneralWidget.tsx";
 import WidgetHeader from "./WidgetHeader.tsx";
 import { formatWorkoutDate } from "../../../utils/workoutUtils.ts";

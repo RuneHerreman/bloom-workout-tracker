@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Sprout, Trophy } from "lucide-react";
+import ChangeArrow from "../../components/ui/ChangeArrow.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import GeneralWidget from "../dashboard/components/GeneralWidget.tsx";
@@ -26,14 +27,13 @@ interface TileProps {
 
 /** One headline number with how it moved against last week. */
 function Tile({ label, value, unit, change, caption, children }: TileProps) {
-    const arrow = change === undefined ? null : change > 0 ? "↑" : change < 0 ? "↓" : "→";
     return (
         <div className="review-tile">
             <span className="review-tile-label">{label}</span>
             <div className="review-tile-value">{value}{unit && <span className="review-tile-unit">{unit}</span>}</div>
             {children}
             <p className="review-tile-caption">
-                {arrow && <span className="review-change">{arrow} {Math.abs(change!)}%</span>}
+                {change !== undefined && <span className="review-change"><ChangeArrow change={change} />{Math.abs(change)}%</span>}
                 {caption}
             </p>
         </div>

@@ -1,0 +1,237 @@
+/* ── The shared component library (components/ui) ─────────────────────────────────────────────────────────────────
+   One look for cards, headers, tiles, stats, legends, popups and lists. Feature CSS may place these (grid areas,
+   widths); it never restyles them: add a prop or a variant to the component instead. Sizes and colours are tokens. */
+
+/* ── Page header (the markup lives in PageHeader) ─────────────────────────────────────────────────────────────── */
+.page-header-main { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.ui-back {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    margin-left: -0.35rem;
+    border-radius: 50%;
+    color: var(--ink);
+    transition: background var(--transition);
+}
+.ui-back:hover { background: var(--surface-less-light); }
+.ui-back:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+@media (pointer: coarse) {
+    .ui-back { min-width: 2.75rem; min-height: 2.75rem; margin-left: -0.75rem; }
+}
+
+/* ── Section header: serif title, optional link, a faint hairline ─────────────────────────────────────────────── */
+.ui-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 0.25rem 0.5rem;
+    border-bottom: 0.0625rem solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+.ui-section-title { margin: 0; font-family: var(--serif), serif; font-size: var(--text-xl); font-weight: 400; line-height: 1.25; color: var(--dark-text); }
+.ui-section-actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+.more-link { display: inline-flex; align-items: center; gap: 0.1rem; font-size: var(--text-sm); }
+.ui-inline-arrow { display: inline-block; vertical-align: -0.15em; margin-inline: 0.2em; }
+
+@media (max-width: 768px) {
+    .ui-section-title { font-size: var(--text-lg); }
+}
+
+/* ── Card ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.ui-card {
+    --card-inset: var(--card-pad);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: var(--card-pad);
+    /* The shadow draws the edge; a clear outline keeps one in forced-colours mode (and takes no room, unlike a border). */
+    border: 0;
+    outline: 0.0625rem solid transparent;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    box-sizing: border-box;
+    background: var(--surface-lighter);
+    color: var(--ink);
+    text-decoration: none;
+    font: inherit;
+    text-align: left;
+}
+.ui-card-interactive { cursor: pointer; transition: box-shadow var(--transition); }
+.ui-card-interactive:hover { box-shadow: var(--shadow-card-hover); }
+.ui-card-interactive:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+
+/* Card header: a sans title and muted subtitle, no hairline. The action is centred on the title's first line;
+   the card's padding puts it --card-inset from the right edge, away from the corner curve. */
+.ui-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; min-width: 0; }
+.ui-card-titles { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.ui-card-title { margin: 0; font-family: var(--sans), sans-serif; font-size: var(--text-md); font-weight: 600; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.ui-card-subtitle { margin: 0; font-size: var(--text-sm); line-height: 1.3; color: var(--ink-muted); }
+.ui-card-action { flex-shrink: 0; display: flex; align-items: center; height: calc(var(--text-md) * 1.25); }
+
+/* ── Metric tile ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.ui-tile { gap: 0; }
+.ui-tile-head { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.ui-tile-title { margin: 0; font-size: var(--text-md); font-weight: 600; color: var(--ink); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-tile-period { font-size: var(--text-sm); line-height: 1.3; color: var(--ink-muted); }
+.ui-tile-chart { display: flex; align-items: center; height: 3rem; margin: 0.65rem 0; }
+.ui-tile-chart > * { flex: 1; min-width: 0; }
+/* The footer hairline is the only hairline in a tile. */
+.ui-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.6rem; border-top: 0.0625rem solid var(--border-light); }
+.ui-tile-value { min-width: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-tile-unit { font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
+/* A word ("Arms", "Deficit") reads far bigger than digits at the same size. */
+.ui-tile-value.is-word { font-size: var(--text-md); }
+.ui-tile-chevron { flex-shrink: 0; color: var(--ink-muted); }
+.ui-tile-empty { font-size: var(--text-sm); color: var(--ink-muted); }
+
+/* Compact: one number over a bar, for today's amounts. Same parts, no hairline, about half the height. */
+.ui-tile.compact .ui-tile-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.ui-tile.compact .ui-tile-period { flex-shrink: 0; font-size: var(--text-xs); }
+.ui-tile.compact .ui-tile-foot { order: 1; margin-top: 0.4rem; padding-top: 0; border-top: none; }
+.ui-tile.compact .ui-tile-chart { order: 2; height: 0.75rem; margin: 0.5rem 0 0.2rem; }
+
+/* Tile grid: equal-height rows, footers pinned to the bottom. */
+.ui-tile-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--grid-gap); align-items: stretch; }
+.ui-tile-grid > * { min-width: 0; }
+@media (max-width: 1300px) { .ui-tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1024px) { .ui-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Phones: still two across, with smaller tiles. */
+@media (max-width: 480px) {
+    .ui-tile-grid .ui-tile { --card-pad: 0.8rem; }
+    .ui-tile-grid .ui-tile-chart { height: 2.5rem; margin: 0.5rem 0; }
+    .ui-tile-grid .ui-tile-value { font-size: var(--text-md); }
+    .ui-tile-grid .ui-tile-value.is-word { font-size: var(--text-base); }
+}
+
+/* ── Stat grid: every stat a tinted cell, so a short last row still looks intended ────────────────────────────── */
+.ui-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; margin: 0; }
+.ui-stat { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; padding: 0.65rem 0.8rem; border-radius: var(--radius-md); background: var(--surface-light); }
+.ui-stat dt { display: flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs); line-height: 1.3; color: var(--ink-muted); }
+.ui-stat dd { margin: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
+.ui-stat-unit { font-size: var(--text-sm); font-weight: 400; color: var(--ink-muted); }
+.ui-stat-dot { flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+.ui-stat-groups { display: flex; flex-direction: column; gap: 1.25rem; }
+.ui-stat-group { display: flex; flex-direction: column; gap: 0.6rem; }
+.ui-stat-group-label { margin: 0; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.ui-share-bar { display: flex; gap: 0.125rem; height: 0.5rem; border-radius: 999px; overflow: hidden; }
+.ui-share-bar > span { min-width: 0.25rem; }
+
+/* ── Legend ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+.ui-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.1rem; margin: 0; padding: 0; list-style: none; }
+.ui-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--text-sm); line-height: 1.3; color: var(--ink); }
+.ui-legend-swatch { flex-shrink: 0; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-extra-sm); background: var(--swatch); }
+.ui-legend-swatch.dashed { height: 0; width: 1.1rem; border-radius: 0; background: none; border-top: 0.125rem dashed var(--swatch); }
+
+/* ── Chart readout: the metric pages' headline, a small label over a big number, top left ────────────────────── */
+.ui-readout { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; min-height: 3.6rem; }
+.ui-readout-main, .ui-readout-side { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.ui-readout-side { align-items: flex-end; text-align: right; }
+.ui-readout-label { font-size: var(--text-sm); line-height: 1.3; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-readout-value { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-readout-unit { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
+.ui-readout-diff { font-size: var(--text-lg); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.ui-readout-diff.tone-good { color: var(--trend-up); }
+.ui-readout-diff.tone-bad { color: var(--trend-down); }
+@media (max-width: 768px) { .ui-readout-value { font-size: 1.75rem; } }
+
+/* ── Skeletons ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.skeleton-text { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
+@keyframes skeleton-appear { from { opacity: 0; } to { opacity: 1; } }
+/* Invisible for the first 200 ms: a load that is quicker than that never shows a placeholder. */
+.skeleton-delayed { opacity: 0; animation: skeleton-shimmer 1.6s ease-in-out infinite, skeleton-appear 0.01s linear 0.2s forwards; }
+@media (prefers-reduced-motion: reduce) {
+    .skeleton.skeleton-delayed { animation: skeleton-appear 0.01s linear 0.2s forwards; }
+}
+
+/* ── List card: every row its own small card ──────────────────────────────────────────────────────────────────── */
+.ui-list-card { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ui-list-card-row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.55rem 0.85rem 0.55rem 0.65rem;
+    border: none;
+    border-radius: var(--widget-border-radius);
+    box-shadow: var(--shadow-sm);
+    box-sizing: border-box;
+    background: var(--surface-lighter);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+.ui-list-card-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.ui-list-card-trailing { display: flex; align-items: center; align-self: center; flex-shrink: 0; }
+.ui-list-card-trailing > * { align-self: center; }
+button.ui-list-card-row { cursor: pointer; transition: box-shadow var(--transition); }
+button.ui-list-card-row:hover { box-shadow: var(--shadow-widget); }
+button.ui-list-card-row:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+
+/* ── Chip (and Segmented, in insights-shared.css, shares its tray colours and radii) ──────────────────────────────── */
+.ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.75rem;
+    padding: 0.2rem 0.75rem;
+    border: 0.0625rem solid var(--border-light);
+    border-radius: 999px;
+    box-sizing: border-box;
+    background: var(--surface-lighter);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    white-space: nowrap;
+}
+button.ui-chip { cursor: pointer; transition: background var(--transition), border-color var(--transition); }
+button.ui-chip:hover { background: var(--surface-less-light); }
+button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+.ui-chip.selected { background: var(--surface-less-light); border-color: var(--ink-muted); font-weight: 600; }
+
+/* ── Sheet: the anchored popover (a bottom sheet at ≤768 is the Overlay) ──────────────────────────────────────────── */
+.ui-sheet-pop {
+    position: fixed;
+    z-index: 210;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: min(var(--sheet-width, 20rem), calc(100vw - 1rem));
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+    padding: 0.85rem 1rem 1rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-md);
+    box-sizing: border-box;
+    background: var(--surface-lighter);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    animation: ui-sheet-in 140ms ease-out;
+}
+.ui-sheet-pop::before {
+    content: "";
+    position: absolute;
+    left: var(--caret-x, 1.5rem);
+    top: -0.3125rem;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border: inherit;
+    border-right: none;
+    border-bottom: none;
+    border-radius: 0.125rem 0 0 0;
+    background: inherit;
+    transform: translateX(-50%) rotate(45deg);
+}
+.ui-sheet-pop[data-side="above"]::before { top: auto; bottom: -0.3125rem; transform: translateX(-50%) rotate(225deg); }
+@keyframes ui-sheet-in { from { opacity: 0; transform: translateY(-0.25rem); } }
+.ui-sheet-pop[data-side="above"] { animation-name: ui-sheet-in-up; }
+@keyframes ui-sheet-in-up { from { opacity: 0; transform: translateY(0.25rem); } }
+@media (prefers-reduced-motion: reduce) { .ui-sheet-pop { animation: none; } }
+.ui-sheet-title { margin: 0; font-family: var(--sans), sans-serif; font-size: var(--text-md); font-weight: 600; line-height: 1.25; color: var(--ink); }
+.ui-sheet-body { font-size: var(--text-sm); line-height: 1.45; color: var(--ink); }

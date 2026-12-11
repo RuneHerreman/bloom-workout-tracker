@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import MetricCard from "../dashboard/components/MetricCard.tsx";
+import MetricTile, { SkeletonTile } from "../../components/ui/MetricTile.tsx";
+import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
 import DivergingBars from "../../components/viz/DivergingBars.tsx";
@@ -164,14 +165,14 @@ function InsightsIndexPage() {
             <div className="insights-index-body">
                 {sections.map(s => (
                     <section key={s.key} className="dash-section" aria-labelledby={`ins-${s.key}`}>
-                        <header className="dash-section-head"><h2 id={`ins-${s.key}`} className="dash-section-title">{s.title}</h2></header>
+                        <SectionHeader id={`ins-${s.key}`} title={s.title} />
                         <div className="dash-grid">
                             {METRICS.filter(m => m.section === s.key && (!m.module || preferences.modules[m.module])).map(m => {
                                 const t = tileFor(m, o, hide);
                                 return (
                                     <div key={m.key} className="dash-cell dash-cell-metric">
-                                        {t ? <MetricCard title={t.title ?? m.title} period={t.period} chart={t.chart} value={t.value} unit={t.unit} empty={t.empty} to={t.to ?? metricPath(m.key)} />
-                                            : <div className="dash-card metric-card insights-tile-loading skeleton" aria-label={`${m.title}, loading`} />}
+                                        {t ? <MetricTile title={t.title ?? m.title} period={t.period} chart={t.chart} value={t.value} unit={t.unit} empty={t.empty} to={t.to ?? metricPath(m.key)} />
+                                            : <SkeletonTile title={m.title} />}
                                     </div>
                                 );
                             })}

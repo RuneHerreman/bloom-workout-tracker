@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import MoreLink from "../../../components/general/MoreLink.tsx";
+import MoreLink from "../../../components/ui/MoreLink.tsx";
 import { metricPath } from "../../insights/metrics.ts";
 import GeneralWidget from "./GeneralWidget.tsx";
 import WidgetHeader from "./WidgetHeader.tsx";

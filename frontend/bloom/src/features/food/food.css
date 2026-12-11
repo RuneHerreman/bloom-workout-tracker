@@ -564,8 +564,8 @@
     cursor: pointer;
 }
 .food-sheet-time-btn:hover { background: var(--border-light); }
-.food-sheet-time-btn b { font-size: var(--text-base); font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.food-sheet-day { font-size: var(--text-xs); line-height: 1.15; color: var(--ink-muted); }
+.food-sheet-time-btn b { font-size: var(--text-base); font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.food-sheet-day { font-size: var(--text-xs); line-height: 1.2; color: var(--ink-muted); }
 .food-sheet-kcal {
     display: inline-flex;
     align-items: center;
@@ -1056,7 +1056,7 @@
 .food-checkin-head .food-text-btn { padding-inline: 0.3rem; margin-inline: -0.3rem; font-size: var(--text-xs); }
 .food-checkin-title { margin: 0; font-size: var(--text-sm); font-weight: 550; color: var(--ink); }
 .food-checkin-kcal { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-.food-checkin-kcal b { font-family: var(--serif), serif; font-size: var(--text-xl); font-weight: 400; color: var(--dark-text); }
+.food-checkin-kcal b { font-size: var(--text-xl); font-weight: 400; color: var(--dark-text); }
 .food-checkin-kcal span, .food-checkin-macros, .food-checkin-why { font-size: var(--text-xs); line-height: 1.4; }
 .food-checkin-macros { font-variant-numeric: tabular-nums; }
 .food-checkin-why > :last-child { margin-left: 0.25rem; vertical-align: middle; }

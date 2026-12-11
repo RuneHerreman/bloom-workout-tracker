@@ -105,7 +105,7 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
                     <div className="imp-format">
                         <Utensils size={18} />
                         <b>Food log</b>
-                        <p>In MacroFactor: <b>More → Data management → Data export → Granular</b>, then the food log. Every food, with its time and amount.</p>
+                        <p>In MacroFactor: <b>More, Data management, Data export, Granular</b>, then the food log. Every food, with its time and amount.</p>
                     </div>
                     <div className="imp-format">
                         <Scale size={18} />

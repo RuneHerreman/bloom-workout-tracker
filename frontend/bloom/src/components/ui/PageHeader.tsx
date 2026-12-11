@@ -1,0 +1,56 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, Info } from "lucide-react";
+import "./ui.css";
+
+interface Shortcut {
+    keys: string;
+    label: string;
+}
+
+export interface PageHeaderProps {
+    title: string;
+    /** Sentence-case context under the title (today's date, a count). */
+    subtitle?: string;
+    /** A back button left of the title: `label` names where it goes ("Insights" gives "Back to Insights"). */
+    back?: { to: string; label: string; state?: unknown };
+    actions?: ReactNode;
+    shortcuts?: Shortcut[];
+}
+
+/** The page's serif title with an optional back button on its left, a subtitle, and actions on the right. */
+function PageHeader({ title, subtitle, back, actions, shortcuts }: PageHeaderProps) {
+    return (
+        <header className="page-header">
+            <div className="page-header-main">
+                {back && (
+                    <Link to={back.to} state={back.state} className="ui-back" aria-label={`Back to ${back.label}`}>
+                        <ChevronLeft size={22} aria-hidden />
+                    </Link>
+                )}
+                <div className="page-header-titles">
+                    <h1 className="header-title">{title}</h1>
+                    {subtitle && <p className="header-subtitle">{subtitle}</p>}
+                </div>
+            </div>
+            <div className="page-header-right">
+                {shortcuts && (
+                    <div className="shortcuts-info tooltip-anchor">
+                        <Info size={15} />
+                        <div className="tooltip">
+                            {shortcuts.map(s => (
+                                <div key={s.keys} className="shortcut-row">
+                                    <kbd>{s.keys}</kbd>
+                                    <span>{s.label}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+                {actions}
+            </div>
+        </header>
+    );
+}
+
+export default PageHeader;

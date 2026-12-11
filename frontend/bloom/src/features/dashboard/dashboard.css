@@ -136,11 +136,10 @@
 .dashboard .general-widget-header { padding: 1rem 1.1rem 0; min-height: 0; border-bottom: none; gap: 1rem; align-items: flex-start; }
 .dashboard .general-widget-content { padding: 0.75rem 1.1rem 1rem; justify-content: flex-start; }
 .widget-empty { margin: auto; padding: 1.25rem 0; font-size: var(--text-sm); color: var(--ink-muted); text-align: center; }
-.more-link { display: inline-flex; align-items: center; gap: 0.1rem; }
 
 /* ── Today ────────────────────────────────────────────────────────────────── */
 
-.dash-card.today-card { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.25rem 1.5rem; }
+.ui-card.today-card { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.25rem 1.5rem; }
 .today-rings { display: flex; flex: 1; justify-content: space-around; gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .today-ring { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; color: inherit; text-decoration: none; border-radius: var(--radius-lg); padding: 0.25rem; }
 .today-ring:focus-visible { outline: 0.125rem solid var(--primary-light); }
@@ -452,7 +451,7 @@
 
 @media (max-width: 768px) {
     .dashboard-body { padding: 1rem; gap: 1.5rem; }
-    .dash-card.today-card { flex-direction: column; align-items: stretch; gap: 1rem; padding: 1.1rem 1rem; }
+    .ui-card.today-card { flex-direction: column; align-items: stretch; gap: 1rem; padding: 1.1rem 1rem; }
     .today-week { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 0 0; border-left: none; border-top: 0.0625rem solid var(--border-light); }
     .today-week .week-days li { width: 1.5rem; height: 1.5rem; }
     .overlay-panel.dash-settings { width: 100%; max-width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }

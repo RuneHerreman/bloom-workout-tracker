@@ -3,6 +3,7 @@ export const publicRoutes = ["/", "/login", "/signup", "/forgot-password", "/res
 
 export const appRoutes = [
     "/dashboard",
+    "/dev/ui", // the component gallery; the e2e web server runs Vite in dev mode, where it exists
     "/templates",
     "/logbook",
     "/food",

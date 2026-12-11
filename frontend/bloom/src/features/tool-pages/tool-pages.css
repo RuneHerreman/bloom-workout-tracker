@@ -203,7 +203,7 @@
 .tool-result-label { font-size: var(--text-xs); color: var(--ink-muted); }
 .tool-result-value {
     margin: 0 0 0.15rem;
-    font-family: var(--serif), serif;
+    
     font-size: var(--text-3xl);
     line-height: 1.05;
     color: var(--dark-text);
@@ -234,7 +234,7 @@
 .tool-hero-stats dt { font-size: var(--text-xs); color: var(--ink-muted); }
 .tool-hero-stats dd {
     margin: 0;
-    font-family: var(--serif), serif;
+    
     font-size: var(--text-xl);
     line-height: 1.2;
     color: var(--dark-text);
@@ -367,7 +367,7 @@
 .macro-figures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .macro-figure { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; font-variant-numeric: tabular-nums; }
 .macro-figure-name { display: flex; align-items: center; font-size: var(--text-sm); color: var(--ink); }
-.macro-figure b { font-family: var(--serif), serif; font-size: var(--text-2xl); font-weight: 400; line-height: 1.15; color: var(--dark-text); }
+.macro-figure b { font-size: var(--text-2xl); font-weight: 400; line-height: 1.2; color: var(--dark-text); }
 .macro-figure span:not(.macro-figure-name):not(.macro-dot) { font-size: var(--text-xs); color: var(--ink-muted); }
 .macro-figure.protein .macro-dot { background: var(--macro-protein); }
 .macro-figure.fat .macro-dot { background: var(--macro-fat); }
@@ -398,7 +398,7 @@
     }
     .tool-peek span { font-size: var(--text-xs); color: var(--ink-muted); }
     .tool-peek b {
-        font-family: var(--serif), serif;
+        
         font-size: var(--text-xl);
         font-weight: 400;
         color: var(--dark-text);
