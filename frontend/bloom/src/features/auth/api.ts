@@ -80,6 +80,24 @@ export async function login(email: string, password: string): Promise<void> {
     await offlineCache.clear();
 }
 
+/** Whether this Bloom can mail a password reset link. */
+export async function canResetByEmail(): Promise<boolean> {
+    return (await fetchFromServer<{ byEmail: boolean }>("users/password-reset", "GET")).byEmail;
+}
+
+/** Asks for a reset link; succeeds whether or not the address has an account. */
+export async function requestPasswordReset(email: string): Promise<void> {
+    await fetchFromServer<unknown>("users/password-reset", "POST", { email });
+}
+
+export async function isResetLinkUsable(token: string): Promise<boolean> {
+    return (await fetchFromServer<{ usable: boolean }>("users/password-reset/check", "POST", { token })).usable;
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+    await fetchFromServer<void>("users/password-reset/complete", "POST", { token, newPassword });
+}
+
 export async function register(
     email: string,
     password: string,

@@ -17,13 +17,36 @@ public static class UsersEndpoints
             .WithName(nameof(RegisterUserController))
             .WithDescription("Register a new user.")
             .AllowAnonymous()
-            .RequireRateLimiting("auth");
+            .RequireRateLimiting(AuthRateLimit.PolicyName);
 
         userGroup.MapPost("/login", LoginUserController.Invoke)
             .WithName(nameof(LoginUserController))
             .WithDescription("Authenticate a user with email and password.")
             .AllowAnonymous()
-            .RequireRateLimiting("auth");
+            .RequireRateLimiting(AuthRateLimit.PolicyName);
+
+        userGroup.MapGet("/password-reset", GetPasswordResetOptionsController.Invoke)
+            .WithName(nameof(GetPasswordResetOptionsController))
+            .WithDescription("Whether this Bloom can mail a password reset link.")
+            .AllowAnonymous();
+
+        userGroup.MapPost("/password-reset", RequestPasswordResetController.Invoke)
+            .WithName(nameof(RequestPasswordResetController))
+            .WithDescription("Ask for a password reset link by email. Answers the same whether or not the address has an account.")
+            .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimit.PolicyName);
+
+        userGroup.MapPost("/password-reset/check", CheckPasswordResetController.Invoke)
+            .WithName(nameof(CheckPasswordResetController))
+            .WithDescription("Whether a password reset link still works.")
+            .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimit.PolicyName);
+
+        userGroup.MapPost("/password-reset/complete", ResetPasswordController.Invoke)
+            .WithName(nameof(ResetPasswordController))
+            .WithDescription("Choose a new password with a reset link. Ends every session; the link works once.")
+            .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimit.PolicyName);
 
         userGroup.MapPost("/logout", LogoutUserController.Invoke)
             .WithName(nameof(LogoutUserController))

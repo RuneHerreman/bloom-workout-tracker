@@ -58,6 +58,104 @@
         }
       }
     },
+    "/api/users/password-reset": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Whether this Bloom can mail a password reset link.",
+        "operationId": "GetPasswordResetOptionsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPasswordResetOptionsOutput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Ask for a password reset link by email. Answers the same whether or not the address has an account.",
+        "operationId": "RequestPasswordResetController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestPasswordResetBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        }
+      }
+    },
+    "/api/users/password-reset/check": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Whether a password reset link still works.",
+        "operationId": "CheckPasswordResetController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckPasswordResetBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckPasswordResetOutput"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/password-reset/complete": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "description": "Choose a new password with a reset link. Ends every session; the link works once.",
+        "operationId": "ResetPasswordController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/users/logout": {
       "post": {
         "tags": [
@@ -5109,6 +5207,28 @@
           }
         }
       },
+      "CheckPasswordResetBody": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "CheckPasswordResetOutput": {
+        "required": [
+          "usable"
+        ],
+        "type": "object",
+        "properties": {
+          "usable": {
+            "type": "boolean"
+          }
+        }
+      },
       "CopyFoodEntriesBody": {
         "required": [
           "fromDate"
@@ -6811,6 +6931,17 @@
                 "$ref": "#/components/schemas/NutritionTargetsData"
               }
             ]
+          }
+        }
+      },
+      "GetPasswordResetOptionsOutput": {
+        "required": [
+          "byEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "byEmail": {
+            "type": "boolean"
           }
         }
       },
@@ -11785,6 +11916,32 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "RequestPasswordResetBody": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "ResetPasswordBody": {
+        "required": [
+          "token",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
           }
         }
       },
