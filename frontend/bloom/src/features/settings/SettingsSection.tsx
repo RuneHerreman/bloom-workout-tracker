@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { clearLeaderboardCache } from "../leaderboard/api.ts";
-import type { PromptFrequency } from "./types.ts";
+import type { InsightTopic, PromptFrequency } from "./types.ts";
+import { forgetSeries } from "../insights/api.ts";
 import { FREQUENCIES, SETTING_GROUPS, SETTINGS, hourLabel, isOn, patchFor, readSetting } from "./registry.ts";
 import type { SettingDef } from "./registry.ts";
 
@@ -22,6 +23,7 @@ function SettingRow({ def }: { def: SettingDef }) {
         setError(null);
         try {
             await update(patchFor(def, next));
+            forgetSeries();
             if (def.key === "showOnLeaderboard" || def.key === "leaderboard") clearLeaderboardCache();
         } catch {
             setError(`Couldn't save "${def.label}". Try again.`);
@@ -61,6 +63,52 @@ function SettingRow({ def }: { def: SettingDef }) {
     );
 }
 
+/** Weather joins once Bloom has weather data. */
+const INSIGHT_TOPICS: { topic: InsightTopic; label: string; health?: boolean }[] = [
+    { topic: "Sleep", label: "Sleep", health: true },
+    { topic: "Hrv", label: "HRV and resting heart rate", health: true },
+    { topic: "CheckIn", label: "Readiness check-in" },
+    { topic: "Load", label: "Training load" },
+];
+
+/** What insights may be about: a switch per topic, under the Insights switch. */
+function InsightTopics() {
+    const { preferences, loaded, update } = usePreferences();
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const id = useId();
+    const { insights, mutedInsightTopics: muted } = preferences.feedback;
+    if (!insights || !preferences.modules.trainingScience) return null;
+
+    async function toggle(topic: InsightTopic) {
+        setSaving(true);
+        setError(null);
+        try {
+            await update({ feedback: { mutedInsightTopics: muted.includes(topic) ? muted.filter(t => t !== topic) : [...muted, topic] } });
+            forgetSeries();
+        } catch {
+            setError("Couldn't save the insight topics. Try again.");
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    return (
+        <div className="profile-subtoggles" role="group" aria-label="Insights about">
+            {error && <div className="error-banner">{error}</div>}
+            {INSIGHT_TOPICS.filter(t => !t.health || preferences.modules.healthData).map(t => (
+                <div key={t.topic} className="profile-toggle-row">
+                    <span id={`${id}${t.topic}`} className="profile-toggle-label">{t.label}</span>
+                    <button type="button" role="switch" className="profile-switch" aria-checked={!muted.includes(t.topic)}
+                        aria-labelledby={`${id}${t.topic}`} disabled={!loaded || saving} onClick={() => toggle(t.topic)}>
+                        <span className="profile-switch-thumb" aria-hidden />
+                    </button>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 /** One group of settings as a profile-page section. Hidden while none of its features exist. */
 function SettingsSection({ group, id }: { group: SettingDef["group"]; id: string }) {
     const meta = SETTING_GROUPS.find(g => g.group === group)!;
@@ -73,7 +121,12 @@ function SettingsSection({ group, id }: { group: SettingDef["group"]; id: string
                 <h2 className="profile-section-title">{meta.title}</h2>
                 <p className="profile-section-desc">{meta.description}</p>
             </div>
-            {defs.map(def => <SettingRow key={`${def.group}.${def.key}`} def={def} />)}
+            {defs.map(def => (
+                <Fragment key={`${def.group}.${def.key}`}>
+                    <SettingRow def={def} />
+                    {def.key === "insights" && <InsightTopics />}
+                </Fragment>
+            ))}
         </section>
     );
 }

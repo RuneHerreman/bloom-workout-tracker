@@ -6,6 +6,7 @@ using Bloom.Domain.Goals;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
+using Bloom.Domain.Insights;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Reviews;
@@ -44,6 +45,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryNutritionGoalRepository NutritionGoalRepository;
     protected readonly InMemoryCheckInRepository CheckInRepository;
     protected readonly InMemoryGoalRepository GoalRepository = new();
+    protected readonly InMemoryInsightFeedbackRepository InsightFeedbackRepository = new();
     protected readonly InMemoryUnitOfWork UnitOfWork;
 
     protected ApplicationTestBase()
@@ -82,6 +84,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<INutritionGoalRepository>(NutritionGoalRepository);
         UnitOfWork.RegisterRepository<ICheckInRepository>(CheckInRepository);
         UnitOfWork.RegisterRepository<IGoalRepository>(GoalRepository);
+        UnitOfWork.RegisterRepository<IInsightFeedbackRepository>(InsightFeedbackRepository);
         UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
         UnitOfWork.RegisterRepository<IUserRepository>(UserRepository);
         UnitOfWork.RegisterRepository<IExerciseRepository>(ExerciseRepository);

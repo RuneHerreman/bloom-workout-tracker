@@ -27,6 +27,7 @@ import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
 import MetricCard from "./components/MetricCard.tsx";
+import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { metricPath } from "../insights/metrics.ts";
 import DotGrid from "../../components/viz/DotGrid.tsx";
 import TargetBar from "../../components/viz/TargetBar.tsx";
@@ -372,6 +373,8 @@ function DashboardPage() {
                                 : `Your last one was on ${formatDate(stats.lastWorkoutAt)}.`}
                         </p>
                     )}
+
+                    <InsightNotes max={1} />
 
                     {pinned.length > 0 && (
                         <section className="dash-section" aria-labelledby="dash-pinned">

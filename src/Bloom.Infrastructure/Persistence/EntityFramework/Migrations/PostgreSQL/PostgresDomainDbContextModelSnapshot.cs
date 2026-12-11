@@ -469,6 +469,44 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("ImportBatches", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Insights.InsightFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("DismissedHigh")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("DismissedLow")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Predictor")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("Useful")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Outcome", "Predictor")
+                        .IsUnique();
+
+                    b.ToTable("InsightFeedback", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.LoggedWorkouts.LoggedWorkout", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1277,6 +1315,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                 });
 
             modelBuilder.Entity("Bloom.Domain.Imports.ImportBatch", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Insights.InsightFeedback", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
                         .WithMany()

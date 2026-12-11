@@ -12,6 +12,7 @@ import { toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { avg, dayLabel, fmt, per, perLabel, rangeProps, toPoints, usePeriod } from "./shared.ts";
 import Picker from "./Picker.tsx";
+import InsightNotes from "../components/InsightNotes.tsx";
 import RacePredictions from "../../predictions/RacePredictions.tsx";
 
 type Show = "distance" | "time" | "pace";
@@ -81,7 +82,9 @@ export function CardioMetric({ def }: { def: MetricDef }) {
                     leading={<Link to={{ pathname: metricPath("cardio"), search: params.toString() }} replace
                         className={`metric-chip${data.selected ? "" : " active"}`} aria-current={data.selected ? undefined : "true"}>All cardio</Link>}
                     items={data.activities.map(a => ({ id: a.exerciseId, name: a.name, meta: `${a.sessions} sessions · ${fmt(a.distanceKm, 1)} km` }))} />
-            ) : null} />
+            ) : null}>
+            <InsightNotes outcome="RunningPace" max={2} />
+        </MetricPage>
     );
 }
 

@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
@@ -29,6 +30,9 @@ function Formula({ text, label }: { text: string; label: string }) {
 function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const { insights } = usePreferences().preferences.feedback;
+    // A link to one method ("How do we know?") lands on it: the router doesn't scroll to a hash itself.
+    const { hash } = useLocation();
+    useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash, enabled, insights]);
     if (!enabled) return <ModuleOffPage title="Training science" />;
     return (
         <div className="docs">

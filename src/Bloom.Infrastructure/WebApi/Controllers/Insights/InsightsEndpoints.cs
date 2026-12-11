@@ -32,6 +32,14 @@ public static class InsightsEndpoints
             .WithName(nameof(GetAssociationsController))
             .WithDescription("What is linked to how you perform in your own data of the last year: only effects that hold up statistically (see /methods#insights). Associations, not causes. Null when Training science or Insights is switched off.");
 
+        group.MapPut("/associations/feedback", SaveInsightFeedbackController.Invoke)
+            .WithName(nameof(SaveInsightFeedbackController))
+            .WithDescription("Say whether an insight is useful, or dismiss it: it stays hidden until its effect moves out of the interval it has now. Replaces earlier feedback on it.");
+
+        group.MapGet("/workouts/{workoutId:guid}", GetWorkoutInsightController.Invoke)
+            .WithName(nameof(GetWorkoutInsightController))
+            .WithDescription("How a session's main lift went against the trend of the weeks before it. Null when there's too little to go by, or when Training science or Insights is switched off.");
+
         return group;
     }
 }
