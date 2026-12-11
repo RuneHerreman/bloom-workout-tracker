@@ -1,17 +1,30 @@
 using System.Threading.Channels;
-using Bloom.Application.Contracts.Ports;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Bloom.Infrastructure.Strava;
 
 /// <summary>
-/// In-memory <see cref="IStravaEventInbox"/> on System.Threading.Channels. Events for the same Strava object
+/// A Strava webhook event as received (unverified). <paramref name="Authorized"/> carries
+/// <c>updates.authorized</c> for athlete events; it is false when the athlete revoked access.
+/// </summary>
+public record StravaWebhookEvent(
+    string ObjectType,
+    long ObjectId,
+    string AspectType,
+    long OwnerId,
+    long SubscriptionId,
+    bool? Authorized
+);
+
+/// <summary>
+/// Hand-off between the webhook endpoint (which must answer within 2 s) and <see cref="StravaEventProcessor"/>, in memory
+/// on System.Threading.Channels. Events for the same Strava object
 /// are held for a short window and collapsed into one (the last aspect wins, but a delete sticks), because one
 /// save in Strava can produce several events and each would otherwise trigger an API fetch.
-/// A restart loses queued events; the on-load sync is the safety net for that.
+/// A restart loses queued events; the scheduled auto-sync is the safety net for that.
 /// </summary>
-public sealed class StravaEventInbox : IStravaEventInbox
+public sealed class StravaEventInbox
 {
     private const int MaxPending = 10_000;
     private const string DeleteAspect = "delete";

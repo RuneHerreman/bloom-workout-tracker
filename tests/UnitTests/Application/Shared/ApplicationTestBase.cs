@@ -1,5 +1,6 @@
 using Bloom.Application.Routes;
 using Bloom.Domain.AccessTokens;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
@@ -12,7 +13,6 @@ using Bloom.Domain.Nutrition;
 using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
-using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using UnitTests.Application.Mocks;
@@ -32,7 +32,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemorySleepSessionRepository SleepSessionRepository;
     protected readonly InMemoryHeartMetricsRepository HeartMetricsRepository;
     protected readonly InMemoryWellnessCheckInRepository WellnessCheckInRepository = new();
-    protected readonly InMemoryStravaConnectionRepository StravaConnectionRepository;
+    protected readonly InMemoryActivitySourceConnectionRepository ActivitySourceConnectionRepository;
     protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
     protected readonly InMemoryGoogleHealthConnectionRepository GoogleHealthConnectionRepository;
     protected readonly InMemoryYearInReviewDeliveryRepository YearInReviewDeliveryRepository;
@@ -52,7 +52,7 @@ public abstract class ApplicationTestBase
 
     protected ApplicationTestBase()
     {
-        StravaConnectionRepository = new InMemoryStravaConnectionRepository();
+        ActivitySourceConnectionRepository = new InMemoryActivitySourceConnectionRepository();
         DomainEventPublisher = new TestDomainEventPublisher();
         UserRepository = new InMemoryUserRepository();
         ExerciseRepository = new InMemoryExerciseRepository();
@@ -88,7 +88,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IGoalRepository>(GoalRepository);
         UnitOfWork.RegisterRepository<IInsightFeedbackRepository>(InsightFeedbackRepository);
         UnitOfWork.RegisterRepository<IPasswordResetRepository>(PasswordResetRepository);
-        UnitOfWork.RegisterRepository<IStravaConnectionRepository>(StravaConnectionRepository);
+        UnitOfWork.RegisterRepository<IActivitySourceConnectionRepository>(ActivitySourceConnectionRepository);
         UnitOfWork.RegisterRepository<IUserRepository>(UserRepository);
         UnitOfWork.RegisterRepository<IExerciseRepository>(ExerciseRepository);
         UnitOfWork.RegisterRepository<ILoggedWorkoutRepository>(LoggedWorkoutRepository);

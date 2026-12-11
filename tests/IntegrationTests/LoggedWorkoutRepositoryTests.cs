@@ -8,7 +8,6 @@ using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Shared.ValueObjects;
-using Bloom.Domain.Strava;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Domain.WorkoutTemplates;

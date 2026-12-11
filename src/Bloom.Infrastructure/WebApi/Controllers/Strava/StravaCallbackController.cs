@@ -1,5 +1,5 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.Strava;
 using Bloom.Infrastructure.Strava;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -14,7 +14,7 @@ public sealed record StravaCallbackRequest(
     [FromQuery] string State,
     [FromQuery] string? Error,
     [FromQuery] string? Scope,
-    [FromServices] IUseCase<ConnectStravaInput, ConnectStravaOutput> UseCase,
+    [FromServices] IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput> UseCase,
     [FromServices] ICurrentUser CurrentUser,
     [FromServices] IOptions<StravaOptions> Options,
     [FromServices] IDataProtectionProvider DataProtectionProvider
@@ -51,7 +51,7 @@ public static class StravaCallbackController
         if (!HasActivityScope(request.Scope))
             return TypedResults.Redirect($"{frontendUrl}/profile/apps?strava=missing-scope");
 
-        await request.UseCase.Execute(new ConnectStravaInput(request.Code), ct);
+        await request.UseCase.Execute(new ConnectActivitySourceInput(StravaActivitySource.SourceName, request.Code), ct);
 
         return TypedResults.Redirect($"{frontendUrl}/profile/apps?strava=connected");
     }

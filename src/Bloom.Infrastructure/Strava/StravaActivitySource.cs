@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Shared.Exceptions;
@@ -8,13 +10,21 @@ using Microsoft.Extensions.Options;
 
 namespace Bloom.Infrastructure.Strava;
 
-public class StravaApiClient(
+/// <summary>Strava behind the <see cref="IActivitySource"/> port: OAuth, the activity API and its rate limits.</summary>
+public class StravaActivitySource(
     HttpClient http,
     IOptions<StravaOptions> options,
-    ILogger<StravaApiClient> logger
-) : IStravaClient
+    StravaWebhookState webhookState,
+    ILogger<StravaActivitySource> logger
+) : IActivitySource
 {
+    public const string SourceName = "strava";
     private const string BaseUrl = "https://www.strava.com/api/v3";
+    private const int PageSize = 100;
+
+    public string Name => SourceName;
+
+    public bool PushesActivities => webhookState.SubscriptionId.HasValue;
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     public string BuildAuthUrl(string state)
@@ -29,7 +39,7 @@ public class StravaApiClient(
                $"&state={Uri.EscapeDataString(state)}";
     }
 
-    public async Task<StravaTokenExchangeResult> ExchangeCode(string code, CancellationToken ct = default)
+    public async Task<ActivitySourceAccount> ExchangeCode(string code, CancellationToken ct = default)
     {
         var opts = options.Value;
         var response = await http.PostAsync("https://www.strava.com/oauth/token",
@@ -48,16 +58,14 @@ public class StravaApiClient(
         var athlete = raw.Athlete ?? throw new InvalidOperationException("No athlete data in Strava response");
         var expiresAt = DateTimeOffset.FromUnixTimeSeconds(raw.ExpiresAt).UtcDateTime;
 
-        return new StravaTokenExchangeResult(
-            raw.AccessToken,
-            raw.RefreshToken,
-            expiresAt,
-            athlete.Id,
-            $"{athlete.FirstName} {athlete.LastName}".Trim()
+        return new ActivitySourceAccount(
+            athlete.Id.ToString(CultureInfo.InvariantCulture),
+            $"{athlete.FirstName} {athlete.LastName}".Trim(),
+            new ActivitySourceTokens(raw.AccessToken, raw.RefreshToken, expiresAt)
         );
     }
 
-    public async Task<StravaTokenRefreshResult?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
+    public async Task<ActivitySourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
     {
         var opts = options.Value;
         try
@@ -75,7 +83,7 @@ public class StravaApiClient(
             var raw = await response.Content.ReadFromJsonAsync<StravaRefreshResponse>(JsonOpts, ct)
                       ?? throw new InvalidOperationException("Strava refresh response was null");
 
-            return new StravaTokenRefreshResult(
+            return new ActivitySourceTokens(
                 raw.AccessToken,
                 raw.RefreshToken,
                 DateTimeOffset.FromUnixTimeSeconds(raw.ExpiresAt).UtcDateTime
@@ -92,9 +100,21 @@ public class StravaApiClient(
         }
     }
 
-    public async Task<List<StravaActivityResult>> GetActivities(string accessToken, int page, int perPage = 100, long? after = null, CancellationToken ct = default)
+    public async IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, [EnumeratorCancellation] CancellationToken ct = default)
     {
-        var url = $"{BaseUrl}/athlete/activities?per_page={perPage}&page={page}";
+        var after = since is { } s ? new DateTimeOffset(DateTime.SpecifyKind(s, DateTimeKind.Utc)).ToUnixTimeSeconds() : (long?)null;
+        for (var page = 1; ; page++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var activities = await GetActivities(accessToken, page, after, ct);
+            yield return activities;
+            if (activities.Count < PageSize) yield break;
+        }
+    }
+
+    private async Task<List<SourceActivity>> GetActivities(string accessToken, int page, long? after, CancellationToken ct)
+    {
+        var url = $"{BaseUrl}/athlete/activities?per_page={PageSize}&page={page}";
         if (after.HasValue) url += $"&after={after.Value}";
 
         using var resp = await SendWithRateLimitRetry(
@@ -113,7 +133,7 @@ public class StravaApiClient(
         return raw.Select(ToResult).ToList();
     }
 
-    public async Task<StravaActivityResult?> GetActivity(string accessToken, long activityId, CancellationToken ct = default)
+    public async Task<SourceActivity?> GetActivity(string accessToken, string activityId, CancellationToken ct = default)
     {
         using var resp = await SendWithRateLimitRetry(
             () => AuthorizedGet(accessToken, $"{BaseUrl}/activities/{activityId}"),
@@ -130,24 +150,28 @@ public class StravaApiClient(
         return raw is null ? null : ToResult(raw);
     }
 
-    public async Task<StravaActivityStreamsResult?> GetActivityStreams(string accessToken, long activityId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ActivityTrackPoint>> GetTrack(string accessToken, SourceActivity activity, CancellationToken ct = default)
     {
-        var url = $"{BaseUrl}/activities/{activityId}/streams?keys=latlng,altitude,time,heartrate,cadence,watts&key_by_type=true";
+        var url = $"{BaseUrl}/activities/{activity.Id}/streams?keys=latlng,altitude,time,heartrate,cadence,watts&key_by_type=true";
 
         using var resp = await SendWithRateLimitRetry(
             () => AuthorizedGet(accessToken, url),
             ct);
 
-        if (!resp.IsSuccessStatusCode) return null;
+        if (!resp.IsSuccessStatusCode) return [];
 
         var raw = await resp.Content.ReadFromJsonAsync<StravaStreams>(JsonOpts, ct);
-        if (raw is null) return null;
+        if (raw?.LatLng?.Data is not { Count: > 0 } latLng || raw.Time?.Data is not { Count: > 0 } times) return [];
 
-        var latLng = raw.LatLng?.Data ?? [];
-        var times = raw.Time?.Data;
-        if (latLng.Count == 0 || times is null || times.Count == 0) return null;
-
-        return new StravaActivityStreamsResult(latLng, raw.Altitude?.Data, times, raw.HeartRate?.Data, raw.Cadence?.Data, raw.Watts?.Data);
+        static T? At<T>(List<T>? stream, int i) where T : struct => stream is not null && i < stream.Count ? stream[i] : null;
+        var track = new List<ActivityTrackPoint>();
+        for (var i = 0; i < Math.Min(latLng.Count, times.Count); i++)
+        {
+            if (latLng[i].Count < 2) continue;
+            track.Add(new ActivityTrackPoint(activity.StartedAt.AddSeconds(times[i]), latLng[i][0], latLng[i][1],
+                At(raw.Altitude?.Data, i), At(raw.HeartRate?.Data, i), At(raw.Cadence?.Data, i), At(raw.Watts?.Data, i)));
+        }
+        return track;
     }
 
     // Longest we're willing to stall the calling HTTP request on a Strava 429.
@@ -165,14 +189,14 @@ public class StravaApiClient(
 
             var delay = resp.Headers.RetryAfter?.Delta ?? MaxRetryDelay;
             if (delay > MaxRetryDelay || attempt == 3)
-                throw new StravaRateLimitedException(
+                throw new ActivitySourceRateLimitedException(
                     $"Strava rate limit hit; retry suggested after {delay.TotalSeconds}s.");
 
             logger.LogWarning("Strava rate limit hit. Waiting {Delay}s before retry (attempt {Attempt}/3)", delay.TotalSeconds, attempt);
             await Task.Delay(delay, ct);
         }
 
-        throw new StravaRateLimitedException("Strava rate limit exceeded after retries.");
+        throw new ActivitySourceRateLimitedException("Strava rate limit exceeded after retries.");
     }
 
     private static HttpRequestMessage AuthorizedGet(string accessToken, string url) =>
@@ -181,6 +205,14 @@ public class StravaApiClient(
             Headers = { Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken) }
         };
 
-    private static StravaActivityResult ToResult(StravaActivity a) =>
-        new(a.Id, a.Name, a.SportType, a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance, a.PerceivedExertion);
+    private SourceActivity ToResult(StravaActivity a) =>
+        new(a.Id.ToString(CultureInfo.InvariantCulture), a.Name, ExerciseFor(a), a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance, a.PerceivedExertion);
+
+    private string ExerciseFor(StravaActivity a)
+    {
+        if (StravaSportTypes.ExerciseNames.TryGetValue(a.SportType, out var name)) return name;
+        logger.LogWarning("Unknown Strava sport type '{SportType}' for activity {ActivityId}; importing it as '{Fallback}'",
+            a.SportType, a.Id, StravaSportTypes.Fallback);
+        return StravaSportTypes.Fallback;
+    }
 }
