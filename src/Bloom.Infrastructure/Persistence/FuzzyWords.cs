@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Text;
+using Bloom.Application.Nutrition;
 
 namespace Bloom.Infrastructure.Persistence;
 
@@ -14,21 +13,7 @@ public static class FuzzyWords
     public static int MaxEdits(string word) => word.Length < 4 ? 0 : word.Length < 8 ? 1 : 2;
 
     /// <summary>Lower case runs of letters and digits, accents removed ("Côte d'Or" is cote, d, or).</summary>
-    public static List<string> Words(string? text)
-    {
-        var words = new List<string>();
-        if (string.IsNullOrEmpty(text)) return words;
-        var word = new StringBuilder();
-        foreach (var c in text.Normalize(NormalizationForm.FormD).ToLowerInvariant().Append(' '))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            if (char.IsLetterOrDigit(c)) { word.Append(c); continue; }
-            if (word.Length == 0) continue;
-            words.Add(word.ToString());
-            word.Clear();
-        }
-        return words;
-    }
+    public static List<string> Words(string? text) => FoodIdentity.Words(text);
 
     /// <summary>The edits it takes for every query word to find its word in the text; null when one is too far off.</summary>
     public static int? Distance(IReadOnlyList<string> query, IReadOnlyList<string> text)

@@ -4,6 +4,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
 using Bloom.Infrastructure.GenericFoods;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -70,6 +71,32 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         Assert.Contains(new FoodCandidatePortion("1 medium (7\" to 7-7/8\" long)", 118), found[0].Portions!);
         Assert.Empty(nothing);
         Assert.Equal("Bananas, raw", typo[0].Name);   // nothing as typed: typos forgiven, the plain food first
+    }
+
+    [SkippableFact]
+    public async Task Dutch_and_French_words_find_the_generic_food_and_the_same_name_is_listed_once()
+    {
+        db.SkipIfUnavailable();
+        await Import();
+        await using var ctx = db.NewDomainContext();
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert(
+        [
+            new GenericFood { Id = "usda:9000001", Dataset = "USDA", Name = "Bananas, Raw", Kcal = 97 },
+            new GenericFood { Id = "usda:9000002", Dataset = "USDA", Name = "Fish, tuna, skipjack, raw", Kcal = 103 },
+        ]);
+        var database = new GenericFoodDatabase(ctx);
+
+        var dutch = (await database.Search("banaan", 10)).Found;
+        var french = (await database.Search("Banane", 10)).Found;
+        var chicken = (await database.Search("kip", 10)).Found;
+        var inside = (await database.Search("jack", 10)).Found;
+        await ctx.GenericFoods.Where(f => f.Id == "usda:9000001" || f.Id == "usda:9000002").ExecuteDeleteAsync();
+
+        Assert.Equal("Bananas, raw", dutch[0].Name, ignoreCase: true);
+        Assert.Equal(dutch.Select(f => f.ExternalId), french.Select(f => f.ExternalId));
+        Assert.Single(dutch, f => f.Name.Equals("Bananas, raw", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(["Chicken, breast, boneless, skinless, raw"], chicken.Select(f => f.Name));
+        Assert.DoesNotContain(inside, f => f.Name.Contains("skipjack", StringComparison.Ordinal));
     }
 
     [SkippableFact]

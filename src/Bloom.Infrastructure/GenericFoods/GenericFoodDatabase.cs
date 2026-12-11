@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Nutrition;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Infrastructure.Persistence;
@@ -17,8 +18,12 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     /// <summary>How many rows matching every word are ranked; the shortest names, since those are the plain foods.</summary>
     private const int Pool = 300;
 
+    /// <summary>The <see cref="Rank"/> match from which a word typed isn't a word of the name, or the start of one.</summary>
+    private const int InsideAnotherWord = 2;
+
     public async Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default)
     {
+        query = EuropeanFoodWords.ToUsda(query);
         var words = Words(query);
         if (words.Count == 0 || limit <= 0) return new FoodSearchResult([]);
 
@@ -31,11 +36,16 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
         var pool = await q.OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(Pool).ToListAsync(ct);
         if (pool.Count == 0) return new FoodSearchResult(await Fuzzy(query, limit, ct));
 
+        // A word inside another is another food: "kip" isn't skipjack.
         var ranked = pool
             .Select(f => (Food: f, Rank: Rank(f.Name, words)))
+            .Where(x => x.Rank.Match < InsideAnotherWord)
             .OrderBy(x => x.Rank)
             .ThenBy(x => x.Food.Name.Length)
             .ThenBy(x => x.Food.Name, StringComparer.Ordinal)
+            .ThenBy(x => x.Food.Kcal is null)
+            .ThenBy(x => x.Food.Id, StringComparer.Ordinal)
+            .DistinctBy(x => FoodIdentity.Of(x.Food.Name).Core)   // USDA's two datasets share some names
             .Take(limit)
             .Select(x => ToCandidate(x.Food))
             .ToList();
@@ -62,6 +72,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             .Select(n => (n.Id, n.Name, Edits: FuzzyWords.Distance(words, n.Words)))
             .Where(n => n.Edits != null)
             .OrderBy(n => n.Edits).ThenBy(n => Rank(n.Name, words).Branded).ThenBy(n => n.Name.Length).ThenBy(n => n.Name, StringComparer.Ordinal)
+            .DistinctBy(n => FoodIdentity.Of(n.Name).Core)
             .Take(limit)
             .Select(n => n.Id)
             .ToList();

@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Nutrition;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,10 +16,15 @@ namespace Bloom.Infrastructure.OpenFoodFacts;
 /// (Search-a-licious on search.openfoodfacts.org). Only the fields Bloom uses are asked for. Values come as numbers or
 /// strings depending on who entered the product, so everything is parsed leniently and missing values stay null.
 /// </summary>
-public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsOptions> options, ILogger<OpenFoodFactsClient> logger)
+public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsOptions> options, ILogger<OpenFoodFactsClient> logger)
     : IFoodDatabase
 {
     private const string Fields = "code,product_name,brands,nutriments,serving_quantity";
+    /// <summary>What ranking and removing duplicates need besides; the names per language are added to these.</summary>
+    private const string SearchFields = Fields + ",countries,unique_scans_n";
+    /// <summary>One product fills many places, so more are asked for than shown.</summary>
+    private const int DuplicatesFactor = 3;
+    private const int MaxPageSize = 100;
     private const decimal KilojoulesPerKcal = 4.184m;
     private const int MaxNameLength = 120;
     private const int MaxBrandLength = 80;
@@ -28,13 +35,55 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
     {
         var q = SearchQuery(query);
         if (q.Length == 0) return new FoodSearchResult([]);
-        var langs = Uri.EscapeDataString(options.Value.SearchLanguages);
-        var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(q)}&langs={langs}&page_size={limit}&fields={Fields}";
+        var languages = options.Value.SearchLanguages.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var names = languages.Select(l => $"product_name_{l}").ToList();
+        var fields = string.Join(',', names.Prepend(SearchFields));
+        var pageSize = Math.Min(limit * DuplicatesFactor, Math.Max(limit, MaxPageSize));
+        var local = NearFirst(q, options.Value.HomeCountry, options.Value.NearbyCountries);
+        var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(local)}"
+                  + $"&langs={Uri.EscapeDataString(options.Value.SearchLanguages)}&page_size={pageSize}&fields={fields}";
         using var doc = await Get(url, ct);
         if (doc is null || !doc.RootElement.TryGetProperty("hits", out var hits) || hits.ValueKind != JsonValueKind.Array)
             return new FoodSearchResult([]);
-        return new FoodSearchResult(hits.EnumerateArray().Select(Map).OfType<FoodCandidate>().Take(limit).ToList());
+        var found = hits.EnumerateArray().Select(h => Hit(h, names)).OfType<OffHit>().ToList();
+        return new FoodSearchResult(OffResults.Best(query, found, options.Value.HomeCountry.Trim()).Take(limit).ToList());
     }
+
+    private static OffHit? Hit(JsonElement p, IEnumerable<string> names) => Map(p) is not { } food ? null : new OffHit(
+        food,
+        Texts(p, "brands").Select(Untagged).ToList(),
+        names.Prepend("product_name").Select(n => Text(p, n)).OfType<string>().ToList(),
+        Texts(p, "countries"),
+        (int)Math.Clamp(Number(p, "unique_scans_n") ?? 0, 0, int.MaxValue));
+
+    private static List<string> Texts(JsonElement p, string name) =>
+        p.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
+            ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList()
+            : Text(p, name) is { } text ? [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)] : [];
+
+    /// <summary>A brand without its tag's language: "xx:albert-heijn" is "albert-heijn".</summary>
+    private static string Untagged(string brand) =>
+        brand.Length > 3 && brand[2] == ':' && brand[..2].All(char.IsAsciiLetterLower) ? brand[3..] : brand;
+
+    /// <summary>
+    /// The query with products sold in the home country scoring higher, and those sold nearby a bit higher. Nothing is
+    /// left out: every product has a code. The boost stays under <see cref="ExactBoost"/>'s effect, so an exact match
+    /// from elsewhere still beats a typo-tolerant one from home.
+    /// </summary>
+    public static string NearFirst(string query, string home, string nearby)
+    {
+        var near = nearby.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(c => CountryTag().IsMatch(c)).Select(c => $"countries:\"{c}\"").ToList();
+        var boosts = new List<string>();
+        if (CountryTag().IsMatch(home.Trim())) boosts.Add($"countries:\"{home.Trim()}\"^{HomeBoost}");
+        if (near.Count > 0) boosts.Add($"({string.Join(" OR ", near)})");
+        return boosts.Count == 0 ? query : $"({query}) AND ({string.Join(" OR ", boosts)} OR code:*)";
+    }
+
+    private const int HomeBoost = 4;
+
+    [GeneratedRegex("^[a-z]{2}:[a-z-]+$")]
+    private static partial Regex CountryTag();
 
     public async Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default)
     {
@@ -159,13 +208,13 @@ public sealed class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsO
             code,
             Shorten(name, MaxNameLength),
             brand is null ? null : Shorten(brand, MaxBrandLength),
-            new FoodCandidateNutrients(
+            LabelCheck.Corrected(new FoodCandidateNutrients(
                 NonNegative(kcal),
                 NonNegative(Number(n, "proteins_100g")),
                 NonNegative(Number(n, "carbohydrates_100g")),
                 NonNegative(Number(n, "fat_100g")),
                 NonNegative(Number(n, "fiber_100g")),
-                OffNutrients.Read(n, Number)),
+                OffNutrients.Read(n, Number))),
             Number(p, "serving_quantity") is > 0 and var grams ? grams : null);
     }
 

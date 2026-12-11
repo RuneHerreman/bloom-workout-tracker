@@ -77,7 +77,18 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   (Foundation Foods often has no published kcal); RACC portions are skipped. Ids are `usda:<fdcId>`, saved as the
   copy's `ExternalId` with `FoodSource.Generic`, so saving twice reuses the copy. Ranking (`GenericFoodDatabase.Rank`):
   whole words (plurals too) before prefixes, plain before ALL-CAPS restaurant/brand entries, the word leading the name
-  (or after a USDA category like "Fish,") before later, raw before prepared.
+  (or after a USDA category like "Fish,") before later, raw before prepared. A word only found inside another ("kip" in "skipjack") doesn't match.
+- **One result per food** (`FoodIdentity`, Application; tested: `FoodIdentityTests`, `OffResultsTests`): same name and
+  brand is the same food whatever its calories; pack sizes, capitals, accents and word order don't count. `OffResults`
+  keeps the complete, local, most scanned Open Food Facts record; `GenericFoodDatabase` lists a USDA name once;
+  `SearchFoods` hides the duplicates of products you saved. A barcode is never filtered.
+- **Wrong labels** (`LabelCheck`, tested: `LabelCheckTests`): Open Food Facts calories that can't fit their macros are left
+  out of a search; a scan still finds them, with `Complete = false` so the form asks to check. kJ typed as kcal is
+  corrected. Only clear contradictions: alcohol, sweeteners and fibre are allowed for, and USDA foods aren't judged.
+- **Belgium and the EU first**: `OpenFoodFacts:HomeCountry` (default `en:belgium`) and `NearbyCountries` boost the query
+  (`OpenFoodFactsClient.NearFirst`; the search index calls the field `countries`, not `countries_tags`); among equally
+  good matches, products only sold outside Europe come last. Dutch, French and British words become USDA's in
+  `EuropeanFoodWords` (leave out words that are another food in English).
 - NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
   agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
 
