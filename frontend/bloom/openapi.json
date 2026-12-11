@@ -12988,7 +12988,9 @@
           "deepMin",
           "remMin",
           "efficiencyPct",
-          "score"
+          "score",
+          "bedtime",
+          "wakeTime"
         ],
         "type": "object",
         "properties": {
@@ -13076,6 +13078,14 @@
               "string"
             ],
             "format": "int32"
+          },
+          "bedtime": {
+            "type": "string",
+            "format": "time"
+          },
+          "wakeTime": {
+            "type": "string",
+            "format": "time"
           }
         }
       },

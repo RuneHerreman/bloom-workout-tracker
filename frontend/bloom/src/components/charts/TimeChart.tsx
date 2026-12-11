@@ -49,7 +49,7 @@ interface TimeChartProps {
 }
 
 const PAD = { top: 12, right: 44, bottom: 26, left: 4 };
-const MAX_BAR = 24;
+const MAX_BAR = 44;
 /** With more points than this, a line keeps no dots (only the selected one). */
 const DOT_LIMIT = 16;
 

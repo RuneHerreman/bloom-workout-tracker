@@ -125,6 +125,11 @@ public class IngestApiTests(PostgresFixture db)
         var stored = await ctx.Set<SleepSession>().SingleAsync(s => s.ExternalId == id);
         Assert.Equal(new DateOnly(2020, 2, 2), stored.Date);
         Assert.Equal(420, stored.AsleepMin);
+
+        var read = await Json(await session.GetAsync("/api/health?from=2020-02-02&to=2020-02-02"));
+        var night = read.GetProperty("sleep").EnumerateArray().Single(n => n.GetProperty("endUtc").GetDateTime() == new DateTime(2020, 2, 2, 6, 10, 0, DateTimeKind.Utc));
+        Assert.Equal("23:30:00", night.GetProperty("bedtime").GetString());
+        Assert.Equal("07:10:00", night.GetProperty("wakeTime").GetString());
     }
 
     [SkippableFact]

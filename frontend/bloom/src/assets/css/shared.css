@@ -110,6 +110,11 @@
     --chart-1-wash: rgb(15 154 104 / 0.1);
     --chart-grid:   #ece7dd;
     --chart-target: #73685e;
+    /* Sleep stages, deepest first: dark to light blue-violet, awake in amber. */
+    --chart-sleep-deep:  #3b4f8a;
+    --chart-sleep-rem:   #7b62c4;
+    --chart-sleep-light: #8db4e0;
+    --chart-sleep-awake: #e3a13c;
     --marker-drop:    #3b7352;
     --marker-failure: #b91c1c;
 
@@ -198,6 +203,10 @@
     --chart-1-wash: rgb(42 168 119 / 0.12);
     --chart-grid:   #2a2a2a;
     --chart-target: #a3a3a3;
+    --chart-sleep-deep:  #5a74c2;
+    --chart-sleep-rem:   #9b82e0;
+    --chart-sleep-light: #a9c8ec;
+    --chart-sleep-awake: #eab04f;
     --marker-drop:    #7fd6a6;
     --marker-failure: #f28b82;
 

@@ -3644,6 +3644,10 @@ export interface components {
             efficiencyPct: null | number | string;
             /** Format: int32 */
             score: null | number | string;
+            /** Format: time */
+            bedtime: string;
+            /** Format: time */
+            wakeTime: string;
         };
         SleepSessionRecordBody: {
             /** Format: date-time */

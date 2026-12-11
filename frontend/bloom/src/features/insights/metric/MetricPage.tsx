@@ -82,10 +82,10 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
 
                 {children}
 
-                {model.facts.length > 0 && (
+                {(model.facts.length > 0 || model.factGroups?.length) && (
                     <Card as="section" className="metric-panel" aria-label="Insights">
                         <CardHeader title="Insights" />
-                        <StatGrid stats={model.facts.map(f => ({ label: f.label, value: f.value }))} />
+                        {model.factGroups?.length ? <StatGrid groups={model.factGroups} /> : <StatGrid stats={model.facts.map(f => ({ label: f.label, value: f.value }))} />}
                     </Card>
                 )}
 

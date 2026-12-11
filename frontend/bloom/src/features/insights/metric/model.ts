@@ -1,4 +1,5 @@
 import type { ChartPoint, ChartSeries } from "../../../components/charts/TimeChart.tsx";
+import type { StatGroup } from "../../../components/ui/StatGrid.tsx";
 import type { Bucket } from "../range.ts";
 
 /** The big numbers above a chart: the range's average and difference, or one point while you scrub. */
@@ -44,6 +45,8 @@ export interface MetricModel {
     pointHeadline: (index: number) => Omit<Headline, "label"> & { label?: string };
     legend: LegendItem[];
     facts: Fact[];
+    /** Named groups of stats for the Insights card; shown instead of `facts` when given. */
+    factGroups?: StatGroup[];
     /** Newest first. */
     rows: DataRow[];
 }

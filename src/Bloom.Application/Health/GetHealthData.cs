@@ -7,9 +7,12 @@ namespace Bloom.Application.Health;
 public sealed record DailyActivityData(DateOnly Date, string Source, int? Steps, decimal? ActiveKcal, decimal? DistanceM, int? Floors, int? ActiveMinutes);
 
 /// <param name="Date">Local date of waking up.</param>
+/// <param name="Bedtime">Local time of day the session started, in the offset recorded when waking up.</param>
+/// <param name="WakeTime">Local time of day the session ended.</param>
 public sealed record SleepSessionData(
     DateOnly Date, string Source, DateTime StartUtc, DateTime EndUtc, int UtcOffsetMinutes,
-    int AsleepMin, int? AwakeMin, int? LightMin, int? DeepMin, int? RemMin, decimal? EfficiencyPct, int? Score);
+    int AsleepMin, int? AwakeMin, int? LightMin, int? DeepMin, int? RemMin, decimal? EfficiencyPct, int? Score,
+    TimeOnly Bedtime, TimeOnly WakeTime);
 
 public sealed record HeartMetricsData(DateOnly Date, string Source, int? RestingHr, decimal? HrvRmssdMs, decimal? SpO2Pct, decimal? RespiratoryRate, decimal? SkinTempDeltaC);
 
@@ -46,7 +49,8 @@ public class GetHealthData(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase
                 new DailyActivityData(a.Date, a.Source.ToString(), a.Steps, a.ActiveKcal, a.DistanceM, a.Floors, a.ActiveMinutes))],
             [.. HealthSourcePriority.PreferredSleepPerDay(sleep).Select(s =>
                 new SleepSessionData(s.Date, s.Source.ToString(), s.StartUtc, s.EndUtc, s.UtcOffsetMinutes,
-                    s.AsleepMin, s.AwakeMin, s.LightMin, s.DeepMin, s.RemMin, s.EfficiencyPct, s.Score))],
+                    s.AsleepMin, s.AwakeMin, s.LightMin, s.DeepMin, s.RemMin, s.EfficiencyPct, s.Score,
+                    TimeOnly.FromDateTime(s.StartUtc.AddMinutes(s.UtcOffsetMinutes)), TimeOnly.FromDateTime(s.EndUtc.AddMinutes(s.UtcOffsetMinutes))))],
             [.. HealthSourcePriority.PreferredPerDay(heart).Select(h =>
                 new HeartMetricsData(h.Date, h.Source.ToString(), h.RestingHr, h.HrvRmssdMs, h.SpO2Pct, h.RespiratoryRate, h.SkinTempDeltaC))]);
     }

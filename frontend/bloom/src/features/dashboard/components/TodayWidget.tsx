@@ -8,6 +8,7 @@ import Skeleton from "../../../components/general/Skeleton.tsx";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
 import { getHealthDay, getReadiness, type HealthData, type ReadinessData } from "../../health/api.ts";
+import { metricPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
 import type { UpNext as UpNextData } from "../transforms.ts";
 
@@ -71,7 +72,11 @@ function TodayHealth() {
                     return (
                         <div key={f.label} className={worse ? "flagged" : undefined}>
                             <dt>{f.label === "Resting heart rate" ? "Resting HR" : f.label}</dt>
-                            <dd className="today-value">{f.value ?? "—"}</dd>
+                            <dd className="today-value">
+                                {f.label === "Sleep" && f.value != null
+                                    ? <Link to={metricPath("sleep")} className="today-fact-link" aria-label={`Sleep, ${f.value}: open sleep insights`}>{f.value}</Link>
+                                    : (f.value ?? "—")}
+                            </dd>
                             {!QUIET.has(f.note) && <dd className="today-note">{f.note.replace(/^week /, "")}</dd>}
                         </div>
                     );

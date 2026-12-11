@@ -7,6 +7,7 @@ import { useLoad } from "../metric/useLoad.ts";
 import { bucketize, bucketLabel } from "../range.ts";
 import type { MetricDef } from "../metrics.ts";
 import { avg, dayLabel, fmt, per, perLabel, present, rangeProps, toPoints, usePeriod, type Period } from "./shared.ts";
+import { clock, clockStats, hasStages, stageShares, toNights, type Night } from "../sleepStats.ts";
 
 /** The health API reads at most 2000 days at once: "All" goes back that far. */
 const ALL_DAYS = 1999;
@@ -74,36 +75,84 @@ function dailyModel(p: Period, health: HealthData | undefined, loading: boolean,
 
 const noSource = "Connect a health source (Google Health, an import) to see this.";
 
-function sleepDays(h: HealthData): Daily[] {
-    const byDay = new Map<string, number>();
-    h.sleep.forEach(s => byDay.set(s.date, (byDay.get(s.date) ?? 0) + s.asleepMin));
-    return [...byDay].map(([date, min]) => ({ date, value: min / 60 }));
+const STAGES = [
+    { key: "deep", label: "Deep", color: "var(--chart-sleep-deep)", pick: (n: Night) => n.deepMin },
+    { key: "rem", label: "REM", color: "var(--chart-sleep-rem)", pick: (n: Night) => n.remMin },
+    { key: "light", label: "Light", color: "var(--chart-sleep-light)", pick: (n: Night) => n.lightMin },
+    { key: "awake", label: "Awake", color: "var(--chart-sleep-awake)", pick: (n: Night) => n.awakeMin },
+] as const;
+
+const minToHm = (min: number) => (min < 60 ? `${Math.round(min)}m` : hm(min / 60));
+
+/** Stacked stages per night; a night without stages is one total bar. */
+function sleepModel(p: Period, health: HealthData | undefined, loading: boolean, error: string | null, from: string): MetricModel {
+    if (!health) return { ...loadingModel(p.bucket), loading, error };
+    const nights = toNights(health.sleep).filter(n => n.date >= from && n.date <= p.today);
+    const start = p.from ?? nights[0]?.date ?? p.today;
+    const bucketOf = (pick: (n: Night) => number | null) => bucketize(nights, n => n.date, pick, start, p.today, p.bucket);
+    const stage = STAGES.map(s => bucketOf(n => (hasStages(n) ? (s.pick(n) ?? 0) / 60 : null)));
+    const plain = bucketOf(n => (hasStages(n) ? null : n.asleepMin / 60));
+    const asleep = bucketOf(n => n.asleepMin / 60);
+    const starts = asleep.map(x => x.start);
+    // A bucket with staged nights shows its stages; the total bar is only for buckets that have none.
+    const staged = (i: number) => stage[0][i].value != null;
+    const mins = nights.map(n => n.asleepMin);
+    const meanMin = mins.length ? mins.reduce((a, b) => a + b, 0) / mins.length : null;
+    const barSum = (i: number) => stage.reduce((t, s) => t + (s[i].value ?? 0), 0);
+    const bedtimes = clockStats(nights.map(n => n.bedMin)), wakes = clockStats(nights.map(n => n.wakeMin));
+    const shares = stageShares(nights);
+    const tail = p.bucket === "Day" ? "" : ` Averaged ${per(p.bucket)}.`;
+
+    return {
+        loading: false, error, bucket: p.bucket,
+        empty: nights.length ? null : noSource,
+        starts,
+        points: toPoints(starts, {
+            ...Object.fromEntries(STAGES.map((s, si) => [s.key, stage[si].map(x => x.value)])),
+            total: plain.map((x, i) => (staged(i) ? null : x.value)),
+        }),
+        series: [
+            ...STAGES.map(s => ({ key: s.key, label: s.label, kind: "bars" as const, color: s.color, stack: "sleep" })),
+            { key: "total", label: "Time asleep", kind: "bars" as const, color: "var(--chart-1)", stack: "sleep" },
+        ],
+        target: 8, fromZero: true,
+        summary: { label: p.bucket === "Day" ? "Average" : perLabel(p.bucket), value: meanMin == null ? "–" : minToHm(meanMin) },
+        pointHeadline: i => ({ value: asleep[i].value == null ? "–" : hm(asleep[i].value!), unit: staged(i) ? `of ${hm(barSum(i))} in bed` : undefined }),
+        legend: [
+            ...STAGES.map(s => ({ label: s.label, color: s.color, kind: "bar" as const })),
+            { label: "Total (no stages)", color: "var(--chart-1)", kind: "bar" as const, note: `Nights where your source reports no stages.${tail}` },
+            { label: "8 hours", color: "var(--chart-target)", kind: "target" as const },
+        ],
+        facts: [],
+        factGroups: nights.length ? [
+            { label: "Duration", stats: [
+                { label: "Average", value: minToHm(meanMin!) },
+                { label: "Highest", value: minToHm(Math.max(...mins)) },
+                { label: "Lowest", value: minToHm(Math.min(...mins)) },
+                { label: "Nights of 7h+", value: `${nights.filter(n => n.asleepMin >= 420).length} of ${nights.length}` },
+            ] },
+            ...(shares.length ? [{ label: "Stages", stats: shares.map(s => ({
+                label: s.label, value: minToHm(s.avgMin), unit: `${fmt(s.sharePct)}%`,
+                color: STAGES.find(x => x.key === s.key)!.color, share: s.sharePct,
+            })) }] : []),
+            { label: "Consistency", stats: [
+                { label: "Average bedtime", value: clock(bedtimes!.mean) },
+                { label: "Average wake time", value: clock(wakes!.mean) },
+                { label: "Bedtime spread", value: `± ${bedtimes!.spread} min` },
+                { label: "Wake time spread", value: `± ${wakes!.spread} min` },
+            ] },
+        ] : undefined,
+        rows: p.bucket === "Day"
+            ? [...nights].reverse().map(n => ({ key: n.date, label: dayLabel(n.date), value: minToHm(n.asleepMin), sub: `${clock(n.bedMin)} to ${clock(n.wakeMin)}` }))
+            : [...asleep].reverse().filter(x => x.value != null).map(x => ({ key: x.start, label: bucketLabel(x.start, p.bucket), value: hm(x.value!), sub: "average" })),
+    };
 }
 
 export function SleepMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { data, loading, error, from } = useHealth(p);
-    const model = useMemo(() => dailyModel(p, data, loading, error, from, {
-        days: sleepDays, kind: "bars", format: hm, target: 8, targetLabel: "8 hours", upIsGood: true,
-        legend: "Time asleep", note: "Naps count towards the day you woke up.", empty: noSource,
-        extraFacts: days => [
-            { label: "Nights of 7h+", value: `${days.filter(d => d.value >= 7).length} of ${days.length}` },
-            ...stageFacts(data),
-        ],
-    }), [p, data, loading, error, from]);
+    const model = useMemo(() => sleepModel(p, data, loading, error, from), [p, data, loading, error, from]);
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
-}
-
-/** Average minutes per night in each sleep stage, over the nights that report it. */
-function stageFacts(h: HealthData | null | undefined) {
-    if (!h) return [];
-    const stages: [string, (s: HealthData["sleep"][number]) => number | null][] = [
-        ["Deep sleep", s => s.deepMin], ["REM sleep", s => s.remMin], ["Light sleep", s => s.lightMin], ["Awake in bed", s => s.awakeMin],
-    ];
-    return stages.flatMap(([label, get]) => {
-        const v = h.sleep.map(get).filter((x): x is number => x != null);
-        return v.length ? [{ label: `${label} (avg)`, value: hm(v.reduce((a, b) => a + b, 0) / v.length / 60) }] : [];
-    });
 }
 
 export function HrvMetric({ def }: { def: MetricDef }) {

@@ -295,7 +295,10 @@
 .today-readiness { display: flex; align-items: center; gap: 0.35rem; }
 .today-reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--text-xs); line-height: 1.45; color: var(--ink-muted); }
 .today-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0; }
-.today-facts > div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.today-facts > div { position: relative; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.today-fact-link { color: inherit; text-decoration: none; }
+.today-fact-link::after { content: ""; position: absolute; inset: -0.25rem; border-radius: var(--radius-md); }
+.today-fact-link:hover { text-decoration: underline; }
 .today-facts dt, .today-note { margin: 0; font-size: var(--text-2xs); color: var(--ink-muted); }
 .today-value { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .today .up-next, .today .up-next-empty { justify-content: center; }

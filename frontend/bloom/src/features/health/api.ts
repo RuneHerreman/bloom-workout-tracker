@@ -27,6 +27,10 @@ export interface SleepSessionData {
     remMin: number | null;
     efficiencyPct: number | null;
     score: number | null;
+    /** Local time of day the sleep started, "HH:mm:ss". */
+    bedtime: string;
+    /** Local time of day it ended. */
+    wakeTime: string;
 }
 
 export interface HeartMetricsData {
