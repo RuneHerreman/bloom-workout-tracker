@@ -24,15 +24,17 @@
     gap: 0.6rem;
     min-width: 0;
     padding: 1rem 1.1rem;
-    border: 0.0625rem solid var(--border);
+    /* A very light shadow instead of an outline; the clear border still draws an edge in forced-colours mode. */
+    border: 0.0625rem solid transparent;
+    box-shadow: var(--shadow-card);
     border-radius: var(--radius-lg);
     background: var(--surface-lighter);
     color: var(--ink);
     text-decoration: none;
     box-sizing: border-box;
 }
-a.dash-card { transition: border-color var(--transition), background var(--transition); }
-a.dash-card:hover { border-color: color-mix(in srgb, var(--primary-light) 45%, var(--border)); }
+a.dash-card { transition: box-shadow var(--transition); }
+a.dash-card:hover { box-shadow: var(--shadow-card-hover); }
 a.dash-card:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 
 /* The tile: title and period, a fixed-height chart, a hairline, one number with its unit and a chevron. */
@@ -43,10 +45,18 @@ a.dash-card:focus-visible { outline: 0.125rem solid var(--primary-light); outlin
 .metric-card-chart { display: flex; align-items: center; height: 3rem; margin: 0.65rem 0; }
 .metric-card-chart > * { flex: 1; }
 .metric-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.6rem; border-top: 0.0625rem solid var(--border-light); }
-.metric-card-value { min-width: 0; font-size: var(--text-xl); font-weight: 500; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-card-value { min-width: 0; font-size: var(--text-lg); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .metric-card-unit { font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
+/* A word ("Arms", "Deficit") reads far bigger than digits at the same size. */
+.metric-card-value.is-word { font-size: var(--text-md); }
 .metric-card-chevron { flex-shrink: 0; color: var(--ink-muted); }
 .metric-card-empty { font-size: var(--text-sm); color: var(--ink-muted); }
+
+/* Compact: one number over a bar, for today's amounts. Same parts, no hairline, about half the height. */
+.metric-card.compact .metric-card-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.metric-card.compact .metric-card-period { flex-shrink: 0; font-size: var(--text-xs); }
+.metric-card.compact .metric-card-foot { order: 1; margin-top: 0.4rem; padding-top: 0; border-top: none; }
+.metric-card.compact .metric-card-chart { order: 2; height: 0.75rem; margin: 0.5rem 0 0.2rem; }
 
 @media (max-width: 1024px) {
     .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -57,6 +67,5 @@ a.dash-card:focus-visible { outline: 0.125rem solid var(--primary-light); outlin
     .dash-grid { gap: 0.625rem; }
     .metric-card { padding: 0.8rem 0.85rem 0.6rem; }
     .metric-card-chart { height: 2.75rem; margin: 0.55rem 0; }
-    .metric-card-value { font-size: var(--text-lg); }
     .dash-section-title { font-size: var(--text-lg); }
 }

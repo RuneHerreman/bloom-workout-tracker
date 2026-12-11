@@ -21,7 +21,7 @@
     flex-direction: column;
     gap: 0.4rem;
     padding: 0.9rem 1rem;
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
     background: var(--surface-lighter);
 }

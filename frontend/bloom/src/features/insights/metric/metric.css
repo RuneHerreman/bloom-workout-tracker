@@ -5,7 +5,7 @@
 .metric-back:hover { color: var(--ink); }
 .metric-title { margin: 0.25rem 0 0; font-family: var(--serif), serif; font-size: var(--text-2xl); font-weight: 500; color: var(--ink); }
 
-.metric-panel { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.1rem 1.25rem; border-radius: var(--radius-lg); background: var(--surface-lighter); border: 0.0625rem solid var(--border-light); min-width: 0; }
+.metric-panel { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.1rem 1.25rem; border-radius: var(--radius-lg); background: var(--surface-lighter); border: 0.0625rem solid transparent; box-shadow: var(--shadow-card); min-width: 0; }
 .metric-section-title { margin: 0; font-size: var(--text-md); font-weight: 550; color: var(--ink); }
 
 /* The big numbers: label small and muted, value large in the sans. */
