@@ -1,5 +1,6 @@
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
 import type { Bucket } from "./range.ts";
+import type { InsightTopic } from "../settings/types.ts";
 
 // The series behind the Insights graphs (dates yyyy-MM-dd, UTC days, weeks from Monday). Checked against openapi.json.
 
@@ -191,4 +192,82 @@ export interface GetTrainingLoadOutput {
 /** `from` and `to`: yyyy-MM-dd, inclusive. Asked again every time, because every logged session changes it. */
 export async function getTrainingLoad(from: string, to: string): Promise<TrainingLoadData | null> {
     return (await fetchFromServer<GetTrainingLoadOutput>(`training-load?from=${from}&to=${to}`, "GET")).load;
+}
+
+// Insights (#90, #91): what goes together with how someone performs.
+
+export interface InsightPoint {
+    date: string;
+    /** Two groups: 1 or 0. Otherwise how far from its own trend, in `stepUnit`. */
+    x: number;
+    /** The performance, how far from its own trend, in `unit`. */
+    y: number;
+}
+
+export interface InsightData {
+    outcome: string;
+    predictor: string;
+    effect: number;
+    low: number;
+    high: number;
+    unit: string;
+    better: boolean;
+    step: number | null;
+    stepUnit: string | null;
+    days: number;
+    groupDays: number | null;
+    from: string;
+    to: string;
+    method: string;
+    topic: InsightTopic | null;
+    useful: boolean | null;
+    points: InsightPoint[];
+}
+
+export interface AssociationsData {
+    state: string;
+    days: number;
+    neededDays: number;
+    tested: number;
+    insights: InsightData[];
+}
+
+export interface GetAssociationsOutput {
+    /** Null when Training science or Insights is switched off. */
+    associations: AssociationsData | null;
+}
+
+export interface WorkoutInsightData {
+    exerciseId: string;
+    percent: number;
+    spread: number;
+    days: number;
+    hrv: string | null;
+}
+
+export interface GetWorkoutInsightOutput {
+    insight: WorkoutInsightData | null;
+}
+
+export interface SaveInsightFeedbackBody {
+    outcome: string;
+    predictor: string;
+    useful: boolean | null;
+    dismissal: { low: number; high: number; step: number | null } | null;
+}
+
+export const associationsPath = (today: string) => `insights/associations?${query({ today })}`;
+export const getAssociations = (today: string) => cached<GetAssociationsOutput>(associationsPath(today));
+
+export async function getWorkoutInsight(workoutId: string): Promise<WorkoutInsightData | null> {
+    return (await fetchFromServer<GetWorkoutInsightOutput>(`insights/workouts/${workoutId}`, "GET")).insight;
+}
+
+/** Replaces what was said about this insight before; insights are asked for again the next time they're shown. */
+export async function saveInsightFeedback(i: InsightData, useful: boolean | null, dismissed: boolean): Promise<void> {
+    const body: SaveInsightFeedbackBody = {
+        outcome: i.outcome, predictor: i.predictor, useful, dismissal: dismissed ? { low: i.low, high: i.high, step: i.step } : null,
+    };
+    await fetchFromServer("insights/associations/feedback", "PUT", body);
+    for (const key of cache.keys()) if (key.startsWith("insights/associations")) cache.delete(key);
 }

@@ -2226,6 +2226,68 @@
         ]
       }
     },
+    "/api/insights/associations/feedback": {
+      "put": {
+        "tags": [
+          "Insights"
+        ],
+        "description": "Say whether an insight is useful, or dismiss it: it stays hidden until its effect moves out of the interval it has now. Replaces earlier feedback on it.",
+        "operationId": "SaveInsightFeedbackController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveInsightFeedbackBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/insights/workouts/{workoutId}": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "description": "How a session\u0027s main lift went against the trend of the weeks before it. Null when there\u0027s too little to go by, or when Training science or Insights is switched off.",
+        "operationId": "GetWorkoutInsightController",
+        "parameters": [
+          {
+            "name": "workoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWorkoutInsightOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/predictions/races": {
       "get": {
         "tags": [
@@ -7243,6 +7305,24 @@
           }
         }
       },
+      "GetWorkoutInsightOutput": {
+        "required": [
+          "insight"
+        ],
+        "type": "object",
+        "properties": {
+          "insight": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkoutInsightData"
+              }
+            ]
+          }
+        }
+      },
       "GetYearInReviewOutput": {
         "required": [
           "year",
@@ -8847,7 +8927,10 @@
           "groupDays",
           "from",
           "to",
-          "method"
+          "method",
+          "topic",
+          "useful",
+          "points"
         ],
         "type": "object",
         "properties": {
@@ -8929,6 +9012,92 @@
           },
           "method": {
             "type": "string"
+          },
+          "topic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InsightTopic"
+              }
+            ]
+          },
+          "useful": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsightPoint"
+            }
+          }
+        }
+      },
+      "InsightDismissalBody": {
+        "required": [
+          "low",
+          "high"
+        ],
+        "type": "object",
+        "properties": {
+          "low": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "high": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "step": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "InsightPoint": {
+        "required": [
+          "date",
+          "x",
+          "y"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "x": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "y": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -11791,6 +11960,37 @@
           }
         }
       },
+      "SaveInsightFeedbackBody": {
+        "required": [
+          "outcome",
+          "predictor"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "predictor": {
+            "type": "string"
+          },
+          "useful": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "dismissal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InsightDismissalBody"
+              }
+            ]
+          }
+        }
+      },
       "SaveWellnessCheckInBody": {
         "required": [
           "date",
@@ -13226,6 +13426,52 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "WorkoutInsightData": {
+        "required": [
+          "exerciseId",
+          "percent",
+          "spread",
+          "days",
+          "hrv"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "percent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "spread": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hrv": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

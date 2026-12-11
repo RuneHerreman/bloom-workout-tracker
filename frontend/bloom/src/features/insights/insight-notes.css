@@ -1,0 +1,39 @@
+/* Insight notes (#91): on the dashboard, a lift's or cardio's page, the weekly review and a logged workout. */
+.insight-notes { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.insight-note { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.9rem 1rem; border: 0.0625rem solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface-lighter); }
+.insight-note-icon { flex-shrink: 0; margin-top: 0.15rem; color: var(--primary-light); }
+.insight-note-body { flex: 1; min-width: 0; }
+.insight-note-text { margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+.insight-note-meta { margin: 0.15rem 0 0; font-size: var(--text-xs); line-height: 1.45; color: var(--ink-muted); }
+.insight-note-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; margin-top: 0.35rem; }
+.insight-note-link { align-self: flex-start; padding: 0.375rem 0; border: none; background: none; font: inherit; font-size: var(--text-sm); font-weight: 550; text-align: left; text-decoration: none; color: var(--primary); cursor: pointer; }
+.dark .insight-note-link { color: var(--primary-muted); }
+.insight-note-link:hover { text-decoration: underline; }
+.insight-note-thumbs { display: flex; gap: 0.25rem; }
+.insight-note-thumbs button, .insight-note-x { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex-shrink: 0; padding: 0; border: none; border-radius: var(--radius-md); background: none; color: var(--ink-muted); cursor: pointer; }
+.insight-note-thumbs button:hover, .insight-note-x:hover { background: var(--surface-less-light); color: var(--ink); }
+.insight-note-thumbs button[aria-pressed="true"] { color: var(--primary-light); background: var(--surface-less-light); }
+.insight-note-x { margin: -0.4rem -0.4rem 0 0; }
+.insight-note-gone { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding-block: 0.5rem; }
+.insight-note-gone .insight-note-actions { justify-content: flex-start; margin: 0; }
+.insight-note-gone .insight-note-meta { margin: 0; }
+.insight-note-error { margin: 0.35rem 0 0; font-size: var(--text-xs); color: var(--danger-text); }
+
+.workout-note { display: flex; gap: 0.6rem; margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink); }
+
+.insight-evidence { display: flex; flex-direction: column; gap: 1rem; }
+.insight-evidence-text { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink); }
+.insight-chart { margin: 0; }
+.insight-chart svg { display: block; width: 100%; height: auto; margin-top: 0.5rem; }
+.insight-chart text { font-size: 0.6875rem; fill: var(--ink-muted); }
+.insight-chart-grid { stroke: var(--chart-grid); }
+.insight-chart-zero { stroke: var(--ink-muted); stroke-dasharray: 3 3; }
+.insight-chart-dot { fill: var(--chart-1); fill-opacity: 0.5; }
+.insight-chart-box { fill: var(--chart-1-wash); stroke: var(--chart-1); }
+.insight-chart-line { stroke: var(--chart-2); stroke-width: 2; }
+.insight-chart-x { text-align: center; }
+.insight-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.75rem; margin: 0; }
+.insight-groups > div { padding: 0.75rem; border-radius: var(--radius-md); background: var(--surface-light); }
+.insight-groups dt { font-size: var(--text-xs); color: var(--ink-muted); }
+.insight-groups dd { margin: 0; font-size: var(--text-lg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.insight-groups dd.insight-note-meta { font-size: var(--text-xs); color: var(--ink-muted); }

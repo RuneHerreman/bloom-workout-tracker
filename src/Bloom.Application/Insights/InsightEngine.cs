@@ -21,8 +21,14 @@ public sealed record Outcome(string Key, IReadOnlyList<PerformanceSeries> Series
 /// <param name="Low">Bottom of the 90% confidence interval.</param>
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those are in the group; null for a slope.</param>
+/// <param name="Points">Those days, oldest first.</param>
 public sealed record Association(
-    string Outcome, string Predictor, double Effect, double Low, double High, int Days, int? GroupDays, DateOnly From, DateOnly To, double PValue);
+    string Outcome, string Predictor, double Effect, double Low, double High, int Days, int? GroupDays, DateOnly From, DateOnly To, double PValue,
+    IReadOnlyList<AssociationPoint> Points);
+
+/// <param name="X">In the group (1) or not (0); for a slope, how far the predictor was from its own trend.</param>
+/// <param name="Y">How far the performance was from its own trend, in ln.</param>
+public sealed record AssociationPoint(DateOnly Date, double X, double Y);
 
 /// <param name="Tested">How many pairs had enough data to test; 0 means not enough data.</param>
 /// <param name="MostDays">The most training days any pair had.</param>
@@ -77,7 +83,9 @@ public static class InsightEngine
     /// <param name="X">The predictor's value that day, as measured.</param>
     /// <param name="Sxx">Sum of squares of the detrended predictor.</param>
     /// <param name="Sxy">Sum of products of the detrended predictor and performance.</param>
-    private sealed record Day(DateOnly Date, double X, double Sxx, double Sxy);
+    /// <param name="Off">The detrended predictor, the mean of the day's lifts.</param>
+    /// <param name="Y">The detrended performance, the mean of the day's lifts.</param>
+    private sealed record Day(DateOnly Date, double X, double Sxx, double Sxy, int Lifts, double Off, double Y);
 
     /// <param name="Points">Observations (a day has one per lift).</param>
     /// <param name="TrendParameters">What the trends used up of them.</param>
@@ -102,8 +110,16 @@ public static class InsightEngine
                 points++;
                 parameters += leverage[i];
                 syy += y[i] * y[i];
-                var day = days.GetValueOrDefault(dates[i], new Day(dates[i], predictor.ByDay[dates[i]], 0, 0));
-                days[dates[i]] = day with { Sxx = day.Sxx + x[i] * x[i], Sxy = day.Sxy + x[i] * y[i] };
+                var day = days.GetValueOrDefault(dates[i], new Day(dates[i], predictor.ByDay[dates[i]], 0, 0, 0, 0, 0));
+                var lifts = day.Lifts + 1;
+                days[dates[i]] = day with
+                {
+                    Sxx = day.Sxx + x[i] * x[i],
+                    Sxy = day.Sxy + x[i] * y[i],
+                    Lifts = lifts,
+                    Off = day.Off + (x[i] - day.Off) / lifts,
+                    Y = day.Y + (y[i] - day.Y) / lifts,
+                };
             }
         }
         used = new Used(points, parameters, syy);
@@ -240,7 +256,8 @@ public static class InsightEngine
     {
         var step = fit.Predictor.Step;
         return new Association(fit.Outcome.Key, fit.Predictor.Key, fit.Slope * step, interval.Low * step, interval.High * step, fit.Days.Count,
-            fit.Predictor.Kind == PredictorKind.Grouped ? fit.Days.Count(d => d.X > 0.5) : null, fit.Days[0].Date, fit.Days[^1].Date, fit.PValue);
+            fit.Predictor.Kind == PredictorKind.Grouped ? fit.Days.Count(d => d.X > 0.5) : null, fit.Days[0].Date, fit.Days[^1].Date, fit.PValue,
+            [.. fit.Days.Select(d => new AssociationPoint(d.Date, fit.Predictor.Kind == PredictorKind.Grouped ? d.X : d.Off, d.Y))]);
     }
 
     /// <summary>Of the normal distribution (Abramowitz and Stegun 7.1.26).</summary>

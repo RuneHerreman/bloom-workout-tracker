@@ -818,6 +818,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights/associations/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Say whether an insight is useful, or dismiss it: it stays hidden until its effect moves out of the interval it has now. Replaces earlier feedback on it. */
+        put: operations["SaveInsightFeedbackController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/workouts/{workoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How a session's main lift went against the trend of the weeks before it. Null when there's too little to go by, or when Training science or Insights is switched off. */
+        get: operations["GetWorkoutInsightController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/predictions/races": {
         parameters: {
             query?: never;
@@ -2284,6 +2318,9 @@ export interface components {
             goal: null | components["schemas"]["NutritionGoalData"];
             checkIn: null | components["schemas"]["CheckInData"];
         };
+        GetWorkoutInsightOutput: {
+            insight: null | components["schemas"]["WorkoutInsightData"];
+        };
         GetYearInReviewOutput: {
             /** Format: int32 */
             year: number | string;
@@ -2668,6 +2705,25 @@ export interface components {
             /** Format: date */
             to: string;
             method: string;
+            topic: null | components["schemas"]["InsightTopic"];
+            useful: null | boolean;
+            points: components["schemas"]["InsightPoint"][];
+        };
+        InsightDismissalBody: {
+            /** Format: double */
+            low: number | string;
+            /** Format: double */
+            high: number | string;
+            /** Format: double */
+            step?: null | number | string;
+        };
+        InsightPoint: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            x: number | string;
+            /** Format: double */
+            y: number | string;
         };
         /** @enum {unknown} */
         InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
@@ -3324,6 +3380,12 @@ export interface components {
             items: components["schemas"]["MealItemData"][];
             totals: components["schemas"]["NutrientsData"];
         };
+        SaveInsightFeedbackBody: {
+            outcome: string;
+            predictor: string;
+            useful?: null | boolean;
+            dismissal?: null | components["schemas"]["InsightDismissalBody"];
+        };
         SaveWellnessCheckInBody: {
             /** Format: date */
             date: null | string;
@@ -3656,6 +3718,17 @@ export interface components {
             gearIcons: {
                 [key: string]: string;
             };
+        };
+        WorkoutInsightData: {
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: double */
+            percent: number | string;
+            /** Format: double */
+            spread: number | string;
+            /** Format: int32 */
+            days: number | string;
+            hrv: null | string;
         };
         WorkoutTemplate: {
             /** Format: uuid */
@@ -5248,6 +5321,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetAssociationsOutput"];
+                };
+            };
+        };
+    };
+    SaveInsightFeedbackController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveInsightFeedbackBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetWorkoutInsightController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWorkoutInsightOutput"];
                 };
             };
         };
