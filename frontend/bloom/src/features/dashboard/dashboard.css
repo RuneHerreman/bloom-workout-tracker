@@ -4,7 +4,7 @@
 
 .general-widget {
     background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
     border-radius: var(--widget-border-radius);
     display: flex;
     flex-direction: column;
@@ -121,7 +121,8 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    border: 0.0625rem solid var(--border);
+    border: 0.0625rem solid transparent;
+    box-shadow: var(--shadow-card);
     border-radius: var(--radius-lg);
     background: var(--surface-lighter);
     color: var(--ink);
@@ -277,7 +278,10 @@
 /* ── Today ───────────────────────────────────────────────────────────────── */
 
 .today-widget { container-type: inline-size; }
-.today { display: flex; flex-direction: column; gap: 0.9rem; }
+/* A short strip across the page: how you are on the left, what to do on the right. */
+.today { display: flex; align-items: stretch; gap: 2rem; }
+.today > * { flex: 1; min-width: 0; }
+.today-health { display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; flex-grow: 1.4; }
 .today-empty { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
 .today-state { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0; font-size: var(--text-md); font-weight: 550; color: var(--ink); }
 /* The state in a dot as well as in words; amber at most, since it's advice and not an alarm. */
@@ -286,12 +290,21 @@
 .today-state.reduced::before { background: var(--zone-3); }
 .today-state.low::before { background: var(--zone-4); }
 .today-provisional { font-size: var(--text-2xs); font-weight: 400; color: var(--ink-muted); }
-.today-reasons { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--text-xs); line-height: 1.45; color: var(--ink-muted); }
+.today-readiness { display: flex; align-items: center; gap: 0.35rem; }
+.today-reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--text-xs); line-height: 1.45; color: var(--ink-muted); }
 .today-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0; }
 .today-facts > div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .today-facts dt, .today-note { margin: 0; font-size: var(--text-2xs); color: var(--ink-muted); }
-.today-value { margin: 0; font-size: var(--text-base); font-weight: 550; color: var(--ink); font-variant-numeric: tabular-nums; }
-.today .up-next:not(:first-child), .today .up-next-empty:not(:first-child) { padding-top: 0.9rem; border-top: 0.0625rem solid var(--border); }
+.today-value { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.today .up-next, .today .up-next-empty { justify-content: center; }
+.today .up-next:not(:first-child), .today .up-next-empty:not(:first-child) { padding-left: 2rem; border-left: 0.0625rem solid var(--border-light); }
+
+@container (max-width: 44rem) {
+    .today { flex-direction: column; gap: 0.9rem; }
+    .today .up-next:not(:first-child), .today .up-next-empty:not(:first-child) { padding: 0.9rem 0 0; border-left: none; border-top: 0.0625rem solid var(--border-light); }
+}
+
+.today-facts .flagged .today-value, .today-facts .flagged .today-note { color: color-mix(in srgb, var(--zone-4) 68%, var(--ink)); }
 
 @container (max-width: 30rem) {
     .today-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -303,17 +316,9 @@
 .up-next-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .up-next-name { font-size: var(--text-lg); font-weight: 550; color: var(--dark-text); line-height: 1.2; }
 .up-next-meta { margin-top: 0.15rem; font-size: var(--text-xs); color: var(--ink-muted); }
-.up-next-group { display: flex; flex-direction: column; gap: 0.35rem; }
 .up-next-label { font-size: var(--text-2xs); color: var(--ink-muted); }
 .up-next-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; font-size: var(--text-sm); color: var(--ink-muted); }
 
-.muscle-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
-.chip { padding: 0.3rem 0.65rem; line-height: 1.2; border-radius: 999px; font-size: var(--text-2xs); font-weight: 500; white-space: nowrap; }
-.chip.rested { color: color-mix(in srgb, var(--cal-strength) 82%, #000); background: color-mix(in srgb, var(--cal-strength) 13%, transparent); }
-.chip.recovering, .chip.more { color: color-mix(in srgb, var(--ink-muted) 70%, #000); background: var(--cal-empty); }
-/* muted ink on the grey chip is 3.9:1; darkened to pass 4.5:1 */
-.dark .chip.recovering, .dark .chip.more { color: var(--ink-muted); }
-.dark .chip.rested { color: #6fd3a0; }
 
 /* ── Technique notes ─────────────────────────────────────────────────────── */
 

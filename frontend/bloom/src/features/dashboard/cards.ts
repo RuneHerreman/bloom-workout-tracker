@@ -36,7 +36,7 @@ export interface CardDef {
 
 /** Every dashboard card, in the order the sections show them. */
 export const CARDS: CardDef[] = [
-    { key: "UpNext", label: "Today", hint: "Recovery, sleep, steps and the template you're most rested for", section: "training", size: "wide" },
+    { key: "UpNext", label: "Today", hint: "Recovery, sleep, steps and the template you're most rested for", section: "training", size: "full" },
     { key: "Workouts", label: "Workouts", hint: "Sessions per week", section: "training", size: "metric" },
     { key: "Volume", label: "Volume", hint: "Weight lifted per week", section: "training", size: "metric" },
     { key: "Records", label: "Records", hint: "New heaviest sets per month", section: "training", size: "metric" },

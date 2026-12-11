@@ -4,30 +4,18 @@ import MoreLink from "../../../components/general/MoreLink.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import { RESTED_DAYS, type MuscleRest, type UpNext as UpNextData } from "../transforms.ts";
 
-const ago = (days: number) => (days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`);
-
 function sinceLastDone(iso: string | null): string {
-    if (!iso) return "Not logged yet";
-    const d = new Date(iso);
-    return `Last done ${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
+    if (!iso) return "not logged yet";
+    return `last done ${new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 }
 
-const restLabel = (m: MuscleRest) => (Number.isFinite(m.days) ? `${m.muscle} · ${m.days}d` : m.muscle);
+const MAX_NAMED = 2;
 
-const MAX_CHIPS = 3;
-
-/** The template's main muscles first; the rest collapse into "+N". */
-function Chips({ muscles, kind }: { muscles: MuscleRest[]; kind: "rested" | "recovering" }) {
-    const shown = muscles.slice(0, MAX_CHIPS);
-    const hidden = muscles.slice(MAX_CHIPS);
-    return (
-        <ul className="muscle-chips">
-            {shown.map(m => (
-                <li key={m.muscle} className={`chip ${kind}`} title={Number.isFinite(m.days) ? `Trained ${ago(m.days)}` : "Not trained yet"}>{restLabel(m)}</li>
-            ))}
-            {hidden.length > 0 && <li className="chip more" title={hidden.map(restLabel).join(", ")}>+{hidden.length}</li>}
-        </ul>
-    );
+/** "Glutes, quads +3 rested": the template's main muscles that have had their break. */
+function restedLine(muscles: MuscleRest[]): string {
+    const named = muscles.slice(0, MAX_NAMED).map((m, i) => (i ? m.muscle.toLowerCase() : m.muscle)).join(", ");
+    const more = muscles.length - MAX_NAMED;
+    return `${named}${more > 0 ? ` +${more}` : ""} rested ${RESTED_DAYS}+ days`;
 }
 
 /**
@@ -51,7 +39,8 @@ function UpNext({ next, hasTemplates }: { next: UpNextData | null; hasTemplates:
                 <div>
                     <p className="up-next-label">Up next</p>
                     <p className="up-next-name">{next.template.name}</p>
-                    <p className="up-next-meta">{sinceLastDone(next.lastDone)} · {next.template.exercises.length} exercises</p>
+                    <p className="up-next-meta">{next.template.exercises.length} exercises · {sinceLastDone(next.lastDone)}</p>
+                    {next.rested.length > 0 && <p className="up-next-meta">{restedLine(next.rested)}</p>}
                 </div>
                 <Button
                     text="Start"
@@ -60,12 +49,6 @@ function UpNext({ next, hasTemplates }: { next: UpNextData | null; hasTemplates:
                     onClick={() => navigate("/logbook", { state: { startTemplateId: next.template.id } })}
                 />
             </div>
-            {next.rested.length > 0 && (
-                <div className="up-next-group">
-                    <span className="up-next-label">Rested {RESTED_DAYS}+ days</span>
-                    <Chips muscles={next.rested} kind="rested" />
-                </div>
-            )}
         </section>
     );
 }
