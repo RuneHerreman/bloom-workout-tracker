@@ -148,9 +148,9 @@ public class OpenFoodFactsClientTests
         Assert.Equal("search.openfoodfacts.org", uri.Host);
         Assert.Equal("/search", uri.AbsolutePath);
         var query = Uri.UnescapeDataString(uri.Query);
-        Assert.Contains("q=((skyr) OR brands:\"xx:skyr\")^4 OR ((skyr~1) OR brands:\"xx:skyr\"~1)&", query, StringComparison.Ordinal);
+        Assert.Contains("q=(((skyr) OR brands:\"xx:skyr\")^4 OR ((skyr~1) OR brands:\"xx:skyr\"~1)) AND (countries:\"en:belgium\"^4 OR ", query, StringComparison.Ordinal);
         Assert.Contains("langs=en,nl,fr,de", query, StringComparison.Ordinal);
-        Assert.Contains("page_size=5", uri.Query, StringComparison.Ordinal);
+        Assert.Contains("page_size=15", uri.Query, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -184,6 +184,35 @@ public class OpenFoodFactsClientTests
     {
         Assert.Equal("((skyr) OR brands:\"xx:skyr\")^4 OR ((skyr~1) OR brands:\"xx:skyr\"~1)", OpenFoodFactsClient.SearchQuery("skyr\" )*"));
         Assert.Equal("", OpenFoodFactsClient.SearchQuery("  :() \" "));
+    }
+
+    [Fact]
+    public void Products_sold_in_the_home_country_score_higher_and_nothing_is_left_out()
+    {
+        Assert.Equal("(skyr) AND (countries:\"en:belgium\"^4 OR (countries:\"en:france\" OR countries:\"en:netherlands\") OR code:*)",
+            OpenFoodFactsClient.NearFirst("skyr", "en:belgium", "en:france, en:netherlands"));
+        // No preference, or one that isn't a country tag: the search as it was.
+        Assert.Equal("skyr", OpenFoodFactsClient.NearFirst("skyr", "", "\" OR code:1"));
+    }
+
+    [Fact]
+    public async Task One_product_under_many_barcodes_is_listed_once_with_the_local_complete_record()
+    {
+        var (client, _) = Client((_, _) => Task.FromResult(Json("""
+            {"hits":[
+              {"code":"0042285009330","product_name":"Nutella","brands":["xx:nutella"],"countries":["en:united-states"],"unique_scans_n":999,
+               "nutriments":{"energy-kcal_100g":540.5,"proteins_100g":5.4,"carbohydrates_100g":59,"fat_100g":29.7}},
+              {"code":"18025211","product_name":"Nutella","brands":["xx:ferrero","xx:nutella"],"countries":["en:belgium"],"unique_scans_n":1},
+              {"code":"3017620422003","product_name":"Nutella","brands":["xx:ferrero","xx:nutella"],"countries":["en:belgium","en:france"],"unique_scans_n":838,
+               "nutriments":{"energy-kcal_100g":539,"proteins_100g":6.3,"carbohydrates_100g":57.5,"fat_100g":30.9}},
+              {"code":"4008400000001","product_name":"Nutella Biscuits","brands":["xx:nutella"],"countries":["en:belgium"],
+               "nutriments":{"energy-kcal_100g":512,"proteins_100g":8,"carbohydrates_100g":62,"fat_100g":25}}
+            ]}
+            """)));
+
+        var found = (await client.Search("nutella", 20)).Found;
+
+        Assert.Equal([("3017620422003", 539m), ("4008400000001", 512m)], found.Select(f => (f.ExternalId, f.Per100G.Kcal!.Value)));
     }
 
     [Fact]
