@@ -35,6 +35,12 @@ public static class ApplicationModule
         //      USERS
         services.AddScoped<IUseCase<RegisterUserInput, RegisterUserOutput>, RegisterUser>();
         services.AddScoped<IUseCase<LoginUserInput, LoginUserOutput>, LoginUser>();
+        services.AddScoped<IUseCase<GetPasswordResetOptionsInput, GetPasswordResetOptionsOutput>, GetPasswordResetOptions>();
+        services.AddScoped<IUseCase<RequestPasswordResetInput, RequestPasswordResetOutput>, RequestPasswordReset>();
+        services.AddScoped<IUseCase<CreatePasswordResetInput, CreatePasswordResetOutput>, CreatePasswordReset>();
+        services.AddScoped<IUseCase<SendPasswordResetEmailInput, SendPasswordResetEmailOutput>, SendPasswordResetEmail>();
+        services.AddScoped<IUseCase<CheckPasswordResetInput, CheckPasswordResetOutput>, CheckPasswordReset>();
+        services.AddScoped<IUseCase<ResetPasswordInput, ResetPasswordOutput>, ResetPassword>();
         services.AddScoped<IUseCase<UpdateUserInfoInput, UpdateUserInfoOutput>, UpdateUserInfo>();
         services.AddScoped<IUseCase<UpdateTechnicalPointsInput, UpdateTechnicalPointsOutput>, UpdateTechnicalPoints>();
         services.AddScoped<IUseCase<UpdateUserGearInput, UpdateUserGearOutput>, UpdateUserGear>();

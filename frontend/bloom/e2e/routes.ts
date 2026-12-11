@@ -1,5 +1,5 @@
 /** Every page in App.tsx. Add a route here when you add a page; layout.spec.ts covers it at every viewport. */
-export const publicRoutes = ["/", "/login", "/signup"] as const;
+export const publicRoutes = ["/", "/login", "/signup", "/forgot-password", "/reset-password"] as const;
 
 export const appRoutes = [
     "/dashboard",

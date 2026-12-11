@@ -10,6 +10,16 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
+## Signing in and resetting a password **(tested: `PasswordResetTests`, `PasswordResetApiTests`, `e2e/password-reset.spec.ts`)**
+- A reset link's secret sits in the URL's fragment, so it reaches no server log; only its hash is stored
+  (`PasswordReset`, one per user, an hour, used once). Never log it. It is void once the password changed some other way.
+- Asking for a link must not tell whether an address has an account: the request only puts it in `IPasswordResetInbox`, and
+  the lookup and the email happen afterwards. Without SMTP or `App__BaseUrl` there's no email, and whoever runs Bloom makes a link with
+  `reset-password <email>` (`AuthModule`).
+- Two limits: per client address (`AuthRateLimit`, every anonymous endpoint that takes a secret needs it) and wrong
+  passwords or reset emails per account (`IAttemptLimit`). Both answer 429 with `Retry-After`.
+- The client's address comes from `TrustedProxies`: only private networks are believed, or anyone could make one up.
+
 ## Webhooks (third-party callbacks) **(tested: `WebhookTests`)**
 - Provider callbacks live under `/webhooks/<provider>` (never `/api`): that prefix is the only thing the deployment
   exposes to the internet (README, "Public webhooks"). They are anonymous, so the group is rate limited and kept out of

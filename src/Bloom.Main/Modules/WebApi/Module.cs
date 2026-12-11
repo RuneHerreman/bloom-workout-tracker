@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.ExceptionHandlers;
 using Bloom.Infrastructure.Persistence;
@@ -11,8 +10,6 @@ using Bloom.Main.Modules.Persistence.EntityFramework;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -43,16 +40,7 @@ public static class Module
         if (!string.IsNullOrWhiteSpace(keysPath))
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
-        // The app runs behind nginx (and Tailscale serve in production), which terminate
-        // TLS and proxy plain HTTP. Honor their X-Forwarded-* headers so Request.IsHttps
-        // and the client IP reflect the original request.
-        services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.ForwardLimit = null;
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
-        });
+        services.Configure<ForwardedHeadersOptions>(TrustedProxies.Configure);
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");
@@ -103,21 +91,8 @@ public static class Module
 
         services.AddRateLimiter(options =>
         {
-            // Partition per client IP (resolved via forwarded headers) so one client
-            // hammering login can't lock everyone else out.
-            options.AddPolicy("auth", context =>
-                RateLimitPartition.GetSlidingWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new SlidingWindowRateLimiterOptions
-                    {
-                        PermitLimit = 10,
-                        Window = TimeSpan.FromMinutes(1),
-                        SegmentsPerWindow = 6,
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        QueueLimit = 0
-                    }));
+            options.AddAuthPolicy();
             options.AddWebhookPolicy();
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         });
 
         services.AddOpenApi(options =>
