@@ -21,7 +21,7 @@ public static class Module
         services.AddHttpClient<IGoogleHealthClient, GoogleHealthApiClient>();
         services.AddScoped<SubstituteHeartRate>();
         // One connector among the activity sources: its workouts go through the same importer, rules and inbox as Strava's.
-        services.AddHttpClient<GoogleHealthActivitySource>();
+        services.AddTransient<GoogleHealthActivitySource>();
         services.AddTransient<IActivitySource>(sp => sp.GetRequiredService<GoogleHealthActivitySource>());
         services.AddScoped<GoogleHealthImportService>();
 

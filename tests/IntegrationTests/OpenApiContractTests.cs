@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
 
@@ -34,6 +35,17 @@ public class OpenApiContractTests(PostgresFixture db)
         Assert.True(committed == served,
             "frontend/bloom/openapi.json is out of date with the API. Regenerate it: run this test with " +
             "UPDATE_OPENAPI=1, then `npm run api:types` in frontend/bloom, and commit both files.");
+    }
+
+    [SkippableFact]
+    public async Task Every_activity_source_resolves_from_the_running_app()
+    {
+        db.SkipIfUnavailable();
+
+        await using var factory = new BloomApiFactory(db);
+        using var scope = factory.Services.CreateScope();
+        var names = scope.ServiceProvider.GetServices<Bloom.Application.Contracts.Ports.IActivitySource>().Select(s => s.Name).Order().ToList();
+        Assert.Equal(["google-health", "strava"], names);
     }
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, IndentSize = 2 };
