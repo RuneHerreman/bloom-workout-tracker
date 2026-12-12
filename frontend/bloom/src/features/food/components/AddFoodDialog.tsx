@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowDownWideNarrow, BadgeCheck, BookOpen, ListFilter, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
+import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, SavedMealData, ServingSizeData, SearchFoodsOutput } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
 import {
-    createFood, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
+    createFood, peekFoods, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
 } from "../api.ts";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
 import { logSavedMeal, saveFoodEntry } from "../outbox.ts";
@@ -155,7 +156,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const [logging, setLogging] = useState(false);
     const [plateError, setPlateError] = useState<string | null>(null);
     const [step, setStep] = useState<Step>({ kind: "pick" });
-    const [foods, setFoods] = useState<FoodData[] | null>(null);
+    const [foods, setFoods] = useState<FoodData[] | null>(() => peekFoods() ?? null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [online, setOnline] = useState<OnlineSearch | null>(null);
@@ -256,27 +257,26 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
         return (
                                 <section aria-label="Saved meals">
                                     <h3 className="food-pick-heading">Saved meals</h3>
-                                    <ul className="food-pick-list">
+                                    <ListCard flat>
                                         {list.map(m => (
-                                            <li key={m.id} className="food-pick-row">
-                                                <button type="button" className="food-pick-item" disabled={saving === m.id} onClick={() => logMeal(m)}>
-                                                    <span className="food-pick-icon"><FoodIcon name={m.name} /></span>
-                                                    <span className="food-pick-text">
-                                                        <span className="food-pick-name">{m.name}</span>
-                                                        <span className="food-muted food-pick-amount">
-                                                            {saving === m.id ? "Logging…" : `${m.items.length} ${m.items.length === 1 ? "food" : "foods"}`}
-                                                        </span>
+                                            <ListCardItem key={m.id} leading={<span className="food-pick-icon"><FoodIcon name={m.name} /></span>} trailing={<Kcal value={m.totals.kcal} />}
+                                                onClick={saving === m.id ? undefined : () => logMeal(m)}
+                                                actions={
+                                                    <button type="button" className={`food-text-btn food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
+                                                        onClick={() => removeMeal(m)} onBlur={() => setConfirmDelete(c => (c === m.id ? null : c))}
+                                                        aria-label={confirmDelete === m.id ? `Delete ${m.name}? Tap again` : `Delete ${m.name}`}>
+                                                        {confirmDelete === m.id ? "Delete?" : <X size={14} aria-hidden />}
+                                                    </button>
+                                                }>
+                                                <span className="food-pick-text">
+                                                    <span className="food-pick-name">{m.name}</span>
+                                                    <span className="food-muted food-pick-amount">
+                                                        {saving === m.id ? "Logging…" : `${m.items.length} ${m.items.length === 1 ? "food" : "foods"}`}
                                                     </span>
-                                                    <Kcal value={m.totals.kcal} />
-                                                </button>
-                                                <button type="button" className={`food-text-btn food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
-                                                    onClick={() => removeMeal(m)} onBlur={() => setConfirmDelete(c => (c === m.id ? null : c))}
-                                                    aria-label={confirmDelete === m.id ? `Delete ${m.name}? Tap again` : `Delete ${m.name}`}>
-                                                    {confirmDelete === m.id ? "Delete?" : <X size={14} aria-hidden />}
-                                                </button>
-                                            </li>
+                                                </span>
+                                            </ListCardItem>
                                         ))}
-                                    </ul>
+                                    </ListCard>
                                 </section>
                             );
     }
@@ -284,12 +284,10 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
         return (
                                 <section aria-label="Your foods">
                                     {heading && <h3 className="food-pick-heading">Your foods</h3>}
-                                    <ul className="food-pick-list">
+                                    <ListCard flat>
                                         {list.map(f => (
-                                            <li key={f.id}>
-                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: f, last: lastAmount(f) })}>
-                                                    <span className="food-pick-icon"><FoodIcon name={f.name} icon={f.icon} /></span>
-                                                    <span className="food-pick-text">
+                                            <ListCardItem key={f.id} leading={<span className="food-pick-icon"><FoodIcon name={f.name} icon={f.icon} /></span>} trailing={<Kcal value={f.servings[0] ? nutrientsFor(f.per100G, f.servings[0].grams).kcal : f.per100G.kcal} />} onClick={() => setStep({ kind: "amount", food: f, last: lastAmount(f) })}>
+<span className="food-pick-text">
                                                         <span className="food-pick-name"><FoodName name={f.name} brand={f.brand} /></span>
                                                         <span className="food-muted food-pick-amount">
                                                             {f.source === "Generic" && <VerifiedMark dataset={datasetOf(f)} />}
@@ -297,11 +295,9 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                                                             {f.servings[0] ? `1 ${f.servings[0].name} (${one(f.servings[0].grams)} g)` : "100 g"}
                                                         </span>
                                                     </span>
-                                                    <Kcal value={f.servings[0] ? nutrientsFor(f.per100G, f.servings[0].grams).kcal : f.per100G.kcal} />
-                                                </button>
-                                            </li>
+</ListCardItem>
                                         ))}
-                                    </ul>
+                                    </ListCard>
                                 </section>
                             );
     }
@@ -452,20 +448,16 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                                     <h3 id="food-picks-heading" className="food-pick-heading">
                                         {recents.some(r => r.timesAround > 0) ? `Picks for ${hourLabel(hour)}` : "Recent"}
                                     </h3>
-                                    <ul className="food-pick-list">
+                                    <ListCard flat>
                                         {recents.map(r => (
-                                            <li key={r.food.id}>
-                                                <button type="button" className="food-pick-item" onClick={() => setStep({ kind: "amount", food: r.food, last: r })}>
-                                                    <span className="food-pick-icon"><FoodIcon name={r.food.name} icon={r.food.icon} /></span>
-                                                    <span className="food-pick-text">
+                                            <ListCardItem key={r.food.id} leading={<span className="food-pick-icon"><FoodIcon name={r.food.name} icon={r.food.icon} /></span>} trailing={<Kcal value={nutrientsFor(r.food.per100G, r.grams).kcal} />} onClick={() => setStep({ kind: "amount", food: r.food, last: r })}>
+<span className="food-pick-text">
                                                         <span className="food-pick-name"><FoodName name={r.food.name} brand={r.food.brand} /></span>
                                                         <span className="food-muted food-pick-amount">{describeAmount({ ...r, foodId: r.food.id })}</span>
                                                     </span>
-                                                    <Kcal value={nutrientsFor(r.food.per100G, r.grams).kcal} />
-                                                </button>
-                                            </li>
+</ListCardItem>
                                         ))}
-                                    </ul>
+                                    </ListCard>
                                 </section>
                             )}
 
@@ -475,24 +467,20 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                             {bySource(products).map(group => (
                                 <section key={group.source} aria-label={group.source === "Generic" ? "Generic foods" : "Open Food Facts"}>
                                     <h3 className="food-pick-heading">{group.source === "Generic" ? "Generic foods" : "Open Food Facts"}</h3>
-                                    <ul className="food-pick-list">
+                                    <ListCard flat>
                                         {/* Products without calories after the complete ones, so the kcal column reads down. */}
                                         {[...group.items].sort((a, b) => Number(a.per100G.kcal == null) - Number(b.per100G.kcal == null)).map(p => (
-                                            <li key={p.externalId}>
-                                                <button type="button" className="food-pick-item" disabled={saving === p.externalId} onClick={() => pickProduct(p)}>
-                                                    <span className="food-pick-icon"><FoodIcon name={p.name} /></span>
-                                                    <span className="food-pick-text">
+                                            <ListCardItem key={p.externalId} leading={<span className="food-pick-icon"><FoodIcon name={p.name} /></span>} trailing={<Kcal value={p.per100G.kcal} />} onClick={() => pickProduct(p)}>
+<span className="food-pick-text">
                                                         <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>
                                                         <span className="food-muted food-pick-amount">
                                                             {p.source === "Generic" && saving !== p.externalId && <VerifiedMark dataset={p.dataset} />}
                                                             {saving === p.externalId ? "Saving…" : p.per100G.kcal != null ? "Per 100 g" : "values missing"}
                                                         </span>
                                                     </span>
-                                                    <Kcal value={p.per100G.kcal} />
-                                                </button>
-                                            </li>
+</ListCardItem>
                                         ))}
-                                    </ul>
+                                    </ListCard>
                                 </section>
                             ))}
 

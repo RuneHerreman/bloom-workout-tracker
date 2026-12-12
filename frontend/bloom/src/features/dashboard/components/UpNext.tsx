@@ -1,21 +1,26 @@
 import { useNavigate } from "react-router-dom";
 import { PlayIcon } from "lucide-react";
-import MoreLink from "../../../components/general/MoreLink.tsx";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import MoreLink from "../../../components/ui/MoreLink.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import { RESTED_DAYS, type MuscleRest, type UpNext as UpNextData } from "../transforms.ts";
 
 function sinceLastDone(iso: string | null): string {
-    if (!iso) return "not logged yet";
-    return `last done ${new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+    if (!iso) return "Not done yet";
+    return `Last ${new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 }
 
-const MAX_NAMED = 2;
+const MAX_NAMED = 3;
 
-/** "Glutes, quads +3 rested": the template's main muscles that have had their break. */
-function restedLine(muscles: MuscleRest[]): string {
-    const named = muscles.slice(0, MAX_NAMED).map((m, i) => (i ? m.muscle.toLowerCase() : m.muscle)).join(", ");
+/** The template's main muscles that have had their break, as quiet tags: "Quads", "Glutes", "+8". */
+function RestedTags({ muscles }: { muscles: MuscleRest[] }) {
     const more = muscles.length - MAX_NAMED;
-    return `${named}${more > 0 ? ` +${more}` : ""} rested ${RESTED_DAYS}+ days`;
+    return (
+        <p className="up-next-rested">
+            <span className="up-next-rested-label">Rested {RESTED_DAYS}+ days</span>
+            {muscles.slice(0, MAX_NAMED).map(m => <span key={m.muscle} className="up-next-tag">{m.muscle}</span>)}
+            {more > 0 && <span className="up-next-tag more">+{more}</span>}
+        </p>
+    );
 }
 
 /**
@@ -35,20 +40,16 @@ function UpNext({ next, hasTemplates }: { next: UpNextData | null; hasTemplates:
     }
     return (
         <section className="up-next" aria-label="Up next">
+            <p className="up-next-label">Up next</p>
             <div className="up-next-head">
-                <div>
-                    <p className="up-next-label">Up next</p>
+                <div className="up-next-title">
                     <p className="up-next-name">{next.template.name}</p>
                     <p className="up-next-meta">{next.template.exercises.length} exercises · {sinceLastDone(next.lastDone)}</p>
-                    {next.rested.length > 0 && <p className="up-next-meta">{restedLine(next.rested)}</p>}
                 </div>
-                <Button
-                    text="Start"
-                    icon={<PlayIcon size={14} />}
-                    style="green"
-                    onClick={() => navigate("/logbook", { state: { startTemplateId: next.template.id } })}
-                />
+                <Button variant="primary" icon={<PlayIcon aria-hidden />}
+                    onClick={() => navigate("/logbook", { state: { startTemplateId: next.template.id } })}>Start</Button>
             </div>
+            {next.rested.length > 0 && <RestedTags muscles={next.rested} />}
         </section>
     );
 }

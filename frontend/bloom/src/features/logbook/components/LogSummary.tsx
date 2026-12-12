@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { LoggedExercise, LoggedWorkout } from "../api.ts";
+import ChangeArrow from "../../../components/ui/ChangeArrow.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import { resolveHints } from "../logbookUtils.ts";
 import { withLoads } from "../../../utils/bodyweight.ts";
@@ -93,41 +94,42 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
     return (
         <section className="log-summary" aria-label="Session summary">
             {/* A few numbers with their names, nothing else: whatever has nothing to say is left out. */}
-            <dl className="log-summary-stats">
+            <dl className="ui-stat-grid log-summary-stats">
                 {hasStrength && (
-                    <div>
+                    <div className="ui-stat">
                         <dt>Volume</dt>
-                        <dd>{volume.value}<span>{volume.unit === "tonnes" ? "t" : "kg"}</span></dd>
-                        {change !== null && s.previous && (
-                            <dd className="log-summary-caption" title={`Compared with ${shortDate(s.previous.loggedAt)}`}>
-                                <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
-                                    {change > 0 ? "↑" : change < 0 ? "↓" : "→"} {Math.abs(change)}%
+                        <dd>{volume.value}<span className="ui-stat-unit"> {volume.unit === "tonnes" ? "t" : "kg"}</span>
+                            {change !== null && s.previous && (
+                                <span className="log-summary-delta" title={`Compared with ${shortDate(s.previous.loggedAt)}`}>
+                                    <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
+                                        <ChangeArrow change={change} />{Math.abs(change)}%
+                                    </span>
+                                    <span className="sr-only"> compared with {shortDate(s.previous.loggedAt)}</span>
                                 </span>
-                                <span className="sr-only"> compared with {shortDate(s.previous.loggedAt)}</span>
-                            </dd>
-                        )}
+                            )}
+                        </dd>
                     </div>
                 )}
                 {hasStrength && (
-                    <div>
+                    <div className="ui-stat">
                         <dt>Sets</dt>
                         <dd>{s.workingSets}</dd>
                     </div>
                 )}
                 {hasCardio && s.distanceKm > 0 && (
-                    <div>
+                    <div className="ui-stat">
                         <dt>Distance</dt>
-                        <dd>{s.distanceKm.toLocaleString("en-GB", { maximumFractionDigits: 1 })}<span>km</span></dd>
+                        <dd>{s.distanceKm.toLocaleString("en-GB", { maximumFractionDigits: 1 })}<span className="ui-stat-unit"> km</span></dd>
                     </div>
                 )}
                 {hasCardio && s.minutes > 0 && (
-                    <div>
+                    <div className="ui-stat">
                         <dt>Time</dt>
                         <dd className="log-summary-text">{formatDuration(Math.round(s.minutes))}</dd>
                     </div>
                 )}
                 {s.records.length > 0 && (
-                    <div title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n")}>
+                    <div className="ui-stat" title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n")}>
                         <dt>{s.records.length === 1 ? "Record" : "Records"}</dt>
                         <dd className="log-summary-record">{s.records.length}</dd>
                     </div>

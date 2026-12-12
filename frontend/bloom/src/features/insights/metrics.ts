@@ -5,7 +5,7 @@ export type MetricKey =
     | "workouts" | "volume" | "effort" | "records" | "lifts" | "muscles" | "load"
     | "weight" | "body-fat"
     | "calories" | "macros" | "protein" | "protein-per-kg" | "expenditure" | "energy-balance"
-    | "sleep" | "hrv" | "resting-hr" | "steps"
+    | "sleep" | "hrv" | "resting-hr" | "heart-rate" | "vo2-max" | "spo2" | "respiratory-rate" | "steps"
     | "cardio" | "best-efforts" | "routes" | "gear";
 
 export type SectionKey = "training" | "body" | "nutrition" | "recovery" | "cardio";
@@ -55,6 +55,10 @@ export const METRICS: MetricDef[] = [
     { key: "sleep", title: "Sleep", hint: "Time asleep per night", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "hrv", title: "HRV", hint: "Heart rate variability overnight", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "resting-hr", title: "Resting heart rate", hint: "Beats per minute at rest", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "heart-rate", title: "Heart rate", hint: "Every reading, averaged per day", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "vo2-max", title: "VO2 max", hint: "Cardio fitness estimate", section: "recovery", module: "healthData", defaultRange: "3M", daily: true },
+    { key: "spo2", title: "Blood oxygen", hint: "Average SpO2 per day", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "respiratory-rate", title: "Respiratory rate", hint: "Breaths per minute", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "steps", title: "Steps", hint: "Steps per day", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "cardio", title: "Cardio", hint: "Distance, time and pace per activity", section: "cardio", module: "cardio", defaultRange: "3M", daily: false },
     { key: "routes", title: "Routes", hint: "Every GPS track on one map", section: "cardio", module: "cardio", defaultRange: "All", daily: false, path: "/insights/routes" },

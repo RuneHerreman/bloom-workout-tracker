@@ -50,7 +50,7 @@ public class HandleActivityEvent(
         }
 
         var conn = connection.Value;
-        if (!await ActivitySourceLookup.CardioOn(uow, conn.UserId))
+        if (!await ActivitySourceLookup.Enabled(source, uow, conn.UserId))
             return new HandleActivityEventOutput(ActivityEventOutcome.Ignored);
 
         if (input.Change == ActivityChange.Deleted)

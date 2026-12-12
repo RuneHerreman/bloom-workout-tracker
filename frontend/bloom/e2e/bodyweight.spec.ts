@@ -45,7 +45,7 @@ test.describe("bodyweight exercises", () => {
 
             // More help than there is body weight: refused, and the reason is on screen where Save is.
             await amount.fill("500");
-            await p.getByRole("button", { name: "Save changes" }).first().click();
+            await p.getByRole("button", { name: /^Save( changes)?$/ }).first().click();
             await expect(p.locator(".error-banner").filter({ hasText: "leaves nothing to lift" }).last()).toBeInViewport();
             expect(saves).toBe(0);
         });

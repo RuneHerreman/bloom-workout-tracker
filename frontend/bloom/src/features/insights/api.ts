@@ -1,5 +1,6 @@
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
 import type { Bucket } from "./range.ts";
+import type { BestEffort } from "../activity/bestEfforts.ts";
 import type { InsightTopic } from "../settings/types.ts";
 
 // The series behind the Insights graphs (dates yyyy-MM-dd, UTC days, weeks from Monday). Checked against openapi.json.
@@ -104,6 +105,36 @@ export interface GetCardioSeriesOutput {
     points: CardioPoint[];
     sessions: CardioSession[];
 }
+
+// The Insights index in one call: just what its tiles draw. A section is null when its module or setting is off.
+
+export interface OverviewWeek { workouts: number; volumeKg: number; avgRir: number | null }
+export interface OverviewLift { exerciseId: string; name: string; currentE1rmKg: number; spark: number[] }
+export interface OverviewMuscle { muscle: string; sets: number; setsPerWeek: number }
+export interface OverviewTraining {
+    weeklyGoal: number;
+    weeks: OverviewWeek[];
+    monthlyRecords: number[];
+    lift: OverviewLift | null;
+    muscles: OverviewMuscle[];
+}
+export interface OverviewBodyStats { trendKg: number | null; weightLine: number[]; weightDots: number[]; bodyFat: number[] }
+export interface OverviewCardio { weeklyKm: number[]; best: BestEffort | null; bestSport: string | null; bestProgression: number[] }
+export interface OverviewHealth { sleepMin: (number | null)[]; hrv: (number | null)[]; restingHr: (number | null)[]; steps: (number | null)[] }
+export interface OverviewFoodDay { logged: boolean; kcal: number; proteinG: number; fatG: number; carbsG: number }
+export interface OverviewFood { days: OverviewFoodDay[]; targetKcal: number | null; targetProteinG: number | null }
+export interface OverviewExpenditure { kcal: number; weekly: (number | null)[]; balance: (number | null)[] }
+export interface GetInsightsOverviewOutput {
+    training: OverviewTraining;
+    loadFitness: number[] | null;
+    body: OverviewBodyStats;
+    cardio: OverviewCardio | null;
+    health: OverviewHealth | null;
+    food: OverviewFood | null;
+    expenditure: OverviewExpenditure | null;
+}
+
+export const getInsightsOverview = (today: string) => fetchFromServer<GetInsightsOverviewOutput>(`insights/overview?today=${today}`, "GET");
 
 export type TrainingSeries = GetTrainingSeriesOutput;
 export type LiftSeries = GetLiftSeriesOutput;

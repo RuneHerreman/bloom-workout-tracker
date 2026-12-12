@@ -1,15 +1,6 @@
 /* ── Section ─────────────────────────────────────────────────────────────────── */
 
-.profile-section {
-    display: flex;
-    flex-direction: column;
-    gap: 1.1rem;
-    padding: 1.25rem 1.4rem;
-    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
-    border-radius: var(--widget-border-radius);
-    background: var(--surface-lighter);
-    scroll-margin-top: 1.25rem;
-}
+.profile-section { gap: 1.1rem; scroll-margin-top: 1.25rem; }
 .profile-unit input { padding-right: 2.5rem; }
 
 /* Choice buttons in a tray, the picked one lifted: same look as the insights segmented control. */
@@ -38,14 +29,6 @@
 .profile-segmented button:hover { color: var(--ink); }
 .profile-segmented button.active { background: var(--surface-lighter); color: var(--ink); box-shadow: var(--shadow-sm); }
 .profile-save-bar > div { display: flex; gap: 0.5rem; }
-
-.profile-section-title {
-    text-transform: none;
-    font-family: var(--sans), sans-serif;
-    font-size: var(--text-md);
-    font-weight: 550;
-    color: var(--dark-text);
-}
 
 .profile-field {
     display: flex;
@@ -114,27 +97,13 @@
     background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 
-/* ── Danger zone ─────────────────────────────────────────────────────────────── */
-
-.profile-danger-section {
-    padding: 1.25rem;
-    border: 0.0625rem solid color-mix(in srgb, var(--danger-base) 25%, transparent);
-    border-radius: var(--widget-border-radius);
-    background: color-mix(in srgb, var(--danger-base) 3%, transparent);
-}
-
 /* ── Responsive ──────────────────────────────────────────────────────────────── */
 
 @media (max-width: 1024px) {
-  .profile-section { scroll-margin-top: 3.75rem; padding: 1.1rem; }
+  .profile-section { scroll-margin-top: 3.75rem; }
   .profile-save-bar span { display: none; }
 }
 
-/* ── Section header with description ─────────────────────────────────────────── */
-
-.profile-section-head { display: flex; flex-direction: column; gap: 0.35rem; }
-
-.profile-section-desc { font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.45; }
 .gear-wear-track { flex: 0 0 6rem; height: 0.3rem; border-radius: 1rem; background: var(--grey-light); overflow: hidden; }
 .gear-wear-track span { display: block; height: 100%; border-radius: inherit; background: var(--primary-light); }
 

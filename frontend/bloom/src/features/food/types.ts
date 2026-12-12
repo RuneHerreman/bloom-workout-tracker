@@ -372,6 +372,8 @@ export interface NutritionGoalData {
     checkInDay: Weekday;
     /** % more calories on training days than the average (#130); 0 = the same every day. */
     trainingShiftPct?: number;
+    /** The weight to reach (#193); null = none. The check-in suggests maintenance once the trend gets there. */
+    targetWeightKg?: number | null;
 }
 
 export interface CheckInData {

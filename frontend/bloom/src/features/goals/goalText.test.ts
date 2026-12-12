@@ -69,7 +69,7 @@ describe("where it stands", () => {
         expect(outlookText(at({ ...range, to: null }), now)).toBe("Likely from 5 Jan 2027, but it may take more than 12 weeks.");
         expect(outlookText(at({ outlook: "Later", from: null, to: null }), now)).toBe("More than 12 weeks away on your current trend.");
         expect(outlookText(at({ outlook: "NotOnTrend", from: null, to: null }), now)).toBe("Not on your current trend.");
-        expect(outlookText(at(null), now)).toBe("A likely date shows after about 8 weeks of this lift.");
+        expect(outlookText(at(null), now)).toBe("Needs about 8 weeks of data for a date.");
         expect([shortOutlook(at(range), now), shortOutlook(at({ ...range, to: null }), now)]).toEqual(["5 Jan 2027 – 20 Feb 2027", "From 5 Jan 2027"]);
     });
 

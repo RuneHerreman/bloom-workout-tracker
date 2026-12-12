@@ -1,0 +1,28 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Shared.Exceptions;
+
+namespace Bloom.Application.ActivitySources;
+
+public sealed record MergeInboxActivityInput(Guid Id, Guid WorkoutId);
+public sealed record MergeInboxActivityOutput;
+
+/// <summary>
+/// Says an inbox activity is a workout the person already logged: no second workout is made, and it never comes back.
+/// </summary>
+public class MergeInboxActivity(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<MergeInboxActivityInput, MergeInboxActivityOutput>
+{
+    public async Task<MergeInboxActivityOutput> Execute(MergeInboxActivityInput input, CancellationToken ct = default)
+    {
+        var item = await ActivityInbox.Find(uow, currentUser.UserId, input.Id, ct);
+        var workout = await uow.Repo<ILoggedWorkoutRepository>().ById(new LoggedWorkoutId(input.WorkoutId));
+        if (!workout.HasValue || workout.Value.UserId != currentUser.UserId)
+            throw new LoggedWorkoutNotFoundException("That workout was not found.");
+
+        try { item.MergeInto(input.WorkoutId); }
+        catch (InvalidOperationException ex) { throw new InboxActivityConflictException(ex.Message); }
+        await uow.Repo<Bloom.Domain.ActivitySources.IInboxActivityRepository>().Save(item);
+        await uow.Do(ct);
+        return new MergeInboxActivityOutput();
+    }
+}

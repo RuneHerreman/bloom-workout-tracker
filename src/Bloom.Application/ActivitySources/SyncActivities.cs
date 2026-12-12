@@ -29,7 +29,7 @@ public class SyncActivities(
         var source = sources.Named(input.Source);
         var connection = await uow.Repo<IActivitySourceConnectionRepository>().ByUserId(currentUser.UserId, input.Source, ct);
         if (!connection.HasValue || !Due(source, connection.Value, DateTime.UtcNow)) return new SyncActivitiesOutput(0);
-        if (!await ActivitySourceLookup.CardioOn(uow, currentUser.UserId)) return new SyncActivitiesOutput(0);
+        if (!await ActivitySourceLookup.Enabled(source, uow, currentUser.UserId)) return new SyncActivitiesOutput(0);
 
         var imported = await importer.CatchUp(source, connection.Value, uow, ct);
         logger.LogInformation("{Source} sync for user {UserId}: {Count} new activities", source.Name, currentUser.UserId, imported);

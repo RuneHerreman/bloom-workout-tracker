@@ -44,6 +44,18 @@ public sealed class GetHealthDataTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Sleep_carries_local_bedtime_and_wake_time_even_across_midnight()
+    {
+        // 22:50 to 06:30 local at +02:00 is 20:50 to 04:30 UTC.
+        var end = new DateTime(2025, 6, 10, 4, 30, 0, DateTimeKind.Utc);
+        await SleepSessionRepository.Save(SleepSession.Create(_user, HealthDataSource.Oura, "n1", end.AddMinutes(-460), end, 120, asleepMin: 440));
+
+        var s = Assert.Single((await Get().Execute(new GetHealthDataInput(Day, Day))).Sleep);
+
+        Assert.Equal((new TimeOnly(22, 50), new TimeOnly(6, 30)), (s.Bedtime, s.WakeTime));
+    }
+
+    [Fact]
     public async Task Other_users_data_is_not_returned()
     {
         await DailyActivityRepository.Save(DailyActivity.Create(EntityId.New<UserId>(), Day, HealthDataSource.Garmin, "x", steps: 1));

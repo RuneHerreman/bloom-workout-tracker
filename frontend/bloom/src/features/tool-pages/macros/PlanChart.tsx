@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AXIS_TICK, VizTooltip } from "../../insights/components/ChartParts.tsx";
 import { formatTick, niceAxis, timeTicks } from "../../insights/components/chartAxis.ts";
+import ChartReadout from "../../../components/ui/ChartReadout.tsx";
+import Legend from "../../../components/ui/Legend.tsx";
 import type { SeriesPoint } from "../../insights/bodySeries.ts";
+import { arrivalDate, formatArrival, weeksToTarget } from "./macroPlan.ts";
 
 const DAY = 86_400_000;
 
@@ -15,15 +18,19 @@ const fmtDate = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "n
  * Your weight trend over the recent past, and the plan carried on from where
  * the trend is today: the two lines should point the same way. Weigh-ins are
  * faint dots, so a single heavy morning doesn't read as a change of course.
+ * With a target weight (#193) the plan levels off there, and the target is a line of its own.
  */
-function PlanChart({ points, kgPerWeek, weeks }: { points: SeriesPoint[]; kgPerWeek: number; weeks: number }) {
+function PlanChart({ points, kgPerWeek, weeks, targetKg = null }: { points: SeriesPoint[]; kgPerWeek: number; weeks: number; targetKg?: number | null }) {
     const [now] = useState(() => Date.now());
     const last = points[points.length - 1];
     const startKg = last.trend;
+    const toTarget = targetKg !== null ? weeksToTarget(startKg, kgPerWeek, targetKg) : null;
+    const levelsOff = toTarget !== null && toTarget < weeks;
     const rows: Row[] = [
         ...points.map(p => ({ t: p.t, raw: p.raw, trend: p.trend })),
         { t: now, plan: startKg },
-        { t: now + weeks * 7 * DAY, plan: startKg + kgPerWeek * weeks },
+        ...(levelsOff ? [{ t: now + toTarget * 7 * DAY, plan: targetKg! }] : []),
+        { t: now + weeks * 7 * DAY, plan: levelsOff ? targetKg! : startKg + kgPerWeek * weeks },
     ];
     // Hand the trend over to the plan at its last point, so the lines meet.
     rows[points.length - 1].plan = startKg;
@@ -31,20 +38,28 @@ function PlanChart({ points, kgPerWeek, weeks }: { points: SeriesPoint[]; kgPerW
     const start = new Date(points[0].t - 3 * DAY);
     const end = new Date(now + weeks * 7 * DAY);
     const spanDays = (end.getTime() - start.getTime()) / DAY;
-    const values = rows.flatMap(r => [r.raw, r.trend, r.plan]).filter((v): v is number => v !== undefined);
+    const values = [...rows.flatMap(r => [r.raw, r.trend, r.plan]), targetKg ?? undefined].filter((v): v is number => v !== undefined);
     const { domain, ticks } = niceAxis(Math.min(...values), Math.max(...values));
     const xTicks = timeTicks(start, end);
 
+    const endKg = levelsOff ? targetKg! : startKg + kgPerWeek * weeks;
+    const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+    const arrival = toTarget !== null && targetKg !== null ? formatArrival(arrivalDate(new Date(now), toTarget)) : null;
+
     return (
         <>
-            <div className="viz-chart plan-chart" role="img" aria-label={`Weight trend for the last weeks, and the plan from today: ${fmt(startKg)} to ${fmt(startKg + kgPerWeek * weeks)} in ${weeks} weeks`}>
+            <ChartReadout rest={{ label: "Trend now", value: num(startKg), unit: "kg" }}
+                side={arrival && targetKg !== null
+                    ? { label: `Target by ${arrival}`, value: num(targetKg), unit: "kg" }
+                    : { label: `In ${weeks} weeks`, value: num(endKg), unit: "kg" }} />
+            <div className="viz-chart plan-chart" role="img" aria-label={`Weight trend for the last weeks, and the plan from today: ${fmt(startKg)} to ${fmt(endKg)} in ${weeks} weeks${arrival && targetKg !== null ? `, reaching ${fmt(targetKg)} by ${arrival}` : ""}`}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={rows} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+                    <ComposedChart data={rows} margin={{ top: 10, right: 0, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
                         <XAxis dataKey="t" type="number" scale="time" domain={[start.getTime(), end.getTime()]} ticks={xTicks}
                             tickFormatter={(t: number, i: number) => formatTick(t, xTicks[i - 1], spanDays)}
                             tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8} />
-                        <YAxis domain={domain} ticks={ticks} tickFormatter={v => `${v} kg`} tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} />
+                        <YAxis orientation="right" domain={domain} ticks={ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} />
                         <Tooltip
                             cursor={{ stroke: "var(--viz-axis)", strokeDasharray: "3 3" }}
                             content={({ active, payload }) => {
@@ -58,6 +73,9 @@ function PlanChart({ points, kgPerWeek, weeks }: { points: SeriesPoint[]; kgPerW
                                 return <VizTooltip title={r.t > now ? `${fmtDate(r.t)} (plan)` : fmtDate(r.t)} rows={rows} />;
                             }}
                         />
+                        {targetKg !== null && (
+                            <ReferenceLine y={targetKg} stroke="var(--viz-2)" strokeWidth={1.5} strokeDasharray="2 4" ifOverflow="extendDomain" />
+                        )}
                         <Line type="linear" dataKey="raw" stroke="none" isAnimationActive={false} activeDot={false}
                             dot={(p: { cx?: number; cy?: number; index?: number }) => p.cx == null || p.cy == null
                                 ? <g key={p.index} />
@@ -69,11 +87,12 @@ function PlanChart({ points, kgPerWeek, weeks }: { points: SeriesPoint[]; kgPerW
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>
-            <ul className="trend-legend">
-                <li><span className="trend-key trend-key-series plain" aria-hidden />Your trend</li>
-                <li><span className="trend-key e1rm-key-dot" aria-hidden />Weigh-ins</li>
-                <li><span className="trend-key trend-key-record e1rm-key-record" aria-hidden />The plan</li>
-            </ul>
+            <Legend items={[
+                { label: "Trend", color: "var(--viz-1)" },
+                { label: "Weigh-ins", color: "color-mix(in srgb, var(--viz-1) 35%, transparent)" },
+                { label: "Plan", color: "var(--viz-axis)", dashed: true },
+                ...(targetKg !== null ? [{ label: "Target", color: "var(--viz-2)", dashed: true }] : []),
+            ]} />
         </>
     );
 }

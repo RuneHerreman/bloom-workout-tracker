@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Bloom.Infrastructure.GoogleHealth;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -13,7 +13,7 @@ public sealed record GoogleHealthCallbackRequest(
     [FromQuery] string? Code,
     [FromQuery] string? State,
     [FromQuery] string? Error,
-    [FromServices] IUseCase<ConnectGoogleHealthInput, ConnectGoogleHealthOutput> UseCase,
+    [FromServices] IUseCase<ConnectHealthSourceInput, ConnectHealthSourceOutput> UseCase,
     [FromServices] ICurrentUser CurrentUser,
     [FromServices] IOptions<GoogleHealthOptions> Options,
     [FromServices] IDataProtectionProvider DataProtectionProvider
@@ -40,11 +40,11 @@ public static class GoogleHealthCallbackController
             return TypedResults.BadRequest("Invalid state parameter");
         }
 
-        var output = await request.UseCase.Execute(new ConnectGoogleHealthInput(request.Code), ct);
+        var output = await request.UseCase.Execute(new ConnectHealthSourceInput(GoogleHealthApiClient.SourceName, request.Code), ct);
         return TypedResults.Redirect(back + output.Outcome switch
         {
-            ConnectGoogleHealthOutcome.MissingScope => "missing-scope",
-            ConnectGoogleHealthOutcome.ImportFailed => "import-failed",
+            ConnectHealthSourceOutcome.MissingScope => "missing-scope",
+            ConnectHealthSourceOutcome.ImportFailed => "import-failed",
             _ => "connected",
         });
     }

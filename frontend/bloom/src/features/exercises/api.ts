@@ -1,3 +1,4 @@
+import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType } from "../../types.ts";
 import { normalizeMuscles } from "./muscles.ts";
@@ -32,6 +33,7 @@ export interface ExerciseFilters {
     exerciseTypes?: ExerciseType[];
 }
 
+const exerciseStore = persistedPeek<Exercise[]>("exercises");
 let _allExercises: Promise<Exercise[]> | null = null;
 
 export function searchExercises(filters?: ExerciseFilters): Promise<Exercise[]> {
@@ -43,7 +45,7 @@ export function searchExercises(filters?: ExerciseFilters): Promise<Exercise[]> 
 
     if (!hasFilters) {
         if (!_allExercises) {
-            _allExercises = remember(offlineCache.withFallback("exercises", () => fetchFromServer<Exercise[]>("exercises", "GET"))
+            _allExercises = remember(exerciseStore.track(offlineCache.withFallback("exercises", () => fetchFromServer<Exercise[]>("exercises", "GET")))
                 .catch(e => { _allExercises = null; throw e; }));
         }
         return _allExercises;
@@ -57,7 +59,7 @@ export function searchExercises(filters?: ExerciseFilters): Promise<Exercise[]> 
 }
 
 export function peekExercises(): Exercise[] | undefined {
-    return peek(_allExercises);
+    return peek(_allExercises) ?? exerciseStore.read();
 }
 
 /** Drops the cached exercise list (e.g. after an import was undone). */

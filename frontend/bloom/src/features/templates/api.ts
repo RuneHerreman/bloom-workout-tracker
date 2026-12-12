@@ -1,3 +1,4 @@
+import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType, DistanceUnit } from "../../types.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
@@ -101,18 +102,19 @@ export function createPlyometricPlannedSet(order: number, reps: number): Planned
 
 // ── API functions ─────────────────────────────────────────────────────────────
 
+const templateStore = persistedPeek<WorkoutTemplate[]>("templates");
 let _templatesCache: Promise<WorkoutTemplate[]> | null = null;
 
 export function getTemplates(): Promise<WorkoutTemplate[]> {
     if (!_templatesCache) {
-        _templatesCache = remember(offlineCache.withFallback("templates", () => fetchFromServer<WorkoutTemplate[]>("templates", "GET"))
+        _templatesCache = remember(templateStore.track(offlineCache.withFallback("templates", () => fetchFromServer<WorkoutTemplate[]>("templates", "GET")))
             .catch(e => { _templatesCache = null; throw e; }));
     }
     return _templatesCache;
 }
 
 export function peekTemplates(): WorkoutTemplate[] | undefined {
-    return peek(_templatesCache);
+    return peek(_templatesCache) ?? templateStore.read();
 }
 
 /** Drops the cached templates (e.g. after an import was undone). */

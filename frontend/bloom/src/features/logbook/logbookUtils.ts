@@ -1,5 +1,6 @@
 import type { LoggedWorkout, LoggedSet, LoggedExercise } from "./api.ts";
 import type { SetMarker, SetHint } from "./api.ts";
+import { toKm, toMinutes } from "../insights/analysis.ts";
 import type { PlannedSet, WorkoutTemplate } from "../templates/api.ts";
 import { withSuggestion, type Suggester } from "./suggestions.ts";
 import {
@@ -173,6 +174,19 @@ function fmtNum(n: number): string {
 }
 
 // ── Sorting ──────────────────────────────────────────────────────────────────
+
+/** What a cardio-only log is about, for the list: "5.2 km · 26 min" (distance when there is one, then time). Null when it isn't cardio or has neither. */
+export function cardioSummary(log: LoggedWorkout): string | null {
+    const sets = log.exercises.flatMap(e => e.sets);
+    if (sets.length === 0 || sets.some(s => s.type !== "Cardio")) return null;
+    const km = sets.reduce((sum, s) => sum + toKm(s.distance, s.distanceUnit), 0);
+    const min = Math.round(sets.reduce((sum, s) => sum + toMinutes(s.duration), 0));
+    const parts = [
+        km > 0 ? `${Math.round(km * 10) / 10} km` : null,
+        min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m` : min > 0 ? `${min} min` : null,
+    ].filter(Boolean);
+    return parts.length ? parts.join(" · ") : null;
+}
 
 export const newestFirst = (a: LoggedWorkout, b: LoggedWorkout) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime();
 

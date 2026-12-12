@@ -1904,6 +1904,33 @@
         ]
       }
     },
+    "/api/google-health/exercise-rules": {
+      "put": {
+        "tags": [
+          "Google Health"
+        ],
+        "description": "What happens to the workouts Google Health reports: wait in the activity inbox, be logged when they match the rules, or not be fetched.",
+        "operationId": "SetGoogleExerciseRulesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGoogleExerciseRulesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/google-health/disconnect": {
       "delete": {
         "tags": [
@@ -1930,6 +1957,131 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox": {
+      "get": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Activities connected apps reported that wait for a decision, newest first, with the workouts logged around the same time.",
+        "operationId": "GetActivityInboxController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetActivityInboxOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/accept": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Log the activity as a workout.",
+        "operationId": "AcceptInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptInboxActivityOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/merge": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Say the activity is a workout already logged: no second workout is made.",
+        "operationId": "MergeInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeInboxActivityBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/dismiss": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Leave the activity out; it is remembered, so syncing doesn\u0027t bring it back.",
+        "operationId": "DismissInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         },
         "security": [
@@ -2062,6 +2214,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetYearInReviewOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/insights/overview": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "description": "Everything the Insights index tiles draw, in one call: short series of training, body, cardio, health and food. A section is null when its module or setting is switched off (and isn\u0027t worked out).",
+        "operationId": "GetInsightsOverviewController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInsightsOverviewOutput"
                 }
               }
             }
@@ -4557,6 +4744,18 @@
           }
         }
       },
+      "AcceptInboxActivityOutput": {
+        "required": [
+          "loggedWorkoutId"
+        ],
+        "type": "object",
+        "properties": {
+          "loggedWorkoutId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "AccessTokenData": {
         "required": [
           "id",
@@ -6320,6 +6519,12 @@
               "boolean"
             ]
           },
+          "substituteHeartRate": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "foodSuggestions": {
             "type": [
               "null",
@@ -6342,6 +6547,7 @@
           "weeklyCheckIn",
           "nutrientTargets",
           "trainingDayTargets",
+          "substituteHeartRate",
           "foodSuggestions"
         ],
         "type": "object",
@@ -6380,6 +6586,9 @@
             "type": "boolean"
           },
           "trainingDayTargets": {
+            "type": "boolean"
+          },
+          "substituteHeartRate": {
             "type": "boolean"
           },
           "foodSuggestions": {
@@ -6694,6 +6903,20 @@
           }
         }
       },
+      "GetActivityInboxOutput": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxActivityData"
+            }
+          }
+        }
+      },
       "GetAssociationsOutput": {
         "required": [
           "associations"
@@ -6826,7 +7049,8 @@
         "required": [
           "activity",
           "sleep",
-          "heart"
+          "heart",
+          "heartRate"
         ],
         "type": "object",
         "properties": {
@@ -6846,6 +7070,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HeartMetricsData"
+            }
+          },
+          "heartRate": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeartRateDayData"
             }
           }
         }
@@ -6869,6 +7099,80 @@
           },
           "automatic": {
             "$ref": "#/components/schemas/AutomaticZonesData"
+          }
+        }
+      },
+      "GetInsightsOverviewOutput": {
+        "required": [
+          "training",
+          "loadFitness",
+          "body",
+          "cardio",
+          "health",
+          "food",
+          "expenditure"
+        ],
+        "type": "object",
+        "properties": {
+          "training": {
+            "$ref": "#/components/schemas/OverviewTraining"
+          },
+          "loadFitness": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "body": {
+            "$ref": "#/components/schemas/OverviewBodyStats"
+          },
+          "cardio": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OverviewCardio"
+              }
+            ]
+          },
+          "health": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OverviewHealth"
+              }
+            ]
+          },
+          "food": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OverviewFood"
+              }
+            ]
+          },
+          "expenditure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OverviewExpenditure"
+              }
+            ]
           }
         }
       },
@@ -7377,6 +7681,16 @@
               ],
               "format": "double"
             }
+          },
+          "hrSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HeartRateSource"
+              }
+            ]
           }
         }
       },
@@ -7972,6 +8286,36 @@
           },
           "webhooks": {
             "type": "boolean"
+          },
+          "exerciseMode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "exerciseMinMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 20
+          },
+          "exerciseCategories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "pendingActivities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -8163,6 +8507,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "vo2Max": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -8234,6 +8587,64 @@
             "format": "double"
           }
         }
+      },
+      "HeartRateDayData": {
+        "required": [
+          "date",
+          "source",
+          "sampleCount",
+          "avgBpm",
+          "minBpm",
+          "maxBpm"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sampleCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avgBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HeartRateSource": {
+        "enum": [
+          "GoogleHealth",
+          null
+        ]
       },
       "HeartRateZoneMethod": {
         "enum": [
@@ -9124,6 +9535,113 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "InboxActivityData": {
+        "required": [
+          "id",
+          "source",
+          "name",
+          "exercise",
+          "category",
+          "startedAt",
+          "durationMinutes",
+          "distanceKm",
+          "avgHeartRate",
+          "kcal",
+          "overlaps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "avgHeartRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "overlaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxOverlapData"
+            }
+          }
+        }
+      },
+      "InboxMode": {
+        "enum": [
+          "Inbox",
+          "Auto",
+          "Off"
+        ],
+        "default": "Inbox"
+      },
+      "InboxOverlapData": {
+        "required": [
+          "workoutId",
+          "name",
+          "loggedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -10178,7 +10696,7 @@
               "boolean"
             ]
           },
-          "voiceLogging": {
+          "voiceInput": {
             "type": [
               "null",
               "boolean"
@@ -10235,7 +10753,7 @@
       "LoggingAidPreferences": {
         "required": [
           "quickLog",
-          "voiceLogging",
+          "voiceInput",
           "recentFoodsFirst",
           "detailedNutrients",
           "foodTimelineFrom",
@@ -10247,7 +10765,7 @@
           "quickLog": {
             "type": "boolean"
           },
-          "voiceLogging": {
+          "voiceInput": {
             "type": "boolean"
           },
           "recentFoodsFirst": {
@@ -10462,6 +10980,18 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MergeInboxActivityBody": {
+        "required": [
+          "workoutId"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -11060,6 +11590,15 @@
             ],
             "format": "int32",
             "default": 0
+          },
+          "targetWeightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -11124,6 +11663,444 @@
                 "$ref": "#/components/schemas/AverageTargetsData"
               }
             ]
+          }
+        }
+      },
+      "OverviewBodyStats": {
+        "required": [
+          "trendKg",
+          "weightLine",
+          "weightDots",
+          "bodyFat"
+        ],
+        "type": "object",
+        "properties": {
+          "trendKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "weightLine": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "weightDots": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "bodyFat": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          }
+        }
+      },
+      "OverviewCardio": {
+        "required": [
+          "weeklyKm",
+          "best",
+          "bestSport",
+          "bestProgression"
+        ],
+        "type": "object",
+        "properties": {
+          "weeklyKm": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "best": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BestEffortData"
+              }
+            ]
+          },
+          "bestSport": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bestProgression": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          }
+        }
+      },
+      "OverviewExpenditure": {
+        "required": [
+          "kcal",
+          "weekly",
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weekly": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "balance": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "OverviewFood": {
+        "required": [
+          "days",
+          "targetKcal",
+          "targetProteinG"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewFoodDay"
+            }
+          },
+          "targetKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "targetProteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "OverviewFoodDay": {
+        "required": [
+          "logged",
+          "kcal",
+          "proteinG",
+          "fatG",
+          "carbsG"
+        ],
+        "type": "object",
+        "properties": {
+          "logged": {
+            "type": "boolean"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "OverviewHealth": {
+        "required": [
+          "sleepMin",
+          "hrv",
+          "restingHr",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "sleepMin": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "hrv": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "null",
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "restingHr": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "null",
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "OverviewLift": {
+        "required": [
+          "exerciseId",
+          "name",
+          "currentE1rmKg",
+          "spark"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currentE1rmKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "spark": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          }
+        }
+      },
+      "OverviewMuscle": {
+        "required": [
+          "muscle",
+          "sets",
+          "setsPerWeek"
+        ],
+        "type": "object",
+        "properties": {
+          "muscle": {
+            "type": "string"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "setsPerWeek": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "OverviewTraining": {
+        "required": [
+          "weeklyGoal",
+          "weeks",
+          "monthlyRecords",
+          "lift",
+          "muscles"
+        ],
+        "type": "object",
+        "properties": {
+          "weeklyGoal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewWeek"
+            }
+          },
+          "monthlyRecords": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "lift": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OverviewLift"
+              }
+            ]
+          },
+          "muscles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewMuscle"
+            }
+          }
+        }
+      },
+      "OverviewWeek": {
+        "required": [
+          "workouts",
+          "volumeKg",
+          "avgRir"
+        ],
+        "type": "object",
+        "properties": {
+          "workouts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "volumeKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "avgRir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -12479,6 +13456,35 @@
           }
         }
       },
+      "SetGoogleExerciseRulesBody": {
+        "required": [
+          "mode",
+          "minMinutes",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "minMinutes": {
+            "maximum": 600,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SetNutrientTargetsBody": {
         "required": [
           "nutrients"
@@ -12550,6 +13556,15 @@
               "string"
             ],
             "format": "date"
+          },
+          "targetWeightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -12616,7 +13631,9 @@
           "deepMin",
           "remMin",
           "efficiencyPct",
-          "score"
+          "score",
+          "bedtime",
+          "wakeTime"
         ],
         "type": "object",
         "properties": {
@@ -12704,6 +13721,14 @@
               "string"
             ],
             "format": "int32"
+          },
+          "bedtime": {
+            "type": "string",
+            "format": "time"
+          },
+          "wakeTime": {
+            "type": "string",
+            "format": "time"
           }
         }
       },
@@ -12830,6 +13855,24 @@
               "string"
             ],
             "format": "int32"
+          },
+          "body": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "exercise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -14052,6 +15095,9 @@
     },
     {
       "name": "Google Health"
+    },
+    {
+      "name": "Activity inbox"
     },
     {
       "name": "Leaderboard"

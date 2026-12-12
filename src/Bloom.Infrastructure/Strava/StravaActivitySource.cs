@@ -39,7 +39,7 @@ public class StravaActivitySource(
                $"&state={Uri.EscapeDataString(state)}";
     }
 
-    public async Task<ActivitySourceAccount> ExchangeCode(string code, CancellationToken ct = default)
+    public async Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default)
     {
         var opts = options.Value;
         var response = await http.PostAsync("https://www.strava.com/oauth/token",
@@ -58,14 +58,14 @@ public class StravaActivitySource(
         var athlete = raw.Athlete ?? throw new InvalidOperationException("No athlete data in Strava response");
         var expiresAt = DateTimeOffset.FromUnixTimeSeconds(raw.ExpiresAt).UtcDateTime;
 
-        return new ActivitySourceAccount(
+        return new SourceAccount(
             athlete.Id.ToString(CultureInfo.InvariantCulture),
             $"{athlete.FirstName} {athlete.LastName}".Trim(),
-            new ActivitySourceTokens(raw.AccessToken, raw.RefreshToken, expiresAt)
+            new SourceTokens(raw.AccessToken, raw.RefreshToken, expiresAt)
         );
     }
 
-    public async Task<ActivitySourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
+    public async Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
     {
         var opts = options.Value;
         try
@@ -83,7 +83,7 @@ public class StravaActivitySource(
             var raw = await response.Content.ReadFromJsonAsync<StravaRefreshResponse>(JsonOpts, ct)
                       ?? throw new InvalidOperationException("Strava refresh response was null");
 
-            return new ActivitySourceTokens(
+            return new SourceTokens(
                 raw.AccessToken,
                 raw.RefreshToken,
                 DateTimeOffset.FromUnixTimeSeconds(raw.ExpiresAt).UtcDateTime

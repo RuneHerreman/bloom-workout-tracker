@@ -6,7 +6,7 @@
 .progress-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .progress-ring-track { fill: none; stroke: var(--grey-light); stroke-width: 9; }
 .progress-ring-fill { fill: none; stroke: var(--ring-color); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray 0.4s ease-out; }
-.progress-ring-text { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1.1; text-align: center; }
+.progress-ring-text { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1.2; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .progress-ring-fill { transition: none; } }
 
 .sparkline, .minibars { display: block; width: 100%; height: 2.5rem; overflow: visible; }

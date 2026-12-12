@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RotateCcw, Check, Undo2, AlertTriangle } from "lucide-react";
 import type { ImportResult } from "../logbook/api.ts";
+import Card from "../../components/ui/Card.tsx";
 
 export interface Done {
     result: ImportResult;
@@ -26,7 +27,7 @@ function DoneStep({ done, onUndo, onAgain, onOpen }: { done: Done; onUndo: () =>
 
     if (done.undone) {
         return (
-            <div className="imp-card imp-center imp-done">
+            <Card as="div" className="imp-center imp-done">
                 <span className="imp-done-icon muted"><RotateCcw size={24} /></span>
                 <h2>Import undone</h2>
                 <p className="imp-muted">
@@ -35,12 +36,12 @@ function DoneStep({ done, onUndo, onAgain, onOpen }: { done: Done; onUndo: () =>
                         : `The ${plural(result.imported, "workout")}${done.templateIds.length ? `, ${plural(done.templateIds.length, "template")}` : ""}${done.exerciseIds.length ? `, ${plural(done.exerciseIds.length, "new exercise")}` : ""}${weighIns ? ` and ${plural(weighIns, "weigh-in")}` : ""} from this import were removed.`}
                 </p>
                 <button className="imp-btn primary" onClick={onAgain}>Import a file</button>
-            </div>
+            </Card>
         );
     }
 
     return (
-        <div className="imp-card imp-center imp-done">
+        <Card as="div" className="imp-center imp-done">
             <span className="imp-done-icon"><Check size={26} /></span>
             <h2>{onlyBody ? `${plural(weighIns, "weigh-in")} imported` : `${plural(result.imported, "workout")} imported`}</h2>
             <p className="imp-muted">
@@ -86,7 +87,7 @@ function DoneStep({ done, onUndo, onAgain, onOpen }: { done: Done; onUndo: () =>
                     <button className="imp-link" onClick={() => setConfirming(true)}><Undo2 size={14} /> Undo this import</button>
                 )}
             </div>
-        </div>
+        </Card>
     );
 }
 export default DoneStep;

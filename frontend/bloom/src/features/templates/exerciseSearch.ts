@@ -37,7 +37,7 @@ const ALIASES: Record<string, string> = {
 const normalize = (text: string) =>
     text.toLowerCase().replace(/[-()/]/g, " ").replace(/\s+/g, " ").trim();
 
-const expand = (query: string) =>
+export const expand = (query: string) =>
     normalize(query).split(" ").filter(Boolean).flatMap(word => (ALIASES[word] ?? word).split(" "));
 
 /**

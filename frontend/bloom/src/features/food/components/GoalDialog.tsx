@@ -60,7 +60,8 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
 
     function pickGoal(g: WeightGoal) {
         if (g === value.goal) return;
-        setValue(v => ({ ...v, goal: g, ratePct: DEFAULT_RATE[key(g)], proteinPerKg: goal ? v.proteinPerKg : PROTEIN_DEFAULT[key(g)] }));
+        // A target belongs to its direction: switching drops it (set a new one in the macro calculator).
+        setValue(v => ({ ...v, goal: g, ratePct: DEFAULT_RATE[key(g)], proteinPerKg: goal ? v.proteinPerKg : PROTEIN_DEFAULT[key(g)], targetWeightKg: null }));
     }
 
     async function submit(e: FormEvent) {

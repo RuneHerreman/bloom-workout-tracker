@@ -8,13 +8,14 @@ import { getMe, peekMe } from "../auth/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import TemplateSideBar from "./components/TemplateSideBar.tsx";
 import TemplateDetail from "./components/TemplateDetail.tsx";
+import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
-import Overlay from "../../components/general/OverlayComponent.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
-import { PlusIcon, ChevronLeft, Download, Upload } from "lucide-react";
+import { ChevronLeft, Download, Upload } from "lucide-react";
+import Menu from "../../components/ui/Menu.tsx";
 import { buildTemplatesJson, templatesFilename, downloadBlob } from "../export/exportData.ts";
 import AddExerciseButton from "./components/AddExerciseButton.tsx";
-import ExerciseLibrary from "./components/ExerciseLibrary.tsx";
+import AddExerciseDialog from "./components/AddExerciseDialog.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { useToast } from "../../context/ToastContext.tsx";
 import "./templates.css";
@@ -182,35 +183,11 @@ const TemplatePage = () => {
                 title="Templates"
                 action={
                     <div className="header-action-group">
-                        <button
-                            type="button"
-                            className="header-icon-btn"
-                            aria-label="Export all templates"
-                            title="Export all templates"
-                            disabled={templates.length === 0}
-                            onClick={() => exportTemplates(templates)}
-                        >
-                            <Upload size={15} />
-                        </button>
-                        <button
-                            type="button"
-                            className="header-icon-btn"
-                            aria-label="Import templates"
-                            title="Import templates"
-                            onClick={() => navigate("/import")}
-                        >
-                            <Download size={15} />
-                        </button>
-                        <button
-                            type="button"
-                            className="header-icon-btn header-new-btn"
-                            aria-label="New template"
-                            title="New template"
-                            onClick={handleNewTemplate}
-                            disabled={creating}
-                        >
-                            <PlusIcon size={18} />
-                        </button>
+                        <Menu label="Template actions" actions={[
+                            { label: "Import templates", icon: <Download size={16} />, onSelect: () => navigate("/import") },
+                            { label: "Export all templates", icon: <Upload size={16} />, disabled: templates.length === 0, onSelect: () => exportTemplates(templates) },
+                        ]} />
+                        <HeaderAddButton label="New template" onClick={handleNewTemplate} disabled={creating} />
                     </div>
                 }
                 shortcuts={[
@@ -221,16 +198,15 @@ const TemplatePage = () => {
                 ]}
             />
             {addExerciseOpen && (
-                <Overlay title="Add exercise" panelClassName="overlay-panel-fixed" onClose={() => setAddExerciseOpen(false)}>
-                    <ExerciseLibrary
-                        exercises={exerciseList}
-                        onSelect={e => {
-                            setPendingExerciseId(e.id);
-                            setAddExerciseOpen(false);
-                        }}
-                        onSaved={e => setExercises(prev => ({ ...prev, [e.id]: e }))}
-                    />
-                </Overlay>
+                <AddExerciseDialog
+                    exercises={exerciseList}
+                    onSelect={e => {
+                        setPendingExerciseId(e.id);
+                        setAddExerciseOpen(false);
+                    }}
+                    onSaved={e => setExercises(prev => ({ ...prev, [e.id]: e }))}
+                    onClose={() => setAddExerciseOpen(false)}
+                />
             )}
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <TemplateSideBar

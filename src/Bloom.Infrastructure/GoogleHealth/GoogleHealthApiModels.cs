@@ -1,6 +1,22 @@
 using System.Text.Json.Serialization;
+using Bloom.Application.Contracts.Ports;
 
 namespace Bloom.Infrastructure.GoogleHealth;
+
+/// <param name="RefreshToken">Null when Google didn't send one (it usually doesn't on a refresh).</param>
+/// <param name="GrantedScopes">What the person actually ticked on Google's consent screen.</param>
+public sealed record GoogleHealthTokens(string AccessToken, string? RefreshToken, DateTime ExpiresAt, IReadOnlyList<string> GrantedScopes);
+
+/// <summary>A workout Google Health recorded, as an activity in Bloom's terms plus what the watch measured.</summary>
+/// <param name="Category">A coarse kind: running, cycling, walking, swimming, strength or other.</param>
+public sealed record GoogleExerciseSession(SourceActivity Activity, string Category, int? AvgHeartRate, int? Kcal);
+
+/// <summary>Google Health's workouts: what the activity-source side reads, next to the health data the shared port covers.</summary>
+public interface IGoogleExerciseReader
+{
+    /// <summary>Workouts that started on local dates in [from, to), newest first.</summary>
+    Task<IReadOnlyList<GoogleExerciseSession>> GetExercises(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
+}
 
 // The JSON the Google Health API (v4) and Google's OAuth endpoint send, as far as Bloom reads it.
 // int64 values arrive as strings; the serializer options allow reading numbers from strings.
@@ -48,11 +64,42 @@ internal sealed record GoogleDailyHeartRateVariability(
     double? DeepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds
 );
 
+internal sealed record GoogleSampleTime(DateTimeOffset PhysicalTime, string? UtcOffset = null);
+
+internal sealed record GoogleWeightDto(GoogleSampleTime? SampleTime, double? WeightGrams);
+
+internal sealed record GoogleBodyFatDto(GoogleSampleTime? SampleTime, double? Percentage);
+
+internal sealed record GoogleDailyOxygenSaturationDto(GoogleDate? Date, double? AveragePercentage);
+
+internal sealed record GoogleDailyRespiratoryRateDto(GoogleDate? Date, double? BreathsPerMinute);
+
+internal sealed record GoogleDailyVo2MaxDto(GoogleDate? Date, double? Vo2Max);
+
+internal sealed record GoogleHeartRateDto(GoogleSampleTime? SampleTime, long? BeatsPerMinute);
+
+internal sealed record GoogleExerciseMetrics(double? CaloriesKcal, double? DistanceMillimeters, long? AverageHeartRateBeatsPerMinute);
+
+internal sealed record GoogleExerciseDto(
+    GoogleSessionTimeInterval? Interval,
+    string? ExerciseType,
+    string? DisplayName,
+    string? ActiveDuration,
+    GoogleExerciseMetrics? MetricsSummary
+);
+
 internal sealed record GoogleDataPoint(
     string? Name,
     GoogleSleepDto? Sleep,
     GoogleDailyRestingHeartRate? DailyRestingHeartRate,
-    GoogleDailyHeartRateVariability? DailyHeartRateVariability
+    GoogleDailyHeartRateVariability? DailyHeartRateVariability,
+    GoogleHeartRateDto? HeartRate = null,
+    GoogleWeightDto? Weight = null,
+    GoogleBodyFatDto? BodyFat = null,
+    GoogleDailyOxygenSaturationDto? DailyOxygenSaturation = null,
+    GoogleDailyRespiratoryRateDto? DailyRespiratoryRate = null,
+    GoogleDailyVo2MaxDto? DailyVo2Max = null,
+    GoogleExerciseDto? Exercise = null
 );
 
 internal sealed record GoogleListDataPointsResponse(List<GoogleDataPoint>? DataPoints, string? NextPageToken);

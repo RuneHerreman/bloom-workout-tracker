@@ -81,6 +81,7 @@ function LiftPicker({ options, value, onChange }: Props) {
         <div className={`lift-picker${open ? " open" : ""}`} ref={rootRef}>
             <Search className="lift-picker-icon" size={15} aria-hidden />
             <input
+                className="ui-input"
                 role="combobox"
                 aria-label="Exercise"
                 aria-expanded={open}

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
 import { getBody, localToday, type BodyEntry } from "../body/api.ts";
 import { getHealth, type HealthData } from "../health/api.ts";
 import { getExpenditure, getFoodDay, getFoodDays, getTargets } from "../food/api.ts";
+import { getGoals, type GoalData } from "../goals/api.ts";
 import { shiftDate } from "../food/timeline.ts";
 import type { ExpenditureData, FoodDaySummaryData, NutrientsData, NutritionTargetsData } from "../food/types.ts";
 import { weightTrend } from "../../utils/bodyMath.ts";
+import { createSwrCache } from "../../utils/swrCache.ts";
+import { useSwr } from "../../utils/useSwr.ts";
 
 export interface TodayFood { totals: NutrientsData; targets: NutritionTargetsData | null }
 
@@ -16,42 +18,38 @@ export interface DashboardData {
     expenditure: ExpenditureData | null | undefined;
     /** The last 30 days of food, oldest first. */
     foodDays: FoodDaySummaryData[] | null | undefined;
+    goals: GoalData[] | null | undefined;
 }
 
+// The last answer per part and user: the dashboard shows it at once on a return visit and refreshes it behind
+// (any write drops them all, see swrCache). A part is fetched on its own, so a slow health sync doesn't hold up the food ring.
+const foodCache = createSwrCache<TodayFood>("dashboard-food");
+const foodDaysCache = createSwrCache<FoodDaySummaryData[]>("dashboard-food-days");
+const bodyCache = createSwrCache<BodyEntry[]>("dashboard-body");
+const healthCache = createSwrCache<HealthData>("dashboard-health");
+const expenditureCache = createSwrCache<ExpenditureData>("dashboard-expenditure");
+const goalsCache = createSwrCache<GoalData[]>("dashboard-goals");
+
+/** Resolves to `null` for a part that is off: nothing is fetched. */
+const when = <T,>(on: boolean, load: () => Promise<T>) => (): Promise<T | null> => (on ? load() : Promise.resolve(null));
+
 /**
- * Everything the dashboard shows besides training, each part fetched on its own (a slow health sync doesn't hold up
- * the food ring) and only when its module is on: off means no work in the background either.
+ * Everything the dashboard shows besides training, each part fetched on its own and only when its module is on:
+ * off means no work in the background either.
  */
-export function useDashboardData(on: { nutrition: boolean; healthData: boolean; expenditure: boolean }): DashboardData {
+export function useDashboardData(userId: string | undefined, on: { nutrition: boolean; healthData: boolean; expenditure: boolean; goals: boolean }): DashboardData {
     const today = localToday();
-    const [food, setFood] = useState<TodayFood | null | undefined>(undefined);
-    const [body, setBody] = useState<BodyEntry[] | null | undefined>(undefined);
-    const [health, setHealth] = useState<HealthData | null | undefined>(undefined);
-    const [expenditure, setExpenditure] = useState<ExpenditureData | null | undefined>(undefined);
-    const [foodDays, setFoodDays] = useState<FoodDaySummaryData[] | null | undefined>(undefined);
-
-    useEffect(() => {
-        let live = true;
-        const set = <T,>(fn: (v: T) => void) => (v: T) => { if (live) fn(v); };
-        if (on.nutrition) {
-            Promise.all([getFoodDay(today), getTargets(today)])
-                .then(([d, t]) => ({ totals: d.totals, targets: t }))
-                .then(set(setFood), () => set(setFood)(null));
-            getFoodDays(shiftDate(today, -29), 30).then(set(setFoodDays), () => set(setFoodDays)(null));
-        }
-        if (on.nutrition && on.expenditure) getExpenditure(today, 8).then(set(setExpenditure), () => set(setExpenditure)(null));
-        if (on.healthData) getHealth(shiftDate(today, -13), today).then(set(setHealth), () => set(setHealth)(null));
-        getBody().then(set(setBody), () => set(setBody)(null));
-        return () => { live = false; };
-    }, [today, on.nutrition, on.healthData, on.expenditure]);
-
-    // A module that's off has nothing to show (and fetched nothing).
+    const usePart = <T,>(cache: ReturnType<typeof createSwrCache<T>>, enabled: boolean, load: () => Promise<T>): T | null | undefined => {
+        const { data, failed } = useSwr<T | null>(cache as ReturnType<typeof createSwrCache<T | null>>, userId, when(enabled, load), [today, enabled]);
+        return !enabled ? null : data ?? (failed ? null : undefined);
+    };
     return {
-        food: on.nutrition ? food : null,
-        body,
-        health: on.healthData ? health : null,
-        expenditure: on.nutrition && on.expenditure ? expenditure : null,
-        foodDays: on.nutrition ? foodDays : null,
+        food: usePart(foodCache, on.nutrition, () => Promise.all([getFoodDay(today), getTargets(today)]).then(([d, t]) => ({ totals: d.totals, targets: t }))),
+        foodDays: usePart(foodDaysCache, on.nutrition, () => getFoodDays(shiftDate(today, -29), 30)),
+        expenditure: usePart(expenditureCache, on.nutrition && on.expenditure, () => getExpenditure(today, 8)),
+        health: usePart(healthCache, on.healthData, () => getHealth(shiftDate(today, -13), today)),
+        body: usePart(bodyCache, true, () => getBody()),
+        goals: usePart(goalsCache, on.goals, () => getGoals()),
     };
 }
 

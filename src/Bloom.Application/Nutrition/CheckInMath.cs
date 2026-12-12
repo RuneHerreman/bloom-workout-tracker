@@ -5,6 +5,7 @@ namespace Bloom.Application.Nutrition;
 /// <summary>What a check-in needs: your expenditure, weight and resting energy, your goal, and your current target.</summary>
 /// <param name="PreviousKcal">The calorie target in effect; null without targets.</param>
 /// <param name="LimitApplies">False right after the goal changed: the suggestion may then move further than a normal week.</param>
+/// <param name="WeightKg">The trend weight: compared with the goal's target weight.</param>
 public sealed record CheckInInputs(
     double ExpenditureKcal, double WeightKg, double BmrKcal, NutritionGoal Goal, int? PreviousKcal, bool LimitApplies);
 
@@ -12,7 +13,8 @@ public sealed record CheckInInputs(
 /// The weekly check-in's suggestion (#111). Pure maths, no I/O; the same rules as the macro calculator
 /// (<c>calorieTarget</c> and <c>macroTargets</c> in <c>frontend/bloom/src/utils/bodyMath.ts</c>).
 /// <list type="number">
-/// <item>Calories: expenditure ± rate × weight × <see cref="Expenditure.KcalPerKg"/> / 7.</item>
+/// <item>Calories: expenditure ± rate × weight × <see cref="Expenditure.KcalPerKg"/> / 7; just expenditure (maintenance)
+/// once the weight has reached the goal's target weight (#193).</item>
 /// <item>A normal week moves the target at most <see cref="MaxWeeklyChange"/> kcal from the current one, so one odd
 /// week of data doesn't swing it; not after the goal itself changed.</item>
 /// <item>Never below resting energy × <see cref="MinIntakeFactor"/> (the macro calculator's floor). The floor wins over
@@ -37,7 +39,8 @@ public static class CheckInMath
 
     public static CheckInSuggestion Suggest(CheckInInputs i)
     {
-        var delta = i.WeightKg * (double)i.Goal.SignedRatePct / 100 * Expenditure.KcalPerKg / 7;
+        var rate = i.Goal.HasReachedTarget(i.WeightKg) ? 0 : (double)i.Goal.SignedRatePct;
+        var delta = i.WeightKg * rate / 100 * Expenditure.KcalPerKg / 7;
         var kcal = i.ExpenditureKcal + delta;
 
         var limited = false;

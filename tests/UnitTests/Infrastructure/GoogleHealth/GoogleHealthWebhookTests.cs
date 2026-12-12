@@ -29,8 +29,8 @@ public sealed class GoogleHealthWebhookTests
         var notifications = GoogleHealthWebhookController.Parse(doc.RootElement, Today).ToList();
 
         Assert.Equal(2, notifications.Count);
-        Assert.Equal(new GoogleHealthNotification("hu-1", "UPSERT", "sleep", new(2026, 3, 7), new(2026, 3, 8), null), notifications[0]);
-        Assert.Equal(new GoogleHealthNotification("hu-1", "DELETE", "sleep", Today, Today, "4815162342"), notifications[1]);
+        Assert.Equal(new HealthChange("google-health", "hu-1", HealthData.Sleep, false, null, new(2026, 3, 7), new(2026, 3, 8), "sleep"), notifications[0]);
+        Assert.Equal(new HealthChange("google-health", "hu-1", HealthData.Sleep, true, "4815162342", Today, Today, "sleep"), notifications[1]);
     }
 
     [Theory]
@@ -48,9 +48,9 @@ public sealed class GoogleHealthWebhookTests
     public async Task Waiting_notifications_for_the_same_person_and_type_are_merged()
     {
         var inbox = new GoogleHealthNotificationInbox(NullLogger<GoogleHealthNotificationInbox>.Instance);
-        inbox.Enqueue(new GoogleHealthNotification("hu", "UPSERT", "steps", new(2026, 3, 8), new(2026, 3, 8), null));
-        inbox.Enqueue(new GoogleHealthNotification("hu", "UPSERT", "steps", new(2026, 3, 5), new(2026, 3, 6), null));
-        inbox.Enqueue(new GoogleHealthNotification("hu", "UPSERT", "sleep", new(2026, 3, 8), new(2026, 3, 8), null));
+        inbox.Enqueue(new HealthChange("google-health", "hu", HealthData.Steps, false, null, new(2026, 3, 8), new(2026, 3, 8), "steps"));
+        inbox.Enqueue(new HealthChange("google-health", "hu", HealthData.Steps, false, null, new(2026, 3, 5), new(2026, 3, 6), "steps"));
+        inbox.Enqueue(new HealthChange("google-health", "hu", HealthData.Sleep, false, null, new(2026, 3, 8), new(2026, 3, 8), "sleep"));
 
         var first = await inbox.Dequeue(CancellationToken.None);
         var second = await inbox.Dequeue(CancellationToken.None);

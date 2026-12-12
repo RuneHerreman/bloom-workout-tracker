@@ -9,12 +9,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Convert
 /// Rows written before encryption was introduced are returned as-is so existing
 /// connections keep working; they get encrypted on the next token refresh.
 /// </summary>
-public sealed class ProtectedTokenConverter(IDataProtector protector)
+public sealed class ProtectedTokenConverter(IDataProtector protector, IDataProtector? legacy = null)
     : ValueConverter<string, string>(
         value => protector.Protect(value),
-        stored => Unprotect(protector, stored))
+        stored => Unprotect(protector, legacy, stored))
 {
-    private static string Unprotect(IDataProtector protector, string stored)
+    /// <summary>The current purpose first, then <paramref name="legacy"/> (tokens written under an older purpose), else as stored.</summary>
+    private static string Unprotect(IDataProtector protector, IDataProtector? legacy, string stored)
     {
         try
         {
@@ -22,7 +23,15 @@ public sealed class ProtectedTokenConverter(IDataProtector protector)
         }
         catch (CryptographicException)
         {
-            return stored;
+            if (legacy is null) return stored;
+            try
+            {
+                return legacy.Unprotect(stored);
+            }
+            catch (CryptographicException)
+            {
+                return stored;
+            }
         }
     }
 }

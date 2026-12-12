@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
-import Overlay from "../../../components/general/OverlayComponent.tsx";
+import Sheet from "../../../components/ui/Sheet.tsx";
 import Sparkline from "../../../components/viz/Sparkline.tsx";
 import "../../../components/viz/viz.css";
 
@@ -31,6 +31,7 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
     const [params] = useSearchParams();
     const [open, setOpen] = useState(false);
     const [q, setQ] = useState("");
+    const searchRef = useRef<HTMLButtonElement>(null);
     const go = (id: string) => navigate({ pathname: `${base}/${encodeURIComponent(id)}`, search: params.toString() }, { replace: true });
     const shown = items.slice(0, chips);
     if (selected && !shown.some(i => i.id === selected)) {
@@ -42,7 +43,7 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
         <>
             <div className="metric-picker">
                 {items.length > 1 && (
-                    <button type="button" className="metric-chip metric-chip-search" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={allLabel} title={allLabel}>
+                    <button ref={searchRef} type="button" className="metric-chip metric-chip-search" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={allLabel} title={allLabel}>
                         <Search size={16} aria-hidden />
                     </button>
                 )}
@@ -53,7 +54,7 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
                 ))}
             </div>
             {open && (
-                <Overlay title={allLabel} onClose={() => setOpen(false)}>
+                <Sheet title={allLabel} anchor={searchRef} width={24} onClose={() => setOpen(false)}>
                     {items.length > 6 && (
                         <input className="metric-search" autoFocus type="search" placeholder="Search" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />
                     )}
@@ -69,7 +70,7 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
                             </li>
                         ))}
                     </ul>
-                </Overlay>
+                </Sheet>
             )}
         </>
     );

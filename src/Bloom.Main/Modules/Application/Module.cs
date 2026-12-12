@@ -5,8 +5,8 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
 using Bloom.Application.Goals;
-using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
+using Bloom.Application.HealthSources;
 using Bloom.Application.Insights;
 using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
@@ -74,6 +74,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<IngestHeartMetricsInput, IngestHeartMetricsOutput>, IngestHeartMetrics>();
         services.AddScoped<IUseCase<IngestBodyMeasurementsInput, IngestBodyMeasurementsOutput>, IngestBodyMeasurements>();
         //      INSIGHTS
+        services.AddScoped<IUseCase<GetInsightsOverviewInput, GetInsightsOverviewOutput>, GetInsightsOverview>();
         services.AddScoped<IUseCase<GetTrainingSeriesInput, GetTrainingSeriesOutput>, GetTrainingSeries>();
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
         services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();
@@ -220,6 +221,12 @@ public static class ApplicationModule
         // Activity sources (Strava, ...): one set of use cases for every connector behind IActivitySource.
         services.AddScoped<ActivityWorkoutMapper>();
         services.AddScoped<ActivityImporter>();
+        services.AddScoped<ActivityInbox>();
+        services.AddScoped<IUseCase<GetActivityInboxInput, GetActivityInboxOutput>, GetActivityInbox>();
+        services.AddScoped<IUseCase<AcceptInboxActivityInput, AcceptInboxActivityOutput>, AcceptInboxActivity>();
+        services.AddScoped<IUseCase<MergeInboxActivityInput, MergeInboxActivityOutput>, MergeInboxActivity>();
+        services.AddScoped<IUseCase<DismissInboxActivityInput, DismissInboxActivityOutput>, DismissInboxActivity>();
+        services.AddScoped<IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput>, SetSourceInboxRules>();
         services.AddScoped<IUseCase<GetActivitySourceStatusInput, GetActivitySourceStatusOutput>, GetActivitySourceStatus>();
         services.AddScoped<IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput>, ConnectActivitySource>();
         services.AddScoped<IUseCase<DisconnectActivitySourceInput>, DisconnectActivitySource>();
@@ -228,12 +235,12 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<HandleActivityEventInput, HandleActivityEventOutput>, HandleActivityEvent>();
         services.AddScoped<IUseCase<HandleActivitySourceDeauthorizationInput, HandleActivitySourceDeauthorizationOutput>, HandleActivitySourceDeauthorization>();
         //      GOOGLE HEALTH
-        services.AddScoped<IUseCase<GetGoogleHealthStatusInput, GetGoogleHealthStatusOutput>, GetGoogleHealthStatus>();
-        services.AddScoped<IUseCase<ConnectGoogleHealthInput, ConnectGoogleHealthOutput>, ConnectGoogleHealth>();
-        services.AddScoped<IUseCase<SyncGoogleHealthInput, SyncGoogleHealthOutput>, SyncGoogleHealth>();
-        services.AddScoped<IUseCase<SyncAllGoogleHealthInput, SyncAllGoogleHealthOutput>, SyncAllGoogleHealth>();
-        services.AddScoped<IUseCase<HandleGoogleHealthNotificationInput, HandleGoogleHealthNotificationOutput>, HandleGoogleHealthNotification>();
-        services.AddScoped<IUseCase<DisconnectGoogleHealthInput, DisconnectGoogleHealthOutput>, DisconnectGoogleHealth>();
+        services.AddScoped<IUseCase<GetHealthSourceStatusInput, GetHealthSourceStatusOutput>, GetHealthSourceStatus>();
+        services.AddScoped<IUseCase<ConnectHealthSourceInput, ConnectHealthSourceOutput>, ConnectHealthSource>();
+        services.AddScoped<IUseCase<SyncHealthSourceInput, SyncHealthSourceOutput>, SyncHealthSource>();
+        services.AddScoped<IUseCase<SyncAllHealthSourcesInput, SyncAllHealthSourcesOutput>, SyncAllHealthSources>();
+        services.AddScoped<IUseCase<HandleHealthChangeInput, HandleHealthChangeOutput>, HandleHealthChange>();
+        services.AddScoped<IUseCase<DisconnectHealthSourceInput, DisconnectHealthSourceOutput>, DisconnectHealthSource>();
 
         return services;
     }

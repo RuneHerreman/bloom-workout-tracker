@@ -77,4 +77,25 @@ public sealed class CheckInMathTests
         // macroTargets({ kcal: 2400, weightKg: 80, goal: "lose" }) in bodyMath.ts: 175 g protein, 65 g fat, 280 g carbs.
         Assert.Equal((175, 280, 65), CheckInMath.Macros(2400, 80, 2.2, MacroSplit.Balanced));
     }
+
+    [Fact]
+    public void Once_the_trend_reaches_the_target_weight_it_suggests_maintenance()
+    {
+        var goal = NutritionGoal.Create(EntityId.New<UserId>(), WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, Start, 80m);
+
+        var reached = CheckInMath.Suggest(new CheckInInputs(2800, 79.8, Bmr, goal, PreviousKcal: null, LimitApplies: true));
+        var notYet = CheckInMath.Suggest(new CheckInInputs(2800, 80.4, Bmr, goal, PreviousKcal: null, LimitApplies: true));
+
+        Assert.Equal(2800, reached.Kcal);
+        Assert.True(notYet.Kcal < 2800);
+    }
+
+    [Fact]
+    public void A_gain_target_switches_to_maintenance_from_below()
+    {
+        var goal = NutritionGoal.Create(EntityId.New<UserId>(), WeightGoal.Gain, 0.25m, 1.8m, MacroSplit.Balanced, DayOfWeek.Monday, Start, 70m);
+
+        Assert.Equal(2500, CheckInMath.Suggest(new CheckInInputs(2500, 70.2, Bmr, goal, PreviousKcal: null, LimitApplies: true)).Kcal);
+        Assert.True(CheckInMath.Suggest(new CheckInInputs(2500, 69, Bmr, goal, PreviousKcal: null, LimitApplies: true)).Kcal > 2500);
+    }
 }

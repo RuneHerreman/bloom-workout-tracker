@@ -11,6 +11,7 @@
 // Backend and frontend run in parallel; a step's output is only printed when it fails. CI on the PR still runs
 // everything, at every viewport. Integration tests need Docker; without it they skip locally (CI fails instead).
 import { spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,10 +53,12 @@ if (changed !== null && !backend && !frontend) {
 
 // The build already enforces code style (EnforceCodeStyleInBuild + warnings as errors), so locally only whitespace is
 // left to check: `format whitespace --folder` needs no MSBuild, so it's quick and safe next to the build. Only the
-// changed C# files when there's a manageable number. CI still runs the full `dotnet format --verify-no-changes`.
-const changedCs = changed?.filter(f => f.endsWith(".cs") && !f.includes("/Migrations/")) ?? null;
-const formatCmd = changedCs && changedCs.length <= 150
-    ? (changedCs.length ? `dotnet format whitespace --folder --verify-no-changes --include ${changedCs.map(f => `"${f}"`).join(" ")}` : "node -e 0")
+// changed C# files (deleted ones skipped) while the command line stays short: Windows caps it at 8191 characters, so
+// past that check the whole folder. CI still runs the full `dotnet format --verify-no-changes`.
+const changedCs = changed?.filter(f => f.endsWith(".cs") && !f.includes("/Migrations/") && existsSync(join(root, f))) ?? null;
+const includeArgs = changedCs?.map(f => `"${f}"`).join(" ") ?? "";
+const formatCmd = changedCs && includeArgs.length <= 7000
+    ? (changedCs.length ? `dotnet format whitespace --folder --verify-no-changes --include ${includeArgs}` : "node -e 0")
     : "dotnet format whitespace --folder --verify-no-changes";
 
 // ── Steps ────────────────────────────────────────────────────────────────────

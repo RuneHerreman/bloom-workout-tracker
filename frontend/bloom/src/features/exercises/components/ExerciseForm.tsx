@@ -6,6 +6,12 @@ import { createCustomExercise, updateCustomExercise, deleteCustomExercise } from
 import { normalizeMuscles } from "../muscles.ts";
 import MuscleTreePicker from "./MuscleTreePicker.tsx";
 import "../exercises.css";
+import Button from "../../../components/ui/Button.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Input from "../../../components/ui/Input.tsx";
+import Textarea from "../../../components/ui/Textarea.tsx";
+import SettingRow from "../../../components/ui/SettingRow.tsx";
+import Segmented from "../../../components/general/Segmented.tsx";
 
 const TYPES: { value: ExerciseType; label: string; hint: string }[] = [
     { value: "Strength",   label: "Strength",   hint: "Reps × weight" },
@@ -87,113 +93,53 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
     }
 
     return (
-        <form className="exercise-form" onSubmit={handleSubmit} noValidate>
-            <button type="button" className="exercise-form-back" onClick={onCancel}>
-                <ArrowLeft size={14} /> {backLabel}
-            </button>
-
-            <div className="exercise-form-heading">
-                <p className="eyebrow-label">{editing ? "Edit custom exercise" : "New custom exercise"}</p>
-                <p className="exercise-form-sub">
-                    {editing ? "Changes apply everywhere this exercise is used." : "Only you can see exercises you create."}
-                </p>
+        <form className="exercise-form" onSubmit={handleSubmit} noValidate aria-label={editing ? "Edit exercise" : "New exercise"}>
+            <div className="exercise-form-top">
+                <Button variant="ghost" size="sm" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>{backLabel}</Button>
+                <h3 className="exercise-form-title">{editing ? "Edit exercise" : "New exercise"}</h3>
             </div>
 
             {error && <div className="error-banner">{error}</div>}
 
-            <label className="exercise-form-field">
-                <span>Name</span>
-                <input
-                    ref={nameRef}
-                    value={name}
-                    maxLength={100}
-                    placeholder="e.g. Weighted Pistol Squat"
-                    onChange={e => setName(e.target.value)}
-                    aria-invalid={touched && !!errors.name}
-                />
-                {touched && errors.name && <small className="exercise-form-error">{errors.name}</small>}
-            </label>
+            <Field label="Name" error={touched ? errors.name : null}>
+                <Input ref={nameRef} value={name} maxLength={100} placeholder="e.g. Weighted pistol squat" onChange={e => setName(e.target.value)} />
+            </Field>
 
-            <fieldset className="exercise-form-field">
-                <legend>Type</legend>
-                <div className="exercise-form-types" role="radiogroup">
-                    {TYPES.map(t => (
-                        <button
-                            key={t.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={type === t.value}
-                            className={`exercise-form-type ${t.value.toLowerCase()}${type === t.value ? " active" : ""}`}
-                            onClick={() => setType(t.value)}
-                        >
-                            <span className={`type-dot ${t.value.toLowerCase()}`} />
-                            <span className="exercise-form-type-label">{t.label}</span>
-                            <span className="exercise-form-type-hint">{t.hint}</span>
-                        </button>
-                    ))}
-                </div>
-            </fieldset>
+            <Field label="Type" info={TYPES.map(t => `${t.label}: ${t.hint.toLowerCase()}`).join(" · ")}>
+                <Segmented label="Type" fill value={type} onChange={setType} options={TYPES.map(t => ({ value: t.value, label: t.label }))} />
+            </Field>
 
             {type !== "Cardio" && (
-                <div className="exercise-form-field">
-                    <label className="exercise-form-check">
-                        <input type="checkbox" checked={bodyweight} onChange={e => setBodyweight(e.target.checked)} />
-                        <span>Bodyweight exercise: log only added or assisted weight</span>
-                    </label>
+                <div className="exercise-form-bw">
+                    <SettingRow label="Bodyweight exercise" info="You log only the added or assisted weight." checked={bodyweight} onChange={setBodyweight} />
                     {bodyweight && (
-                        <label className="exercise-form-field">
-                            <span>Share of your body weight it moves (%)</span>
-                            <input type="number" inputMode="decimal" min={1} max={100} step="any" value={sharePct}
-                                onChange={e => setSharePct(e.target.value)} aria-invalid={!!errors.share} />
-                            {errors.share
-                                ? <small className="exercise-form-error">{errors.share}</small>
-                                : <small>Pull-ups and dips move 100%, a push-up about 64%.</small>}
-                        </label>
+                        <Field label="Share of body weight moved" info="Pull-ups and dips move 100%, a push-up about 64%." error={errors.share}>
+                            <Input inputMode="decimal" value={sharePct} suffix="%" onChange={e => setSharePct(e.target.value)} />
+                        </Field>
                     )}
                 </div>
             )}
 
-            <MuscleTreePicker
-                value={muscles}
-                onChange={setMuscles}
-                otherSuggestions={knownMuscles}
-                error={touched ? errors.muscles : null}
-            />
+            <MuscleTreePicker value={muscles} onChange={setMuscles} otherSuggestions={knownMuscles} error={touched ? errors.muscles : null} />
 
-            <label className="exercise-form-field">
-                <span>Description</span>
-                <textarea
-                    value={description}
-                    maxLength={2000}
-                    rows={3}
-                    placeholder="How to perform it, key cues…"
-                    onChange={e => setDescription(e.target.value)}
-                    aria-invalid={touched && !!errors.description}
-                />
-                {touched && errors.description && <small className="exercise-form-error">{errors.description}</small>}
-            </label>
+            <Field label="Description" error={touched ? errors.description : null}>
+                <Textarea value={description} maxLength={2000} rows={3} placeholder="How to do it, key cues" onChange={e => setDescription(e.target.value)} />
+            </Field>
 
             <div className="exercise-form-actions">
-                {editing && onDeleted && (
-                    confirmDelete ? (
-                        <div className="exercise-form-confirm">
-                            <span>Delete for good? Logs using it will show “Unknown exercise”.</span>
-                            <button type="button" className="button-component red" disabled={saving} onClick={handleDelete}>
-                                <Trash2 size={13} /> Delete
-                            </button>
-                            <button type="button" className="unsaved-dialog-discard" onClick={() => setConfirmDelete(false)}>Keep</button>
-                        </div>
-                    ) : (
-                        <button type="button" className="exercise-form-delete" onClick={() => setConfirmDelete(true)}>
-                            <Trash2 size={13} /> Delete exercise
-                        </button>
-                    )
-                )}
+                {editing && onDeleted && (confirmDelete ? (
+                    <>
+                        <span className="exercise-form-confirm">Logs using it will show “Unknown exercise”.</span>
+                        <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Keep</Button>
+                        <Button variant="danger" icon={<Trash2 aria-hidden />} disabled={saving} onClick={handleDelete}>Delete</Button>
+                    </>
+                ) : (
+                    <Button variant="danger-ghost" icon={<Trash2 aria-hidden />} onClick={() => setConfirmDelete(true)}>Delete</Button>
+                ))}
                 {!confirmDelete && (
-                    <button type="submit" className="button-component green exercise-form-submit" disabled={saving}>
-                        <Check size={14} />
-                        {saving ? "Saving…" : editing ? "Save changes" : createLabel}
-                    </button>
+                    <Button type="submit" variant="primary" className="exercise-form-submit" icon={<Check aria-hidden />} busy={saving}>
+                        {editing ? "Save changes" : createLabel}
+                    </Button>
                 )}
             </div>
         </form>

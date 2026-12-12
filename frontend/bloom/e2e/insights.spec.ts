@@ -48,8 +48,8 @@ test.describe("insights personal records", () => {
             if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
             await checkPage(page, "/insights/best-efforts", info, async p => {
                 await expect(p.getByRole("heading", { name: "5 km running" })).toBeVisible();
-                await expect(p.locator(".metric-headline")).toContainText("26:25");
-                await expect(p.locator(".metric-facts")).toContainText("Improvements1");
+                await expect(p.locator(".ui-readout")).toContainText("26:25");
+                await expect(p.getByRole("region", { name: "Insights" })).toContainText("Improvements1");
             });
         });
     }
@@ -119,7 +119,7 @@ test.describe("insights training load", () => {
         for (const text of ["Fitness, what you're used to", "Fatigue, what you still carry", "Form, fitness − fatigue", "Load that day"])
             await expect(chart.locator(".viz-tooltip")).toContainText(text);
         await page.getByRole("button", { name: "What is form?" }).click();
-        await expect(page.getByRole("tooltip")).toContainText("Fitness minus fatigue");
+        await expect(page.getByRole("dialog")).toContainText("Fitness minus fatigue");
     });
 
     test("/insights/load (under four weeks)", async ({ page }, info) => {
@@ -142,7 +142,7 @@ test.describe("insights training load", () => {
         await mock(page, { ...loadFixture(), trimpMethod: null });
         await page.reload();
         await open(page);
-        await expect(page.getByRole("link", { name: "heart-rate zones" })).toHaveAttribute("href", "/profile/zones");
+        await expect(page.getByRole("link", { name: "heart-rate zones" })).toHaveAttribute("href", "/profile/body#zones");
     });
 
     test("/insights (load, off: hidden and not asked for)", async ({ page }, info) => {
@@ -226,13 +226,15 @@ test.describe("predictions", () => {
             await checkPage(page, "/insights/lifts", info, async p => {
                 await expect(p.locator(".tchart-band")).toHaveAttribute("d", /^M.+Z$/);
                 await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+L/);
-                await expect(p.locator(".metric-legend")).toContainText("typically 2.1 kg (1.8%) off");
-                await expect(p.locator(".metric-facts")).toContainText("±2.1 kg");
-                await expect(p.locator(".metric-facts")).toContainText("125.2–139.6 kg");
+                await p.getByRole("button", { name: "About Projection" }).click();
+                await expect(p.getByRole("dialog")).toContainText("typically 2.1 kg (1.8%) off");
+                await p.keyboard.press("Escape");
+                await expect(p.getByRole("region", { name: "Insights" })).toContainText("±2.1 kg");
+                await expect(p.getByRole("region", { name: "Insights" })).toContainText("125.2–139.6 kg");
                 // The last point is twelve weeks ahead: its range replaces the headline.
                 await p.locator(".tchart").focus();
                 await p.keyboard.press("ArrowLeft");
-                await expect(p.locator(".metric-headline")).toContainText("Likely range");
+                await expect(p.locator(".ui-readout")).toContainText("Likely range");
             });
         });
     }
@@ -246,12 +248,12 @@ test.describe("predictions", () => {
         });
         const asked = await mock(page);
         await page.goto("/insights/lifts");
-        await expect(page.locator(".metric-facts")).toContainText("Records");
+        await expect(page.getByRole("region", { name: "Insights" })).toContainText("Records");
         await expect(page.locator(".tchart-band")).toHaveCount(0);
         // The cached preferences may say otherwise for a moment; from here on nothing may ask.
         asked.length = 0;
         await page.goto("/insights/best-efforts");
-        await expect(page.locator(".metric-headline")).toContainText("26:25");
+        await expect(page.locator(".ui-readout")).toContainText("26:25");
         await expect(page.locator(".race-predictions")).toHaveCount(0);
         expect(asked).toEqual([]);
     });

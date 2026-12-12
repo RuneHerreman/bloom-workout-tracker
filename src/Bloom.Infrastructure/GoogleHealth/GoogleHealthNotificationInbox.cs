@@ -5,23 +5,23 @@ using Microsoft.Extensions.Logging;
 namespace Bloom.Infrastructure.GoogleHealth;
 
 /// <summary>
-/// In-memory <see cref="IGoogleHealthNotificationInbox"/>. Notifications for the same person and data type that are
+/// In-memory <see cref="IHealthChangeInbox"/>. Notifications for the same person and data type that are
 /// still waiting are merged into one covering both date ranges, so a burst of uploads is fetched once.
 /// A restart loses what is queued; the daily sync catches up.
 /// </summary>
-public sealed class GoogleHealthNotificationInbox(ILogger<GoogleHealthNotificationInbox> logger) : IGoogleHealthNotificationInbox
+public sealed class GoogleHealthNotificationInbox(ILogger<GoogleHealthNotificationInbox> logger) : IHealthChangeInbox
 {
     private const int MaxPending = 10_000;
 
     private readonly object _gate = new();
-    private readonly Dictionary<(string User, string Type, string Op, string? Record), GoogleHealthNotification> _pending = [];
-    private readonly Channel<(string, string, string, string?)> _ready =
-        Channel.CreateUnbounded<(string, string, string, string?)>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Dictionary<(string User, string Type, bool Deleted, string? Record), HealthChange> _pending = [];
+    private readonly Channel<(string, string, bool, string?)> _ready =
+        Channel.CreateUnbounded<(string, string, bool, string?)>(new UnboundedChannelOptions { SingleReader = true });
 
-    public void Enqueue(GoogleHealthNotification notification)
+    public void Enqueue(HealthChange change)
     {
-        var n = notification;
-        var key = (n.HealthUserId, n.DataType.ToLowerInvariant(), n.Operation.ToUpperInvariant(), n.RecordId);
+        var n = change;
+        var key = (n.ExternalAccountId, n.DataType.ToLowerInvariant(), n.Deleted, n.RecordId);
         lock (_gate)
         {
             if (_pending.TryGetValue(key, out var waiting))
@@ -44,7 +44,7 @@ public sealed class GoogleHealthNotificationInbox(ILogger<GoogleHealthNotificati
     }
 
     /// <summary>Waits for the next notification. One consumer only.</summary>
-    public async Task<GoogleHealthNotification> Dequeue(CancellationToken ct)
+    public async Task<HealthChange> Dequeue(CancellationToken ct)
     {
         var key = await _ready.Reader.ReadAsync(ct);
         lock (_gate)

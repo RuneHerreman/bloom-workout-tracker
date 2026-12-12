@@ -1,3 +1,5 @@
+import { barPath } from "./barPath.ts";
+
 interface MiniBarsProps {
     /** One value per bar, oldest first; null is a day without data (an empty slot). */
     values: (number | null)[];
@@ -16,10 +18,10 @@ function MiniBars({ values, target, lastIsToday, color = "var(--viz-1)" }: MiniB
     const h = (v: number) => (v / hi) * 36;
     return (
         <svg className="minibars" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
-            {values.map((v, i) => (
-                <rect key={i} x={i * w + w * 0.18} width={w * 0.64} y={40 - (v == null ? 1.5 : Math.max(1.5, h(v)))} height={v == null ? 1.5 : Math.max(1.5, h(v))}
-                    rx="1" fill={v == null ? "var(--border)" : color} opacity={lastIsToday && i === n - 1 ? 0.45 : 1} />
-            ))}
+            {values.map((v, i) => {
+                const bh = v == null ? 1.5 : Math.max(1.5, h(v));
+                return <path key={i} d={barPath(i * w + w * 0.18, 40 - bh, w * 0.64, bh, 1)} fill={v == null ? "var(--border)" : color} opacity={lastIsToday && i === n - 1 ? 0.45 : 1} />;
+            })}
             {target != null && <line x1="0" x2="100" y1={40 - h(target)} y2={40 - h(target)} className="minibars-target" vectorEffect="non-scaling-stroke" />}
         </svg>
     );

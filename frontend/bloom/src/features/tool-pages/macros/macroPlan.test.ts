@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { macroPlan, type MacroInputs } from "./macroPlan.ts";
+import { arrivalDate, formatArrival, macroPlan, targetProblem, weeksToTarget, type MacroInputs } from "./macroPlan.ts";
 
 const base: MacroInputs = {
     weightKg: 80, heightCm: 180, age: 30, sex: "male", bodyFatPct: null,
@@ -52,5 +52,35 @@ describe("macroPlan", () => {
         const p = macroPlan({ ...base, activity: "sedentary", goal: "lose", ratePct: 1 })!;
         expect(p.capped).toBe(true);
         expect(p.kcal).toBe(1960); // 1780 × 1.1
+    });
+});
+
+describe("target weight (#193)", () => {
+    it("takes the gap over the weekly change, and is 0 once there", () => {
+        expect(weeksToTarget(80, -0.4, 75)).toBeCloseTo(12.5, 9);
+        expect(weeksToTarget(70, 0.175, 73.5)).toBeCloseTo(20, 9);
+        expect(weeksToTarget(75.02, -0.4, 75)).toBe(0);
+    });
+
+    it("is null when the rate is 0 or the target lies the other way", () => {
+        expect(weeksToTarget(80, 0, 75)).toBeNull();
+        expect(weeksToTarget(80, 0.2, 75)).toBeNull();
+        expect(weeksToTarget(80, -0.4, 85)).toBeNull();
+    });
+
+    it("rounds the arrival up to a whole day, across months and years", () => {
+        // 12.5 weeks = 87.5 days → 88 days after 12 Dec 2026.
+        const d = arrivalDate(new Date(2026, 11, 12, 15, 30), 12.5);
+        expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2027, 2, 10]);
+        expect(formatArrival(d, new Date(2026, 11, 12))).toBe("10 Mar 2027");
+        expect(formatArrival(d, new Date(2027, 0, 1))).toBe("10 Mar");
+    });
+
+    it("refuses a target out of range or on the wrong side", () => {
+        expect(targetProblem("lose", 80, 29)).not.toBeNull();
+        expect(targetProblem("lose", 80, 81)).not.toBeNull();
+        expect(targetProblem("gain", 80, 79)).not.toBeNull();
+        expect(targetProblem("lose", 80, 75)).toBeNull();
+        expect(targetProblem("gain", null, 85)).toBeNull();
     });
 });

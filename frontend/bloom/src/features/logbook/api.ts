@@ -1,3 +1,4 @@
+import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { forgetBody } from "../body/api.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { API_BASE_URL, fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
@@ -283,6 +284,8 @@ async function decodeWorkout(log: LoggedWorkout): Promise<LoggedWorkout> {
 
 // ── API functions ─────────────────────────────────────────────────────────────
 
+// Stored without the GPX tracks (megabytes each); a page that needs one waits for the fresh answer.
+const logStore = persistedPeek<LoggedWorkout[]>("logs", logs => logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null } : e)) })));
 let _logsCache: Promise<LoggedWorkout[]> | null = null;
 
 export function getLogs(): Promise<LoggedWorkout[]> {
@@ -292,6 +295,7 @@ export function getLogs(): Promise<LoggedWorkout[]> {
             logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null } : e)) }));
         _logsCache = remember(offlineCache.withFallback("logs", () => fetchFromServer<LoggedWorkout[]>("logs", "GET"), withoutTracks)
             .then(logs => Promise.all(logs.map(decodeWorkout)))
+            .then(logs => logStore.track(Promise.resolve(logs)))
             .catch(e => { _logsCache = null; throw e; }));
     }
     return _logsCache;
@@ -305,7 +309,7 @@ export function forgetLogs(): void {
 
 /** Logs already in memory, if any — lets a page skip its loading state. */
 export function peekLogs(): LoggedWorkout[] | undefined {
-    return peek(_logsCache);
+    return peek(_logsCache) ?? logStore.read();
 }
 
 export async function getLog(logId: string): Promise<LoggedWorkout> {

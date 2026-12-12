@@ -82,7 +82,7 @@ function SignupCredentials() {
             {step === 1 && (
                 <section id="login" className="loginsignup-form">
                     <h1>Sign up</h1>
-                    <p>Join thousands tracking strength and cardio gains. <br/> Create account in 30 seconds.</p>
+                    <p>Track your training, food and health in one place.</p>
                     <form onSubmit={handleNextStep}>
                         <div>
                             <label htmlFor="email"></label>
@@ -136,7 +136,7 @@ function SignupCredentials() {
             {step === 2 && (
                 <section id="onboarding" className="loginsignup-form">
                     <h1>Tell us about yourself</h1>
-                    <p>Help us personalize your Bloom experience. See personalised graphs showing your performance</p>
+                    <p>Used for your calorie targets and charts. You can change it later.</p>
                     <form onSubmit={handleSignUp}>
                         <div>
                             <div>

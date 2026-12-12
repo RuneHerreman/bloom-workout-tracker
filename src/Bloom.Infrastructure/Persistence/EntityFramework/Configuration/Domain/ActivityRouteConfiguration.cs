@@ -24,6 +24,8 @@ public class ActivityRouteConfiguration : IEntityTypeConfiguration<ActivityRoute
         builder.Property(r => r.SourceHash).HasMaxLength(64).IsRequired();
         builder.Property(r => r.Version).IsRequired();
         builder.Property(r => r.ProcessedAt).IsRequired();
+        builder.Property(r => r.HeartRateSource).HasConversion<string>().HasMaxLength(32).IsRequired(false);
+        builder.Property(r => r.HeartRateLookedUpAt).IsRequired(false);
         // The encoded polyline is small (at most ~200 points) and is what the heatmap lists load.
         builder.Property(r => r.Polyline).IsRequired(false);
 
@@ -39,6 +41,7 @@ public class ActivityRouteConfiguration : IEntityTypeConfiguration<ActivityRoute
             stats.Property(s => s.MaxHr);
             stats.Property(s => s.AvgCadence);
             stats.Property(s => s.AvgPowerW);
+            stats.Property(s => s.StartedAtUtc);
         });
 
         // The streams are only ever read whole, for one route: one jsonb document, never loaded by list queries.

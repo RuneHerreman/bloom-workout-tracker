@@ -1,6 +1,6 @@
 /** The browser's own BarcodeDetector (Chromium on Android, macOS and ChromeOS). Not in TypeScript's DOM types yet. */
 interface DetectedBarcode { rawValue: string }
-interface BarcodeDetectorLike { detect(source: HTMLVideoElement): Promise<DetectedBarcode[]> }
+interface BarcodeDetectorLike { detect(source: ImageBitmapSource): Promise<DetectedBarcode[]> }
 type BarcodeDetectorConstructor = new (options?: { formats?: string[] }) => BarcodeDetectorLike;
 
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
@@ -13,12 +13,30 @@ function detectorClass(): BarcodeDetectorConstructor | undefined {
 }
 
 /**
- * The camera needs HTTPS (or localhost) and a camera API. Reading the barcode works everywhere: the browser's own
- * BarcodeDetector where there is one (Chrome on Android), otherwise a WebAssembly reader (iPhone, Firefox, desktop).
+ * Scanning is offered everywhere there is a browser. The live camera view needs HTTPS (or localhost) and getUserMedia;
+ * without them (plain http on the LAN) the scanner falls back to the phone's camera app through a file input with
+ * `capture`, which works on http, and reads the barcode from the photo.
  */
 export function canScanBarcodes(): boolean {
+    return typeof window !== "undefined" && typeof createImageBitmap === "function";
+}
+
+/** Whether the live camera view works here (secure context plus a camera API). */
+export function canScanLive(): boolean {
     return typeof window !== "undefined" && window.isSecureContext
         && typeof navigator.mediaDevices?.getUserMedia === "function";
+}
+
+/** The first food barcode in a photo, or null. */
+export async function readBarcodeFromImage(file: Blob): Promise<string | null> {
+    const detector = await createBarcodeDetector();
+    const bitmap = await createImageBitmap(file);
+    try {
+        const codes = await detector.detect(bitmap);
+        return codes.map(c => c.rawValue.trim()).find(isBarcode) ?? null;
+    } finally {
+        bitmap.close();
+    }
 }
 
 /**

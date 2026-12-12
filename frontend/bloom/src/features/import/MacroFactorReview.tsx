@@ -1,5 +1,6 @@
 import { AlertTriangle, Upload, ArrowLeft } from "lucide-react";
 import type { ParsedMacroFactor } from "../export/macroFactorImport.ts";
+import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n.toLocaleString("en-GB")} ${w}${n === 1 ? "" : "s"}`;
 const fmtDay = (iso: string) => {
@@ -46,7 +47,7 @@ function MacroFactorReview({ mf, onBack, onImport }: {
             </div>
 
             {recent.length > 0 && (
-                <div className="imp-card">
+                <Card as="div" >
                     <p className="imp-eyebrow">Most recent days</p>
                     <div className="imp-table-scroll" tabIndex={0} role="region" aria-label="Most recent days">
                         <table className="imp-body-table">
@@ -65,7 +66,7 @@ function MacroFactorReview({ mf, onBack, onImport }: {
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </Card>
             )}
 
             <p className="imp-muted small">
@@ -74,13 +75,13 @@ function MacroFactorReview({ mf, onBack, onImport }: {
             </p>
 
             {mf.warnings.length > 0 && (
-                <div className="imp-card imp-warn">
+                <Card as="div" className="imp-warn">
                     <p className="imp-warn-title"><AlertTriangle size={15} /> Notes on this file</p>
                     <details>
                         <summary>{plural(mf.warnings.length, "row")} couldn't be read</summary>
                         <ul>{mf.warnings.slice(0, 30).map((w, i) => <li key={i}>{w}</li>)}</ul>
                     </details>
-                </div>
+                </Card>
             )}
 
             <div className="imp-footer" role="group" aria-label="Actions">

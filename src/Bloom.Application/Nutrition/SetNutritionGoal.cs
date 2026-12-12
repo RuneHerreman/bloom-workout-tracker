@@ -12,8 +12,10 @@ namespace Bloom.Application.Nutrition;
 /// <param name="CheckInDay">Monday … Sunday.</param>
 /// <param name="TrainingShiftPct">% more calories on training days; 0 = the same every day, null = leave it.</param>
 /// <param name="From">The client's date: a changed shift applies from this day on. Null = today (UTC).</param>
+/// <param name="TargetWeightKg">The weight to reach (#193); null = none, ignored when maintaining.</param>
 public sealed record SetNutritionGoalInput(
-    string Goal, decimal RatePct, decimal ProteinPerKg, string Split, string CheckInDay, int? TrainingShiftPct = null, DateOnly? From = null);
+    string Goal, decimal RatePct, decimal ProteinPerKg, string Split, string CheckInDay, int? TrainingShiftPct = null, DateOnly? From = null,
+    decimal? TargetWeightKg = null);
 
 public sealed record SetNutritionGoalOutput(NutritionGoalData Goal);
 
@@ -32,7 +34,8 @@ public class SetNutritionGoal(IUnitOfWork uow, ICurrentUser currentUser, ITraini
             || int.TryParse(input.Goal, out _) || int.TryParse(input.Split, out _) || int.TryParse(input.CheckInDay, out _))
             throw new InvalidNutritionException("Unknown goal, split or weekday.");
         var rate = goal == WeightGoal.Maintain ? 0 : input.RatePct;
-        if (NutritionGoal.Problem(goal, rate, input.ProteinPerKg, split, day) is { } problem)
+        var target = goal == WeightGoal.Maintain ? null : input.TargetWeightKg;
+        if (NutritionGoal.Problem(goal, rate, input.ProteinPerKg, split, day, target) is { } problem)
             throw new InvalidNutritionException(problem);
         if (input.TrainingShiftPct is < 0 or > TrainingSplit.MaxShiftPct)
             throw new InvalidNutritionException($"The training-day shift is 0 to {TrainingSplit.MaxShiftPct} %.");
@@ -41,9 +44,9 @@ public class SetNutritionGoal(IUnitOfWork uow, ICurrentUser currentUser, ITraini
         var repo = uow.Repo<INutritionGoalRepository>();
         var existing = await repo.ForUser(currentUser.UserId, ct);
         if (existing is null)
-            existing = NutritionGoal.Create(currentUser.UserId, goal, rate, input.ProteinPerKg, split, day, now);
+            existing = NutritionGoal.Create(currentUser.UserId, goal, rate, input.ProteinPerKg, split, day, now, target);
         else
-            existing.Change(goal, rate, input.ProteinPerKg, split, day, now);
+            existing.Change(goal, rate, input.ProteinPerKg, split, day, now, target);
         var from = input.From ?? DateOnly.FromDateTime(now);
         NutritionInput.Date(from);
         if (input.TrainingShiftPct is { } shift && shift != existing.TrainingShiftPct)

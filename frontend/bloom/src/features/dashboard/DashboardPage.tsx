@@ -11,9 +11,12 @@ import { getTemplates, peekTemplates } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
-import Skeleton from "../../components/general/Skeleton.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
-import HeaderComponent from "../../components/general/HeaderComponent.tsx";
+import PageHeader from "../../components/ui/PageHeader.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import Skeleton from "../../components/general/Skeleton.tsx";
+import Card from "../../components/ui/Card.tsx";
+import { SkeletonTile } from "../../components/ui/MetricTile.tsx";
 import LogWeightButton from "../body/LogWeightButton.tsx";
 import { localToday } from "../body/api.ts";
 import { PlusIcon, SlidersHorizontal } from "lucide-react";
@@ -26,7 +29,7 @@ import TodayWidget from "./components/TodayWidget.tsx";
 import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
-import MetricCard from "./components/MetricCard.tsx";
+import MetricTile from "../../components/ui/MetricTile.tsx";
 import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { metricPath } from "../insights/metrics.ts";
 import DotGrid from "../../components/viz/DotGrid.tsx";
@@ -42,7 +45,7 @@ import { CARD_BY_KEY, CARDS, SECTIONS, ringsToShow } from "./cards.ts";
 import { lastDays, summarizeWeight, useDashboardData } from "./useDashboardData.ts";
 import GoalsWidget from "./components/GoalsWidget.tsx";
 import GoalNotice from "../goals/components/GoalNotice.tsx";
-import { getGoals, type GoalData } from "../goals/api.ts";
+import type { GoalData } from "../goals/api.ts";
 import { goalTitle, privateTitle } from "../goals/goalText.ts";
 import {
     buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, buildTrainingSeries, calculateDashboardStats, effortPerWeek, estimatedOneRepMax, formatVolume, suggestNext,
@@ -56,17 +59,8 @@ const hoursMinutes = (min: number) => `${Math.floor(min / 60)}h ${String(Math.ro
 /** "7:05": short enough to sit inside a ring. */
 const clock = (min: number) => `${Math.floor(Math.round(min) / 60)}:${String(Math.round(min) % 60).padStart(2, "0")}`;
 
-/** Mirrors the new layout so nothing jumps when the data lands. */
-function DashboardSkeleton() {
-    return (
-        <div className="dashboard-body" role="status" aria-label="Loading dashboard">
-            <Skeleton height="10rem" radius="var(--radius-lg)" />
-            <div className="dash-grid">
-                {[0, 1, 2, 3].map(i => <Skeleton key={i} height="9rem" radius="var(--radius-lg)" />)}
-            </div>
-        </div>
-    );
-}
+/** Cards whose tile is the short one: a number over a bar. */
+const COMPACT = new Set<DashboardCard>(["Calories", "Protein", "Fat", "Carbs"]);
 
 function DashboardPage() {
     const navigate = useNavigate();
@@ -79,8 +73,6 @@ function DashboardPage() {
     const [exerciseList, setExerciseList] = useState<Exercise[] | null>(() => peekExercises() ?? null);
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
     const goalsOn = useFeature("goals");
-    const [goals, setGoals] = useState<GoalData[] | null>(null);
-    const [goalsFailed, setGoalsFailed] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
     // The phone's + sheet sends "log weight" here: open its popover once.
@@ -98,20 +90,14 @@ function DashboardPage() {
             .catch(e => setError(e instanceof Error ? e.message : "Failed to load dashboard"));
     }, []);
 
-    const data = useDashboardData({ nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate });
+    const data = useDashboardData(user?.id, { nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate, goals: goalsOn });
+    const goals = data.goals ?? null;
+    const goalsFailed = data.goals === null && goalsOn;
 
-    useEffect(() => {
-        if (!goalsOn) return;
-        let live = true;
-        getGoals().then(g => { if (live) setGoals(g); }).catch(() => { if (live) setGoalsFailed(true); });
-        return () => { live = false; };
-    }, [goalsOn]);
-
-    const loading = !logs || !exerciseList;
     const goal = user?.activeDays || 3;
     const exercises = useMemo(() => Object.fromEntries((exerciseList ?? []).map(e => [e.id, e])), [exerciseList]);
     const titleOf = (g: GoalData) => (hideNumbers ? privateTitle : goalTitle)(g, exercises[g.exerciseId ?? ""]?.name);
-    const stats = useMemo(() => (logs ? calculateDashboardStats(logs, goal) : null), [logs, goal]);
+    const stats = useMemo(() => (logs && exerciseList ? calculateDashboardStats(logs, goal) : null), [logs, exerciseList, goal]);
     const activity = useMemo(() => buildActivity(logs ?? []), [logs]);
     const lifts = useMemo(() => buildKeyLifts(logs ?? [], exercises, 3), [logs, exercises]);
     const focus = useMemo(() => buildMuscleFocus(logs ?? [], exercises), [logs, exercises]);
@@ -209,61 +195,75 @@ function DashboardPage() {
     const t = food?.targets ?? null;
     const nutrient = (key: "kcal" | "proteinG" | "fatG" | "carbsG", title: string, unit: string, color: string) => {
         const nutrientLink = metricPath(key === "kcal" ? "calories" : key === "proteinG" ? "protein" : "macros");
-        return <MetricCard compact title={title} period="Today" to={nutrientLink}
+        return <MetricTile compact title={title} period="Today" to={nutrientLink}
             chart={<TargetBar value={food?.totals[key] ?? 0} target={t?.[key] ?? null} color={color} />}
             value={!food ? "–" : hideNumbers && key === "kcal" ? (t ? `${Math.round((food.totals.kcal / t.kcal) * 100)}` : "Hidden") : key === "kcal" ? formatKcal(food.totals.kcal) : formatGrams(food.totals[key])}
             unit={hideNumbers && key === "kcal" ? (t ? "% of target" : undefined) : unit} />;
     };
 
+    /** A card that's still loading, in its final size: tiles show title and placeholders, wide widgets their own skeleton. */
+    const skeletonCard = (c: DashboardCard): ReactNode => {
+        switch (c) {
+            case "UpNext": return <TodayWidget next={null} hasTemplates={false} loading />;
+            case "Goals": return <GoalsWidget goals={null} failed={false} titleOf={titleOf} hideNumbers={hideNumbers} />;
+            case "YearCalendar": return <ActivityWidget data={buildActivity([])} loading />;
+            case "RecentWorkouts": return <LogWidget loading />;
+            case "KeyLifts": return <KeyLiftsWidget lifts={[]} loading />;
+            case "TrainingFocus": return <MuscleFocusWidget focus={{ muscles: [], untrained: [], strengthSessions: 0, cardioSessions: 0 }} loading />;
+            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title="Technique notes" subtitle="Cues to keep in mind while you train" /><Skeleton delayed height="13.4rem" radius="var(--radius-md)" /></Card>;
+            default: return <SkeletonTile title={CARD_BY_KEY[c].label} compact={COMPACT.has(c)} />;
+        }
+    };
+
     const renderCard = (c: DashboardCard): ReactNode => {
-        if (!stats) return null;
+        if (!stats) return skeletonCard(c);
         switch (c) {
             case "UpNext": return <TodayWidget next={next} hasTemplates={templates.length > 0} />;
             case "Goals": return <GoalsWidget goals={goals} failed={goalsFailed} titleOf={titleOf} hideNumbers={hideNumbers} />;
             case "Workouts":
-                return <MetricCard title="Workouts" period="Last 8 weeks" to={metricPath("workouts")}
+                return <MetricTile title="Workouts" period="Last 8 weeks" to={metricPath("workouts")}
                     chart={<MiniBars values={series.weeks.map(w => w.workouts)} target={goal} lastIsToday color="var(--cal-strength)" />}
                     value={stats.workoutsThisMonth} unit="this month" />;
             case "Volume": {
                 const v = formatVolume(stats.volumeThisMonthKg);
-                return <MetricCard title="Volume" period="Last 8 weeks" to={metricPath("volume")}
+                return <MetricTile title="Volume" period="Last 8 weeks" to={metricPath("volume")}
                     chart={<MiniBars values={series.weeks.map(w => w.volumeKg)} lastIsToday color="var(--cal-strength)" />}
                     value={v.value} unit={`${v.unit} this month`} />;
             }
             case "Records":
-                return <MetricCard title="Records" period="Last 6 months" to={metricPath("records")}
+                return <MetricTile title="Records" period="Last 6 months" to={metricPath("records")}
                     chart={<MiniBars values={series.recordsPerMonth} lastIsToday color="var(--trend-up)" />}
                     value={stats.prsThisMonth} unit="this month" />;
             case "WeekStreak":
-                return <MetricCard title="Week streak" period="Last 8 weeks" to={metricPath("workouts")}
+                return <MetricTile title="Week streak" period="Last 8 weeks" to={metricPath("workouts")}
                     chart={<MiniBars values={series.weeks.map(w => (w.atGoal ? 1 : null))} lastIsToday color="var(--cal-strength)" />}
                     value={stats.weekStreak} unit={stats.weekStreak === 1 ? "week" : "weeks"} />;
             case "EstimatedOneRepMax": {
                 const name = oneRepMax ? exercises[oneRepMax.exerciseId]?.name ?? "Est. 1RM" : "Est. 1RM";
-                return <MetricCard title={name} period="Est. 1RM, 12 weeks" to={metricPath("lifts", oneRepMax?.exerciseId)}
+                return <MetricTile title={name} period="Est. 1RM, 12 weeks" to={metricPath("lifts", oneRepMax?.exerciseId)}
                     empty={oneRepMax ? undefined : "Train a lift twice"}
                     chart={<Sparkline values={(oneRepMax?.weeks ?? []).filter((v): v is number => v != null)} color="var(--cal-strength)" />}
                     value={oneRepMax ? oneRepMax.current.toFixed(1) : "–"} unit="kg" />;
             }
             case "Effort": {
                 const last = [...effort].reverse().find((v): v is number => v != null);
-                return <MetricCard title="Effort" period="Avg RIR, 8 weeks" to={metricPath("effort")}
+                return <MetricTile title="Effort" period="Avg RIR, 8 weeks" to={metricPath("effort")}
                     empty={last == null ? "Log RIR on your sets" : undefined}
                     chart={<MiniBars values={effort} lastIsToday color="var(--viz-2)" />}
                     value={last?.toFixed(1)} unit="RIR" />;
             }
             case "TrainingDays":
-                return <MetricCard title="Training" period="Last 30 days" to={metricPath("workouts")}
+                return <MetricTile title="Training" period="Last 30 days" to={metricPath("workouts")}
                     chart={<DotGrid days={series.days} color="var(--cal-strength)" />}
                     value={`${thisWeek(series.days)}/${goal}`} unit="this week" />;
             case "FoodLogging": {
                 const days = month30.map(d => logged.has(d));
-                return <MetricCard title="Food logging" period="Last 30 days" to={metricPath("calories")}
+                return <MetricTile title="Food logging" period="Last 30 days" to={metricPath("calories")}
                     chart={<DotGrid days={days} color="var(--viz-3)" />} value={`${thisWeek(days)}/7`} unit="this week" />;
             }
             case "WeighIns": {
                 const days = month30.map(d => weighed.has(d));
-                return <MetricCard title="Weigh-ins" period="Last 30 days" to={metricPath("weight")}
+                return <MetricTile title="Weigh-ins" period="Last 30 days" to={metricPath("weight")}
                     chart={<DotGrid days={days} color="var(--viz-4)" />} value={`${thisWeek(days)}/7`} unit="this week" />;
             }
             case "Calories": return nutrient("kcal", "Calories", "kcal", "var(--primary-light)");
@@ -278,14 +278,14 @@ function DashboardPage() {
             case "Expenditure": {
                 const e = data.expenditure;
                 const line = (e?.weeks ?? []).map(w => w.expenditureKcal).filter((v): v is number => v != null);
-                return <MetricCard title="Expenditure" period="Last 8 weeks" to={metricPath("expenditure")} chart={<Sparkline values={line} />}
+                return <MetricTile title="Expenditure" period="Last 8 weeks" to={metricPath("expenditure")} chart={<Sparkline values={line} />}
                     value={!e ? "–" : hideNumbers ? "Hidden" : formatKcal(e.kcal)} unit={e && !hideNumbers ? "kcal" : undefined} />;
             }
             case "EnergyBalance": {
                 const balance = (data.expenditure?.weeks ?? []).map(w =>
                     w.intakeKcal != null && w.expenditureKcal != null && w.completeDays > 0 ? w.intakeKcal - w.expenditureKcal : null);
                 const last = [...balance].reverse().find((v): v is number => v != null);
-                return <MetricCard title="Energy balance" period="Per day, 8 weeks" to={metricPath("energy-balance")}
+                return <MetricTile title="Energy balance" period="Per day, 8 weeks" to={metricPath("energy-balance")}
                     empty={data.expenditure && last == null ? "Log a full week" : undefined}
                     chart={<DivergingBars values={balance} />}
                     value={last == null ? "–" : hideNumbers ? (last >= 0 ? "Surplus" : "Deficit") : `${last >= 0 ? "+" : "−"}${formatKcal(Math.abs(last))}`}
@@ -297,7 +297,7 @@ function DashboardPage() {
                 const perKg = week.map(d => (kg && byDay.has(d) ? byDay.get(d)! / kg : null));
                 const logged = perKg.filter((v): v is number => v != null);
                 const avg7 = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : null;
-                return <MetricCard title="Protein per kg" period="Last 7 days" to={metricPath("protein-per-kg")}
+                return <MetricTile title="Protein per kg" period="Last 7 days" to={metricPath("protein-per-kg")}
                     empty={!kg ? "Log a weigh-in" : avg7 == null && data.foodDays ? "No food logged" : undefined}
                     chart={<MiniBars values={perKg} target={kg && t ? t.proteinG / kg : null} lastIsToday color="var(--macro-protein)" />}
                     value={avg7?.toFixed(1)} unit="g/kg" />;
@@ -305,25 +305,25 @@ function DashboardPage() {
             case "Hrv": {
                 const values = lastDays(14, today).map(d => hrvByDay.get(d)).filter((v): v is number => v != null);
                 const latest = values[values.length - 1];
-                return <MetricCard title="HRV" period="Last 14 days" to={metricPath("hrv")}
+                return <MetricTile title="HRV" period="Last 14 days" to={metricPath("hrv")}
                     chart={<Sparkline values={values} color="var(--viz-3)" />} value={latest != null ? Math.round(latest) : "–"} unit="ms" />;
             }
             case "WeightTrend":
-                return <MetricCard title="Weight trend" period="Last 30 days" to={metricPath("weight")}
+                return <MetricTile title="Weight trend" period="Last 30 days" to={metricPath("weight")}
                     empty={data.body && !weight ? "No weigh-ins yet" : undefined}
                     chart={weight ? <Sparkline values={weight.line} dots={weight.dots} color="var(--viz-4)" /> : null}
                     value={!weight ? "–" : hideNumbers ? "Hidden" : weight.trendKg.toFixed(1)} unit={weight && !hideNumbers ? "kg" : undefined} />;
             case "Sleep":
-                return <MetricCard title="Sleep" period="Last 7 nights" to={metricPath("sleep")}
+                return <MetricTile title="Sleep" period="Last 7 nights" to={metricPath("sleep")}
                     chart={<MiniBars values={week.map(d => sleepByDay.get(d) ?? null)} target={SLEEP_GOAL_MIN} color="var(--viz-2)" />}
                     value={lastNight == null ? "–" : hoursMinutes(lastNight)} unit="last night" />;
             case "Steps":
-                return <MetricCard title="Steps" period="Last 7 days" to={metricPath("steps")}
+                return <MetricTile title="Steps" period="Last 7 days" to={metricPath("steps")}
                     chart={<MiniBars values={week.map(d => stepsByDay.get(d) ?? null)} target={STEPS_GOAL} lastIsToday color="var(--viz-3)" />}
                     value={(stepsByDay.get(today) ?? 0).toLocaleString("en-US")} unit="today" />;
             case "RestingHeartRate": {
                 const values = week.map(d => hrByDay.get(d)).filter((v): v is number => v != null);
-                return <MetricCard title="Resting HR" period="Last 7 days" to={metricPath("resting-hr")}
+                return <MetricTile title="Resting HR" period="Last 7 days" to={metricPath("resting-hr")}
                     chart={<Sparkline values={values} color="var(--viz-4)" />} value={latestHr ?? "–"} unit="bpm" />;
             }
         }
@@ -331,15 +331,15 @@ function DashboardPage() {
 
     const card = (c: DashboardCard) => {
         const content = renderCard(c);
-        return content && <div key={c} className={`dash-cell dash-cell-${CARD_BY_KEY[c].size}`}>{content}</div>;
+        return content && <div key={c} className={`ui-tile-cell ui-tile-cell-${CARD_BY_KEY[c].size}`}>{content}</div>;
     };
     const pinned = dashboard.pinnedCards.filter(cardOn);
 
     return (
         <div className="dashboard">
-            <HeaderComponent
+            <PageHeader
                 title="Dashboard"
-                action={
+                actions={
                     <>
                         <LogWeightButton initiallyOpen={weightOpen} />
                         <Button text="Log workout" icon={<PlusIcon size={15} />} style="green hide-on-phone" onClick={startLog} />
@@ -352,22 +352,22 @@ function DashboardPage() {
 
             {error && <div className="error-banner" style={{ margin: "0 2rem" }}>{error}</div>}
 
-            {loading || !stats ? <DashboardSkeleton /> : (
-                <div className="dashboard-body">
-                    {goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
-                    {stats.workoutsThisMonth === 0 && !stats.lastWorkoutAt && (
-                        <div className="dash-prompt">
+            {(
+                <div className="dashboard-body" aria-busy={!stats || undefined}>
+                    {stats && goalsOn && <GoalNotice goals={goals ?? []} titleOf={titleOf} />}
+                    {stats && stats.workoutsThisMonth === 0 && !stats.lastWorkoutAt && (
+                        <Card className="dash-prompt">
                             <div>
                                 <p className="dash-prompt-title">Log your first workout</p>
                                 <p className="dash-prompt-text">Your stats, records and progress show up here once you log a session.</p>
                             </div>
                             <Button text="Log workout" icon={<PlusIcon size={15} />} style="green" onClick={startLog} />
-                        </div>
+                        </Card>
                     )}
 
-                    <TodayCard rings={rings} style={dashboard.todayStyle}
-                        week={{ days: stats.weekDays, todayIndex: stats.todayIndex, trained: stats.weekDays.filter(Boolean).length, goal }} />
-                    {stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
+                    <TodayCard rings={rings} style={dashboard.todayStyle} loading={!stats}
+                        week={stats && { days: stats.weekDays, todayIndex: stats.todayIndex, trained: stats.weekDays.filter(Boolean).length, goal }} />
+                    {stats && stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
                         <p className="dash-nudge">
                             No workouts yet in {monthName}. {stats.workoutsLastMonth > 0
                                 ? `You trained ${stats.workoutsLastMonth} time${stats.workoutsLastMonth !== 1 ? "s" : ""} in ${lastMonthName}.`
@@ -378,10 +378,7 @@ function DashboardPage() {
                     <InsightNotes max={1} />
 
                     {pinned.length > 0 && (
-                        <section className="dash-section" aria-labelledby="dash-pinned">
-                            <header className="dash-section-head"><h2 id="dash-pinned" className="dash-section-title">Pinned</h2></header>
-                            <div className="dash-grid">{pinned.map(card)}</div>
-                        </section>
+                        <DashSection id="dash-pinned" title="Pinned">{pinned.map(card)}</DashSection>
                     )}
 
                     {SECTIONS.filter(s => !s.module || modules[s.module]).map(s => {

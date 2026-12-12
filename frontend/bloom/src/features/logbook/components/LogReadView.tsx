@@ -1,7 +1,6 @@
 import type { Exercise } from "../../exercises/api.ts";
-import type { LoggedExercise, LoggedSet } from "../api.ts";
-import { setParts } from "../logbookUtils.ts";
-import { bodyweightLabel } from "../../../utils/bodyweight.ts";
+import type { LoggedExercise } from "../api.ts";
+import { describeGroup, groupSets } from "../groupSets.ts";
 import { MapPin } from "lucide-react";
 import { groupAttrs, groupFlags, groupLabel } from "../../../utils/exerciseGroups.ts";
 import "../log-read.css";
@@ -18,31 +17,6 @@ const MARKER: Record<string, { short: string; cls: string; title: string }> = {
     DropSet: { short: "D", cls: "marker-d", title: "Drop set" },
     Failure: { short: "F", cls: "marker-f", title: "To failure" },
 };
-
-/** Identical sets in a row count as one: three times 8 at 59 kg reads as "3 × 8 · 59 kg". */
-function groupSets(sets: LoggedSet[]) {
-    const groups: { set: LoggedSet; count: number; key: string }[] = [];
-    for (const set of sets) {
-        const key = JSON.stringify([set.type, set.reps, set.weight, set.weightUnit, set.rir, set.distance, set.distanceUnit, set.duration, set.marker ?? null]);
-        const last = groups.at(-1);
-        if (last?.key === key) last.count++;
-        else groups.push({ set, count: 1, key });
-    }
-    return groups;
-}
-
-/** What was done ("3 × 8", "5.2 km") and with what ("59 kg", "BW + 10 kg", "reps", "26m 0s"). */
-function describe(set: LoggedSet, count: number, bodyweight: boolean): { main: string; side: string } {
-    const p = setParts(set);
-    if (set.type === "Cardio") {
-        const main = [p.value, p.unit].filter(Boolean).join(" ");
-        return { main: count > 1 ? `${count} × ${main}` : main, side: p.detail };
-    }
-    const load = bodyweight && set.weight != null ? bodyweightLabel(set.weight, set.weightUnit)
-        : set.weight != null && set.weight > 0 ? `${p.value} ${p.unit}` : "reps";
-    const rir = set.rir != null ? ` @${set.rir}` : "";
-    return { main: `${count} × ${set.reps ?? "—"}`, side: `${load}${rir}` };
-}
 
 /** Dense, read-only page of a log or template: a ruled line per exercise with its sets summed up. */
 function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewProps) {
@@ -73,7 +47,7 @@ function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewPro
                         <ul className="log-read-sets" aria-label={`${name} sets`}>
                             {groupSets(sets).map((g, j) => {
                                 const m = g.set.marker ? MARKER[g.set.marker] : undefined;
-                                const d = describe(g.set, g.count, !!info?.bodyweightShare);
+                                const d = describeGroup(g, !!info?.bodyweightShare);
                                 return (
                                     <li key={j} className={`log-read-set${m ? ` ${m.cls}` : ""}`} title={m?.title}>
                                         {m && <b className="log-read-marker">{m.short}</b>}

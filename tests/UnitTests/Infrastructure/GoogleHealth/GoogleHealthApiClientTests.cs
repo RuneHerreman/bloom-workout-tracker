@@ -70,16 +70,30 @@ public sealed class GoogleHealthApiClientTests
     }
 
     [Fact]
-    public async Task A_code_exchange_reads_tokens_and_the_granted_scopes()
+    public async Task A_code_exchange_missing_a_scope_is_flagged_and_looks_up_no_identity()
     {
         var handler = new RouteHandler().On("oauth2.googleapis.com/token", GoogleHealthResponses.Token);
 
-        var tokens = await Client(handler).ExchangeCode("the-code");
+        var account = await Client(handler).ExchangeCode("the-code");
 
-        Assert.Equal(("ya29.access", "1//refresh"), (tokens.AccessToken, tokens.RefreshToken));
-        Assert.Equal(2, tokens.GrantedScopes.Count);
-        Assert.InRange(tokens.ExpiresAt, DateTime.UtcNow.AddMinutes(58), DateTime.UtcNow.AddMinutes(61));
+        Assert.True(account.MissingPermissions);
+        Assert.Equal(("ya29.access", "1//refresh"), (account.Tokens.AccessToken, account.Tokens.RefreshToken));
+        Assert.InRange(account.Tokens.ExpiresAt, DateTime.UtcNow.AddMinutes(58), DateTime.UtcNow.AddMinutes(61));
         Assert.Contains("grant_type=authorization_code", handler.Requests[0].Body, StringComparison.Ordinal);
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task A_code_exchange_with_every_scope_links_the_health_user()
+    {
+        var all = GoogleHealthResponses.Token.Replace("googlehealth.sleep.readonly", "googlehealth.sleep.readonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly");
+        var handler = new RouteHandler().On("oauth2.googleapis.com/token", all).On("/users/me/identity", GoogleHealthResponses.Identity);
+
+        var account = await Client(handler).ExchangeCode("the-code");
+
+        Assert.False(account.MissingPermissions);
+        Assert.Equal("a1b2c3-google-user", account.ExternalAccountId);
+        Assert.Equal("Bearer ya29.access", handler.Requests[1].Auth);
     }
 
     [Fact]
@@ -91,12 +105,92 @@ public sealed class GoogleHealthApiClientTests
     }
 
     [Fact]
-    public async Task The_identity_gives_the_health_user_id()
+    public async Task Heart_rate_samples_are_read_for_the_asked_window_and_bad_values_dropped()
     {
-        var handler = new RouteHandler().On("/users/me/identity", GoogleHealthResponses.Identity);
+        var handler = new RouteHandler().On("dataTypes/heart-rate/dataPoints", """
+            {"dataPoints":[
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/b","heartRate":{"sampleTime":{"physicalTime":"2026-10-04T08:00:05Z","utcOffset":"7200s"},"beatsPerMinute":"131"}},
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/a","heartRate":{"sampleTime":{"physicalTime":"2026-10-04T08:00:00Z"},"beatsPerMinute":"128"}},
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/c","heartRate":{"sampleTime":{"physicalTime":"2026-10-04T08:00:10Z"},"beatsPerMinute":"0"}},
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/d","heartRate":{"beatsPerMinute":"140"}}
+            ]}
+            """);
 
-        Assert.Equal("a1b2c3-google-user", await Client(handler).GetHealthUserId("tok"));
+        var samples = await Client(handler).GetHeartRate("tok",
+            new DateTimeOffset(2026, 10, 4, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 10, 4, 8, 35, 0, TimeSpan.Zero));
+
+        Assert.Equal([128, 131], samples.Select(s => s.Bpm)); // oldest first; zero and time-less samples dropped
+        var url = handler.Requests[0].Url;
+        Assert.Contains("heart_rate.sample_time.physical_time >= \"2026-10-04T08:00:00Z\"", url);
+        Assert.Contains("heart_rate.sample_time.physical_time < \"2026-10-04T08:35:00Z\"", url);
         Assert.Equal("Bearer tok", handler.Requests[0].Auth);
+    }
+
+    [Fact]
+    public async Task Exercise_sessions_become_activities_with_their_numbers_and_chores_are_left_out()
+    {
+        // Shaped like Google's documented example: int64 values arrive as strings, distance in millimetres, duration as "1800s".
+        var handler = new RouteHandler().On("dataTypes/exercise/dataPoints", """
+            {"dataPoints":[
+              {"name":"users/me/dataTypes/exercise/dataPoints/111","exercise":{
+                "interval":{"startTime":"2026-04-20T08:00:00Z","startUtcOffset":"7200s","endTime":"2026-04-20T08:35:00Z","endUtcOffset":"7200s"},
+                "exerciseType":"RUNNING","displayName":"Run","activeDuration":"1800s",
+                "metricsSummary":{"caloriesKcal":380.4,"distanceMillimeters":5000000,"steps":"6200","averageHeartRateBeatsPerMinute":"148"}}},
+              {"name":"users/me/dataTypes/exercise/dataPoints/222","exercise":{
+                "interval":{"startTime":"2026-04-20T17:00:00Z","endTime":"2026-04-20T17:55:00Z"},"exerciseType":"WEIGHTLIFTING","displayName":"Weights"}},
+              {"name":"users/me/dataTypes/exercise/dataPoints/333","exercise":{
+                "interval":{"startTime":"2026-04-20T10:00:00Z","endTime":"2026-04-20T11:00:00Z"},"exerciseType":"GARDENING","displayName":"Garden"}},
+              {"name":"users/me/dataTypes/exercise/dataPoints/444","exercise":{"exerciseType":"RUNNING"}}
+            ]}
+            """);
+
+        var sessions = await Client(handler).GetExercises("tok", new DateOnly(2026, 4, 20), new DateOnly(2026, 4, 21));
+
+        Assert.Equal(["111", "222"], sessions.Select(s => s.Activity.Id));
+        var run = sessions[0];
+        Assert.Equal(("Outdoor Run", "running", "Run"), (run.Activity.Exercise, run.Category, run.Activity.Name));
+        Assert.Equal(new DateTime(2026, 4, 20, 8, 0, 0, DateTimeKind.Utc), run.Activity.StartedAt);
+        Assert.Equal((2100, 1800, 5000d), (run.Activity.ElapsedSeconds, run.Activity.MovingSeconds, run.Activity.DistanceMeters));
+        Assert.Equal((148, 380), (run.AvgHeartRate, run.Kcal));
+        Assert.Equal(("Weight Training", "strength", 3300, null), (sessions[1].Activity.Exercise, sessions[1].Category, sessions[1].Activity.MovingSeconds, sessions[1].AvgHeartRate));
+        // Exercises can only be filtered by their local start date, a day range per request.
+        Assert.Contains("exercise.interval.civil_start_time >= \"2026-04-20\" AND exercise.interval.civil_start_time < \"2026-04-21\"", handler.Requests[0].Url);
+    }
+
+    [Fact]
+    public async Task Weight_and_body_fat_are_read_in_kilos_and_percent_at_the_persons_local_time()
+    {
+        var handler = new RouteHandler()
+            .On("dataTypes/weight/dataPoints", """{"dataPoints":[{"name":"x/a","weight":{"sampleTime":{"physicalTime":"2026-12-01T23:30:00Z","utcOffset":"3600s"},"weightGrams":82500}},{"name":"x/b","weight":{"sampleTime":{"physicalTime":"2026-12-01T06:00:00Z"},"weightGrams":0}}]}""")
+            .On("dataTypes/body-fat/dataPoints", """{"dataPoints":[{"name":"x/c","bodyFat":{"sampleTime":{"physicalTime":"2026-12-01T06:00:00Z","utcOffset":"3600s"},"percentage":18.44}}]}""");
+        var client = Client(handler);
+        var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var weight = Assert.Single(await client.GetWeights("tok", from, from.AddDays(2)));
+        var fat = Assert.Single(await client.GetBodyFat("tok", from, from.AddDays(2)));
+
+        Assert.Equal(82.5m, weight.Kg);
+        Assert.Equal(new DateOnly(2026, 12, 1).AddDays(1), DateOnly.FromDateTime(weight.Time.DateTime)); // 23:30 UTC is already the next day at +01:00
+        Assert.Equal(18.4m, fat.Percent);
+        Assert.Contains("weight.sample_time.physical_time >= \"2026-12-01T00:00:00Z\"", handler.Requests[0].Url);
+        Assert.Contains("body_fat.sample_time.physical_time", handler.Requests[1].Url);
+    }
+
+    [Fact]
+    public async Task Daily_oxygen_respiratory_rate_and_vo2_max_read_their_own_fields()
+    {
+        var handler = new RouteHandler()
+            .On("daily-oxygen-saturation/dataPoints", """{"dataPoints":[{"dailyOxygenSaturation":{"date":{"year":2026,"month":12,"day":1},"averagePercentage":96.24}}]}""")
+            .On("daily-respiratory-rate/dataPoints", """{"dataPoints":[{"dailyRespiratoryRate":{"date":{"year":2026,"month":12,"day":1},"breathsPerMinute":14.06}}]}""")
+            .On("daily-vo2-max/dataPoints", """{"dataPoints":[{"dailyVo2Max":{"date":{"year":2026,"month":12,"day":1},"vo2Max":47.3}},{"dailyVo2Max":{"date":{"year":2026,"month":12,"day":2},"vo2Max":0}}]}""");
+        var client = Client(handler);
+        var (from, to) = (new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 8));
+
+        Assert.Equal(96.2m, Assert.Single(await client.GetDailyOxygenSaturation("tok", from, to)).Value);
+        Assert.Equal(14.1m, Assert.Single(await client.GetDailyRespiratoryRate("tok", from, to)).Value);
+        var vo2 = Assert.Single(await client.GetDailyVo2Max("tok", from, to));
+        Assert.Equal((new DateOnly(2026, 12, 1), 47.3m), (vo2.Date, vo2.Value));
+        Assert.Contains("daily_vo2_max.date >= \"2026-12-01\"", handler.Requests[2].Url);
     }
 
     [Fact]

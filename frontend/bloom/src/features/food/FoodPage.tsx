@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Salad } from "lucide-react";
+import { CalendarDays, CircleCheck, CircleDashed, Settings2, SlidersHorizontal, TrendingUp, Upload } from "lucide-react";
+import { Salad } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
@@ -15,7 +16,9 @@ import { canScanBarcodes } from "./barcode.ts";
 import WeekStrip from "./components/WeekStrip.tsx";
 import DayBars from "./components/DayBars.tsx";
 import MealsLeft from "./components/MealsLeft.tsx";
-import DayDetails from "./components/DayDetails.tsx";
+import ExpenditureLine from "./components/ExpenditureLine.tsx";
+import Card from "../../components/ui/Card.tsx";
+import Menu, { type MenuAction } from "../../components/ui/Menu.tsx";
 import FoodTimeline, { type DayEntry } from "./components/FoodTimeline.tsx";
 import AddFoodDialog from "./components/AddFoodDialog.tsx";
 import EntryDialog from "./components/EntryDialog.tsx";
@@ -158,10 +161,16 @@ function FoodContent() {
     // The phone's + sheet opens the add sheet (or the scanner) here; the state is used once, then cleared.
     const location = useLocation();
     const navigate = useNavigate();
-    const fromNav = location.state as { addFood?: boolean; scan?: boolean } | null;
+    const fromNav = location.state as { addFood?: boolean; scan?: boolean; notice?: string } | null;
     useEffect(() => {
-        if (!fromNav?.addFood) return;
+        if (!fromNav?.addFood && !fromNav?.notice) return;
         navigate(location.pathname + location.search, { replace: true, state: null });
+        // Back from the macro calculator with a new plan: say so, and fetch the check-in it made.
+        if (fromNav.notice) {
+            setNotice(fromNav.notice);
+            getWeeklyCheckIn().then(setWeekly).catch(() => {});
+            return;
+        }
         add(null, !!fromNav.scan);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromNav]);
@@ -211,13 +220,35 @@ function FoodContent() {
     }
 
     const pendingCheckIn = weekly?.checkIn ?? null;
-    const checkInBlock = showCheckIn && weekly?.enabled && date === today ? (
+    const planOn = showCheckIn && !!weekly?.enabled;
+    const checkInBlock = planOn && date === today ? (
         <CheckInBlock goal={weekly.goal} checkIn={pendingCheckIn} busy={checkInBusy}
-            onGoal={() => { setNotice(null); setDialog({ kind: "goal" }); }}
             onAccept={() => { if (pendingCheckIn) void answer(pendingCheckIn, "accept"); }}
             onSkip={() => { if (pendingCheckIn) void answer(pendingCheckIn, "skip"); }}
             onEdit={() => { if (pendingCheckIn) setDialog({ kind: "edit-check-in", checkIn: pendingCheckIn }); }} />
     ) : null;
+    const incomplete = day?.status === "Incomplete";
+    // Everything that isn't today's numbers or the goal lives in the header's ⋯ menu.
+    const menuActions: MenuAction[] = [
+        { label: targets ? "Edit targets by hand" : "Set targets by hand", icon: <SlidersHorizontal size={16} />, onSelect: openTargets },
+        ...(planOn && weekly?.goal ? [{ label: "Check-in settings", icon: <Settings2 size={16} />, onSelect: () => { setNotice(null); setDialog({ kind: "goal" }); } }] : []),
+        { label: incomplete ? "Mark day as fully logged" : "Not everything is logged", icon: incomplete ? <CircleCheck size={16} /> : <CircleDashed size={16} />,
+            disabled: statusBusy, onSelect: () => void changeStatus(incomplete ? "Complete" : "Incomplete") },
+        { label: "Nutrition graphs", icon: <TrendingUp size={16} />, onSelect: () => navigate("/insights/calories") },
+        { label: "Import from MacroFactor", icon: <Upload size={16} />, onSelect: () => navigate("/import?from=macrofactor") },
+    ];
+    const barsFoot = (
+        <>
+            {incomplete && <p className="food-muted food-bars-note">Not everything is logged; this day doesn't count for expenditure.</p>}
+            {showExpenditure && expenditure && <ExpenditureLine expenditure={expenditure} />}
+            {checkInBlock && !pendingCheckIn ? checkInBlock : !planOn && (
+                <div className="food-checkin-line">
+                    <span className="food-muted">{targets ? "Fixed targets" : "No targets for this day"}</span>
+                    <button type="button" className="food-text-btn food-action-btn" onClick={openTargets}>{targets ? "Edit targets" : "Set targets"}</button>
+                </div>
+            )}
+        </>
+    );
     const label = dayLabel(date, today);
     // Phones: the strip and totals stay pinned while the log scrolls; once you've scrolled further down, the strip folds
     // away and the totals stay (MacroFactor). Only your own scrolling counts: opening the log at "now" scrolls the page
@@ -264,6 +295,7 @@ function FoodContent() {
                             onClick={() => { setNotice(null); setDialog({ kind: "nutrients" }); }}>
                             <Salad size={18} aria-hidden /><span>Nutrients</span>
                         </button>
+                        <Menu label="Food actions" actions={menuActions} />
                         <span className="food-date-picker">
                             <button type="button" className="food-icon-btn food-date-btn" title="Go to a day" onClick={openPicker}>
                                 <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
@@ -283,23 +315,17 @@ function FoodContent() {
                         <WeekStrip monday={week} date={date} today={today} days={weekDays?.week === week ? weekDays.days : null}
                             onSelect={setDate} onWeek={setWeek} />
                         {settled || entries.length > 0
-                            ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets} />
+                            ? <DayBars totals={totals} targets={targets} foot={barsFoot} />
                             : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
                         {showMealsLeft && date === today && nextMeal && <MealsLeft plan={nextMeal} onAdd={hour => add(hour)} />}
                         {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
                         <p className="food-notice-line" role="status">{notice}</p>
                     </div>
-                    <aside className="food-side" aria-label="Expenditure and targets">
-                        <DayDetails
-                            targets={targets}
-                            status={day?.status ?? "Complete"}
-                            statusBusy={statusBusy}
-                            onStatus={changeStatus}
-                            onEditTargets={openTargets}
-                            expenditure={showExpenditure ? expenditure : null}
-                            checkIn={checkInBlock}
-                        />
-                    </aside>
+                    {checkInBlock && pendingCheckIn && (
+                        <aside className="food-side" aria-label="Weekly check-in">
+                            <Card as="section" className="food-details">{checkInBlock}</Card>
+                        </aside>
+                    )}
                 </div>
 
                 {settled?.error && !day ? (

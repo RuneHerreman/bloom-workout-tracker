@@ -7,18 +7,8 @@
 /* Hero */
 
 .year-hero {
-    position: relative;
-    display: flex;
-    flex-direction: column;
     align-items: flex-start;
     gap: 0.4rem;
-    padding: 1.75rem 2rem;
-    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
-    border-radius: var(--widget-border-radius);
-    background:
-        radial-gradient(circle at 100% 0%, var(--primary-faded), transparent 55%),
-        var(--surface-lighter);
-    overflow: hidden;
     animation: year-rise 0.5s ease-out both;
 }
 .year-hero-icon { color: var(--primary-light); }
@@ -70,7 +60,7 @@
     row-gap: 0.25rem;
     align-items: baseline;
 }
-.year-top-rank { font-family: var(--serif), serif; font-size: var(--text-md); color: var(--ink-muted); }
+.year-top-rank { font-size: var(--text-md); color: var(--ink-muted); }
 .year-top-name { font-size: var(--text-base); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .year-top-meta { font-size: var(--text-2xs); color: var(--ink-muted); }
 .year-top-bar { grid-column: 2 / -1; height: 0.5rem; }
@@ -122,9 +112,6 @@
 
 @media (max-width: 1024px) {
     .year-page .review-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 768px) {
-    .year-hero { padding: 1.25rem 1rem; }
 }
 @media (max-width: 480px) {
     .year-hero-number { font-size: var(--text-2xl); }

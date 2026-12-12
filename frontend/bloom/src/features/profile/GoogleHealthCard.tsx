@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import Button from "../../components/general/ButtonComponent.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Checkbox from "../../components/ui/Checkbox.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
 import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, syncGoogleHealth, type GoogleHealthStatus } from "../google-health/api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
+import GoogleLogo from "./GoogleLogo.tsx";
+import GoogleWorkoutRules from "./GoogleWorkoutRules.tsx";
 
 const RESULT_MESSAGES: Record<string, string> = {
     "missing-scope": "Google Health wasn't connected: allow access to activity, sleep and health metrics when approving.",
@@ -30,7 +34,7 @@ function GoogleHealthCard() {
         const params = new URLSearchParams(window.location.search);
         const result = params.get("google-health");
         if (result) {
-            if (result === "connected") setNotice("Google Health connected. The last 90 days are in Insights → Health.");
+            if (result === "connected") setNotice("Google Health connected. The last 90 days are in Insights, then Health.");
             else if (result === "import-failed") setError("Google Health is connected, but the first import failed. Press Sync now to try again.");
             else setError(RESULT_MESSAGES[result] ?? "Google Health wasn't connected.");
             params.delete("google-health");
@@ -56,8 +60,8 @@ function GoogleHealthCard() {
         setNotice(null);
         try {
             const r = await syncGoogleHealth();
-            const total = r.steps + r.sleep + r.heart;
-            setNotice(total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep and ${r.heart} days of heart data.`);
+            const total = r.steps + r.sleep + r.heart + (r.body ?? 0) + (r.exercise ?? 0);
+            setNotice(total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep, ${r.heart} days of heart data and ${r.body ?? 0} weigh-ins. ${r.exercise ?? 0} new workouts.`);
             setStatus(await getGoogleHealthStatus());
         } catch (e) {
             setError((e as { error?: string })?.error ?? "Sync failed. Try again, or connect Google Health again.");
@@ -84,46 +88,33 @@ function GoogleHealthCard() {
 
     return (
         <>
+            <SettingRow icon={<span className="app-logo google" aria-hidden><GoogleLogo /></span>}
+                label="Google Health"
+                hint={status.connected
+                    ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "live" : "syncs daily"}`
+                    : "Steps, sleep, heart rate and weight"}
+                control={status.connected ? <>
+                    <Button size="sm" icon={<RefreshCw aria-hidden />} busy={busy && !confirming} onClick={sync}>Sync now</Button>
+                    <Button size="sm" variant="danger-ghost" disabled={busy} onClick={() => setConfirming(true)}>Disconnect</Button>
+                </> : <Button size="sm" onClick={connect}>Connect</Button>} />
             {error && <div className="error-banner">{error}</div>}
-            <div className="strava-connection">
-                <div className="strava-connection-info">
-                    <div className="strava-logo google-health-logo" aria-hidden>G</div>
-                    <div className="strava-connection-text">
-                        <span className="strava-connection-name">Google Health</span>
-                        <span className="strava-connection-date">
-                            {status.connected
-                                ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "new data within a minute" : "syncs daily"}`
-                                : "Steps, sleep, resting heart rate and HRV"}
-                        </span>
-                    </div>
-                </div>
-                <div className="strava-connection-actions">
-                    {status.connected ? (
-                        <>
-                            <Button text={busy && !confirming ? "Syncing…" : "Sync now"} style="white" icon={<RefreshCw size={14} />} disabled={busy} onClick={sync} />
-                            <button type="button" className="button-component red" disabled={busy} onClick={() => setConfirming(true)}>Disconnect</button>
-                        </>
-                    ) : (
-                        <Button text="Connect Google Health" style="white" onClick={connect} />
-                    )}
-                </div>
-            </div>
+
+            {status.connected && (
+                <GoogleWorkoutRules mode={status.exerciseMode ?? "Inbox"} minMinutes={status.exerciseMinMinutes ?? 20} categories={status.exerciseCategories ?? []} />
+            )}
 
             {confirming && (
-                <div className="google-health-confirm" role="group" aria-label="Disconnect Google Health">
-                    <p>Bloom forgets its access and stops syncing. What it imported stays unless you tick the box.</p>
-                    <label className="google-health-confirm-check">
-                        <input type="checkbox" checked={deleteData} onChange={e => setDeleteData(e.target.checked)} />
-                        Also delete the steps, sleep and heart data from Google Health
-                    </label>
-                    <div className="google-health-confirm-actions">
-                        <button type="button" className="button-component grey" disabled={busy} onClick={() => { setConfirming(false); setDeleteData(false); }}>Cancel</button>
-                        <button type="button" className="button-component red" disabled={busy} onClick={disconnect}>{busy ? "Disconnecting…" : "Disconnect"}</button>
+                <div className="profile-confirm" role="group" aria-label="Disconnect Google Health">
+                    <p>Bloom stops syncing. What it imported stays unless you tick the box.</p>
+                    <Checkbox label="Also delete what Google Health imported" checked={deleteData} onChange={e => setDeleteData(e.target.checked)} />
+                    <div className="profile-form-actions">
+                        <Button variant="ghost" disabled={busy} onClick={() => { setConfirming(false); setDeleteData(false); }}>Cancel</Button>
+                        <Button variant="danger" busy={busy} onClick={disconnect}>Disconnect</Button>
                     </div>
                 </div>
             )}
 
-            {notice && <p className="strava-import-success">{notice}</p>}
+            {notice && <p className="profile-ok" role="status">{notice}</p>}
         </>
     );
 }

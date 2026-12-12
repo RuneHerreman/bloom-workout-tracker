@@ -7,13 +7,13 @@ import { getBody, type BodyEntry } from "../body/api.ts";
 import type { Sex, User } from "../auth/api.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
 import { useShortcut } from "../../hooks/useShortcut.ts";
-import Button from "../../components/general/ButtonComponent.tsx";
+import PageHeader from "../../components/ui/PageHeader.tsx";
+import Button from "../../components/ui/Button.tsx";
 import { getStravaStatus, getStravaAuthUrl, disconnectStrava, importStravaHistory } from "../strava/api.ts";
 import type { StravaStatus } from "../strava/api.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
 import ZonesSection from "../zones/ZonesSection.tsx";
-import ModuleOffNote from "../../components/general/ModuleOffNote.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import TestEmailSection from "../settings/TestEmailSection.tsx";
 import ProfileSkeleton from "./ProfileSkeleton.tsx";
@@ -23,8 +23,8 @@ import AccountSection from "./AccountSection.tsx";
 import BodySection from "./BodySection.tsx";
 import AppsSection from "./AppsSection.tsx";
 import TrainingSection from "./TrainingSection.tsx";
-import DataSection from "./DataSection.tsx";
 import DeleteAccountDialog from "./DeleteAccountDialog.tsx";
+import { MOVED, SECTIONS, type SectionId } from "./profileSections.tsx";
 import "../../assets/css/profile-shared.css";
 import "./profile.css";
 
@@ -33,9 +33,9 @@ function ProfilePage() {
     const location = useLocation();
     const search = useMemo(() => new URLSearchParams(location.search), [location.search]);
     const { section: sectionParam } = useParams<{ section?: string }>();
-    const requested = sectionParam ?? (search.has("strava") || search.has("google-health") ? "apps" : "account");
-
-    const section = ["account", "body", "zones", "apps", "tokens", "features", "feedback", "privacy", "training", "data"].includes(requested) ? requested : "account";
+    const requested = sectionParam ?? (search.has("strava") || search.has("google-health") ? "connections" : "account");
+    const moved = MOVED[requested];
+    const section: SectionId = SECTIONS.some(s => s.id === requested) ? requested as SectionId : "account";
 
     // Heart-rate zones belong to Cardio & routes: hidden from the rail while that module is off (the address says so).
     const cardio = useFeature("cardio");
@@ -56,8 +56,6 @@ function ProfilePage() {
     const [oldPassword, setOldPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [showOldPw, setShowOldPw] = useState(false);
-    const [showNewPw, setShowNewPw] = useState(false);
 
     const [saving, setSaving] = useState(false);
     const [savingPw, setSavingPw] = useState(false);
@@ -86,12 +84,15 @@ function ProfilePage() {
         nav.scrollTo({ left: Math.max(0, left) });
     }, [section, loading]);
 
-    // A new screen starts at its top.
+    // A new screen starts at its top, or at the card its address names (#zones).
     const firstScreen = useRef(true);
     useEffect(() => {
+        if (loading) return;
+        const target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target) { target.scrollIntoView({ block: "start" }); return; }
         if (firstScreen.current) { firstScreen.current = false; return; }
         pageRef.current?.scrollIntoView({ block: "start" });
-    }, [section]);
+    }, [section, location.hash, loading]);
 
     function fillForm(u: User) {
         setFirstName(u.firstName);
@@ -236,7 +237,10 @@ function ProfilePage() {
 
     useShortcut("s", handleSave, true);
 
-    if (!section) return <Navigate to="/profile" replace />;
+    if (moved) {
+        const [to, hash] = moved.split("#");
+        return <Navigate to={{ pathname: `/profile/${to}`, search: location.search, hash: hash ? `#${hash}` : "" }} replace />;
+    }
 
     if (loading) {
         return <ProfileSkeleton />;
@@ -246,22 +250,10 @@ function ProfilePage() {
 
     return (
         <div className="profile-page" ref={pageRef}>
-            <header className="page-header">
-                <div className="page-header-titles">
-                    <h1>Profile</h1>
-                    <p className="header-subtitle">Your account, body numbers, connections and data</p>
-                </div>
-            </header>
+            <PageHeader title="Profile" />
 
             <div className="profile-body">
-                <ProfileRail
-                    section={section}
-                    fullName={fullName}
-                    username={user?.username ?? ""}
-                    email={user?.email}
-                    cardio={cardio}
-                    navRef={navRef}
-                />
+                <ProfileRail section={section} fullName={fullName} username={user?.username ?? ""} navRef={navRef} />
 
                 <div className="profile-main">
                     {error && <div className="error-banner">{error}</div>}
@@ -270,62 +262,55 @@ function ProfilePage() {
                         firstName={firstName} lastName={lastName} username={username} email={email}
                         savingPw={savingPw} pwError={pwError} pwSuccess={pwSuccess}
                         oldPassword={oldPassword} newPassword={newPassword} confirmPassword={confirmPassword}
-                        showOldPw={showOldPw} showNewPw={showNewPw}
                         setFirstName={setFirstName} setLastName={setLastName} setUsername={setUsername} setEmail={setEmail}
                         setOldPassword={setOldPassword} setNewPassword={setNewPassword} setConfirmPassword={setConfirmPassword}
                         handleSavePassword={handleSavePassword}
-                        setShowDeleteConfirm={setShowDeleteConfirm} setDeleteConfirmText={setDeleteConfirmText}
-                        setShowOldPw={setShowOldPw} setShowNewPw={setShowNewPw}
+                        onExport={() => setExportOpen(true)}
+                        onDelete={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); }}
                     />}
 
-                    {section === "body" && <BodySection
-                        weight={weight} height={height} birthDate={birthDate} sex={sex} activeDays={activeDays}
-                        lastWeighIn={lastWeighIn}
-                        setHeight={setHeight} setBirthDate={setBirthDate}
-                        setSex={setSex} setActiveDays={setActiveDays}
-                        handleLogged={handleLogged}
-                    />}
-
-                    {section === "apps" && <AppsSection
-                        strava={strava} stravaError={stravaError}
-                        stravaImporting={stravaImporting} stravaImportResult={stravaImportResult}
-                        handleStravaConnect={handleStravaConnect}
-                        handleStravaDisconnect={handleStravaDisconnect}
-                        handleStravaImport={handleStravaImport}
-                    />}
-
-                    {section === "zones" && (cardio ? <ZonesSection /> : <ModuleOffNote title="Heart-rate zones" module="Cardio & routes" />)}
-
-                    {section === "tokens" && <AccessTokensSection />}
-
-                    {section === "features" && <SettingsSection group="modules" id="features" />}
-
-                    {section === "feedback" && <>
-                        <SettingsSection group="feedback" id="feedback" />
-                        <SettingsSection group="prompts" id="prompts" />
-                        <SettingsSection group="loggingAids" id="logging-aids" />
-                        <SettingsSection group="notifications" id="notifications" />
-                        <TestEmailSection />
+                    {section === "body" && <>
+                        <BodySection
+                            weight={weight} height={height} birthDate={birthDate} sex={sex} activeDays={activeDays}
+                            lastWeighIn={lastWeighIn}
+                            setHeight={setHeight} setBirthDate={setBirthDate}
+                            setSex={setSex} setActiveDays={setActiveDays}
+                            handleLogged={handleLogged}
+                        />
+                        {cardio && <ZonesSection />}
                     </>}
-
-                    {section === "privacy" && <SettingsSection group="privacy" id="privacy" />}
 
                     {section === "training" && <TrainingSection
                         openReadOnly={openReadOnly} gear={user?.gear ?? []} gearIcons={user?.gearIcons ?? {}} setOpenReadOnly={setOpenReadOnly}
                     />}
 
-                    {section === "data" && <DataSection
-                        saving={saving} error={error}
-                        exportProgress={exportOpen ? "Preparing export..." : ""}
-                        handleExport={() => setExportOpen(true)} handleImport={() => {}}
-                    />}
+                    {section === "connections" && <>
+                        <AppsSection
+                            strava={strava} stravaError={stravaError}
+                            stravaImporting={stravaImporting} stravaImportResult={stravaImportResult}
+                            handleStravaConnect={handleStravaConnect}
+                            handleStravaDisconnect={handleStravaDisconnect}
+                            handleStravaImport={handleStravaImport}
+                        />
+                        <AccessTokensSection />
+                    </>}
+
+                    {section === "preferences" && <>
+                        <SettingsSection group="modules" id="features" />
+                        <SettingsSection group="feedback" id="feedback" />
+                        <SettingsSection group="prompts" id="prompts" />
+                        <SettingsSection group="loggingAids" id="logging-aids" />
+                        <SettingsSection group="notifications" id="notifications" />
+                        <TestEmailSection />
+                        <SettingsSection group="privacy" id="privacy" />
+                    </>}
 
                     {isDirty && (
                         <div className="profile-save-bar" role="region" aria-label="Unsaved changes">
-                            <span>You have unsaved changes</span>
+                            <span>Unsaved changes</span>
                             <div>
-                                <button type="button" className="button-component grey" onClick={handleDiscard} disabled={saving}>Discard</button>
-                                <Button text={saving ? "Saving…" : "Save changes"} style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                                <Button variant="ghost" onClick={handleDiscard} disabled={saving}>Discard</Button>
+                                <Button variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>Save</Button>
                             </div>
                         </div>
                     )}

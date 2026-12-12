@@ -1,0 +1,93 @@
+import { useRef, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import Chip from "../../components/ui/Chip.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
+import Field from "../../components/ui/Field.tsx";
+import Input from "../../components/ui/Input.tsx";
+import Select from "../../components/ui/Select.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Sheet from "../../components/ui/Sheet.tsx";
+import { setGoogleExerciseRules, type InboxMode } from "../google-health/api.ts";
+
+const MODES: { value: InboxMode; label: string }[] = [
+    { value: "Inbox", label: "Ask me" },
+    { value: "Auto", label: "Log automatically" },
+    { value: "Off", label: "Don't fetch" },
+];
+
+const CATEGORIES = [
+    { value: "running", label: "Running" },
+    { value: "cycling", label: "Cycling" },
+    { value: "walking", label: "Walking" },
+    { value: "swimming", label: "Swimming" },
+    { value: "strength", label: "Strength" },
+    { value: "other", label: "Other" },
+];
+
+/** What happens to the workouts Google Health reports. Saved as soon as it changes. */
+function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, categories: initialCategories }: {
+    mode: InboxMode;
+    minMinutes: number;
+    categories: string[];
+}) {
+    const [mode, setMode] = useState(initialMode);
+    const [minMinutes, setMinMinutes] = useState(initialMinutes);
+    const [categories, setCategories] = useState(initialCategories);
+    const [error, setError] = useState<string | null>(null);
+
+    async function save(next: { mode?: InboxMode; minMinutes?: number; categories?: string[] }) {
+        const rules = { mode: next.mode ?? mode, minMinutes: next.minMinutes ?? minMinutes, categories: next.categories ?? categories };
+        setMode(rules.mode);
+        setMinMinutes(rules.minMinutes);
+        setCategories(rules.categories);
+        setError(null);
+        try {
+            await setGoogleExerciseRules(rules);
+        } catch {
+            setError("Couldn't save that. Try again.");
+        }
+    }
+
+    const toggle = (value: string) =>
+        save({ categories: categories.includes(value) ? categories.filter(c => c !== value) : [...categories, value] });
+
+    const rulesButton = useRef<HTMLButtonElement>(null);
+    const [rulesOpen, setRulesOpen] = useState(false);
+    const kinds = categories.length === 0 ? "every kind" : categories.map(c => CATEGORIES.find(x => x.value === c)?.label ?? c).join(", ").toLowerCase();
+    const hint = mode === "Inbox" ? "They wait under Workouts waiting"
+        : mode === "Auto" ? `${kinds[0].toUpperCase()}${kinds.slice(1)}, ${minMinutes}+ min; the rest wait`
+        : "Not fetched";
+
+    return (
+        <>
+            <SettingRow icon={<span className="app-logo-spacer" aria-hidden />} label="Workouts" hint={hint}
+                control={id => <>
+                    {mode === "Auto" && (
+                        <Button ref={rulesButton} size="sm" variant="ghost" iconOnly label="Rules" icon={<SlidersHorizontal aria-hidden />}
+                            aria-expanded={rulesOpen} onClick={() => setRulesOpen(o => !o)} />
+                    )}
+                    <Select aria-labelledby={id} size="sm" value={mode} options={MODES} onChange={value => save({ mode: value as InboxMode })} />
+                </>} />
+            {rulesOpen && mode === "Auto" && (
+                <Sheet title="Log automatically" subtitle="Others, and any that overlap a workout you logged, wait for you." anchor={rulesButton} width={20} onClose={() => setRulesOpen(false)}>
+                    <div className="google-workout-rules">
+                        <Field label="Shortest workout">
+                            <Input type="number" inputMode="numeric" min={0} max={600} suffix="min" value={minMinutes}
+                                onChange={e => setMinMinutes(Math.max(0, Math.min(600, Number(e.target.value) || 0)))}
+                                onBlur={() => save({ minMinutes })} />
+                        </Field>
+                        <div className="ui-field">
+                            <span className="ui-field-label" id="google-rule-kinds">Kinds (none picked: all)</span>
+                            <div className="google-workout-rules-kinds" role="group" aria-labelledby="google-rule-kinds">
+                                {CATEGORIES.map(c => <Chip key={c.value} selected={categories.includes(c.value)} onClick={() => toggle(c.value)}>{c.label}</Chip>)}
+                            </div>
+                        </div>
+                    </div>
+                </Sheet>
+            )}
+            {error && <div className="error-banner">{error}</div>}
+        </>
+    );
+}
+
+export default GoogleWorkoutRules;

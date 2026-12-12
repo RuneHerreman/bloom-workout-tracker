@@ -20,6 +20,8 @@ public record RouteStats : ValueObject
     public int? MaxHr { get; init; }
     public double? AvgCadence { get; init; }
     public double? AvgPowerW { get; init; }
+    /// <summary>When the track's first timestamp was (UTC); null when the file has no clock or was processed before this was kept. Lets other data (heart rate) be lined up with the track.</summary>
+    public DateTime? StartedAtUtc { get; init; }
 
     private RouteStats() { }
 
@@ -32,7 +34,8 @@ public record RouteStats : ValueObject
         double? avgHr,
         int? maxHr,
         double? avgCadence,
-        double? avgPowerW)
+        double? avgPowerW,
+        DateTime? startedAtUtc = null)
     {
         if (!double.IsFinite(distanceM) || distanceM < 0)
             throw new ArgumentOutOfRangeException(nameof(distanceM), "A distance is zero or more.");
@@ -50,6 +53,7 @@ public record RouteStats : ValueObject
             MaxHr = maxHr,
             AvgCadence = avgCadence,
             AvgPowerW = avgPowerW,
+            StartedAtUtc = startedAtUtc,
         };
     }
 }

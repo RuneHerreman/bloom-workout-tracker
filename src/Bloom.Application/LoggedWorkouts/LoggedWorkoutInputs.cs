@@ -47,6 +47,7 @@ public static class LoggedExerciseInputExtensions
         );
     }
 
+    /// <summary>A set without a weight is 0 kg (bodyweight, or nothing added); without a unit it is kg.</summary>
     public static LoggedSet ToLoggedSet(this LoggedSetInput input, bool bodyweight = false)
     {
         var type = Enum.Parse<ExerciseType>(input.Type, ignoreCase: true);
@@ -65,8 +66,8 @@ public static class LoggedExerciseInputExtensions
             ExerciseType.Strength => LoggedSet.CreateStrength(
                 input.Order,
                 input.Reps ?? throw new ArgumentException("Reps required for Strength set"),
-                input.Weight ?? throw new ArgumentException("Weight required for Strength set"),
-                Enum.Parse<WeightUnit>(input.WeightUnit ?? throw new ArgumentException("WeightUnit required for Strength set"), ignoreCase: true),
+                input.Weight ?? 0,
+                Enum.Parse<WeightUnit>(input.WeightUnit ?? nameof(WeightUnit.Kg), ignoreCase: true),
                 input.Rir,
                 marker,
                 bodyweight
@@ -74,8 +75,8 @@ public static class LoggedExerciseInputExtensions
             ExerciseType.Plyometric => LoggedSet.CreatePlyometric(
                 input.Order,
                 input.Reps ?? throw new ArgumentException("Reps required for Plyometric set"),
-                input.Weight ?? throw new ArgumentException("Weight required for Plyometric set"),
-                Enum.Parse<WeightUnit>(input.WeightUnit ?? throw new ArgumentException("WeightUnit required for Plyometric set"), ignoreCase: true),
+                input.Weight ?? 0,
+                Enum.Parse<WeightUnit>(input.WeightUnit ?? nameof(WeightUnit.Kg), ignoreCase: true),
                 input.Rir,
                 marker,
                 bodyweight

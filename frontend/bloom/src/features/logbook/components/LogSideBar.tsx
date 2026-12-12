@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo } from "react";
-import { Search } from "lucide-react";
+import { SearchField } from "../../../components/ui/Toolbar.tsx";
+import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import type { LoggedWorkout } from "../api.ts";
 import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
 import LogSidebarCard from "./LogSidebarCard.tsx";
@@ -36,13 +37,6 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect }: 
     useLayoutEffect(() => { latestSelect.current = onSelect; });
     const select = useCallback((id: string) => latestSelect.current(id), []);
 
-    function toggleFilter(type: LogFilterType) {
-        setActiveFilters(prev => {
-            const next = new Set(prev);
-            if (next.has(type)) next.delete(type); else next.add(type);
-            return next;
-        });
-    }
 
     // The input updates straight away; the list follows when the browser has time.
     const deferredQuery = useDeferredValue(query);
@@ -97,25 +91,10 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect }: 
                 <div className="feature-sidebar-title-row">
                     <span className="feature-sidebar-title">Your logs</span>
                 </div>
-                <div className="exercise-library-search-wrap">
-                    <Search className="exercise-library-search-icon" size={14} />
-                    <input
-                        className="exercise-library-search"
-                        placeholder="Search logs…"
-                        value={query}
-                        onChange={e => setQuery(e.target.value)}
-                    />
-                </div>
-                <div className="filter-chips">
-                    {FILTERS.map(f => (
-                        <button
-                            key={f}
-                            className={`filter-chip ${f.toLowerCase()}${activeFilters.has(f) ? " active" : ""}`}
-                            onClick={() => toggleFilter(f)}
-                        >
-                            {f}
-                        </button>
-                    ))}
+                <div className="feature-sidebar-tools">
+                    <SearchField value={query} onChange={setQuery} placeholder="Search logs" />
+                    <FilterMenu iconOnly label="Type" options={FILTERS.map(f => ({ value: f, label: f }))}
+                        selected={[...activeFilters]} onChange={v => setActiveFilters(new Set(v))} />
                 </div>
             </div>
             <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label="Workouts">

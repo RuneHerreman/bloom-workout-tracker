@@ -1,10 +1,11 @@
+using Bloom.Application.ActivitySources;
+using Bloom.Application.HealthSources;
 using Bloom.Application.Routes;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.Insights;
@@ -31,10 +32,11 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryDailyActivityRepository DailyActivityRepository;
     protected readonly InMemorySleepSessionRepository SleepSessionRepository;
     protected readonly InMemoryHeartMetricsRepository HeartMetricsRepository;
+    protected readonly InMemoryHeartRateDayRepository HeartRateDayRepository;
+    protected readonly InMemoryInboxActivityRepository InboxActivityRepository;
     protected readonly InMemoryWellnessCheckInRepository WellnessCheckInRepository = new();
     protected readonly InMemoryActivitySourceConnectionRepository ActivitySourceConnectionRepository;
     protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
-    protected readonly InMemoryGoogleHealthConnectionRepository GoogleHealthConnectionRepository;
     protected readonly InMemoryYearInReviewDeliveryRepository YearInReviewDeliveryRepository;
     protected readonly InMemoryActivityRouteRepository ActivityRouteRepository;
     protected readonly WorkoutRouteSync Routes;
@@ -63,8 +65,9 @@ public abstract class ApplicationTestBase
         DailyActivityRepository = new InMemoryDailyActivityRepository();
         SleepSessionRepository = new InMemorySleepSessionRepository();
         HeartMetricsRepository = new InMemoryHeartMetricsRepository();
+        HeartRateDayRepository = new InMemoryHeartRateDayRepository();
+        InboxActivityRepository = new InMemoryInboxActivityRepository();
         AccessTokenRepository = new InMemoryAccessTokenRepository();
-        GoogleHealthConnectionRepository = new InMemoryGoogleHealthConnectionRepository();
         YearInReviewDeliveryRepository = new InMemoryYearInReviewDeliveryRepository();
         ActivityRouteRepository = new InMemoryActivityRouteRepository(LoggedWorkoutRepository);
         Routes = new WorkoutRouteSync(TimeProvider.System, CreateLogger<WorkoutRouteSync>());
@@ -98,12 +101,35 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IDailyActivityRepository>(DailyActivityRepository);
         UnitOfWork.RegisterRepository<ISleepSessionRepository>(SleepSessionRepository);
         UnitOfWork.RegisterRepository<IHeartMetricsRepository>(HeartMetricsRepository);
+        UnitOfWork.RegisterRepository<IHeartRateDayRepository>(HeartRateDayRepository);
+        UnitOfWork.RegisterRepository<IInboxActivityRepository>(InboxActivityRepository);
         UnitOfWork.RegisterRepository<IWellnessCheckInRepository>(WellnessCheckInRepository);
         UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
-        UnitOfWork.RegisterRepository<IGoogleHealthConnectionRepository>(GoogleHealthConnectionRepository);
         UnitOfWork.RegisterRepository<IYearInReviewDeliveryRepository>(YearInReviewDeliveryRepository);
         UnitOfWork.RegisterRepository<IActivityRouteRepository>(ActivityRouteRepository);
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();
+
+    /// <summary>A person's Google Health connection: one more activity-source connection.</summary>
+    protected static ActivitySourceConnection GoogleConnection(UserId userId, string healthUserId, string accessToken, string refreshToken, DateTime expiresAt) =>
+        NewGoogleConnection(userId, healthUserId, accessToken, refreshToken, expiresAt);
+
+    private static ActivitySourceConnection NewGoogleConnection(UserId userId, string healthUserId, string accessToken, string refreshToken, DateTime expiresAt)
+    {
+        var conn = ActivitySourceConnection.Create(userId, Bloom.Infrastructure.GoogleHealth.GoogleHealthApiClient.SourceName, healthUserId, accessToken, refreshToken, expiresAt, "Google Health");
+        conn.ReviewOverlaps(true);
+        return conn;
+    }
+
+    protected ActivityInbox CreateActivityInbox() =>
+        new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes);
+
+    protected ActivityImporter CreateActivityImporter() =>
+        new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes, CreateLogger<ActivityImporter>());
+
+    /// <summary>The import of Google Health data, with workouts going through the same activity importer as every other source.</summary>
+    protected HealthDataImporter CreateGoogleHealthImportService(UnitTests.Application.Mocks.FakeGoogleHealth google) =>
+        new([google], new SubstituteHeartRate(TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateActivityImporter(),
+            [new Bloom.Infrastructure.GoogleHealth.GoogleHealthActivitySource(google, google)], CreateLogger<HealthDataImporter>());
 }

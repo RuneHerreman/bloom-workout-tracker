@@ -1,0 +1,81 @@
+import { useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown, ListFilter } from "lucide-react";
+import Tooltip from "./Tooltip.tsx";
+import Sheet from "./Sheet.tsx";
+import "./ui.css";
+
+interface FilterMenuProps<T extends string> {
+    /** The trigger's text and the sheet's title ("Type", "Muscles"). */
+    label: string;
+    options: readonly { value: T; label: string; count?: number }[];
+    selected: readonly T[];
+    onChange: (selected: T[]) => void;
+    /** One choice only: picking closes the menu. */
+    single?: boolean;
+    /** The icon before the label (default: a filter funnel; `null` for none). */
+    icon?: ReactNode;
+    /** Show only the label, never what is picked (a column picker). */
+    plain?: boolean;
+    /** Only the funnel (and how many are picked), for narrow spots such as a list sidebar. */
+    iconOnly?: boolean;
+    /** `tray`: flat, like the items of the `Segmented` it sits next to (a chart's range tray). */
+    look?: "tray";
+}
+
+/**
+ * A button that opens a list to pick from: several (checkboxes) or one. The button says what is picked
+ * ("Type: Strength", "Muscles · 3"). A bottom sheet on phones, a popover wider.
+ */
+function FilterMenu<T extends string>({ label, options, selected, onChange, single, icon, plain, iconOnly, look }: FilterMenuProps<T>) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLButtonElement>(null);
+    const picked = options.filter(o => selected.includes(o.value));
+    const summary = plain || picked.length === 0 ? null : picked.length === 1 ? picked[0].label : `${picked.length}`;
+    function toggle(v: T) {
+        if (single) { onChange(selected.includes(v) ? [] : [v]); setOpen(false); return; }
+        onChange(selected.includes(v) ? selected.filter(s => s !== v) : [...selected, v]);
+    }
+    return (
+        <>
+            {iconOnly ? (
+                <Tooltip text={picked.length ? `${label}: ${picked.map(p => p.label).join(", ")}` : `Filter by ${label.toLowerCase()}`}>
+                    <button ref={ref} type="button" className={`ui-btn secondary icon-only ui-filter${picked.length ? " active" : ""}`}
+                        aria-label={`Filter by ${label.toLowerCase()}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                        {icon !== undefined ? icon : <ListFilter aria-hidden />}
+                        {picked.length > 0 && <span className="ui-filter-count">{picked.length}</span>}
+                    </button>
+                </Tooltip>
+            ) : (
+            <button ref={ref} type="button" className={`ui-btn ${look === "tray" ? "ui-filter-tray" : "secondary"} ui-filter${summary && look !== "tray" ? " active" : ""}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                {icon !== undefined ? icon : <ListFilter aria-hidden />}
+                <span className="ui-btn-label">{label}{summary && <span className="ui-filter-value">: {summary}</span>}</span>
+                <ChevronDown aria-hidden />
+            </button>
+            )}
+            {open && (
+                <Sheet title={label} anchor={ref} onClose={() => setOpen(false)} width={15} menu>
+                    <ul className="ui-menu-list" role={single ? "listbox" : "group"} aria-label={label}>
+                        {options.map(o => {
+                            const on = selected.includes(o.value);
+                            return (
+                                <li key={o.value}>
+                                    <button type="button" className="ui-menu-item" role={single ? "option" : "checkbox"}
+                                        aria-selected={single ? on : undefined} aria-checked={single ? undefined : on} onClick={() => toggle(o.value)}>
+                                        <span className={`ui-menu-check${on ? " on" : ""}${single ? " radio" : ""}`} aria-hidden>{on && <Check size={12} strokeWidth={3} />}</span>
+                                        <span className="ui-menu-label">{o.label}</span>
+                                        {o.count != null && <span className="ui-menu-count">{o.count}</span>}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {!single && selected.length > 0 && (
+                        <button type="button" className="ui-menu-clear" onClick={() => onChange([])}>Clear</button>
+                    )}
+                </Sheet>
+            )}
+        </>
+    );
+}
+
+export default FilterMenu;

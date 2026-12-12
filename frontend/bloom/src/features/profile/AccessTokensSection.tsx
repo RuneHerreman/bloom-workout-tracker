@@ -4,6 +4,15 @@ import {
     createAccessToken, describeToken, EXPIRY_OPTIONS, listAccessTokens, revokeAccessToken, SCOPES,
     type AccessTokenData, type AccessTokenScope,
 } from "./accessTokens.ts";
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Checkbox from "../../components/ui/Checkbox.tsx";
+import EmptyState from "../../components/ui/EmptyState.tsx";
+import Field from "../../components/ui/Field.tsx";
+import Input from "../../components/ui/Input.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
+import Segmented from "../../components/general/Segmented.tsx";
 
 const errorText = (e: unknown, fallback: string) =>
     (e as { error?: string } | null)?.error ?? fallback;
@@ -46,53 +55,31 @@ function AccessTokensSection() {
     }
 
     return (
-        <section className="profile-section" id="access-tokens">
-            <div className="profile-section-head profile-section-head-row">
-                <div>
-                    <h2 className="profile-section-title">Access tokens</h2>
-                    <p className="profile-section-desc">
-                        Let scripts, phone automations and AI tools use Bloom without your password. A token can only do what you tick.
-                    </p>
-                </div>
-                {!creating && !revealed && (
-                    <button type="button" className="button-component white" onClick={() => { setCreating(true); setError(null); }}>
-                        <Plus size={14} aria-hidden /> New token
-                    </button>
-                )}
-            </div>
+        <Card as="section" className="profile-section" id="tokens">
+            <CardHeader title="Access tokens" action={!creating && !revealed && (
+                <Button size="sm" icon={<Plus aria-hidden />} onClick={() => { setCreating(true); setError(null); }}>New token</Button>
+            )} />
 
             {error && <div className="error-banner">{error}</div>}
-
             {revealed && <SecretReveal {...revealed} onDone={() => setRevealed(null)} />}
             {creating && <NewTokenForm onCreated={created} onCancel={() => setCreating(false)} />}
 
             {!loaded ? null : tokens.length === 0 ? (
-                !creating && <p className="gear-empty">No tokens yet. Make one for each app or script, so you can revoke them one at a time.</p>
+                !creating && <EmptyState icon={<KeyRound size={16} />}>No tokens. Make one per app or script.</EmptyState>
             ) : (
-                <ul className="custom-ex-list" aria-label="Your access tokens">
+                <div className="settings-rows" role="list" aria-label="Your access tokens">
                     {tokens.map(t => (
-                        <li key={t.id} className={`custom-ex-item token-item${t.expired ? " expired" : ""}`}>
-                            <KeyRound size={16} className="token-item-icon" aria-hidden />
-                            <div className="custom-ex-text">
-                                <span className="custom-ex-name">{t.name}</span>
-                                <span className="token-meta">{describeToken(t)}</span>
-                            </div>
-                            {confirmRevoke === t.id ? (
-                                <div className="token-confirm">
-                                    <button type="button" className="button-component grey" onClick={() => setConfirmRevoke(null)}>Cancel</button>
-                                    <button type="button" className="button-component red" onClick={() => revoke(t.id)}>Revoke</button>
-                                </div>
-                            ) : (
-                                <button type="button" className="gear-icon-btn danger" aria-label={`Revoke ${t.name}`} title="Revoke"
-                                    onClick={() => setConfirmRevoke(t.id)}>
-                                    <Trash2 size={14} aria-hidden />
-                                </button>
-                            )}
-                        </li>
+                        <div role="listitem" key={t.id} className={t.expired ? "token-expired" : undefined}>
+                            <SettingRow icon={<KeyRound size={16} />} label={t.name} hint={describeToken(t)}
+                                control={confirmRevoke === t.id ? <>
+                                    <Button size="sm" variant="ghost" onClick={() => setConfirmRevoke(null)}>Cancel</Button>
+                                    <Button size="sm" variant="danger" onClick={() => revoke(t.id)}>Revoke</Button>
+                                </> : <Button size="sm" variant="ghost" iconOnly label={`Revoke ${t.name}`} icon={<Trash2 aria-hidden />} onClick={() => setConfirmRevoke(t.id)} />} />
+                        </div>
                     ))}
-                </ul>
+                </div>
             )}
-        </section>
+        </Card>
     );
 }
 
@@ -123,41 +110,20 @@ function NewTokenForm({ onCreated, onCancel }: {
     }
 
     return (
-        <form className="token-form" onSubmit={submit} aria-label="New access token">
+        <form className="profile-form profile-subform" onSubmit={submit} aria-label="New access token">
             {error && <div className="error-banner">{error}</div>}
-            <div className="profile-field">
-                <label htmlFor="tokenName">Name</label>
-                <input id="tokenName" type="text" value={name} maxLength={64} required autoFocus
-                    placeholder="e.g. Health Connect bridge" onChange={e => setName(e.target.value)} />
-            </div>
-
-            <fieldset className="token-scopes">
-                <legend className="profile-field-label">What it may do</legend>
-                {SCOPES.map(s => (
-                    <label key={s.value} className="token-scope">
-                        <input type="checkbox" checked={scopes.includes(s.value)} onChange={() => toggle(s.value)} />
-                        <span><b>{s.label}</b> <span className="token-scope-hint">{s.hint}</span></span>
-                    </label>
-                ))}
+            <Field label="Name"><Input value={name} maxLength={64} required autoFocus placeholder="e.g. Health Connect bridge" onChange={e => setName(e.target.value)} /></Field>
+            <fieldset className="profile-fieldset">
+                <legend className="ui-field-label">What it may do</legend>
+                {SCOPES.map(s => <Checkbox key={s.value} label={<><b>{s.label}</b> <span className="ui-setting-hint">{s.hint}</span></>} checked={scopes.includes(s.value)} onChange={() => toggle(s.value)} />)}
             </fieldset>
-
-            <div className="profile-field">
-                <span className="profile-field-label" id="tokenExpiryLabel">Expires after</span>
-                <div className="profile-segmented" role="radiogroup" aria-labelledby="tokenExpiryLabel">
-                    {EXPIRY_OPTIONS.map(o => (
-                        <button key={o.label} type="button" role="radio" aria-checked={days === o.days}
-                            className={days === o.days ? "active" : undefined} onClick={() => setDays(o.days)}>
-                            {o.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="profile-section-actions token-form-actions">
-                <button type="button" className="button-component grey" onClick={onCancel} disabled={saving}>Cancel</button>
-                <button type="submit" className="button-component white" disabled={saving || !name.trim() || scopes.length === 0}>
-                    <KeyRound size={14} aria-hidden /> {saving ? "Making…" : "Make token"}
-                </button>
+            <Field label="Expires after">
+                <Segmented label="Expires after" fill value={String(days)} onChange={v => setDays(v === "null" ? null : Number(v))}
+                    options={EXPIRY_OPTIONS.map(o => ({ value: String(o.days), label: o.label }))} />
+            </Field>
+            <div className="profile-form-actions">
+                <Button variant="ghost" onClick={onCancel} disabled={saving}>Cancel</Button>
+                <Button type="submit" variant="primary" icon={<KeyRound aria-hidden />} busy={saving} disabled={!name.trim() || scopes.length === 0}>Make token</Button>
             </div>
         </form>
     );
@@ -176,15 +142,13 @@ function SecretReveal({ name, secret, onDone }: { name: string; secret: string; 
     }
 
     return (
-        <div className="token-reveal" role="status">
-            <p className="token-reveal-title"><b>{name}</b> is ready. Copy it now: Bloom won't show it again.</p>
+        <div className="profile-subform token-reveal" role="status">
+            <p><b>{name}</b> is ready. Copy it now: Bloom won't show it again.</p>
             <p className="token-secret"><code aria-label="Your new token">{secret}</code></p>
-            <p className="token-reveal-hint">Send it as <code>Authorization: Bearer …</code></p>
-            <div className="profile-section-actions token-form-actions">
-                <button type="button" className="button-component grey" onClick={onDone}>Done</button>
-                <button type="button" className="button-component white" onClick={copy}>
-                    {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? "Copied" : "Copy token"}
-                </button>
+            <p className="ui-setting-hint">Send it as <code>Authorization: Bearer …</code></p>
+            <div className="profile-form-actions">
+                <Button variant="ghost" onClick={onDone}>Done</Button>
+                <Button variant="primary" icon={copied ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={copy}>{copied ? "Copied" : "Copy token"}</Button>
             </div>
         </div>
     );

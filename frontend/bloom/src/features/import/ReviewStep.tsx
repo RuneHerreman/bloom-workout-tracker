@@ -6,6 +6,7 @@ import type { Prepared } from "./importSession.ts";
 import type { Fixes, Choice } from "./importSession.ts";
 import { keyOf, statusOf } from "./importSession.ts";
 import type { ParsedBody } from "../export/bodyImport.ts";
+import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -73,7 +74,7 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                     </div>
 
                     {months.length > 1 && (
-                        <div className="imp-card">
+                        <Card as="div" >
                             <p className="imp-eyebrow">Workouts per month</p>
                             <div className="imp-months" role="img" aria-label="Workouts per month in this import">
                                 {months.map(m => (
@@ -83,11 +84,11 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                                 ))}
                             </div>
                             <div className="imp-months-axis"><span>{months[0].label}</span><span>{months[months.length - 1].label}</span></div>
-                        </div>
+                        </Card>
                     )}
 
                     {fixable.filledReps.sets + fixable.zeroWeights.sets > 0 && (
-                        <div className="imp-card imp-fixes">
+                        <Card as="div" className="imp-fixes">
                             <p className="imp-eyebrow">Missing values</p>
                             <label className="imp-fix">
                                 <input type="checkbox" checked={fixes.fillReps} onChange={e => setFixes({ ...fixes, fillReps: e.target.checked })} />
@@ -103,11 +104,11 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                                     {fixable.zeroWeights.sets > 0 && <small> · {plural(fixable.zeroWeights.sets, "set")} in {plural(fixable.zeroWeights.workouts, "workout")}</small>}
                                 </span>
                             </label>
-                        </div>
+                        </Card>
                     )}
 
                     {(rejected.length > 0 || parsed.warnings.length > 0 || prepared.emptied > 0) && (
-                        <div className="imp-card imp-warn">
+                        <Card as="div" className="imp-warn">
                             <p className="imp-warn-title"><AlertTriangle size={15} /> Not imported</p>
                             {rejected.length > 0 && (
                                 <details>
@@ -122,30 +123,30 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                                     <ul>{parsed.warnings.slice(0, 30).map((w, i) => <li key={i}>{w}</li>)}</ul>
                                 </details>
                             )}
-                        </div>
+                        </Card>
                     )}
 
                     {body.fresh.length + body.already > 0 && (
-                        <div className="imp-card imp-body-line">
+                        <Card as="div" className="imp-body-line">
                             <Scale size={16} aria-hidden />
                             <span>
                                 <b>Body log: {plural(body.fresh.length, "new weigh-in")}</b>
                                 {body.fresh.some(d => d.bodyFatPct != null) && <> · {body.fresh.filter(d => d.bodyFatPct != null).length} with body fat</>}
                                 {body.already > 0 && <small> · {body.already} {body.already === 1 ? "day is" : "days are"} already in your log and stay as they are</small>}
                             </span>
-                        </div>
+                        </Card>
                     )}
 
                     {templates + existingTemplates > 0 && (
-                        <label className="imp-card imp-check">
+                        <Card as="label" className="imp-check">
                             <input type="checkbox" checked={withTemplates} onChange={e => setWithTemplates(e.target.checked)} />
                             <span><b>Also add {plural(templates, "template")}</b>{existingTemplates > 0 && <small> · {existingTemplates} you already have are left as they are</small>}</span>
-                        </label>
+                        </Card>
                     )}
                 </div>
 
                 {preview && (
-                    <aside className="imp-card imp-preview">
+                    <Card as="aside" className="imp-preview">
                         <p className="imp-eyebrow">How it will look · most recent workout</p>
                         <h3>{preview.name}</h3>
                         <p className="imp-muted small">{preview.loggedAt.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, {preview.loggedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>
@@ -169,7 +170,7 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                                 );
                             })}
                         </ul>
-                    </aside>
+                    </Card>
                 )}
             </div>
 

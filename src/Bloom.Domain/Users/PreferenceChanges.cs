@@ -24,11 +24,12 @@ public sealed record PreferenceChanges
     public bool? ExpenditureEstimate { get; init; }
     public bool? WeeklyCheckIn { get; init; }
     public bool? NutrientTargets { get; init; }
+    public bool? SubstituteHeartRate { get; init; }
     public bool? TrainingDayTargets { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }
-    public bool? VoiceLogging { get; init; }
+    public bool? VoiceInput { get; init; }
     public bool? RecentFoodsFirst { get; init; }
     public bool? DetailedNutrients { get; init; }
     public int? FoodTimelineFrom { get; init; }

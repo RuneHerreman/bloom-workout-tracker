@@ -44,6 +44,16 @@ public class ActivityRouteRepository(DomainDbContext context)
         return await stale.OrderBy(r => r.StartedAt).Take(take).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<ActivityRoute>> NeedingHeartRate(UserId userId, DateTime since, DateTime retryBefore, int take, CancellationToken ct = default) =>
+        await Context.ActivityRoutes
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed
+                        && r.Stats!.AvgHr == null && r.HeartRateSource == null
+                        && r.Stats.StartedAtUtc != null && r.Stats.StartedAtUtc >= since && r.Stats.ElapsedSeconds > 0
+                        && (r.HeartRateLookedUpAt == null || r.HeartRateLookedUpAt < retryBefore))
+            .OrderByDescending(r => r.StartedAt)
+            .Take(take)
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>
         await Context.ActivityRoutes
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.BestEfforts == null || r.BestEfforts.Version < version))

@@ -105,3 +105,17 @@ describe("recentExerciseIds", () => {
         expect(recentExerciseIds([])).toEqual([]);
     });
 });
+
+describe("every typed word has to be in the name", () => {
+    const names = [ex("idp", "Incline Dumbbell Press"), ex("idc", "Incline Dumbbell Curl"), ex("cc", "Cable Curl"), ex("lc", "Leg Curl")];
+
+    it.each(["incline db curls", "incline db curl", "incline dumbbell curl"])("%s is the curl, not the press", query => {
+        expect(matchExercises(query, names)[0].exercise.id).toBe("idc");
+        expect(matchExercises(query, names).map(m => m.exercise.id)).not.toContain("idp");
+    });
+
+    it("still reads the press as the press, and forgives typos", () => {
+        expect(matchExercises("incline db press", names)[0].exercise.id).toBe("idp");
+        expect(matchExercises("incline dumbell curl", names)[0].exercise.id).toBe("idc");
+    });
+});

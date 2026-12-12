@@ -11,7 +11,9 @@ public enum BodyMeasurementSource
     Import,
     Signup,
     /// <summary>From a MacroFactor export: a later export of the same day updates it.</summary>
-    MacroFactor
+    MacroFactor,
+    /// <summary>From Google Health: a later sync of the same day updates it.</summary>
+    GoogleHealth
 }
 
 /// <summary>

@@ -10,6 +10,7 @@ import ForgotPasswordPage from "./features/auth/ForgotPasswordPage.tsx";
 import ResetPasswordPage from "./features/auth/ResetPasswordPage.tsx";
 import SignUpPage from "./features/auth/SignUpPage.tsx";
 import PageLoader from "./components/general/PageLoader.tsx";
+import NotFoundPage from "./components/general/NotFoundPage.tsx";
 import { PreferencesProvider } from "./context/PreferencesContext.tsx";
 
 const DashboardPage   = lazy(routeLoaders["/dashboard"]);
@@ -28,18 +29,23 @@ const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const MethodsPage     = lazy(routeLoaders["/methods"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
+const ActivityInboxPage = lazy(routeLoaders["/logbook/inbox"]);
 const ActivityPage    = lazy(routeLoaders["/activities"]);
 const RouteExplorerPage = lazy(routeLoaders["/insights/routes"]);
+// The component gallery exists in dev builds only: the condition is a build-time constant, so production drops the chunk.
+const UiGalleryPage = import.meta.env.DEV ? lazy(() => import("./features/dev/UiGalleryPage.tsx")) : null;
 
 function ProtectedLayout() {
     const { pathname } = useLocation();
+    // /logbook and /logbook/:id are one page: remounting it would drop what it knows, like which sessions just synced.
+    const page = /^\/logbook(?!\/inbox)/.test(pathname) ? "/logbook" : pathname;
     return (
         <ProtectedRoute>
             <PreferencesProvider>
             <AppLayout>
                 {/* Keyed per page: a new boundary shows its fallback right away instead of
                     the router transition holding the previous page (and nav highlight). */}
-                <Suspense key={pathname} fallback={<PageLoader />}>
+                <Suspense key={page} fallback={<PageLoader />}>
                     <Outlet />
                 </Suspense>
             </AppLayout>
@@ -60,7 +66,8 @@ function App() {
                 <Route element={<ProtectedLayout />}>
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
-                    <Route path="/logbook" element={<LogbookPage/>}/>
+                    <Route path="/logbook/inbox" element={<ActivityInboxPage/>}/>
+                    <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
@@ -76,6 +83,8 @@ function App() {
                     <Route path="/methods" element={<MethodsPage/>}/>
                     <Route path="/import" element={<ImportPage/>}/>
                     <Route path="/activities/:id" element={<ActivityPage/>}/>
+                    {UiGalleryPage && <Route path="/dev/ui" element={<UiGalleryPage/>}/>}
+                    <Route path="*" element={<NotFoundPage/>}/>
                 </Route>
             </Routes>
         </AuthProvider>

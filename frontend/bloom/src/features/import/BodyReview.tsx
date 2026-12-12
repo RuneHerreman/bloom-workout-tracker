@@ -1,6 +1,7 @@
 import { AlertTriangle, Upload, ArrowLeft } from "lucide-react";
 import type { ParsedFile } from "../export/importData.ts";
 import type { ParsedBody } from "../export/bodyImport.ts";
+import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -41,7 +42,7 @@ function BodyReview({ parsed, fresh, already, onBack, onImport }: {
             </div>
 
             {recent.length > 0 && (
-                <div className="imp-card">
+                <Card as="div" >
                     <p className="imp-eyebrow">Most recent weigh-ins</p>
                     <table className="imp-body-table">
                         <thead><tr><th>Day</th><th className="num">Weight</th><th className="num">Body fat</th></tr></thead>
@@ -55,17 +56,17 @@ function BodyReview({ parsed, fresh, already, onBack, onImport }: {
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </Card>
             )}
 
             {parsed.warnings.length > 0 && (
-                <div className="imp-card imp-warn">
+                <Card as="div" className="imp-warn">
                     <p className="imp-warn-title"><AlertTriangle size={15} /> Notes on this file</p>
                     <details>
                         <summary>{plural(parsed.warnings.length, "note")} about this file</summary>
                         <ul>{parsed.warnings.slice(0, 30).map((w, i) => <li key={i}>{w}</li>)}</ul>
                     </details>
-                </div>
+                </Card>
             )}
 
             <div className="imp-footer" role="group" aria-label="Actions">

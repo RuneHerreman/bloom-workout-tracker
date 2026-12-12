@@ -17,4 +17,7 @@ public class ActivitySourceConnectionRepository(DomainDbContext context)
 
     public async Task<IReadOnlyList<ActivitySourceConnection>> All(CancellationToken ct = default) =>
         await Context.ActivitySourceConnections.ToListAsync(ct);
+
+    public async Task<IReadOnlyList<ActivitySourceConnection>> BySource(string source, CancellationToken ct = default) =>
+        await Context.ActivitySourceConnections.Where(c => c.Source == source).ToListAsync(ct);
 }

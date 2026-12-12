@@ -28,7 +28,7 @@ function LoginCredentials() {
     return(
         <section id="login" className="loginsignup-form">
             <h1>Log in</h1>
-            <p>Log into your account to start saving your progress and sync on other devices</p>
+            <p>Welcome back.</p>
             {passwordReset && <p className="auth-notice" role="status">Your password is changed. Log in with the new one.</p>}
             <form onSubmit={handleLogin}>
                 <div>
@@ -60,8 +60,8 @@ function LoginCredentials() {
                 <div id="login-action">
                     <button type="submit">Log In</button>
                     <div>
-                        <p>Dont have an account yet?</p>
-                        <NavLink to="/signup">Sign up!</NavLink>
+                        <p>No account yet?</p>
+                        <NavLink to="/signup">Sign up</NavLink>
                     </div>
                 </div>
             </form>

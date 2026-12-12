@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Bloom.Infrastructure.GoogleHealth;
 
-/// <summary>Runs <see cref="SyncAllGoogleHealth"/> once a day at <see cref="GoogleHealthOptions.DailySyncHourUtc"/>.</summary>
+/// <summary>Runs <see cref="SyncAllHealthSources"/> once a day at <see cref="GoogleHealthOptions.DailySyncHourUtc"/>.</summary>
 public sealed class GoogleHealthDailySync(
     IServiceScopeFactory scopes,
     IOptions<GoogleHealthOptions> options,
@@ -24,8 +24,8 @@ public sealed class GoogleHealthDailySync(
                 await Task.Delay(UntilNextRun(time.GetUtcNow(), options.Value.DailySyncHourUtc), time, stoppingToken);
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider
-                    .GetRequiredService<IUseCase<SyncAllGoogleHealthInput, SyncAllGoogleHealthOutput>>()
-                    .Execute(new SyncAllGoogleHealthInput(), stoppingToken);
+                    .GetRequiredService<IUseCase<SyncAllHealthSourcesInput, SyncAllHealthSourcesOutput>>()
+                    .Execute(new SyncAllHealthSourcesInput(), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

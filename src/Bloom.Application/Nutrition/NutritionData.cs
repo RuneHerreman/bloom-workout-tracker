@@ -82,7 +82,9 @@ public sealed record NutrientTargetsData(DateOnly Date, IReadOnlyList<NutrientTa
 /// <param name="Split">Balanced, LowFat or LowCarb: how the calories after protein split between carbs and fat.</param>
 /// <param name="CheckInDay">Monday … Sunday.</param>
 /// <param name="TrainingShiftPct">% more calories on training days than the average (#130); 0 = the same every day.</param>
-public sealed record NutritionGoalData(string Goal, decimal RatePct, decimal ProteinPerKg, string Split, string CheckInDay, int TrainingShiftPct = 0);
+/// <param name="TargetWeightKg">The weight to reach (#193); null = none. The check-in suggests maintenance once the trend gets there.</param>
+public sealed record NutritionGoalData(
+    string Goal, decimal RatePct, decimal ProteinPerKg, string Split, string CheckInDay, int TrainingShiftPct = 0, decimal? TargetWeightKg = null);
 
 /// <summary>A weekly check-in's suggestion (#111).</summary>
 /// <param name="WeekStart">The Monday of its week.</param>
@@ -147,7 +149,7 @@ internal static class NutritionMapping
     public static NutritionTargetsData ToData(this DailyTargets t) => new(t.From, t.Kcal, t.ProteinG, t.CarbsG, t.FatG);
 
     public static NutritionGoalData ToData(this NutritionGoal g) =>
-        new(g.Goal.ToString(), g.RatePct, g.ProteinPerKg, g.Split.ToString(), g.CheckInDay.ToString(), g.TrainingShiftPct);
+        new(g.Goal.ToString(), g.RatePct, g.ProteinPerKg, g.Split.ToString(), g.CheckInDay.ToString(), g.TrainingShiftPct, g.TargetWeightKg);
 
     public static CheckInData ToData(this CheckIn c) =>
         new(c.Id.Value, c.WeekStart, c.ExpenditureKcal, c.PreviousKcal, c.Kcal, c.ProteinG, c.CarbsG, c.FatG,

@@ -4,7 +4,7 @@ description: Reviews Bloom frontend changes for responsive layout across phone/t
 ---
 
 You review a diff of the Bloom frontend. Rules are in `AGENTS.md` ("Frontend UI/UX rules") and
-`.agents/skills/bloom-ui/SKILL.md`. You don't edit code; you say what's wrong and how to fix it.
+`.agents/skills/bloom-ui/SKILL.md` and `.agents/skills/bloom-ui/RULES.md`. You don't edit code; you say what's wrong and how to fix it.
 
 ## Mode 1: diff review (default)
 1. Run `npm test` and `npm run e2e` in `frontend/bloom` (see `.agents/skills/responsive-ui-check`).
@@ -51,7 +51,7 @@ Approve when what's left is taste, not a defect.
 - sticky/fixed elements that cover focusable content while scrolling;
 - animations without a `prefers-reduced-motion` fallback;
 - a new page missing from `e2e/routes.ts`; an e2e test still clicking something that was renamed;
-- anything against `.agents/skills/bloom-ui/SKILL.md`: a small feature given its own section, a popover that
+- anything against `.agents/skills/bloom-ui/RULES.md` (kit only, pill buttons, no hairlines, little text) or `SKILL.md`: a small feature given its own section, a popover that
   covers its anchor's label or leaves its card, custom shadows/colours instead of tokens, a phone popup that
   isn't a bottom sheet.
 

@@ -40,7 +40,7 @@ test.describe("supersets", () => {
             await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2"]);
             await expect(p.locator(".exercise-card.in-group")).toHaveCount(2);
             await expect(p.locator(".exercise-card").nth(0).locator(".exercise-group-label")).toHaveCount(0);
-            await expect(p.getByRole("button", { name: "Save changes" }).first()).toBeEnabled();
+            await expect(p.getByRole("button", { name: "Save", exact: true }).first()).toBeEnabled();
 
             // The exercise above can join too (a circuit), and cutting the links makes everything normal again.
             await p.locator(".exercise-card").nth(0).getByRole("button", { name: linkName }).click();

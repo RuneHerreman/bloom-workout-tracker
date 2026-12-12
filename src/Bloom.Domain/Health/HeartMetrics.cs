@@ -20,6 +20,8 @@ public class HeartMetrics : AggregateRoot<HeartMetricsId>, IHealthRecord
     public decimal? SpO2Pct { get; private set; }
     public decimal? RespiratoryRate { get; private set; }
     public decimal? SkinTempDeltaC { get; private set; }
+    /// <summary>Estimated VO2 max (ml/kg/min), the watch's cardio fitness score.</summary>
+    public decimal? Vo2Max { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -35,24 +37,25 @@ public class HeartMetrics : AggregateRoot<HeartMetricsId>, IHealthRecord
     }
 
     public static HeartMetrics Create(UserId userId, DateOnly date, HealthDataSource source, string externalId,
-        int? restingHr = null, decimal? hrvRmssdMs = null, decimal? spO2Pct = null, decimal? respiratoryRate = null, decimal? skinTempDeltaC = null)
+        int? restingHr = null, decimal? hrvRmssdMs = null, decimal? spO2Pct = null, decimal? respiratoryRate = null, decimal? skinTempDeltaC = null, decimal? vo2Max = null)
     {
         var h = new HeartMetrics(EntityId.New<HeartMetricsId>(), userId, date, source, externalId);
-        h.Apply(restingHr, hrvRmssdMs, spO2Pct, respiratoryRate, skinTempDeltaC);
+        h.Apply(restingHr, hrvRmssdMs, spO2Pct, respiratoryRate, skinTempDeltaC, vo2Max);
         h.ValidateState();
         return h;
     }
 
     /// <summary>A fresh reading for the same day from the same source: replaces every metric (a null clears it).</summary>
-    public void Update(int? restingHr, decimal? hrvRmssdMs, decimal? spO2Pct, decimal? respiratoryRate, decimal? skinTempDeltaC)
+    public void Update(int? restingHr, decimal? hrvRmssdMs, decimal? spO2Pct, decimal? respiratoryRate, decimal? skinTempDeltaC, decimal? vo2Max = null)
     {
-        Apply(restingHr, hrvRmssdMs, spO2Pct, respiratoryRate, skinTempDeltaC);
+        Apply(restingHr, hrvRmssdMs, spO2Pct, respiratoryRate, skinTempDeltaC, vo2Max);
         UpdatedAt = DateTime.UtcNow;
         ValidateState();
     }
 
-    private void Apply(int? restingHr, decimal? hrvRmssdMs, decimal? spO2Pct, decimal? respiratoryRate, decimal? skinTempDeltaC)
+    private void Apply(int? restingHr, decimal? hrvRmssdMs, decimal? spO2Pct, decimal? respiratoryRate, decimal? skinTempDeltaC, decimal? vo2Max)
     {
+        Vo2Max = HealthValidation.Round(vo2Max, 1);
         RestingHr = restingHr;
         HrvRmssdMs = HealthValidation.Round(hrvRmssdMs, 1);
         SpO2Pct = HealthValidation.Round(spO2Pct, 1);
@@ -69,7 +72,8 @@ public class HeartMetrics : AggregateRoot<HeartMetricsId>, IHealthRecord
         HealthValidation.Positive(HrvRmssdMs, nameof(HrvRmssdMs));
         HealthValidation.InRange(SpO2Pct, 0m, 100m, nameof(SpO2Pct));
         HealthValidation.Positive(RespiratoryRate, nameof(RespiratoryRate));
-        if (RestingHr is null && HrvRmssdMs is null && SpO2Pct is null && RespiratoryRate is null && SkinTempDeltaC is null)
+        HealthValidation.Positive(Vo2Max, nameof(Vo2Max));
+        if (RestingHr is null && HrvRmssdMs is null && SpO2Pct is null && RespiratoryRate is null && SkinTempDeltaC is null && Vo2Max is null)
             throw new ArgumentException("At least one heart metric is required.");
     }
 }

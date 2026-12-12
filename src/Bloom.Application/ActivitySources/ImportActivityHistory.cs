@@ -26,7 +26,7 @@ public class ImportActivityHistory(
 
         var token = await importer.EnsureValidToken(source, connection.Value, uow, ct);
         logger.LogInformation("Importing all {Source} activities for user {UserId}", source.Name, currentUser.UserId);
-        var (imported, _) = await importer.Import(source, token, since: null, currentUser.UserId, uow, ct);
+        var (imported, _) = await importer.Import(source, token, since: null, currentUser.UserId, uow, ct, connection.Value);
         logger.LogInformation("{Source} history import complete: {Count} activities imported", source.Name, imported);
         return new ImportActivityHistoryOutput(imported);
     }

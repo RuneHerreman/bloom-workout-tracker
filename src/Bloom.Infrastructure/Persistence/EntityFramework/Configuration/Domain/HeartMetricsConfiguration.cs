@@ -16,6 +16,7 @@ public class HeartMetricsConfiguration : IEntityTypeConfiguration<HeartMetrics>
         builder.Property(m => m.SpO2Pct).HasColumnType("numeric(4,1)");
         builder.Property(m => m.RespiratoryRate).HasColumnType("numeric");
         builder.Property(m => m.SkinTempDeltaC).HasColumnType("numeric");
+        builder.Property(m => m.Vo2Max).HasColumnType("numeric");
 
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedNever();

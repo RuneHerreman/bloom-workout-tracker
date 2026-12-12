@@ -3,19 +3,12 @@ import { searchExercises, peekExercises, type Exercise } from "../exercises/api.
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import ExerciseForm from "../exercises/components/ExerciseForm.tsx";
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import Button from "../../components/ui/Button.tsx";
+import EmptyState from "../../components/ui/EmptyState.tsx";
+import { Pencil, Plus } from "lucide-react";
 
-const ICON = {
-    edit: "M4 20h4L19 9l-4-4L4 16v4Z M13.5 6.5l4 4",
-    plus: "M12 5v14 M5 12h14",
-};
-function Icon({ d }: { d: string }) {
-    return (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d={d} />
-        </svg>
-    );
-}
 
 const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name);
 
@@ -58,20 +51,12 @@ function CustomExercisesSection() {
     }
 
     return (
-        <section className="profile-section" id="exercises">
-            <div className="profile-section-head profile-section-head-row">
-                <div>
-                    <h2 className="profile-section-title">My exercises</h2>
-                    <p className="profile-section-desc">Exercises you added yourself. Only you can see them.</p>
-                </div>
-                {!editing && (
-                    <button type="button" className="button-component white" onClick={() => { setEditing("new"); setNotice(null); }}>
-                        <Icon d={ICON.plus} /> New exercise
-                    </button>
-                )}
-            </div>
+        <Card as="section" className="profile-section" id="exercises">
+            <CardHeader title="My exercises" action={<>
+                {!editing && <Button size="sm" icon={<Plus aria-hidden />} onClick={() => { setEditing("new"); setNotice(null); }}>New exercise</Button>}
+            </>} />
 
-            {notice && !editing && <p className="gear-notice" role="status">{notice}</p>}
+            {notice && !editing && <p className="profile-ok" role="status">{notice}</p>}
 
             {editing ? (
                 <div className="custom-ex-form">
@@ -87,30 +72,27 @@ function CustomExercisesSection() {
                     />
                 </div>
             ) : !loaded ? null : mine.length === 0 ? (
-                <p className="gear-empty">None yet. Make one here, or from the exercise library while you build a workout.</p>
+                <EmptyState>None yet</EmptyState>
             ) : (
-                <ul className="custom-ex-list">
+                <ul className="settings-rows custom-ex-list">
                     {mine.map(e => {
                         const n = uses.get(e.id) ?? 0;
                         return (
-                            <li key={e.id} className="custom-ex-item">
+                            <li key={e.id} className="ui-setting">
                                 <span className={`type-dot ${e.type.toLowerCase()}`} title={e.type} aria-hidden />
-                                <div className="custom-ex-text">
-                                    <span className="custom-ex-name">{e.name}</span>
-                                    <span className="custom-ex-meta">
+                                <div className="ui-setting-text">
+                                    <span className="ui-setting-label">{e.name}</span>
+                                    <span className="ui-setting-hint">
                                         {e.type} · {e.targetMuscles.join(", ") || "No muscles"} · {n ? `in ${n} workout${n === 1 ? "" : "s"}` : "not logged yet"}
                                     </span>
                                 </div>
-                                <button type="button" className="gear-icon-btn" aria-label={`Edit ${e.name}`}
-                                    onClick={() => { setEditing(e); setNotice(null); }}>
-                                    <Icon d={ICON.edit} />
-                                </button>
+                                <Button variant="ghost" size="sm" iconOnly label={`Edit ${e.name}`} icon={<Pencil aria-hidden />} onClick={() => { setEditing(e); setNotice(null); }} />
                             </li>
                         );
                     })}
                 </ul>
             )}
-        </section>
+        </Card>
     );
 }
 

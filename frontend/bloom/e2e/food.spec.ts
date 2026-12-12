@@ -2,6 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { checkPage } from "./helpers.ts";
 import { settle } from "./layout.ts";
 
+/** Secondary food actions (targets by hand, check-in settings, import) live in the header's ⋯ menu. */
+async function openFoodMenuItem(page: Page, item: string) {
+    await page.getByRole("button", { name: "Food actions" }).click();
+    await page.getByRole("button", { name: item }).click();
+}
+
 // #108: the add-food dialog searches your foods and Open Food Facts. The e2e API runs with Open Food Facts off (no
 // live calls), so the search answer is supplied here: one complete product and one without calories.
 test.describe("food search", () => {
@@ -24,15 +30,15 @@ test.describe("food search", () => {
         await expect(page.getByRole("button", { name: /Skyr nature 0%/ })).toBeVisible();
     }
 
-    test("/food (search: own foods and Open Food Facts, no camera)", async ({ page }, info) => {
+    test("/food (search: own foods and Open Food Facts, no camera: scan from a photo)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await page.addInitScript(() => Object.defineProperty(navigator, "mediaDevices", { value: undefined }));
         await checkPage(page, "/food", info, async p => {
             await openSearch(p);
             await expect(p.getByRole("heading", { name: "Open Food Facts" })).toBeVisible();
             await expect(p.getByText("values missing")).toBeVisible();
-            // No camera: no Scan button, the search field takes the number.
-            await expect(p.getByRole("button", { name: "Scan" })).toHaveCount(0);
+            // No camera: Scan stays, it reads the barcode from a photo.
+            await expect(p.getByRole("button", { name: "Scan", exact: true })).toBeVisible();
         });
     });
 
@@ -414,7 +420,7 @@ test.describe("expenditure estimate", () => {
             const weeks = twelveWeeks().map((w, i) => ({ ...w, importedKcal: i < 6 ? 2850 + i * 20 : null }));
             await mockExpenditure(page, { kcal: 2980, quality: "Medium", reason: null, formulaKcal: 2710, weeks });
             await checkPage(page, "/insights/expenditure", info, async p => {
-                await expect(p.getByRole("region", { name: "Legend" })).toContainText("MacroFactor");
+                await expect(p.locator(".ui-legend")).toContainText("MacroFactor");
                 await expect(p.locator('.tchart path[stroke="var(--chart-2)"]')).toHaveCount(1);
             });
         });
@@ -507,7 +513,7 @@ test.describe("weekly check-in", () => {
             return route.fulfill({ status: 500, json: { error: "Not saved in this test." } });
         });
         await checkPage(page, "/food", info, async p => {
-            await p.getByRole("button", { name: "Change goal" }).click();
+            await openFoodMenuItem(p, "Check-in settings");
             const dialog = p.getByRole("dialog", { name: "Goal and weekly check-in" });
             await expect(dialog.getByRole("radio", { name: "Same every day" })).toBeChecked();
             await dialog.getByRole("radio", { name: "More on training days" }).click();
@@ -540,20 +546,18 @@ test.describe("weekly check-in", () => {
             await expect(p.getByText("Training day · 2,750 kcal")).toBeVisible();
             // Editing is on the weekly average, not on today's share of it.
             if (info.project.name === "desktop") {
-                await p.getByRole("button", { name: "Edit targets" }).click();
+                await openFoodMenuItem(p, "Edit targets by hand");
                 await expect(p.getByRole("dialog").getByLabel(/Calories/)).toHaveValue("2500");
             }
         });
     });
 
-    test("/food (goal and weekly check-in dialog)", async ({ page }, info) => {
+    // Without a goal, Food sends you to the macro calculator, where "Use as my plan" saves it.
+    test("/food (no goal: set up your plan in the calculator)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockCheckIn(page, { enabled: true, goal: null, checkIn: null });
         await checkPage(page, "/food", info, async p => {
-            await p.getByRole("button", { name: "Set a goal" }).click();
-            const dialog = p.getByRole("dialog", { name: "Goal and weekly check-in" });
-            await expect(dialog.getByRole("radiogroup", { name: "Goal" })).toBeVisible();
-            await expect(dialog.getByRole("button", { name: "Save goal" })).toBeVisible();
+            await expect(p.getByRole("link", { name: "Set goal" })).toHaveAttribute("href", "/tools/macro-calculator");
         });
     });
 });
@@ -732,9 +736,9 @@ test.describe("setting targets", () => {
         const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString("sv-SE");
         await page.goto(`/food?date=${yesterday}`);
 
-        // The bars offer to set targets when the day has none.
+        // Targets by hand are in the header's ⋯ menu.
         const bars = page.getByRole("region", { name: "Day total" });
-        await bars.getByRole("button", { name: "Set targets" }).click();
+        await openFoodMenuItem(page, "Set targets by hand");
         await fillTargets(page);
 
         // Saved from today on: the page goes to today, where they show, and says so.
@@ -742,7 +746,7 @@ test.describe("setting targets", () => {
         await expect(page).toHaveURL(/\/food$/);
         await expect(page.getByRole("status").filter({ hasText: "New targets from today; earlier days keep theirs." })).toBeVisible();
         await expect(bars).toContainText("/ 2,400");
-        await expect(bars.getByRole("button", { name: "Set targets" })).toHaveCount(0);
+        await expect(bars).not.toContainText("No targets for this day");
     });
 
     test("/food (the week strip follows new targets)", async ({ page }, info) => {
@@ -755,7 +759,7 @@ test.describe("setting targets", () => {
         await expect.poll(() => stripLoads, { timeout: 15_000 }).toBeGreaterThan(0);
         const before = stripLoads;
 
-        await page.getByRole("region", { name: "Day total" }).getByRole("button", { name: "Set targets" }).click();
+        await openFoodMenuItem(page, "Set targets by hand");
         await fillTargets(page);
         await expect.poll(() => stripLoads, { timeout: 15_000 }).toBeGreaterThan(before);
     });
@@ -797,7 +801,7 @@ test.describe("suggested targets", () => {
 
     async function openDialog(page: Page) {
         await page.goto("/food");
-        await page.getByRole("region", { name: "Day total" }).getByRole("button", { name: "Set targets" }).click();
+        await openFoodMenuItem(page, "Set targets by hand");
         return page.getByRole("dialog", { name: "Daily targets" });
     }
     const field = (dialog: ReturnType<Page["getByRole"]>, name: string) => dialog.getByRole("textbox", { name: new RegExp(`^${name}`) });
@@ -866,7 +870,7 @@ test.describe("food page actions", () => {
         // checkPage runs axe: the primary-coloured actions must keep AA contrast in dark mode too.
         await checkPage(page, "/food", info, async p => {
             await expect(p.locator("html")).toHaveClass(/dark/);
-            await expect(p.getByRole("region", { name: "Day total" }).getByRole("button", { name: "Set targets" })).toHaveCSS("font-weight", "550");
+            await expect(p.getByRole("region", { name: "Day total" })).toBeVisible();
         });
     });
 

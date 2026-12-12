@@ -16,7 +16,7 @@ public sealed class UserPreferencesTests
                     && d.GoalsModule && d.ProgressPhotosModule && d.LeaderboardModule);
         Assert.True(d.Insights && d.Predictions && d.PrCelebrations && d.ReadinessCard && d.LastSessionPlaceholders);
         Assert.Empty(d.MutedInsightTopics);
-        Assert.True(d.QuickLog && d.VoiceLogging && d.RecentFoodsFirst && d.DetailedNutrients);
+        Assert.True(d.QuickLog && d.VoiceInput && d.RecentFoodsFirst && d.DetailedNutrients);
         Assert.True(d.GoalReachedNotification && d.ConnectionProblemNotification);
         Assert.Equal(PromptFrequency.Always, d.SessionRpePrompt);
         Assert.False(d.HideSensitiveNumbers);
@@ -24,6 +24,7 @@ public sealed class UserPreferencesTests
         Assert.True(d.WeeklyCheckIn);
         Assert.True(d.NutrientTargets);
         Assert.True(d.TrainingDayTargets);
+        Assert.True(d.SubstituteHeartRate);
 
         // The opt-in ones.
         Assert.False(d.WeeklyRecapEmail);
@@ -52,6 +53,17 @@ public sealed class UserPreferencesTests
         Assert.True(next.WeeklyRecapEmail);
         Assert.True(next.CardioModule);
         Assert.False(next.MonthlyRecapEmail);
+    }
+
+    [Fact]
+    public void Voice_input_is_on_by_default_and_can_be_turned_off_and_on()
+    {
+        Assert.True(UserPreferences.Default.VoiceInput);
+
+        var off = UserPreferences.Default.Apply(new PreferenceChanges { VoiceInput = false });
+        Assert.False(off.VoiceInput);
+        Assert.True(off.QuickLog);
+        Assert.True(off.Apply(new PreferenceChanges { VoiceInput = true }).VoiceInput);
     }
 
     [Fact]
@@ -91,10 +103,15 @@ public sealed class UserPreferencesTests
     [Theory]
     [InlineData(new DashboardRing[0])]
     [InlineData(new[] { DashboardRing.Calories, DashboardRing.Calories })]
-    [InlineData(new[] { DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep, DashboardRing.Steps })]
+    [InlineData(new[] { DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep, DashboardRing.Steps, DashboardRing.Protein })]
     [InlineData(new[] { (DashboardRing)42 })]
-    public void The_today_card_has_one_to_three_different_rings(DashboardRing[] rings) =>
+    public void The_today_card_has_one_to_four_different_rings(DashboardRing[] rings) =>
         Assert.ThrowsAny<ArgumentException>(() => UserPreferences.Default.Apply(new PreferenceChanges { DashboardRings = rings }));
+
+    [Fact]
+    public void The_today_card_takes_four_rings() =>
+        Assert.Equal(4, UserPreferences.Default.Apply(new PreferenceChanges
+        { DashboardRings = [DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep, DashboardRing.Steps] }).DashboardRings.Count);
 
     [Fact]
     public void Apply_rejects_undefined_enum_values()

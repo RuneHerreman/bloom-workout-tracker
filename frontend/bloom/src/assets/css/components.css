@@ -9,19 +9,6 @@
     to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Shared floating-surface look for portalled popovers / menus */
-.info-hint-pop,
-.set-marker-menu,
-.gear-menu {
-    position: fixed;
-    z-index: 9999;
-    background: var(--surface-lighter);
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-    animation: pop-in 0.14s ease both;
-}
-
 /* =============================================================================
    INFO HINT
    ============================================================================= */
@@ -36,7 +23,7 @@
     margin-left: 0.2rem;
     color: var(--ink-muted);
     opacity: 0.6;
-    cursor: help;
+    cursor: pointer;
     border-radius: 50%;
     vertical-align: middle;
     transition: opacity var(--transition), color var(--transition), background var(--transition);
@@ -49,31 +36,6 @@
     color: var(--primary-light);
     background: color-mix(in srgb, var(--primary-light) 10%, transparent);
     outline: none;
-}
-
-/* `translate`, not `transform`: the pop-in animation owns `transform`, and with it
-   the popover lost its centring and ran off the right edge on phones. */
-.info-hint-pop {
-    translate: -50% 0.5rem;
-    width: max-content;
-    max-width: 17rem;
-    padding: 0.7rem 0.85rem;
-    font-size: var(--text-sm);
-    line-height: 1.45;
-    color: var(--ink);
-    text-transform: none;
-    letter-spacing: normal;
-    text-align: left;
-}
-
-.info-hint-pop.above { translate: -50% calc(-100% - 0.5rem); }
-
-.info-hint-title {
-    font-family: var(--sans), sans-serif;
-    font-size: var(--text-sm);
-    font-weight: 550;
-    color: var(--dark-text);
-    margin-bottom: 0.3rem;
 }
 
 .info-hint-body { display: flex; flex-direction: column; gap: 0.4rem; color: var(--ink-muted); }
@@ -154,19 +116,7 @@
 /* Warm-ups read lighter so working sets stand out */
 .set-row.marker-w input { color: var(--ink-muted); }
 
-.set-marker-menu {
-    width: 15rem;
-    padding: 0.35rem;
-    display: flex;
-    flex-direction: column;
-}
-
-.set-marker-menu-title {
-    font-size: var(--text-2xs);
-    font-weight: 550;
-    color: var(--ink-muted);
-    padding: 0.35rem 0.5rem 0.3rem;
-}
+.set-marker-list { display: flex; flex-direction: column; margin: -0.25rem; }
 
 .set-marker-option {
     display: grid;
@@ -222,8 +172,9 @@
 .exercise-note-icon {
     color: var(--marker-warmup);
     flex-shrink: 0;
-    margin-top: 0.2rem;
 }
+/* The icon and the remove button are centred on the text's first line. */
+.exercise-note-icon, .exercise-note-remove { display: flex; align-items: center; align-self: flex-start; box-sizing: border-box; height: calc(var(--text-base) * 1.45); padding-block: 0; }
 
 .exercise-note textarea {
     flex: 1;
@@ -237,7 +188,7 @@
     line-height: 1.45;
     color: var(--ink);
     padding: 0;
-    min-height: 1.25rem;
+    min-height: calc(var(--text-base) * 1.45);
 }
 
 .exercise-note textarea::placeholder { color: var(--ink-muted); font-style: italic; }
@@ -295,20 +246,6 @@
 
 .gear-chip button:hover { opacity: 1; background: color-mix(in srgb, var(--primary-light) 15%, transparent); }
 
-.gear-menu {
-    width: 14.5rem;
-    padding: 0.35rem;
-    display: flex;
-    flex-direction: column;
-}
-
-.gear-menu-title {
-    font-size: var(--text-2xs);
-    font-weight: 550;
-    color: var(--ink-muted);
-    padding: 0.35rem 0.5rem 0.3rem;
-}
-
 .gear-menu-list { display: flex; flex-direction: column; max-height: 13rem; overflow-y: auto; }
 
 .gear-menu-option {
@@ -357,7 +294,6 @@
     gap: 0.4rem;
     margin-top: 0.25rem;
     padding: 0.5rem;
-    border-top: 0.0625rem solid var(--border-light);
     font-size: var(--text-xs);
     color: var(--primary-light);
     text-decoration: none;
@@ -414,7 +350,6 @@
 .page-loader.fullscreen { min-height: 100vh; background: var(--surface-light); }
 
 .page-loader-label {
-    font-family: var(--serif), serif;
     font-size: var(--text-md);
     font-style: italic;
     color: var(--ink-muted);
@@ -485,6 +420,12 @@
 }
 
 .header-icon-btn:hover { color: var(--primary-light); border-color: var(--primary-light); }
+/* Plus and label on desktop; a square plus on a phone (the label stays for screen readers). */
+.header-add-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 768px) {
+    .header-add-btn { width: var(--btn-height); padding: 0; }
+    .header-add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 /* The page's main action as just a plus. */
 .header-icon-btn.header-new-btn { background: var(--primary-light); border-color: var(--primary-light); color: white; }
 .header-icon-btn.header-new-btn:hover { background: color-mix(in srgb, var(--primary-light) 85%, black); color: white; }
@@ -494,8 +435,6 @@
    EXERCISE LIBRARY — CUSTOM EXERCISES
    ============================================================================= */
 
-.exercise-library-chip.custom { display: inline-flex; align-items: center; gap: 0.3rem; }
-.exercise-library-chip.sub { font-size: 0.7rem; padding-inline: 0.55rem; border-style: dashed; }
 
 .exercise-library-edit {
     display: flex;
@@ -508,62 +447,13 @@
     cursor: pointer;
 }
 
-.exercise-form-field > span,
-.exercise-form-field > legend {
-    font-size: var(--text-xs);
-    font-weight: 500;
-    color: var(--ink-muted);
-    padding: 0;
-    margin-bottom: 0.4rem;
-}
 
-.exercise-form-field input,
-.exercise-form-field textarea {
-    padding: 0.6rem 0.75rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface-lighter);
-    color: var(--ink);
-    font-family: var(--sans), sans-serif;
-    font-size: var(--text-base);
-    outline: none;
-    resize: vertical;
-    transition: border-color var(--transition);
-}
 
-.exercise-form-field input:focus,
-.exercise-form-field textarea:focus { border-color: var(--primary-light); }
 
-.exercise-form-type:hover { background: var(--surface-light); }
-.exercise-form-type.active { border-color: var(--primary-light); box-shadow: inset 0 0 0 0.0625rem var(--primary-light); }
-.exercise-form-type.cardio.active { border-color: var(--accent); box-shadow: inset 0 0 0 0.0625rem var(--accent); }
 
-.exercise-form-muscle.selected {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.25rem 0.3rem 0.25rem 0.6rem;
-    border-radius: 100rem;
-    font-size: var(--text-xs);
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 8%, transparent);
-    border: 0.0625rem solid color-mix(in srgb, var(--primary) 30%, transparent);
-}
 
-.exercise-form-muscle button {
-    display: flex;
-    padding: 0.15rem;
-    border: none;
-    border-radius: 50%;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-    opacity: 0.6;
-}
 
-.exercise-form-muscle button:hover { opacity: 1; }
 
-.exercise-form-confirm span { flex: 1 1 12rem; }
 
 /* =============================================================================
    EXPORT
@@ -692,11 +582,13 @@
 .icon-btn.danger:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-lighter); }
 
 .overlay-title {
-    font-family: var(--serif), serif;
-    font-size: var(--text-xl);
-    font-weight: 400;
-    color: var(--dark-text);
-    line-height: 1.2;
+    margin: 0;
+    font-family: var(--sans), sans-serif;
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .overlay-subtitle { font-size: var(--text-sm); color: var(--ink-muted); }
@@ -731,51 +623,6 @@
     border-color: color-mix(in srgb, var(--primary) 35%, transparent);
 }
 
-/* ── Switch (components/general/Switch.tsx; settings page and dashboard settings) ── */
-
-.profile-switch {
-    position: relative;
-    flex-shrink: 0;
-    width: 2.6rem;
-    height: 1.5rem;
-    padding: 0;
-    border-radius: 100rem;
-    border: 0.0625rem solid var(--border);
-    background: color-mix(in srgb, var(--ink-muted) 25%, transparent);
-    cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease;
-}
-
-.profile-switch[aria-checked="true"] {
-    background: var(--primary-light);
-    border-color: var(--primary-light);
-}
-
-.profile-switch:focus-visible {
-    outline: 0.125rem solid var(--primary-light);
-    outline-offset: 0.125rem;
-}
-
-.profile-switch:disabled { cursor: progress; opacity: 0.7; }
-
-.profile-switch-thumb {
-    position: absolute;
-    top: 50%;
-    left: 0.15rem;
-    width: 1.1rem;
-    height: 1.1rem;
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 0.0625rem 0.2rem rgb(0 0 0 / 0.2);
-    transform: translateY(-50%);
-    transition: transform 0.18s ease;
-}
-
-.profile-switch[aria-checked="true"] .profile-switch-thumb { transform: translate(1.1rem, -50%); }
-
-@media (prefers-reduced-motion: reduce) {
-    .profile-switch, .profile-switch-thumb { transition: none; }
-}
 
 
 /* =============================================================================
@@ -798,7 +645,7 @@
 @media (pointer: coarse) {
     /* Text links and text buttons: padding grows the hit box, the equal negative margin
        gives the space back, so nothing around them moves. */
-    :root :is(.widget-link, .dash-section-link, .metric-back, .metric-extra .text-btn, .food-expenditure-link, .link-btn, .imp-link, .review-link, .log-read-name, #login-action a, #home-navbar-links a) {
+    :root :is(.widget-link, .metric-back, .metric-extra .text-btn, .food-expenditure-link, .link-btn, .imp-link, .review-link, .log-read-name, #login-action a, #home-navbar-links a, .today-fact-link) {
         padding-block: 0.375rem;
         margin-block: -0.375rem;
     }
@@ -833,9 +680,6 @@
 
 /* ── Module turned off ───────────────────────────────────────────────────────── */
 
-.module-off { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 4rem 1rem; text-align: center; color: var(--ink-muted); }
-.module-off-text { font-size: var(--text-base); color: var(--ink); }
-.module-off-link { color: var(--primary-light); font-weight: 600; padding: 0.25rem 0; }
 
 /* What the router shows when a page crashes (RouteError): a card in the middle of the screen. */
 .route-error { display: grid; place-items: center; min-height: 100dvh; padding: 1.5rem 1rem; background: var(--surface-light); }

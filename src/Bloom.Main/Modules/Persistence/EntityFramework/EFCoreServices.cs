@@ -4,7 +4,6 @@ using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.Insights;
@@ -62,9 +61,10 @@ public static class EFCoreServices
                 IDailyActivityRepository dailyActivityRepository = sp.GetRequiredService<IDailyActivityRepository>();
                 ISleepSessionRepository sleepSessionRepository = sp.GetRequiredService<ISleepSessionRepository>();
                 IHeartMetricsRepository heartMetricsRepository = sp.GetRequiredService<IHeartMetricsRepository>();
+                IHeartRateDayRepository heartRateDayRepository = sp.GetRequiredService<IHeartRateDayRepository>();
+                IInboxActivityRepository inboxActivityRepository = sp.GetRequiredService<IInboxActivityRepository>();
                 IWellnessCheckInRepository wellnessCheckInRepository = sp.GetRequiredService<IWellnessCheckInRepository>();
                 IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
-                IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
                 IYearInReviewDeliveryRepository yearInReviewDeliveryRepository = sp.GetRequiredService<IYearInReviewDeliveryRepository>();
                 IActivityRouteRepository activityRouteRepository = sp.GetRequiredService<IActivityRouteRepository>();
                 IFoodRepository foodRepository = sp.GetRequiredService<IFoodRepository>();
@@ -88,9 +88,10 @@ public static class EFCoreServices
                 uow.RegisterRepository(dailyActivityRepository);
                 uow.RegisterRepository(sleepSessionRepository);
                 uow.RegisterRepository(heartMetricsRepository);
+                uow.RegisterRepository(heartRateDayRepository);
+                uow.RegisterRepository(inboxActivityRepository);
                 uow.RegisterRepository(wellnessCheckInRepository);
                 uow.RegisterRepository(accessTokenRepository);
-                uow.RegisterRepository(googleHealthConnectionRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
                 uow.RegisterRepository(activityRouteRepository);
                 uow.RegisterRepository(foodRepository);
@@ -121,9 +122,10 @@ public static class EFCoreServices
             .AddScoped<IDailyActivityRepository, DailyActivityRepository>()
             .AddScoped<ISleepSessionRepository, SleepSessionRepository>()
             .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
+            .AddScoped<IHeartRateDayRepository, HeartRateDayRepository>()
+            .AddScoped<IInboxActivityRepository, InboxActivityRepository>()
             .AddScoped<IWellnessCheckInRepository, WellnessCheckInRepository>()
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
-            .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>()
             .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()
             .AddScoped<IActivityRouteRepository, ActivityRouteRepository>()
             .AddScoped<IFoodRepository, FoodRepository>()

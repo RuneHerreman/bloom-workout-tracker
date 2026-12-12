@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { compactNumber, dateTickLabel, dateTicks, niceScale } from "./axis.ts";
+import { nearestWithData, stepWithData } from "./nearest.ts";
 import "./charts.css";
 
 export interface ChartSeries {
@@ -48,7 +49,7 @@ interface TimeChartProps {
 }
 
 const PAD = { top: 12, right: 44, bottom: 26, left: 4 };
-const MAX_BAR = 24;
+const MAX_BAR = 44;
 /** With more points than this, a line keeps no dots (only the selected one). */
 const DOT_LIMIT = 16;
 
@@ -109,13 +110,12 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
 
     const xTicks = n ? dateTicks(t0, t1) : [];
 
+    // Hover and arrow keys only ever land on a point that has a value for a shown series.
+    const keys = series.map(s => s.key);
     const pick = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
         if (!box || !n) return;
-        const x = clientX - box.left;
-        let best = 0, dist = Infinity;
-        points.forEach((p, i) => { const d = Math.abs(xOf(p.t) - x); if (d < dist) { dist = d; best = i; } });
-        onSelect(best);
+        onSelect(nearestWithData(points, i => xOf(points[i].t), clientX - box.left, keys));
     };
     const onPointerDown = (e: PointerEvent) => { pressed.current = true; pick(e.clientX); };
     const onPointerMove = (e: PointerEvent) => { if (e.pointerType === "mouse" || pressed.current) pick(e.clientX); };
@@ -124,8 +124,7 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
         if (!n) return;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
-            const step = e.key === "ArrowLeft" ? -1 : 1;
-            onSelect(Math.max(0, Math.min(n - 1, (selected ?? (step > 0 ? -1 : n)) + step)));
+            onSelect(stepWithData(points, selected, e.key === "ArrowLeft" ? -1 : 1, keys));
         } else if (e.key === "Escape") onSelect(null);
     };
 
@@ -145,14 +144,16 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
         const at = (p: ChartPoint, k: string) => `${xOf(p.t).toFixed(1)},${yOf(p.values[k]!).toFixed(1)}`;
         return `M${[...pts.map(p => at(p, high)), ...pts.reverse().map(p => at(p, low))].join("L")}Z`;
     };
-    const bar = (x: number, yTop: number, yBottom: number, color: string, key: string, roundTop: boolean) => {
+    const bar = (x: number, yTop: number, yBottom: number, color: string, key: string, round: "top" | "bottom" | "none") => {
         const h = Math.max(0, yBottom - yTop);
         if (h < 0.5) return null;
         const r = Math.min(4, barW / 2, h);
-        // Rounded at the data end, square at the baseline.
-        const d = roundTop
+        // Only the outer end of a stack is rounded (the data end of its top segment); the baseline and the segments between stay square.
+        const d = round === "top"
             ? `M${x},${yBottom}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + barW - r}Q${x + barW},${yTop} ${x + barW},${yTop + r}V${yBottom}Z`
-            : `M${x},${yTop}V${yBottom - r}Q${x},${yBottom} ${x + r},${yBottom}H${x + barW - r}Q${x + barW},${yBottom} ${x + barW},${yBottom - r}V${yTop}Z`;
+            : round === "bottom"
+                ? `M${x},${yTop}V${yBottom - r}Q${x},${yBottom} ${x + r},${yBottom}H${x + barW - r}Q${x + barW},${yBottom} ${x + barW},${yBottom - r}V${yTop}Z`
+                : `M${x},${yTop}H${x + barW}V${yBottom}H${x}Z`;
         return <path key={key} d={d} fill={color} />;
     };
 
@@ -190,12 +191,12 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                                 {members.map(s => {
                                     const v = p.values[s.key];
                                     if (v == null || v === 0) return null;
-                                    if (v < 0) return bar(left, base, yOf(v), s.negativeColor ?? s.color, s.key, false);
+                                    if (v < 0) return bar(left, base, yOf(v), s.negativeColor ?? s.color, s.key, "bottom");
                                     const isTop = visible[visible.length - 1] === s;
                                     // A 2px surface gap between stacked segments.
                                     const yBottom = yOf(up) - (up > 0 ? 2 : 0);
                                     up += v;
-                                    return bar(left, yOf(up), yBottom, s.color, s.key, isTop);
+                                    return bar(left, yOf(up), yBottom, s.color, s.key, isTop ? "top" : "none");
                                 })}
                             </g>
                         );

@@ -277,4 +277,59 @@ public sealed class NutritionDomainTests
         Assert.Equal(start.AddDays(5), goal.GoalChangedAt);
         Assert.Equal(0, goal.RatePct);
     }
+
+    // ── Target weight (#193) ──────────────────────────────────────────────────
+
+    private static readonly DateTime GoalSet = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    [Theory]
+    [InlineData(29.9)]
+    [InlineData(300.1)]
+    public void Goal_TargetWeight_OutsideTheRange_IsRefused(double kg)
+    {
+        Assert.NotNull(NutritionGoal.Problem(WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, (decimal)kg));
+        Assert.Throws<ArgumentException>(() =>
+            NutritionGoal.Create(Owner, WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, GoalSet, (decimal)kg));
+    }
+
+    [Fact]
+    public void Goal_TargetWeight_IsKeptToATenthAndDroppedWhenMaintaining()
+    {
+        var goal = NutritionGoal.Create(Owner, WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, GoalSet, 75.04m);
+        Assert.Equal(75.0m, goal.TargetWeightKg);
+
+        goal.Change(WeightGoal.Maintain, 0, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, GoalSet.AddDays(1), 75m);
+        Assert.Null(goal.TargetWeightKg);
+    }
+
+    [Fact]
+    public void Goal_ChangingOnlyTheTarget_CountsAsAGoalChange()
+    {
+        var goal = NutritionGoal.Create(Owner, WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, GoalSet, 75m);
+
+        goal.Change(WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, GoalSet.AddDays(2), 72m);
+
+        Assert.Equal(GoalSet.AddDays(2), goal.GoalChangedAt);
+    }
+
+    [Theory]
+    [InlineData(WeightGoal.Lose, 75.1, false)]
+    [InlineData(WeightGoal.Lose, 75.0, true)]
+    [InlineData(WeightGoal.Lose, 74.0, true)]
+    [InlineData(WeightGoal.Gain, 74.9, false)]
+    [InlineData(WeightGoal.Gain, 75.0, true)]
+    public void Goal_HasReachedTarget_FollowsTheDirection(WeightGoal direction, double weightKg, bool reached)
+    {
+        var goal = NutritionGoal.Create(Owner, direction, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, GoalSet, 75m);
+
+        Assert.Equal(reached, goal.HasReachedTarget(weightKg));
+    }
+
+    [Fact]
+    public void Goal_WithoutATarget_NeverReachesIt()
+    {
+        var goal = NutritionGoal.Create(Owner, WeightGoal.Lose, 0.5m, 2.2m, MacroSplit.Balanced, DayOfWeek.Monday, GoalSet);
+
+        Assert.False(goal.HasReachedTarget(40));
+    }
 }

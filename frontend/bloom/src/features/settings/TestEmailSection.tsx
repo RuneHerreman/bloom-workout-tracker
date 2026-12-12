@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import Button from "../../components/general/ButtonComponent.tsx";
 import { sendTestEmail } from "./api.ts";
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
 
 /**
  * Proves the host's SMTP settings work by mailing a short message to your own address. Not a setting, so it has no
@@ -26,11 +28,8 @@ function TestEmailSection() {
     }
 
     return (
-        <section className="profile-section" id="test-email">
-            <div className="profile-section-head">
-                <h2 className="profile-section-title">Email</h2>
-                <p className="profile-section-desc">Check that Bloom can reach your inbox.</p>
-            </div>
+        <Card as="section" className="profile-section" id="test-email">
+            <CardHeader title="Email" subtitle="Check that Bloom can reach your inbox." />
             {error && <div className="error-banner" role="alert">{error}</div>}
             <div className="profile-toggle-row">
                 <div className="profile-toggle-text">
@@ -40,7 +39,7 @@ function TestEmailSection() {
                 <Button text={busy ? "Sending…" : "Send test email"} style="white" icon={<Mail size={14} />} disabled={busy} onClick={send} />
             </div>
             {sentTo && <p className="strava-import-success" role="status">Sent to {sentTo}. It should arrive within a minute.</p>}
-        </section>
+        </Card>
     );
 }
 

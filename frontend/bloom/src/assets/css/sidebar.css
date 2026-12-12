@@ -250,7 +250,9 @@
     }
 
     /* Room under the browser bar, and the same 1rem gutter as the cards below. */
-    .app-main .page-header { padding: 2rem 1rem 1.25rem; gap: 1rem; }
+    .app-main .page-header { padding: 2rem 1rem 1.25rem; gap: 1rem; flex-wrap: wrap; }
+    .app-main .page-header .page-header-main { flex: 1 1 auto; }
+    .app-main .page-header h1 { overflow-wrap: normal; }
 
     /* The fixed tab bar sits over the bottom of the page: keep the last content clear of it. */
     .app-main {

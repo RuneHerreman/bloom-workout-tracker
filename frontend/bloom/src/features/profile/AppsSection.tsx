@@ -1,7 +1,13 @@
-import { Download } from "lucide-react";
-import Button from "../../components/general/ButtonComponent.tsx";
+import { useEffect, useState } from "react";
+import { ChevronRight, Download, Inbox } from "lucide-react";
+import { getActivityInbox } from "../activity-inbox/api.ts";
 import type { StravaStatus } from "../strava/api.ts";
+import StravaLogo from "./StravaLogo.tsx";
 import GoogleHealthCard from "./GoogleHealthCard.tsx";
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import Button from "../../components/ui/Button.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
 
 interface AppsSectionProps {
     strava: StravaStatus | null;
@@ -13,61 +19,40 @@ interface AppsSectionProps {
     handleStravaImport: () => void;
 }
 
+const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Apps Bloom pulls data from: one row each, logo, status and its buttons. */
 function AppsSection({
     strava, stravaError, stravaImporting, stravaImportResult,
     handleStravaConnect, handleStravaDisconnect, handleStravaImport,
 }: AppsSectionProps) {
+    // How many imported workouts still wait for a decision (null: unknown, the row still links there).
+    const [waiting, setWaiting] = useState<number | null>(null);
+    useEffect(() => { getActivityInbox().then(items => setWaiting(items.length)).catch(() => null); }, []);
     return (
-        <section className="profile-section" id="apps">
-            <div className="profile-section-head">
-                <h2 className="profile-section-title">Connected apps</h2>
-                <p className="profile-section-desc">Bring runs and rides in from Strava, and steps, sleep and heart data from Google Health.</p>
-            </div>
-
+        <Card as="section" className="profile-section" id="apps">
+            <CardHeader title="Connected apps" />
             {stravaError && <div className="error-banner">{stravaError}</div>}
-
-            <div className="strava-connection">
-                <div className="strava-connection-info">
-                    <div className="strava-logo">STR</div>
-                    <div className="strava-connection-text">
-                        {strava?.connected ? (
-                            <>
-                                <span className="strava-connection-name">{strava.athleteName ?? "Strava"}</span>
-                                <span className="strava-connection-date">
-                                    Connected {strava.connectedAt ? new Date(strava.connectedAt).toLocaleDateString() : ""}
-                                </span>
-                            </>
-                        ) : (
-                            <>
-                                <span className="strava-connection-name">Strava</span>
-                                <span className="strava-connection-date">Not connected</span>
-                            </>
-                        )}
-                    </div>
-                </div>
-
-                <div className="strava-connection-actions">
-                    {strava?.connected ? (
-                        <>
-                            <Button text={stravaImporting ? "Importing…" : "Import history"} style="white" icon={<Download size={14} />} disabled={stravaImporting} onClick={handleStravaImport} />
-                            <button type="button" className="button-component red" onClick={handleStravaDisconnect}>Disconnect</button>
-                        </>
-                    ) : (
-                        <Button text="Connect Strava" style="white" onClick={handleStravaConnect} />
-                    )}
-                </div>
+            <div className="settings-rows">
+                <SettingRow icon={<span className="app-logo strava" aria-hidden><StravaLogo /></span>}
+                    label={strava?.connected ? strava.athleteName ?? "Strava" : "Strava"}
+                    hint={strava?.connected ? `Connected${strava.connectedAt ? ` ${date(strava.connectedAt)}` : ""}` : "Runs, rides and routes"}
+                    control={strava?.connected ? <>
+                        <Button size="sm" icon={<Download aria-hidden />} busy={stravaImporting} onClick={handleStravaImport}>{stravaImporting ? "Importing…" : "Import history"}</Button>
+                        <Button size="sm" variant="danger-ghost" onClick={handleStravaDisconnect}>Disconnect</Button>
+                    </> : <Button size="sm" onClick={handleStravaConnect}>Connect</Button>} />
+                <GoogleHealthCard />
+                <SettingRow icon={<span className="app-logo inbox" aria-hidden><Inbox size={18} /></span>}
+                    label="Workouts waiting"
+                    hint={waiting ? `${waiting} from your apps to log or dismiss` : "Workouts from your apps that need a decision"}
+                    control={<Button size="sm" variant={waiting ? "secondary" : "ghost"} to="/logbook/inbox" iconEnd={<ChevronRight aria-hidden />}>{waiting ? `Review ${waiting}` : "Open"}</Button>} />
             </div>
-
             {stravaImportResult !== null && (
-                <p className="strava-import-success">
-                    {stravaImportResult === 0
-                        ? "No new activities to import."
-                        : `Imported ${stravaImportResult} activit${stravaImportResult === 1 ? "y" : "ies"} from Strava.`}
+                <p className="profile-ok" role="status">
+                    {stravaImportResult === 0 ? "No new Strava activities." : `Imported ${stravaImportResult} activit${stravaImportResult === 1 ? "y" : "ies"} from Strava.`}
                 </p>
             )}
-
-            <GoogleHealthCard />
-        </section>
+        </Card>
     );
 }
 

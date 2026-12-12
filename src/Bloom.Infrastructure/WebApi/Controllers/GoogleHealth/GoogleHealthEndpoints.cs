@@ -32,6 +32,10 @@ public static class GoogleHealthEndpoints
             .WithName(nameof(SyncGoogleHealthController))
             .WithDescription("Import what is new in Google Health since the last sync.");
 
+        group.MapPut("/exercise-rules", SetGoogleExerciseRulesController.Invoke)
+            .WithName(nameof(SetGoogleExerciseRulesController))
+            .WithDescription("What happens to the workouts Google Health reports: wait in the activity inbox, be logged when they match the rules, or not be fetched.");
+
         group.MapDelete("/disconnect", DisconnectGoogleHealthController.Invoke)
             .WithName(nameof(DisconnectGoogleHealthController))
             .WithDescription("Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true.")

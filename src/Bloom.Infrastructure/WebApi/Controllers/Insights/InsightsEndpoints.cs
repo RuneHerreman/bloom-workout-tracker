@@ -12,6 +12,10 @@ public static class InsightsEndpoints
             .WithTags("Insights")
             .RequireAuthorization();
 
+        group.MapGet("/overview", GetInsightsOverviewController.Invoke)
+            .WithName(nameof(GetInsightsOverviewController))
+            .WithDescription("Everything the Insights index tiles draw, in one call: short series of training, body, cardio, health and food. A section is null when its module or setting is switched off (and isn't worked out).");
+
         group.MapGet("/training", GetTrainingSeriesController.Invoke)
             .WithName(nameof(GetTrainingSeriesController))
             .WithDescription("Workouts, active days, working sets, volume, average reps in reserve and records per day, week or month (UTC days, weeks from Monday).");

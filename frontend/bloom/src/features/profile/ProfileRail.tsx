@@ -1,42 +1,31 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { UserRound } from "lucide-react";
-import { SECTIONS, sectionPath } from "./profileSections.tsx";
+import { SECTIONS, sectionPath, type SectionId } from "./profileSections.tsx";
 
 interface ProfileRailProps {
-    section: string;
+    section: SectionId;
     fullName: string;
     username: string;
-    email: string | null | undefined;
-    cardio: boolean;
     navRef: React.RefObject<HTMLElement | null>;
 }
 
-function ProfileRail({ section, fullName, username, email, cardio, navRef }: ProfileRailProps) {
-    const location = useLocation();
-    const search = new URLSearchParams(location.search);
-    const activeSection = section || (search.has("strava") || search.has("google-health") ? "apps" : "account");
-
+/** Who you are, then the sections: a list on the left on wide screens, a sideways row of tabs on phones. */
+function ProfileRail({ section, fullName, username, navRef }: ProfileRailProps) {
     return (
         <aside className="profile-rail">
-            <div className="profile-card profile-id">
-                <span className="profile-avatar" aria-hidden><UserRound size={22} /></span>
+            <div className="profile-id">
+                <span className="profile-avatar" aria-hidden><UserRound size={18} /></span>
                 <div className="profile-id-text">
                     <strong>{fullName || username}</strong>
                     <span>@{username}</span>
-                    <span>{email}</span>
                 </div>
             </div>
             <nav className="profile-nav" aria-label="Profile sections" ref={navRef}>
-                {SECTIONS.filter(s => s.id !== "zones" || cardio || activeSection === "zones").map(s => (
-                    <NavLink
-                        key={s.id}
-                        to={sectionPath(s.id)}
-                        end
-                        replace
-                        className={() => `profile-nav-item${activeSection === s.id ? " active" : ""}`}
-                        aria-current={activeSection === s.id ? "page" : undefined}
-                    >
-                        <s.icon size={18} aria-hidden />
+                {SECTIONS.map(s => (
+                    <NavLink key={s.id} to={sectionPath(s.id)} end replace
+                        className={() => `profile-nav-item${section === s.id ? " active" : ""}`}
+                        aria-current={section === s.id ? "page" : undefined}>
+                        <s.icon size={16} aria-hidden />
                         {s.label}
                     </NavLink>
                 ))}

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import TileGrid from "../../../components/ui/TileGrid.tsx";
+import SectionHeader from "../../../components/ui/SectionHeader.tsx";
 import "../../../assets/css/tiles.css";
 
 interface DashSectionProps {
     id: string;
     title: string;
     /** The page with everything about this section. */
-    to: string;
-    link: string;
+    to?: string;
+    link?: string;
     children: ReactNode;
 }
 
@@ -16,11 +16,8 @@ interface DashSectionProps {
 function DashSection({ id, title, to, link, children }: DashSectionProps) {
     return (
         <section className="dash-section" aria-labelledby={id}>
-            <header className="dash-section-head">
-                <h2 id={id} className="dash-section-title">{title}</h2>
-                <Link to={to} className="dash-section-link">{link}<ChevronRight size={15} aria-hidden /></Link>
-            </header>
-            <div className="dash-grid">{children}</div>
+            <SectionHeader id={id} title={title} more={to && link ? { to, label: link } : undefined} />
+            <TileGrid>{children}</TileGrid>
         </section>
     );
 }

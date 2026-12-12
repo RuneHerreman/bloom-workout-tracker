@@ -45,8 +45,11 @@ public class ActivityImporter(
     /// <summary>Imports what is new since the last sync and moves the connection's cursor on. Returns how many were imported.</summary>
     public async Task<int> CatchUp(IActivitySource source, ActivitySourceConnection conn, IUnitOfWork uow, CancellationToken ct)
     {
+        // The person's settings decide whether this source may be read at all: off means no request and no mark.
+        if (conn.InboxMode == InboxMode.Off || !await ActivitySourceLookup.Enabled(source, uow, conn.UserId)) return 0;
+
         var token = await EnsureValidToken(source, conn, uow, ct);
-        var (imported, newest) = await Import(source, token, conn.SyncedThrough, conn.UserId, uow, ct);
+        var (imported, newest) = await Import(source, token, conn.SyncedThrough, conn.UserId, uow, ct, conn);
 
         conn.MarkSynced(DateTime.UtcNow, newest);
         await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
@@ -54,12 +57,19 @@ public class ActivityImporter(
         return imported;
     }
 
-    /// <summary>Imports every activity after <paramref name="since"/> (all when null) that isn't in Bloom yet.</summary>
+    /// <summary>
+    /// Imports every activity after <paramref name="since"/> (all when null) that isn't in Bloom yet. With the person's
+    /// <paramref name="rules"/> (their connection to the source) an activity is logged when the rules take it and otherwise
+    /// waits in the inbox; without them everything is logged. Returns how many arrived (logged or waiting).
+    /// </summary>
     public async Task<(int Imported, DateTime? NewestActivityStart)> Import(
-        IActivitySource source, string token, DateTime? since, UserId userId, IUnitOfWork uow, CancellationToken ct)
+        IActivitySource source, string token, DateTime? since, UserId userId, IUnitOfWork uow, CancellationToken ct,
+        ActivitySourceConnection? rules = null)
     {
         using var _ = await OneAtATime(source, userId, ct);
         var logRepo = uow.Repo<ILoggedWorkoutRepository>();
+        var inboxRepo = uow.Repo<IInboxActivityRepository>();
+        var cardioOn = (await uow.Repo<IUserRepository>().ById(userId)) is { HasValue: true } user && user.Value.Preferences.CardioModule;
         var imported = 0;
         DateTime? newest = null;
 
@@ -71,11 +81,28 @@ public class ActivityImporter(
 
             var existingIds = await logRepo.GetExistingExternalIds(userId, page.Select(a => ActivityWorkoutMapper.ExternalId(source.Name, a.Id)).ToList(), ct);
 
+            var waiting = await inboxRepo.KnownIds(userId, source.Name, page.Select(a => a.Id), ct);
+
             var logs = new List<LoggedWorkout>();
+            var queued = 0;
             foreach (var listed in page)
             {
                 ct.ThrowIfCancellationRequested();
-                if (existingIds.Contains(ActivityWorkoutMapper.ExternalId(source.Name, listed.Id))) continue;
+                if (existingIds.Contains(ActivityWorkoutMapper.ExternalId(source.Name, listed.Id)) || waiting.Contains(listed.Id)) continue;
+                // Cardio kinds belong to the Cardio module, whichever source they come from.
+                if (!cardioOn && CardioCategories.Contains(listed.Category ?? string.Empty)) continue;
+
+                if (rules is not null)
+                {
+                    var item = InboxActivity.Create(userId, source.Name, listed.Id, listed.Name, listed.Exercise, listed.Category ?? "other", listed.StartedAt,
+                        listed.ElapsedSeconds, listed.MovingSeconds, listed.DistanceMeters, listed.AvgHeartRate, listed.Kcal);
+                    if (!rules.AutoAccepts(item) || (rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0))
+                    {
+                        await inboxRepo.Save(item);
+                        queued++;
+                        continue;
+                    }
+                }
 
                 // A list entry may leave out the rating (Strava's does); the full activity has it. That's one more
                 // call per activity, so only on incremental syncs: a full-history import would burn the rate limit.
@@ -101,8 +128,8 @@ public class ActivityImporter(
                 await routes.Sync(uow, log, ct);
             }
 
-            if (logs.Count > 0) await uow.Do(ct);
-            imported += logs.Count;
+            if (logs.Count > 0 || queued > 0) await uow.Do(ct);
+            imported += logs.Count + queued;
         }
 
         return (imported, newest);
@@ -159,6 +186,8 @@ public class ActivityImporter(
 
         var input = await mapper.Map(source.Name, activity, track, ct);
         if (input is null) return null;
+        if (ActivityInbox.Measured(activity.AvgHeartRate, activity.Kcal) is { } measured)
+            input = input with { Note = string.Join("\n", new[] { input.Note, measured }.Where(n => !string.IsNullOrWhiteSpace(n))) };
 
         try
         {
@@ -173,6 +202,8 @@ public class ActivityImporter(
 
     private static SessionRpe? ToSessionRpe(CreateLoggedWorkoutInput input) =>
         input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null;
+
+    private static readonly HashSet<string> CardioCategories = ["running", "cycling", "walking", "swimming"];
 
     // shortcut: in-process only; with several API instances the unique (user, external id) index is what stops duplicates.
     private static readonly ConcurrentDictionary<(UserId, string), SemaphoreSlim> Running = new();
@@ -201,10 +232,10 @@ public static class ActivitySourceLookup
         sources.FirstOrDefault(s => s.Name == name)
         ?? throw new InvalidOperationException($"No activity source '{name}' is registered");
 
-    /// <summary>Activities are part of the Cardio &amp; routes module: off means nothing is imported in the background.</summary>
-    public static async Task<bool> CardioOn(IUnitOfWork uow, UserId userId)
+    /// <summary>Whether the person's settings let the source import: its module is on. Off means nothing is imported in the background.</summary>
+    public static async Task<bool> Enabled(IActivitySource source, IUnitOfWork uow, UserId userId)
     {
         var user = await uow.Repo<IUserRepository>().ById(userId);
-        return user.HasValue && user.Value.Preferences.CardioModule;
+        return user.HasValue && source.IsEnabledFor(user.Value.Preferences);
     }
 }

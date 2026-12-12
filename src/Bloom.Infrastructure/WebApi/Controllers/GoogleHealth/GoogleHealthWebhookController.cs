@@ -16,7 +16,7 @@ namespace Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 /// </summary>
 public static class GoogleHealthWebhookController
 {
-    public static async Task<IResult> Invoke(HttpRequest request, IGoogleHealthNotificationInbox inbox, IOptions<GoogleHealthOptions> options)
+    public static async Task<IResult> Invoke(HttpRequest request, IHealthChangeInbox inbox, IOptions<GoogleHealthOptions> options)
     {
         var o = options.Value;
         if (!o.WebhooksEnabled) return TypedResults.NotFound();
@@ -48,7 +48,7 @@ public static class GoogleHealthWebhookController
         && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(expected));
 
     /// <summary>Notifications from a payload; ones without a person or data type are skipped.</summary>
-    public static IEnumerable<GoogleHealthNotification> Parse(JsonElement array, DateOnly today)
+    public static IEnumerable<HealthChange> Parse(JsonElement array, DateOnly today)
     {
         foreach (var item in array.EnumerateArray())
         {
@@ -67,10 +67,26 @@ public static class GoogleHealthWebhookController
                         if (Date(Str(civil, edge)) is { } d) dates.Add(d);
                 }
             }
-            yield return new GoogleHealthNotification(user, Str(data, "operation") ?? "UPSERT", type,
-                dates.Count > 0 ? dates.Min() : today, dates.Count > 0 ? dates.Max() : today, Str(data, "recordId"));
+            yield return new HealthChange(GoogleHealthApiClient.SourceName, user, DataOf(type),
+                string.Equals(Str(data, "operation"), "DELETE", StringComparison.OrdinalIgnoreCase), Str(data, "recordId"),
+                dates.Count > 0 ? dates.Min() : today, dates.Count > 0 ? dates.Max() : today, type);
         }
     }
+
+    /// <summary>The data a notification's data type touches; unknown types touch nothing.</summary>
+    public static HealthData DataOf(string dataType) => dataType.Trim().ToLowerInvariant() switch
+    {
+        "steps" => HealthData.Steps,
+        "sleep" => HealthData.Sleep,
+        "daily-resting-heart-rate" or "daily_resting_heart_rate"
+            or "daily-heart-rate-variability" or "daily_heart_rate_variability"
+            or "daily-oxygen-saturation" or "daily_oxygen_saturation"
+            or "daily-respiratory-rate" or "daily_respiratory_rate"
+            or "daily-vo2-max" or "daily_vo2_max" => HealthData.Heart,
+        "weight" or "body-fat" or "body_fat" => HealthData.Body,
+        "exercise" => HealthData.Exercise,
+        _ => HealthData.None,
+    };
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

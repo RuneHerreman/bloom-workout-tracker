@@ -1,6 +1,12 @@
-import type { Dispatch, FormEvent, RefObject, SetStateAction } from "react";
-import { Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
-import { SectionHeader } from "./profileSections.tsx";
+import type { FormEvent } from "react";
+import { Download, KeyRound, Trash2, Upload } from "lucide-react";
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import Field, { FieldGrid } from "../../components/ui/Field.tsx";
+import Input from "../../components/ui/Input.tsx";
+import PasswordInput from "../../components/ui/PasswordInput.tsx";
+import Button from "../../components/ui/Button.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
 
 interface AccountSectionProps {
     firstName: string;
@@ -13,8 +19,6 @@ interface AccountSectionProps {
     oldPassword: string;
     newPassword: string;
     confirmPassword: string;
-    showOldPw: boolean;
-    showNewPw: boolean;
     setFirstName: (v: string) => void;
     setLastName: (v: string) => void;
     setUsername: (v: string) => void;
@@ -23,102 +27,51 @@ interface AccountSectionProps {
     setNewPassword: (v: string) => void;
     setConfirmPassword: (v: string) => void;
     handleSavePassword: (e: FormEvent) => void;
-    setShowDeleteConfirm: (v: boolean) => void;
-    setDeleteConfirmText: (v: string) => void;
-    setShowOldPw: Dispatch<SetStateAction<boolean>>;
-    setShowNewPw: Dispatch<SetStateAction<boolean>>;
-    ref?: RefObject<HTMLDivElement | null>;
+    onExport: () => void;
+    onDelete: () => void;
 }
 
+/** Who you are, your password, and your data (export, import, delete). */
 function AccountSection({
-    firstName, lastName, username, email,
-    savingPw, pwError, pwSuccess,
-    oldPassword, newPassword, confirmPassword,
-    showOldPw, showNewPw, setShowDeleteConfirm, setDeleteConfirmText,
-    setFirstName, setLastName, setUsername, setEmail,
-    setOldPassword, setNewPassword, setConfirmPassword,
-    setShowOldPw, setShowNewPw, ref,
-    handleSavePassword,
+    firstName, lastName, username, email, savingPw, pwError, pwSuccess, oldPassword, newPassword, confirmPassword,
+    setFirstName, setLastName, setUsername, setEmail, setOldPassword, setNewPassword, setConfirmPassword,
+    handleSavePassword, onExport, onDelete,
 }: AccountSectionProps) {
     return (
         <>
-            <SectionHeader id="account" icon={null as never} ref={ref}>
-                <p className="profile-section-desc">Your username is what others see on the leaderboard. Email is for signing in.</p>
-            </SectionHeader>
-            <div className="profile-grid">
-                <div className="profile-field">
-                    <label htmlFor="firstName">First name</label>
-                    <input type="text" id="firstName" value={firstName} maxLength={100} onChange={e => setFirstName(e.target.value)} />
-                </div>
-                <div className="profile-field">
-                    <label htmlFor="lastName">Last name</label>
-                    <input type="text" id="lastName" value={lastName} maxLength={100} onChange={e => setLastName(e.target.value)} />
-                </div>
-                <div className="profile-field">
-                    <label htmlFor="username">Username</label>
-                    <input type="text" id="username" value={username} maxLength={128} onChange={e => setUsername(e.target.value)} />
-                </div>
-                <div className="profile-field">
-                    <label htmlFor="email">Email</label>
-                    <input type="email" id="email" value={email} onChange={e => setEmail(e.target.value)} />
-                </div>
-            </div>
+            <Card as="section" className="profile-section" id="account">
+                <CardHeader title="Account" />
+                <FieldGrid>
+                    <Field label="First name"><Input value={firstName} maxLength={100} autoComplete="given-name" onChange={e => setFirstName(e.target.value)} /></Field>
+                    <Field label="Last name"><Input value={lastName} maxLength={100} autoComplete="family-name" onChange={e => setLastName(e.target.value)} /></Field>
+                    <Field label="Username" info="Shows on the leaderboard."><Input value={username} maxLength={128} autoComplete="username" onChange={e => setUsername(e.target.value)} /></Field>
+                    <Field label="Email"><Input type="email" value={email} autoComplete="email" onChange={e => setEmail(e.target.value)} /></Field>
+                </FieldGrid>
+            </Card>
 
-            <SectionHeader id="password" icon={null as never}>
-                <p className="profile-section-desc">At least 8 characters.</p>
-            </SectionHeader>
-
-            <form onSubmit={handleSavePassword} className="profile-fields">
-                {pwError && <div className="error-banner">{pwError}</div>}
-                {pwSuccess && <div className="profile-success-banner">Password changed successfully.</div>}
-
-                <div className="profile-grid profile-grid-3">
-                    <div className="profile-field">
-                        <label htmlFor="oldPassword">Current password</label>
-                        <div className="profile-pw-wrap">
-                            <input type={showOldPw ? "text" : "password"} id="oldPassword" value={oldPassword} required autoComplete="current-password" onChange={e => setOldPassword(e.target.value)} />
-                            <button type="button" className="profile-pw-toggle" aria-label={showOldPw ? "Hide password" : "Show password"} onClick={() => setShowOldPw(v => !v)}>
-                                {showOldPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                            </button>
-                        </div>
+            <Card as="section" className="profile-section" id="password">
+                <CardHeader title="Password" />
+                <form onSubmit={handleSavePassword} className="profile-form">
+                    <FieldGrid cols={3}>
+                        <Field label="Current password"><PasswordInput value={oldPassword} required autoComplete="current-password" onChange={e => setOldPassword(e.target.value)} /></Field>
+                        <Field label="New password" hint="At least 8 characters"><PasswordInput value={newPassword} minLength={8} required autoComplete="new-password" onChange={e => setNewPassword(e.target.value)} /></Field>
+                        <Field label="Confirm new password" error={pwError}><PasswordInput value={confirmPassword} required autoComplete="new-password" onChange={e => setConfirmPassword(e.target.value)} /></Field>
+                    </FieldGrid>
+                    <div className="profile-form-actions">
+                        {pwSuccess && <span className="profile-ok" role="status">Password changed</span>}
+                        <Button type="submit" icon={<KeyRound aria-hidden />} busy={savingPw} disabled={!oldPassword || !newPassword || !confirmPassword}>Change password</Button>
                     </div>
-                    <div className="profile-field">
-                        <label htmlFor="newPassword">New password</label>
-                        <div className="profile-pw-wrap">
-                            <input type={showNewPw ? "text" : "password"} id="newPassword" value={newPassword} minLength={8} required autoComplete="new-password" onChange={e => setNewPassword(e.target.value)} />
-                            <button type="button" className="profile-pw-toggle" aria-label={showNewPw ? "Hide password" : "Show password"} onClick={() => setShowNewPw(v => !v)}>
-                                {showNewPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                            </button>
-                        </div>
-                    </div>
-                    <div className="profile-field">
-                        <label htmlFor="confirmPassword">Confirm new password</label>
-                        <div className="profile-pw-wrap">
-                            <input type={showNewPw ? "text" : "password"} id="confirmPassword" value={confirmPassword} required autoComplete="new-password" onChange={e => setConfirmPassword(e.target.value)} />
-                        </div>
-                    </div>
-                </div>
+                </form>
+            </Card>
 
-                <div className="profile-section-actions">
-                    <button type="submit" className="button-component white" disabled={savingPw || !oldPassword || !newPassword || !confirmPassword}>
-                        <KeyRound size={14} />
-                        Change password
-                    </button>
+            <Card as="section" className="profile-section" id="data">
+                <CardHeader title="Your data" />
+                <div className="settings-rows">
+                    <SettingRow label="Export everything" hint="Workouts, food and body data as a file" control={<Button size="sm" icon={<Download aria-hidden />} onClick={onExport}>Export</Button>} />
+                    <SettingRow label="Import" hint="From a CSV, Excel, Bloom backup or MacroFactor" control={<Button size="sm" icon={<Upload aria-hidden />} to="/import">Import</Button>} />
+                    <SettingRow label="Delete account" hint="Deletes everything. This can't be undone." control={<Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} onClick={onDelete}>Delete</Button>} />
                 </div>
-            </form>
-
-            <div className="profile-section profile-danger-section" id="danger">
-                <div className="profile-danger-row">
-                    <div className="profile-section-head">
-                        <h2 className="profile-section-title profile-danger-title">Delete account</h2>
-                        <p className="profile-danger-desc">Permanently delete your account and all its data. This cannot be undone.</p>
-                    </div>
-                    <button type="button" className="button-component red" onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(""); }}>
-                        <Trash2 size={14} />
-                        Delete account
-                    </button>
-                </div>
-            </div>
+            </Card>
         </>
     );
 }

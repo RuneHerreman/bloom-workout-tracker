@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Sprout, Trophy } from "lucide-react";
+import ReviewTile, { ReviewTileSkeletons } from "./ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
-import GeneralWidget from "../dashboard/components/GeneralWidget.tsx";
-import WidgetHeader from "../dashboard/components/WidgetHeader.tsx";
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import StatGrid from "../../components/ui/StatGrid.tsx";
 import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { getPeriodSummary, type PeriodSummary } from "./api.ts";
@@ -15,43 +17,10 @@ import "./review.css";
 
 type Groups = PeriodSummary["current"]["setsByMuscleGroup"];
 
-interface TileProps {
-    label: string;
-    value: string;
-    unit?: string;
-    change?: number;
-    caption: ReactNode;
-    children?: ReactNode;
-}
-
-/** One headline number with how it moved against last week. */
-function Tile({ label, value, unit, change, caption, children }: TileProps) {
-    const arrow = change === undefined ? null : change > 0 ? "↑" : change < 0 ? "↓" : "→";
-    return (
-        <div className="review-tile">
-            <span className="review-tile-label">{label}</span>
-            <div className="review-tile-value">{value}{unit && <span className="review-tile-unit">{unit}</span>}</div>
-            {children}
-            <p className="review-tile-caption">
-                {arrow && <span className="review-change">{arrow} {Math.abs(change!)}%</span>}
-                {caption}
-            </p>
-        </div>
-    );
-}
-
 function ReviewSkeleton() {
     return (
         <div className="review-body" role="status" aria-label="Loading review">
-            <div className="review-tiles">
-                {[0, 1, 2, 3].map(i => (
-                    <div key={i} className="review-tile">
-                        <Skeleton width="6rem" height="0.6rem" />
-                        <Skeleton width="4rem" height="1.6rem" />
-                        <Skeleton width="8rem" height="0.6rem" />
-                    </div>
-                ))}
-            </div>
+            <ReviewTileSkeletons />
             <div className="review-grid">
                 <Skeleton height="16rem" radius="var(--widget-border-radius)" />
                 <Skeleton height="16rem" radius="var(--widget-border-radius)" />
@@ -73,9 +42,9 @@ function MuscleSets({ current, previous, average, hasAverage }: { current: Group
     const pct = (v: number) => `${(v / max) * 100}%`;
 
     return (
-        <GeneralWidget
-            header={<WidgetHeader title="Sets per muscle group" subtitle="Working sets, against last week" />}
-            content={rows.length === 0
+        <Card as="section" aria-label="Sets per muscle group">
+            <CardHeader title="Sets per muscle group" subtitle="Working sets vs last week" />
+            {rows.length === 0
                 ? <p className="review-empty">No strength sets this week.</p>
                 : (
                     <ul className="review-muscles">
@@ -94,15 +63,15 @@ function MuscleSets({ current, previous, average, hasAverage }: { current: Group
                         ))}
                     </ul>
                 )}
-        />
+        </Card>
     );
 }
 
 function Records({ prs }: { prs: PeriodSummary["prs"] }) {
     return (
-        <GeneralWidget
-            header={<WidgetHeader title="Personal records" subtitle="Heaviest working set, beating everything before" />}
-            content={prs.length === 0
+        <Card as="section" aria-label="Personal records">
+            <CardHeader title="Personal records" />
+            {prs.length === 0
                 ? <p className="review-empty"><Trophy size={16} aria-hidden /> No new records this week.</p>
                 : (
                     <ul className="review-prs">
@@ -118,7 +87,7 @@ function Records({ prs }: { prs: PeriodSummary["prs"] }) {
                         ))}
                     </ul>
                 )}
-        />
+        </Card>
     );
 }
 
@@ -126,27 +95,13 @@ interface Fact { label: string; value: string; caption?: string }
 
 function Facts({ title, subtitle, facts, empty }: { title: string; subtitle?: string; facts: Fact[]; empty?: ReactNode }) {
     return (
-        <GeneralWidget
-            header={<WidgetHeader title={title} subtitle={subtitle} />}
-            content={
-                <>
-                    {facts.length > 0 && (
-                        <dl className="review-facts">
-                            {facts.map(f => (
-                                <div key={f.label} className="review-fact">
-                                    <dt>{f.label}</dt>
-                                    <dd>
-                                        <span className="review-fact-value">{f.value}</span>
-                                        {f.caption && <span className="review-fact-caption">{f.caption}</span>}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    )}
-                    {empty}
-                </>
-            }
-        />
+        <Card as="section" aria-label={title}>
+            <CardHeader title={title} subtitle={subtitle} />
+            {facts.length > 0 && (
+                <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.caption }))} />
+            )}
+            {empty}
+        </Card>
     );
 }
 
@@ -190,27 +145,27 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
     return (
         <div className="review-body">
             <div className="review-tiles">
-                <Tile
+                <ReviewTile
                     label="Sessions"
                     value={formatNumber(cur.sessions)}
                     unit={cur.sessions === 1 ? "workout" : "workouts"}
                     change={percentChange(cur.sessions, prev.sessions)}
                     caption={cmp(prev.sessions, avg.sessions)}
                 />
-                <Tile
+                <ReviewTile
                     label="Volume"
                     value={formatKg(cur.volumeKg)}
                     change={percentChange(cur.volumeKg, prev.volumeKg)}
                     caption={cmp(prev.volumeKg, avg.volumeKg, formatKg)}
                 />
-                <Tile
+                <ReviewTile
                     label="Working sets"
                     value={formatNumber(cur.sets)}
                     change={percentChange(cur.sets, prev.sets)}
                     caption={cmp(prev.sets, avg.sets)}
                 />
                 {goal ? (
-                    <Tile
+                    <ReviewTile
                         label="Weekly goal"
                         value={`${goal.activeDays} / ${goal.periodTarget}`}
                         unit="days"
@@ -219,9 +174,9 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                         <span className="review-goal" aria-hidden>
                             <span style={{ width: `${Math.min(100, (goal.activeDays / goal.periodTarget) * 100)}%` }} />
                         </span>
-                    </Tile>
+                    </ReviewTile>
                 ) : (
-                    <Tile
+                    <ReviewTile
                         label="Active days"
                         value={formatNumber(cur.activeDays)}
                         unit={cur.activeDays === 1 ? "day" : "days"}
@@ -252,8 +207,8 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                             facts={health}
                             empty={healthMissing && (
                                 <p className="review-empty">
-                                    <Sprout size={16} aria-hidden /> No sleep, heart rate or steps this week.{" "}
-                                    <Link to="/profile/apps" className="review-link">Connect a source</Link>
+                                    <Sprout size={16} aria-hidden /> No health data this week.{" "}
+                                    <Link to="/profile/connections" className="review-link">Connect a source</Link>
                                 </p>
                             )}
                         />
@@ -262,7 +217,7 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
             </div>
             {recent && <InsightNotes max={2} />}
             <p className="review-foot">
-                Weeks run Monday to Sunday, counted in UTC. {weekName(monday)} is compared with the week before it and the average of the four before that.{" "}
+                Weeks run Monday to Sunday (UTC), compared with the week before and the four before that.{" "}
                 <Link to={`/year/${monday.getFullYear()}`} className="review-link">See your {monday.getFullYear()} in review</Link>
             </p>
         </div>
@@ -309,7 +264,7 @@ function ReviewPage() {
                     </div>
                 }
             />
-            {settled?.error && <div className="error-banner" style={{ margin: "0 2rem" }}>{settled.error}</div>}
+            {settled?.error && <div className="error-banner review-error">{settled.error}</div>}
             {settled?.data && loaded ? <ReviewContent data={settled.data} monday={monday} /> : !settled?.error && <ReviewSkeleton />}
         </div>
     );

@@ -30,7 +30,6 @@
     align-items: stretch;
     min-height: 3rem;
 }
-.log-read-item + .log-read-item { border-top: 1px solid var(--border-light); }
 /* A superset or circuit: one coloured line down the left edge of its rows. */
 .log-read-item[data-group-color] { box-shadow: inset 0.25rem 0 0 var(--group-color); }
 

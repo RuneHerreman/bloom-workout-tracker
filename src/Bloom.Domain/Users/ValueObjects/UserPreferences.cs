@@ -103,6 +103,8 @@ public record UserPreferences : ValueObject
     public bool NutrientTargets { get; init; } = true;
     /// <summary>With "more on training days" in your goal, days show training or rest targets instead of the average (#130).</summary>
     public bool TrainingDayTargets { get; init; } = true;
+    /// <summary>Activities with a route but no heart rate borrow it from Google Health, marked as such (#186). Takes effect only while the health data module is on.</summary>
+    public bool SubstituteHeartRate { get; init; } = true;
     /// <summary>Bloom suggests what to eat next: the meals left today and what each can hold (#179).</summary>
     public bool FoodSuggestions { get; init; } = true;
 
@@ -112,7 +114,7 @@ public record UserPreferences : ValueObject
 
     // ── Logging aids ──
     public bool QuickLog { get; init; } = true;
-    public bool VoiceLogging { get; init; } = true;
+    public bool VoiceInput { get; init; } = true;
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
     public bool RecentFoodsFirst { get; init; } = true;
     /// <summary>Food forms offer every nutrient (vitamins, minerals, the breakdowns), not only energy and macros.</summary>
@@ -142,7 +144,7 @@ public record UserPreferences : ValueObject
     public IReadOnlySet<DashboardCard> HiddenDashboardCards { get; init; } = new HashSet<DashboardCard> { DashboardCard.KeyLifts, DashboardCard.TrainingFocus };
     /// <summary>Cards pinned to the top of the dashboard, in this order.</summary>
     public IReadOnlyList<DashboardCard> PinnedDashboardCards { get; init; } = [];
-    /// <summary>The Today card's rings, in order: one to three, each once.</summary>
+    /// <summary>The Today card's rings, in order: one to four, each once.</summary>
     public IReadOnlyList<DashboardRing> DashboardRings { get; init; } = [DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep];
     public DashboardTodayStyle DashboardTodayStyle { get; init; } = DashboardTodayStyle.Rings;
 
@@ -165,7 +167,7 @@ public record UserPreferences : ValueObject
         foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
             Asserts.EnsureTrue(Enum.IsDefined(card));
         if (changes.DashboardRings is { } rings)
-            Asserts.EnsureTrue(rings.Count is >= 1 and <= 3 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
+            Asserts.EnsureTrue(rings.Count is >= 1 and <= 4 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
         if (changes.DashboardTodayStyle is { } style) Asserts.EnsureTrue(Enum.IsDefined(style));
 
         return this with
@@ -188,11 +190,12 @@ public record UserPreferences : ValueObject
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
             TrainingDayTargets = changes.TrainingDayTargets ?? TrainingDayTargets,
             NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
+            SubstituteHeartRate = changes.SubstituteHeartRate ?? SubstituteHeartRate,
             FoodSuggestions = changes.FoodSuggestions ?? FoodSuggestions,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,
-            VoiceLogging = changes.VoiceLogging ?? VoiceLogging,
+            VoiceInput = changes.VoiceInput ?? VoiceInput,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,
             DetailedNutrients = changes.DetailedNutrients ?? DetailedNutrients,
             FoodTimelineFrom = from,

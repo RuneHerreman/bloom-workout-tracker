@@ -17,6 +17,7 @@ public sealed record GetRouteStreamsInput(Guid WorkoutId);
 /// Pass the same index into every array to sync charts and the map; <c>timeS</c> is seconds since the start.
 /// <c>zones</c> are the user's heart-rate zones (automatic unless they set their own) and <c>zoneSeconds</c> the moving time spent in each
 /// of the five (null when the activity has no heart rate or clock), adding up to the moving time.
+/// <c>hrSource</c> says where <c>hr</c> came from when it is borrowed (e.g. "GoogleHealth"); null when it is the activity's own.
 /// </summary>
 public sealed record GetRouteStreamsOutput(
     Guid WorkoutId,
@@ -35,7 +36,8 @@ public sealed record GetRouteStreamsOutput(
     double?[]? SpeedMps,
     string Polyline,
     HeartRateZonesData? Zones,
-    double[]? ZoneSeconds);
+    double[]? ZoneSeconds,
+    HeartRateSource? HrSource = null);
 
 public sealed record RouteStatsData(
     double DistanceM,
@@ -98,6 +100,6 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
             input.WorkoutId, route.Sport, route.StartedAt,
             new RouteStatsData(stats.DistanceM, stats.ElapsedSeconds, stats.MovingSeconds, stats.ElevationGainM, stats.ElevationLossM,
                 stats.AvgHr, stats.MaxHr, stats.AvgCadence, stats.AvgPowerW),
-            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds);
+            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource);
     }
 }

@@ -2,7 +2,7 @@
  * Finds the exercise a quick-log name means: gym shorthand (via the shared exercise search),
  * typo-tolerant (Jaro-Winkler), and nudged towards what you did recently.
  */
-import { matchScore } from "../templates/exerciseSearch.ts";
+import { expand, matchScore } from "../templates/exerciseSearch.ts";
 
 export interface MatchableExercise {
     id: string;
@@ -81,6 +81,11 @@ export function similarity(name: string, query: string): number {
     if (!q.includes(" ") && q.length >= 4) {
         for (const word of n.split(" ")) best = Math.max(best, jaroWinkler(q, word) * 0.95);
     }
+    // Every word you typed has to be in the name (give or take a typo): "incline db curls" is not "Incline Dumbbell Press".
+    const nameWords = n.split(" ");
+    const covered = expand(query).map(singular).every(w =>
+        nameWords.some(nw => nw.startsWith(w) || nw.startsWith(singular(w)) || (w.length >= 4 && jaroWinkler(w, singular(nw)) >= 0.88)));
+    if (!covered) best = Math.min(best, 0.7);
     // The exact name is never outranked by recency.
     return n === q ? 1.2 : Math.min(1, best);
 }

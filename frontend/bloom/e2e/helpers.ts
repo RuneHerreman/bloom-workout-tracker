@@ -14,7 +14,7 @@ export async function checkPage(page: Page, path: string, testInfo: TestInfo, in
 
     await page.goto(path);
     await settle(page);
-    expect(new URL(page.url()).pathname, "page redirected; is the seed user logged in?").toBe(path);
+    expect(new URL(page.url()).pathname, "page redirected; is the seed user logged in?").toBe(path.split("#")[0]);
 
     if (interact) {
         await interact(page);

@@ -29,6 +29,7 @@ import {
     choiceProblem, evidenceByKey, initialChoices, keyOf, prepareWorkouts, timesLogged, type Choice, type Fixes,
 } from "./importSession.ts";
 import "./import.css";
+import Card from "../../components/ui/Card.tsx";
 
 type Step = "file" | "exercises" | "review" | "importing" | "done";
 const STEPS: { id: Step; label: string }[] = [
@@ -243,7 +244,7 @@ function ImportPage() {
         <div className="imp">
             <HeaderComponent
                 title={macroFactor ? "Import from MacroFactor" : "Import"}
-                subtitle={macroFactor ? "Bring your MacroFactor food log, weigh-ins and expenditure into Bloom" : "Bring your training history and weigh-ins into Bloom"}
+                
                 action={<Link className="imp-btn ghost" to="/docs/import" target="_blank"><BookOpen size={15} /> Import format</Link>}
             />
 
@@ -280,13 +281,13 @@ function ImportPage() {
 
                 {step === "exercises" && plan && (
                     keys.length === 0 ? (
-                        <div className="imp-card imp-center">
+                        <Card as="div" className="imp-center">
                             <p>{plan.newWorkouts.length === 0 ? "Everything in this file is already in your account." : "No exercises to match."}</p>
                             <div className="imp-row">
                                 <button className="imp-btn ghost" onClick={reset}><ArrowLeft size={15} /> Choose another file</button>
                                 {plan.newWorkouts.length > 0 && <button className="imp-btn primary" onClick={() => setStep("review")}>Review import <ArrowRight size={15} /></button>}
                             </div>
-                        </div>
+                        </Card>
                     ) : (
                         <ExercisesStep
                             keys={keys}
@@ -333,11 +334,11 @@ function ImportPage() {
                 )}
 
                 {step === "importing" && (
-                    <div className="imp-card imp-center" role="status">
+                    <Card as="div" className="imp-center" role="status">
                         <Loader2 size={28} className="imp-spin" />
                         <p>{progress}…</p>
                         <p className="imp-muted small">Keep this page open.</p>
-                    </div>
+                    </Card>
                 )}
 
                 {step === "done" && mfDone && (
