@@ -44,7 +44,6 @@ public static class GoogleHealthCallbackController
         return TypedResults.Redirect(back + output.Outcome switch
         {
             ConnectHealthSourceOutcome.MissingScope => "missing-scope",
-            ConnectHealthSourceOutcome.ImportFailed => "import-failed",
             _ => "connected",
         });
     }

@@ -15,7 +15,7 @@ namespace Bloom.Application.HealthSources;
 /// off means no request to the source and nothing new stored; what was borrowed already is kept.</item>
 /// <item>Re-runnable: a route is looked up once; one that found nothing is retried after <see cref="RetryAfter"/> while the
 /// activity is still recent (watches upload late), then left alone.</item>
-/// <item>Bounded: at most <see cref="MaxPerRun"/> activities per run, newest first, within the import's backfill window.</item>
+/// <item>Bounded: at most <see cref="MaxPerRun"/> activities per run, newest first, from the last <see cref="LookBackDays"/> days.</item>
 /// </list>
 /// Zone times are dropped with the substitution, so <c>RecalculateZoneTimes</c> counts them from the new heart rate.
 /// Callers save with <c>IUnitOfWork.Do</c>.
@@ -23,6 +23,7 @@ namespace Bloom.Application.HealthSources;
 public class SubstituteHeartRate(TimeProvider time, ILogger<SubstituteHeartRate> logger)
 {
     public const int MaxPerRun = 20;
+    public const int LookBackDays = 90;
     public static readonly TimeSpan RetryAfter = TimeSpan.FromHours(6);
     /// <summary>Samples can arrive up to this long after the activity.</summary>
     public static readonly TimeSpan LateUploadWindow = TimeSpan.FromDays(3);
@@ -36,7 +37,7 @@ public class SubstituteHeartRate(TimeProvider time, ILogger<SubstituteHeartRate>
 
         var now = time.GetUtcNow().UtcDateTime;
         var routes = uow.Repo<IActivityRouteRepository>();
-        var candidates = await routes.NeedingHeartRate(conn.UserId, now.AddDays(-HealthDataImporter.BackfillDays), now - RetryAfter, MaxPerRun, ct);
+        var candidates = await routes.NeedingHeartRate(conn.UserId, now.AddDays(-LookBackDays), now - RetryAfter, MaxPerRun, ct);
 
         var substituted = 0;
         foreach (var route in candidates)

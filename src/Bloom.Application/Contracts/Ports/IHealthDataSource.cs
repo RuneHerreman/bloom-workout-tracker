@@ -16,6 +16,8 @@ public enum HealthData
     /// <summary>Workouts, which the source's activity side brings into the inbox.</summary>
     Exercise = 16,
     All = Steps | Sleep | Heart | Body | Exercise,
+    /// <summary>A stretch of old raw heart-rate samples; only Bloom queues it, after a first import.</summary>
+    HeartRateHistory = 32,
 }
 
 /// <summary>

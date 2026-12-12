@@ -1,5 +1,6 @@
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Routes;
 
 namespace UnitTests.Application.ActivitySources;
@@ -33,6 +34,14 @@ public sealed class ActivityWorkoutMapperTests : ActivitySourceTestBase
 
         Assert.NotNull(input);
         Assert.Null(input.SessionRpe);
+    }
+
+    [Fact]
+    public async Task An_activity_without_distance_still_makes_a_valid_set()
+    {
+        var input = await Mapper().Map("test", Activity() with { DistanceMeters = 0 }, []);
+
+        Assert.NotEmpty(input!.Exercises.Select(e => e.ToLoggedExercise()).ToList()); // threw when the stand-in distance rounded to 0
     }
 
     [Fact]

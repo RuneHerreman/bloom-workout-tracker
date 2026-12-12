@@ -11,7 +11,8 @@ public sealed record SyncHealthSourceOutput(HealthImportResult Imported);
 public class SyncHealthSource(
     IUnitOfWork uow,
     ICurrentUser currentUser,
-    HealthDataImporter importService
+    HealthDataImporter importService,
+    IHealthChangeInbox inbox
 ) : IUseCase<SyncHealthSourceInput, SyncHealthSourceOutput>
 {
     public async Task<SyncHealthSourceOutput> Execute(SyncHealthSourceInput input, CancellationToken ct = default)
@@ -20,6 +21,13 @@ public class SyncHealthSource(
         if (!conn.HasValue) throw new HealthSourceNotConnectedException("That app is not connected.");
         if (!await HealthAccess.HealthDataOn(uow, currentUser.UserId))
             throw new HealthDataOffException("Health data is turned off in Settings → Modules. Turn it on to sync.");
+
+        // Never synced: that's the whole backfill, which runs in the background.
+        if (conn.Value.HealthSyncedAt is null)
+        {
+            inbox.Enqueue(HealthSync.Backfill(conn.Value));
+            return new SyncHealthSourceOutput(HealthImportResult.None);
+        }
 
         return new SyncHealthSourceOutput(await HealthSync.CatchUp(conn.Value, importService, uow, ct));
     }

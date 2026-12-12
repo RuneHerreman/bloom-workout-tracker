@@ -38,7 +38,7 @@ public class GoogleHealthApiClient(
     /// <summary>Most data types roll up at most 90 days per request.</summary>
     private const int RollUpWindowDays = 90;
     /// <summary>A guard against a page token that never ends.</summary>
-    private const int MaxPages = 200;
+    private const int MaxPages = 5000;
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -327,13 +327,26 @@ public class GoogleHealthApiClient(
         {
             var url = $"{BaseUrl}/users/me/dataTypes/{dataType}/dataPoints?pageSize={pageSize}&filter={Uri.EscapeDataString(filter)}";
             if (pageToken is not null) url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
-            using var response = await http.SendAsync(Get(accessToken, url), ct);
+            using var response = await SendWaitingOutQuota(accessToken, url, ct);
             await EnsureSuccess(response, dataType, ct);
             var result = await Read<GoogleListDataPointsResponse>(response, ct);
             points.AddRange(result.DataPoints ?? []);
             pageToken = result.NextPageToken;
         } while (!string.IsNullOrEmpty(pageToken) && ++page < MaxPages);
         return points;
+    }
+
+    /// <summary>A long history import can hit the per-minute quota: wait as long as Google asks and try again.</summary>
+    private async Task<HttpResponseMessage> SendWaitingOutQuota(string accessToken, string url, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var response = await http.SendAsync(Get(accessToken, url), ct);
+            if (response.StatusCode != HttpStatusCode.TooManyRequests || attempt == 5) return response;
+            var wait = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(30);
+            response.Dispose();
+            await Task.Delay(wait, ct);
+        }
     }
 
     private static HttpRequestMessage Get(string accessToken, string url)

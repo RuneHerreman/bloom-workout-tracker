@@ -690,7 +690,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Google's OAuth redirect: stores the connection, imports the last 90 days and redirects to the profile. */
+        /** @description Google's OAuth redirect: stores the connection, queues the import of all data and redirects to the profile. */
         get: operations["GoogleHealthCallbackController"];
         put?: never;
         post?: never;

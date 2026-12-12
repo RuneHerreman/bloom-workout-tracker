@@ -27,13 +27,16 @@ public static class Module
         services.AddTransient<IActivitySource>(sp => sp.GetRequiredService<GoogleHealthActivitySource>());
         services.AddScoped<HealthDataImporter>();
 
-        // The inbox is always there (the webhook endpoint depends on it); it is only drained when webhooks are on.
+        // The inbox carries webhook notifications and the first-import backfill.
         services.AddSingleton<GoogleHealthNotificationInbox>();
         services.AddSingleton<IHealthChangeInbox>(sp => sp.GetRequiredService<GoogleHealthNotificationInbox>());
 
         var options = configuration.GetSection(GoogleHealthOptions.SectionName).Get<GoogleHealthOptions>() ?? new GoogleHealthOptions();
         if (options.IsConfigured && options.DailySyncEnabled)
             services.AddHostedService<GoogleHealthDailySync>();
+
+        if (options.IsConfigured)
+            services.AddHostedService<GoogleHealthNotificationProcessor>();
 
         if (options.WebhooksEnabled)
         {
@@ -49,7 +52,6 @@ public static class Module
 
             services.AddHttpClient<GoogleHealthWebhookRegistrationService>();
             services.AddHostedService(sp => sp.GetRequiredService<GoogleHealthWebhookRegistrationService>());
-            services.AddHostedService<GoogleHealthNotificationProcessor>();
         }
 
         return services;
