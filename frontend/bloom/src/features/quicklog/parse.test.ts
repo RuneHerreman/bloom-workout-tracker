@@ -376,3 +376,41 @@ describe("one weight per set", () => {
         expect(parseQuickLog("bench 3x8 60 80 40 20").unrecognized.map(u => u.text)).toEqual(["80", "40", "20"]);
     });
 });
+
+describe("decimal commas and per-set reps", () => {
+    const reps = (weight: number | null, ...r: number[]) => r.map(n => ({ reps: n, weight }));
+    it.each([
+        // decimal comma: a weight with one or two digits after it
+        ["bench 82,5 kg x 8", "bench", [{ reps: 8, weight: 82.5, weightUnit: "kg" }]],
+        ["bench 3x8 82,5kg", "bench", Array(3).fill({ reps: 8, weight: 82.5, weightUnit: "kg" })],
+        ["bench 3x8 at 82,5", "bench", Array(3).fill({ reps: 8, weight: 82.5 })],
+        ["bench 3x8 @82,5", "bench", Array(3).fill({ reps: 8, weight: 82.5 })],
+        // a comma-separated list of reps
+        ["bench 8,8,6 at 80", "bench", reps(80, 8, 8, 6)],
+        ["bench 8, 8, 6 @ 80", "bench", reps(80, 8, 8, 6)],
+        ["bench 8, 8, 6 @80", "bench", reps(80, 8, 8, 6)],
+        ["bench 8,8,6 80kg", "bench", [8, 8, 6].map(r => ({ reps: r, weight: 80, weightUnit: "kg" }))],
+        ["bench 8/8/6 at 80", "bench", reps(80, 8, 8, 6)],
+        ["bench 8/8/6 @ 80", "bench", reps(80, 8, 8, 6)],
+        // both at once
+        ["bench 8,8,6 at 82,5", "bench", reps(82.5, 8, 8, 6)],
+        ["bench 8, 8, 6 at 82,5 kg", "bench", [8, 8, 6].map(r => ({ reps: r, weight: 82.5, weightUnit: "kg" }))],
+        ["bench 8,8,6 at 80 rir 2", "bench", [8, 8, 6].map(r => ({ reps: r, weight: 80, rir: 2 }))],
+        // lists of weights stay lists of weights
+        ["squat 100, 105, 110 rir 2", "squat", [{ weight: 100 }, { weight: 105 }, { weight: 110, rir: 2 }]],
+        ["squat 100x5, 105x5, 110x3", "squat", [{ reps: 5, weight: 100 }, { reps: 5, weight: 105 }, { reps: 3, weight: 110 }]],
+    ] as [string, string, Expected[]][])("%s", (input, name, sets) => {
+        const parsed = parseQuickLog(input);
+        expect(parsed.unrecognized).toEqual([]);
+        expect(parsed.name).toBe(name);
+        expect(parsed.sets).toEqual(sets.map(set));
+    });
+
+    it("doesn't take a comma between rep counts for a decimal", () => {
+        expect(parseQuickLog("bench 8,5,3 at 80").sets.map(s => s.reps)).toEqual([8, 5, 3]);
+    });
+
+    it("keeps the exercise in one piece when the line has decimal commas", () => {
+        expect(parseQuickLogLine("bench 3x8 at 82,5 and curls 3x12 at 14,5").map(e => e.sets[0].weight)).toEqual([82.5, 14.5]);
+    });
+});

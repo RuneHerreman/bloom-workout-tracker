@@ -101,6 +101,8 @@ function mergeTokens(tokens: Tok[]): Tok[] {
         const join = (count: number) => ({ text: tokens.slice(i, i + count + 1).map(t => t.text).join(""), start: cur.start, end: tokens[i + count].end });
         if (next && (cur.text === "@" || /^(?:rir|rpe)$/i.test(cur.text)) && isNumberish(next.text)) {
             cur = join(1); i += 1;
+        } else if (isNumberish(cur.text) && next && /^(?:kgs?|lbs?)$/i.test(next.text) && tokens[i + 2] && /^[x×*]$/i.test(tokens[i + 2].text) && tokens[i + 3] && /^\d/.test(tokens[i + 3].text)) {
+            cur = join(3); i += 3;   // "82.5 kg x 8"
         } else if (/^\d+(?:\.\d+)?(?:kgs?|lbs?)?$/i.test(cur.text) && next && /^[x×*]$/i.test(next.text) && tokens[i + 2] && /^\d/.test(tokens[i + 2].text)) {
             // "3 x 8", and "3 x 1 minute" with its unit.
             const unit = tokens[i + 3] && isNumberish(tokens[i + 2].text) && UNIT_WORD_RE.test(tokens[i + 3].text);
@@ -460,7 +462,40 @@ const LONE_QTY_RE = /^(?:@?\d+(?:\.\d+)?(?:kgs?|lbs?)?)$/i;
 /** Words people put in front of an exercise ("did bench 3x8", "log squat 5x5"). */
 const LEADING_FILLER_RE = /^(?:did|do|done|log|logged|add|added)$/i;
 
-function parseSegment(input: string): QuickLogParse {
+const MAX_LIST_REPS = 30;
+const isRepCount = (text: string) => /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_LIST_REPS;
+
+/**
+ * Comma-separated rep counts ("8,8,6 at 80", "8, 8, 6 @ 80"): every group but the last is a lone small whole number,
+ * and the last is one too plus what the sets were done with. That reads as "8/8/6 @80". Weights stay weights:
+ * "100, 105, 110" has nothing after the last, and 100 is no rep count.
+ */
+function repsListGroups(groups: Tok[][]): Tok[][] {
+    if (groups.length < 2) return groups;
+    const last = groups[groups.length - 1];
+    const head = groups.slice(0, -1);
+    const lastReps = last[0].text.replace(/reps$/i, "");
+    const withWhat = last.length >= 2 && last.slice(1).some(t => /^@|^\d+(?:\.\d+)?(?:kgs?|lbs?)?$/i.test(t.text));
+    if (!withWhat || !isRepCount(lastReps) || !head.every(g => g.length === 1 && isRepCount(g[0].text))) return groups;
+    const list: Tok = {
+        text: [...head.map(g => g[0].text), lastReps].join("/"),
+        start: head[0][0].start,
+        end: last[0].end,
+    };
+    return [[list, ...last.slice(1)]];
+}
+
+/**
+ * "82,5 kg" is 82.5: a comma between digits is a decimal when one or two digits follow it and it belongs to a
+ * weight (a unit comes after it, or "at" / "@" / "x" / a sign before it). "8,8,6" stays a list. Same length, so
+ * spans still point into the original text.
+ */
+const DECIMAL_AFTER_RE = /(?<=(?:\bat|@|\bwith|\bfor|\bx|×|\bby|\bplus|\bminus|[+\-−])\s*)(\d+),(\d{1,2})(?!\d)(?!,\d)/gi;
+const DECIMAL_BEFORE_UNIT_RE = /(\d+),(\d{1,2})(?=\s*(?:kgs?|kilos?|kilograms?|lbs?|pounds?)\b)(?!,\d)/gi;
+const decimalCommas = (text: string) => text.replace(DECIMAL_AFTER_RE, "$1.$2").replace(DECIMAL_BEFORE_UNIT_RE, "$1.$2");
+
+function parseSegment(rawInput: string): QuickLogParse {
+    const input = decimalCommas(rawInput);
     const raw: Tok[] = [];
     for (const m of input.matchAll(/,|[^\s,]+/g)) {
         // Sentence punctuation after a word ("80 kg.", "3x8 :") is not part of it; "25:30" keeps its colon.
@@ -497,6 +532,8 @@ function parseSegment(input: string): QuickLogParse {
     if (groups.length > 1 && groups[0].some(t => CROSSLIKE_RE.test(t.text)) && groups.slice(1).every(g => g.length === 1 && LONE_QTY_RE.test(g[0].text))) {
         groups = [groups.flat()];
     }
+    // "8,8,6 at 80": lone rep counts, then the last one with its weight, are one set each.
+    groups = repsListGroups(groups);
     const nonEmpty = groups;
 
     const sets: ParsedSet[] = [];
