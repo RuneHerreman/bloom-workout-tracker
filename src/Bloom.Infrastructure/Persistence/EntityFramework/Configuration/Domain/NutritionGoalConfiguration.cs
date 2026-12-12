@@ -21,6 +21,7 @@ public class NutritionGoalConfiguration : IEntityTypeConfiguration<NutritionGoal
         builder.Property(g => g.Split).HasConversion<string>().HasMaxLength(16).IsRequired();
         builder.Property(g => g.CheckInDay).HasConversion<string>().HasMaxLength(16).IsRequired();
         builder.Property(g => g.TrainingShiftPct).IsRequired();
+        builder.Property(g => g.TargetWeightKg).HasPrecision(5, 1);
         builder.Property(g => g.GoalChangedAt).IsRequired();
         builder.Ignore(g => g.SignedRatePct);
 

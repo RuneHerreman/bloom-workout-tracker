@@ -85,3 +85,40 @@ export function savedMacroGoal(): { goal: Goal; rate: number; protein: number | 
         return null;
     }
 }
+
+/** The range a target weight may take, as the API allows it. */
+export const TARGET_MIN_KG = 30;
+export const TARGET_MAX_KG = 300;
+
+/**
+ * Whole weeks from `startKg` to `targetKg` at `kgPerWeek` (#193), going in a straight line like the plan chart:
+ * 0 when you're already there, null when the rate is 0 or the target lies the other way.
+ */
+export function weeksToTarget(startKg: number, kgPerWeek: number, targetKg: number): number | null {
+    const gap = targetKg - startKg;
+    if (Math.abs(gap) < 0.05) return 0;
+    if (kgPerWeek === 0 || Math.sign(gap) !== Math.sign(kgPerWeek)) return null;
+    return gap / kgPerWeek;
+}
+
+/** The day you'd arrive: `weeks` from `from` (a local date), rounded up to a whole day. */
+export function arrivalDate(from: Date, weeks: number): Date {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    d.setDate(d.getDate() + Math.ceil(weeks * 7));
+    return d;
+}
+
+/** "3 Mar", or "3 Mar 2028" when it isn't this year. */
+export function formatArrival(date: Date, now = new Date()): string {
+    return date.toLocaleDateString("en-GB", {
+        day: "numeric", month: "short", ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
+    });
+}
+
+/** What's wrong with a target for this goal and weight, or null when it fits. */
+export function targetProblem(goal: Goal, weightKg: number | null, targetKg: number): string | null {
+    if (targetKg < TARGET_MIN_KG || targetKg > TARGET_MAX_KG) return `A target is ${TARGET_MIN_KG} to ${TARGET_MAX_KG} kg.`;
+    if (weightKg !== null && goal === "lose" && targetKg >= weightKg) return "Pick a weight under your current one to lose.";
+    if (weightKg !== null && goal === "gain" && targetKg <= weightKg) return "Pick a weight above your current one to gain.";
+    return null;
+}

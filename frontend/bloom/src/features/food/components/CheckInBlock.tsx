@@ -1,28 +1,57 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type { CheckInData, NutritionGoalData } from "../types.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import { GOAL_LABEL, formatKcal } from "../foodMath.ts";
+import { getBody, peekBody, type BodyEntry } from "../../body/api.ts";
+import { buildSeries } from "../../insights/bodySeries.ts";
+import { arrivalDate, formatArrival, weeksToTarget } from "../../tool-pages/macros/macroPlan.ts";
+
+const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })} kg`;
+
+/** Your weight trend today, loaded only when there's a target weight to compare it with. */
+function useTrendKg(enabled: boolean): number | null {
+    const [body, setBody] = useState<BodyEntry[]>(() => peekBody() ?? []);
+    useEffect(() => { if (enabled) getBody().then(setBody).catch(() => {}); }, [enabled]);
+    return useMemo(() => (enabled ? buildSeries(body, "weight").at(-1)?.trend ?? null : null), [body, enabled]);
+}
+
+/**
+ * " to 75 kg by 3 Mar" (#193): the target weight and when the trend gets there at the goal's rate, in a straight line
+ * like the macro calculator. Without a trend just " to 75 kg"; once there, " 75 kg reached, holding there".
+ */
+function targetText(goal: NutritionGoalData, trendKg: number | null, today = new Date()): string {
+    const target = goal.targetWeightKg;
+    if (target == null || goal.goal === "Maintain") return "";
+    if (trendKg === null) return ` to ${kg(target)}`;
+    const reached = goal.goal === "Lose" ? trendKg <= target : trendKg >= target;
+    if (reached) return `; ${kg(target)} reached, holding there`;
+    const kgPerWeek = (trendKg * (goal.goal === "Lose" ? -goal.ratePct : goal.ratePct)) / 100;
+    const weeks = weeksToTarget(trendKg, kgPerWeek, target);
+    return weeks === null ? ` to ${kg(target)}` : ` to ${kg(target)} by ${formatArrival(arrivalDate(today, weeks), today)}`;
+}
 
 
 interface CheckInBlockProps {
     goal: NutritionGoalData | null;
     checkIn: CheckInData | null;
     busy: boolean;
-    onGoal: () => void;
     onAccept: () => void;
     onEdit: () => void;
     onSkip: () => void;
 }
 
 /**
- * The weekly check-in (#111) in the day summary: a nudge to set a goal, when the next check-in is, or this week's
- * suggestion to accept, edit or skip.
+ * The weekly check-in (#111): under the day's totals one line with the goal (or "Set goal"), both opening the macro
+ * calculator where the plan is set; when a check-in is due, this week's suggestion to accept, edit or skip.
  */
-function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }: CheckInBlockProps) {
+function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckInBlockProps) {
+    const trendKg = useTrendKg(goal?.targetWeightKg != null && goal.goal !== "Maintain");
     if (!goal) {
         return (
             <div className="food-checkin-line">
-                <span className="food-muted">Set a goal and Bloom suggests new targets every week.</span>
-                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>Set a goal</button>
+                <span className="food-muted">No goal yet</span>
+                <Link to="/tools/macro-calculator" className="food-text-btn food-action-btn">Set goal</Link>
             </div>
         );
     }
@@ -30,9 +59,9 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
         return (
             <div className="food-checkin-line">
                 <span className="food-muted">
-                    Goal: {GOAL_LABEL[goal.goal] ?? goal.goal}{goal.goal !== "Maintain" ? ` ${goal.ratePct}% a week` : ""}. Next check-in on {goal.checkInDay}.
+                    {GOAL_LABEL[goal.goal] ?? goal.goal}{goal.goal !== "Maintain" ? ` ${goal.ratePct}% a week` : ""}{targetText(goal, trendKg)} · check-in {goal.checkInDay.slice(0, 3)}
                 </span>
-                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>Change goal</button>
+                <Link to="/tools/macro-calculator" className="food-text-btn food-action-btn">Edit goal</Link>
             </div>
         );
     }
@@ -43,7 +72,7 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
         <section className="food-checkin" aria-labelledby="food-checkin-title">
             <div className="food-checkin-head">
                 <h3 id="food-checkin-title" className="food-checkin-title">Weekly check-in</h3>
-                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>Change goal</button>
+                <Link to="/tools/macro-calculator" className="food-text-btn food-action-btn">Edit goal</Link>
             </div>
             <p className="food-checkin-kcal">
                 <b>{formatKcal(checkIn.kcal)} kcal</b>
@@ -56,11 +85,11 @@ function CheckInBlock({ goal, checkIn, busy, onGoal, onAccept, onEdit, onSkip }:
             </p>
             <p className="food-checkin-why food-muted">
                 From ~{formatKcal(checkIn.expenditureKcal)} kcal burned and your goal of {GOAL_LABEL[goal.goal] ?? goal.goal}
-                {goal.goal !== "Maintain" ? ` ${goal.ratePct}% a week` : ""}.
+                {goal.goal !== "Maintain" ? ` ${goal.ratePct}% a week` : ""}{targetText(goal, trendKg)}.
                 <InfoHint title="Weekly check-in" label="How the check-in is worked out">
                     Expenditure plus or minus your rate (7,700 kcal per kg), then protein, fat and carbs.
                     A normal week moves at most 150 kcal so one odd week doesn't swing it; after you change your goal it can move further.
-                    It never goes under your resting energy × 1.1.
+                    It never goes under your resting energy × 1.1. Once your trend reaches your target weight, it suggests maintenance.
                 </InfoHint>
             </p>
             {checkIn.floorApplied && (
