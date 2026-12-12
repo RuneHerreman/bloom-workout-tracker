@@ -1,6 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.GoogleHealth;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Health;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -48,8 +48,8 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         Assert.Equal(ConnectGoogleHealthOutcome.Connected, output.Outcome);
         // Today plus the 90 days before it; older days are left out.
         Assert.Equal((91, 91, 91), await Stored(user));
-        var conn = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value;
-        Assert.Equal(FakeGoogleHealth.HealthUserId, conn.HealthUserId);
+        var conn = (await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value;
+        Assert.Equal(FakeGoogleHealth.HealthUserId, conn.ExternalAccountId);
         Assert.NotNull(conn.LastSyncedAt);
         Assert.Equal((FakeGoogleHealth.HealthUserId, conn.SubscriptionId!), Assert.Single(_google.Subscribed));
     }
@@ -79,7 +79,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         var output = await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
 
         Assert.Equal(ConnectGoogleHealthOutcome.ImportFailed, output.Outcome);
-        var conn = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value;
+        var conn = (await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value;
         Assert.Null(conn.LastSyncedAt);
 
         _google.HeartFails = false;
@@ -97,7 +97,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         var output = await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
 
         Assert.Equal(ConnectGoogleHealthOutcome.MissingScope, output.Outcome);
-        Assert.False((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+        Assert.False((await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).HasValue);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
 
         await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
 
-        Assert.True((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+        Assert.True((await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).HasValue);
         Assert.Equal((0, 0, 0), await Stored(user));
         await Assert.ThrowsAsync<HealthDataOffException>(() => Sync(user).Execute(new SyncGoogleHealthInput()));
     }
@@ -121,7 +121,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
 
         await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
 
-        Assert.Null((await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value.SubscriptionId);
+        Assert.Null((await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value.SubscriptionId);
     }
 
     // ── Sync ────────────────────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     {
         var user = await SeedUser();
         await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
-        var conn = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value;
+        var conn = (await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value;
         conn.UpdateTokens("old-access", null, DateTime.UtcNow.AddMinutes(-1));
         _google.AccessTokensUsed.Clear();
 
@@ -178,7 +178,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     {
         var user = await SeedUser();
         await Connect(user).Execute(new ConnectGoogleHealthInput("code"));
-        (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value.UpdateTokens("old", null, DateTime.UtcNow.AddMinutes(-1));
+        (await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value.UpdateTokens("old", null, DateTime.UtcNow.AddMinutes(-1));
         _google.RefreshFails = true;
 
         await Assert.ThrowsAsync<GoogleHealthReconnectRequiredException>(() => Sync(user).Execute(new SyncGoogleHealthInput()));
@@ -190,9 +190,9 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         var on = await SeedUser();
         var off = await SeedUser(healthData: false);
         var broken = await SeedUser();
-        await GoogleHealthConnectionRepository.Save(GoogleHealthConnection.Create(on.Id, "a", "t", "r", DateTime.UtcNow.AddHours(1)));
-        await GoogleHealthConnectionRepository.Save(GoogleHealthConnection.Create(off.Id, "b", "t", "r", DateTime.UtcNow.AddHours(1)));
-        await GoogleHealthConnectionRepository.Save(GoogleHealthConnection.Create(broken.Id, "c", "t", "r", DateTime.UtcNow.AddHours(-1)));
+        await ActivitySourceConnectionRepository.Save(GoogleConnection(on.Id, "a", "t", "r", DateTime.UtcNow.AddHours(1)));
+        await ActivitySourceConnectionRepository.Save(GoogleConnection(off.Id, "b", "t", "r", DateTime.UtcNow.AddHours(1)));
+        await ActivitySourceConnectionRepository.Save(GoogleConnection(broken.Id, "c", "t", "r", DateTime.UtcNow.AddHours(-1)));
         _google.RefreshFails = true; // only the expired one needs a refresh
 
         var output = await SyncAll().Execute(new SyncAllGoogleHealthInput());
@@ -257,11 +257,11 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     {
         _google.WithDays(5, Today);
         var user = await Connected();
-        var subscriptionId = (await GoogleHealthConnectionRepository.ByUserId(user.Id)).Value.SubscriptionId!;
+        var subscriptionId = (await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value.SubscriptionId!;
 
         var output = await Disconnect(user).Execute(new DisconnectGoogleHealthInput());
 
-        Assert.False((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+        Assert.False((await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).HasValue);
         Assert.Equal(subscriptionId, Assert.Single(_google.Unsubscribed));
         Assert.Equal(0, output.DeletedRecords);
         Assert.Equal((5, 5, 5), await Stored(user));
@@ -289,7 +289,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
 
         await Disconnect(user).Execute(new DisconnectGoogleHealthInput());
 
-        Assert.False((await GoogleHealthConnectionRepository.ByUserId(user.Id)).HasValue);
+        Assert.False((await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).HasValue);
     }
 
     [Fact]

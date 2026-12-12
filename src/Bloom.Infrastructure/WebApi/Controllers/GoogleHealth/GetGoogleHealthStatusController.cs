@@ -1,6 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.GoogleHealth;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Bloom.Infrastructure.GoogleHealth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -22,7 +22,7 @@ public sealed record GetGoogleHealthStatusRequest(
 /// <param name="PendingActivities">Workouts waiting in the activity inbox.</param>
 public sealed record GoogleHealthStatusResponse(
     bool Available, bool Connected, DateTime? ConnectedAt, DateTime? LastSyncedAt, bool Webhooks,
-    GoogleExerciseMode ExerciseMode = GoogleExerciseMode.Inbox, int ExerciseMinMinutes = 20,
+    InboxMode ExerciseMode = InboxMode.Inbox, int ExerciseMinMinutes = 20,
     IReadOnlyList<string>? ExerciseCategories = null, int PendingActivities = 0);
 
 public static class GetGoogleHealthStatusController

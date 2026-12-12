@@ -80,17 +80,18 @@ public sealed class ActivitySourceRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
-    public async Task Exercise_rules_round_trip_on_the_google_health_connection()
+    public async Task Inbox_rules_round_trip_on_the_connection_and_new_connections_log_everything()
     {
         db.SkipIfUnavailable();
         var (user, _) = await TestData.SeedUserWithExercise(db);
-        var conn = Bloom.Domain.GoogleHealth.GoogleHealthConnection.Create(user.Id, Guid.NewGuid().ToString("N"), "a", "r", DateTime.UtcNow.AddHours(1));
-        conn.SetExerciseRules(Bloom.Domain.GoogleHealth.GoogleExerciseMode.Auto, 25, ["strength", "running"]);
-        await TestData.Save(db, ctx => new GoogleHealthConnectionRepository(ctx).Save(conn));
+        var conn = ActivitySourceConnection.Create(user.Id, "google-health", Guid.NewGuid().ToString("N"), "a", "r", DateTime.UtcNow.AddHours(1), "Google Health");
+        Assert.Equal((InboxMode.Auto, 0), (conn.InboxMode, conn.InboxMinMinutes));
+        conn.SetInboxRules(InboxMode.Auto, 25, ["strength", "running"]);
+        await TestData.Save(db, ctx => new ActivitySourceConnectionRepository(ctx).Save(conn));
 
         await using var ctx2 = db.NewDomainContext();
-        var loaded = (await new GoogleHealthConnectionRepository(ctx2).ByUserId(user.Id)).Value;
-        Assert.Equal((Bloom.Domain.GoogleHealth.GoogleExerciseMode.Auto, 25), (loaded.ExerciseMode, loaded.ExerciseMinMinutes));
-        Assert.Equal(["running", "strength"], loaded.ExerciseCategoryList);
+        var loaded = (await new ActivitySourceConnectionRepository(ctx2).ByUserId(user.Id, "google-health")).Value;
+        Assert.Equal((InboxMode.Auto, 25), (loaded.InboxMode, loaded.InboxMinMinutes));
+        Assert.Equal(["running", "strength"], loaded.InboxCategoryList);
     }
 }

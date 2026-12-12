@@ -139,7 +139,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["GetGoalsOutput"]>, Loose<T8.GetGoalsOutput>>>,
     Assert<Fits<T8.CreateGoalBody, Wire<S["CreateGoalBody"]>>>,
     Assert<Fits<Wire<S["GoogleHealthStatusResponse"]>, Loose<T9.GoogleHealthStatusResponse>>>,
-    Assert<Fits<Wire<S["GoogleExerciseMode"]>, Loose<T9.GoogleExerciseMode>>>,
+    Assert<Fits<Wire<S["InboxMode"]>, Loose<T9.InboxMode>>>,
     Assert<Fits<T9.SetGoogleExerciseRulesBody, Wire<S["SetGoogleExerciseRulesBody"]>>>,
     Assert<Fits<Wire<S["SyncGoogleHealthResponse"]>, Loose<T9.SyncGoogleHealthResponse>>>,
     Assert<Fits<Wire<S["DailyActivityData"]>, Loose<T10.DailyActivityData>>>,

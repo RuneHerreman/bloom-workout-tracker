@@ -1,6 +1,6 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -22,8 +22,8 @@ public class DisconnectGoogleHealth(
 {
     public async Task<DisconnectGoogleHealthOutput> Execute(DisconnectGoogleHealthInput input, CancellationToken ct = default)
     {
-        var repo = uow.Repo<IGoogleHealthConnectionRepository>();
-        var conn = await repo.ByUserId(currentUser.UserId, ct);
+        var repo = uow.Repo<IActivitySourceConnectionRepository>();
+        var conn = await repo.ByUserId(currentUser.UserId, GoogleHealthSource.Name, ct);
         if (!conn.HasValue) throw new GoogleHealthConnectionNotFoundException("Google Health is not connected.");
 
         if (conn.Value.SubscriptionId is { } subscriptionId)

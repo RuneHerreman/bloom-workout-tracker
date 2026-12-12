@@ -31,6 +31,9 @@ public sealed class InMemoryActivitySourceConnectionRepository : IActivitySource
     public Task<Optional<ActivitySourceConnection>> ByExternalAccount(string source, string externalAccountId, CancellationToken ct = default) =>
         Task.FromResult(Optional.Of(_store.Values.FirstOrDefault(c => c.Source == source && c.ExternalAccountId == externalAccountId)));
 
+    public Task<IReadOnlyList<ActivitySourceConnection>> BySource(string source, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ActivitySourceConnection>>([.. _store.Values.Where(c => c.Source == source)]);
+
     public Task<IReadOnlyList<ActivitySourceConnection>> All(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivitySourceConnection>>([.. _store.Values]);
 }

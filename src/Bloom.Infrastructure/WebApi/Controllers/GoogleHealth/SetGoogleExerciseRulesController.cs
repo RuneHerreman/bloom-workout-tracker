@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.GoogleHealth;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -12,8 +12,8 @@ namespace Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 /// <param name="MinMinutes">With Auto: shorter workouts wait in the inbox.</param>
 /// <param name="Categories">With Auto: the kinds logged at once (running, cycling, walking, swimming, strength, other); empty means all.</param>
 public sealed record SetGoogleExerciseRulesBody(
-    GoogleExerciseMode Mode,
-    [property: Range(0, GoogleHealthConnection.MaxExerciseMinutes)] int MinMinutes,
+    InboxMode Mode,
+    [property: Range(0, ActivitySourceConnection.MaxInboxMinutes)] int MinMinutes,
     IReadOnlyList<string> Categories
 );
 

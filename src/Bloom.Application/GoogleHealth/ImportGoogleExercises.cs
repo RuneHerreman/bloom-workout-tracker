@@ -1,7 +1,6 @@
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.ActivitySources;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -24,13 +23,13 @@ namespace Bloom.Application.GoogleHealth;
 /// </summary>
 public class ImportGoogleExercises(IGoogleHealthClient client, ActivityInbox inbox, ILogger<ImportGoogleExercises> logger)
 {
-    public const string Source = "google-health";
+    public const string Source = GoogleHealthSource.Name;
     private static readonly HashSet<string> CardioCategories = ["running", "cycling", "walking", "swimming"];
 
     /// <summary>Sessions that started on local dates [from, end). Returns how many new ones arrived (accepted or waiting).</summary>
-    public async Task<int> Run(GoogleHealthConnection conn, string accessToken, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
+    public async Task<int> Run(ActivitySourceConnection conn, string accessToken, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
     {
-        if (conn.ExerciseMode == GoogleExerciseMode.Off) return 0;
+        if (conn.InboxMode == InboxMode.Off) return 0;
         var user = await uow.Repo<IUserRepository>().ById(conn.UserId);
         if (!user.HasValue || !user.Value.Preferences.HealthDataModule) return 0;
         var cardio = user.Value.Preferences.CardioModule;

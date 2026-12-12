@@ -1,6 +1,5 @@
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises.Enums;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Health.ValueObjects;
 using Bloom.Domain.LoggedWorkouts;

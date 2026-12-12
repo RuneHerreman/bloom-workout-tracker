@@ -8254,14 +8254,6 @@
           }
         }
       },
-      "GoogleExerciseMode": {
-        "enum": [
-          "Inbox",
-          "Auto",
-          "Off"
-        ],
-        "default": "Inbox"
-      },
       "GoogleHealthStatusResponse": {
         "required": [
           "available",
@@ -8296,7 +8288,7 @@
             "type": "boolean"
           },
           "exerciseMode": {
-            "$ref": "#/components/schemas/GoogleExerciseMode"
+            "$ref": "#/components/schemas/InboxMode"
           },
           "exerciseMinMinutes": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -9623,6 +9615,14 @@
             }
           }
         }
+      },
+      "InboxMode": {
+        "enum": [
+          "Inbox",
+          "Auto",
+          "Off"
+        ],
+        "default": "Inbox"
       },
       "InboxOverlapData": {
         "required": [
@@ -13456,7 +13456,7 @@
         "type": "object",
         "properties": {
           "mode": {
-            "$ref": "#/components/schemas/GoogleExerciseMode"
+            "$ref": "#/components/schemas/InboxMode"
           },
           "minMinutes": {
             "maximum": 600,

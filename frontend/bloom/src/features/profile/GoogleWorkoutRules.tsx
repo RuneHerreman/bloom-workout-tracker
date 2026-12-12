@@ -1,9 +1,9 @@
 import { useState } from "react";
 import Chip from "../../components/ui/Chip.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
-import { setGoogleExerciseRules, type GoogleExerciseMode } from "../google-health/api.ts";
+import { setGoogleExerciseRules, type InboxMode } from "../google-health/api.ts";
 
-const MODES: { value: GoogleExerciseMode; label: string }[] = [
+const MODES: { value: InboxMode; label: string }[] = [
     { value: "Inbox", label: "Ask me" },
     { value: "Auto", label: "By rules" },
     { value: "Off", label: "Off" },
@@ -18,7 +18,7 @@ const CATEGORIES = [
     { value: "other", label: "Other" },
 ];
 
-const HINTS: Record<GoogleExerciseMode, string> = {
+const HINTS: Record<InboxMode, string> = {
     Inbox: "Workouts from Google Health wait here until you log or dismiss them.",
     Auto: "Workouts that match are logged at once. The rest, and any that overlap a workout you logged yourself, wait here.",
     Off: "Bloom doesn't fetch workouts from Google Health.",
@@ -26,7 +26,7 @@ const HINTS: Record<GoogleExerciseMode, string> = {
 
 /** What happens to the workouts Google Health reports. Saved as soon as it changes. */
 function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, categories: initialCategories }: {
-    mode: GoogleExerciseMode;
+    mode: InboxMode;
     minMinutes: number;
     categories: string[];
 }) {
@@ -35,7 +35,7 @@ function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, cat
     const [categories, setCategories] = useState(initialCategories);
     const [error, setError] = useState<string | null>(null);
 
-    async function save(next: { mode?: GoogleExerciseMode; minMinutes?: number; categories?: string[] }) {
+    async function save(next: { mode?: InboxMode; minMinutes?: number; categories?: string[] }) {
         const rules = { mode: next.mode ?? mode, minMinutes: next.minMinutes ?? minMinutes, categories: next.categories ?? categories };
         setMode(rules.mode);
         setMinMinutes(rules.minMinutes);

@@ -1,7 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Nutrition;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -37,23 +37,23 @@ public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHea
     private const HealthDataSource Source = HealthDataSource.GoogleHealth;
 
     /// <summary>A usable access token, refreshed (and saved) when it has expired.</summary>
-    public async Task<string> EnsureValidToken(GoogleHealthConnection conn, IUnitOfWork uow, CancellationToken ct)
+    public async Task<string> EnsureValidToken(ActivitySourceConnection conn, IUnitOfWork uow, CancellationToken ct)
     {
-        if (!conn.IsExpired(DateTime.UtcNow)) return conn.AccessToken;
+        if (!conn.IsExpired()) return conn.AccessToken;
 
         logger.LogInformation("Refreshing Google Health token for user {UserId}", conn.UserId);
         var refreshed = await client.TryRefreshToken(conn.RefreshToken, ct)
             ?? throw new GoogleHealthReconnectRequiredException("Google Health no longer accepts Bloom's access. Connect it again in Profile → Connected apps.");
 
         conn.UpdateTokens(refreshed.AccessToken, refreshed.RefreshToken, refreshed.ExpiresAt);
-        await uow.Repo<IGoogleHealthConnectionRepository>().Save(conn);
+        await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
         await uow.Do(ct);
         return conn.AccessToken;
     }
 
     /// <summary>Imports local dates [from, to] (inclusive) of the requested kinds.</summary>
     public async Task<GoogleHealthImportResult> Import(
-        GoogleHealthConnection conn, DateOnly from, DateOnly to, GoogleHealthData what, IUnitOfWork uow, CancellationToken ct)
+        ActivitySourceConnection conn, DateOnly from, DateOnly to, GoogleHealthData what, IUnitOfWork uow, CancellationToken ct)
     {
         if (what == GoogleHealthData.None || to < from) return GoogleHealthImportResult.None;
         var token = await EnsureValidToken(conn, uow, ct);
@@ -112,7 +112,7 @@ public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHea
     }
 
     /// <summary>Never fails the import: a problem here only means activities keep waiting for heart rate.</summary>
-    private async Task BorrowHeartRate(GoogleHealthConnection conn, string token, IUnitOfWork uow, CancellationToken ct)
+    private async Task BorrowHeartRate(ActivitySourceConnection conn, string token, IUnitOfWork uow, CancellationToken ct)
     {
         try
         {

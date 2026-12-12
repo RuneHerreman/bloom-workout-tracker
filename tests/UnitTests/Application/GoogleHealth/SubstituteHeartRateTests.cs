@@ -1,6 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.GoogleHealth;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Routes.ValueObjects;
@@ -19,12 +19,12 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
 
     private SubstituteHeartRate Substitute() => new(_google, TimeProvider.System, CreateLogger<SubstituteHeartRate>());
 
-    private async Task<(User User, GoogleHealthConnection Conn)> Seed(PreferenceChanges? prefs = null)
+    private async Task<(User User, ActivitySourceConnection Conn)> Seed(PreferenceChanges? prefs = null)
     {
         var user = User.Create($"{Guid.NewGuid():N}@example.com", $"u{Guid.NewGuid():N}"[..12], "hash", "Alice", "Smith", 70m, 170, 3, new DateOnly(1990, 1, 1));
         if (prefs is not null) user.UpdatePreferences(prefs);
         await UserRepository.Save(user);
-        return (user, GoogleHealthConnection.Create(user.Id, "hu", "token", "refresh", DateTime.UtcNow.AddHours(1)));
+        return (user, GoogleConnection(user.Id, "hu", "token", "refresh", DateTime.UtcNow.AddHours(1)));
     }
 
     /// <summary>A 10-minute route with a clock (and own heart rate when <paramref name="ownHr"/>).</summary>

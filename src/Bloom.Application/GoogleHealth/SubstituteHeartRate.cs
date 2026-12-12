@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Microsoft.Extensions.Logging;
@@ -27,7 +27,7 @@ public class SubstituteHeartRate(IGoogleHealthClient client, TimeProvider time, 
     /// <summary>Samples can arrive up to this long after the activity.</summary>
     public static readonly TimeSpan LateUploadWindow = TimeSpan.FromDays(3);
 
-    public async Task<int> Run(GoogleHealthConnection conn, string accessToken, IUnitOfWork uow, CancellationToken ct)
+    public async Task<int> Run(ActivitySourceConnection conn, string accessToken, IUnitOfWork uow, CancellationToken ct)
     {
         var user = await uow.Repo<IUserRepository>().ById(conn.UserId);
         if (!user.HasValue) return 0;

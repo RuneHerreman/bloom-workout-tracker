@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.GoogleHealth;
@@ -31,7 +31,7 @@ public class HandleGoogleHealthNotification(
     {
         var n = input.Notification;
         var what = GoogleHealthMapping.DataOf(n.DataType);
-        var conn = await uow.Repo<IGoogleHealthConnectionRepository>().ByHealthUserId(n.HealthUserId, ct);
+        var conn = await uow.Repo<IActivitySourceConnectionRepository>().ByExternalAccount(GoogleHealthSource.Name, n.HealthUserId, ct);
         if (what == GoogleHealthData.None || !conn.HasValue || !await GoogleHealthAccess.HealthDataOn(uow, conn.Value.UserId))
         {
             logger.LogDebug("Ignoring Google Health {DataType} notification", n.DataType);

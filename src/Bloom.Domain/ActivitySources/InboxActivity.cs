@@ -5,6 +5,17 @@ namespace Bloom.Domain.ActivitySources;
 
 public readonly record struct InboxActivityId(Guid Value) : IEntityId;
 
+/// <summary>What happens to the activities a connected source reports.</summary>
+public enum InboxMode
+{
+    /// <summary>They wait in the inbox until the person logs or dismisses them.</summary>
+    Inbox,
+    /// <summary>Those matching the person's rules become workouts at once; the rest wait in the inbox.</summary>
+    Auto,
+    /// <summary>Not fetched at all.</summary>
+    Off,
+}
+
 public enum InboxStatus
 {
     /// <summary>Waiting for the person to decide.</summary>

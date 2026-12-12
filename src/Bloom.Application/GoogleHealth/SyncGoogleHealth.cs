@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.GoogleHealth;
@@ -16,7 +16,7 @@ public class SyncGoogleHealth(
 {
     public async Task<SyncGoogleHealthOutput> Execute(SyncGoogleHealthInput input, CancellationToken ct = default)
     {
-        var conn = await uow.Repo<IGoogleHealthConnectionRepository>().ByUserId(currentUser.UserId, ct);
+        var conn = await uow.Repo<IActivitySourceConnectionRepository>().ByUserId(currentUser.UserId, GoogleHealthSource.Name, ct);
         if (!conn.HasValue) throw new GoogleHealthConnectionNotFoundException("Google Health is not connected.");
         if (!await GoogleHealthAccess.HealthDataOn(uow, currentUser.UserId))
             throw new HealthDataOffException("Health data is turned off in Settings → Modules. Turn it on to sync Google Health.");

@@ -62,6 +62,9 @@ public sealed class PostgresFixture : IAsyncLifetime
     }
 
     /// <summary>A fresh context per unit of work, like one HTTP request in the app.</summary>
+    /// <summary>The Data Protection provider the contexts encrypt tokens with.</summary>
+    public IDataProtectionProvider DataProtection => _services.GetRequiredService<IDataProtectionProvider>();
+
     public DomainDbContext NewDomainContext() => new PostgresDomainDbContext(_services, _configuration);
 
     /// <summary>A context on another (empty) database in the same container, e.g. to migrate it step by step.</summary>

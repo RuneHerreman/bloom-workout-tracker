@@ -2613,11 +2613,6 @@ export interface components {
             points: components["schemas"]["GoalPointData"][];
             eta?: null | components["schemas"]["GoalEtaData"];
         };
-        /**
-         * @default Inbox
-         * @enum {unknown}
-         */
-        GoogleExerciseMode: "Inbox" | "Auto" | "Off";
         GoogleHealthStatusResponse: {
             available: boolean;
             connected: boolean;
@@ -2626,7 +2621,7 @@ export interface components {
             /** Format: date-time */
             lastSyncedAt: null | string;
             webhooks: boolean;
-            exerciseMode?: components["schemas"]["GoogleExerciseMode"];
+            exerciseMode?: components["schemas"]["InboxMode"];
             /**
              * Format: int32
              * @default 20
@@ -2942,6 +2937,11 @@ export interface components {
             kcal: null | number | string;
             overlaps: components["schemas"]["InboxOverlapData"][];
         };
+        /**
+         * @default Inbox
+         * @enum {unknown}
+         */
+        InboxMode: "Inbox" | "Auto" | "Off";
         InboxOverlapData: {
             /** Format: uuid */
             workoutId: string;
@@ -3797,7 +3797,7 @@ export interface components {
             status: string;
         };
         SetGoogleExerciseRulesBody: {
-            mode: components["schemas"]["GoogleExerciseMode"];
+            mode: components["schemas"]["InboxMode"];
             /** Format: int32 */
             minMinutes: number | string;
             categories: string[];

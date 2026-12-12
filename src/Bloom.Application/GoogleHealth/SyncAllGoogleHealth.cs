@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.GoogleHealth;
@@ -22,7 +22,7 @@ public class SyncAllGoogleHealth(
     public async Task<SyncAllGoogleHealthOutput> Execute(SyncAllGoogleHealthInput input, CancellationToken ct = default)
     {
         int synced = 0, skipped = 0, failed = 0;
-        foreach (var conn in await uow.Repo<IGoogleHealthConnectionRepository>().All(ct))
+        foreach (var conn in await uow.Repo<IActivitySourceConnectionRepository>().BySource(GoogleHealthSource.Name, ct))
         {
             if (!await GoogleHealthAccess.HealthDataOn(uow, conn.UserId))
             {

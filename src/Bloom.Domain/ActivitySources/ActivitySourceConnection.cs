@@ -26,6 +26,23 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     /// <summary>Start of the newest activity seen: the next sync asks for activities after it. Kept apart from
     /// <see cref="LastSyncedAt"/> so an activity uploaded after a sync that ran while it was being recorded still arrives.</summary>
     public DateTime? SyncedThrough { get; private set; }
+    /// <summary>Our id for this person's webhook subscription at the source, for sources that push notifications.</summary>
+    public string? SubscriptionId { get; private set; }
+
+    /// <summary>The kinds of activity a rule can pick (see <see cref="InboxActivity.Category"/>).</summary>
+    public static readonly IReadOnlyList<string> InboxCategories = ["running", "cycling", "walking", "swimming", "strength", "other"];
+    public const int MaxInboxMinutes = 600;
+
+    /// <summary>What happens to activities the source reports: wait in the inbox, be logged by the rules, or not be fetched.
+    /// New connections log everything (<see cref="InboxMode.Auto"/> with no limits); a source can start in the inbox instead.</summary>
+    public InboxMode InboxMode { get; private set; } = InboxMode.Auto;
+    /// <summary>With <see cref="InboxMode.Auto"/>: shorter activities wait in the inbox.</summary>
+    public int InboxMinMinutes { get; private set; }
+    /// <summary>With <see cref="InboxMode.Auto"/>: only these kinds are logged at once; empty means every kind. Comma separated.</summary>
+    public string InboxCategoryRules { get; private set; } = string.Empty;
+
+    public IReadOnlyList<string> InboxCategoryList =>
+        InboxCategoryRules.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private ActivitySourceConnection() { }
 
@@ -78,12 +95,31 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         if (newestActivityStart > SyncedThrough || SyncedThrough is null) SyncedThrough = newestActivityStart;
     }
 
-    public void UpdateTokens(string accessToken, string refreshToken, DateTime expiresAt)
+    /// <summary>New tokens after a reconnect or a refresh. A source that doesn't send a new refresh token on refresh keeps the one we have.</summary>
+    public void UpdateTokens(string accessToken, string? refreshToken, DateTime expiresAt)
     {
         AccessToken = accessToken;
-        RefreshToken = refreshToken;
+        if (!string.IsNullOrWhiteSpace(refreshToken)) RefreshToken = refreshToken;
         ExpiresAt = expiresAt;
     }
+
+    public void SetSubscription(string? subscriptionId) => SubscriptionId = string.IsNullOrWhiteSpace(subscriptionId) ? null : subscriptionId;
+
+    public void SetInboxRules(InboxMode mode, int minMinutes, IEnumerable<string> categories)
+    {
+        if (minMinutes is < 0 or > MaxInboxMinutes) throw new ArgumentOutOfRangeException(nameof(minMinutes), $"Minutes must be between 0 and {MaxInboxMinutes}.");
+        var wanted = categories.Select(c => c.Trim().ToLowerInvariant()).Distinct().ToList();
+        if (wanted.Any(c => !InboxCategories.Contains(c))) throw new ArgumentException("Unknown kind of activity.", nameof(categories));
+        InboxMode = mode;
+        InboxMinMinutes = minMinutes;
+        InboxCategoryRules = string.Join(',', InboxCategories.Where(wanted.Contains));
+    }
+
+    /// <summary>Whether the rules take this activity in without asking.</summary>
+    public bool AutoAccepts(InboxActivity activity) =>
+        InboxMode == InboxMode.Auto
+        && activity.DurationMinutes >= InboxMinMinutes
+        && (InboxCategoryList.Count == 0 || InboxCategoryList.Contains(activity.Category));
 
     public bool IsExpired() => DateTime.UtcNow >= ExpiresAt.AddMinutes(-5);
 

@@ -1,8 +1,8 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Health.ValueObjects;
 using Bloom.Domain.Users;
@@ -17,11 +17,11 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
     private readonly FakeGoogleHealth _google = new();
 
-    private async Task<(User, GoogleHealthConnection)> Seed()
+    private async Task<(User, ActivitySourceConnection)> Seed()
     {
         var user = User.Create($"{Guid.NewGuid():N}@example.com", $"u{Guid.NewGuid():N}"[..12], "hash", "Alice", "Smith", 70m, 170, 3, new DateOnly(1990, 1, 1));
         await UserRepository.Save(user);
-        return (user, GoogleHealthConnection.Create(user.Id, "hu", "token", "refresh", DateTime.UtcNow.AddHours(1)));
+        return (user, GoogleConnection(user.Id, "hu", "token", "refresh", DateTime.UtcNow.AddHours(1)));
     }
 
     private GoogleHealthImportService Import() =>
@@ -115,7 +115,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     public async Task Disconnecting_and_deleting_data_removes_the_samples_too()
     {
         var (user, conn) = await Seed();
-        await GoogleHealthConnectionRepository.Save(conn);
+        await ActivitySourceConnectionRepository.Save(conn);
         Day(Today, 60, 80);
         await Import().Import(conn, Today, Today, GoogleHealthData.Heart, UnitOfWork, default);
 

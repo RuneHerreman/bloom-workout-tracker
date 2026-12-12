@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 
@@ -41,10 +41,10 @@ public class ConnectGoogleHealth(
         }
 
         var healthUserId = await client.GetHealthUserId(tokens.AccessToken, ct);
-        var repo = uow.Repo<IGoogleHealthConnectionRepository>();
-        var existing = await repo.ByUserId(currentUser.UserId, ct);
+        var repo = uow.Repo<IActivitySourceConnectionRepository>();
+        var existing = await repo.ByUserId(currentUser.UserId, GoogleHealthSource.Name, ct);
 
-        GoogleHealthConnection conn;
+        ActivitySourceConnection conn;
         if (existing.HasValue)
         {
             conn = existing.Value;
@@ -53,8 +53,10 @@ public class ConnectGoogleHealth(
         else
         {
             // A first consent always carries a refresh token (the adapter asks for offline access).
-            conn = GoogleHealthConnection.Create(currentUser.UserId, healthUserId, tokens.AccessToken,
-                tokens.RefreshToken ?? throw new InvalidOperationException("Google sent no refresh token."), tokens.ExpiresAt);
+            conn = ActivitySourceConnection.Create(currentUser.UserId, GoogleHealthSource.Name, healthUserId, tokens.AccessToken,
+                tokens.RefreshToken ?? throw new InvalidOperationException("Google sent no refresh token."), tokens.ExpiresAt, GoogleHealthSource.AccountName);
+            // Workouts from a watch wait for a decision by default; Strava's activities are logged straight away.
+            conn.SetInboxRules(InboxMode.Inbox, 20, []);
         }
 
         conn.SetSubscription(await client.Subscribe(healthUserId, GoogleHealthAccess.SubscriptionId(currentUser.UserId), ct));
@@ -75,7 +77,7 @@ public class ConnectGoogleHealth(
                 logger.LogWarning(ex, "Google Health backfill failed after connecting | User: {UserId}", currentUser.UserId);
                 return new ConnectGoogleHealthOutput(ConnectGoogleHealthOutcome.ImportFailed, GoogleHealthImportResult.None);
             }
-            conn.MarkSynced(DateTime.UtcNow);
+            conn.MarkSynced(DateTime.UtcNow, null);
             await repo.Save(conn);
             await uow.Do(ct);
         }

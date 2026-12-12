@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.GoogleHealth;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Users;
 
 namespace Bloom.Application.GoogleHealth;
@@ -22,7 +22,7 @@ internal static class GoogleHealthAccess
 internal static class GoogleHealthSync
 {
     /// <summary>From a few days before the last sync (or the backfill window) up to today.</summary>
-    public static async Task<GoogleHealthImportResult> CatchUp(GoogleHealthConnection conn, GoogleHealthImportService importService, IUnitOfWork uow, CancellationToken ct)
+    public static async Task<GoogleHealthImportResult> CatchUp(ActivitySourceConnection conn, GoogleHealthImportService importService, IUnitOfWork uow, CancellationToken ct)
     {
         var today = GoogleHealthAccess.Today();
         var earliest = today.AddDays(-GoogleHealthImportService.BackfillDays);
@@ -30,8 +30,8 @@ internal static class GoogleHealthSync
         if (from < earliest) from = earliest;
 
         var imported = await importService.Import(conn, from, today, GoogleHealthData.All, uow, ct);
-        conn.MarkSynced(DateTime.UtcNow);
-        await uow.Repo<IGoogleHealthConnectionRepository>().Save(conn);
+        conn.MarkSynced(DateTime.UtcNow, null);
+        await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
         await uow.Do(ct);
         return imported;
     }

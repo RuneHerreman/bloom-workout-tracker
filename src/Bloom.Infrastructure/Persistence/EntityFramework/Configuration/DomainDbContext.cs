@@ -3,7 +3,6 @@ using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.Insights;
@@ -42,7 +41,6 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<InsightFeedback> InsightFeedback { get; set; } = null!;
     public DbSet<AccessToken> AccessTokens { get; set; } = null!;
     public DbSet<PasswordReset> PasswordResets { get; set; } = null!;
-    public DbSet<GoogleHealthConnection> GoogleHealthConnections { get; set; } = null!;
     public DbSet<YearInReviewDelivery> YearInReviewDeliveries { get; set; } = null!;
     public DbSet<ActivityRoute> ActivityRoutes { get; set; } = null!;
     public DbSet<Food> Foods { get; set; } = null!;
@@ -95,9 +93,8 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new GoalConfiguration())
             .ApplyConfiguration(new GenericFoodConfiguration())
             .ApplyConfiguration(new ActivitySourceConnectionConfiguration(
-                dataProtectionProvider?.CreateProtector(ActivitySourceConnectionConfiguration.TokenPurpose)))
-            .ApplyConfiguration(new GoogleHealthConnectionConfiguration(
-                dataProtectionProvider?.CreateProtector("GoogleHealth.Tokens")));
+                dataProtectionProvider?.CreateProtector(ActivitySourceConnectionConfiguration.TokenPurpose),
+                dataProtectionProvider?.CreateProtector(ActivitySourceConnectionConfiguration.LegacyGoogleTokenPurpose)));
 
         base.OnModelCreating(modelBuilder);
     }

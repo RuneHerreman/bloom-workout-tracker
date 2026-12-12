@@ -6,7 +6,6 @@ using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Imports;
 using Bloom.Domain.Insights;
@@ -38,7 +37,6 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryWellnessCheckInRepository WellnessCheckInRepository = new();
     protected readonly InMemoryActivitySourceConnectionRepository ActivitySourceConnectionRepository;
     protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
-    protected readonly InMemoryGoogleHealthConnectionRepository GoogleHealthConnectionRepository;
     protected readonly InMemoryYearInReviewDeliveryRepository YearInReviewDeliveryRepository;
     protected readonly InMemoryActivityRouteRepository ActivityRouteRepository;
     protected readonly WorkoutRouteSync Routes;
@@ -70,7 +68,6 @@ public abstract class ApplicationTestBase
         HeartRateDayRepository = new InMemoryHeartRateDayRepository();
         InboxActivityRepository = new InMemoryInboxActivityRepository();
         AccessTokenRepository = new InMemoryAccessTokenRepository();
-        GoogleHealthConnectionRepository = new InMemoryGoogleHealthConnectionRepository();
         YearInReviewDeliveryRepository = new InMemoryYearInReviewDeliveryRepository();
         ActivityRouteRepository = new InMemoryActivityRouteRepository(LoggedWorkoutRepository);
         Routes = new WorkoutRouteSync(TimeProvider.System, CreateLogger<WorkoutRouteSync>());
@@ -108,12 +105,15 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IInboxActivityRepository>(InboxActivityRepository);
         UnitOfWork.RegisterRepository<IWellnessCheckInRepository>(WellnessCheckInRepository);
         UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
-        UnitOfWork.RegisterRepository<IGoogleHealthConnectionRepository>(GoogleHealthConnectionRepository);
         UnitOfWork.RegisterRepository<IYearInReviewDeliveryRepository>(YearInReviewDeliveryRepository);
         UnitOfWork.RegisterRepository<IActivityRouteRepository>(ActivityRouteRepository);
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();
+
+    /// <summary>A person's Google Health connection: one more activity-source connection.</summary>
+    protected static ActivitySourceConnection GoogleConnection(UserId userId, string healthUserId, string accessToken, string refreshToken, DateTime expiresAt) =>
+        ActivitySourceConnection.Create(userId, GoogleHealthSource.Name, healthUserId, accessToken, refreshToken, expiresAt, GoogleHealthSource.AccountName);
 
     protected ActivityInbox CreateActivityInbox() =>
         new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes);

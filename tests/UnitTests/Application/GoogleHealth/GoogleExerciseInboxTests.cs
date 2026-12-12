@@ -4,7 +4,6 @@ using Bloom.Application.GoogleHealth;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
-using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
@@ -13,22 +12,23 @@ using UnitTests.Application.Shared;
 
 namespace UnitTests.Application.GoogleHealth;
 
-/// <summary>Workouts Google Health reports go to the activity inbox; rules can log them at once (#187).</summary>
+/// <summary>Workouts Google Health reports go to the activity inbox; rules can log them at once (#187, #188).</summary>
 public sealed class GoogleExerciseInboxTests : ApplicationTestBase
 {
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
     private static readonly DateTime Start = new(Today.Year, Today.Month, Today.Day, 7, 0, 0, DateTimeKind.Utc);
     private readonly FakeGoogleHealth _google = new();
     private readonly User _user = User.Create("a@example.com", "alice", "hash", "Alice", "Smith", 70m, 175, 3, new DateOnly(1990, 1, 1));
-    private GoogleHealthConnection _conn = null!;
+    private ActivitySourceConnection _conn = null!;
 
     public GoogleExerciseInboxTests()
     {
         UserRepository.Save(_user).GetAwaiter().GetResult();
         ExerciseRepository.Save(Exercise.Create("Outdoor Run", "A run outside.", ExerciseType.Cardio, ["Legs"])).GetAwaiter().GetResult();
         ExerciseRepository.Save(Exercise.Create("Weight Training", "Lifting.", ExerciseType.Strength, ["Chest"])).GetAwaiter().GetResult();
-        _conn = GoogleHealthConnection.Create(_user.Id, "hu-1", "access", "refresh", DateTime.UtcNow.AddHours(1));
-        GoogleHealthConnectionRepository.Save(_conn).GetAwaiter().GetResult();
+        _conn = GoogleConnection(_user.Id, "hu-1", "access", "refresh", DateTime.UtcNow.AddHours(1));
+        _conn.SetInboxRules(InboxMode.Inbox, 20, []);
+        ActivitySourceConnectionRepository.Save(_conn).GetAwaiter().GetResult();
     }
 
     private static GoogleExerciseSession Run(string id = "run-1", int minutes = 35, DateTime? start = null) =>
@@ -88,7 +88,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     [Fact]
     public async Task Rules_log_long_enough_sessions_of_a_picked_kind_and_leave_the_rest_in_the_inbox()
     {
-        _conn.SetExerciseRules(GoogleExerciseMode.Auto, 30, ["running"]);
+        _conn.SetInboxRules(InboxMode.Auto, 30, ["running"]);
         _google.Exercises.AddRange([Run("long-run", 45), Run("short-run", 12, Start.AddHours(3)), Lift()]);
 
         Assert.Equal(3, await Import());
@@ -101,7 +101,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     [Fact]
     public async Task A_session_overlapping_a_workout_you_logged_waits_even_when_a_rule_matches_and_can_be_merged_into_it()
     {
-        _conn.SetExerciseRules(GoogleExerciseMode.Auto, 0, []);
+        _conn.SetInboxRules(InboxMode.Auto, 0, []);
         var mine = LoggedWorkout.Create(_user.Id, "Push day", [], null, Start.AddHours(10).AddMinutes(70), null, null);
         await LoggedWorkoutRepository.Save(mine);
         _google.Exercises.Add(Lift());
@@ -124,11 +124,11 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     public async Task Off_means_no_request_and_a_turned_off_module_means_nothing_is_fetched_or_kept()
     {
         _google.Exercises.Add(Run());
-        _conn.SetExerciseRules(GoogleExerciseMode.Off, 20, []);
+        _conn.SetInboxRules(InboxMode.Off, 20, []);
         Assert.Equal(0, await Import());
         Assert.Empty(_google.ExerciseRanges);
 
-        _conn.SetExerciseRules(GoogleExerciseMode.Inbox, 20, []);
+        _conn.SetInboxRules(InboxMode.Inbox, 20, []);
         _user.UpdatePreferences(new PreferenceChanges { HealthDataModule = false });
         Assert.Equal(0, await Import());
         Assert.Empty(_google.ExerciseRanges);
@@ -150,8 +150,8 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     [Fact]
     public async Task Rules_are_validated_and_one_persons_inbox_is_not_anothers()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => _conn.SetExerciseRules(GoogleExerciseMode.Auto, 9999, []));
-        Assert.Throws<ArgumentException>(() => _conn.SetExerciseRules(GoogleExerciseMode.Auto, 10, ["teleporting"]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => _conn.SetInboxRules(InboxMode.Auto, 9999, []));
+        Assert.Throws<ArgumentException>(() => _conn.SetInboxRules(InboxMode.Auto, 10, ["teleporting"]));
 
         _google.Exercises.Add(Run());
         await Import();

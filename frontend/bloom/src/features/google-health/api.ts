@@ -10,7 +10,7 @@ export interface GoogleHealthStatusResponse {
     /** New data arrives within a minute; otherwise once a day. */
     webhooks: boolean;
     /** What happens to workouts Google reports: wait in the inbox, be logged by the rules, or not be fetched. */
-    exerciseMode?: GoogleExerciseMode;
+    exerciseMode?: InboxMode;
     /** With `Auto`: shorter workouts wait in the inbox. */
     exerciseMinMinutes?: number;
     /** With `Auto`: the kinds logged at once; empty means all. */
@@ -19,10 +19,10 @@ export interface GoogleHealthStatusResponse {
     pendingActivities?: number;
 }
 
-export type GoogleExerciseMode = "Inbox" | "Auto" | "Off";
+export type InboxMode = "Inbox" | "Auto" | "Off";
 
 export interface SetGoogleExerciseRulesBody {
-    mode: GoogleExerciseMode;
+    mode: InboxMode;
     minMinutes: number;
     categories: string[];
 }

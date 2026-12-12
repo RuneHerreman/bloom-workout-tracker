@@ -1,6 +1,8 @@
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -113,6 +115,43 @@ public sealed class MigrationTests(PostgresFixture db)
         Assert.False(Assert.Single(loaded!.Entries).Imported);
         Assert.True(loaded.HasOwnEntries);
         Assert.Equal(entry.Id, loaded.Entries[0].Id);
+        await ctx.Database.EnsureDeletedAsync();
+    }
+
+    [SkippableFact]
+    public async Task Google_Health_connections_become_activity_source_connections_with_readable_tokens()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = await db.NewDomainContextOnDatabase($"google_{Guid.NewGuid():N}");
+        var migrator = ctx.GetService<IMigrator>();
+        var before = ctx.Database.GetMigrations().Single(m => m.EndsWith("_ActivityInbox", StringComparison.Ordinal));
+        await migrator.MigrateAsync(before);
+
+        var user = TestData.NewUser();
+        await new UserRepository(ctx).Save(user);
+        await ctx.SaveChangesAsync();
+        // As the old GoogleHealthConnections table held them: tokens protected under Google's own purpose.
+        var legacy = db.DataProtection.CreateProtector("GoogleHealth.Tokens");
+        var access = legacy.Protect("g-access");
+        var refresh = legacy.Protect("g-refresh");
+        var id = Guid.NewGuid();
+        await ctx.Database.ExecuteSqlAsync($"""
+            INSERT INTO "GoogleHealthConnections"
+                ("Id", "UserId", "HealthUserId", "AccessToken", "RefreshToken", "ExpiresAt", "ConnectedAt", "LastSyncedAt", "SubscriptionId",
+                 "ExerciseMode", "ExerciseMinMinutes", "ExerciseCategoryRules")
+            VALUES ({id}, {user.Id.Value}, 'hu-42', {access}, {refresh}, {DateTime.UtcNow.AddHours(1)}, {DateTime.UtcNow}, {DateTime.UtcNow}, 'bloom-sub',
+                    'Auto', 30, 'running,strength')
+            """);
+
+        await migrator.MigrateAsync();
+
+        ctx.ChangeTracker.Clear();
+        var moved = (await new ActivitySourceConnectionRepository(ctx).ByExternalAccount("google-health", "hu-42")).Value;
+        Assert.Equal((id, user.Id), (moved.Id.Value, moved.UserId));
+        Assert.Equal(("g-access", "g-refresh", "bloom-sub"), (moved.AccessToken, moved.RefreshToken, moved.SubscriptionId));
+        Assert.Equal((InboxMode.Auto, 30, "Google Health"), (moved.InboxMode, moved.InboxMinMinutes, moved.AccountName));
+        Assert.Equal(["running", "strength"], moved.InboxCategoryList);
+        Assert.Null(await ctx.Database.SqlQueryRaw<string>("""SELECT to_regclass('"GoogleHealthConnections"')::text AS "Value" """).SingleAsync());
         await ctx.Database.EnsureDeletedAsync();
     }
 }
