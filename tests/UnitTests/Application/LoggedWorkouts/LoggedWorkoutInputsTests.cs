@@ -1,5 +1,8 @@
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.Enums;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
@@ -65,20 +68,19 @@ public sealed class LoggedWorkoutInputsTests : ApplicationTestBase
         await Assert.ThrowsAsync<ArgumentException>(() => _useCase.Execute(input));
     }
 
-    [Fact]
-    public async Task ToLoggedSet_Strength_MissingWeight_ShouldThrow()
+    // A weight of 0 (or none) is a set with nothing added, for any exercise; no unit means kg.
+    [Theory]
+    [InlineData("Strength", null, null)]
+    [InlineData("Strength", 0, "Kg")]
+    [InlineData("Plyometric", null, "Kg")]
+    [InlineData("Plyometric", 0, null)]
+    public async Task ToLoggedSet_WithoutWeight_SavesZeroKg(string type, int? weight, string? unit)
     {
-        var input = WithSet(new LoggedSetInput("Strength", 0, null, null, null, 5, null, "Kg", 1));
+        var output = await _useCase.Execute(WithSet(new LoggedSetInput(type, 0, null, null, null, 5, weight, unit, null)));
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _useCase.Execute(input));
-    }
-
-    [Fact]
-    public async Task ToLoggedSet_Strength_MissingWeightUnit_ShouldThrow()
-    {
-        var input = WithSet(new LoggedSetInput("Strength", 0, null, null, null, 5, 50m, null, 1));
-
-        await Assert.ThrowsAsync<ArgumentException>(() => _useCase.Execute(input));
+        var set = (await LoggedWorkoutRepository.ById(EntityId.New<LoggedWorkoutId>(output.LoggedWorkoutId))).Value.LoggedExercises[0].Sets[0];
+        Assert.Equal(0m, set.Weight!.Value);
+        Assert.Equal(WeightUnit.Kg, set.Weight.Unit);
     }
 
     [Fact]
@@ -93,22 +95,6 @@ public sealed class LoggedWorkoutInputsTests : ApplicationTestBase
     public async Task ToLoggedSet_Plyometric_MissingReps_ShouldThrow()
     {
         var input = WithSet(new LoggedSetInput("Plyometric", 0, null, null, null, null, 50m, "Kg", 1));
-
-        await Assert.ThrowsAsync<ArgumentException>(() => _useCase.Execute(input));
-    }
-
-    [Fact]
-    public async Task ToLoggedSet_Plyometric_MissingWeight_ShouldThrow()
-    {
-        var input = WithSet(new LoggedSetInput("Plyometric", 0, null, null, null, 5, null, "Kg", 1));
-
-        await Assert.ThrowsAsync<ArgumentException>(() => _useCase.Execute(input));
-    }
-
-    [Fact]
-    public async Task ToLoggedSet_Plyometric_MissingWeightUnit_ShouldThrow()
-    {
-        var input = WithSet(new LoggedSetInput("Plyometric", 0, null, null, null, 5, 50m, null, 1));
 
         await Assert.ThrowsAsync<ArgumentException>(() => _useCase.Execute(input));
     }

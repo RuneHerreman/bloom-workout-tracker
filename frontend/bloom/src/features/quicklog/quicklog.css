@@ -61,7 +61,7 @@
 }
 .quicklog-preview p { margin: 0; }
 .quicklog-entry { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
-.quicklog-entry + .quicklog-entry { padding-top: 0.75rem; border-top: 0.0625rem solid var(--border-light); }
+.quicklog-entry + .quicklog-entry { padding-top: 0.75rem;}
 .quicklog-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; min-width: 0; }
 .quicklog-name { font-weight: 600; font-size: var(--text-base); overflow-wrap: anywhere; }
 .quicklog-change {
@@ -124,7 +124,6 @@
 .quicklog-help-note { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
 .quicklog-help-note code, .quicklog-example code { font-family: ui-monospace, monospace; }
 .quicklog-examples { margin: 0 -0.25rem; padding: 0; list-style: none; }
-.quicklog-examples li + li { border-top: 0.0625rem solid var(--border-light); }
 .quicklog-example {
     display: flex;
     flex-direction: column;

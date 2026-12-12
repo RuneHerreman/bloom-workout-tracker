@@ -3,6 +3,9 @@ import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis
 import { AXIS_TICK, VizTooltip } from "../../insights/components/ChartParts.tsx";
 import { formatTick, niceAxis, timeTicks } from "../../insights/components/chartAxis.ts";
 import { round1 } from "../../../utils/bodyMath.ts";
+import Segmented from "../../../components/general/Segmented.tsx";
+import ChartReadout from "../../../components/ui/ChartReadout.tsx";
+import Legend from "../../../components/ui/Legend.tsx";
 import type { BestSet } from "./liftHistory.ts";
 
 export const RANGES = [
@@ -27,7 +30,7 @@ const fmtSet = (s: BestSet) => `${round1(s.weightKg)} kg × ${s.reps}${s.rir ? `
  * session is a faint dot, the smoothed trend and your record so far carry the line.
  * Smoothing and records run over all sessions, so a short range starts warm.
  */
-function E1rmChart({ sessions, range, name }: { sessions: BestSet[]; range: RangeKey; name: string }) {
+function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; range: RangeKey; name: string; onRange: (r: RangeKey) => void }) {
     const [now] = useState(() => Date.now());
     const rows = useMemo(() => {
         const all: Row[] = [];
@@ -45,7 +48,7 @@ function E1rmChart({ sessions, range, name }: { sessions: BestSet[]; range: Rang
     }, [sessions, range, now]);
 
     if (rows.length < 2) {
-        return <p className="tool-muted e1rm-empty">Fewer than two sessions in this range. Pick a longer one.</p>;
+        return <><p className="tool-muted e1rm-empty">Not enough sessions in this range.</p><Segmented label="Range" options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill /></>;
     }
 
     const start = new Date(rows[0].t - 7 * DAY);
@@ -55,16 +58,20 @@ function E1rmChart({ sessions, range, name }: { sessions: BestSet[]; range: Rang
     const { domain, ticks } = niceAxis(Math.min(...values), Math.max(...values));
     const xTicks = timeTicks(start, end);
 
+    const lastRow = rows[rows.length - 1];
+
     return (
         <>
+            <ChartReadout rest={{ label: "Trend now", value: String(lastRow.trend), unit: "kg" }}
+                side={{ label: "Record", value: String(lastRow.best), unit: "kg" }} />
             <div className="viz-chart e1rm-chart" role="img" aria-label={`${name}: estimated 1RM per session, with trend and record`}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={rows} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+                    <ComposedChart data={rows} margin={{ top: 10, right: 0, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
                         <XAxis dataKey="t" type="number" scale="time" domain={[start.getTime(), end.getTime()]} ticks={xTicks}
                             tickFormatter={(t: number, i: number) => formatTick(t, xTicks[i - 1], spanDays)}
                             tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8} />
-                        <YAxis domain={domain} ticks={ticks} tickFormatter={v => `${v} kg`} tick={AXIS_TICK} tickLine={false} axisLine={false} width={56} />
+                        <YAxis orientation="right" domain={domain} ticks={ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} />
                         <Tooltip
                             cursor={{ stroke: "var(--viz-axis)", strokeDasharray: "3 3" }}
                             content={({ active, payload }) => {
@@ -93,12 +100,12 @@ function E1rmChart({ sessions, range, name }: { sessions: BestSet[]; range: Rang
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>
-            <ul className="trend-legend">
-                <li><span className="trend-key trend-key-series plain" aria-hidden />Trend</li>
-                <li><span className="trend-key e1rm-key-dot" aria-hidden />Session best</li>
-                <li><span className="trend-key trend-key-dot filled" aria-hidden />New record</li>
-                <li><span className="trend-key trend-key-record e1rm-key-record" aria-hidden />Record so far</li>
-            </ul>
+            <Legend items={[
+                { label: "Trend", color: "var(--viz-1)" },
+                { label: "Session best", color: "color-mix(in srgb, var(--viz-1) 35%, transparent)" },
+                { label: "Record so far", color: "var(--viz-axis)", dashed: true },
+            ]} />
+            <Segmented label="Range" options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill />
         </>
     );
 }

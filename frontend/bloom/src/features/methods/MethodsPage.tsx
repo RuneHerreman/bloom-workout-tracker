@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
@@ -49,7 +50,7 @@ function MethodsPage() {
                 </nav>
                 <article className="docs-article">
                     <section id="load">
-                        <h2>Session load</h2>
+                        <SectionHeader title="Session load" />
                         <p>Foster's session-RPE: how hard the whole session felt, from 0 (rest) to 10 (maximal), times its length. It works the same for lifting and cardio, so the two add up.</p>
                         <Formula label="Session load formula" text="load = session RPE × minutes" />
                         <p>An hour that felt like a 6 is a load of 360.</p>
@@ -61,30 +62,30 @@ function MethodsPage() {
                         </ul>
                     </section>
                     <section id="fitness">
-                        <h2>Fitness, fatigue and form</h2>
+                        <SectionHeader title="Fitness, fatigue and form" />
                         <p>Two averages of your daily load that forget at different speeds, after Banister's impulse-response model. Rest days count as 0.</p>
                         <Formula label="Fitness, fatigue and form formulas" text={"fitness = yesterday's fitness + (load − yesterday's fitness) / 42\nfatigue = yesterday's fatigue + (load − yesterday's fatigue) / 7\nform    = fitness − fatigue"} />
                         <p>42 and 7 days are the usual values; whoever runs your Bloom server can change them (<code>TrainingLoad:FitnessDays</code> and <code>TrainingLoad:FatigueDays</code>).</p>
                         <p>Both start at zero with your first rated session, so for the first four weeks fitness is still catching up with what you can already do. Bloom shows no form until then. "Fitness" here means the training you're used to: it isn't a measurement of how fit you are.</p>
                     </section>
                     <section id="ramp">
-                        <h2>How fast it changes</h2>
+                        <SectionHeader title="How fast it changes" />
                         <Formula label="Weekly change formula" text="last 7 days = fitness today − fitness 7 days ago" />
                         <p>It shows whether your training is building up or easing off. It doesn't tell you whether you'll get injured: research doesn't support reading that from how load changes (Impellizzeri et al. 2020), so Bloom doesn't.</p>
                     </section>
                     <section id="trimp">
-                        <h2>Cardio load (TRIMP)</h2>
+                        <SectionHeader title="Cardio load (TRIMP)" />
                         <p>For activities with a heart rate, TRIMP measures the load from your heart instead of your rating. It's shown next to the session load and isn't part of fitness or fatigue.</p>
                         <h3>Banister</h3>
                         <p>Used when Bloom knows your sex and your maximum and resting heart rate.</p>
                         <Formula label="Banister TRIMP formula" text={"HRr   = (average HR − resting HR) / (max HR − resting HR)\nmen   = minutes × HRr × 0.64 × e^(1.92 × HRr)\nwomen = minutes × HRr × 0.86 × e^(1.67 × HRr)"} />
                         <p>45 minutes at 150 bpm, with a resting heart rate of 50 and a maximum of 190, is 81 for a man.</p>
                         <h3>Edwards</h3>
-                        <p>Used otherwise, with your <Link to="/profile/zones">heart-rate zones</Link>.</p>
+                        <p>Used otherwise, with your <Link to="/profile/body#zones">heart-rate zones</Link>.</p>
                         <Formula label="Edwards TRIMP formula" text="zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5" />
                     </section>
                     {insights && <section id="insights">
-                        <h2>Insights</h2>
+                        <SectionHeader title="Insights" />
                         <p>Bloom looks for things that go together with how well you perform, in your own data of the last year. You're only ever compared with yourself. An insight isn't proof of a cause: you may sleep badly and lift badly because of the same stressful week.</p>
                         <h3 id="insights-strength">Strength</h3>
                         <p>For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.</p>
@@ -112,7 +113,7 @@ function MethodsPage() {
                         <p>Nothing is stored. Every insight is worked out again from your latest data, so it can change or disappear.</p>
                     </section>}
                     <section id="references">
-                        <h2>References</h2>
+                        <SectionHeader title="References" />
                         <ul className="methods-refs">
                             {[...REFERENCES, ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                         </ul>

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { FileText, Loader2, Undo2 } from "lucide-react";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import type { ImportBatchSummary } from "../logbook/api.ts";
+import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -13,9 +16,9 @@ function ImportHistory({ history, onUndo }: { history: ImportBatchSummary[] | nu
     if (!history || history.length === 0) return null;
 
     return (
-        <section className="imp-card imp-history" aria-label="Your imports">
-            <h2>Your imports</h2>
-            <ul>
+        <Card as="section" className="imp-history" aria-label="Your imports">
+            <CardHeader title="Your imports" />
+            <ListCard flat>
                 {history.map(b => {
                     const added = [
                         b.workouts ? plural(b.workouts, "workout") : null,
@@ -26,13 +29,8 @@ function ImportHistory({ history, onUndo }: { history: ImportBatchSummary[] | nu
                         b.expenditureDays ? `${plural(b.expenditureDays, "day")} of expenditure` : null,
                     ].filter(Boolean).join(" · ");
                     return (
-                        <li key={b.id} className={b.undoneAt ? "undone" : ""}>
-                            <FileText size={16} aria-hidden />
-                            <div className="imp-history-main">
-                                <b>{b.fileName}</b>
-                                <span className="imp-muted small">{when(b.importedAt)} · {added || "nothing added"}</span>
-                            </div>
-                            {b.undoneAt ? (
+                        <ListCardItem key={b.id} className={b.undoneAt ? "undone" : ""} leading={<FileText size={16} aria-hidden />}
+                            trailing={b.undoneAt ? (
                                 <span className="imp-history-tag">Undone {new Date(b.undoneAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
                             ) : busy === b.id ? (
                                 <span className="imp-muted small"><Loader2 size={14} className="imp-spin" /> Undoing…</span>
@@ -45,14 +43,15 @@ function ImportHistory({ history, onUndo }: { history: ImportBatchSummary[] | nu
                                     <button type="button" className="imp-btn ghost" onClick={() => setConfirming(null)}>Keep</button>
                                 </span>
                             ) : (
-                                <button type="button" className="imp-link" onClick={() => setConfirming(b.id)}><Undo2 size={14} /> Undo</button>
-                            )}
-                        </li>
+                                <button type="button" className="imp-link" title="Removes what this import added; your own entries stay" onClick={() => setConfirming(b.id)}><Undo2 size={14} /> Undo</button>
+                            )}>
+                            <b>{b.fileName}</b>
+                            <span className="imp-muted small">{when(b.importedAt)} · {added || "nothing added"}</span>
+                        </ListCardItem>
                     );
                 })}
-            </ul>
-            <p className="imp-muted small">Undo removes the workouts, templates, weigh-ins and food an import added, and new exercises nothing else uses. What you logged yourself isn't touched.</p>
-        </section>
+            </ListCard>
+        </Card>
     );
 }
 

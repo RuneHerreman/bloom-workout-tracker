@@ -18,7 +18,7 @@ export const SECTIONS: SectionDef[] = [
     { key: "nutrition", title: "Nutrition", to: "/food", link: "Food", module: "nutrition" },
     { key: "body", title: "Body & recovery", to: "/insights", link: "Insights" },
     // The big ones last, so the glanceable sections come first.
-    { key: "history", title: "History & notes", to: "/logbook", link: "Logbook" },
+    { key: "history", title: "History", to: "/logbook", link: "Logbook" },
 ];
 
 /** `metric`: a small card (two side by side on a phone). `wide`: half the grid on desktop, full width on a phone. `full`: the whole row. */
@@ -44,6 +44,7 @@ export const CARDS: CardDef[] = [
     { key: "EstimatedOneRepMax", label: "Est. 1RM", hint: "Your most-trained lift's estimated max", section: "training", size: "metric" },
     { key: "Effort", label: "Effort", hint: "Average reps in reserve per week: lower is harder", section: "training", size: "metric" },
     { key: "Goals", label: "Goals", hint: "What you're working toward", section: "training", size: "wide", module: "goals" },
+    { key: "TechniqueNotes", label: "Technique notes", hint: "Your own cues, saved as you type", section: "training", size: "wide" },
     { key: "TrainingDays", label: "Training days", hint: "A square per day you trained", section: "habits", size: "metric" },
     { key: "FoodLogging", label: "Food logging", hint: "A square per day with food logged", section: "habits", size: "metric", module: "nutrition" },
     { key: "WeighIns", label: "Weigh-ins", hint: "A square per day you weighed in", section: "habits", size: "metric" },
@@ -60,7 +61,6 @@ export const CARDS: CardDef[] = [
     { key: "RestingHeartRate", label: "Resting heart rate", hint: "This morning and the week", section: "body", size: "metric", module: "healthData" },
     { key: "Hrv", label: "HRV", hint: "Last night against your 2-week normal", section: "body", size: "metric", module: "healthData" },
     { key: "YearCalendar", label: "Last 12 months", hint: "A square per day: strength, cardio or both", section: "history", size: "full" },
-    { key: "TechniqueNotes", label: "Technique notes", hint: "Your own cues, saved as you type", section: "history", size: "wide" },
     { key: "RecentWorkouts", label: "Recent workouts", hint: "Your last sessions", section: "history", size: "wide" },
     { key: "KeyLifts", label: "Key lifts", hint: "Your most-trained lifts over 6 months", section: "history", size: "wide" },
     { key: "TrainingFocus", label: "Training focus", hint: "Sets per muscle per week", section: "history", size: "wide" },

@@ -99,7 +99,7 @@ export function shortEta(g: GoalData, now = new Date()): string | null {
 
 function liftOutlook(g: GoalData, now: Date): string {
     const eta = g.progress?.eta, deadline = g.deadline && formatGoalDate(g.deadline, now);
-    if (!eta) return "A likely date shows after about 8 weeks of this lift.";
+    if (!eta) return "Needs about 8 weeks of data for a date.";
     if (eta.outlook === "NotOnTrend") return "Not on your current trend.";
     const when = etaRange(g, now);
     if (!when) return "More than 12 weeks away on your current trend.";

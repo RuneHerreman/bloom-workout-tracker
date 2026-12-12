@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { WorkoutTemplate } from "../api.ts";
 import { type FilterType, dominantType, matchesFilter } from "../templateUtils.ts";
 import TemplateSidebarCard from "./TemplateSidebarCard.tsx";
+import { SearchField } from "../../../components/ui/Toolbar.tsx";
+import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
 
 const FILTERS: FilterType[] = ["Strength", "Cardio", "Plyometric"];
@@ -16,17 +18,12 @@ interface TemplateSideBarProps {
 function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<FilterType>>(new Set());
 
-    const toggleFilter = (type: FilterType) => {
-        setActiveFilters(prev => {
-            const next = new Set(prev);
-            if (next.has(type)) next.delete(type); else next.add(type);
-            return next;
-        });
-    };
 
-    const visible = activeFilters.size === 0
-        ? templates
-        : templates.filter(t => [...activeFilters].some(f => matchesFilter(t, f)));
+    const [query, setQuery] = useState("");
+    const q = query.trim().toLowerCase();
+    const visible = templates.filter(t =>
+        (activeFilters.size === 0 || [...activeFilters].some(f => matchesFilter(t, f)))
+        && (!q || t.name.toLowerCase().includes(q)));
 
     return (
         <aside className="feature-sidebar">
@@ -35,16 +32,10 @@ function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateS
                     <span className="feature-sidebar-title">Your templates</span>
                     {!loading && (<span className="feature-sidebar-count">{templates.length}</span>)}
                 </div>
-                <div className="filter-chips">
-                    {FILTERS.map(f => (
-                        <button
-                            key={f}
-                            className={`filter-chip ${f.toLowerCase()}${activeFilters.has(f) ? " active" : ""}`}
-                            onClick={() => toggleFilter(f)}
-                        >
-                            {f}
-                        </button>
-                    ))}
+                <div className="feature-sidebar-tools">
+                    <SearchField value={query} onChange={setQuery} placeholder="Search templates" />
+                    <FilterMenu iconOnly label="Type" options={FILTERS.map(f => ({ value: f, label: f }))}
+                        selected={[...activeFilters]} onChange={v => setActiveFilters(new Set(v))} />
                 </div>
             </div>
             <div className="feature-sidebar-list" tabIndex={0} role="region" aria-label="Templates">
@@ -52,7 +43,7 @@ function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateS
                     <SidebarSkeleton withHeader={false} />
                 ) : visible.length === 0 ? (
                     <p className="feature-sidebar-empty">
-                        {templates.length === 0 ? "No templates yet — create one to plan your sessions." : "No templates match these filters."}
+                        {templates.length === 0 ? "No templates yet — create one to plan your sessions." : "No templates match."}
                     </p>
                 ) : (
                     visible.map(t => (

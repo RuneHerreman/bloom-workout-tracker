@@ -26,8 +26,7 @@
 .tool-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 
 .tool-field input,
-.tool-field select,
-.lift-picker input {
+.tool-field select {
     width: 100%;
     height: 2.5rem;
     padding: 0 0.75rem;
@@ -42,9 +41,9 @@
     box-sizing: border-box;
     transition: border-color var(--transition);
 }
-.tool-field input:hover, .tool-field select:hover, .lift-picker input:hover { border-color: var(--grey); }
-.tool-field input:focus, .tool-field select:focus, .lift-picker input:focus { border-color: var(--primary-light); }
-.tool-field input::placeholder, .lift-picker input::placeholder { color: var(--ink-muted); opacity: 0.6; }
+.tool-field input:hover, .tool-field select:hover { border-color: var(--grey); }
+.tool-field input:focus, .tool-field select:focus { border-color: var(--primary-light); }
+.tool-field input::placeholder { color: var(--ink-muted); }
 
 .tool-input-unit { position: relative; display: block; }
 .tool-input-unit input { padding-right: 2.25rem; }

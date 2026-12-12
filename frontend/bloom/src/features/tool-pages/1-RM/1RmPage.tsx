@@ -7,12 +7,15 @@ import {
 } from "../../../utils/bodyMath.ts";
 import { liftHistories, RECENT_DAYS, type BestSet } from "./liftHistory.ts";
 import LiftPicker, { type LiftOption } from "./LiftPicker.tsx";
-import E1rmChart, { RANGES, type RangeKey } from "./E1rmChart.tsx";
+import E1rmChart, { type RangeKey } from "./E1rmChart.tsx";
 import StepInput from "../StepInput.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import "../../../assets/css/insights-shared.css";
 import "../../../assets/css/tools-shared.css";
 import "../tool-pages.css";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
+import PageHeader from "../../../components/ui/PageHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
 
 const TABLE_REPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
 /** Rows most people rarely plan for: still shown, but quieter. */
@@ -95,19 +98,14 @@ function OneRepMaxPage() {
 
     return (
         <div className="insights-page tool-page">
-            <header className="page-header">
-                <div className="page-header-titles">
-                    <h1>One rep max</h1>
-                    <p className="header-subtitle">Estimate your max from a set, and see what to lift for any rep count</p>
-                </div>
-            </header>
+            <PageHeader title="One rep max" subtitle="Estimate your max from a set, and see what to lift for any rep count" />
 
             <div className="tool-body">
                 <div className="tool-peek" aria-hidden>
                     <span>Estimated 1RM{liftName ? ` · ${liftName}` : ""}</span>
                     <b>{est ? fmtKg(est.estimate) : "—"}</b>
                 </div>
-                <aside className="panel tool-rail" aria-label="Your set">
+                <Card as="aside" className="tool-rail" aria-label="Your set">
                     <div className="tool-field">
                         <span>Exercise <em>optional</em></span>
                         <LiftPicker options={options} value={exerciseId} onChange={pickExercise} />
@@ -143,10 +141,10 @@ function OneRepMaxPage() {
                             ))}
                         </div>
                     </div>
-                </aside>
+                </Card>
 
                 <div className="tool-main">
-                    <section className="panel tool-hero" aria-live="polite" aria-label="Estimated one rep max">
+                    <Card as="section" className="tool-hero" aria-live="polite" aria-label="Estimated one rep max">
                         <div className="tool-hero-main">
                             <span className="tool-result-label tool-label-hint">
                                 Estimated 1RM{liftName ? ` · ${liftName}` : ""}
@@ -200,23 +198,24 @@ function OneRepMaxPage() {
                                 </div>
                             </dl>
                         )}
-                    </section>
+                    </Card>
 
-                    <section className="panel tool-table-panel" aria-label="What to lift">
-                        <div className="tool-table-head">
-                            <div className="panel-head">
-                                <h2 className="panel-title">What to lift</h2>
-                                <p className="panel-desc">For a set of so many reps, leaving so many in reserve. Rounded down to {fmtStep(step)} kg.</p>
-                            </div>
-                            <div className="segmented segmented-sm" role="radiogroup" aria-label="Round to">
+                    {history && history.sessions.length >= 2 && (
+                        <Card as="section" aria-label={`${liftName} estimated 1RM over time`}>
+                            <CardHeader title="Estimated 1RM over time" />
+                            <E1rmChart sessions={history.sessions} range={range} name={liftName ?? "This lift"} onRange={setRange} />
+                        </Card>
+                    )}
+
+                    <Card as="section" className="tool-table-panel" aria-label="What to lift">
+                        <CardHeader title="What to lift" subtitle={<>For a set of so many reps, leaving so many in reserve. Rounded down to {fmtStep(step)} kg.</>} action={<div className="segmented segmented-sm" role="radiogroup" aria-label="Round to">
                                 {STEPS.map(s => (
                                     <button key={s} role="radio" aria-checked={step === s}
                                         className={`segmented-item${step === s ? " active" : ""}`} onClick={() => changeStep(s)}>
                                         {fmtStep(s)} kg
                                     </button>
                                 ))}
-                            </div>
-                        </div>
+                            </div>} />
                         {oneRm ? (
                             <div className="tool-table-scroll">
                                 <table className="history-table tool-table" onPointerLeave={() => setHover(null)}>
@@ -256,29 +255,8 @@ function OneRepMaxPage() {
                         ) : (
                             <p className="tool-muted">Enter a set to see the weight for any rep count.</p>
                         )}
-                    </section>
+                    </Card>
 
-                    {history && history.sessions.length >= 2 && (
-                        <section className="panel" aria-label={`${liftName} estimated 1RM over time`}>
-                            <div className="tool-table-head">
-                                <div className="panel-head">
-                                    <h2 className="panel-title">Estimated 1RM over time</h2>
-                                    <p className="panel-desc">
-                                        From your best set of up to {RELIABLE_REPS} reps each session. Sets logged without RIR count as taken to failure, so these run a little low.
-                                    </p>
-                                </div>
-                                <div className="segmented segmented-sm" role="radiogroup" aria-label="Time range">
-                                    {RANGES.map(x => (
-                                        <button key={x.key} role="radio" aria-checked={range === x.key}
-                                            className={`segmented-item${range === x.key ? " active" : ""}`} onClick={() => setRange(x.key)}>
-                                            {x.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <E1rmChart sessions={history.sessions} range={range} name={liftName ?? "This lift"} />
-                        </section>
-                    )}
                 </div>
             </div>
         </div>

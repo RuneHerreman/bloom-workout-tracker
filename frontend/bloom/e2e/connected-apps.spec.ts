@@ -8,7 +8,7 @@ test.describe("connected apps with Google Health", () => {
         await page.route(url => url.pathname.endsWith("/api/google-health/status"), route => route.fulfill({
             json: { available: true, connected: true, connectedAt: "2026-11-02T08:00:00Z", lastSyncedAt: "2026-12-05T04:00:00Z", webhooks: true },
         }));
-        await checkPage(page, "/profile/apps", info, async p => {
+        await checkPage(page, "/profile/connections", info, async p => {
             // The card waits for preferences and status to load, which can be slow under the parallel suite.
             await expect(p.getByText("Google Health", { exact: true })).toBeVisible({ timeout: 15_000 });
             await p.getByRole("button", { name: "Disconnect" }).last().click();

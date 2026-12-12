@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import type { Exercise } from "../../exercises/api.ts";
 import { X, Info, Search, Plus, Pencil, Sparkles } from "lucide-react";
 import Chip from "../../../components/ui/Chip.tsx";
+import Button from "../../../components/ui/Button.tsx";
+import Input from "../../../components/ui/Input.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import ExerciseForm from "../../exercises/components/ExerciseForm.tsx";
 import { useRecentExercises } from "../hooks/useRecentExercises.ts";
@@ -300,26 +302,10 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: Exercis
     return (
         <div className="exercise-library">
             <div className="exercise-library-search-wrap">
-                <Search className="exercise-library-search-icon" size={14} />
-                <input
-                    ref={searchRef}
-                    className="exercise-library-search"
-                    type="text"
-                    placeholder="Search exercises…"
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                />
-                {hasFilters && (
-                    <button type="button" className="exercise-library-clear" onClick={clearAll}><X size={13} aria-hidden /> Clear all</button>
-                )}
-                <button
-                    type="button"
-                    className="exercise-library-new"
-                    onClick={() => setView({ mode: "create", name: search.trim() })}
-                >
-                    <Plus size={13} /> New
-                </button>
+                <Input ref={searchRef} type="text" placeholder="Search exercises" aria-label="Search exercises" icon={<Search size={16} />}
+                    value={search} onChange={e => setSearch(e.target.value)} onKeyDown={handleKeyDown} />
+                {hasFilters && <Button variant="ghost" icon={<X aria-hidden />} onClick={clearAll}>Clear</Button>}
+                <Button icon={<Plus aria-hidden />} onClick={() => setView({ mode: "create", name: search.trim() })}>New</Button>
             </div>
             <div className="exercise-library-chips">
                 {hasCustom && (

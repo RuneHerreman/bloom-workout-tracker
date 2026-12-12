@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { NutrientsData, NutritionTargetsData } from "../types.ts";
 import { fill, formatGrams, formatKcal } from "../foodMath.ts";
 import { KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
@@ -5,10 +6,10 @@ import { KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 /**
  * The day against its targets, MacroFactor's header: calories, protein, fat, carbs as "eaten / target" on one line
  * each, a bar in the macro's colour under it. Going over just fills the bar: no red, no warnings (Bloom learns from what
- * you ate, it doesn't grade it). Without targets it offers to set them right there (#121). Every nutrient of the day
+ * you ate, it doesn't grade it). Under them the goal and expenditure (the plan is set in the macro calculator). Every nutrient of the day
  * opens from the page header's nutrients button.
  */
-function DayBars({ totals, targets, onSetTargets }: { totals: NutrientsData; targets: NutritionTargetsData | null; onSetTargets: () => void }) {
+function DayBars({ totals, targets, foot }: { totals: NutrientsData; targets: NutritionTargetsData | null; foot?: ReactNode }) {
     const left = targets ? targets.kcal - totals.kcal : null;
     return (
         <section className="food-bars" aria-label="Day total">
@@ -32,13 +33,8 @@ function DayBars({ totals, targets, onSetTargets }: { totals: NutrientsData; tar
                     );
                 })}
             </ul>
-            {(!targets || targets.dayKind) && (
-                <p className="food-left food-left-unset">
-                    {!targets && <span className="food-muted">No targets for this day.</span>}
-                    {targets?.dayKind && <span className="food-muted">{targets.dayKind} day · {formatKcal(targets.kcal)} kcal</span>}
-                    {!targets && <button type="button" className="food-text-btn food-action-btn" onClick={onSetTargets}>Set targets</button>}
-                </p>
-            )}
+            {targets?.dayKind && <p className="food-left food-left-unset"><span className="food-muted">{targets.dayKind} day · {formatKcal(targets.kcal)} kcal</span></p>}
+            {foot && <div className="food-bars-foot">{foot}</div>}
         </section>
     );
 }

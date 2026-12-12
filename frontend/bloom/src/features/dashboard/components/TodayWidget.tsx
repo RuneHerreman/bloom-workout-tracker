@@ -46,7 +46,7 @@ function TodayHealth() {
     if (!anything && (!readiness || readiness.state === "NoData")) {
         return (
             <p className="today-empty">
-                No sleep, recovery or steps yet. <Link to="/profile/apps" className="widget-link">Connect an app</Link>
+                No sleep, recovery or steps yet. <Link to="/profile/connections" className="widget-link">Connect an app</Link>
             </p>
         );
     }

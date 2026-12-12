@@ -1,7 +1,5 @@
 .review-goal { display: block; height: 0.4rem; border-radius: 0.2rem; background: var(--grey-light); overflow: hidden; }
 .review-goal > span { display: block; height: 100%; border-radius: 0.2rem; background: var(--primary-light); }
-.review-page .general-widget-header { padding: 0.75rem 1rem; min-height: 3.25rem; box-sizing: border-box; }
-.review-page .general-widget-content { padding: 0.875rem 1rem; justify-content: flex-start; }
 
 /* Sets per muscle group: name · bar · number, the comparison on a line of its own under the bar. */
 

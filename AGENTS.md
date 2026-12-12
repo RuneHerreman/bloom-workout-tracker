@@ -180,7 +180,7 @@ that run every route as a user with everything off.
 Add it to `App.tsx` **and** `e2e/routes.ts` so the layout suite covers it at every viewport.
 
 ### Building UI
-Follow `.agents/skills/bloom-ui/SKILL.md` before changing anything in `frontend/bloom/src`: work live in the built-in
+Follow `.agents/skills/bloom-ui/SKILL.md` (how to work) and `RULES.md` (the design system: kit components, pill buttons, no hairlines, little text) before changing anything in `frontend/bloom/src`: work live in the built-in
 browser on the dev server (look, change, look again until it's right) at phone/tablet/desktop and dark mode, size
 features by their weight, popups (bottom sheet on phones, anchored popover wider), and the known CSS gotchas.
 Tests and `verify.mjs` run once at the very end, after the user approved the look and asked for them.

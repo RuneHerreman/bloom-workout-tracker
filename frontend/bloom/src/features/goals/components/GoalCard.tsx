@@ -1,5 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { ChevronDown } from "lucide-react";
+import Card from "../../../components/ui/Card.tsx";
+import Chip from "../../../components/ui/Chip.tsx";
+import StatGrid from "../../../components/ui/StatGrid.tsx";
 import { archiveGoal, deleteGoal, extendGoal, type GoalData } from "../api.ts";
 import { formatGoalDate, formatValue, goalTitle, isPeriodic, neededPerWeek, nowText, outlookText, periodWord, rateText, shortEta } from "../goalText.ts";
 import GoalBar from "./GoalBar.tsx";
@@ -103,19 +106,19 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
 
     if (goal.status === "Archived")
         return (
-            <li className="goal-card archived">
+            <Card as="li" className="goal-card archived">
                 <p className="goal-title">{title}</p>
                 <p className="goal-outlook">{goal.achievedOn ? `Reached on ${formatGoalDate(goal.achievedOn)}` : "Not reached"}</p>
                 {actions}
-            </li>
+            </Card>
         );
 
     return (
-        <li className={`goal-card${missed ? " missed" : ""}`} data-testid="goal-card">
+        <Card as="li" className={`goal-card${missed ? " missed" : ""}`} data-testid="goal-card">
             <h2 className="goal-heading">
                 <button type="button" className="goal-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(o => !o)}>
                     <span className="goal-title">{title}</span>
-                    {status && <span className={`goal-status ${goal.status.toLowerCase()}`}>{status}</span>}
+                    {status && <Chip>{status}</Chip>}
                     <span className="goal-done">{Math.floor(done * 100)}%</span>
                     <ChevronDown size={16} className="goal-chevron" aria-hidden />
                 </button>
@@ -128,15 +131,13 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
                     <>
                         {goal.progress!.points.length > 0
                             ? <GoalChart goal={goal} title={title} />
-                            : <p className="goal-empty">The chart starts with the first thing you log toward it.</p>}
-                        <dl className="goal-facts">
-                            {facts(goal).map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
-                        </dl>
+                            : <p className="goal-empty">No data yet.</p>}
+                        <StatGrid stats={facts(goal)} />
                     </>
                 )}
             </div>
             {(open || missed) && actions}
-        </li>
+        </Card>
     );
 }
 

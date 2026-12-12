@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { Pin, PinOff } from "lucide-react";
+import { Pin, PinOff, Plus } from "lucide-react";
+import Chip from "../../../components/ui/Chip.tsx";
+import ReorderList from "../../../components/ui/ReorderList.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
-import Switch from "../../../components/general/Switch.tsx";
+import Switch from "../../../components/ui/Switch.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import type { DashboardCard, DashboardRing, DashboardTodayStyle } from "../../settings/types.ts";
 import { CARDS, RINGS, SECTIONS } from "../cards.ts";
 
+const MAX_RINGS = 4;
 const STYLES = [{ value: "Rings", label: "Rings" }, { value: "Bars", label: "Bars" }] as const;
 
 /**
@@ -26,7 +29,7 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
     const toggleRing = (ring: DashboardRing) => {
         const on = dashboard.rings.includes(ring);
         if (on && dashboard.rings.length === 1) return;
-        if (!on && dashboard.rings.length === 3) return;
+        if (!on && dashboard.rings.length === MAX_RINGS) return;
         save({ rings: on ? dashboard.rings.filter(r => r !== ring) : [...dashboard.rings, ring] });
     };
     const setShown = (card: DashboardCard, shown: boolean) =>
@@ -41,7 +44,8 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
     };
 
     const rings = RINGS.filter(r => !r.module || modules[r.module]);
-    const full = dashboard.rings.length === 3;
+    const full = dashboard.rings.length === MAX_RINGS;
+    const labelOf = (ring: DashboardRing) => RINGS.find(r => r.key === ring)?.label ?? ring;
 
     return (
         <Overlay title="Dashboard" subtitle="Saved to your account" onClose={onClose} panelClassName="dash-settings">
@@ -51,19 +55,18 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
                 <h3 id="dash-settings-today" className="dash-settings-title">Today</h3>
                 <Segmented label="Today style" options={STYLES} value={dashboard.todayStyle} fill
                     onChange={v => save({ todayStyle: v as DashboardTodayStyle })} />
-                <p className="dash-settings-hint" id="dash-rings-hint">Up to three, in the order you pick them.</p>
-                <div className="dash-ring-picks" role="group" aria-label="Rings" aria-describedby="dash-rings-hint">
-                    {rings.map(r => {
-                        const at = dashboard.rings.indexOf(r.key);
-                        return (
-                            <button key={r.key} type="button" className="dash-ring-pick" aria-pressed={at >= 0}
-                                disabled={at < 0 && full} onClick={() => toggleRing(r.key)}>
-                                {at >= 0 && <span className="dash-ring-order" aria-hidden>{at + 1}</span>}
-                                {r.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                <ReorderList label="Rings, in order" min={1}
+                    items={dashboard.rings.map(r => ({ key: r, label: labelOf(r) }))}
+                    onReorder={keys => save({ rings: keys as DashboardRing[] })}
+                    onRemove={key => toggleRing(key as DashboardRing)} />
+                {rings.some(r => !dashboard.rings.includes(r.key)) && (
+                    <div className="dash-ring-add" role="group" aria-label="Add a ring">
+                        {rings.filter(r => !dashboard.rings.includes(r.key)).map(r => (
+                            <Chip key={r.key} icon={<Plus size={14} aria-hidden />} disabled={full} onClick={() => toggleRing(r.key)}>{r.label}</Chip>
+                        ))}
+                        {full && <span className="dash-settings-hint">Up to four rings</span>}
+                    </div>
+                )}
             </section>
 
             {SECTIONS.filter(s => !s.module || modules[s.module]).map(s => (

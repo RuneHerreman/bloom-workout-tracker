@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, Copy, Download } from "lucide-react";
+import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import { searchExercises, peekExercises, type Exercise } from "../exercises/api.ts";
 import ExerciseList from "./ExerciseList.tsx";
@@ -283,7 +284,7 @@ function ImportDocsPage() {
 
                 <article className="docs-article">
                     <section id="overview">
-                        <h2>Overview</h2>
+                        <SectionHeader title="Overview" />
                         <p>
                             Import accepts three kinds of file. The easiest way to get one is <b>Export data</b> in your profile or logbook; you can also write
                             one yourself, for example to bring in history from a spreadsheet or another app.
@@ -302,7 +303,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="csv">
-                        <h2>CSV and Excel</h2>
+                        <SectionHeader title="CSV and Excel" />
                         <p>
                             <b>One row per set</b>, with a header row. Column names are case-insensitive and may be in any order; columns that aren't listed
                             (such as <code>Volume (kg)</code> in an export) are ignored. Excel files are read from the sheet named <code>Sets</code>, or the first sheet if there is none.
@@ -318,7 +319,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="json">
-                        <h2>JSON</h2>
+                        <SectionHeader title="JSON" />
                         <p>
                             A JSON backup is an object with <code>workouts</code>, and optionally <code>templates</code> and <code>customExercises</code>. Fields marked
                             optional can be left out. Unknown fields (like <code>app</code>, <code>schemaVersion</code>, <code>exportedAt</code>) are ignored.
@@ -341,7 +342,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="values">
-                        <h2>Allowed values</h2>
+                        <SectionHeader title="Allowed values" />
                         <div className="docs-enums">
                             <div>
                                 <h3>Exercise / set type</h3>
@@ -375,7 +376,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="matching">
-                        <h2>Matching exercises</h2>
+                        <SectionHeader title="Matching exercises" />
                         <p>
                             You don't need ids or Bloom's exact names: write exercises the way you always do. After you choose a file, the import shows every
                             exercise name in it, with what it will be linked to:
@@ -393,7 +394,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="exercises">
-                        <h2>Your exercises</h2>
+                        <SectionHeader title="Your exercises" />
                         <p>
                             These are the exercises in your account: Bloom's catalog plus the ones you created. Using these names in your file means everything
                             matches automatically, but it's not required. Download the list to look names up next to your own spreadsheet.
@@ -402,7 +403,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="duplicates">
-                        <h2>Duplicates</h2>
+                        <SectionHeader title="Duplicates" />
                         <p>A workout is skipped when you already have it, so importing the same file twice never doubles your history:</p>
                         <ul>
                             <li>you already have a workout with the <b>same name</b> (ignoring case) at the <b>same minute</b>; or</li>
@@ -414,7 +415,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="errors">
-                        <h2>Errors and limits</h2>
+                        <SectionHeader title="Errors and limits" />
                         <ul>
                             <li>At most <b>5000 workouts</b> per import.</li>
                             <li>A file that isn't a Bloom export, or has no workouts or templates, is rejected with a message before anything happens.</li>
@@ -426,7 +427,7 @@ function ImportDocsPage() {
                     </section>
 
                     <section id="api">
-                        <h2>API</h2>
+                        <SectionHeader title="API" />
                         <p>
                             The importer uses one endpoint, which you can also call yourself while signed in. Exercises are referenced by <code>exerciseId</code>
                             (a GUID of an exercise you can see), so look them up with <code>GET /api/exercises</code> first.
@@ -470,7 +471,7 @@ Content-Type: application/json
                     </section>
 
                     <section id="ingest">
-                        <h2>Health data API</h2>
+                        <SectionHeader title="Health data API" />
                         <p>
                             Scripts, phone shortcuts and bridge apps (Health Connect, Apple Health exports) can push daily activity, sleep, heart metrics and
                             weigh-ins. Make a <b>personal access token</b> with the <code>ingest:write</code> scope in your profile and send it as a bearer token.
@@ -541,7 +542,7 @@ curl -X POST https://your-bloom/api/ingest/body \\
                     </section>
 
                     <section id="examples">
-                        <h2>Examples</h2>
+                        <SectionHeader title="Examples" />
                         <p>The same two workouts in both layouts. Importing one after the other shows the second as already imported.</p>
                         <h3>CSV <span className="docs-actions">
                             <CopyButton text={exampleCsvText()} />

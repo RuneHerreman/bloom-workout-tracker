@@ -4,6 +4,10 @@ import { ChevronLeft, ChevronRight, Trophy, Sprout, Flame, CalendarDays, Dumbbel
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
+import Card from "../../components/ui/Card.tsx";
+import Chip from "../../components/ui/Chip.tsx";
+import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
+import StatGrid from "../../components/ui/StatGrid.tsx";
 import { getLeaderboard, metricValue, METRICS, type Leaderboard, type LeaderboardEntry, type LeaderboardMetric } from "./api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
@@ -106,7 +110,7 @@ function LeaderboardContent() {
 
             <div className="lb-body">
                 <div className="lb-toolbar">
-                    <div className="lb-tabs" role="tablist" aria-label="Ranking metric">
+                    <div className="segmented" role="tablist" aria-label="Ranking metric">
                         {METRICS.map(m => {
                             const Icon = METRIC_ICONS[m.value];
                             return (
@@ -115,7 +119,7 @@ function LeaderboardContent() {
                                     type="button"
                                     role="tab"
                                     aria-selected={metric === m.value}
-                                    className={`lb-tab${metric === m.value ? " active" : ""}`}
+                                    className={`segmented-item lb-tab${metric === m.value ? " active" : ""}`}
                                     onClick={() => setMetric(m.value)}
                                 >
                                     <Icon size={14} /> {m.label}
@@ -139,13 +143,13 @@ function LeaderboardContent() {
                 {error && <div className="error-banner">{error}</div>}
 
                 {hidden && (
-                    <div className="lb-hidden-hint" role="note">
+                    <Card className="lb-hidden-hint" role="note">
                         <EyeOff size={16} aria-hidden />
                         <p>
                             <b>You're hidden from the leaderboard.</b> Other users can't see you; your standing below is only visible to you.{" "}
-                            <Link to="/profile/privacy">Change in Profile</Link>
+                            <Link to="/profile/preferences#privacy">Change in Profile</Link>
                         </p>
-                    </div>
+                    </Card>
                 )}
 
                 {!data && !error ? (
@@ -159,10 +163,10 @@ function LeaderboardContent() {
                                 </div>
                             ))}
                         </div>
-                        {[0, 1, 2, 3].map(i => <Skeleton key={i} height="3.25rem" radius="var(--widget-border-radius)" />)}
+                        {[0, 1, 2, 3].map(i => <Skeleton key={i} height="3.25rem" radius="var(--radius-lg)" />)}
                     </div>
                 ) : data && ranked.length === 0 ? (
-                    <div className="lb-empty">
+                    <Card className="lb-empty">
                         <Sprout size={36} className="lb-empty-icon" />
                         <p className="lb-empty-title">Nothing has bloomed yet</p>
                         <p className="lb-empty-sub">
@@ -170,14 +174,16 @@ function LeaderboardContent() {
                                 ? `No one has scored any ${metricInfo.label.toLowerCase()} in ${monthLabel(period.year, period.month)} — log a workout to take first place.`
                                 : `No ${metricInfo.label.toLowerCase()} were recorded in ${monthLabel(period.year, period.month)}.`}
                         </p>
-                    </div>
+                    </Card>
                 ) : data && (
                     <>
-                        <div className="lb-stats">
-                            <div><span className="lb-stat-num">{formatValue(totals.volume, "volume")}</span><span className="lb-stat-label">lifted together</span></div>
-                            <div><span className="lb-stat-num">{totals.prs}</span><span className="lb-stat-label">new PRs</span></div>
-                            <div><span className="lb-stat-num">{totals.workouts}</span><span className="lb-stat-label">workouts</span></div>
-                        </div>
+                        <Card as="section" aria-label="This month together">
+                            <StatGrid stats={[
+                                { label: "Lifted together", value: formatValue(totals.volume, "volume") },
+                                { label: "New PRs", value: totals.prs },
+                                { label: "Workouts", value: totals.workouts },
+                            ]} />
+                        </Card>
 
                         <ol className="lb-podium" aria-label="Top three">
                             {[1, 0, 2].map(i => {
@@ -198,48 +204,46 @@ function LeaderboardContent() {
                         </ol>
 
                         {me && me.rank > 3 && (
-                            <div className="lb-you">
+                            <Card className="lb-you">
                                 <span>You're <b>#{me.rank}</b> of {ranked.length}</span>
                                 {ahead && (
                                     <span className="lb-you-gap">
                                         {formatValue(ahead.value - me.value, metric)}{metric !== "volume" ? ` ${metricInfo.unit}` : ""} behind {ahead.username}
                                     </span>
                                 )}
-                            </div>
+                            </Card>
                         )}
                         {meIdle && (
-                            <div className="lb-you">
+                            <Card className="lb-you">
                                 <span>You haven't scored any {metricInfo.label.toLowerCase()} this month yet.</span>
-                            </div>
+                            </Card>
                         )}
 
-                        <ol className="lb-list">
+                        <ListCard label="Ranking">
                             {ranked.map(e => (
-                                <li key={e.username} className={`lb-row${e.isCurrentUser ? " me" : ""}`}>
-                                    <span className={`lb-rank${e.rank <= 3 ? ` top-${e.rank}` : ""}`}>{e.rank}</span>
-                                    <Initial name={e.username} />
-                                    <div className="lb-row-main">
-                                        <div className="lb-row-top">
-                                            <span className="lb-row-name">
-                                                {e.username}
-                                                {e.isCurrentUser && <span className="lb-you-tag">You</span>}
-                                                {e.isHidden && <span className="lb-hidden-tag" title="Only you can see this entry"><EyeOff size={10} aria-hidden /> Hidden</span>}
-                                            </span>
-                                            <span className="lb-row-value">{formatValue(e.value, metric)}{metric !== "volume" && <small> {metricInfo.unit}</small>}</span>
-                                        </div>
-                                        <div className="lb-bar" aria-hidden>
-                                            <span style={{ width: `${max ? Math.max(4, (e.value / max) * 100) : 0}%` }} />
-                                        </div>
-                                        <div className="lb-row-meta">
-                                            {metric !== "volume" && <span>{formatValue(e.totalVolumeKg, "volume")}</span>}
-                                            {metric !== "prs" && <span>{e.newPrs} PR{e.newPrs !== 1 ? "s" : ""}</span>}
-                                            {metric !== "days" && <span>{e.activeDays} active day{e.activeDays !== 1 ? "s" : ""}</span>}
-                                            <span>{e.workouts} workout{e.workouts !== 1 ? "s" : ""}</span>
-                                        </div>
-                                    </div>
-                                </li>
+                                <ListCardItem
+                                    key={e.username}
+                                    className={e.isCurrentUser ? "lb-row me" : "lb-row"}
+                                    leading={<><span className={`lb-rank${e.rank <= 3 ? ` top-${e.rank}` : ""}`}>{e.rank}</span><Initial name={e.username} /></>}
+                                    trailing={<span className="lb-row-value">{formatValue(e.value, metric)}{metric !== "volume" && <small> {metricInfo.unit}</small>}</span>}
+                                >
+                                    <span className="lb-row-name">
+                                        {e.username}
+                                        {e.isCurrentUser && <Chip>You</Chip>}
+                                        {e.isHidden && <Chip icon={<EyeOff size={10} aria-hidden />}>Hidden</Chip>}
+                                    </span>
+                                    <span className="lb-bar" aria-hidden>
+                                        <span style={{ width: `${max ? Math.max(4, (e.value / max) * 100) : 0}%` }} />
+                                    </span>
+                                    <span className="lb-row-meta">
+                                        {metric !== "volume" && <span>{formatValue(e.totalVolumeKg, "volume")}</span>}
+                                        {metric !== "prs" && <span>{e.newPrs} PR{e.newPrs !== 1 ? "s" : ""}</span>}
+                                        {metric !== "days" && <span>{e.activeDays} active day{e.activeDays !== 1 ? "s" : ""}</span>}
+                                        <span>{e.workouts} workout{e.workouts !== 1 ? "s" : ""}</span>
+                                    </span>
+                                </ListCardItem>
                             ))}
-                        </ol>
+                        </ListCard>
 
                         {idle.length > 0 && (
                             <p className="lb-idle">

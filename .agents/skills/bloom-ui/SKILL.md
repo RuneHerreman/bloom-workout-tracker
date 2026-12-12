@@ -1,86 +1,68 @@
 ---
 name: bloom-ui
-description: Design and build frontend UI in Bloom (components, popups, tiles, settings screens, CSS) live in the built-in browser, so it fits the existing look and works on phone, tablet and desktop. Use before writing or changing anything in frontend/bloom/src. Tests and verify run only at the very end, when the user asks for them.
+description: Build or change frontend UI in Bloom (pages, components, popups, settings, CSS) live in the built-in browser, on the kit in src/components/ui, following RULES.md. Use before writing or changing anything in frontend/bloom/src. Tests and verify run only at the very end, when the user asks for them.
 ---
 
 # Build UI in Bloom
 
-The rules in `AGENTS.md` ("Frontend UI/UX rules") still apply; this is how to get a change right without rounds
-of "that looks off". The usual failures: something small built big, a popup in the wrong place, a heavier style
-than the rest of the app, and "done" said before anyone looked at it on a real screen.
+Read `RULES.md` (next to this file) first: it is the design system (kit components, pill buttons, no lines,
+tight text, popups). This file is how to work. `AGENTS.md` ("Frontend UI/UX rules") adds the tested basics.
+
+The usual failures: a one-off style instead of the kit, a small thing built big, too much text, lines between
+everything, and "done" said before anyone looked at it on a real screen.
 
 ## 1. Work live in the built-in browser
-UI work means: open the site in the built-in browser (the Claude app's browser pane), look at it, change the code,
-look again, and repeat until it is right. Not offline screenshot scripts, not designer/reviewer subagent loops, not
-test runs between steps.
-
-- Start the dev server with `preview_start {name: "bloom-frontend"}` (`.claude/launch.json`: Vite on 5173,
-  `.env.development.local` points it at the API on 5080). Vite hot-reloads, so every save shows up in the pane.
-  **Leave it running** unless the user says to stop it.
-- 5080 is the user's own Docker stack with their real data. While checking there, hover, open and press Escape;
-  never save, rate, delete or submit.
-- Does the branch add or change API endpoints? The 5080 image is older and answers 404. Use this branch's API instead:
-  `npm run e2e:db`, then `preview_start` `bloom-api-e2e` (5180) and `bloom-frontend-e2e` (5174). Log in as the
-  seeded user from `DomainDbSeeder.cs`. That database is throwaway, so saving there is fine.
+- Start the dev server: `preview_start {name: "bloom-frontend"}` (Vite; `.env.development.local` points it at the
+  API on 5080). Vite hot-reloads. **Leave it running.**
+- 5080 is the user's own Docker stack. Only the seeded dev user's data may change (`DomainDbSeeder.cs`); never
+  print `.local.env` values or credentials.
+- The branch changed the API (a new field, a new limit)? The API on 5080 doesn't have it until it is rebuilt or
+  restarted: say so instead of assuming the frontend is broken.
+- Vite sometimes serves a half-written file ("does not provide an export named …"): `touch` the file and reload.
 - The loop, per change:
   1. edit the code;
-  2. look at the changed screen in the pane (`computer {action: "screenshot"}`, `zoom` into the component you
-     changed: a whole-page screenshot hides misalignment);
-  3. check what a screenshot can't show with `read_page`, `read_console_messages` and `javascript_tool`
-     (computed styles, element sizes, overflow);
-  4. not right yet? Back to 1. Match the user's reference screenshots closely, not "a bit more similar".
-- Check every size with `resize_window`: **phone** (`preset: "mobile"`, 375), **tablet** (`preset: "tablet"`,
-  then 1024×768 too) and **desktop** (1440×900; the pane scales it down to fit, so zoom in to judge details).
-  Then **dark mode** (`colorScheme: "dark"`, or `.dark` on the root). Reset with `preset: "desktop"` when done.
-- Exercise every state: empty, filled, hovered, focused, open, long text, and the "everything off" user.
-- When it looks right, send the user a screenshot (`SendUserFile` or the pane) and **wait for their OK**. Their
-  feedback starts the next round of the same loop.
-- Type check (`npm run build`) and lint are fine while working. They prove it compiles, not that it looks right.
+  2. look at it in the pane: `screenshot`, then `zoom` into what changed (a whole page hides misalignment);
+  3. check what a screenshot can't show with `read_page`, `read_console_messages`, `javascript_tool`
+     (computed styles, sizes, overflow);
+  4. run the **self-review checklist** (§2) and fix what fails;
+  5. send the user a screenshot and wait for their feedback; it starts the next round.
+- Check every size: phone (`resize_window preset: "mobile"`), tablet (768 and 1024), desktop (1280–1440), then
+  dark (`colorScheme: "dark"`). Reset to `preset: "desktop"` when done, unless the user picked a viewport.
+- States: empty, filled, hover, focus, open, long text, error, and the user with every module off.
+- Type check (`npx tsc -p tsconfig.app.json --noEmit`) and `eslint` on the touched folders are fine while working.
 
-## 2. Size a feature by its weight
-- A small or optional thing (a rating, a toggle, a one-line note) lives inline or as a tile in an existing panel
-  (e.g. the summary stats in `LogSummary`), never as its own section or card.
-- Reuse visuals that already exist instead of inventing new ones: the editor should look like the saved state
-  (the session-effort picker is the signal-bar meter, grown).
-- One emphasis per screen. No new colours, shadows, radii or font sizes: use the tokens in `shared.css`
-  (`--text-*`, `--radius-*`, `--shadow-sm`, `--shadow-widget`, `--ink`, `--ink-muted`, `--accent`, `--primary-*`).
+## 2. Self-review checklist (before showing anything)
+- [ ] **Kit:** every button, input, select, menu, chip, tile and popup is a `components/ui` component. No new
+      look-classes in feature CSS; a new variant has a `/dev/ui` gallery entry.
+- [ ] **Shape:** all buttons are pills; icon-only buttons are circles; same action, same shape across the page.
+- [ ] **Actions:** one green primary per view; dialog/card actions right-aligned, sized to their text.
+- [ ] **No lines:** no hairline between rows, sections, list items or table rows. Space and tint instead.
+- [ ] **Text:** nothing that only repeats the label; hints one line or behind ⓘ; muted text is `--ink-muted`.
+- [ ] **Spacing:** label 4 px above its input; header rows (title + picker) have room before the content under them;
+      nothing cramped against a card edge.
+- [ ] **Weight:** small things inline; secondary actions in the ⋯ menu.
+- [ ] **Sizes:** phone, tablet, desktop and dark looked at; no sideways scroll; text cut only with an ellipsis.
+- [ ] **Popups:** open from their anchor on desktop, as a bottom sheet on a phone; not clipped by a card.
 
-## 3. Popups and overlays
-- **Phone (`below("md")`, ≤768px):** a bottom sheet with `components/general/OverlayComponent.tsx`, thumb-sized
-  controls (≥2.75rem), primary action on the right, buttons of equal height.
-- **Wider:** a popover (see `features/logbook/components/SessionEffortStat.tsx`, `EffortPopover`):
-  - anchored to the **whole** element it belongs to, so it never covers that element's own label or caption;
-  - starts at the anchor's left edge, or ends at its right edge when the anchor is narrower than the popover
-    (last column), so it stays inside its card; flips above when there is no room below;
-  - a small caret pointing at the thing it edits;
-  - `--shadow-sm` and a 1px `--border`, like every other raised surface. No custom heavy drop shadows;
-  - `useFocusTrap`, Escape closes, a click outside closes, reposition on scroll/resize;
-  - a short entrance animation at most, with a `prefers-reduced-motion` fallback.
+## 3. Ask before big changes
+Moving things between pages, merging or splitting screens, changing what a flow does: ask first with
+`AskUserQuestion`, 2–4 concrete options, the recommended one first, each with a one-line consequence. Style and
+spacing fixes inside the agreed structure don't need asking.
 
 ## 4. Known gotchas
-- `.button-component.grey` brings `width: 100%` and `margin-top: 0.75rem`. In a row of buttons override them
-  (`flex: 1; width: auto; margin: 0`).
-- Fonts load from Google Fonts. Both `frontend/nginx.conf` and `config/with-tailscale/nginx.conf` have a CSP
-  that must allow `fonts.googleapis.com` / `fonts.gstatic.com`, or the Docker build falls back to Arial and
-  vertical alignment (date inputs, numbers) shifts. The Docker frontend on 8000 only picks up changes after a rebuild.
-- Grids inside cards (e.g. `.log-summary-stats`) respond to their container (`container-type: inline-size` +
-  `@container`), not the viewport: the same card is narrow on desktop next to a sidebar and wide on a tablet.
+- Fixed popovers are portalled to `document.body`: they don't inherit custom properties set on the tile, so set
+  those on the popover too. An ancestor with `container-type` or `overflow: hidden` clips anything not portalled.
+- `.button-component.grey` (legacy) brings `width: 100%` and a top margin; prefer the kit `Button`.
+- Fonts come from Google Fonts; both nginx CSPs must allow them or the Docker build falls back to Arial.
 - `.panel-detail` padding steps down per breakpoint; check 1024 in particular.
-- Fixed popovers are portaled to `document.body`, so they don't inherit custom properties set on the tile;
-  set them on the popover too (see `--rpe-warm`).
+- New route: `App.tsx` **and** `e2e/routes.ts`. Changed a label an e2e test clicks (`e2e/<feature>.spec.ts`)?
+  Update that test in the same change.
+- Settings: one screen per section at `/profile/:section`; a new setting goes in `features/settings/registry.ts`
+  and `defaults.ts`.
 
-## 5. Structure
-- Settings are one screen per section at `/profile/:section` (`ProfilePage.tsx`, `SECTIONS`). A new setting goes in
-  `features/settings/registry.ts` and `defaults.ts`; a link to a setting points at its own screen
-  (e.g. `/profile/features`), not `/profile`.
-- New route: `App.tsx` **and** `e2e/routes.ts`. Replacing a component an e2e interaction test clicks
-  (`e2e/<feature>.spec.ts`; shared helpers in `e2e/helpers.ts`)? Update that test in the same change.
-- Components live in their feature folder (`features/<feature>/components`); shared ones in `components/general`.
-
-## 6. Done
-1. The user has seen the change live / in a screenshot at phone, tablet and desktop (and dark mode) and approved it.
-2. Nothing outside what was asked changed shape.
-3. **Only then, and only when the user asks for it:** run the gate once, at the very end:
-   `node scripts/verify.mjs --e2e` (the layout/a11y suite, see `responsive-ui-check`), fix what it reports, commit.
-   Never run e2e or verify after each step or each feedback round; on a multi-step task they run once, after the
-   last step. Never run `npm run e2e` against 5080 (e2e has its own API on 5180 and database on 5433).
+## 5. Done
+1. The user saw it at phone, tablet and desktop (and dark) and approved it.
+2. Nothing outside the request changed shape; out-of-scope ideas are proposed, not built.
+3. **Only when the user asks:** run the gate once at the very end, `node scripts/verify.mjs --e2e`, fix what it
+   reports, commit with the issue number. Never e2e or verify after every step or feedback round; never
+   `npm run e2e` against 5080.

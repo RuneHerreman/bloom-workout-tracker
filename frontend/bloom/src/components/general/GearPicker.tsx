@@ -53,31 +53,26 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                 {selected.length ? "Gear" : "Add gear"}
             </button>
             {open && (
-                <Sheet title="Your gear" anchor={btnRef} width={14.5} onClose={() => setOpen(false)}>
+                <Sheet title="Your gear" anchor={btnRef} width={15} onClose={() => setOpen(false)} menu>
                     {options.length === 0 ? (
-                        <p className="gear-menu-empty">No gear yet. Add your shoes, bike or belt in your profile.</p>
+                        <p className="ui-menu-empty">No gear yet. Add your shoes, bike or belt in your profile.</p>
                     ) : (
-                        <div className="gear-menu-list" role="group" aria-label="Your gear">
+                        <ul className="ui-menu-list" role="group" aria-label="Your gear">
                             {options.map(g => {
                                 const active = selected.includes(g);
                                 return (
-                                    <button
-                                        key={g}
-                                        type="button"
-                                        role="checkbox"
-                                        aria-checked={active}
-                                        className={`gear-menu-option${active ? " active" : ""}`}
-                                        onClick={() => toggle(g)}
-                                    >
-                                        <span className="gear-menu-check">{active && <Check size={11} />}</span>
-                                        {g}
-                                    </button>
+                                    <li key={g}>
+                                        <button type="button" role="checkbox" aria-checked={active} className="ui-menu-item" onClick={() => toggle(g)}>
+                                            <span className={`ui-menu-check${active ? " on" : ""}`} aria-hidden>{active && <Check size={12} strokeWidth={3} />}</span>
+                                            <span className="ui-menu-label">{g}</span>
+                                        </button>
+                                    </li>
                                 );
                             })}
-                        </div>
+                        </ul>
                     )}
-                    <NavLink to="/profile/training" className="gear-menu-manage" onClick={() => setOpen(false)}>
-                        <Settings2 size={12} /> Manage gear
+                    <NavLink to="/profile/training#gear" className="ui-menu-clear ui-menu-link" onClick={() => setOpen(false)}>
+                        <Settings2 size={14} aria-hidden /> Manage gear
                     </NavLink>
                 </Sheet>
             )}

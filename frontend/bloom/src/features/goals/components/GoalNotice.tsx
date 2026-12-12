@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trophy } from "lucide-react";
+import Card from "../../../components/ui/Card.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import { markGoalSeen, type GoalData } from "../api.ts";
 import { formatGoalDate } from "../goalText.ts";
@@ -18,14 +19,14 @@ function GoalNotice({ goals, titleOf }: { goals: GoalData[]; titleOf: (g: GoalDa
     }
 
     return shown.map(g => (
-        <div key={g.id} className="goal-notice" role="status">
+        <Card key={g.id} className="goal-notice" role="status">
             <Trophy size={20} aria-hidden />
             <div>
                 <p className="goal-notice-title">Goal reached: {titleOf(g)}</p>
                 <p className="goal-notice-text">On {formatGoalDate(g.achievedOn!)}</p>
             </div>
             <Button text="Nice" style="green" onClick={() => dismiss(g.id)} />
-        </div>
+        </Card>
     ));
 }
 

@@ -11,15 +11,6 @@
 .metric-range-tray { display: flex; align-items: stretch; gap: 0.15rem; padding: 0.2rem; border-radius: var(--radius-md); background: var(--surface-less-light); }
 .metric-range-tray .segmented { flex: 1; min-width: 0; padding: 0; background: none; border-radius: 0; }
 .metric-range-tray .segmented-item { min-height: 2rem; font-size: var(--text-sm); }
-.metric-bucket { position: relative; display: flex; flex-shrink: 0; padding-left: 0.2rem; border-left: 0.0625rem solid var(--border); }
-.metric-bucket-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.2rem; min-height: 2rem; padding: 0 0.55rem 0 0.7rem; border: none; border-radius: var(--radius-sm); background: none; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--ink); cursor: pointer; white-space: nowrap; }
-.metric-bucket-btn:hover, .metric-bucket-btn[aria-expanded=true] { background: var(--surface-lighter); }
-.metric-bucket-btn svg { color: var(--ink-muted); }
-.metric-bucket-menu { position: absolute; right: 0; bottom: calc(100% + 0.4rem); z-index: 20; display: flex; flex-direction: column; min-width: 9.5rem; padding: 0.3rem; border: 0.0625rem solid var(--border-light); border-radius: var(--radius-md); background: var(--surface-lighter); box-shadow: var(--shadow-md, 0 8px 24px rgb(0 0 0 / 0.12)); }
-.metric-bucket-menu button, .metric-sheet-options button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border: none; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
-.metric-bucket-menu button { min-height: 2.25rem; padding: 0 0.65rem; border-radius: var(--radius-sm); font-size: var(--text-sm); }
-.metric-bucket-menu button:hover, .metric-bucket-menu button:focus-visible { background: var(--surface-light); outline: none; }
-.metric-bucket-menu button.active, .metric-sheet-options button.active { font-weight: 600; }
 .metric-extra { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .metric-extra > .segmented { flex: 1; }
 
@@ -30,24 +21,7 @@
 .weigh-in-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
 .weigh-in-delete { margin-right: auto; }
 .weigh-in-confirm { margin-right: auto; font-size: var(--text-sm); color: var(--ink); }
-.metric-rows { list-style: none; margin: 0; padding: 0; }
-.metric-rows li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.65rem 0; border-top: 0.0625rem solid var(--border-light); font-size: var(--text-sm); }
-.metric-rows li:first-child { border-top: none; padding-top: 0; }
-.metric-row-label { display: flex; flex-direction: column; min-width: 0; color: var(--ink); }
-.metric-row-sub { color: var(--ink-muted); }
-.metric-row-btn { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; min-height: 1.5rem; cursor: pointer; border-radius: var(--radius-sm); }
-.metric-row-btn:hover .metric-row-label { color: var(--ink); }
-.metric-row-btn:focus-visible { outline: 0.125rem solid var(--accent, currentColor); outline-offset: 0.25rem; }
-.metric-row-chevron { margin-left: 0.25rem; vertical-align: -0.125rem; color: var(--ink-muted); }
-.metric-row-value { display: inline-flex; align-items: center; flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
-.metric-more { align-self: stretch; min-height: 2.75rem; margin: 0.25rem 0 -0.35rem; border: none; border-top: 0.0625rem solid var(--border-light); background: none; font: inherit; font-size: var(--text-sm); font-weight: 550; color: var(--primary); cursor: pointer; }
-.dark .metric-more { color: var(--primary-muted); }
-.metric-more:hover { text-decoration: underline; }
 
-.metric-sheet-options { display: flex; flex-direction: column; padding-bottom: 0.5rem; }
-.metric-sheet-options button { min-height: 3.25rem; padding: 0 0.25rem; border-top: 0.0625rem solid var(--border-light); font-size: var(--text-md); }
-.metric-sheet-options button:first-child { border-top: none; }
-.metric-sheet-options svg, .metric-bucket-menu svg { color: var(--primary-light); }
 
 /* The picker (lifts, muscles, activities): pinned chips and an "All" button that opens the list. */
 .metric-picker { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.1rem 0.1rem 0.3rem; scrollbar-width: none; }
@@ -57,7 +31,7 @@
 .metric-chip-search:hover { color: var(--ink); }
 .metric-chip.active { border-color: var(--primary); background: var(--primary); color: var(--surface-lighter); }
 .metric-list { list-style: none; margin: 0; padding: 0; }
-.metric-list-item { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.5rem 0.25rem; border: none; border-top: 0.0625rem solid var(--border-light); background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
+.metric-list-item { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.5rem 0.25rem; border: none;background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
 .metric-list li:first-child .metric-list-item { border-top: none; }
 .metric-list-item.active .metric-list-name { font-weight: 600; }
 .metric-list-name { display: flex; flex-direction: column; min-width: 0; font-size: var(--text-sm); }

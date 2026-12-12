@@ -19,7 +19,8 @@ async function file(name: string, sheetRows: (string | number)[][]) {
 }
 
 async function openImport(page: Page) {
-    await page.getByRole("link", { name: "Import from MacroFactor" }).click();
+    await page.getByRole("button", { name: "Food actions" }).click();
+    await page.getByRole("button", { name: "Import from MacroFactor" }).click();
     await expect(page.getByRole("heading", { name: "Import from MacroFactor" })).toBeVisible();
 }
 

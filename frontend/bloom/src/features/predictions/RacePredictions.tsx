@@ -3,6 +3,13 @@ import { formatTime } from "../goals/goalText.ts";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getRacePredictions } from "./api.ts";
 import { raceDetail, raceNote } from "./predictionText.ts";
+import DataTable, { type Columns } from "../../components/ui/DataTable.tsx";
+
+type Race = NonNullable<Awaited<ReturnType<typeof getRacePredictions>>>["races"][number];
+const COLUMNS: Columns<Race> = [
+    { id: "race", accessorKey: "label", header: "Race", enableSorting: false, meta: { primary: true, sub: r => raceDetail(r) } },
+    { id: "time", accessorFn: r => (r.seconds == null ? "–" : formatTime(r.seconds)), header: "Time", enableSorting: false, meta: { align: "end" } },
+];
 
 /** Race times from your best efforts; nothing at all when Predictions are off or there's nothing to go by. */
 function RacePredictions() {
@@ -12,14 +19,7 @@ function RacePredictions() {
     return (
         <section className="metric-panel race-predictions" aria-labelledby="race-predictions">
             <h2 id="race-predictions" className="metric-section-title">Race predictions</h2>
-            <ul className="metric-rows">
-                {data.races.map(r => (
-                    <li key={r.key}>
-                        <span className="metric-row-label">{r.label}<span className="metric-row-sub">{raceDetail(r)}</span></span>
-                        <span className="metric-row-value">{r.seconds == null ? "–" : formatTime(r.seconds)}</span>
-                    </li>
-                ))}
-            </ul>
+            <DataTable label="Race predictions" columns={COLUMNS} data={data.races} getRowId={r => r.key} density="compact" />
             <p className="metric-note">{raceNote(data)}</p>
         </section>
     );

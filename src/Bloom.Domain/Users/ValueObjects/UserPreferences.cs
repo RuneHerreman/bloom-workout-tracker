@@ -144,7 +144,7 @@ public record UserPreferences : ValueObject
     public IReadOnlySet<DashboardCard> HiddenDashboardCards { get; init; } = new HashSet<DashboardCard> { DashboardCard.KeyLifts, DashboardCard.TrainingFocus };
     /// <summary>Cards pinned to the top of the dashboard, in this order.</summary>
     public IReadOnlyList<DashboardCard> PinnedDashboardCards { get; init; } = [];
-    /// <summary>The Today card's rings, in order: one to three, each once.</summary>
+    /// <summary>The Today card's rings, in order: one to four, each once.</summary>
     public IReadOnlyList<DashboardRing> DashboardRings { get; init; } = [DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep];
     public DashboardTodayStyle DashboardTodayStyle { get; init; } = DashboardTodayStyle.Rings;
 
@@ -167,7 +167,7 @@ public record UserPreferences : ValueObject
         foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
             Asserts.EnsureTrue(Enum.IsDefined(card));
         if (changes.DashboardRings is { } rings)
-            Asserts.EnsureTrue(rings.Count is >= 1 and <= 3 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
+            Asserts.EnsureTrue(rings.Count is >= 1 and <= 4 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
         if (changes.DashboardTodayStyle is { } style) Asserts.EnsureTrue(Enum.IsDefined(style));
 
         return this with

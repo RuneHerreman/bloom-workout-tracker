@@ -11,7 +11,9 @@ import { useShortcut } from "../../../hooks/useShortcut.ts";
 import { groupFlags, linkWithNext, normalizeGroups, unlinkAfter } from "../../../utils/exerciseGroups.ts";
 import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
-import { Save, Trash2, Play, Upload, MoreHorizontal, Rows3, Pencil } from "lucide-react";
+import { Save, Trash2, Play, Upload, Rows3, Pencil } from "lucide-react";
+import UiButton from "../../../components/ui/Button.tsx";
+import Menu, { type MenuAction } from "../../../components/ui/Menu.tsx";
 import LogReadView from "../../logbook/components/LogReadView.tsx";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
@@ -51,7 +53,6 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
     const titleInputRef = useRef<HTMLInputElement>(null);
-    const [menuOpen, setMenuOpen] = useState(false);
     // A per-device display choice, like the logbook's compact view.
     const [compact, setCompact] = useState(() => {
         try { return localStorage.getItem(COMPACT_KEY) === "1"; } catch { return false; }
@@ -60,20 +61,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         setCompact(on);
         try { localStorage.setItem(COMPACT_KEY, on ? "1" : "0"); } catch { /* private mode: just don't remember */ }
     }
-    const menuRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        if (!menuOpen) return;
-        function close(e: MouseEvent | KeyboardEvent) {
-            if (e instanceof KeyboardEvent ? e.key === "Escape" : !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-        }
-        document.addEventListener("mousedown", close);
-        document.addEventListener("keydown", close);
-        return () => {
-            document.removeEventListener("mousedown", close);
-            document.removeEventListener("keydown", close);
-        };
-    }, [menuOpen]);
 
     useMountEffect(() => {
         if (!autoFocusTitle) return;
@@ -215,63 +203,17 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     onChange={e => setName(e.target.value)}
                 />
                 <div className="actions-row template-actions" ref={actionsRef}>
+                    {compact
+                        ? <UiButton icon={<Pencil aria-hidden />} onClick={() => showCompact(false)}>Edit</UiButton>
+                        : <UiButton variant="ghost" iconOnly label="Compact view" icon={<Rows3 aria-hidden />} onClick={() => showCompact(true)} />}
+                    {hasChanges && <UiButton icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>Save</UiButton>}
                     {onLogWorkout && (
-                        <Button
-                            text="Log workout"
-                            style="green"
-                            icon={<Play size={14} />}
-                            disabled={templateExercises.length === 0}
-                            onClick={() => onLogWorkout(template.id)}
-                        />
+                        <UiButton variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>Log workout</UiButton>
                     )}
-                    <Button text="Save changes" iconOnly style="white" icon={<Save size={14} />} disabled={!hasChanges || saving} onClick={handleSave} />
-                    {compact ? (
-                        <Button text="Edit" style="grey" icon={<Pencil size={14} />} onClick={() => showCompact(false)} />
-                    ) : (
-                        <button
-                            type="button"
-                            className="icon-btn"
-                            aria-label="Compact view"
-                            title="Compact view: read-only and denser"
-                            onClick={() => showCompact(true)}
-                        >
-                            <Rows3 size={15} />
-                        </button>
-                    )}
-                    <div className="overflow-menu" ref={menuRef}>
-                        <button
-                            type="button"
-                            className="overflow-menu-trigger"
-                            aria-label="More actions"
-                            aria-expanded={menuOpen}
-                            onClick={() => setMenuOpen(o => !o)}
-                        >
-                            <MoreHorizontal size={16} />
-                        </button>
-                        {menuOpen && (
-                            <div className="overflow-menu-dropdown">
-                                {onExport && (
-                                    <button
-                                        type="button"
-                                        className="overflow-menu-item"
-                                        title={hasChanges ? "Exports the template as last saved" : undefined}
-                                        onClick={() => { setMenuOpen(false); onExport(template); }}
-                                    >
-                                        <Upload size={14} />
-                                        Export this template
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    className="overflow-menu-item danger"
-                                    onClick={() => { setMenuOpen(false); onDelete(template.id); }}
-                                >
-                                    <Trash2 size={14} />
-                                    Delete template
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                    <Menu actions={[
+                        ...(onExport ? [{ label: "Export this template", icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
+                        { label: "Delete template", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(template.id) },
+                    ]} />
                 </div>
             </div>
 

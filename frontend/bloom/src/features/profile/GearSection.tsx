@@ -8,24 +8,16 @@ import { computeGearUsage } from "./gearStats.ts";
 import { SHOE_LIFE_KM, gearKind, resolveKind, type GearKind } from "./gearKinds.ts";
 import GearIcon from "./GearIcon.tsx";
 import GearIconPicker from "./GearIconPicker.tsx";
+import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Chip from "../../components/ui/Chip.tsx";
+import EmptyState from "../../components/ui/EmptyState.tsx";
+import Input from "../../components/ui/Input.tsx";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 
 const SUGGESTIONS = ["Running shoes", "Road bike", "Trail shoes", "Lifting belt", "Wrist wraps", "Heart-rate strap"];
 
-/** Small inline action icons, drawn like the gear icons. */
-const ACTIONS = {
-    edit: "M4 20h4L19 9l-4-4L4 16v4Z M13.5 6.5l4 4",
-    remove: "M6 6l12 12 M18 6 6 18",
-    check: "M5 12.5l4.5 4.5L19 7",
-    plus: "M12 5v14 M5 12h14",
-};
-function ActionIcon({ d, size = 14 }: { d: string; size?: number }) {
-    return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d={d} />
-        </svg>
-    );
-}
 
 function lastUsedLabel(iso: string): string {
     const r = relativeDate(iso);
@@ -161,32 +153,27 @@ function GearSection({ initialGear, initialIcons = {} }: GearSectionProps) {
     const unusedSuggestions = SUGGESTIONS.filter(s => !gear.some(g => g.toLowerCase() === s.toLowerCase()));
 
     return (
-        <section className="profile-section" id="gear">
-            <div className="profile-section-head">
-                <h2 className="profile-section-title">Gear</h2>
-                <p className="profile-section-desc">
-                    Shoes, bikes, belts: attach them to exercises in your logs and see how far each has gone.
-                </p>
-            </div>
+        <Card as="section" className="profile-section" id="gear">
+            <CardHeader title="Gear" />
 
             {error && <div className="error-banner">{error}</div>}
-            {notice && <p className="gear-notice" role="status">{notice}</p>}
+            {notice && <p className="profile-ok" role="status">{notice}</p>}
 
             {gear.length > 0 ? (
-                <ul className="gear-list">
+                <ul className="settings-rows gear-list">
                     {gear.map(g => {
                         const u = usage.get(g);
                         const kind = resolveKind(g, icons);
                         const isEditing = editing?.from === g;
                         const wear = kind === "shoe" && u && u.distanceKm > 0 ? Math.min(1, u.distanceKm / SHOE_LIFE_KM) : null;
                         return (
-                            <li key={g} className={`gear-item gear-${kind}`}>
+                            <li key={g} className={`ui-setting gear-item gear-${kind}`}>
                                 <GearIconPicker name={g} kind={kind} picked={g in icons} guessed={gearKind(g)}
                                     disabled={saving} onPick={k => pickIcon(g, k)} />
 
                                 {isEditing ? (
                                     <form className="gear-item-edit" onSubmit={e => { e.preventDefault(); saveRename(); }}>
-                                        <input
+                                        <Input size="sm"
                                             ref={editRef}
                                             value={editing.value}
                                             maxLength={100}
@@ -194,17 +181,13 @@ function GearSection({ initialGear, initialIcons = {} }: GearSectionProps) {
                                             onChange={e => { setEditing({ from: g, value: e.target.value }); setError(null); }}
                                             onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); setEditing(null); } }}
                                         />
-                                        <button type="submit" className="gear-icon-btn confirm" aria-label="Save name" disabled={saving}>
-                                            <ActionIcon d={ACTIONS.check} />
-                                        </button>
-                                        <button type="button" className="gear-icon-btn" aria-label="Cancel" onClick={() => setEditing(null)}>
-                                            <ActionIcon d={ACTIONS.remove} />
-                                        </button>
+                                        <Button type="submit" variant="ghost" size="sm" iconOnly label="Save name" icon={<Check aria-hidden />} disabled={saving} />
+                                        <Button variant="ghost" size="sm" iconOnly label="Cancel" icon={<X aria-hidden />} onClick={() => setEditing(null)} />
                                     </form>
                                 ) : (
-                                    <div className="gear-item-text">
-                                        <span className="gear-item-name">{g}</span>
-                                        <span className="gear-item-meta">
+                                    <div className="ui-setting-text">
+                                        <span className="ui-setting-label">{g}</span>
+                                        <span className="ui-setting-hint">
                                             {u ? (
                                                 <>
                                                     {u.distanceKm > 0 && <><b>{u.distanceKm.toFixed(u.distanceKm >= 100 ? 0 : 1)} km</b> · </>}
@@ -224,21 +207,16 @@ function GearSection({ initialGear, initialIcons = {} }: GearSectionProps) {
                                 )}
 
                                 {!isEditing && (confirmRemove === g ? (
-                                    <div className="gear-confirm">
-                                        <span>{u ? "Logs that used it keep the name." : "Remove it?"}</span>
-                                        <button type="button" className="button-component red" disabled={saving} onClick={() => remove(g)}>Remove</button>
-                                        <button type="button" className="unsaved-dialog-discard" onClick={() => setConfirmRemove(null)}>Keep</button>
+                                    <div className="ui-setting-control">
+                                        <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(null)}>Keep</Button>
+                                        <Button size="sm" variant="danger" disabled={saving} onClick={() => remove(g)}>Remove</Button>
                                     </div>
                                 ) : (
-                                    <div className="gear-item-actions">
-                                        <button type="button" className="gear-icon-btn" aria-label={`Rename ${g}`} disabled={saving}
-                                            onClick={() => { setEditing({ from: g, value: g }); setConfirmRemove(null); setNotice(null); }}>
-                                            <ActionIcon d={ACTIONS.edit} />
-                                        </button>
-                                        <button type="button" className="gear-icon-btn danger" aria-label={`Remove ${g}`} disabled={saving}
-                                            onClick={() => { setConfirmRemove(g); setEditing(null); }}>
-                                            <ActionIcon d={ACTIONS.remove} />
-                                        </button>
+                                    <div className="ui-setting-control">
+                                        <Button variant="ghost" size="sm" iconOnly label={`Rename ${g}`} icon={<Pencil aria-hidden />} disabled={saving}
+                                            onClick={() => { setEditing({ from: g, value: g }); setConfirmRemove(null); setNotice(null); }} />
+                                        <Button variant="ghost" size="sm" iconOnly label={`Remove ${g}`} icon={<Trash2 aria-hidden />} disabled={saving}
+                                            onClick={() => { setConfirmRemove(g); setEditing(null); }} />
                                     </div>
                                 ))}
                             </li>
@@ -246,37 +224,23 @@ function GearSection({ initialGear, initialIcons = {} }: GearSectionProps) {
                     })}
                 </ul>
             ) : (
-                <p className="gear-empty">No gear yet. Add your first item below.</p>
+                <EmptyState>No gear yet</EmptyState>
             )}
 
             <form className="gear-add" onSubmit={e => { e.preventDefault(); add(input); }}>
-                <span className="gear-add-field">
-                    <span className="gear-add-icon"><GearIcon kind={gearKind(input)} size={15} /></span>
-                    <input
-                        type="text"
-                        value={input}
-                        maxLength={100}
-                        placeholder="e.g. Nike Pegasus 41"
-                        aria-label="New gear name"
-                        onChange={e => { setInput(e.target.value); setError(null); }}
-                    />
-                </span>
-                <button type="submit" className="button-component white" disabled={!input.trim() || saving}>
-                    <ActionIcon d={ACTIONS.plus} /> Add
-                </button>
+                <Input value={input} maxLength={100} placeholder="e.g. Nike Pegasus 41" aria-label="New gear name"
+                    icon={<GearIcon kind={gearKind(input)} size={15} />} onChange={e => { setInput(e.target.value); setError(null); }} />
+                <Button type="submit" icon={<Plus aria-hidden />} disabled={!input.trim() || saving}>Add</Button>
             </form>
 
             {unusedSuggestions.length > 0 && gear.length < 3 && (
-                <div className="gear-suggestions">
-                    <span>Quick add:</span>
+                <div className="gear-suggestions" role="group" aria-label="Quick add">
                     {unusedSuggestions.slice(0, 4).map(s => (
-                        <button key={s} type="button" className="exercise-library-chip" onClick={() => add(s)}>
-                            <GearIcon kind={gearKind(s)} size={12} /> {s}
-                        </button>
+                        <Chip key={s} icon={<Plus size={12} aria-hidden />} onClick={() => add(s)}>{s}</Chip>
                     ))}
                 </div>
             )}
-        </section>
+        </Card>
     );
 }
 

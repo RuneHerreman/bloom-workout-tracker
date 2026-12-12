@@ -103,10 +103,15 @@ public sealed class UserPreferencesTests
     [Theory]
     [InlineData(new DashboardRing[0])]
     [InlineData(new[] { DashboardRing.Calories, DashboardRing.Calories })]
-    [InlineData(new[] { DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep, DashboardRing.Steps })]
+    [InlineData(new[] { DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep, DashboardRing.Steps, DashboardRing.Protein })]
     [InlineData(new[] { (DashboardRing)42 })]
-    public void The_today_card_has_one_to_three_different_rings(DashboardRing[] rings) =>
+    public void The_today_card_has_one_to_four_different_rings(DashboardRing[] rings) =>
         Assert.ThrowsAny<ArgumentException>(() => UserPreferences.Default.Apply(new PreferenceChanges { DashboardRings = rings }));
+
+    [Fact]
+    public void The_today_card_takes_four_rings() =>
+        Assert.Equal(4, UserPreferences.Default.Apply(new PreferenceChanges
+        { DashboardRings = [DashboardRing.Calories, DashboardRing.Training, DashboardRing.Sleep, DashboardRing.Steps] }).DashboardRings.Count);
 
     [Fact]
     public void Apply_rejects_undefined_enum_values()

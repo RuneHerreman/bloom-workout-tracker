@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import Sheet from "../../components/ui/Sheet.tsx";
 import { GEAR_KINDS, KIND_LABELS, type GearKind } from "./gearKinds.ts";
 import GearIcon from "./GearIcon.tsx";
-import { useBackCloses } from "../../hooks/useBackCloses.ts";
 
 interface Props {
     name: string;
@@ -21,18 +21,7 @@ interface Props {
  */
 function GearIconPicker({ name, kind, picked, guessed, disabled, onPick }: Props) {
     const [open, setOpen] = useState(false);
-    // Back (the phone gesture) closes it instead of leaving the page.
-    useBackCloses(() => setOpen(false), open);
-    const rootRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!open) return;
-        const close = (e: PointerEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false); };
-        const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-        document.addEventListener("pointerdown", close);
-        document.addEventListener("keydown", esc);
-        return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
-    }, [open]);
+    const btnRef = useRef<HTMLButtonElement>(null);
 
     function pick(k: GearKind | null) {
         setOpen(false);
@@ -40,13 +29,14 @@ function GearIconPicker({ name, kind, picked, guessed, disabled, onPick }: Props
     }
 
     return (
-        <div className="gear-icon-picker" ref={rootRef}>
-            <button type="button" className="gear-item-icon gear-item-icon-btn" aria-haspopup="true" aria-expanded={open}
+        <div className="gear-icon-picker">
+            <button ref={btnRef} type="button" className="gear-item-icon gear-item-icon-btn" aria-haspopup="dialog" aria-expanded={open}
                 aria-label={`Icon for ${name}: ${KIND_LABELS[kind]}. Change`} title="Change icon"
                 disabled={disabled} onClick={() => setOpen(o => !o)}>
                 <GearIcon kind={kind} />
             </button>
             {open && (
+                <Sheet title={`Icon for ${name}`} anchor={btnRef} width={17} onClose={() => setOpen(false)} menu>
                 <div className="gear-icon-menu" role="menu" aria-label={`Icon for ${name}`}>
                     <div className="gear-icon-grid">
                         {GEAR_KINDS.map(k => (
@@ -63,6 +53,7 @@ function GearIconPicker({ name, kind, picked, guessed, disabled, onPick }: Props
                         <GearIcon kind={guessed} size={14} /> Auto, from the name
                     </button>
                 </div>
+                </Sheet>
             )}
         </div>
     );

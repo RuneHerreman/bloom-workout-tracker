@@ -11590,6 +11590,15 @@
             ],
             "format": "int32",
             "default": 0
+          },
+          "targetWeightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -13547,6 +13556,15 @@
               "string"
             ],
             "format": "date"
+          },
+          "targetWeightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

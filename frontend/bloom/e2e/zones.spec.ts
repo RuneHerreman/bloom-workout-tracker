@@ -25,7 +25,7 @@ test.describe("heart-rate zones settings", () => {
     test("/profile/zones (automatic, then max heart rate saved with calculated bounds)", async ({ page }, info) => {
         test.skip(allOff(info), "the section is hidden with the module off");
         const saved = await mock(page);
-        await checkPage(page, "/profile/zones", info, async p => {
+        await checkPage(page, "/profile/body#zones", info, async p => {
             await expect(p.getByText("Reached in your activities")).toBeVisible();
             await expect(p.getByTestId("zone-range-1")).toHaveText("≤ 128");
 
@@ -50,7 +50,7 @@ test.describe("heart-rate zones settings", () => {
     test("automatic zones can be saved as they are", async ({ page }, info) => {
         test.skip(allOff(info), "the section is hidden with the module off");
         const saved = await mock(page);
-        await page.goto("/profile/zones");
+        await page.goto("/profile/body#zones");
         await settle(page);
         await page.getByRole("button", { name: "Save zones" }).click();
         await expect(page.locator(".profile-success-banner")).toContainText("Automatic zones are on");
@@ -61,7 +61,7 @@ test.describe("heart-rate zones settings", () => {
     test("editing a bound sends the bounds, a bad bound blocks saving", async ({ page }, info) => {
         test.skip(allOff(info), "the section is hidden with the module off");
         const saved = await mock(page);
-        await page.goto("/profile/zones");
+        await page.goto("/profile/body#zones");
         await settle(page);
         await page.getByRole("radio", { name: "Max HR" }).click();
         await page.getByLabel("Zone 2 upper bound in bpm").fill("100");
@@ -76,7 +76,7 @@ test.describe("heart-rate zones settings", () => {
     test("the other methods ask for their own figures", async ({ page }, info) => {
         test.skip(allOff(info), "the section is hidden with the module off");
         await mock(page);
-        await page.goto("/profile/zones");
+        await page.goto("/profile/body#zones");
         await settle(page);
         await page.getByRole("radio", { name: "HR reserve" }).click();
         await expect(page.getByLabel("Resting heart rate (bpm)")).toHaveValue("52");
@@ -90,7 +90,7 @@ test.describe("heart-rate zones settings", () => {
 
     test("with the module off the section says so", async ({ page }, info) => {
         test.skip(!allOff(info), "needs a user with Cardio & routes off");
-        await page.goto("/profile/zones");
+        await page.goto("/profile/body#zones");
         await settle(page);
         await expect(page.getByText("Cardio & routes is turned off")).toBeVisible();
         // The rail doesn't offer it from any other settings screen.

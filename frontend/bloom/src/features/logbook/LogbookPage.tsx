@@ -1,3 +1,4 @@
+import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate, useParams } from "react-router-dom";
 import { getLogs, createLog, deleteLog, peekLogs } from "./api.ts";
@@ -11,6 +12,7 @@ import { getMe, peekMe } from "../auth/api.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
+import Menu from "../../components/ui/Menu.tsx";
 import InboxLink from "../activity-inbox/InboxLink.tsx";
 import LogSideBar from "./components/LogSideBar.tsx";
 import LogDetail from "./components/LogDetail.tsx";
@@ -431,25 +433,11 @@ const LogbookPage = () => {
                 action={
                     <div className="header-action-group">
                         <InboxLink />
-                        <button
-                            type="button"
-                            className="header-icon-btn"
-                            aria-label="Export logs"
-                            title="Export logs"
-                            onClick={() => setExportOpen(true)}
-                        >
-                            <Upload size={15} />
-                        </button>
-                        <button
-                            type="button"
-                            className="header-icon-btn"
-                            aria-label="Import logs"
-                            title="Import logs"
-                            onClick={() => navigate("/import")}
-                        >
-                            <Download size={15} />
-                        </button>
-                        <Button text="Log workout" style="green hide-on-phone" icon={<Plus size={14} />} onClick={() => setStartOpen(true)} />
+                        <Menu label="Logbook actions" actions={[
+                            { label: "Import workouts", icon: <Download size={16} />, onSelect: () => navigate("/import") },
+                            { label: "Export workouts", icon: <Upload size={16} />, onSelect: () => setExportOpen(true) },
+                        ]} />
+                        <HeaderAddButton label="Log workout" onClick={() => setStartOpen(true)} />
                     </div>
                 }
                 shortcuts={[

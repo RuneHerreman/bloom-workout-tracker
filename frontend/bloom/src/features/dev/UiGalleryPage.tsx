@@ -1,5 +1,22 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Moon, Sun, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, Download, Dumbbell, Moon, Pencil, Plus, Settings2, Sun, Trash2, Upload } from "lucide-react";
+import Button from "../../components/ui/Button.tsx";
+import Tooltip from "../../components/ui/Tooltip.tsx";
+import Checkbox from "../../components/ui/Checkbox.tsx";
+import DataTable, { Num, type Columns } from "../../components/ui/DataTable.tsx";
+import InfoHint from "../../components/general/InfoHint.tsx";
+import LegacyButton from "../../components/general/ButtonComponent.tsx";
+import Field, { FieldGrid } from "../../components/ui/Field.tsx";
+import Input from "../../components/ui/Input.tsx";
+import Select from "../../components/ui/Select.tsx";
+import Switch from "../../components/ui/Switch.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
+import EmptyState from "../../components/ui/EmptyState.tsx";
+import Toolbar, { SearchField } from "../../components/ui/Toolbar.tsx";
+import Stepper from "../../components/ui/Stepper.tsx";
+import Badge from "../../components/ui/Badge.tsx";
+import FilterMenu from "../../components/ui/FilterMenu.tsx";
+import Menu from "../../components/ui/Menu.tsx";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import Card from "../../components/ui/Card.tsx";
@@ -12,6 +29,7 @@ import ChartReadout from "../../components/ui/ChartReadout.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import Chip from "../../components/ui/Chip.tsx";
+import ReorderList from "../../components/ui/ReorderList.tsx";
 import MoreLink from "../../components/ui/MoreLink.tsx";
 import InlineArrow from "../../components/ui/InlineArrow.tsx";
 import ChangeArrow from "../../components/ui/ChangeArrow.tsx";
@@ -125,6 +143,191 @@ const LOG_MONTHS: { label: string; count: number; logs: { name: string; meta: st
     ] },
 ];
 
+const TYPES = [{ value: "strength", label: "Strength", count: 31 }, { value: "cardio", label: "Cardio", count: 6 }, { value: "plyo", label: "Plyometric", count: 2 }] as const;
+const MUSCLES = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Quads", "Hamstrings", "Glutes"].map(m => ({ value: m, label: m }));
+
+const VARIANTS = ["primary", "secondary", "ghost", "danger", "danger-ghost", "link"] as const;
+
+interface Lift { id: string; name: string; muscle: string; equipment: string; best: number; sets: number; last: string | null }
+const LIFTS: Lift[] = [
+    { id: "1", name: "Bench Press", equipment: "Barbell", muscle: "Chest", best: 82.5, sets: 46, last: "6 Nov" },
+    { id: "2", name: "Squat", equipment: "Barbell", muscle: "Quads", best: 110, sets: 38, last: "21 Oct" },
+    { id: "3", name: "Barbell Row", equipment: "Barbell", muscle: "Back", best: 70, sets: 41, last: "6 Nov" },
+    { id: "4", name: "Dumbbell Romanian Deadlift, Paused, Tempo 3-1-1", equipment: "Dumbbells", muscle: "Hamstrings", best: 32, sets: 12, last: "15 Oct" },
+    { id: "5", name: "Incline Dumbbell Press", equipment: "Dumbbells", muscle: "Chest", best: 30, sets: 22, last: null },
+    { id: "7", name: "Leg Press", equipment: "Machine", muscle: "Quads", best: 180, sets: 30, last: "21 Oct" },
+    { id: "8", name: "Overhead Press", equipment: "Barbell", muscle: "Shoulders", best: 50, sets: 33, last: "2 Nov" },
+    { id: "6", name: "Lat Pulldown", equipment: "Cable", muscle: "Back", best: 65, sets: 27, last: "6 Nov" },
+];
+
+function ButtonsDemo() {
+    return (
+        <Demo name="Button" note="primary (one per screen), secondary, ghost, danger, danger-ghost, link; md and sm; icon, icon-only (tooltip), disabled">
+            <Card>
+                <div className="gallery-stack">
+                    {VARIANTS.map(v => (
+                        <div key={v} className="gallery-row">
+                            <code className="gallery-code">{v}</code>
+                            <Button variant={v}>Save</Button>
+                            <Button variant={v} icon={<Plus aria-hidden />}>New goal</Button>
+                            <Button variant={v} iconEnd={<ChevronDown aria-hidden />}>Options</Button>
+                            {v !== "link" && <Button variant={v} iconOnly label="Edit" icon={<Pencil aria-hidden />} />}
+                            {v !== "link" && <Button variant={v} iconOnly label="Settings" icon={<Settings2 aria-hidden />} />}
+                            <Button variant={v} disabled>Disabled</Button>
+                        </div>
+                    ))}
+                    <div className="gallery-row">
+                        <code className="gallery-code">size sm</code>
+                        {VARIANTS.filter(v => v !== "link").map(v => <Button key={v} variant={v} size="sm" icon={<Upload aria-hidden />}>Import</Button>)}
+                        {VARIANTS.filter(v => v !== "link").map(v => <Button key={`${v}-i`} variant={v} size="sm" iconOnly label="Settings" icon={<Settings2 aria-hidden />} />)}
+                    </div>
+                    <div className="gallery-row"><code className="gallery-code">block</code><div style={{ flex: 1 }}><Button variant="primary" block>Start workout</Button></div></div>
+                </div>
+            </Card>
+            <Card>
+                <div className="gallery-row">
+                    <code className="gallery-code">legacy</code>
+                    <LegacyButton style="green" text="green" onClick={() => {}} />
+                    <LegacyButton style="white" text="white" onClick={() => {}} />
+                    <LegacyButton style="modern" text="modern" onClick={() => {}} />
+                    <LegacyButton style="red" text="red" onClick={() => {}} />
+                    <span className="gallery-note">ButtonComponent and ~40 one-off button classes; each page moves to Button as it is redone</span>
+                </div>
+            </Card>
+        </Demo>
+    );
+}
+
+function OverlaysDemo() {
+    return (
+        <Demo name="Tooltip / InfoHint / Menu" note="tooltip: hover or keyboard focus, a few words; InfoHint: a tap opens an explanation; Menu: actions, no heading">
+            <Card>
+                <div className="gallery-row">
+                    <Tooltip text="Export as CSV"><button type="button" className="gallery-btn">Hover me</button></Tooltip>
+                    <span>Est. 1RM <InfoHint title="Estimated one-rep max">Your best set, run through the Epley formula: weight × (1 + reps / 30).</InfoHint></span>
+                    <Menu actions={[{ label: "Edit", icon: <Pencil size={16} />, onSelect: () => {} }, { label: "Export", icon: <Download size={16} />, onSelect: () => {} }, { label: "Delete", icon: <Trash2 size={16} />, onSelect: () => {}, danger: true }]} />
+                </div>
+            </Card>
+        </Demo>
+    );
+}
+
+const LIFT_COLUMNS: Columns<Lift> = [
+    { accessorKey: "name", header: "Exercise", meta: { primary: true, sub: r => r.equipment } },
+    { accessorKey: "muscle", header: "Muscle", meta: { hideBelow: "md" } },
+    { accessorKey: "best", header: "Best", cell: ({ row }) => <Num value={row.original.best} unit="kg" />, meta: { align: "end" } },
+    { accessorKey: "sets", header: "Sets", meta: { align: "end", hideBelow: "sm" } },
+    { accessorKey: "last", header: "Last done", meta: { hideBelow: "md" } },
+];
+
+function TableDemo() {
+    const [loading, setLoading] = useState(false);
+    return (
+        <Demo name="DataTable" note="TanStack Table in shadcn's data-table layout: search, faceted filters with counts, Columns menu; sort by any header; checkboxes and row menus on hover; bulk bar; pager with rows per page">
+            <Card>
+                <DataTable label="Lifts" noun="exercises" data={LIFTS} columns={LIFT_COLUMNS} getRowId={r => r.id}
+                    search="Search exercises" facets={[{ column: "muscle", label: "Muscle" }]} columnPicker
+                    initialSort={[{ id: "best", desc: true }]} pageSize={5} loading={loading}
+                    toolbarEnd={<Button variant="ghost" onClick={() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>Reload</Button>}
+                    bulkActions={(rows, clear) => <>
+                        <Button size="sm" variant="ghost" icon={<Download aria-hidden />} onClick={clear}>Export</Button>
+                        <Button size="sm" variant="danger-ghost" icon={<Trash2 aria-hidden />} onClick={clear}>Delete {rows.length}</Button>
+                    </>}
+                    rowActions={r => <Menu label={`Actions for ${r.name}`} actions={[{ label: "Edit", icon: <Pencil size={16} />, onSelect: () => {} }, { label: "Delete", icon: <Trash2 size={16} />, onSelect: () => {}, danger: true }]} />}
+                />
+            </Card>
+            <Card>
+                <DataTable label="Empty" data={[] as Lift[]} columns={LIFT_COLUMNS} getRowId={r => r.id}
+                    empty={<EmptyState variant="block" icon={<Dumbbell size={20} />} action={<Button variant="primary" icon={<Plus aria-hidden />}>New exercise</Button>}>No exercises yet</EmptyState>} />
+            </Card>
+            <div className="gallery-row">
+                <Checkbox label="Not everything is logged" defaultChecked />
+                <Checkbox label="Include warm-ups" />
+                <Checkbox label="Disabled" disabled />
+            </div>
+        </Demo>
+    );
+}
+
+function FormsDemo() {
+    const [on, setOn] = useState(true);
+    const [off, setOff] = useState(false);
+    const [unit, setUnit] = useState("kg");
+    const [q, setQ] = useState("");
+    const [types, setTypes] = useState<string[]>(["strength"]);
+    const [muscles, setMuscles] = useState<string[]>([]);
+    const [sort, setSort] = useState<string[]>(["new"]);
+    const [week, setWeek] = useState(50);
+    return (
+        <>
+            <Demo name="Field / Input / Select" note="label above, unit inside the box, hint or error below; native select with Bloom's box">
+                <Card>
+                    <FieldGrid>
+                        <Field label="First name"><Input defaultValue="Frans" /></Field>
+                        <Field label="Body weight" info="Used for relative strength and calorie estimates."><Input inputMode="decimal" defaultValue="80" suffix="kg" /></Field>
+                        <Field label="Goal type"><Select value={unit} onChange={setUnit} options={[{ value: "kg", label: "Lift a weight" }, { value: "reps", label: "Do more reps" }, { value: "time", label: "Run a distance faster" }]} /></Field>
+                        <Field label="Target date" hint="Optional"><Input type="date" /></Field>
+                        <Field label="Email" error="That isn't an email address"><Input defaultValue="frans@" /></Field>
+                        <Field label="Disabled"><Input disabled defaultValue="Can't touch this" /></Field>
+                    </FieldGrid>
+                </Card>
+            </Demo>
+
+            <Demo name="SettingRow / Switch" note="label left, control right, space between rows (no lines); a one-line hint at most, (i) for more">
+                <Card>
+                    <SettingRow label="Cardio & routes" hint="Route maps and the Cardio tab" checked={on} onChange={setOn} />
+                    <SettingRow label="Leaderboard" checked={off} onChange={setOff} />
+                    <SettingRow label="Weight unit" info="Changes how weights show everywhere. Stored values stay in kg."
+                        control={id => <Select aria-labelledby={id} size="sm" value={unit} onChange={setUnit} options={[{ value: "kg", label: "Kilograms" }, { value: "lb", label: "Pounds" }]} />} />
+                    <SettingRow label="Delete account" control={<button type="button" className="gallery-btn">Delete</button>} />
+                </Card>
+                <div className="gallery-row"><Switch checked={on} onChange={setOn} label="Alone" /><Switch checked={false} onChange={() => {}} label="Off" disabled /></div>
+            </Demo>
+
+            <Demo name="Toolbar / SearchField / FilterMenu / Stepper / Menu" note="filters above a list: search grows, menus say what is picked">
+                <Card>
+                    <Toolbar label="Filter logs" end={<Menu actions={[{ label: "Export", icon: <Download size={16} />, onSelect: () => {} }, { label: "Duplicate", icon: <Copy size={16} />, onSelect: () => {} }, { label: "Delete", icon: <Trash2 size={16} />, onSelect: () => {}, danger: true }]} />}>
+                        <SearchField value={q} onChange={setQ} placeholder="Search logs" />
+                        <FilterMenu label="Type" options={TYPES} selected={types} onChange={setTypes} />
+                        <FilterMenu label="Muscles" options={MUSCLES} selected={muscles} onChange={setMuscles} />
+                        <Button icon={<Plus aria-hidden />}>New</Button>
+                        <FilterMenu label="Sort" single options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }, { value: "vol", label: "Most volume" }]} selected={sort} onChange={setSort} />
+                    </Toolbar>
+                </Card>
+                <div className="gallery-row">
+                    <Stepper unit="week" value={`2026 W${week}`} onPrev={() => setWeek(w => w - 1)} onNext={() => setWeek(w => w + 1)} nextDisabled={week >= 50} />
+                    <Stepper unit="month" value="December 2026" onPrev={() => {}} onNext={() => {}} nextDisabled />
+                </div>
+            </Demo>
+
+            <Demo name="Badge" note="counts and statuses">
+                <div className="gallery-row"><Badge>3</Badge><Badge tone="accent">New</Badge><Badge tone="danger">Undone</Badge><Badge tone="warn">Draft</Badge><Badge icon={<Dumbbell size={11} />}>Custom</Badge></div>
+            </Demo>
+
+            <Demo name="EmptyState" note="inline: one quiet line in a card; block: an empty page or list">
+                <Card>
+                    <EmptyState icon={<Dumbbell size={16} />}>No strength sets this week</EmptyState>
+                </Card>
+                <Card>
+                    <EmptyState variant="block" icon={<Dumbbell size={20} />} action={<button type="button" className="gallery-btn">Log a workout</button>}>No workouts in December yet</EmptyState>
+                </Card>
+            </Demo>
+        </>
+    );
+}
+
+function ReorderDemo() {
+    const [order, setOrder] = useState(["Calories", "Training days", "Sleep"]);
+    return (
+        <Demo name="ReorderList" note="put a short list in order: drag the grip, or arrow keys on it; optional remove">
+            <div style={{ maxWidth: "20rem" }}>
+                <ReorderList label="Rings, in order" min={1} items={order.map(o => ({ key: o, label: o }))}
+                    onReorder={setOrder} onRemove={k => setOrder(order.filter(o => o !== k))} />
+            </div>
+        </Demo>
+    );
+}
+
 function UiGalleryPage() {
     const { dark, toggle } = useDarkModeContext();
     const [range, setRange] = useState("1m");
@@ -136,6 +339,11 @@ function UiGalleryPage() {
             <PageHeader title="UI gallery" subtitle="Every shared component in its states (dev builds only)" back={{ to: "/dashboard", label: "Dashboard" }}
                 actions={<button type="button" className="gallery-btn" onClick={toggle}>{dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}{dark ? "Light" : "Dark"}</button>} />
             <div className="gallery-body">
+                <ButtonsDemo />
+                <FormsDemo />
+                <OverlaysDemo />
+                <TableDemo />
+
                 <Demo name="PageHeader" note="back button on the left of the title; the page header above is one">
                     <PageHeader title="Hiking" subtitle="Sat 12 Dec, 19.72 km" back={{ to: "/logbook", label: "Logbook" }} actions={<button type="button" className="gallery-btn">Edit</button>} />
                 </Demo>
@@ -244,6 +452,7 @@ function UiGalleryPage() {
                     </div>
                 </Demo>
 
+                <ReorderDemo />
                 <Demo name="Chip / Segmented" note="one look for filters and range pickers">
                     <div className="gallery-row">
                         {["Chest", "Back", "Legs", "Recently used"].map(c => <Chip key={c} selected={chip === c} onClick={() => setChip(c)}>{c}</Chip>)}

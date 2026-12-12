@@ -1,0 +1,79 @@
+# Bloom UI rules
+
+The design system in one page. `SKILL.md` says how to work; this says what the result must look like. The
+`ui-reviewer` agent checks diffs against it. `AGENTS.md` ("Frontend UI/UX rules") adds the tested basics:
+breakpoints, touch targets, contrast and accessibility.
+
+The feel: **tight, calm, quiet**. Little text, space instead of lines, one green action per view. When in doubt,
+take something away.
+
+## 1. Kit first
+- Every element that shows up more than once is a component in `src/components/ui/`, with an entry in the
+  `/dev/ui` gallery (`features/dev/UiGalleryPage.tsx`). Need a new look? Add a variant or prop to the kit
+  component, not a class in the feature.
+- Feature CSS (`features/<feature>/<feature>.css`) does **layout only**: grid, gap, order, widths. It doesn't
+  style buttons, inputs, menus, chips or tiles.
+- Which component for what:
+
+  | Need | Use |
+  |---|---|
+  | Any button | `Button` (`primary`, `secondary`, `ghost`, `soft`, `danger`, `danger-ghost`, `link`; `sm`; `iconOnly` + `label`) |
+  | Text, number, password, long text | `Field` + `Input` / `PasswordInput` / `Textarea`, `FieldGrid` for rows of fields |
+  | A choice from a list | `Select` (styled native); 2–5 options side by side: `Segmented`; filters: `Chip` |
+  | A setting | `SettingRow` with `Switch`, `Select` or a `Button` as its control |
+  | Any popup | `Sheet` (popover on desktop, bottom sheet ≤768, portalled to `body`) |
+  | Actions under ⋯ | `Menu`; filters above a list: `Toolbar` + `SearchField` + `FilterMenu` (`iconOnly` in narrow sidebars) |
+  | Numbers in a card | `StatGrid` / `MetricTile`; rows of cards: `TileGrid` |
+  | A list of records | `ListCard`; real tabular data: `DataTable` (TanStack) |
+  | Put things in order | `ReorderList` (drag the grip, arrow keys) |
+  | Nothing to show yet | `EmptyState` (icon, one line, one action) |
+  | A hint | `Tooltip` (a few words), `InfoHint` (an explanation behind ⓘ) |
+  | Page and card titles | `PageHeader`, `CardHeader`, `SectionHeader` + `MoreLink` |
+
+## 2. Buttons
+- **Every button is a pill** (`--btn-radius: 999px`); icon-only buttons are circles. No square buttons, anywhere.
+- **One primary (green) per view.** In a page header that's the main action ("Log workout"); everything else in
+  the header is `soft` (tinted pill, no border) or the ⋯ `Menu`.
+- In dialogs, sheets and cards the actions sit **on the right, as wide as their text**: never stretched
+  full-width, never side by side at 50/50. Order from left to right: quiet → primary, so the primary is under the
+  thumb. A destructive action goes on the far left.
+- Touch: 44 px high on `pointer: coarse` (2.75rem); 24 px hit box minimum everywhere.
+
+## 3. No lines
+- **No hairlines** between rows, list items, sections, table rows, card headers and footers. Separate with
+  space (`gap`), grouping, and tinted surfaces (`--surface-less-light` rows, stat tiles, hover rows).
+- Allowed: the borders of inputs and cards, the sidebar/tab-bar edges, the page header's bottom edge, and the
+  logbook's notebook-style set rows (they are the look of that screen).
+- No `border-top` "to make it look finished". If two blocks run together, add space.
+
+## 4. Type and text
+- Only the scale in `shared.css`: `--text-2xs` 11 · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 18 ·
+  `xl` 22 · `2xl` 28 · `3xl` 40. Page and big titles use the serif; everything else the sans.
+- Labels sit **4 px above** their input (`.ui-field { gap: 0.25rem }`); fields in a grid are `1rem` apart vertically.
+- Focus on inputs is the border colour, not a glow.
+- **Helper text only where the control isn't clear on its own.** Otherwise leave it out, or put it behind an ⓘ
+  `InfoHint`. No marketing copy, no "Here you can…", no restating the label. A hint is one line.
+- Empty states: one short sentence and the action. Placeholders show an example, not an instruction.
+- Muted text uses `--ink-muted`, never `opacity`.
+
+## 5. Popups and menus
+- Every dropdown, menu, picker and popover is a `Sheet` (or `Menu` / `FilterMenu`, which use it): anchored
+  popover above 768 px, bottom sheet below, portalled to `document.body` so no card clips it, Escape and an
+  outside click close it, focus is trapped.
+- Menu rows are `ui-menu-item` (icon, label, check for the picked one). Lists inside a menu have no lines.
+- Native `<select>` only through `Select`.
+
+## 6. Size by weight
+- A small or optional thing (a rating, a toggle, a note) lives inline or as a tile in an existing card, never as
+  its own section.
+- Secondary actions (import, export, settings, "by hand" paths) go in the header ⋯ `Menu`, not as links scattered
+  under the content.
+- One emphasis per screen. No new colours, shadows, radii or font sizes: tokens only (`--text-*`, `--radius-*`,
+  `--shadow-sm|widget|pop|card`, `--ink`, `--ink-muted`, `--primary-*`, `--surface-*`).
+
+## 7. Layout
+- Desktop-first, `max-width` queries only, breakpoints 480 · 640 · 768 · 1024 · 1300 · 1500.
+- Grids inside cards use container queries, not the viewport (the same card is narrow on desktop next to a
+  sidebar and wide on a tablet).
+- Dashboard tiles: `TileGrid`; "wide" tiles are half a row at ≤1300 and a full row only at ≤1024.
+- Nothing scrolls sideways at 320 px; wide content goes in an `overflow-x: auto` wrapper.

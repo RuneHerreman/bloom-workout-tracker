@@ -24,7 +24,9 @@ import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import AddExerciseDialog from "../../templates/components/AddExerciseDialog.tsx";
-import { Save, Trash2, Plus, MoreHorizontal, BookmarkPlus, Pencil, Rows3 } from "lucide-react";
+import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3 } from "lucide-react";
+import UiButton from "../../../components/ui/Button.tsx";
+import Menu from "../../../components/ui/Menu.tsx";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";
 import { recentExerciseIds } from "../../quicklog/match.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
@@ -124,9 +126,7 @@ function LogDetail({
     const [lastAddedOrder, setLastAddedOrder] = useState<number | null>(null);
     const [showSticky, setShowSticky] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
-    const [menuOpen, setMenuOpen] = useState(false);
     const actionsRef = useRef<HTMLDivElement>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
     const titleInputRef = useRef<HTMLInputElement>(null);
 
     useMountEffect(() => {
@@ -193,16 +193,6 @@ function LogDetail({
         return () => observer.disconnect();
     }, []);
 
-    useEffect(() => {
-        if (!menuOpen) return;
-        function handleClickOutside(e: MouseEvent) {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                setMenuOpen(false);
-            }
-        }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [menuOpen]);
 
     function handleSetsChange(exerciseOrder: number, sets: LoggedSet[]) {
         setLogExercises(prev =>
@@ -397,52 +387,19 @@ function LogDetail({
                 <div className="actions-row" ref={actionsRef}>
                     {readOnly ? (
                         <>
-                            {canSave && <Button text="Save changes" iconOnly style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />}
-                            {!unsynced && <Button text="Edit" style={canSave ? "white" : "green"} icon={<Pencil size={14} />} onClick={() => setReadOnly(false)} />}
+                            {canSave && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>Save</UiButton>}
+                            {!unsynced && <UiButton icon={<Pencil aria-hidden />} onClick={() => setReadOnly(false)}>Edit</UiButton>}
                         </>
                     ) : (
                         <>
-                            <Button text={isDraft ? "Save log" : "Save changes"} iconOnly style="green" icon={<Save size={14} />} disabled={!canSave || saving} onClick={handleSave} />
-                            {!isDraft && (
-                                <button
-                                    type="button"
-                                    className="icon-btn"
-                                    aria-label="Compact view"
-                                    title="Compact view: read-only and denser"
-                                    onClick={() => setReadOnly(true)}
-                                >
-                                    <Rows3 size={15} />
-                                </button>
-                            )}
+                            {!isDraft && <UiButton variant="ghost" iconOnly label="Compact view" icon={<Rows3 aria-hidden />} onClick={() => setReadOnly(true)} />}
+                            {(canSave || isDraft) && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>Save</UiButton>}
                         </>
                     )}
-                    <div className="overflow-menu" ref={menuRef}>
-                        <button
-                            className="overflow-menu-trigger"
-                            aria-label="More actions"
-                            onClick={() => setMenuOpen(o => !o)}
-                        >
-                            <MoreHorizontal size={16} />
-                        </button>
-                        {menuOpen && (
-                            <div className="overflow-menu-dropdown">
-                                <button
-                                    className="overflow-menu-item"
-                                    onClick={() => { setMenuOpen(false); onCreateTemplate(name, resolveHints(logExercises)); }}
-                                >
-                                    <BookmarkPlus size={14} />
-                                    Create template from log
-                                </button>
-                                <button
-                                    className="overflow-menu-item danger"
-                                    onClick={() => { setMenuOpen(false); onDelete(log.id); }}
-                                >
-                                    <Trash2 size={14} />
-                                    {isDraft ? "Discard draft" : unsynced ? "Discard unsynced log" : "Delete log"}
-                                </button>
-                            </div>
-                        )}
-                    </div>
+                    <Menu actions={[
+                        { label: "Create template from log", icon: <BookmarkPlus size={16} />, onSelect: () => onCreateTemplate(name, resolveHints(logExercises)) },
+                        { label: isDraft ? "Discard draft" : unsynced ? "Discard unsynced log" : "Delete log", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(log.id) },
+                    ]} />
                 </div>
             </div>
 

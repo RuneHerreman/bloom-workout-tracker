@@ -53,7 +53,7 @@ function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatP
     const title = prompt ? "How hard was that session?" : "Session effort";
 
     return (
-        <div ref={tileRef} className="log-summary-effort">
+        <div ref={tileRef} className="ui-stat log-summary-effort">
             <dt>Effort</dt>
             <dd>
                 <button ref={buttonRef} type="button" className="effort-btn" aria-haspopup="dialog" aria-expanded={shown}
@@ -63,7 +63,7 @@ function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatP
                         : <>{value}<EffortMeter value={value} /></>}
                 </button>
             </dd>
-            <dd className="log-summary-caption">
+            <dd className="ui-stat-note">
                 {value === null ? "How hard was it?" : describeSessionRpe(value)}
                 {shown && (
                     <Sheet title={title} subtitle="The whole session, 0 to 10. You can change it later." anchor={tileRef} onClose={close}

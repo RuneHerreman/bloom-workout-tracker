@@ -3395,6 +3395,8 @@ export interface components {
              * @default 0
              */
             trainingShiftPct: number | string;
+            /** Format: double */
+            targetWeightKg?: null | number | string;
         };
         NutritionTargetsData: {
             /** Format: date */
@@ -3819,6 +3821,8 @@ export interface components {
             trainingShiftPct?: null | number | string;
             /** Format: date */
             from?: null | string;
+            /** Format: double */
+            targetWeightKg?: null | number | string;
         };
         SetNutritionTargetsBody: {
             /** Format: int32 */

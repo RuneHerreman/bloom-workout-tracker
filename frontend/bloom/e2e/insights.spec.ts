@@ -142,7 +142,7 @@ test.describe("insights training load", () => {
         await mock(page, { ...loadFixture(), trimpMethod: null });
         await page.reload();
         await open(page);
-        await expect(page.getByRole("link", { name: "heart-rate zones" })).toHaveAttribute("href", "/profile/zones");
+        await expect(page.getByRole("link", { name: "heart-rate zones" })).toHaveAttribute("href", "/profile/body#zones");
     });
 
     test("/insights (load, off: hidden and not asked for)", async ({ page }, info) => {

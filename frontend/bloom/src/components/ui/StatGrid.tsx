@@ -9,6 +9,12 @@ export interface Stat {
     color?: string;
     /** Its share of the group (0-100). When every stat of a group has one, the group shows a proportion bar. */
     share?: number;
+    /** A small muted line under the value ("logged 3 weeks ago"). */
+    note?: ReactNode;
+    /** A small button under the value (log a new weight). */
+    action?: ReactNode;
+    /** `warn`: the value is stale or needs attention. */
+    tone?: "warn";
 }
 
 export interface StatGroup {
@@ -21,9 +27,11 @@ function Stats({ stats }: { stats: Stat[] }) {
     return (
         <dl className="ui-stat-grid">
             {stats.map(s => (
-                <div key={s.label} className="ui-stat">
+                <div key={s.label} className={`ui-stat${s.tone ? ` ${s.tone}` : ""}`}>
                     <dt>{s.color && <span aria-hidden className="ui-stat-dot" style={{ background: s.color }} />}{s.label}</dt>
                     <dd>{s.value}{s.unit && <span className="ui-stat-unit"> {s.unit}</span>}</dd>
+                    {s.note && <dd className="ui-stat-note">{s.note}</dd>}
+                    {s.action && <dd className="ui-stat-action">{s.action}</dd>}
                 </div>
             ))}
         </dl>

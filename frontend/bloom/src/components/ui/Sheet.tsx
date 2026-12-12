@@ -19,22 +19,25 @@ interface SheetProps {
     panelClassName?: string;
     /** What a phone shows instead of `children`, when a bottom sheet wants different controls (a slider for a meter). */
     phoneChildren?: ReactNode;
+    /** The popover shows no heading (a menu of actions or options); the title still names it, and the phone sheet shows it. */
+    menu?: boolean;
 }
 
 /**
- * The one popup: a bottom sheet at ≤768 (built on `Overlay`) and an anchored popover above that: caret, `--shadow-sm` and a
- * 1px border, a focus trap, Escape and an outside click close it, it flips above when there is no room and follows
+ * The one popup: a bottom sheet at ≤768 (built on `Overlay`) and an anchored popover above that: `--shadow-pop`, a 1px border
+ * and no caret, a focus trap, Escape and an outside click close it, it flips above when there is no room and follows
  * scroll and resize. Render it only while it is open.
  */
-function Sheet({ title, onClose, children, anchor, width = 20, subtitle, panelClassName, phoneChildren }: SheetProps) {
+function Sheet({ title, onClose, children, anchor, width = 20, subtitle, panelClassName, phoneChildren, menu }: SheetProps) {
     const phone = useBelow("md");
     // Portalled: the sheet is opened from inside cards and lists whose layout (grids, clipping) would otherwise box it in.
     return phone
         ? createPortal(<Overlay title={title} subtitle={subtitle} panelClassName={panelClassName} onClose={onClose}>{phoneChildren ?? children}</Overlay>, document.body)
-        : <Popover title={title} onClose={onClose} anchor={anchor} width={width}>{children}</Popover>;
+        // In a portal: an ancestor with a container query or a transform would otherwise hold (and clip) the fixed popover.
+        : createPortal(<Popover title={title} onClose={onClose} anchor={anchor} width={width} menu={menu}>{children}</Popover>, document.body);
 }
 
-function Popover({ title, onClose, children, anchor, width }: Pick<SheetProps, "title" | "onClose" | "children" | "anchor"> & { width: number }) {
+function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetProps, "title" | "onClose" | "children" | "anchor" | "menu"> & { width: number }) {
     const ref = useRef<HTMLDivElement>(null);
     const titleId = useId();
     const [pos, setPos] = useState<{ top: number; left: number; caret: number; above: boolean } | null>(null);
@@ -46,7 +49,7 @@ function Popover({ title, onClose, children, anchor, width }: Pick<SheetProps, "
             const el = ref.current;
             if (!a || !el) return;
             const margin = 8;
-            const gap = 10;
+            const gap = 6;
             const w = el.offsetWidth;
             // From the anchor's left edge; when that pokes out of the screen, slid back in (the caret keeps pointing at the anchor).
             const left = Math.min(Math.max(margin, a.left), window.innerWidth - w - margin);
@@ -78,9 +81,9 @@ function Popover({ title, onClose, children, anchor, width }: Pick<SheetProps, "
         ? { top: pos.top, left: pos.left, "--caret-x": `${pos.caret}px`, "--sheet-width": `${width}rem` }
         : { visibility: "hidden", "--sheet-width": `${width}rem` };
     return createPortal(
-        <div ref={ref} className="ui-sheet-pop" role="dialog" aria-labelledby={titleId} tabIndex={-1}
+        <div ref={ref} className={`ui-sheet-pop${menu ? " menu" : ""}`} role="dialog" aria-labelledby={menu ? undefined : titleId} aria-label={menu ? title : undefined} tabIndex={-1}
             data-side={pos?.above ? "above" : "below"} style={style as CSSProperties}>
-            <h2 id={titleId} className="ui-sheet-title">{title}</h2>
+            {!menu && <h2 id={titleId} className="ui-sheet-title">{title}</h2>}
             <div className="ui-sheet-body">{children}</div>
         </div>,
         document.body,

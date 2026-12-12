@@ -11,6 +11,8 @@ import { localTime } from "../bodySeries.ts";
 import { buildingNote, coverageNote, estimateNote, explain, rampNote, signed } from "../loadText.ts";
 import { formatTick, niceAxis, timeTicks } from "./chartAxis.ts";
 import { AXIS_TICK, VizTooltip } from "./ChartParts.tsx";
+import CardHeader from "../../../components/ui/CardHeader.tsx";
+import Card from "../../../components/ui/Card.tsx";
 
 const DAY = 86_400_000;
 /** The API's limit on one request. */
@@ -115,17 +117,14 @@ function CardioPanel({ load, points, period }: { load: TrainingLoadData; points:
     const measured = points.filter(p => p.trimp != null);
     const total = measured.reduce((n, p) => n + p.trimp!, 0);
     return (
-        <section className="panel">
-            <header className="panel-head">
-                <h2 className="panel-title">Cardio load from heart rate</h2>
-                <p className="panel-desc">
+        <Card as="section">
+            <CardHeader title="Cardio load from heart rate" subtitle={<>
                     {load.trimpMethod === "Banister" ? "TRIMP (Banister): minutes, weighted by how much of your heart-rate reserve you used"
                         : load.trimpMethod === "Edwards" ? "TRIMP (Edwards): minutes, weighted by heart-rate zone"
                             : `${sessions(load.heartRateSessions)} with a heart rate this period`}
-                </p>
-            </header>
+                </>} />
             {load.trimpMethod === null ? (
-                <p className="load-note">Set your <Link to="/profile/zones">heart-rate zones</Link> to see how hard these were on your heart.</p>
+                <p className="load-note">Set your <Link to="/profile/body#zones">heart-rate zones</Link> to see how hard these were on your heart.</p>
             ) : measured.length === 0 ? (
                 <p className="load-note">Your activities are still being processed. Check back later.</p>
             ) : (
@@ -134,11 +133,11 @@ function CardioPanel({ load, points, period }: { load: TrainingLoadData; points:
                         tooltip={p => <VizTooltip title={fmtDay(p.t)} rows={[{ label: "TRIMP", value: p.trimp == null ? "None" : whole(p.trimp), color: "var(--viz-axis)" }]} />} />
                     <p className="load-note">
                         {whole(total)} in total. A separate scale from the load above, which also counts your strength sessions.
-                        {load.trimpMethod === "Edwards" && <> With your sex, maximum and resting heart rate in your <Link to="/profile/zones">profile</Link>, Bloom uses Banister's more precise formula.</>}
+                        {load.trimpMethod === "Edwards" && <> With your sex, maximum and resting heart rate in your <Link to="/profile/body#zones">profile</Link>, Bloom uses Banister's more precise formula.</>}
                     </p>
                 </>
             )}
-        </section>
+        </Card>
     );
 }
 
@@ -165,13 +164,13 @@ function LoadView({ from: asked, to }: { from: string | null; to: string }) {
     if (!load || points.length === 0) return <p className="metric-empty">Training science is turned off.</p>;
 
     const ratingOff = !isSessionRpeEnabled(preferences.prompts.sessionRpe);
-    const ratingNote = ratingOff && <>Session effort is turned off, so new sessions get no load. <Link to="/profile/feedback">Turn it on</Link></>;
+    const ratingNote = ratingOff && <>Session effort is turned off, so new sessions get no load. <Link to="/profile/preferences#feedback">Turn it on</Link></>;
     const covered = coverageNote(load.coverage);
 
     if (load.dataDays === 0) {
         return (
-            <section className="panel load-empty">
-                <h2 className="panel-title">No training load yet</h2>
+            <Card as="section" className="load-empty">
+                <CardHeader title="No training load yet" />
                 <p>
                     Rate how hard a session was in your <Link to="/logbook">logbook</Link>. Bloom turns that rating and the session's length into a load,
                     and shows how your fitness and fatigue follow from it.
@@ -179,7 +178,7 @@ function LoadView({ from: asked, to }: { from: string | null; to: string }) {
                 {covered && <p>{covered}</p>}
                 {ratingNote && <p>{ratingNote}</p>}
                 <p><Link to="/methods">How it's worked out</Link></p>
-            </section>
+            </Card>
         );
     }
 
@@ -190,11 +189,8 @@ function LoadView({ from: asked, to }: { from: string | null; to: string }) {
 
     return (
         <>
-            <section className="panel load-panel">
-                <header className="panel-head">
-                    <h2 className="panel-title">Training load</h2>
-                    <p className="panel-desc">From your effort ratings. <Link to="/methods" className="widget-link">How it's worked out</Link></p>
-                </header>
+            <Card as="section" className="load-panel">
+                <CardHeader title="Training load" subtitle={<>From your effort ratings. <Link to="/methods" className="widget-link">How it's worked out</Link></>} />
                 {load.building && <p className="load-building">{buildingNote(load.dataDays)}</p>}
                 <dl className="records">
                     <Stat label="Fitness" hint={hints.fitness} value={whole(today.fitness)} />
@@ -215,7 +211,7 @@ function LoadView({ from: asked, to }: { from: string | null; to: string }) {
                 </ul>
                 {notes.map(n => <p key={n} className="load-note">{n}</p>)}
                 {ratingNote && <p className="load-note">{ratingNote}</p>}
-            </section>
+            </Card>
             {load.heartRateSessions > 0 && <CardioPanel load={load} points={points} period={period} />}
         </>
     );

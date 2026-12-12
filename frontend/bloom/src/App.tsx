@@ -10,6 +10,7 @@ import ForgotPasswordPage from "./features/auth/ForgotPasswordPage.tsx";
 import ResetPasswordPage from "./features/auth/ResetPasswordPage.tsx";
 import SignUpPage from "./features/auth/SignUpPage.tsx";
 import PageLoader from "./components/general/PageLoader.tsx";
+import NotFoundPage from "./components/general/NotFoundPage.tsx";
 import { PreferencesProvider } from "./context/PreferencesContext.tsx";
 
 const DashboardPage   = lazy(routeLoaders["/dashboard"]);
@@ -81,6 +82,7 @@ function App() {
                     <Route path="/import" element={<ImportPage/>}/>
                     <Route path="/activities/:id" element={<ActivityPage/>}/>
                     {UiGalleryPage && <Route path="/dev/ui" element={<UiGalleryPage/>}/>}
+                    <Route path="*" element={<NotFoundPage/>}/>
                 </Route>
             </Routes>
         </AuthProvider>

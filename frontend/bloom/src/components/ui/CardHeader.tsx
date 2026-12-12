@@ -3,7 +3,7 @@ import "./ui.css";
 
 interface CardHeaderProps {
     title: string;
-    subtitle?: string;
+    subtitle?: ReactNode;
     /** A link or icon button on the right, `--card-inset` from the card's edge and centred on the title's first line. */
     action?: ReactNode;
     /** Heading level of the title; the card's place in the page decides it. */

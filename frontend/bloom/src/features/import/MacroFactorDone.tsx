@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, Check, RotateCcw, Undo2 } from "lucide-react";
 import type { ImportMacroFactorOutput } from "../food/types.ts";
+import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n.toLocaleString("en-GB")} ${w}${n === 1 ? "" : "s"}`;
 const fmtDay = (iso: string) => {
@@ -19,18 +20,18 @@ function MacroFactorDone({ done, onUndo, onAgain, onOpen }: { done: MacroFactorI
 
     if (done.undone) {
         return (
-            <div className="imp-card imp-center imp-done">
+            <Card as="div" className="imp-center imp-done">
                 <span className="imp-done-icon muted"><RotateCcw size={24} /></span>
                 <h2>Import undone</h2>
                 <p className="imp-muted">The food, weigh-ins and expenditure from this import were removed. What you logged in Bloom is still there.</p>
                 <button className="imp-btn primary" onClick={onAgain}>Import a file</button>
-            </div>
+            </Card>
         );
     }
 
     const changed = foodDays > 0 || weighIns > 0 || result.expenditureDays > 0;
     return (
-        <div className="imp-card imp-center imp-done">
+        <Card as="div" className="imp-center imp-done">
             <span className="imp-done-icon"><Check size={26} /></span>
             <h2>{foodDays ? `${plural(foodDays, "day")} of food imported` : weighIns ? `${plural(weighIns, "weigh-in")} imported` : changed ? "Expenditure imported" : "Nothing new to import"}</h2>
             <p className="imp-muted">
@@ -66,7 +67,7 @@ function MacroFactorDone({ done, onUndo, onAgain, onOpen }: { done: MacroFactorI
                     )}
                 </div>
             )}
-        </div>
+        </Card>
     );
 }
 export default MacroFactorDone;

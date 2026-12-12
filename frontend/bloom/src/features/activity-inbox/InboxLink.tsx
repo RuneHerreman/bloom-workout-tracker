@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import Button from "../../components/ui/Button.tsx";
 import { Inbox } from "lucide-react";
 import { getActivityInbox } from "./api.ts";
 
@@ -10,11 +10,8 @@ function InboxLink() {
         getActivityInbox().then(items => setPending(items.length)).catch(() => null);
     }, []);
     if (pending === 0) return null;
-    const label = `${pending} workout${pending === 1 ? "" : "s"} waiting`;
     return (
-        <Link to="/logbook/inbox" className="header-icon-btn" aria-label={label} title={label}>
-            <Inbox size={15} aria-hidden />
-        </Link>
+        <Button to="/logbook/inbox" icon={<Inbox aria-hidden />}>{pending} to log</Button>
     );
 }
 

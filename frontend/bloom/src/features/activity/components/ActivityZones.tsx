@@ -20,7 +20,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                 <span>
                     Set your heart-rate zones to see how long this activity was easy and how long hard.
                     {preview && <> A good start is % of max heart rate: with the {Math.round(peak!)} bpm you reached here, zone 5 would begin above {preview[3]} bpm.</>}
-                    {" "}<Link to="/profile/zones">Set up heart-rate zones</Link>
+                    {" "}<Link to="/profile/body#zones">Set up heart-rate zones</Link>
                 </span>
             </p>
         );
@@ -81,7 +81,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                 </table>
             </div>
             <p className="zones-hint">
-                <Link to="/profile/zones">Change zones</Link>. Stopped time isn't counted, and every activity is recounted when you do.
+                <Link to="/profile/body#zones">Change zones</Link>. Stopped time isn't counted, and every activity is recounted when you do.
             </p>
         </div>
     );

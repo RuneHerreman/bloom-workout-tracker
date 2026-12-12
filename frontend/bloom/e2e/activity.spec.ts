@@ -29,7 +29,7 @@ test.describe("activity page", () => {
             await expect(p.locator(".activity-splits tbody tr")).toHaveCount(6);   // 5 km + a partial one
             await expect(p.getByRole("button", { name: "Time" })).toBeVisible();
             // No zones set: a prompt that links to the profile, no table.
-            await expect(p.getByTestId("zones-prompt").getByRole("link", { name: "Set up heart-rate zones" })).toHaveAttribute("href", "/profile/zones");
+            await expect(p.getByTestId("zones-prompt").getByRole("link", { name: "Set up heart-rate zones" })).toHaveAttribute("href", "/profile/body#zones");
             await expect(p.getByTestId("zones")).toHaveCount(0);
         });
     });

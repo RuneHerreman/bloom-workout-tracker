@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
+import Card from "../../components/ui/Card.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { peekExercises, searchExercises, type Exercise } from "../exercises/api.ts";
@@ -47,7 +48,7 @@ function GoalsContent() {
                 {!goals && !failed && <div role="status" aria-label="Loading goals"><Skeleton height="7rem" radius="var(--widget-border-radius)" /></div>}
                 <GoalNotice goals={goals ?? []} titleOf={g => goalTitle(g, nameOf(g))} />
                 {goals && open.length === 0 && (
-                    <p className="goals-empty">No goals yet. Set one, like squatting 140 kg by June, and see how far along you are and when you get there.</p>
+                    <Card><p className="goals-empty">No goals yet. Try "squat 140 kg by June".</p></Card>
                 )}
                 {open.length > 0 && (
                     <ul className="goal-list">

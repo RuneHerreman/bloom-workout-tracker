@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Minus, Plus, X } from "lucide-react";
+import InfoHint from "../../../components/general/InfoHint.tsx";
+import Chip from "../../../components/ui/Chip.tsx";
 import { MUSCLE_HINTS, MUSCLE_TREE, areaOf, canonicalMuscle, inTree, normalizeMuscles } from "../muscles.ts";
 
 interface MuscleTreePickerProps {
@@ -63,11 +65,8 @@ function MuscleTreePicker({ value, onChange, otherSuggestions = [], error }: Mus
     }
 
     return (
-        <fieldset className="exercise-form-field muscle-tree" aria-describedby="muscle-tree-hint">
-            <legend>Muscles</legend>
-            <small id="muscle-tree-hint" className="exercise-form-hint">
-                Tick an area for the area in general, or open it to pick the muscles.
-            </small>
+        <fieldset className="ui-field muscle-tree">
+            <legend className="ui-field-label">Muscles <InfoHint label="About muscles">Tick an area for the area in general, or open it to pick muscles.</InfoHint></legend>
             <ul className="muscle-tree-areas">
                 {MUSCLE_TREE.map(({ area, muscles }) => {
                     const state = stateOf(area, muscles);
@@ -109,13 +108,12 @@ function MuscleTreePicker({ value, onChange, otherSuggestions = [], error }: Mus
                                             type="button"
                                             role="checkbox"
                                             aria-checked={picked.has(m)}
-                                            className={`muscle-tree-muscle${picked.has(m) ? " selected" : ""}`}
+                                            className={`ui-chip muscle-tree-muscle${picked.has(m) ? " selected" : ""}`}
                                             title={MUSCLE_HINTS[m]}
                                             onClick={() => toggleMuscle(m)}
                                         >
-                                            {picked.has(m) ? <Check size={11} /> : <Plus size={11} />}
+                                            {picked.has(m) ? <Check size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
                                             <span>{m}</span>
-                                            {MUSCLE_HINTS[m] && <small>{MUSCLE_HINTS[m]}</small>}
                                         </button>
                                     ))}
                                 </div>
@@ -123,43 +121,34 @@ function MuscleTreePicker({ value, onChange, otherSuggestions = [], error }: Mus
                         </li>
                     );
                 })}
-                <li className={`muscle-tree-area other${others.length ? " some" : ""}`}>
-                    <div className="muscle-tree-other">
-                        <span className="muscle-tree-name">Other</span>
-                        <div className="exercise-form-muscles">
-                            {others.map(m => (
-                                <span key={m} className="exercise-form-muscle selected">
-                                    {m}
-                                    <button type="button" aria-label={`Remove ${m}`} onClick={() => onChange(value.filter(x => x !== m))}>
-                                        <X size={10} />
-                                    </button>
-                                </span>
-                            ))}
-                            <input
-                                className="exercise-form-muscle-input"
-                                value={other}
-                                placeholder="e.g. Neck"
-                                aria-label="Add a muscle that isn't listed"
-                                onChange={e => setOther(e.target.value)}
-                                onKeyDown={e => {
-                                    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addOther(other); }
-                                    if (e.key === "Backspace" && other === "" && others.length) onChange(value.filter(x => x !== others[others.length - 1]));
-                                }}
-                            />
-                        </div>
-                        {otherPicks.length > 0 && (
-                            <div className="exercise-form-suggestions">
-                                {otherPicks.map(m => (
-                                    <button key={m} type="button" className="exercise-library-chip" onClick={() => addOther(m)}>
-                                        <Plus size={10} /> {m}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
+                <li className="muscle-tree-other">
+                    <div className="muscle-tree-other-box">
+                        {others.map(m => (
+                            <span key={m} className="ui-chip selected muscle-tree-tag">
+                                {m}
+                                <button type="button" aria-label={`Remove ${m}`} onClick={() => onChange(value.filter(x => x !== m))}><X size={12} /></button>
+                            </span>
+                        ))}
+                        <input
+                            className="muscle-tree-other-input"
+                            value={other}
+                            placeholder={others.length ? "" : "Other muscle, e.g. neck"}
+                            aria-label="Add a muscle that isn't listed"
+                            onChange={e => setOther(e.target.value)}
+                            onKeyDown={e => {
+                                if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addOther(other); }
+                                if (e.key === "Backspace" && other === "" && others.length) onChange(value.filter(x => x !== others[others.length - 1]));
+                            }}
+                        />
                     </div>
+                    {otherPicks.length > 0 && (
+                        <div className="muscle-tree-picks">
+                            {otherPicks.map(m => <Chip key={m} icon={<Plus size={12} aria-hidden />} onClick={() => addOther(m)}>{m}</Chip>)}
+                        </div>
+                    )}
                 </li>
             </ul>
-            {error && <small className="exercise-form-error">{error}</small>}
+            {error && <small className="ui-field-hint error">{error}</small>}
         </fieldset>
     );
 }

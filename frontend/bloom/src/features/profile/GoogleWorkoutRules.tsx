@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import Chip from "../../components/ui/Chip.tsx";
-import Segmented from "../../components/general/Segmented.tsx";
+import SettingRow from "../../components/ui/SettingRow.tsx";
+import Field from "../../components/ui/Field.tsx";
+import Input from "../../components/ui/Input.tsx";
+import Select from "../../components/ui/Select.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Sheet from "../../components/ui/Sheet.tsx";
 import { setGoogleExerciseRules, type InboxMode } from "../google-health/api.ts";
 
 const MODES: { value: InboxMode; label: string }[] = [
     { value: "Inbox", label: "Ask me" },
-    { value: "Auto", label: "By rules" },
-    { value: "Off", label: "Off" },
+    { value: "Auto", label: "Log automatically" },
+    { value: "Off", label: "Don't fetch" },
 ];
 
 const CATEGORIES = [
@@ -17,12 +23,6 @@ const CATEGORIES = [
     { value: "strength", label: "Strength" },
     { value: "other", label: "Other" },
 ];
-
-const HINTS: Record<InboxMode, string> = {
-    Inbox: "Workouts from Google Health wait here until you log or dismiss them.",
-    Auto: "Workouts that match are logged at once. The rest, and any that overlap a workout you logged yourself, wait here.",
-    Off: "Bloom doesn't fetch workouts from Google Health.",
-};
 
 /** What happens to the workouts Google Health reports. Saved as soon as it changes. */
 function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, categories: initialCategories }: {
@@ -51,32 +51,42 @@ function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, cat
     const toggle = (value: string) =>
         save({ categories: categories.includes(value) ? categories.filter(c => c !== value) : [...categories, value] });
 
+    const rulesButton = useRef<HTMLButtonElement>(null);
+    const [rulesOpen, setRulesOpen] = useState(false);
+    const kinds = categories.length === 0 ? "every kind" : categories.map(c => CATEGORIES.find(x => x.value === c)?.label ?? c).join(", ").toLowerCase();
+    const hint = mode === "Inbox" ? "They wait under Workouts waiting"
+        : mode === "Auto" ? `${kinds[0].toUpperCase()}${kinds.slice(1)}, ${minMinutes}+ min; the rest wait`
+        : "Not fetched";
+
     return (
-        <div className="google-workout-rules" role="group" aria-label="Workouts from Google Health">
-            <div className="google-workout-rules-head">
-                <span className="google-workout-rules-title" id="google-workout-rules-title">Workouts from Google Health</span>
-                <Segmented label="What to do with workouts" options={MODES} value={mode} onChange={value => save({ mode: value })} size="sm" />
-            </div>
-            <p className="google-workout-rules-hint">{HINTS[mode]}</p>
-            {mode === "Auto" && (
-                <>
-                    <label className="google-workout-rules-minutes">
-                        Only workouts of at least
-                        <input type="number" inputMode="numeric" min={0} max={600} value={minMinutes}
-                            onChange={e => setMinMinutes(Math.max(0, Math.min(600, Number(e.target.value) || 0)))}
-                            onBlur={() => save({ minMinutes })} />
-                        minutes
-                    </label>
-                    <div className="google-workout-rules-kinds" role="group" aria-label="Kinds of workout logged at once">
-                        {CATEGORIES.map(c => (
-                            <Chip key={c.value} selected={categories.includes(c.value)} onClick={() => toggle(c.value)}>{c.label}</Chip>
-                        ))}
+        <>
+            <SettingRow icon={<span className="app-logo-spacer" aria-hidden />} label="Workouts" hint={hint}
+                control={id => <>
+                    {mode === "Auto" && (
+                        <Button ref={rulesButton} size="sm" variant="ghost" iconOnly label="Rules" icon={<SlidersHorizontal aria-hidden />}
+                            aria-expanded={rulesOpen} onClick={() => setRulesOpen(o => !o)} />
+                    )}
+                    <Select aria-labelledby={id} size="sm" value={mode} options={MODES} onChange={value => save({ mode: value as InboxMode })} />
+                </>} />
+            {rulesOpen && mode === "Auto" && (
+                <Sheet title="Log automatically" subtitle="Others, and any that overlap a workout you logged, wait for you." anchor={rulesButton} width={20} onClose={() => setRulesOpen(false)}>
+                    <div className="google-workout-rules">
+                        <Field label="Shortest workout">
+                            <Input type="number" inputMode="numeric" min={0} max={600} suffix="min" value={minMinutes}
+                                onChange={e => setMinMinutes(Math.max(0, Math.min(600, Number(e.target.value) || 0)))}
+                                onBlur={() => save({ minMinutes })} />
+                        </Field>
+                        <div className="ui-field">
+                            <span className="ui-field-label" id="google-rule-kinds">Kinds (none picked: all)</span>
+                            <div className="google-workout-rules-kinds" role="group" aria-labelledby="google-rule-kinds">
+                                {CATEGORIES.map(c => <Chip key={c.value} selected={categories.includes(c.value)} onClick={() => toggle(c.value)}>{c.label}</Chip>)}
+                            </div>
+                        </div>
                     </div>
-                    <p className="google-workout-rules-hint">{categories.length === 0 ? "Every kind of workout counts." : "Only the picked kinds are logged at once."}</p>
-                </>
+                </Sheet>
             )}
             {error && <div className="error-banner">{error}</div>}
-        </div>
+        </>
     );
 }
 

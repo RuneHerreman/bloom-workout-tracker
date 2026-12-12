@@ -66,7 +66,7 @@ test.describe("today card", () => {
         test.skip(off(info.project.name), "health data is off for this user");
         await mockToday(page, { ...reduced, state: "NoData", signals: [], reasons: [] }, nothing);
         await checkPage(page, "/dashboard", info, async p => {
-            await expect(card(p).getByRole("link", { name: "Connect an app" })).toHaveAttribute("href", "/profile/apps");
+            await expect(card(p).getByRole("link", { name: "Connect an app" })).toHaveAttribute("href", "/profile/connections");
         });
     });
 
