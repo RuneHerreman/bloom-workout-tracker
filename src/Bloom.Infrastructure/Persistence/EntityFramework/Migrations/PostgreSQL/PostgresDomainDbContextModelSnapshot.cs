@@ -304,6 +304,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Vo2Max")
+                        .HasColumnType("numeric");
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "Date");
@@ -312,6 +315,63 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsUnique();
 
                     b.ToTable("HeartMetrics", (string)null);
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Health.HeartRateDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AvgBpm")
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MaxBpm")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MinBpm")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SampleCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Samples", "Bloom.Domain.Health.HeartRateDay.Samples#HeartRateSamples", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.PrimitiveCollection<string>("Bpm")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("OffsetsS")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("Samples")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Source", "Date")
+                        .IsUnique();
+
+                    b.ToTable("HeartRateDays", (string)null);
                 });
 
             modelBuilder.Entity("Bloom.Domain.Health.SleepSession", b =>
@@ -853,6 +913,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<DateTime?>("HeartRateLookedUpAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HeartRateSource")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<Guid>("LoggedWorkoutId")
                         .HasColumnType("uuid");
 
@@ -950,6 +1017,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<double?>("MovingSeconds")
                                 .HasColumnType("double precision");
+
+                            b1.Property<DateTime?>("StartedAtUtc")
+                                .HasColumnType("timestamp with time zone");
                         });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Streams", "Bloom.Domain.Routes.ActivityRoute.Streams#RouteStreams", b1 =>
@@ -1323,6 +1393,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                 });
 
             modelBuilder.Entity("Bloom.Domain.Health.HeartMetrics", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Health.HeartRateDay", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
                         .WithMany()

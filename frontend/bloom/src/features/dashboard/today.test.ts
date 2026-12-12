@@ -15,9 +15,9 @@ const day: HealthData = {
         { date: "2026-12-10", source: "Oura", startUtc: "", endUtc: "", utcOffsetMinutes: 0, asleepMin: 430, awakeMin: null, lightMin: null, deepMin: null, remMin: null, efficiencyPct: null, score: null, bedtime: "23:00:00", wakeTime: "07:00:00" },
         { date: "2026-12-10", source: "Oura", startUtc: "", endUtc: "", utcOffsetMinutes: 0, asleepMin: 25, awakeMin: null, lightMin: null, deepMin: null, remMin: null, efficiencyPct: null, score: null, bedtime: "23:00:00", wakeTime: "07:00:00" },
     ],
-    heart: [],
+    heart: [], heartRate: [],
 };
-const nothing: HealthData = { activity: [], sleep: [], heart: [] };
+const nothing: HealthData = { activity: [], sleep: [], heart: [], heartRate: [] };
 
 describe("today", () => {
     it("shows last night with naps, HRV, resting heart rate and steps", () => {

@@ -17,6 +17,15 @@ public sealed record GoogleSleepRecord(string Id, DateTimeOffset Start, DateTime
 /// <summary>A once-a-day value (resting heart rate in bpm, HRV in ms) for a local calendar day.</summary>
 public sealed record GoogleDailyValue(DateOnly Date, decimal Value);
 
+/// <summary>One weigh-in; <paramref name="Time"/> carries the person's UTC offset, so its date is the local day.</summary>
+public sealed record GoogleWeightSample(DateTimeOffset Time, decimal Kg);
+
+/// <summary>One body fat reading (percent), timed like <see cref="GoogleWeightSample"/>.</summary>
+public sealed record GoogleBodyFatSample(DateTimeOffset Time, decimal Percent);
+
+/// <summary>One heart-rate sample (beats per minute) at a moment.</summary>
+public sealed record GoogleHeartRateSample(DateTimeOffset Time, int Bpm);
+
 /// <summary>The Google Health API, in the terms the use cases need. The adapter handles paging and window limits.</summary>
 public interface IGoogleHealthClient
 {
@@ -38,6 +47,20 @@ public interface IGoogleHealthClient
     Task<IReadOnlyList<GoogleDailyValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
     /// <summary>Daily HRV (RMSSD, ms) for local dates in [from, to).</summary>
     Task<IReadOnlyList<GoogleDailyValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
+
+    /// <summary>Daily blood oxygen average (percent) for local dates in [from, to).</summary>
+    Task<IReadOnlyList<GoogleDailyValue>> GetDailyOxygenSaturation(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
+    /// <summary>Daily respiratory rate (breaths per minute) for local dates in [from, to).</summary>
+    Task<IReadOnlyList<GoogleDailyValue>> GetDailyRespiratoryRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
+    /// <summary>Daily VO2 max estimate (ml/kg/min) for local dates in [from, to).</summary>
+    Task<IReadOnlyList<GoogleDailyValue>> GetDailyVo2Max(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
+    /// <summary>Weigh-ins taken in [from, to), oldest first.</summary>
+    Task<IReadOnlyList<GoogleWeightSample>> GetWeights(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
+    /// <summary>Body fat readings taken in [from, to), oldest first.</summary>
+    Task<IReadOnlyList<GoogleBodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
+
+    /// <summary>Heart-rate samples (a few seconds apart) taken in [from, to), oldest first.</summary>
+    Task<IReadOnlyList<GoogleHeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
 
     /// <summary>
     /// Subscribes this person to webhook notifications for the data types Bloom reads. Returns the subscription id,

@@ -66,6 +66,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "Vitamins, minerals and the rest get a goal or limit, from reference values or your own." : "The nutrient breakdown shows amounts only; your own targets are kept." },
     { group: "feedback", key: "trainingDayTargets", label: "Training-day targets", kind: "switch", available: true,
       hint: on => on ? "If your goal asks for it, training days get more calories and rest days less." : "Every day shows your average targets; your goal keeps its choice." },
+    { group: "feedback", key: "substituteHeartRate", label: "Heart rate from Google Health", kind: "switch", available: true,
+      hint: on => on ? "Routes without heart rate borrow it from Google Health (only while Health data is on), marked as such." : "Routes without heart rate stay without it; heart rate already borrowed is kept." },
     { group: "feedback", key: "adjustedWeightSuggestions", label: "Weight suggestions", kind: "switch", available: true,
       hint: on => on ? "New sets suggest a weight from your recent sets and your target reps, held back when readiness is low or after a break." : "New sets don't suggest a weight; last time's still shows if that's on." },
 

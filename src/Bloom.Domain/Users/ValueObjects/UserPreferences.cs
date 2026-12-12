@@ -103,6 +103,8 @@ public record UserPreferences : ValueObject
     public bool NutrientTargets { get; init; } = true;
     /// <summary>With "more on training days" in your goal, days show training or rest targets instead of the average (#130).</summary>
     public bool TrainingDayTargets { get; init; } = true;
+    /// <summary>Activities with a route but no heart rate borrow it from Google Health, marked as such (#186). Takes effect only while the health data module is on.</summary>
+    public bool SubstituteHeartRate { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -183,6 +185,7 @@ public record UserPreferences : ValueObject
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
             TrainingDayTargets = changes.TrainingDayTargets ?? TrainingDayTargets,
             NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
+            SubstituteHeartRate = changes.SubstituteHeartRate ?? SubstituteHeartRate,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,

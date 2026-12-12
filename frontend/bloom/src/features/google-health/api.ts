@@ -17,6 +17,7 @@ export interface SyncGoogleHealthResponse {
     steps: number;
     sleep: number;
     heart: number;
+    body?: number;
 }
 
 export type GoogleHealthSyncResult = SyncGoogleHealthResponse;

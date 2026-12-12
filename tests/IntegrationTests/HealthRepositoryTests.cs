@@ -1,3 +1,4 @@
+using Bloom.Domain.Health.ValueObjects;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.GoogleHealth;
@@ -157,7 +158,7 @@ public sealed class HealthRepositoryTests(PostgresFixture db)
         await TestData.Save(db, async ctx =>
         {
             var repo = new HeartMetricsRepository(ctx);
-            await repo.Save(HeartMetrics.Create(user.Id, d2, HealthDataSource.Whoop, "h2", 49, 71.2m, 97m, 14.5m, 0.35m));
+            await repo.Save(HeartMetrics.Create(user.Id, d2, HealthDataSource.Whoop, "h2", 49, 71.2m, 97m, 14.5m, 0.35m, 47.3m));
             await repo.Save(HeartMetrics.Create(user.Id, d1, HealthDataSource.Whoop, "h1", restingHr: 51));
         });
 
@@ -168,7 +169,7 @@ public sealed class HealthRepositoryTests(PostgresFixture db)
         Assert.Equal([d2], (await repo.ForUser(user.Id, d2, d2)).Select(h => h.Date));
         var loaded = await repo.BySourceAndExternalId(user.Id, HealthDataSource.Whoop, "h2");
         Assert.NotNull(loaded);
-        Assert.Equal((49, 71.2m, 97m, 14.5m, 0.35m), (loaded.RestingHr, loaded.HrvRmssdMs, loaded.SpO2Pct, loaded.RespiratoryRate, loaded.SkinTempDeltaC));
+        Assert.Equal((49, 71.2m, 97m, 14.5m, 0.35m, 47.3m), (loaded.RestingHr, loaded.HrvRmssdMs, loaded.SpO2Pct, loaded.RespiratoryRate, loaded.SkinTempDeltaC, loaded.Vo2Max));
     }
 
     [SkippableFact]
@@ -194,5 +195,27 @@ public sealed class HealthRepositoryTests(PostgresFixture db)
 
         await using var ctx = db.NewDomainContext();
         Assert.Equal(53, (await new HeartMetricsRepository(ctx).BySourceAndExternalId(user.Id, HealthDataSource.Whoop, "dup"))!.RestingHr);
+    }
+
+    [SkippableFact]
+    public async Task A_heart_rate_day_round_trips_its_samples_and_a_range_lists_only_summaries()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var date = new DateOnly(2025, 4, 2);
+        var day = HeartRateDay.Create(user.Id, date, HealthDataSource.GoogleHealth, HeartRateSamples.Create([10, 15, 20], [60, 70, 80]));
+        await TestData.Save(db, ctx => new HeartRateDayRepository(ctx).Save(day));
+        // The same day from the same source twice is refused: a re-import replaces instead.
+        await Assert.ThrowsAsync<DbUpdateException>(() => TestData.Save(db, ctx => new HeartRateDayRepository(ctx).Save(
+            HeartRateDay.Create(user.Id, date, HealthDataSource.GoogleHealth, HeartRateSamples.Create([1], [50])))));
+
+        await using var ctx = db.NewDomainContext();
+        var repo = new HeartRateDayRepository(ctx);
+        var loaded = Assert.Single(await repo.BySourceAndDates(user.Id, HealthDataSource.GoogleHealth, [date]));
+        Assert.Equal([60, 70, 80], loaded.Samples.Bpm);
+        Assert.Equal([10, 15, 20], loaded.Samples.OffsetsS);
+        var summary = Assert.Single(await repo.Summaries(user.Id, date.AddDays(-1), date.AddDays(1)));
+        Assert.Equal((date, 3, 70m, 60, 80), (summary.Date, summary.SampleCount, summary.AvgBpm, summary.MinBpm, summary.MaxBpm));
+        Assert.Empty(await repo.Summaries(user.Id, date.AddDays(1), date.AddDays(5)));
     }
 }

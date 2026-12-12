@@ -177,6 +177,58 @@ export function RestingHrMetric({ def }: { def: MetricDef }) {
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
 }
 
+export function HeartRateMetric({ def }: { def: MetricDef }) {
+    const p = usePeriod(def);
+    const { data, loading, error, from } = useHealth(p);
+    const model = useMemo(() => dailyModel(p, data, loading, error, from, {
+        days: h => h.heartRate.map(x => ({ date: x.date, value: x.avgBpm })),
+        kind: "line", format: v => fmt(v), unit: "bpm", upIsGood: null,
+        legend: "Average heart rate", note: "The average of every reading that day, from your watch.", empty: noSource,
+        extraFacts: days => {
+            const shown = new Set(days.map(d => d.date));
+            const mine = data?.heartRate.filter(x => shown.has(x.date)) ?? [];
+            return mine.length ? [
+                { label: "Lowest reading", value: `${fmt(Math.min(...mine.map(x => x.minBpm)))} bpm` },
+                { label: "Highest reading", value: `${fmt(Math.max(...mine.map(x => x.maxBpm)))} bpm` },
+            ] : [];
+        },
+    }), [p, data, loading, error, from]);
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+export function Vo2MaxMetric({ def }: { def: MetricDef }) {
+    const p = usePeriod(def);
+    const { data, loading, error, from } = useHealth(p);
+    const model = useMemo(() => dailyModel(p, data, loading, error, from, {
+        days: h => h.heart.filter(x => x.vo2Max != null).map(x => ({ date: x.date, value: x.vo2Max! })),
+        kind: "line", format: v => fmt(v, 1), unit: "ml/kg/min", upIsGood: true,
+        legend: "VO2 max", note: "Your watch's estimate of how much oxygen you can use; higher is fitter.", empty: noSource,
+    }), [p, data, loading, error, from]);
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+export function Spo2Metric({ def }: { def: MetricDef }) {
+    const p = usePeriod(def);
+    const { data, loading, error, from } = useHealth(p);
+    const model = useMemo(() => dailyModel(p, data, loading, error, from, {
+        days: h => h.heart.filter(x => x.spO2Pct != null).map(x => ({ date: x.date, value: x.spO2Pct! })),
+        kind: "line", format: v => fmt(v, 1), unit: "%", upIsGood: null,
+        legend: "Blood oxygen", note: "The daily average. Most people sit between 95 and 100 percent.", empty: noSource,
+    }), [p, data, loading, error, from]);
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+export function RespiratoryRateMetric({ def }: { def: MetricDef }) {
+    const p = usePeriod(def);
+    const { data, loading, error, from } = useHealth(p);
+    const model = useMemo(() => dailyModel(p, data, loading, error, from, {
+        days: h => h.heart.filter(x => x.respiratoryRate != null).map(x => ({ date: x.date, value: x.respiratoryRate! })),
+        kind: "line", format: v => fmt(v, 1), unit: "per min", upIsGood: null,
+        legend: "Respiratory rate", note: "Breaths per minute while you sleep; it rises a little when you are ill or worn down.", empty: noSource,
+    }), [p, data, loading, error, from]);
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
 export function StepsMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { data, loading, error, from } = useHealth(p);

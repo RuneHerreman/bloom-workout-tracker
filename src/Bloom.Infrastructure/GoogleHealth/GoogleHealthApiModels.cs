@@ -48,11 +48,31 @@ internal sealed record GoogleDailyHeartRateVariability(
     double? DeepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds
 );
 
+internal sealed record GoogleSampleTime(DateTimeOffset PhysicalTime, string? UtcOffset = null);
+
+internal sealed record GoogleWeightDto(GoogleSampleTime? SampleTime, double? WeightGrams);
+
+internal sealed record GoogleBodyFatDto(GoogleSampleTime? SampleTime, double? Percentage);
+
+internal sealed record GoogleDailyOxygenSaturationDto(GoogleDate? Date, double? AveragePercentage);
+
+internal sealed record GoogleDailyRespiratoryRateDto(GoogleDate? Date, double? BreathsPerMinute);
+
+internal sealed record GoogleDailyVo2MaxDto(GoogleDate? Date, double? Vo2Max);
+
+internal sealed record GoogleHeartRateDto(GoogleSampleTime? SampleTime, long? BeatsPerMinute);
+
 internal sealed record GoogleDataPoint(
     string? Name,
     GoogleSleepDto? Sleep,
     GoogleDailyRestingHeartRate? DailyRestingHeartRate,
-    GoogleDailyHeartRateVariability? DailyHeartRateVariability
+    GoogleDailyHeartRateVariability? DailyHeartRateVariability,
+    GoogleHeartRateDto? HeartRate = null,
+    GoogleWeightDto? Weight = null,
+    GoogleBodyFatDto? BodyFat = null,
+    GoogleDailyOxygenSaturationDto? DailyOxygenSaturation = null,
+    GoogleDailyRespiratoryRateDto? DailyRespiratoryRate = null,
+    GoogleDailyVo2MaxDto? DailyVo2Max = null
 );
 
 internal sealed record GoogleListDataPointsResponse(List<GoogleDataPoint>? DataPoints, string? NextPageToken);

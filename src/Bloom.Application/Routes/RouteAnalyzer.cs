@@ -90,7 +90,8 @@ public static class RouteAnalyzer
             hr.Count > 0 ? Math.Round(hr.Average(), 1) : null,
             hr.Count > 0 ? (int)Math.Round(hr.Max()) : null,
             cadence.Count > 0 ? Math.Round(cadence.Average(), 1) : null,
-            power.Count > 0 ? Math.Round(power.Average(), 1) : null);
+            power.Count > 0 ? Math.Round(power.Average(), 1) : null,
+            firstTime is { } start ? DateTime.SpecifyKind(start, DateTimeKind.Utc) : null);
     }
 
     // ── Streams ──────────────────────────────────────────────────────────────

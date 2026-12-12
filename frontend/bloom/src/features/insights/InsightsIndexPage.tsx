@@ -26,7 +26,7 @@ const LOADING_PERIOD: Record<string, string> = {
     lifts: "Est. 1RM, 6 months", workouts: "Last 8 weeks", volume: "Last 8 weeks", muscles: "Sets a week, 4 weeks", effort: "Avg RIR, 8 weeks",
     load: "Fitness, 8 weeks", records: "Last 6 months", weight: "Last 30 days", "body-fat": "Last readings", calories: "Last 7 days", protein: "Last 7 days",
     macros: "Avg, last 7 days", "protein-per-kg": "Last 7 days", expenditure: "Last 8 weeks", "energy-balance": "Per day, 8 weeks", sleep: "Last 7 nights",
-    hrv: "Last 7 days", "resting-hr": "Last 7 days", steps: "Last 7 days", cardio: "Distance, 8 weeks", routes: "Every GPS track", gear: "Shoes, bike, belt",
+    hrv: "Last 7 days", "resting-hr": "Last 7 days", "heart-rate": "Daily average, lowest and highest", "vo2-max": "Daily estimate", spo2: "Daily average", "respiratory-rate": "Daily average", steps: "Last 7 days", cardio: "Distance, 8 weeks", routes: "Every GPS track", gear: "Shoes, bike, belt",
     "best-efforts": "From your GPS activities",
 };
 
@@ -129,6 +129,8 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
             if (!cardio) return undefined;
             return { period: "Distance, 8 weeks", chart: <MiniBars values={cardio.weeklyKm} lastIsToday color="var(--chart-1)" />, value: one(cardio.weeklyKm.at(-1) ?? 0, 1), unit: "km this week" };
         }
+        case "heart-rate": case "vo2-max": case "spo2": case "respiratory-rate":
+            return { period: "Daily average, lowest and highest", chart: null, empty: "Open the chart" };
         case "routes":
             return { period: "Every GPS track", chart: null, empty: "Open the map" };
         case "gear":

@@ -35,6 +35,8 @@ export interface Streams {
     zones?: HeartRateZones | null;
     /** Moving seconds in each of the five zones, adding up to the moving time; null without heart rate or clock. */
     zoneSeconds?: number[] | null;
+    /** Where `hr` came from when it is borrowed rather than the file's own ("GoogleHealth"); null when it is the activity's own. */
+    hrSource?: "GoogleHealth" | null;
 }
 
 type Num = number | string;
@@ -59,6 +61,7 @@ interface StreamsWire {
     speedMps: readonly (Num | null)[] | null;
     zones?: Parameters<typeof normalizeZones>[0];
     zoneSeconds?: readonly Num[] | null;
+    hrSource?: string | null;
 }
 
 export function normalizeStreams(o: StreamsWire): Streams {
@@ -96,6 +99,7 @@ export function normalizeStreams(o: StreamsWire): Streams {
         speedMps: series(o.speedMps),
         zones: normalizeZones(o.zones),
         zoneSeconds: o.zoneSeconds ? o.zoneSeconds.map(num) : null,
+        hrSource: o.hrSource === "GoogleHealth" ? "GoogleHealth" : null,
     };
 }
 

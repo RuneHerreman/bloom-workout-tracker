@@ -41,12 +41,24 @@ export interface HeartMetricsData {
     spO2Pct: number | null;
     respiratoryRate: number | null;
     skinTempDeltaC: number | null;
+    vo2Max?: number | null;
+}
+
+/** One day's heart rate (UTC day) from the preferred source: the average, lowest and highest of its samples. */
+export interface HeartRateDayData {
+    date: string;
+    source: string;
+    sampleCount: number;
+    avgBpm: number;
+    minBpm: number;
+    maxBpm: number;
 }
 
 export interface GetHealthDataOutput {
     activity: DailyActivityData[];
     sleep: SleepSessionData[];
     heart: HeartMetricsData[];
+    heartRate: HeartRateDayData[];
 }
 
 

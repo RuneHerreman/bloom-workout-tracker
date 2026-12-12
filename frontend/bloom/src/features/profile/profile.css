@@ -273,7 +273,8 @@
 
 /* ── Google Health connection (shares the Strava card) ─────────────────────── */
 
-.google-health-logo { background: var(--primary); }
+/* Google asks for its "G" on a white tile, light or dark. */
+.google-health-logo { background: #fff; border: 1px solid var(--border-light); }
 
 .google-health-confirm {
     display: flex;

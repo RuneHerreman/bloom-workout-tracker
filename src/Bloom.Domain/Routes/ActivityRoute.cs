@@ -17,7 +17,7 @@ public readonly record struct ActivityRouteId(Guid Value) : IEntityId;
 public class ActivityRoute : AggregateRoot<ActivityRouteId>
 {
     /// <summary>Bump when the processing changes what it stores; the backfill then rebuilds older routes.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public const int MaxFailureReasonLength = 300;
 
@@ -36,6 +36,10 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     /// <summary>Douglas-Peucker simplified track as a Google encoded polyline (precision 5).</summary>
     public string? Polyline { get; private set; }
     public RouteStreams? Streams { get; private set; }
+    /// <summary>Where the heart rate in <see cref="Streams"/> came from when it is not the activity's own file (null = the file's own, or none).</summary>
+    public HeartRateSource? HeartRateSource { get; private set; }
+    /// <summary>When a source was last asked for heart rate for this activity and (maybe) found none; throttles the lookups.</summary>
+    public DateTime? HeartRateLookedUpAt { get; private set; }
     /// <summary>Moving time per heart-rate zone, as of the zones in <see cref="ZoneTimes.Fingerprint"/>; null until counted.</summary>
     public ZoneTimes? ZoneTimes { get; private set; }
     /// <summary>The fastest stretches inside the activity (see <see cref="ValueObjects.BestEfforts"/>); null until calculated.</summary>
@@ -81,6 +85,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         Stats = stats;
         Polyline = polyline;
         Streams = streams;
+        HeartRateSource = null; // a new file brings its own heart rate (or none); a borrowed one is fetched again
+        HeartRateLookedUpAt = null;
         ZoneTimes = null; // counted from the old streams
         BestEfforts = null;
         ValidateState();
@@ -98,10 +104,36 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         Stats = null;
         Polyline = null;
         Streams = null;
+        HeartRateSource = null;
+        HeartRateLookedUpAt = null;
         ZoneTimes = null;
         BestEfforts = null;
         ValidateState();
     }
+
+    /// <summary>
+    /// Gives a route without heart rate one from another source (same length as the streams, null where there was no sample).
+    /// Never replaces the file's own heart rate. Summary heart rate follows, and the zone counting is dropped so it is redone.
+    /// </summary>
+    public void SubstituteHeartRate(int?[] hr, HeartRateSource source, DateTime now)
+    {
+        if (Status != RouteStatus.Processed || Streams is not { } streams || Stats is not { } stats)
+            throw new InvalidOperationException("Only a processed route can borrow heart rate.");
+        if (streams.Hr is not null && HeartRateSource is null)
+            throw new InvalidOperationException("The activity has its own heart rate; it is never replaced.");
+        if (hr.Length != streams.Count) throw new ArgumentException("One heart rate value per sample.", nameof(hr));
+        var values = hr.Where(h => h is > 0).Select(h => h!.Value).ToList();
+        if (values.Count == 0) throw new ArgumentException("No heart rate to store.", nameof(hr));
+
+        Streams = streams with { Hr = hr };
+        Stats = stats with { AvgHr = Math.Round(values.Average(), 1), MaxHr = values.Max() };
+        HeartRateSource = source;
+        HeartRateLookedUpAt = now;
+        ZoneTimes = null;
+    }
+
+    /// <summary>Notes that a source was asked for heart rate and had none (yet), so it isn't asked again right away.</summary>
+    public void MarkHeartRateLookedUp(DateTime now) => HeartRateLookedUpAt = now;
 
     /// <summary>Stores the zone counting (null drops it, e.g. when the user removed their zones). Only a processed route has one.</summary>
     public void SetZoneTimes(ZoneTimes? zoneTimes)

@@ -1,3 +1,4 @@
+using Bloom.Domain.Body;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
@@ -49,6 +50,10 @@ public class DisconnectGoogleHealth(
             foreach (var a in await activity.BySource(userId, source, ct)) { await activity.Remove(a); deleted++; }
             var sleep = uow.Repo<ISleepSessionRepository>();
             foreach (var s in await sleep.BySource(userId, source, ct)) { await sleep.Remove(s); deleted++; }
+            var body = uow.Repo<IBodyMeasurementRepository>();
+            foreach (var b in (await body.ForUser(userId, ct: ct)).Where(b => b.Source == BodyMeasurementSource.GoogleHealth)) { await body.Remove(b); deleted++; }
+            var days = uow.Repo<IHeartRateDayRepository>();
+            foreach (var d in await days.BySource(userId, source, ct)) { await days.Remove(d); deleted++; }
             var heart = uow.Repo<IHeartMetricsRepository>();
             foreach (var h in await heart.BySource(userId, source, ct)) { await heart.Remove(h); deleted++; }
         }

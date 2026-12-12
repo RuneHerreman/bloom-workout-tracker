@@ -36,6 +36,7 @@ public static class UpdateUserPreferencesController
             WeeklyCheckIn = b.Feedback?.WeeklyCheckIn,
             TrainingDayTargets = b.Feedback?.TrainingDayTargets,
             NutrientTargets = b.Feedback?.NutrientTargets,
+            SubstituteHeartRate = b.Feedback?.SubstituteHeartRate,
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
             QuickLog = b.LoggingAids?.QuickLog,

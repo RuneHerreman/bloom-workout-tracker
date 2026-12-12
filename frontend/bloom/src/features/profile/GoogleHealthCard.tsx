@@ -3,6 +3,7 @@ import { RefreshCw } from "lucide-react";
 import Button from "../../components/general/ButtonComponent.tsx";
 import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, syncGoogleHealth, type GoogleHealthStatus } from "../google-health/api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
+import GoogleLogo from "./GoogleLogo.tsx";
 
 const RESULT_MESSAGES: Record<string, string> = {
     "missing-scope": "Google Health wasn't connected: allow access to activity, sleep and health metrics when approving.",
@@ -56,8 +57,8 @@ function GoogleHealthCard() {
         setNotice(null);
         try {
             const r = await syncGoogleHealth();
-            const total = r.steps + r.sleep + r.heart;
-            setNotice(total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep and ${r.heart} days of heart data.`);
+            const total = r.steps + r.sleep + r.heart + (r.body ?? 0);
+            setNotice(total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep and ${r.heart} days of heart data and ${r.body ?? 0} weigh-ins.`);
             setStatus(await getGoogleHealthStatus());
         } catch (e) {
             setError((e as { error?: string })?.error ?? "Sync failed. Try again, or connect Google Health again.");
@@ -87,13 +88,13 @@ function GoogleHealthCard() {
             {error && <div className="error-banner">{error}</div>}
             <div className="strava-connection">
                 <div className="strava-connection-info">
-                    <div className="strava-logo google-health-logo" aria-hidden>G</div>
+                    <div className="strava-logo google-health-logo" aria-hidden><GoogleLogo /></div>
                     <div className="strava-connection-text">
                         <span className="strava-connection-name">Google Health</span>
                         <span className="strava-connection-date">
                             {status.connected
                                 ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "new data within a minute" : "syncs daily"}`
-                                : "Steps, sleep, resting heart rate and HRV"}
+                                : "Steps, sleep, heart rate, weight and more"}
                         </span>
                     </div>
                 </div>

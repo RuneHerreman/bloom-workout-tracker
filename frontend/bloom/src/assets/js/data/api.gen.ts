@@ -2166,6 +2166,7 @@ export interface components {
             weeklyCheckIn?: null | boolean;
             nutrientTargets?: null | boolean;
             trainingDayTargets?: null | boolean;
+            substituteHeartRate?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2179,6 +2180,7 @@ export interface components {
             weeklyCheckIn: boolean;
             nutrientTargets: boolean;
             trainingDayTargets: boolean;
+            substituteHeartRate: boolean;
         };
         FoodBody: {
             name: string;
@@ -2277,6 +2279,7 @@ export interface components {
             activity: components["schemas"]["DailyActivityData"][];
             sleep: components["schemas"]["SleepSessionData"][];
             heart: components["schemas"]["HeartMetricsData"][];
+            heartRate: components["schemas"]["HeartRateDayData"][];
         };
         GetHeartRateZonesOutput: {
             zones: null | components["schemas"]["HeartRateZonesData"];
@@ -2376,6 +2379,7 @@ export interface components {
             polyline: string;
             zones: null | components["schemas"]["HeartRateZonesData"];
             zoneSeconds: null | (number | string)[];
+            hrSource?: null | components["schemas"]["HeartRateSource"];
         };
         GetSessionReadinessOutput: {
             low: boolean;
@@ -2545,6 +2549,8 @@ export interface components {
             respiratoryRate: null | number | string;
             /** Format: double */
             skinTempDeltaC: null | number | string;
+            /** Format: double */
+            vo2Max?: null | number | string;
         };
         HeartMetricsRecordBody: {
             /** Format: date */
@@ -2562,6 +2568,21 @@ export interface components {
             /** Format: double */
             skinTempDeltaC?: null | number | string;
         };
+        HeartRateDayData: {
+            /** Format: date */
+            date: string;
+            source: string;
+            /** Format: int32 */
+            sampleCount: number | string;
+            /** Format: double */
+            avgBpm: number | string;
+            /** Format: int32 */
+            minBpm: number | string;
+            /** Format: int32 */
+            maxBpm: number | string;
+        };
+        /** @enum {unknown} */
+        HeartRateSource: "GoogleHealth" | null;
         /** @enum {unknown} */
         HeartRateZoneMethod: "MaxHr" | "HeartRateReserve" | "Lthr" | "Automatic";
         HeartRateZonesData: {

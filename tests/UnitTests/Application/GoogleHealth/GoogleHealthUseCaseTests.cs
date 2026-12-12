@@ -23,7 +23,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         return user;
     }
 
-    private GoogleHealthImportService Import() => new(_google, CreateLogger<GoogleHealthImportService>());
+    private GoogleHealthImportService Import() => new(_google, new SubstituteHeartRate(_google, TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateLogger<GoogleHealthImportService>());
     private ConnectGoogleHealth Connect(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), _google, Import(), CreateLogger<ConnectGoogleHealth>());
     private SyncGoogleHealth Sync(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), Import());
     private HandleGoogleHealthNotification Notify() => new(UnitOfWork, Import(), CreateLogger<HandleGoogleHealthNotification>());

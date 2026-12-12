@@ -39,7 +39,8 @@ public sealed record FeedbackPatch(
     bool? ExpenditureEstimate = null,
     bool? WeeklyCheckIn = null,
     bool? NutrientTargets = null,
-    bool? TrainingDayTargets = null);
+    bool? TrainingDayTargets = null,
+    bool? SubstituteHeartRate = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(

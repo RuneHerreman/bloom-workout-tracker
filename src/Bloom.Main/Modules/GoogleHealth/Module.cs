@@ -19,6 +19,7 @@ public static class Module
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GoogleHealthOptions>>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddHttpClient<IGoogleHealthClient, GoogleHealthApiClient>();
+        services.AddScoped<SubstituteHeartRate>();
         services.AddScoped<GoogleHealthImportService>();
 
         // The inbox is always there (the webhook endpoint depends on it); it is only drained when webhooks are on.

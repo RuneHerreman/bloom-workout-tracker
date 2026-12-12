@@ -40,6 +40,12 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
     /// </summary>
     Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default);
 
+    /// <summary>
+    /// The user's processed routes with a clock but no heart rate of their own or borrowed, that started at or after <paramref name="since"/>
+    /// and haven't been looked up since <paramref name="retryBefore"/> (never looked up counts). At most <paramref name="take"/>, newest first.
+    /// </summary>
+    Task<IReadOnlyList<ActivityRoute>> NeedingHeartRate(UserId userId, DateTime since, DateTime retryBefore, int take, CancellationToken ct = default);
+
     /// <summary>The best efforts of every processed route of the user that has any, oldest first, without loading the streams.</summary>
     Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default);
 

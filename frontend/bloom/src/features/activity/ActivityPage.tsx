@@ -14,6 +14,7 @@ import SplitsTable from "./components/SplitsTable.tsx";
 import SelectionStats from "./components/SelectionStats.tsx";
 import type { Range } from "./rangeStats.ts";
 import ActivityZones from "./components/ActivityZones.tsx";
+import ActivityHrSource from "./components/ActivityHrSource.tsx";
 import ActivityBestEfforts from "./components/ActivityBestEfforts.tsx";
 import ActivityPrs from "./components/ActivityPrs.tsx";
 import { useRouteBestEfforts } from "./useRouteBestEfforts.ts";
@@ -103,6 +104,7 @@ function ActivityContent({ id }: { id: string }) {
                             <ActivityMap streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} />
                         </ActivitySection>
                         <ActivitySection id="charts" title="Analysis">
+                            <ActivityHrSource streams={streams} />
                             <ActivityCharts streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} onSelect={setSelection} />
                             <div ref={statsRef} className="activity-selection-slot">
                                 {selection && <SelectionStats streams={streams} range={selection} onClear={clearSelection} />}

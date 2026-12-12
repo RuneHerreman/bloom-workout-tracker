@@ -217,6 +217,44 @@ public sealed class RouteTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Borrowed_heart_rate_round_trips_marked_and_a_route_that_has_it_is_not_looked_up_again()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var workout = LoggedWorkout.Create(user.Id, "No heart rate",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, DistanceUnit.Km)], Fixture)],
+            loggedAt: new DateTime(2025, 2, 3, 8, 0, 0, DateTimeKind.Utc));
+        var analysis = RouteAnalyzer.Analyze(TrackParser.Parse(Fixture));
+        var route = ActivityRoute.CreateProcessed(user.Id, workout.Id, "Outdoor Run", workout.LoggedAt, WorkoutRouteSync.Hash(Fixture),
+            new DateTime(2025, 2, 3, 9, 0, 0, DateTimeKind.Utc), analysis.Stats with { AvgHr = null, MaxHr = null }, analysis.Polyline, analysis.Streams with { Hr = null });
+        await TestData.Save(db, async ctx =>
+        {
+            await new LoggedWorkoutRepository(ctx).Save(workout);
+            await new ActivityRouteRepository(ctx).Save(route);
+        });
+        var since = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var retryBefore = new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var repo = new ActivityRouteRepository(ctx);
+            var waiting = Assert.Single(await repo.NeedingHeartRate(user.Id, since, retryBefore, 10));
+            Assert.NotNull(waiting.Stats!.StartedAtUtc);
+            waiting.SubstituteHeartRate([.. Enumerable.Repeat<int?>(150, waiting.Streams!.Count)], HeartRateSource.GoogleHealth, retryBefore);
+            await repo.Save(waiting);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var verify = db.NewDomainContext();
+        var verifyRepo = new ActivityRouteRepository(verify);
+        var loaded = (await verifyRepo.ByWorkout(workout.Id)).Value;
+        Assert.Equal(HeartRateSource.GoogleHealth, loaded.HeartRateSource);
+        Assert.All(loaded.Streams!.Hr!, h => Assert.Equal(150, h));
+        Assert.Equal((150.0, 150), (loaded.Stats!.AvgHr, loaded.Stats.MaxHr));
+        Assert.Empty(await verifyRepo.NeedingHeartRate(user.Id, since, retryBefore.AddYears(1), 10));
+    }
+
+    [SkippableFact]
     public async Task Zones_set_over_the_api_count_time_in_zone_for_new_and_old_activities_and_a_recount_catches_up_after_a_change()
     {
         db.SkipIfUnavailable();

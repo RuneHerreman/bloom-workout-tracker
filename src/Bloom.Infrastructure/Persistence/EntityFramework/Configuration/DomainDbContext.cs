@@ -36,6 +36,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<DailyActivity> DailyActivities { get; set; } = null!;
     public DbSet<SleepSession> SleepSessions { get; set; } = null!;
     public DbSet<HeartMetrics> HeartMetrics { get; set; } = null!;
+    public DbSet<HeartRateDay> HeartRateDays { get; set; } = null!;
     public DbSet<WellnessCheckIn> WellnessCheckIns { get; set; } = null!;
     public DbSet<InsightFeedback> InsightFeedback { get; set; } = null!;
     public DbSet<AccessToken> AccessTokens { get; set; } = null!;
@@ -75,6 +76,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new DailyActivityConfiguration())
             .ApplyConfiguration(new SleepSessionConfiguration())
             .ApplyConfiguration(new HeartMetricsConfiguration())
+            .ApplyConfiguration(new HeartRateDayConfiguration())
             .ApplyConfiguration(new WellnessCheckInConfiguration())
             .ApplyConfiguration(new InsightFeedbackConfiguration())
             .ApplyConfiguration(new AccessTokenConfiguration())

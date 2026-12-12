@@ -1,4 +1,6 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Nutrition;
+using Bloom.Domain.Body;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
 using Bloom.Domain.Users;
@@ -10,10 +12,11 @@ namespace Bloom.Application.GoogleHealth;
 /// <param name="Steps">Days of steps created or updated.</param>
 /// <param name="Sleep">Sleeps created or updated.</param>
 /// <param name="Heart">Days of heart metrics created or updated.</param>
-public sealed record GoogleHealthImportResult(int Steps, int Sleep, int Heart)
+/// <param name="Body">Days of the body log (weight, body fat) created or updated.</param>
+public sealed record GoogleHealthImportResult(int Steps, int Sleep, int Heart, int Body = 0)
 {
-    public static readonly GoogleHealthImportResult None = new(0, 0, 0);
-    public GoogleHealthImportResult Plus(GoogleHealthImportResult o) => new(Steps + o.Steps, Sleep + o.Sleep, Heart + o.Heart);
+    public static readonly GoogleHealthImportResult None = new(0, 0, 0, 0);
+    public GoogleHealthImportResult Plus(GoogleHealthImportResult o) => new(Steps + o.Steps, Sleep + o.Sleep, Heart + o.Heart, Body + o.Body);
 }
 
 /// <summary>
@@ -21,12 +24,14 @@ public sealed record GoogleHealthImportResult(int Steps, int Sleep, int Heart)
 /// Idempotent: every record has a stable external id, so importing a range twice updates instead of duplicating.
 /// Callers save with <c>IUnitOfWork.Do</c>.
 /// </summary>
-public class GoogleHealthImportService(IGoogleHealthClient client, ILogger<GoogleHealthImportService> logger)
+public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHeartRate substituteHeartRate, ILogger<GoogleHealthImportService> logger)
 {
     /// <summary>How far back a new connection is filled in.</summary>
     public const int BackfillDays = 90;
     /// <summary>A sync re-reads this many days before the last one, because watches upload late and Google recomputes daily values.</summary>
     public const int OverlapDays = 3;
+    /// <summary>Raw heart-rate samples (about 17,000 a day) are filled in this many days back on a new connection, then kept current by every sync.</summary>
+    public const int HeartRateBackfillDays = 14;
 
     private const HealthDataSource Source = HealthDataSource.GoogleHealth;
 
@@ -56,10 +61,65 @@ public class GoogleHealthImportService(IGoogleHealthClient client, ILogger<Googl
         var steps = what.HasFlag(GoogleHealthData.Steps) ? await ImportSteps(conn.UserId, token, from, end, uow, ct) : 0;
         var sleep = what.HasFlag(GoogleHealthData.Sleep) ? await ImportSleep(conn.UserId, token, from, end, uow, ct) : 0;
         var heart = what.HasFlag(GoogleHealthData.Heart) ? await ImportHeart(conn.UserId, token, from, end, uow, ct) : 0;
+        var body = what.HasFlag(GoogleHealthData.Body) ? await ImportBody(conn.UserId, token, from, end, uow, ct) : 0;
+
+        // Fresh heart data means the watch just synced, so activities waiting for heart rate may have it now.
+        if (what.HasFlag(GoogleHealthData.Heart))
+        {
+            await StoreHeartRate(conn.UserId, token, from, to, uow, ct);
+            await BorrowHeartRate(conn, token, uow, ct);
+        }
 
         logger.LogInformation("Google Health import {From}–{To} | User: {UserId} - Steps: {Steps} - Sleep: {Sleep} - Heart: {Heart}",
             from, to, conn.UserId, steps, sleep, heart);
-        return new GoogleHealthImportResult(steps, sleep, heart);
+        return new GoogleHealthImportResult(steps, sleep, heart, body);
+    }
+
+    /// <summary>
+    /// Stores every heart-rate sample of local dates [from, to] (clamped to <see cref="HeartRateBackfillDays"/> back), one record per UTC day,
+    /// replacing a day that changed. Never fails the import: a problem here only means the heart-rate chart lacks those days.
+    /// </summary>
+    private async Task StoreHeartRate(UserId userId, string token, DateOnly from, DateOnly to, IUnitOfWork uow, CancellationToken ct)
+    {
+        try
+        {
+            var first = from > to.AddDays(-HeartRateBackfillDays) ? from : to.AddDays(-HeartRateBackfillDays);
+            var dates = Enumerable.Range(0, to.DayNumber - first.DayNumber + 1).Select(first.AddDays).ToList();
+            var repo = uow.Repo<IHeartRateDayRepository>();
+            var known = (await repo.BySourceAndDates(userId, Source, dates, ct)).ToDictionary(d => d.Date);
+            foreach (var date in dates)
+            {
+                ct.ThrowIfCancellationRequested();
+                var start = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                var samples = GoogleHealthMapping.ToHeartRateSamples(start, await client.GetHeartRate(token, start, start.AddDays(1), ct));
+                if (samples is null) continue;
+                if (known.TryGetValue(date, out var existing))
+                {
+                    if (existing.SampleCount == samples.Count && existing.Samples.OffsetsS[^1] == samples.OffsetsS[^1]) continue;
+                    existing.Replace(samples);
+                    await repo.Save(existing);
+                }
+                else await repo.Save(HeartRateDay.Create(userId, date, Source, samples));
+                await uow.Do(ct);
+            }
+        }
+        catch (GoogleHealthApiException ex)
+        {
+            logger.LogWarning("Heart-rate samples not stored | User: {UserId} - {Reason}", userId, ex.Message);
+        }
+    }
+
+    /// <summary>Never fails the import: a problem here only means activities keep waiting for heart rate.</summary>
+    private async Task BorrowHeartRate(GoogleHealthConnection conn, string token, IUnitOfWork uow, CancellationToken ct)
+    {
+        try
+        {
+            await substituteHeartRate.Run(conn, token, uow, ct);
+        }
+        catch (GoogleHealthApiException ex)
+        {
+            logger.LogWarning("Heart rate for activities not fetched | User: {UserId} - {Reason}", conn.UserId, ex.Message);
+        }
     }
 
     /// <summary>Removes one sleep after Google reports it deleted. Returns whether there was one.</summary>
@@ -137,30 +197,110 @@ public class GoogleHealthImportService(IGoogleHealthClient client, ILogger<Googl
 
     private async Task<int> ImportHeart(UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
     {
-        var days = GoogleHealthMapping.HeartDays(
+        var days = GoogleHealthMapping.HeartDaysFull(
             await client.GetDailyRestingHeartRate(token, from, end, ct),
-            await client.GetDailyHrv(token, from, end, ct));
+            await client.GetDailyHrv(token, from, end, ct),
+            await Extra(() => client.GetDailyOxygenSaturation(token, from, end, ct), "oxygen saturation"),
+            await Extra(() => client.GetDailyRespiratoryRate(token, from, end, ct), "respiratory rate"),
+            await Extra(() => client.GetDailyVo2Max(token, from, end, ct), "VO2 max"));
         var repo = uow.Repo<IHeartMetricsRepository>();
         var known = (await repo.BySourceAndExternalIds(userId, Source, [.. days.Select(d => GoogleHealthMapping.HeartId(d.Date))], ct))
             .ToDictionary(h => h.ExternalId);
         var count = 0;
-        foreach (var (date, rhr, hrv) in days)
+        static decimal? R(decimal? v, int d) => v is { } x ? Math.Round(x, d) : null;
+        foreach (var (date, rhr, hrv, spO2, resp, vo2) in days)
         {
             var id = GoogleHealthMapping.HeartId(date);
             if (known.TryGetValue(id, out var existing))
             {
-                if (existing.RestingHr == rhr && existing.HrvRmssdMs == (hrv is { } v ? Math.Round(v, 1) : null)) continue;
-                existing.Update(rhr, hrv, null, null, null);
+                if (existing.RestingHr == rhr && existing.HrvRmssdMs == R(hrv, 1) && existing.SpO2Pct == R(spO2, 1)
+                    && existing.RespiratoryRate == R(resp, 1) && existing.Vo2Max == R(vo2, 1)) continue;
+                existing.Update(rhr, hrv, spO2, resp, existing.SkinTempDeltaC, vo2);
                 await repo.Save(existing);
             }
             else
             {
-                var created = HeartMetrics.Create(userId, date, Source, id, restingHr: rhr, hrvRmssdMs: hrv);
+                var created = HeartMetrics.Create(userId, date, Source, id, restingHr: rhr, hrvRmssdMs: hrv, spO2Pct: spO2, respiratoryRate: resp, vo2Max: vo2);
                 known[id] = created;
                 await repo.Save(created);
             }
             count++;
         }
         return count;
+    }
+
+    /// <summary>The optional daily types: one that fails (or that Google doesn't answer as expected) only leaves its numbers out.</summary>
+    private async Task<IReadOnlyList<GoogleDailyValue>> Extra(Func<Task<IReadOnlyList<GoogleDailyValue>>> fetch, string what)
+    {
+        try
+        {
+            return await fetch();
+        }
+        catch (GoogleHealthApiException ex)
+        {
+            logger.LogWarning("Google Health {What} not imported: {Reason}", what, ex.Message);
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Weigh-ins and body fat into the body log, one entry per local day. A day you logged yourself (or that another import wrote) is never
+    /// changed; a day this source wrote earlier is updated. The latest day becomes your current weight, as when you log it by hand.
+    /// </summary>
+    private async Task<int> ImportBody(UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
+    {
+        IReadOnlyList<GoogleWeightSample> weights;
+        IReadOnlyList<GoogleBodyFatSample> fat = [];
+        try
+        {
+            var start = new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddHours(-14);
+            var stop = new DateTimeOffset(end.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddHours(14);
+            weights = await client.GetWeights(token, start, stop, ct);
+            if (weights.Count > 0) fat = await client.GetBodyFat(token, start, stop, ct);
+        }
+        catch (GoogleHealthApiException ex)
+        {
+            logger.LogWarning("Google Health weight not imported: {Reason}", ex.Message);
+            return 0;
+        }
+
+        var wanted = GoogleHealthMapping.BodyDays(weights, fat).Where(d => d.Date >= from && d.Date < end).ToList();
+        if (wanted.Count == 0) return 0;
+
+        var repo = uow.Repo<IBodyMeasurementRepository>();
+        var days = (await repo.ForUser(userId, ct: ct)).ToDictionary(m => m.Date);
+        var saved = new HashSet<DateOnly>();
+        foreach (var (date, kg, pct) in wanted)
+        {
+            if (days.TryGetValue(date, out var existing))
+            {
+                if (existing.Source != BodyMeasurementSource.GoogleHealth) continue;
+                if (existing.WeightKg == Math.Round(kg, 2) && (pct is null || existing.BodyFatPct == Math.Round(pct.Value, 1))) continue;
+                existing.Update(kg, pct);
+                await repo.Save(existing);
+            }
+            else
+            {
+                var created = BodyMeasurement.Create(userId, date, kg, pct, BodyMeasurementSource.GoogleHealth);
+                days[date] = created;
+                await repo.Save(created);
+            }
+            saved.Add(date);
+        }
+        if (saved.Count == 0) return 0;
+
+        var newest = days.Values.MaxBy(m => m.Date)!;
+        if (saved.Contains(newest.Date))
+        {
+            var users = uow.Repo<IUserRepository>();
+            var user = await users.ById(userId);
+            if (user.HasValue)
+            {
+                user.Value.SyncWeight(newest.WeightKg);
+                await users.Save(user.Value);
+            }
+        }
+        await ExpenditureSync.MarkStale(uow, userId, ct);
+        return saved.Count;
     }
 }

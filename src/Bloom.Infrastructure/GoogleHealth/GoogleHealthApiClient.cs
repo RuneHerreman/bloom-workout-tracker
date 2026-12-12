@@ -159,6 +159,31 @@ public class GoogleHealthApiClient(
             .Select(h => new GoogleDailyValue(h.Item1.ToDateOnly(), Math.Round((decimal)h.Ms!.Value, 1)))];
     }
 
+    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyOxygenSaturation(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        ParseDaily(await List(accessToken, "daily-oxygen-saturation", DateFilter("daily_oxygen_saturation", from, to), pageSize: 1000, ct),
+            p => p.DailyOxygenSaturation is { } d ? (d.Date, d.AveragePercentage) : default);
+
+    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyRespiratoryRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        ParseDaily(await List(accessToken, "daily-respiratory-rate", DateFilter("daily_respiratory_rate", from, to), pageSize: 1000, ct),
+            p => p.DailyRespiratoryRate is { } d ? (d.Date, d.BreathsPerMinute) : default);
+
+    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyVo2Max(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        ParseDaily(await List(accessToken, "daily-vo2-max", DateFilter("daily_vo2_max", from, to), pageSize: 1000, ct),
+            p => p.DailyVo2Max is { } d ? (d.Date, d.Vo2Max) : default);
+
+    public async Task<IReadOnlyList<GoogleWeightSample>> GetWeights(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+        ParseWeights(await List(accessToken, "weight", TimeFilter("weight", from, to), pageSize: 1000, ct));
+
+    public async Task<IReadOnlyList<GoogleBodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+        ParseBodyFat(await List(accessToken, "body-fat", TimeFilter("body_fat", from, to), pageSize: 1000, ct));
+
+    public async Task<IReadOnlyList<GoogleHeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+    {
+        var filter = $"heart_rate.sample_time.physical_time >= \"{Rfc3339(from)}\" AND heart_rate.sample_time.physical_time < \"{Rfc3339(to)}\"";
+        var points = await List(accessToken, "heart-rate", filter, pageSize: 1000, ct);
+        return ParseHeartRate(points);
+    }
+
     public async Task<string?> Subscribe(string healthUserId, string subscriptionId, CancellationToken ct = default)
     {
         var o = options.Value;
@@ -195,6 +220,35 @@ public class GoogleHealthApiClient(
         (response.RollupDataPoints ?? [])
             .Where(p => p.CivilStartTime is not null && p.Steps?.CountSum is not null)
             .Select(p => new GoogleStepsDay(p.CivilStartTime!.Date.ToDateOnly(), p.Steps!.CountSum!.Value));
+
+    private static string DateFilter(string type, DateOnly from, DateOnly to) =>
+        $"{type}.date >= \"{from:yyyy-MM-dd}\" AND {type}.date < \"{to:yyyy-MM-dd}\"";
+
+    private static string TimeFilter(string type, DateTimeOffset from, DateTimeOffset to) =>
+        $"{type}.sample_time.physical_time >= \"{Rfc3339(from)}\" AND {type}.sample_time.physical_time < \"{Rfc3339(to)}\"";
+
+    internal static IReadOnlyList<GoogleDailyValue> ParseDaily(IEnumerable<GoogleDataPoint> points, Func<GoogleDataPoint, (GoogleDate? Date, double? Value)> pick) =>
+        [.. points.Select(pick)
+            .Where(v => v.Date is not null && v.Value is > 0)
+            .Select(v => new GoogleDailyValue(v.Date!.ToDateOnly(), Math.Round((decimal)v.Value!.Value, 1)))];
+
+    internal static IReadOnlyList<GoogleWeightSample> ParseWeights(IEnumerable<GoogleDataPoint> points) =>
+        [.. points.Select(p => p.Weight)
+            .Where(w => w?.SampleTime is not null && w.WeightGrams is > 0)
+            .Select(w => new GoogleWeightSample(w!.SampleTime!.PhysicalTime.ToOffset(ParseOffset(w.SampleTime.UtcOffset)), Math.Round((decimal)w.WeightGrams!.Value / 1000m, 2)))
+            .OrderBy(w => w.Time)];
+
+    internal static IReadOnlyList<GoogleBodyFatSample> ParseBodyFat(IEnumerable<GoogleDataPoint> points) =>
+        [.. points.Select(p => p.BodyFat)
+            .Where(b => b?.SampleTime is not null && b.Percentage is > 0)
+            .Select(b => new GoogleBodyFatSample(b!.SampleTime!.PhysicalTime.ToOffset(ParseOffset(b.SampleTime.UtcOffset)), Math.Round((decimal)b.Percentage!.Value, 1)))
+            .OrderBy(b => b.Time)];
+
+    internal static IReadOnlyList<GoogleHeartRateSample> ParseHeartRate(IEnumerable<GoogleDataPoint> points) =>
+        [.. points.Select(p => p.HeartRate)
+            .Where(h => h?.SampleTime is not null && h.BeatsPerMinute is > 0 and <= 300)
+            .Select(h => new GoogleHeartRateSample(h!.SampleTime!.PhysicalTime, (int)h.BeatsPerMinute!.Value))
+            .OrderBy(s => s.Time)];
 
     internal static GoogleSleepRecord? ParseSleep(GoogleDataPoint point)
     {

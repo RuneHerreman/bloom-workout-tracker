@@ -100,6 +100,64 @@ public sealed class GoogleHealthApiClientTests
     }
 
     [Fact]
+    public async Task Heart_rate_samples_are_read_for_the_asked_window_and_bad_values_dropped()
+    {
+        var handler = new RouteHandler().On("dataTypes/heart-rate/dataPoints", """
+            {"dataPoints":[
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/b","heartRate":{"sampleTime":{"physicalTime":"2026-10-04T08:00:05Z","utcOffset":"7200s"},"beatsPerMinute":"131"}},
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/a","heartRate":{"sampleTime":{"physicalTime":"2026-10-04T08:00:00Z"},"beatsPerMinute":"128"}},
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/c","heartRate":{"sampleTime":{"physicalTime":"2026-10-04T08:00:10Z"},"beatsPerMinute":"0"}},
+              {"name":"users/me/dataTypes/heart-rate/dataPoints/d","heartRate":{"beatsPerMinute":"140"}}
+            ]}
+            """);
+
+        var samples = await Client(handler).GetHeartRate("tok",
+            new DateTimeOffset(2026, 10, 4, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 10, 4, 8, 35, 0, TimeSpan.Zero));
+
+        Assert.Equal([128, 131], samples.Select(s => s.Bpm)); // oldest first; zero and time-less samples dropped
+        var url = handler.Requests[0].Url;
+        Assert.Contains("heart_rate.sample_time.physical_time >= \"2026-10-04T08:00:00Z\"", url);
+        Assert.Contains("heart_rate.sample_time.physical_time < \"2026-10-04T08:35:00Z\"", url);
+        Assert.Equal("Bearer tok", handler.Requests[0].Auth);
+    }
+
+    [Fact]
+    public async Task Weight_and_body_fat_are_read_in_kilos_and_percent_at_the_persons_local_time()
+    {
+        var handler = new RouteHandler()
+            .On("dataTypes/weight/dataPoints", """{"dataPoints":[{"name":"x/a","weight":{"sampleTime":{"physicalTime":"2026-12-01T23:30:00Z","utcOffset":"3600s"},"weightGrams":82500}},{"name":"x/b","weight":{"sampleTime":{"physicalTime":"2026-12-01T06:00:00Z"},"weightGrams":0}}]}""")
+            .On("dataTypes/body-fat/dataPoints", """{"dataPoints":[{"name":"x/c","bodyFat":{"sampleTime":{"physicalTime":"2026-12-01T06:00:00Z","utcOffset":"3600s"},"percentage":18.44}}]}""");
+        var client = Client(handler);
+        var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var weight = Assert.Single(await client.GetWeights("tok", from, from.AddDays(2)));
+        var fat = Assert.Single(await client.GetBodyFat("tok", from, from.AddDays(2)));
+
+        Assert.Equal(82.5m, weight.Kg);
+        Assert.Equal(new DateOnly(2026, 12, 1).AddDays(1), DateOnly.FromDateTime(weight.Time.DateTime)); // 23:30 UTC is already the next day at +01:00
+        Assert.Equal(18.4m, fat.Percent);
+        Assert.Contains("weight.sample_time.physical_time >= \"2026-12-01T00:00:00Z\"", handler.Requests[0].Url);
+        Assert.Contains("body_fat.sample_time.physical_time", handler.Requests[1].Url);
+    }
+
+    [Fact]
+    public async Task Daily_oxygen_respiratory_rate_and_vo2_max_read_their_own_fields()
+    {
+        var handler = new RouteHandler()
+            .On("daily-oxygen-saturation/dataPoints", """{"dataPoints":[{"dailyOxygenSaturation":{"date":{"year":2026,"month":12,"day":1},"averagePercentage":96.24}}]}""")
+            .On("daily-respiratory-rate/dataPoints", """{"dataPoints":[{"dailyRespiratoryRate":{"date":{"year":2026,"month":12,"day":1},"breathsPerMinute":14.06}}]}""")
+            .On("daily-vo2-max/dataPoints", """{"dataPoints":[{"dailyVo2Max":{"date":{"year":2026,"month":12,"day":1},"vo2Max":47.3}},{"dailyVo2Max":{"date":{"year":2026,"month":12,"day":2},"vo2Max":0}}]}""");
+        var client = Client(handler);
+        var (from, to) = (new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 8));
+
+        Assert.Equal(96.2m, Assert.Single(await client.GetDailyOxygenSaturation("tok", from, to)).Value);
+        Assert.Equal(14.1m, Assert.Single(await client.GetDailyRespiratoryRate("tok", from, to)).Value);
+        var vo2 = Assert.Single(await client.GetDailyVo2Max("tok", from, to));
+        Assert.Equal((new DateOnly(2026, 12, 1), 47.3m), (vo2.Date, vo2.Value));
+        Assert.Contains("daily_vo2_max.date >= \"2026-12-01\"", handler.Requests[2].Url);
+    }
+
+    [Fact]
     public async Task Daily_steps_follow_page_tokens_and_skip_days_without_a_count()
     {
         var handler = new RouteHandler()
