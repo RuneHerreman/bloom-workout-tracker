@@ -1,4 +1,6 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Infrastructure.Strava;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -7,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bloom.Infrastructure.WebApi.Controllers.Strava;
 
 public sealed record GetStravaAuthUrlRequest(
-    [FromServices] IStravaClient StravaClient,
+    [FromServices] IEnumerable<IActivitySource> Sources,
     [FromServices] ICurrentUser CurrentUser,
     [FromServices] IDataProtectionProvider DataProtectionProvider
 );
@@ -26,7 +28,7 @@ public static class GetStravaAuthUrlController
             request.CurrentUser.UserId.Value.ToString(),
             lifetime: TimeSpan.FromMinutes(10));
 
-        var url = request.StravaClient.BuildAuthUrl(state);
+        var url = request.Sources.Named(StravaActivitySource.SourceName).BuildAuthUrl(state);
         return TypedResults.Ok(new GetStravaAuthUrlResponse(url));
     }
 }

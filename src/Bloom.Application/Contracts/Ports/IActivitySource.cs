@@ -1,0 +1,59 @@
+namespace Bloom.Application.Contracts.Ports;
+
+public sealed record ActivitySourceTokens(string AccessToken, string RefreshToken, DateTime ExpiresAt);
+
+/// <summary>The account a person just linked: its id and name at the source, and the tokens to read it.</summary>
+public sealed record ActivitySourceAccount(string ExternalAccountId, string Name, ActivitySourceTokens Tokens);
+
+/// <summary>One recorded point of an activity. Sensors are null when the device didn't record them.</summary>
+public sealed record ActivityTrackPoint(
+    DateTime Time,
+    double Latitude,
+    double Longitude,
+    double? Elevation = null,
+    int? HeartRate = null,
+    int? Cadence = null,
+    int? Power = null
+);
+
+/// <summary>An activity as a source reports it, already in Bloom's terms.</summary>
+/// <param name="Id">The source's id for the activity, stable across edits.</param>
+/// <param name="Exercise">Name of the Bloom catalog exercise it is ("Outdoor Run"); the adapter maps its own sport types.</param>
+/// <param name="StartedAt">UTC.</param>
+/// <param name="PerceivedExertion">1-10, null when the athlete didn't rate it.</param>
+public sealed record SourceActivity(
+    string Id,
+    string Name,
+    string Exercise,
+    DateTime StartedAt,
+    int ElapsedSeconds,
+    int MovingSeconds,
+    double DistanceMeters,
+    double? PerceivedExertion = null
+);
+
+/// <summary>
+/// An app that records activities (Strava, Garmin, ...), connected over OAuth. Every connector implements this port;
+/// the use cases in <c>Application/ActivitySources</c> work the same for all of them. Adapters handle paging, rate
+/// limits and the vendor's vocabulary.
+/// </summary>
+public interface IActivitySource
+{
+    /// <summary>Stable key ("strava"): names the connection and prefixes the external ids of imported workouts.</summary>
+    string Name { get; }
+
+    /// <summary>True while the source pushes new activities to Bloom (webhooks), so polling is only a safety net.</summary>
+    bool PushesActivities { get; }
+
+    string BuildAuthUrl(string state);
+    Task<ActivitySourceAccount> ExchangeCode(string code, CancellationToken ct = default);
+    /// <summary>Null when the source refused the refresh token.</summary>
+    Task<ActivitySourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default);
+
+    /// <summary>Activities that started after <paramref name="since"/> (all of them when null), a page at a time.</summary>
+    IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, CancellationToken ct = default);
+    /// <summary>One activity, or null when the source no longer has it (deleted, or not visible to this token).</summary>
+    Task<SourceActivity?> GetActivity(string accessToken, string activityId, CancellationToken ct = default);
+    /// <summary>The activity's recorded track; empty when there is none (indoor, manual entry).</summary>
+    Task<IReadOnlyList<ActivityTrackPoint>> GetTrack(string accessToken, SourceActivity activity, CancellationToken ct = default);
+}

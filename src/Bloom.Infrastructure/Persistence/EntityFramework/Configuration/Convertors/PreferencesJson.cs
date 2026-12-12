@@ -48,6 +48,8 @@ internal static class PreferencesJson
         DetailedNutrients = p.DetailedNutrients,
         FoodTimelineFrom = p.FoodTimelineFrom,
         FoodTimelineTo = p.FoodTimelineTo,
+        MealsPerDay = p.MealsPerDay,
+        FoodSuggestions = p.FoodSuggestions,
         WeeklyRecapEmail = p.WeeklyRecapEmail,
         MonthlyRecapEmail = p.MonthlyRecapEmail,
         YearInReviewEmail = p.YearInReviewEmail,

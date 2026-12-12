@@ -1,0 +1,82 @@
+using Bloom.Application.ActivitySources;
+using Bloom.Application.Contracts.Ports;
+using UnitTests.Application.Mocks;
+
+namespace UnitTests.Application.ActivitySources;
+
+public sealed class AutoSyncActivitiesTests : ActivitySourceTestBase
+{
+    private AutoSyncActivities Job(params IActivitySource[] sources) =>
+        new(UnitOfWork, sources.Length > 0 ? sources : Sources, Importer(), CreateLogger<AutoSyncActivities>());
+
+    [Fact]
+    public async Task A_new_activity_lands_in_cardio_without_opening_the_app()
+    {
+        await Connect();
+        Source.Has(Activity());
+
+        var imported = await Job().SyncAll(CancellationToken.None);
+
+        Assert.Equal(1, imported);
+        Assert.NotNull(await ImportedWorkout());
+    }
+
+    [Fact]
+    public async Task Nothing_is_imported_while_cardio_is_off()
+    {
+        await Connect();
+        Source.Has(Activity());
+        TurnCardioOff();
+
+        await Job().SyncAll(CancellationToken.None);
+
+        Assert.Null(await ImportedWorkout());
+        Assert.Empty(Source.ListedSince);
+    }
+
+    [Fact]
+    public async Task An_activity_uploaded_after_a_sync_that_ran_while_it_was_recorded_still_arrives()
+    {
+        var connection = await Connect();
+        var firstRun = new DateTime(2026, 5, 1, 7, 0, 0, DateTimeKind.Utc);
+        Source.Has(Activity("Monday run", id: "1", start: firstRun));
+        await Job().SyncAll(CancellationToken.None);
+
+        // A sync finds nothing while the next run is being recorded; the run started before that sync.
+        connection.MarkSynced(DateTime.UtcNow.AddMinutes(-20), newestActivityStart: null);
+        Source.Has(Activity("Tuesday run", id: "2", start: firstRun.AddDays(1)));
+        await Job().SyncAll(CancellationToken.None);
+
+        Assert.NotNull(await ImportedWorkout("2"));
+        Assert.Equal(firstRun, Source.ListedSince[^1]);
+    }
+
+    [Fact]
+    public async Task A_failing_connection_does_not_stop_the_others()
+    {
+        var broken = new FakeActivitySource("broken");
+        var brokenConnection = Bloom.Domain.ActivitySources.ActivitySourceConnection.Create(
+            User.Id, broken.Name, "7", "access", "refresh", DateTime.UtcNow.AddMinutes(-1), "Athlete"); // expired, refresh refused
+        await ActivitySourceConnectionRepository.Save(brokenConnection);
+        await Connect();
+        Source.Has(Activity());
+
+        var imported = await Job(broken, Source).SyncAll(CancellationToken.None);
+
+        Assert.Equal(1, imported);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Waits_longer_between_syncs_while_the_source_pushes_activities(bool pushes, bool expectSync)
+    {
+        var connection = await Connect();
+        connection.MarkSynced(DateTime.UtcNow.AddHours(-1), null);
+        Source.PushesActivities = pushes;
+
+        await Job().SyncAll(CancellationToken.None);
+
+        Assert.Equal(expectSync, Source.ListedSince.Count == 1);
+    }
+}

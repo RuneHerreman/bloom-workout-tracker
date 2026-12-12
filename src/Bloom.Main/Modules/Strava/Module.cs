@@ -1,5 +1,4 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.Strava;
 using Bloom.Infrastructure.Strava;
 using Bloom.Infrastructure.Webhooks;
 
@@ -14,16 +13,14 @@ public static class Module
     {
         services.Configure<StravaOptions>(configuration.GetSection(StravaOptions.SectionName));
 
-        services.AddHttpClient<IStravaClient, StravaApiClient>();
-        services.AddScoped<IStravaActivityMapper, StravaActivityMapper>();
-        services.AddScoped<StravaImportService>();
+        // One connector among the activity sources: the use cases find it by its name.
+        services.AddHttpClient<StravaActivitySource>();
+        services.AddTransient<IActivitySource>(sp => sp.GetRequiredService<StravaActivitySource>());
 
-        // Webhooks: always wire the queue and state (the use cases depend on them); only subscribe at Strava,
+        // Webhooks: always wire the inbox and state (the endpoint and the adapter use them); only subscribe at Strava,
         // and demand the public URL and verify token, when the feature is switched on.
         services.AddSingleton<StravaWebhookState>();
-        services.AddSingleton<IStravaWebhookState>(sp => sp.GetRequiredService<StravaWebhookState>());
         services.AddSingleton<StravaEventInbox>();
-        services.AddSingleton<IStravaEventInbox>(sp => sp.GetRequiredService<StravaEventInbox>());
 
         services.AddOptions<WebhookOptions>().Bind(configuration.GetSection(WebhookOptions.SectionName));
 

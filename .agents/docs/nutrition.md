@@ -129,3 +129,14 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   (`BarcodeTakenException`) unless the request says `moveBarcodes`, which takes it off that food.
 - Saving an Open Food Facts product gives the copy its barcode, unless another of your foods already has it. The
   migration copied existing products' `ExternalId` into `FoodBarcodes`.
+
+## Meals left today **(tested: `EatingPatternTests`, `mealsLeft.test.ts`, `registry.test.ts`)**
+- Pure maths in `Application/Nutrition/EatingPattern.cs`: entries less than 45 min apart are one occasion; the usual
+  meals are a circular 1-D k-means over the occasions of the complete days of the last 28 (k = median occasions per day,
+  each with its median kcal share). Under 7 complete days, or with **Meals per day** (`loggingAids.mealsPerDay`, 0 = Auto,
+  2-6) not matching the log, the times come from the waking hours instead (3 meals: from + 1 h, midpoint, to − 4 h, 30/35/35 %).
+- A meal is left until 90 min past its time, unless something was eaten within 90 min of it; what is left of today's
+  (training-day aware) targets is split by share. All meals done with food left = one snack; nothing left = no meals.
+- `GET /api/food/next-meal?date=&at=` (`GetNextMeal`): `at` is an ISO time **with the client's offset**, so every hour is
+  local to the browser. Null when Nutrition or `feedback.foodSuggestions` is off (computed on read, no background work).
+- Shortcut: a usual meal after midnight (00:30) counts as the start of the calendar day, so it is only "left" until 02:00.

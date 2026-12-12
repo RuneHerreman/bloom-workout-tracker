@@ -114,6 +114,30 @@ export interface RecentFoodData {
     timesAround: number;
 }
 
+/** A meal still to come today and what it can hold of what is left (#179). */
+export interface MealLeftData {
+    /** When it usually happens today, with the client's offset; for a snack, now. */
+    time: string;
+    share: number;
+    snack: boolean;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+}
+
+export interface NextMealData {
+    left: NutrientsData;
+    /** In time order: the first is the next one. Empty when nothing is left. */
+    meals: MealLeftData[];
+    /** The meals come from your waking hours (or the setting), not from your log yet. */
+    isDefault: boolean;
+}
+
+export interface GetNextMealOutput {
+    plan: NextMealData | null;
+}
+
 export interface GetRecentFoodsOutput {
     foods: RecentFoodData[];
 }

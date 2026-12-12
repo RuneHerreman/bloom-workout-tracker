@@ -6,8 +6,10 @@ description: Integrate a new external health or fitness data source into Bloom (
 # Add a health data source
 
 Bloom is meant to aggregate many sources into one dashboard. Each source is an adapter behind a port;
-the domain stores *what* was measured, never *how it arrived*. Strava (`Infrastructure/Strava`,
-`Application/Strava`, `Domain/Strava`) is the reference implementation, so read it first.
+the domain stores *what* was measured, never *how it arrived*. **An app that records activities (Garmin, Polar,
+Coros, ...) needs no new port or use cases**: implement `IActivitySource` in `Infrastructure/<Source>` like
+`StravaActivitySource`, register it as `IActivitySource` in its Main module, and add endpoints that pass its `Name` to
+the `Application/ActivitySources` use cases. The steps below are for a new *kind* of data.
 
 ## 1. Model the data, not the source
 - Does an existing aggregate already fit (`LoggedWorkout` for activities, `BodyMeasurement` for weight/body fat)?
@@ -19,14 +21,14 @@ the domain stores *what* was measured, never *how it arrived*. Strava (`Infrastr
 
 ## 2. Port
 - In `src/Bloom.Application/Contracts/Ports/I<Source>Client.cs`: the operations the use cases need, in
-  application terms, returning immutable records defined next to the interface (see `IStravaClient`).
+  application terms, returning immutable records defined next to the interface (see `IActivitySource`).
 - Mapping from the vendor's records to domain inputs is application logic: an `I<Source>Mapper` port with an
-  implementation in `Application/<Source>/` (see `StravaActivityMapper`), unit tested with fixtures.
+  implementation in `Application/<Source>/` (see `ActivityWorkoutMapper`), unit tested with fixtures.
 
 ## 3. Connection state (OAuth/API keys)
-- An aggregate like `StravaConnection` (user id, external account id, tokens, expiry, last sync).
+- An aggregate like `ActivitySourceConnection` (user id, source, external account id, tokens, expiry, last sync).
 - Tokens are **encrypted at rest**: apply `ProtectedTokenConverter` in the EF configuration, like
-  `StravaConnectionConfiguration`. The integration suite has a test proving ciphertext in the table; add one.
+  `ActivitySourceConnectionConfiguration`. The integration suite has a test proving ciphertext in the table; add one.
 - Never log tokens. Config (client id/secret, redirect URI) comes from options in the adapter, set via env vars,
   with placeholders in `appsettings.json`.
 
@@ -37,7 +39,7 @@ the domain stores *what* was measured, never *how it arrived*. Strava (`Infrastr
 - Module in `src/Bloom.Main/Modules/<Source>/Module.cs` (`AddHttpClient<I…, …>()`, options, mapper), added to `Modules.cs`.
 
 ## 5. Use cases and endpoints
-- Connect / disconnect / status / sync / import-all as separate use cases (see `Application/Strava`).
+- Connect / disconnect / status / sync / import-all as separate use cases (see `Application/ActivitySources`).
   Follow `.agents/skills/add-use-case`.
 - Sync must be safe to repeat and to interrupt: dedupe by external id, save in batches, record `LastSyncedAt`.
 

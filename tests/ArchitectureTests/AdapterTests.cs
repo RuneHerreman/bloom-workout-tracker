@@ -63,12 +63,11 @@ public class AdapterTests
 
     /// <summary>
     /// Driven ports that an adapter must implement. A port in the list may never be implemented in the core.
-    /// IUseCase / IPolicy are driving ports (implemented by Application itself) and IStravaActivityMapper is a
-    /// pure mapping service, so they are not listed.
+    /// IUseCase / IPolicy are driving ports (implemented by Application itself), so they are not listed.
     /// </summary>
     private static readonly Type[] DrivenPorts =
     [
-        typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IAccessTokenSecrets), typeof(IStravaClient), typeof(IStravaEventInbox), typeof(IStravaWebhookState),
+        typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IAccessTokenSecrets), typeof(IActivitySource),
         typeof(IGoogleHealthClient), typeof(IGoogleHealthNotificationInbox), typeof(IEmailSender), typeof(IAppLinks), typeof(IFoodDatabase),
         typeof(ISearchExerciseCatalogQuery), typeof(IFindWorkoutTemplatesQuery), typeof(IFindLoggedWorkoutsQuery), typeof(IFindUsersQuery), typeof(ITrainingHistoryQuery), typeof(ITrainingDaysQuery), typeof(ITrainingSessionsQuery),
     ];

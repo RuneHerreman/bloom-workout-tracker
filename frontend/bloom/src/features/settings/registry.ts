@@ -10,8 +10,9 @@ export interface SettingDef {
     label: string;
     /** What it does, and what keeps happening behind the scenes when it's off. */
     hint: (on: boolean) => string;
-    /** `hour`: an hour of the day (0-23), picked from a list. */
-    kind: "switch" | "frequency" | "hour";
+    /** `hour`: an hour of the day (0-23), picked from a list. `choice`: one of `options`. */
+    kind: "switch" | "frequency" | "hour" | "choice";
+    options?: { value: number; label: string }[];
     /**
      * Whether the feature behind it exists yet. Settings for features that aren't built are kept
      * (with their default) but not shown, so the page never has switches that do nothing.
@@ -68,6 +69,8 @@ export const SETTINGS: SettingDef[] = [
       hint: on => on ? "If your goal asks for it, training days get more calories and rest days less." : "Every day shows your average targets; your goal keeps its choice." },
     { group: "feedback", key: "substituteHeartRate", label: "Heart rate from Google Health", kind: "switch", available: true,
       hint: on => on ? "Routes without heart rate borrow it from Google Health (only while Health data is on), marked as such." : "Routes without heart rate stay without it; heart rate already borrowed is kept." },
+    { group: "feedback", key: "foodSuggestions", label: "Food suggestions", kind: "switch", available: true,
+      hint: on => on ? "The food page says how many meals you probably have left today and what each can hold." : "No meal suggestions on the food page; your food log is untouched." },
     { group: "feedback", key: "adjustedWeightSuggestions", label: "Weight suggestions", kind: "switch", available: true,
       hint: on => on ? "New sets suggest a weight from your recent sets and your target reps, held back when readiness is low or after a break." : "New sets don't suggest a weight; last time's still shows if that's on." },
 
@@ -90,6 +93,9 @@ export const SETTINGS: SettingDef[] = [
       hint: () => "The first hour the food log shows. Food eaten earlier still shows in its own hour." },
     { group: "loggingAids", key: "foodTimelineTo", label: "Food timeline ends at", kind: "hour", available: true,
       hint: () => "The last hour the food log shows. Food eaten later still shows in its own hour." },
+    { group: "loggingAids", key: "mealsPerDay", label: "Meals per day", kind: "choice", available: true,
+      options: [{ value: 0, label: "Auto" }, ...[2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))],
+      hint: on => on ? "Meals left today follow the meals you usually log." : "Meals left today use this many meals a day, whatever the log says." },
 
     // Notifications
     { group: "notifications", key: "weeklyRecapEmail", label: "Weekly recap email", kind: "switch", available: false, hint: () => "Every Monday morning." },
@@ -114,7 +120,7 @@ export const FREQUENCIES: { value: PromptFrequency; label: string }[] = [
 
 /** Whether a setting counts as on (for its hint and the defaults test); an hour is always on. */
 export function isOn(def: SettingDef, value: unknown): boolean {
-    return def.kind === "switch" ? value === true : def.kind === "hour" ? true : value !== "Never";
+    return def.kind === "switch" ? value === true : def.kind === "hour" ? true : def.kind === "choice" ? value === 0 : value !== "Never";
 }
 
 export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;

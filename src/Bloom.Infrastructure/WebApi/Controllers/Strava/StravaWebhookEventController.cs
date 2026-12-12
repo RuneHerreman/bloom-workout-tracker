@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Bloom.Application.Contracts.Ports;
 using Bloom.Infrastructure.Strava;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +19,7 @@ public sealed record StravaWebhookEventBody(
 
 public sealed record StravaWebhookEventRequest(
     [FromBody] StravaWebhookEventBody Body,
-    [FromServices] IStravaEventInbox Inbox,
+    [FromServices] StravaEventInbox Inbox,
     [FromServices] IOptions<StravaOptions> Options
 );
 

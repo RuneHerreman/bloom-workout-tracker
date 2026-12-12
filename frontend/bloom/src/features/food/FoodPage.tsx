@@ -5,15 +5,16 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
-import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NutritionTargetsData } from "./types.ts";
+import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData } from "./types.ts";
 import { localToday } from "../body/api.ts";
-import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
+import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
 import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
 import { canScanBarcodes } from "./barcode.ts";
 import WeekStrip from "./components/WeekStrip.tsx";
 import DayBars from "./components/DayBars.tsx";
+import MealsLeft from "./components/MealsLeft.tsx";
 import DayDetails from "./components/DayDetails.tsx";
 import FoodTimeline, { type DayEntry } from "./components/FoodTimeline.tsx";
 import AddFoodDialog from "./components/AddFoodDialog.tsx";
@@ -69,6 +70,8 @@ function FoodContent() {
     const [checkInBusy, setCheckInBusy] = useState(false);
     const pending = usePendingFoodEntries();
     const { foodTimelineFrom, foodTimelineTo } = usePreferences().preferences.loggingAids;
+    const showMealsLeft = usePreferences().preferences.feedback.foodSuggestions;
+    const [nextMeal, setNextMeal] = useState<NextMealData | null>(null);
     const [week, setWeek] = useState(() => mondayOf(date));
     const [weekDays, setWeekDays] = useState<{ week: string; days: FoodDaySummaryData[] } | null>(null);
     /** Bumped when the targets change, so the strip's rings follow them (#121). */
@@ -127,6 +130,15 @@ function FoodContent() {
         () => addNutrients(day?.totals ?? sumNutrients([]), sumNutrients(entries.filter(e => e.pending).map(e => e.nutrients))),
         [day, entries],
     );
+
+    // Meals left follow what was logged (and the time of day, as of the last change), so ask again then.
+    const loggedKcal = totals.kcal;
+    useEffect(() => {
+        if (!showMealsLeft || date !== today || !targets) { setNextMeal(null); return; }
+        let live = true;
+        getNextMeal(date, new Date()).then(plan => { if (live) setNextMeal(plan); }).catch(() => { if (live) setNextMeal(null); });
+        return () => { live = false; };
+    }, [showMealsLeft, date, today, targets, entries.length, loggedKcal]);
 
     async function changeStatus(status: FoodDayStatus) {
         setStatusBusy(true);
@@ -273,6 +285,7 @@ function FoodContent() {
                         {settled || entries.length > 0
                             ? <DayBars totals={totals} targets={targets} onSetTargets={openTargets} />
                             : <Skeleton className="food-skeleton-bars" height="3.5rem" radius="var(--radius-md)" />}
+                        {showMealsLeft && date === today && nextMeal && <MealsLeft plan={nextMeal} onAdd={hour => add(hour)} />}
                         {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
                         <p className="food-notice-line" role="status">{notice}</p>
                     </div>

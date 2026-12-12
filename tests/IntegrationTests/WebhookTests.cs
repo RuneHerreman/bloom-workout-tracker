@@ -142,7 +142,7 @@ public class WebhookTests(PostgresFixture db)
         db.SkipIfUnavailable();
         await using var factory = WebhooksEnabled();
         using var client = factory.NewClient(); // starts the host
-        var state = factory.Services.GetRequiredService<IStravaWebhookState>();
+        var state = factory.Services.GetRequiredService<StravaWebhookState>();
 
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (state.SubscriptionId is null && DateTime.UtcNow < deadline)
