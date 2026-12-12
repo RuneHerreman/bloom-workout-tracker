@@ -27,7 +27,7 @@ test.describe("activity page", () => {
             await expect(p.locator(".activity-chart")).toHaveCount(4);   // pace, HR, elevation, cadence
             await expect(p.locator(".activity-table-scroll")).toBeVisible();
             await expect(p.locator(".activity-splits tbody tr")).toHaveCount(6);   // 5 km + a partial one
-            await expect(p.getByRole("button", { name: "Time" })).toBeVisible();
+            await expect(p.getByRole("radio", { name: "Time" })).toBeVisible();
             // No zones set: a prompt that links to the profile, no table.
             await expect(p.getByTestId("zones-prompt").getByRole("link", { name: "Set up heart-rate zones" })).toHaveAttribute("href", "/profile/body#zones");
             await expect(p.getByTestId("zones")).toHaveCount(0);
@@ -167,9 +167,9 @@ test.describe("activity page", () => {
         await mock(page);
         await page.goto(path);
         await settle(page);
-        await expect(page.getByRole("button", { name: "Distance" })).toHaveAttribute("aria-pressed", "true");
-        await page.getByRole("button", { name: "Time" }).click();
-        await expect(page.getByRole("button", { name: "Time" })).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByRole("radio", { name: "Distance" })).toHaveAttribute("aria-checked", "true");
+        await page.getByRole("radio", { name: "Time" }).click();
+        await expect(page.getByRole("radio", { name: "Time" })).toHaveAttribute("aria-checked", "true");
         await expect(page.locator('[data-chart="cadence"] .activity-tick').last()).toContainText(":");
     });
 

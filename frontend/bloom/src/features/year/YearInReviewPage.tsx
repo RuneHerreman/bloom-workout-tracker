@@ -153,10 +153,7 @@ function Highlights({ facts }: { facts: Fact[] }) {
             <CardHeader title="Highlights" />
             {facts.length === 0
                 ? <p className="review-empty">Nothing to highlight yet.</p>
-                : <StatGrid stats={facts.map(f => ({
-                    label: f.label,
-                    value: <>{f.value}{f.caption && <span className="review-fact-caption">{f.caption}</span>}</>,
-                }))} />}
+                : <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.caption }))} />}
         </Card>
     );
 }

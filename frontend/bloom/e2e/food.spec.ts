@@ -30,15 +30,15 @@ test.describe("food search", () => {
         await expect(page.getByRole("button", { name: /Skyr nature 0%/ })).toBeVisible();
     }
 
-    test("/food (search: own foods and Open Food Facts, no camera)", async ({ page }, info) => {
+    test("/food (search: own foods and Open Food Facts, no camera: scan from a photo)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await page.addInitScript(() => Object.defineProperty(navigator, "mediaDevices", { value: undefined }));
         await checkPage(page, "/food", info, async p => {
             await openSearch(p);
             await expect(p.getByRole("heading", { name: "Open Food Facts" })).toBeVisible();
             await expect(p.getByText("values missing")).toBeVisible();
-            // No camera: no Scan button, the search field takes the number.
-            await expect(p.getByRole("button", { name: "Scan" })).toHaveCount(0);
+            // No camera: Scan stays, it reads the barcode from a photo.
+            await expect(p.getByRole("button", { name: "Scan", exact: true })).toBeVisible();
         });
     });
 
@@ -420,7 +420,7 @@ test.describe("expenditure estimate", () => {
             const weeks = twelveWeeks().map((w, i) => ({ ...w, importedKcal: i < 6 ? 2850 + i * 20 : null }));
             await mockExpenditure(page, { kcal: 2980, quality: "Medium", reason: null, formulaKcal: 2710, weeks });
             await checkPage(page, "/insights/expenditure", info, async p => {
-                await expect(p.getByRole("region", { name: "Legend" })).toContainText("MacroFactor");
+                await expect(p.locator(".ui-legend")).toContainText("MacroFactor");
                 await expect(p.locator('.tchart path[stroke="var(--chart-2)"]')).toHaveCount(1);
             });
         });
@@ -557,7 +557,7 @@ test.describe("weekly check-in", () => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockCheckIn(page, { enabled: true, goal: null, checkIn: null });
         await checkPage(page, "/food", info, async p => {
-            await expect(p.getByRole("link", { name: "Set up your plan" })).toHaveAttribute("href", "/tools/macro-calculator");
+            await expect(p.getByRole("link", { name: "Set goal" })).toHaveAttribute("href", "/tools/macro-calculator");
         });
     });
 });

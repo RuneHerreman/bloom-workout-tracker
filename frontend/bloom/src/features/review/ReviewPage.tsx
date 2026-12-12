@@ -98,10 +98,7 @@ function Facts({ title, subtitle, facts, empty }: { title: string; subtitle?: st
         <Card as="section" aria-label={title}>
             <CardHeader title={title} subtitle={subtitle} />
             {facts.length > 0 && (
-                <StatGrid stats={facts.map(f => ({
-                    label: f.label,
-                    value: <>{f.value}{f.caption && <span className="review-fact-caption">{f.caption}</span>}</>,
-                }))} />
+                <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.caption }))} />
             )}
             {empty}
         </Card>

@@ -143,9 +143,7 @@ function ZonesSection() {
                 });
             setSaved(result);
             setDraft(draftFrom(result, state!.automatic));
-            setNotice(result.method === "Automatic"
-                ? "Saved. Activities are being recounted."
-                : "Saved. Activities are being recounted.");
+            setNotice("Saved. Activities are being recounted.");
         } catch (err) {
             setError(errorText(err, "Couldn't save your zones."));
         } finally {

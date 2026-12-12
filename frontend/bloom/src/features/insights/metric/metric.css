@@ -47,6 +47,9 @@
     .metric-range-tray .segmented-item, .metric-bucket-btn { min-height: 2.5rem; }
 }
 @media (max-width: 480px) {
+    /* Six ranges and the averaging button do not fit one row on a narrow phone: the button goes below. */
+    .metric-range-tray { flex-wrap: wrap; }
+    .metric-range-tray .segmented { flex-basis: 100%; }
     .metric-range-tray .segmented-item { padding-inline: 0.2rem; font-size: var(--text-xs); }
     .metric-bucket-btn { padding: 0 0.35rem 0 0.5rem; font-size: var(--text-xs); }
 }

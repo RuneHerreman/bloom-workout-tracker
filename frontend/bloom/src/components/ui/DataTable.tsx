@@ -99,11 +99,11 @@ function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, f
             enableSorting: false,
             enableHiding: false,
             header: ({ table }) => (
-                <Checkbox aria-label="Select all" checked={table.getIsAllPageRowsSelected()}
+                <label className="ui-table-hit"><Checkbox aria-label="Select all" checked={table.getIsAllPageRowsSelected()}
                     ref={el => { if (el) el.indeterminate = table.getIsSomePageRowsSelected(); }}
-                    onChange={e => table.toggleAllPageRowsSelected(e.target.checked)} />
+                    onChange={e => table.toggleAllPageRowsSelected(e.target.checked)} /></label>
             ),
-            cell: ({ row }) => <Checkbox aria-label={`Select ${rowName(columns, row)}`} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} />,
+            cell: ({ row }) => <label className="ui-table-hit"><Checkbox aria-label={`Select ${rowName(columns, row)}`} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} /></label>,
         });
         if (rowActions) cols.push({ id: "_actions", enableSorting: false, enableHiding: false, header: () => <span className="sr-only">Actions</span>, cell: ({ row }) => <div>{rowActions(row.original)}</div> });
         return cols;

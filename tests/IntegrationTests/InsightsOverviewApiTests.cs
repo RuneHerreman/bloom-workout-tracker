@@ -32,5 +32,9 @@ public class InsightsOverviewApiTests(PostgresFixture db)
         foreach (var section in (string[])["food", "expenditure", "health", "cardio", "loadFitness"])
             Assert.Equal(JsonValueKind.Null, off.GetProperty(section).ValueKind);
         Assert.Equal(JsonValueKind.Object, off.GetProperty("training").ValueKind);
+
+        // The seeded user is shared with the other test classes.
+        (await client.PatchAsJsonAsync("/api/users/me/preferences",
+            new { modules = new { nutrition = true, healthData = true, cardio = true, trainingScience = true } })).EnsureSuccessStatusCode();
     }
 }

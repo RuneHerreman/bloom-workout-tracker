@@ -37,13 +37,15 @@ const UiGalleryPage = import.meta.env.DEV ? lazy(() => import("./features/dev/Ui
 
 function ProtectedLayout() {
     const { pathname } = useLocation();
+    // /logbook and /logbook/:id are one page: remounting it would drop what it knows, like which sessions just synced.
+    const page = /^\/logbook(?!\/inbox)/.test(pathname) ? "/logbook" : pathname;
     return (
         <ProtectedRoute>
             <PreferencesProvider>
             <AppLayout>
                 {/* Keyed per page: a new boundary shows its fallback right away instead of
                     the router transition holding the previous page (and nav highlight). */}
-                <Suspense key={pathname} fallback={<PageLoader />}>
+                <Suspense key={page} fallback={<PageLoader />}>
                     <Outlet />
                 </Suspense>
             </AppLayout>
