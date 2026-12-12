@@ -37,6 +37,20 @@ test.describe("insights recovery", () => {
     });
 });
 
+// #194: every metric can be looked at one day at a time.
+test.describe("insights one day", () => {
+    test("/insights/steps?range=1D steps between days", async ({ page }, info) => {
+        test.skip(allOff(info.project.name), "recovery is hidden with the module off");
+        await checkPage(page, "/insights/steps?range=1D", info, async p => {
+            const previous = p.getByRole("button", { name: "Previous day" });
+            await expect(p.getByRole("button", { name: "Next day" })).toBeDisabled();
+            await previous.click();
+            await expect(p).toHaveURL(/range=1D&day=\d{4}-\d{2}-\d{2}/);
+            await expect(p.getByRole("button", { name: "Next day" })).toBeEnabled();
+        });
+    });
+});
+
 // Personal records over every GPS activity.
 test.describe("insights personal records", () => {
     const mockRecords = (page: Page) => page.route(url => url.pathname.endsWith("/api/routes/best-efforts"), route => route.fulfill({ json: recordsFixture() }));

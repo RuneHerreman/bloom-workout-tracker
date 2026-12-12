@@ -11,9 +11,17 @@
     --viz-goal: #73685e;
     --viz-cursor: rgb(38 34 28 / 0.05);
     --viz-surface: #ffffff;
-    --zone-1: #f0a07a; --zone-2: #e7804f; --zone-3: #d95926; --zone-4: #b3441a; --zone-5: #86300f;
     --trend-up: #1a7a50;
     --trend-down: #b8452a;
+}
+
+/* Not on metric pages: a heart-rate line needs the app's own, clearly different zone colours. */
+.insights-page, .dashboard, .insights-index {
+    --zone-1: #f0a07a; --zone-2: #e7804f; --zone-3: #d95926; --zone-4: #b3441a; --zone-5: #86300f;
+}
+
+.dark .insights-page, .dark .dashboard, .dark .insights-index {
+    --zone-1: #9a3f18; --zone-2: #bd4d1e; --zone-3: #e2652f; --zone-4: #ee8a5c; --zone-5: #f6b08c;
 }
 
 .insights-page {
@@ -30,7 +38,6 @@
     --viz-goal: #a3a3a3;
     --viz-cursor: rgb(255 255 255 / 0.05);
     --viz-surface: #1b1b1b;
-    --zone-1: #9a3f18; --zone-2: #bd4d1e; --zone-3: #e2652f; --zone-4: #ee8a5c; --zone-5: #f6b08c;
     --trend-up: #4fcf98;
     --trend-down: #f08a6a;
 }

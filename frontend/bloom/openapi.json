@@ -4244,6 +4244,41 @@
         ]
       }
     },
+    "/api/health/heart-rate/{date}": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "One UTC day\u0027s heart rate from the preferred source, averaged per five minutes. Empty when there are no readings.",
+        "operationId": "GetHeartRateDayController",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHeartRateDayOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/health/readiness": {
       "get": {
         "tags": [
@@ -7080,6 +7115,25 @@
           }
         }
       },
+      "GetHeartRateDayOutput": {
+        "required": [
+          "date",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeartRateSlot"
+            }
+          }
+        }
+      },
       "GetHeartRateZonesOutput": {
         "required": [
           "zones",
@@ -8631,6 +8685,31 @@
             "format": "int32"
           },
           "maxBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HeartRateSlot": {
+        "required": [
+          "minute",
+          "bpm"
+        ],
+        "type": "object",
+        "properties": {
+          "minute": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bpm": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

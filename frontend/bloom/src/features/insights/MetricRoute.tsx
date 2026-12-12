@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { METRIC_BY_KEY, type MetricDef, type MetricKey } from "./metrics.ts";
@@ -10,6 +10,7 @@ import { HeartRateMetric, HrvMetric, RespiratoryRateMetric, RestingHrMetric, Sle
 import { BestEffortsMetric, CardioMetric } from "./pages/cardio.tsx";
 import { LoadMetric } from "./pages/load.tsx";
 import { GearMetric } from "./pages/gear.tsx";
+import { DayPage } from "./pages/day.tsx";
 
 const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
     workouts: WorkoutsMetric,
@@ -40,15 +41,19 @@ const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
     load: LoadMetric,
 };
 
+/** Metrics whose 1D view charts the inside of the day; the others show their month up to it. */
+const DAY_METRICS = new Set<MetricKey>(["calories", "macros", "protein", "protein-per-kg", "lifts", "volume", "effort", "sleep", "heart-rate", "cardio", "best-efforts"]);
+
 /** /insights/:metric(/:id): one metric's graph page; an unknown address goes back to the index. */
 function MetricRoute() {
     const { metric } = useParams();
     const { preferences } = usePreferences();
+    const oneDay = useSearchParams()[0].get("range") === "1D";
     const def = metric ? METRIC_BY_KEY[metric as MetricKey] : undefined;
-    const Page = def ? PAGES[def.key] : undefined;
+    const Page = def ? (oneDay && DAY_METRICS.has(def.key) ? DayPage : PAGES[def.key]) : undefined;
     if (!def || !Page) return <Navigate to="/insights" replace />;
     if (def.module && !preferences.modules[def.module]) return <ModuleOffPage title={def.title} />;
-    return <Page key={def.key} def={def} />;
+    return <Page key={`${def.key}:${oneDay}`} def={def} />;
 }
 
 export default MetricRoute;

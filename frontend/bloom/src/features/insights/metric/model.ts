@@ -22,7 +22,7 @@ export interface LegendItem {
 export interface Fact { label: string; value: string }
 
 /** `onOpen` makes the row a button (e.g. to edit a weigh-in). */
-export interface DataRow { key: string; label: string; value: string; sub?: string; onOpen?: () => void; openLabel?: string }
+export interface DataRow { key: string; label: string; value: string; sub?: string; onOpen?: () => void; openLabel?: string; day?: string }
 
 /** Everything a metric page shows, built by the metric's data hook. */
 export interface MetricModel {
@@ -49,6 +49,12 @@ export interface MetricModel {
     factGroups?: StatGroup[];
     /** Newest first. */
     rows: DataRow[];
+    /** Set by a page that charts the inside of one day (meals, sets, readings): the day shown. */
+    day?: string;
+    /** X labels when the points aren't dates. */
+    ticks?: { t: number; label: string }[];
+    /** One point's width on the x axis, when the points aren't dates. */
+    span?: number;
 }
 
 /** A model with nothing in it yet, for the first render. */

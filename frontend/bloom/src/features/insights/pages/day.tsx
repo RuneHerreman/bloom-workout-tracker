@@ -1,0 +1,383 @@
+// The 1D view of metrics that have something inside a day: meals, sets, readings, a track. The rest (one value a day)
+// show their month up to that day, on their own page.
+
+import { useParams } from "react-router-dom";
+import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { getBody, peekBody } from "../../body/api.ts";
+import { getFoodDay, getFoodDays } from "../../food/api.ts";
+import { shiftDate } from "../../food/timeline.ts";
+import { getLogs, peekLogs, type LoggedSet } from "../../logbook/api.ts";
+import { peekExercises, searchExercises } from "../../exercises/api.ts";
+import { getHealth, getHeartRateDay } from "../../health/api.ts";
+import { getRouteStreams } from "../../activity/api.ts";
+import { formatPaceMinKm } from "../../activity/activityData.ts";
+import { LB } from "../../export/bodyImport.ts";
+import { weightTrend } from "../../../utils/bodyMath.ts";
+import { getCardioSeries } from "../api.ts";
+import { getZones } from "../../zones/api.ts";
+import { formatRange, zoneColourVar, zoneOf, ZONE_NAMES, zoneRanges } from "../../zones/zones.ts";
+import { hasStages, toNights } from "../sleepStats.ts";
+import MetricPage from "../metric/MetricPage.tsx";
+import { loadingModel, type DataRow, type MetricModel } from "../metric/model.ts";
+import { useLoad } from "../metric/useLoad.ts";
+import { toMs } from "../range.ts";
+import { metricPath, type MetricDef } from "../metrics.ts";
+import { dayLabel, fmt, rangeProps, usePeriod, type Period } from "./shared.ts";
+import Picker from "./Picker.tsx";
+
+/** A year back is enough to find the latest day to open on. */
+const LOOK_BACK = 365;
+const HIDDEN = "Hidden";
+
+interface Mark {
+    /** Under the axis; empty when the neighbour's label covers it. */
+    tick: string;
+    /** In the readout while this mark is picked. */
+    label: string;
+    values: Record<string, number | null>;
+    value: string;
+    unit?: string;
+}
+
+interface DayChart {
+    marks: Mark[];
+    series: MetricModel["series"];
+    summary: MetricModel["summary"];
+    legend: MetricModel["legend"];
+    target?: number | null;
+    fromZero?: boolean;
+    invert?: boolean;
+    hideValues?: boolean;
+    empty: string;
+    rows?: DataRow[];
+}
+
+/** Marks side by side in order, not placed by date. */
+function dayModel(day: string, c: DayChart): MetricModel {
+    // At most about six labels, so they don't run into each other.
+    const every = Math.ceil(c.marks.filter(m => m.tick).length / 6);
+    let named = 0;
+    return {
+        loading: false, bucket: "Day", day,
+        empty: c.marks.length ? null : c.empty,
+        starts: c.marks.map(() => day),
+        points: c.marks.map((m, i) => ({ t: i, values: m.values })),
+        span: 1,
+        ticks: c.marks.flatMap((m, i) => (m.tick && named++ % every === 0 ? [{ t: i, label: m.tick }] : [])),
+        series: c.series, target: c.target, fromZero: c.fromZero, invert: c.invert, hideValues: c.hideValues,
+        summary: c.summary,
+        pointHeadline: i => ({ label: c.marks[i].label, value: c.marks[i].value, unit: c.marks[i].unit }),
+        legend: c.legend, facts: [],
+        rows: c.rows ?? c.marks.map((m, i) => ({ key: String(i), label: m.label, value: `${m.value}${m.unit ? ` ${m.unit}` : ""}` })),
+    };
+}
+
+/** The asked day, else the latest one with data. */
+const pickDay = (p: Period, days: string[]) => p.day ?? days.reduce<string | null>((b, d) => (d <= p.realToday && (!b || d > b) ? d : b), null) ?? p.realToday;
+
+const pending = (loading: boolean, error: string | null): MetricModel => ({ ...loadingModel("Day"), loading, error });
+
+const localDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE");
+const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+// ── Food ─────────────────────────────────────────────────────────────────────
+
+type FoodMetric = "calories" | "protein" | "protein-per-kg" | "macros";
+
+const MACROS = [
+    { key: "protein", label: "Protein", kcal: 4, color: "var(--macro-protein)", field: "proteinG" },
+    { key: "fat", label: "Fat", kcal: 9, color: "var(--macro-fat)", field: "fatG" },
+    { key: "carbs", label: "Carbs", kcal: 4, color: "var(--macro-carbs)", field: "carbsG" },
+] as const;
+
+/** Each entry in the order it was eaten, the bar being the day's total so far. */
+function FoodDay({ def, metric }: { def: MetricDef; metric: FoodMetric }) {
+    const p = usePeriod(def);
+    const hide = usePreferences().preferences.privacy.hideSensitiveNumbers && metric === "calories";
+    const from = shiftDate(p.realToday, -LOOK_BACK);
+    const days = useLoad(`food-days:${from}`, () => getFoodDays(from, LOOK_BACK + 1));
+    const day = pickDay(p, (days.data ?? []).filter(d => d.entries > 0).map(d => d.date));
+    const food = useLoad(days.data ? `food-day:${day}` : null, () => getFoodDay(day));
+    const body = useLoad(metric === "protein-per-kg" ? "body" : null, getBody, peekBody);
+
+    let model = pending(days.loading || food.loading || body.loading, days.error ?? food.error ?? body.error);
+    if (days.data && food.data && (metric !== "protein-per-kg" || body.data)) {
+        const entries = [...food.data.entries].sort((a, b) => a.loggedAt.localeCompare(b.loggedAt));
+        const targets = days.data.find(d => d.date === day)?.targets ?? null;
+        // The trend at the last weigh-in on or before the day.
+        const weighed = [...(body.data ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+        const trend = weightTrend(weighed.map(e => ({ day: Math.round(toMs(e.date) / 86_400_000), kg: e.weightKg })));
+        const before = weighed.filter(e => e.date <= day).length;
+        const kg = trend[Math.max(0, before - 1)];
+        const per = metric === "protein-per-kg" ? (kg ? 1 / kg : 0) : 1;
+        const field = metric === "calories" ? "kcal" : "proteinG";
+        const unit = metric === "calories" ? "kcal" : metric === "protein-per-kg" ? "g/kg" : "g";
+        const digits = metric === "protein-per-kg" ? 1 : 0;
+        const f = (v: number) => (hide ? HIDDEN : fmt(v, digits));
+        const totals = { proteinG: 0, fatG: 0, carbsG: 0, kcal: 0 };
+        const macros = metric === "macros";
+        const marks = entries.map((e): Mark => {
+            for (const k of ["proteinG", "fatG", "carbsG", "kcal"] as const) totals[k] += e.nutrients[k];
+            const at = hhmm(new Date(e.loggedAt));
+            return {
+                tick: at, label: `${at} · ${e.name}`,
+                values: macros ? Object.fromEntries(MACROS.map(m => [m.key, totals[m.field] * m.kcal])) : { v: totals[field] * per },
+                value: macros ? MACROS.map(m => fmt(totals[m.field])).join(" · ") : f(totals[field] * per),
+                unit: macros ? "g so far" : hide ? undefined : `${unit} so far`,
+            };
+        });
+        const target = macros || !targets ? null : (metric === "calories" ? targets.kcal : targets.proteinG) * per;
+        const color = metric === "calories" ? "var(--chart-1)" : "var(--macro-protein)";
+        model = dayModel(day, {
+            marks,
+            series: macros
+                ? MACROS.map(m => ({ key: m.key, label: m.label, kind: "bars" as const, color: m.color, stack: "kcal" }))
+                : [{ key: "v", label: def.title, kind: "bars", color }],
+            target, fromZero: true, hideValues: hide,
+            summary: {
+                label: macros ? "Total P · F · C" : "Total",
+                value: macros ? MACROS.map(m => fmt(totals[m.field])).join(" · ") : f(totals[field] * per),
+                unit: macros ? "g" : hide ? undefined : unit,
+                diff: target ? { label: "Target", value: hide ? HIDDEN : `${f(target)} ${unit}`, tone: "neutral" } : null,
+            },
+            legend: macros
+                ? MACROS.map(m => ({ label: m.label, color: m.color, kind: "bar" as const, note: "Adding up over the day, as calories." }))
+                : [{ label: def.title, color, kind: "bar", note: "Adding up, entry by entry." }, ...(target ? [{ label: "Target", color: "var(--chart-target)", kind: "target" as const }] : [])],
+            empty: metric === "protein-per-kg" && !weighed.length ? "Log a weigh-in: protein per kg needs your weight." : "Nothing logged on this day.",
+            rows: entries.map(e => ({
+                key: e.id, label: e.name, sub: hhmm(new Date(e.loggedAt)),
+                value: macros ? `${fmt(e.nutrients.proteinG)} · ${fmt(e.nutrients.fatG)} · ${fmt(e.nutrients.carbsG)} g` : `${f(e.nutrients[field] * per)}${hide ? "" : ` ${unit}`}`,
+            })),
+        });
+    }
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+// ── Training ─────────────────────────────────────────────────────────────────
+
+type TrainingMetric = "lifts" | "volume" | "effort";
+
+const setKg = (s: LoggedSet) => s.loadKg ?? (s.weight ?? 0) * (s.weightUnit === "lbs" ? LB : 1);
+
+/** The day's working sets, in the order they were logged. */
+function TrainingDay({ def, metric }: { def: MetricDef; metric: TrainingMetric }) {
+    const p = usePeriod(def);
+    const { id } = useParams();
+    const peeked = () => { const l = peekLogs(), e = peekExercises(); return l && e ? [l, e] as [typeof l, typeof e] : undefined; };
+    const { data, loading, error } = useLoad("day-logs", () => Promise.all([getLogs(), searchExercises()]), peeked);
+    const [logs, exercises] = data ?? [[], []];
+    const names = new Map(exercises.map(e => [e.id, e.name]));
+
+    const all = logs.flatMap(l => l.exercises.flatMap(ex => ex.sets
+        .filter(s => s.marker !== "WarmUp" && s.reps != null && (metric !== "effort" || s.rir != null) && (metric !== "lifts" || setKg(s) > 0))
+        .map(s => ({ set: s, exerciseId: ex.exerciseId, date: localDate(l.loggedAt), at: l.loggedAt }))));
+    const day = pickDay(p, all.filter(x => metric !== "lifts" || !id || x.exerciseId === id).map(x => x.date));
+    const today = all.filter(x => x.date === day).sort((a, b) => a.at.localeCompare(b.at));
+    const lift = metric === "lifts" ? id ?? today[0]?.exerciseId ?? null : null;
+    const sets = lift ? today.filter(x => x.exerciseId === lift) : today;
+
+    let model = pending(loading, error);
+    if (data) {
+        let volume = 0;
+        const marks = sets.map((x, i): Mark => {
+            const kg = setKg(x.set), reps = x.set.reps!;
+            volume += kg * reps;
+            const v = metric === "lifts" ? kg : metric === "volume" ? volume : x.set.rir!;
+            return {
+                tick: String(i + 1), label: `Set ${i + 1} · ${names.get(x.exerciseId) ?? "Exercise"}`, values: { v },
+                value: metric === "lifts" ? `${fmt(kg, kg % 1 ? 1 : 0)} kg × ${reps}` : fmt(v),
+                unit: metric === "lifts" ? undefined : metric === "volume" ? "kg so far" : "RIR",
+            };
+        });
+        const heaviest = Math.max(0, ...sets.map(x => setKg(x.set)));
+        const rir = sets.length ? sets.reduce((a, x) => a + (x.set.rir ?? 0), 0) / sets.length : 0;
+        const label = metric === "lifts" ? "Weight" : metric === "volume" ? "Volume so far" : "Reps in reserve";
+        model = dayModel(day, {
+            marks,
+            series: [{ key: "v", label, kind: "bars", color: "var(--chart-1)" }],
+            fromZero: true,
+            summary: metric === "lifts" ? { label: "Heaviest set", value: sets.length ? fmt(heaviest, heaviest % 1 ? 1 : 0) : "–", unit: "kg" }
+                : metric === "volume" ? { label: "Total", value: fmt(volume), unit: "kg" }
+                    : { label: "Average RIR", value: sets.length ? fmt(rir, 1) : "–", unit: "reps" },
+            legend: [{ label, color: "var(--chart-1)", kind: "bar", note: "One bar per working set, in order." }],
+            empty: metric === "effort" ? "No sets with reps in reserve on this day." : "No working sets on this day.",
+        });
+    }
+
+    const dayLifts = [...new Set(today.map(x => x.exerciseId))];
+    return (
+        <MetricPage title={(lift && names.get(lift)) || def.title} model={model} {...rangeProps(p)}
+            picker={metric === "lifts" && dayLifts.length > 0 ? (
+                <Picker base={metricPath("lifts")} selected={lift} allLabel="Lifts that day"
+                    items={dayLifts.map(x => ({ id: x, name: names.get(x) ?? "Exercise" }))} />
+            ) : null} />
+    );
+}
+
+// ── Sleep ────────────────────────────────────────────────────────────────────
+
+const STAGES = [
+    { key: "deepMin", label: "Deep", color: "var(--chart-sleep-deep)" },
+    { key: "remMin", label: "REM", color: "var(--chart-sleep-rem)" },
+    { key: "lightMin", label: "Light", color: "var(--chart-sleep-light)" },
+    { key: "awakeMin", label: "Awake", color: "var(--chart-sleep-awake)" },
+] as const;
+
+const hm = (min: number) => (min < 60 ? `${Math.round(min)}m` : `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`);
+
+// shortcut: only the totals per stage are stored, so this can't draw the night over time; store the stage intervals for that.
+function SleepDay({ def }: { def: MetricDef }) {
+    const p = usePeriod(def);
+    const from = shiftDate(p.realToday, -LOOK_BACK);
+    const { data, loading, error } = useLoad(`sleep-days:${from}`, () => getHealth(from, p.realToday));
+    let model = pending(loading, error);
+    if (data) {
+        const nights = toNights(data.sleep);
+        const day = pickDay(p, nights.map(n => n.date));
+        const night = nights.find(n => n.date === day);
+        const staged = night && hasStages(night);
+        const marks: Mark[] = !night ? [] : (staged
+            ? STAGES.map(s => ({ label: s.label, min: night[s.key] ?? 0, key: s.key as string }))
+            : [{ label: "Asleep", min: night.asleepMin, key: "total" }]
+        ).map(s => ({ tick: s.label, label: s.label, values: { [s.key]: s.min / 60 }, value: hm(s.min) }));
+        model = dayModel(day, {
+            marks,
+            series: staged
+                // One shared stack: each stage's slot then holds one full-width bar.
+                ? STAGES.map(s => ({ key: s.key, label: s.label, kind: "bars" as const, color: s.color, stack: "sleep" }))
+                : [{ key: "total", label: "Time asleep", kind: "bars", color: "var(--chart-1)" }],
+            fromZero: true,
+            summary: { label: "Asleep", value: night ? hm(night.asleepMin) : "–" },
+            legend: staged ? STAGES.map(s => ({ label: s.label, color: s.color, kind: "bar" as const })) : [],
+            empty: "No sleep recorded for this night.",
+        });
+    }
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+// ── Heart rate ───────────────────────────────────────────────────────────────
+
+const SLOT = 5;
+const SLOTS = (24 * 60) / SLOT;
+
+function HeartRateDay({ def }: { def: MetricDef }) {
+    const p = usePeriod(def);
+    const from = shiftDate(p.realToday, -LOOK_BACK);
+    const days = useLoad(`hr-days:${from}`, () => getHealth(from, p.realToday));
+    const day = pickDay(p, (days.data?.heartRate ?? []).map(d => d.date));
+    const summary = days.data?.heartRate.find(d => d.date === day);
+    const readings = useLoad(days.data ? `hr-day:${day}` : null, () => getHeartRateDay(day));
+    // Without zones (the request failed) the line just stays one colour.
+    const zones = useLoad("hr-zones", getZones);
+    const bounds = zones.data ? zones.data.zones?.upperBounds ?? zones.data.automatic.upperBounds : null;
+
+    let model = pending(days.loading || readings.loading, days.error ?? readings.error);
+    if (days.data && readings.data && !zones.loading) {
+        const bySlot = new Map(readings.data.slots.map(s => [s.minute / SLOT, s.bpm]));
+        // Stored days are UTC days; the labels are your own clock.
+        const at = (slot: number) => hhmm(new Date(Date.parse(`${day}T00:00:00Z`) + slot * SLOT * 60_000));
+        const marks: Mark[] = !bySlot.size ? [] : Array.from({ length: SLOTS }, (_, i) => ({
+            tick: i % (SLOTS / 4) === 0 ? at(i) : "", label: at(i), values: { v: bySlot.get(i) ?? null },
+            value: bySlot.has(i) ? fmt(bySlot.get(i)!) : "–",
+            unit: bounds && bySlot.has(i) ? `bpm · ${ZONE_NAMES[zoneOf(bounds, bySlot.get(i)!)]}` : "bpm",
+        }));
+        model = dayModel(day, {
+            marks,
+            series: [{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
+                zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }],
+            summary: {
+                label: "Average", value: summary ? fmt(summary.avgBpm) : "–", unit: "bpm",
+                diff: summary ? { label: "Range", value: `${summary.minBpm} to ${summary.maxBpm} bpm`, tone: "neutral" } : null,
+            },
+            legend: bounds
+                ? zoneRanges(bounds).map(r => ({ label: ZONE_NAMES[r.zone], color: zoneColourVar(r.zone), kind: "line" as const, note: `${formatRange(r)} bpm` }))
+                : [{ label: "Heart rate", color: "var(--chart-1)", kind: "line", note: "Averaged per five minutes. A break is time without readings." }],
+            empty: "No heart-rate readings on this day.",
+            rows: [],
+        });
+    }
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+// ── Cardio ───────────────────────────────────────────────────────────────────
+
+/** A track is drawn with about this many points. */
+const TRACK_POINTS = 240;
+
+/** The day's first activity with a GPS track over its duration; without one, a bar per activity. */
+function CardioDay({ def }: { def: MetricDef }) {
+    const p = usePeriod(def);
+    // Best efforts' ids are records, not activities.
+    const { id } = useParams();
+    const activity = def.key === "cardio" ? id ?? null : null;
+    const series = useLoad(`cardio-days:${activity}:${p.realToday}`, () => getCardioSeries(activity, null, p.realToday, "Month"));
+    const sessions = series.data?.sessions ?? [];
+    const day = pickDay(p, sessions.map(s => s.date));
+    const mine = sessions.filter(s => s.date === day);
+    const track = useLoad(series.data ? `cardio-track:${day}:${activity}` : null, async () => {
+        for (const s of mine) {
+            const streams = await getRouteStreams(s.workoutId).catch(() => null);
+            if (streams?.timeS) return streams;
+        }
+        return null;
+    });
+
+    let model = pending(series.loading || track.loading, series.error ?? track.error);
+    if (series.data && track.data !== undefined) {
+        const t = track.data;
+        const names = new Map(series.data.activities.map(a => [a.exerciseId, a.name]));
+        const km = mine.reduce((a, s) => a + s.distanceKm, 0), min = mine.reduce((a, s) => a + s.minutes, 0);
+        const summary = { label: "Distance", value: fmt(km, 1), unit: "km", diff: { label: "Time", value: hm(min), tone: "neutral" as const } };
+        const rows = mine.map(s => ({
+            key: `${s.workoutId}-${s.exerciseId}`, label: names.get(s.exerciseId) ?? "Activity", sub: dayLabel(s.date),
+            value: s.distanceKm ? `${fmt(s.distanceKm, 1)} km` : hm(s.minutes),
+        }));
+        if (t?.timeS) {
+            const time = t.timeS;
+            const step = Math.max(1, Math.ceil(time.length / TRACK_POINTS));
+            const idx = time.map((_, i) => i).filter(i => i % step === 0 || i === time.length - 1);
+            const hasHr = !!t.hr;
+            const marks = idx.map((i, n): Mark => {
+                const elapsed = Math.round((time[i] - time[0]) / 60);
+                const speed = t.speedMps?.[i] ?? null;
+                const hr = t.hr?.[i] ?? null;
+                const distance = t.distanceM[i] / 1000;
+                return {
+                    tick: n % Math.ceil(idx.length / 5) === 0 ? `${elapsed} min` : "", label: `${elapsed} min in`,
+                    values: { v: hasHr ? hr : distance },
+                    value: fmt(distance, 2), unit: `km${speed ? ` · ${formatPaceMinKm(1000 / speed / 60)} /km` : ""}${hr ? ` · ${fmt(hr)} bpm` : ""}`,
+                };
+            });
+            const label = hasHr ? "Heart rate" : "Distance";
+            model = dayModel(day, {
+                marks, summary, rows,
+                series: [{ key: "v", label, kind: "line", color: "var(--chart-1)" }],
+                legend: [{ label, color: "var(--chart-1)", kind: "line" }],
+                empty: "No activity on this day.",
+            });
+        } else {
+            model = dayModel(day, {
+                marks: mine.map((s, i): Mark => ({
+                    tick: String(i + 1), label: names.get(s.exerciseId) ?? "Activity", values: { v: s.distanceKm || s.minutes },
+                    value: s.distanceKm ? fmt(s.distanceKm, 1) : hm(s.minutes), unit: s.distanceKm ? "km" : undefined,
+                })),
+                summary, rows, fromZero: true,
+                series: [{ key: "v", label: "Distance", kind: "bars", color: "var(--chart-1)" }],
+                legend: [{ label: "Each activity", color: "var(--chart-1)", kind: "bar" }],
+                empty: "No activity on this day.",
+            });
+        }
+    }
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+}
+
+/** The 1D page of a metric in `DAY_METRICS` (MetricRoute). */
+export function DayPage({ def }: { def: MetricDef }) {
+    switch (def.key) {
+        case "calories": case "macros": case "protein": case "protein-per-kg": return <FoodDay def={def} metric={def.key} />;
+        case "lifts": case "volume": case "effort": return <TrainingDay def={def} metric={def.key} />;
+        case "sleep": return <SleepDay def={def} />;
+        case "heart-rate": return <HeartRateDay def={def} />;
+        default: return <CardioDay def={def} />;
+    }
+}

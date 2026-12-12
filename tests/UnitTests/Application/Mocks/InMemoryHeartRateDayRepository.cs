@@ -28,6 +28,9 @@ public sealed class InMemoryHeartRateDayRepository : IHeartRateDayRepository
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<HeartRateDay>> OnDate(UserId userId, DateOnly date, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<HeartRateDay>>([.. _store.Values.Where(d => d.UserId == userId && d.Date == date)]);
+
     public Task<IReadOnlyList<HeartRateDay>> BySourceAndDates(UserId userId, HealthDataSource source, IReadOnlyCollection<DateOnly> dates, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<HeartRateDay>>([.. _store.Values.Where(d => d.UserId == userId && d.Source == source && dates.Contains(d.Date))]);
 

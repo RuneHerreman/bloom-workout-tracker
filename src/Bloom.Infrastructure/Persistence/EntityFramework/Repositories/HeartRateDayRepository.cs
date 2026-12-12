@@ -16,6 +16,9 @@ public class HeartRateDayRepository(DomainDbContext context)
     public async Task<IReadOnlyList<HeartRateDay>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default) =>
         await Context.Set<HeartRateDay>().Where(d => d.UserId == userId && d.Source == source).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<HeartRateDay>> OnDate(UserId userId, DateOnly date, CancellationToken ct = default) =>
+        await Context.Set<HeartRateDay>().AsNoTracking().Where(d => d.UserId == userId && d.Date == date).ToListAsync(ct);
+
     public async Task<IReadOnlyList<HeartRateDaySummary>> Summaries(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         await Context.Set<HeartRateDay>().AsNoTracking()
             .Where(d => d.UserId == userId && d.Date >= from && d.Date <= to)

@@ -215,5 +215,8 @@ public sealed class HealthRepositoryTests(PostgresFixture db)
         var summary = Assert.Single(await repo.Summaries(user.Id, date.AddDays(-1), date.AddDays(1)));
         Assert.Equal((date, 3, 70m, 60, 80), (summary.Date, summary.SampleCount, summary.AvgBpm, summary.MinBpm, summary.MaxBpm));
         Assert.Empty(await repo.Summaries(user.Id, date.AddDays(1), date.AddDays(5)));
+        var onDate = Assert.Single(await repo.OnDate(user.Id, date));
+        Assert.Equal([60, 70, 80], onDate.Samples.Bpm);
+        Assert.Empty(await repo.OnDate(user.Id, date.AddDays(1)));
     }
 }

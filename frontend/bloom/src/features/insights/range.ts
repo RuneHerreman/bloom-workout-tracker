@@ -3,14 +3,15 @@
 
 import { shiftDate } from "../food/timeline.ts";
 
-export type RangeKey = "1W" | "1M" | "3M" | "6M" | "1Y" | "All";
+export type RangeKey = "1D" | "1W" | "1M" | "3M" | "6M" | "1Y" | "All";
 /** Same names as the server's InsightBucket. */
 export type Bucket = "Day" | "Week" | "Month";
 
-export const RANGES: readonly RangeKey[] = ["1W", "1M", "3M", "6M", "1Y", "All"];
+export const RANGES: readonly RangeKey[] = ["1D", "1W", "1M", "3M", "6M", "1Y", "All"];
 
 /** The averaging that makes sense for each range: a day per point stops being readable past half a year. */
 export const BUCKETS_FOR: Record<RangeKey, readonly Bucket[]> = {
+    "1D": ["Day"],
     "1W": ["Day"],
     "1M": ["Day", "Week"],
     "3M": ["Day", "Week"],
@@ -39,6 +40,7 @@ export const toMs = (date: string) => toDate(date).getTime();
 export function rangeStart(range: RangeKey, today: string): string | null {
     const d = toDate(today);
     switch (range) {
+        case "1D": return today;
         case "1W": return shiftDate(today, -6);
         case "1M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 1, d.getDate() + 1));
         case "3M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 3, d.getDate() + 1));

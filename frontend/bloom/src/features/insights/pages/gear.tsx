@@ -7,7 +7,7 @@ import { gearUsage } from "../gearAnalysis.ts";
 import MetricPage from "../metric/MetricPage.tsx";
 import { loadingModel, type MetricModel } from "../metric/model.ts";
 import { useLoad } from "../metric/useLoad.ts";
-import { bucketize, toMs } from "../range.ts";
+import { bucketize, RANGES, toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { dayLabel, fmt, per, rangeProps, toPoints, usePeriod } from "./shared.ts";
 import Picker from "./Picker.tsx";
@@ -18,6 +18,9 @@ const duration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${Strin
  * Gear: what each item did (distance for shoes and bikes, sets for a belt), per day, week or month. Gear lives on the
  * logged exercises, so this page reads the whole log (the only Insights page that does).
  */
+/** Totals per item have no inside of a day. */
+const GEAR_RANGES = RANGES.filter(r => r !== "1D");
+
 export function GearMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { id } = useParams();
@@ -70,7 +73,7 @@ export function GearMetric({ def }: { def: MetricDef }) {
     }, [gear, item, loading, error, p.bucket, p.today]);
 
     return (
-        <MetricPage title={item?.name ?? def.title} model={model} {...rangeProps(p)}
+        <MetricPage title={item?.name ?? def.title} model={model} {...rangeProps(p)} ranges={GEAR_RANGES}
             picker={gear && gear.items.length > 0 ? (
                 <Picker base={metricPath("gear")} selected={item?.name ?? null} allLabel="All gear"
                     items={gear.items.map(g => ({ id: g.name, name: g.name, meta: g.total.km ? `${fmt(g.total.km)} km in all` : `${g.total.sessions} sessions in all` }))} />

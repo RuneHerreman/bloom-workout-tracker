@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
+import DayNav from "./DayNav.tsx";
 import TimeChart from "../../../components/charts/TimeChart.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import DataTable, { type Columns } from "../../../components/ui/DataTable.tsx";
@@ -19,9 +20,16 @@ interface MetricPageProps {
     model: MetricModel;
     range: RangeKey;
     onRange: (r: RangeKey) => void;
+    /** The ranges offered; all of them unless a page has no day view. */
+    ranges?: readonly RangeKey[];
     /** The averagings this metric offers for the range. */
     buckets: Bucket[];
     onBucket: (b: Bucket) => void;
+    /** The day asked for in the URL (1D). */
+    day?: string | null;
+    today: string;
+    /** Open one day in the 1D view. */
+    onDay: (date: string) => void;
     /** Pick an exercise, a muscle, an activity. */
     picker?: ReactNode;
     /** Under the chart, before the legend (e.g. a Distance / Time / Pace switch). */
@@ -42,14 +50,26 @@ const DATA_COLUMNS: Columns<DataRow> = [
  * One metric, MacroFactor-style: the range's average and change on top (a point's value while you scrub), the chart,
  * range and averaging, then what the marks mean, a few facts and the numbers themselves.
  */
-function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, controls, children }: MetricPageProps) {
+function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, picker, controls, children }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     const select = useCallback((i: number | null) => setSelected(i), []);
 
-    const point = selected != null && model.starts[selected] ? model.pointHeadline(selected) : null;
-    const head = point
-        ? { ...point, label: point.label ?? bucketLabel(model.starts[selected!], model.bucket), diff: point.diff ?? null }
-        : model.summary;
+    const headAt = (i: number) => {
+        const h = model.pointHeadline(i);
+        return { ...h, label: h.label ?? bucketLabel(model.starts[i], model.bucket), diff: h.diff ?? null };
+    };
+    const isDay = range === "1D";
+    // 1D on one value a day: the asked day is the window's last point, else the latest one with a value.
+    const focus = isDay && !model.day && !model.loading && model.points.length
+        ? (day ? model.points.length - 1 : lastWithData(model)) : null;
+    const shownDay = model.day ?? (focus != null ? model.starts[focus] : day ?? today);
+    const average = model.summary.label.startsWith("Average")
+        ? { label: "31-day average", value: `${model.summary.value}${model.summary.unit ? ` ${model.summary.unit}` : ""}`, tone: "neutral" as const } : null;
+    const rest = focus != null ? { ...headAt(focus), diff: headAt(focus).diff ?? average } : model.summary;
+    const point = selected != null && model.starts[selected] ? headAt(selected) : null;
+    const head = point ?? rest;
+    const daily = !isDay && model.bucket === "Day";
+    const openDay = (r: DataRow) => r.day ?? (daily && /^\d{4}-\d{2}-\d{2}$/.test(r.key) ? r.key : null);
 
     return (
         <div className="metric-page">
@@ -59,16 +79,19 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
 
                 <Card as="section" className="metric-panel metric-main" aria-label={`${title} chart`}>
                     <div aria-live="polite">
-                        <ChartReadout rest={model.summary} hovered={point ? head : null}
+                        <ChartReadout rest={rest} hovered={point ? head : null}
                             side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone } : undefined} />
                     </div>
+
+                    {isDay && <DayNav day={shownDay} today={today} onDay={onDay} />}
 
                     {model.error ? <p className="metric-empty">{model.error}</p>
                         : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label="Loading" />
                         : model.empty ? <p className="metric-empty">{model.empty}</p>
                         : (
-                            <TimeChart points={model.points} span={bucketMs(model.bucket)} series={model.series} target={model.target}
+                            <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target}
                                 invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
+                                focus={focus} ticks={model.ticks} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
                                 label={`${title}, ${BUCKET_LABEL[model.bucket].toLowerCase()}. Use the arrow keys to read each point.`} />
                         )}
 
@@ -78,7 +101,7 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
 
                     {/* One tray: the range, and (when there's a choice) the averaging behind a divider. */}
                     <div className="metric-range-tray">
-                        <Segmented label="Range" options={RANGES.map(r => ({ value: r, label: r }))} value={range} onChange={onRange} fill />
+                        <Segmented label="Range" options={ranges.map(r => ({ value: r, label: r }))} value={range} onChange={onRange} fill />
                         {buckets.length > 1 && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
                     </div>
                     {controls && <div className="metric-extra">{controls}</div>}
@@ -98,13 +121,21 @@ function MetricPage({ title, model, range, onRange, buckets, onBucket, picker, c
                         <CardHeader title="Data" />
                         <DataTable label={`${title} data`} columns={DATA_COLUMNS} data={model.rows} getRowId={r => r.key}
                             density="compact" pageSize={DATA_ROWS}
-                            onRowClick={model.rows.some(r => r.onOpen) ? (r => r.onOpen?.()) : undefined} />
+                            onRowClick={model.rows.some(r => r.onOpen || openDay(r))
+                                ? (r => { const d = openDay(r); if (r.onOpen) r.onOpen(); else if (d) onDay(d); }) : undefined} />
                     </Card>
                 )}
 
             </div>
         </div>
     );
+}
+
+/** The newest point that has a value. */
+function lastWithData(m: MetricModel) {
+    for (let i = m.points.length - 1; i >= 0; i--)
+        if (m.series.some(s => m.points[i].values[s.key] != null && (s.kind !== "bars" || m.points[i].values[s.key] !== 0))) return i;
+    return m.points.length - 1;
 }
 
 /** Averaging: the kit's single-choice filter menu (a popover wider, a bottom sheet on a phone). */
