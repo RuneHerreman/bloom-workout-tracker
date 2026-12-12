@@ -28,6 +28,7 @@ const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const MethodsPage     = lazy(routeLoaders["/methods"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
+const ActivityInboxPage = lazy(routeLoaders["/logbook/inbox"]);
 const ActivityPage    = lazy(routeLoaders["/activities"]);
 const RouteExplorerPage = lazy(routeLoaders["/insights/routes"]);
 // The component gallery exists in dev builds only: the condition is a build-time constant, so production drops the chunk.
@@ -62,6 +63,7 @@ function App() {
                 <Route element={<ProtectedLayout />}>
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
+                    <Route path="/logbook/inbox" element={<ActivityInboxPage/>}/>
                     <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>

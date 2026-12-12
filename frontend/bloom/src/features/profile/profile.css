@@ -203,11 +203,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1rem 1.25rem;
-    border: 0.0625rem solid transparent; box-shadow: var(--shadow-card);
-    border-radius: var(--widget-border-radius);
-    background: var(--surface-lighter);
+    padding: 0.75rem 0;
 }
+
+/* Flat rows, like the logbook list: a hairline between them instead of a card each. */
+.strava-connection ~ .strava-connection { border-top: 0.0625rem solid var(--border-light); }
 
 .strava-connection-info {
     display: flex;
@@ -271,7 +271,10 @@
     .strava-connection-actions > * { flex: 1 1 auto; width: auto; margin: 0; }
 }
 
-/* ── Google Health connection (shares the Strava card) ─────────────────────── */
+/* Strava's mark in its orange, on the white tile brand marks sit on. */
+.strava-logo-mark { background: #fff; border: 1px solid var(--border-light); color: #FC4C02; }
+
+/* ── Google Health connection (shares the Strava row) ─────────────────────── */
 
 /* Google asks for its "G" on a white tile, light or dark. */
 .google-health-logo { background: #fff; border: 1px solid var(--border-light); }
@@ -280,10 +283,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 1rem 1.25rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--widget-border-radius);
-    background: var(--surface-lighter);
+    padding: 0.75rem 0;
 }
 
 .google-health-confirm p { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
@@ -610,10 +610,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 1rem 1.25rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--widget-border-radius);
-    background: var(--surface-lighter);
+    padding: 0.25rem 0 0.75rem 3rem; /* under the name, past the logo */
 }
 .google-workout-rules-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .google-workout-rules-title { font-weight: 600; color: var(--ink); }
@@ -632,4 +629,7 @@
 @media (pointer: coarse) { .google-workout-rules-minutes input { min-height: 2.75rem; } }
 
 .google-workout-inbox { display: flex; flex-direction: column; gap: 0.5rem; }
-.google-workout-inbox-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+
+@media (max-width: 640px) {
+    .google-workout-rules { padding-left: 0; }
+}

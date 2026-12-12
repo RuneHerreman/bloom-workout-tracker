@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 import Button from "../../components/general/ButtonComponent.tsx";
 import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, syncGoogleHealth, type GoogleHealthStatus } from "../google-health/api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import GoogleLogo from "./GoogleLogo.tsx";
 import GoogleWorkoutRules from "./GoogleWorkoutRules.tsx";
-import ActivityInboxList from "../activity-inbox/ActivityInboxList.tsx";
 
 const RESULT_MESSAGES: Record<string, string> = {
     "missing-scope": "Google Health wasn't connected: allow access to activity, sleep and health metrics when approving.",
@@ -117,10 +117,9 @@ function GoogleHealthCard() {
             )}
 
             {status.connected && (status.pendingActivities ?? 0) > 0 && (
-                <div className="google-workout-inbox">
-                    <h3 className="google-workout-inbox-title">Workouts waiting for you ({status.pendingActivities})</h3>
-                    <ActivityInboxList onChange={pending => setStatus(s => s && { ...s, pendingActivities: pending })} />
-                </div>
+                <p className="google-workout-inbox">
+                    <Link to="/logbook/inbox">{status.pendingActivities} workouts waiting for you</Link>
+                </p>
             )}
 
             {confirming && (

@@ -11,6 +11,7 @@ import { getMe, peekMe } from "../auth/api.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
+import InboxLink from "../activity-inbox/InboxLink.tsx";
 import LogSideBar from "./components/LogSideBar.tsx";
 import LogDetail from "./components/LogDetail.tsx";
 import ReadinessCheckInOverlay from "./components/ReadinessCheckInOverlay.tsx";
@@ -429,6 +430,7 @@ const LogbookPage = () => {
                 title="Logbook"
                 action={
                     <div className="header-action-group">
+                        <InboxLink />
                         <button
                             type="button"
                             className="header-icon-btn"

@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import Button from "../../components/general/ButtonComponent.tsx";
 import type { StravaStatus } from "../strava/api.ts";
+import StravaLogo from "./StravaLogo.tsx";
 import GoogleHealthCard from "./GoogleHealthCard.tsx";
 
 interface AppsSectionProps {
@@ -28,7 +29,7 @@ function AppsSection({
 
             <div className="strava-connection">
                 <div className="strava-connection-info">
-                    <div className="strava-logo">STR</div>
+                    <div className="strava-logo strava-logo-mark" aria-hidden><StravaLogo /></div>
                     <div className="strava-connection-text">
                         {strava?.connected ? (
                             <>
