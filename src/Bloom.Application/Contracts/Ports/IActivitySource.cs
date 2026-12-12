@@ -2,10 +2,11 @@ using Bloom.Domain.Users.ValueObjects;
 
 namespace Bloom.Application.Contracts.Ports;
 
-public sealed record ActivitySourceTokens(string AccessToken, string RefreshToken, DateTime ExpiresAt);
+public sealed record SourceTokens(string AccessToken, string RefreshToken, DateTime ExpiresAt);
 
 /// <summary>The account a person just linked: its id and name at the source, and the tokens to read it.</summary>
-public sealed record ActivitySourceAccount(string ExternalAccountId, string Name, ActivitySourceTokens Tokens);
+/// <param name="MissingPermissions">The person unticked something Bloom needs on the consent screen; nothing was read.</param>
+public sealed record SourceAccount(string ExternalAccountId, string Name, SourceTokens Tokens, bool MissingPermissions = false);
 
 /// <summary>One recorded point of an activity. Sensors are null when the device didn't record them.</summary>
 public sealed record ActivityTrackPoint(
@@ -58,9 +59,9 @@ public interface IActivitySource
     bool IsEnabledFor(UserPreferences preferences) => preferences.CardioModule;
 
     string BuildAuthUrl(string state);
-    Task<ActivitySourceAccount> ExchangeCode(string code, CancellationToken ct = default);
+    Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default);
     /// <summary>Null when the source refused the refresh token.</summary>
-    Task<ActivitySourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default);
+    Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default);
 
     /// <summary>Activities that started after <paramref name="since"/> (all of them when null), a page at a time.</summary>
     IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, CancellationToken ct = default);

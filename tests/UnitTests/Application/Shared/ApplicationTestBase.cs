@@ -1,5 +1,5 @@
 using Bloom.Application.ActivitySources;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Bloom.Application.Routes;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
@@ -117,7 +117,7 @@ public abstract class ApplicationTestBase
 
     private static ActivitySourceConnection NewGoogleConnection(UserId userId, string healthUserId, string accessToken, string refreshToken, DateTime expiresAt)
     {
-        var conn = ActivitySourceConnection.Create(userId, GoogleHealthSource.Name, healthUserId, accessToken, refreshToken, expiresAt, GoogleHealthSource.AccountName);
+        var conn = ActivitySourceConnection.Create(userId, Bloom.Infrastructure.GoogleHealth.GoogleHealthApiClient.SourceName, healthUserId, accessToken, refreshToken, expiresAt, "Google Health");
         conn.ReviewOverlaps(true);
         return conn;
     }
@@ -129,7 +129,7 @@ public abstract class ApplicationTestBase
         new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes, CreateLogger<ActivityImporter>());
 
     /// <summary>The import of Google Health data, with workouts going through the same activity importer as every other source.</summary>
-    protected GoogleHealthImportService CreateGoogleHealthImportService(Bloom.Application.Contracts.Ports.IGoogleHealthClient google) =>
-        new(google, new SubstituteHeartRate(google, TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateActivityImporter(),
-            [new Bloom.Infrastructure.GoogleHealth.GoogleHealthActivitySource(google)], CreateLogger<GoogleHealthImportService>());
+    protected HealthDataImporter CreateGoogleHealthImportService(UnitTests.Application.Mocks.FakeGoogleHealth google) =>
+        new([google], new SubstituteHeartRate(TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateActivityImporter(),
+            [new Bloom.Infrastructure.GoogleHealth.GoogleHealthActivitySource(google, google)], CreateLogger<HealthDataImporter>());
 }

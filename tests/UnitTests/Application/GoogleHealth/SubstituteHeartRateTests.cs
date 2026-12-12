@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Routes;
@@ -17,7 +17,7 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
     private static readonly DateTime Start = DateTime.UtcNow.AddHours(-5);
     private readonly FakeGoogleHealth _google = new();
 
-    private SubstituteHeartRate Substitute() => new(_google, TimeProvider.System, CreateLogger<SubstituteHeartRate>());
+    private SubstituteHeartRate Substitute() => new(TimeProvider.System, CreateLogger<SubstituteHeartRate>());
 
     private async Task<(User User, ActivitySourceConnection Conn)> Seed(PreferenceChanges? prefs = null)
     {
@@ -41,7 +41,7 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
 
     private void Samples(DateTime start, params int[] bpmEvery5s)
     {
-        for (var i = 0; i < bpmEvery5s.Length; i++) _google.HeartRate.Add(new GoogleHeartRateSample(new DateTimeOffset(start, TimeSpan.Zero).AddSeconds(i * 5), bpmEvery5s[i]));
+        for (var i = 0; i < bpmEvery5s.Length; i++) _google.HeartRate.Add(new HeartRateSample(new DateTimeOffset(start, TimeSpan.Zero).AddSeconds(i * 5), bpmEvery5s[i]));
     }
 
     private void SamplesAcrossRoute(DateTime start) => Samples(start, [.. Enumerable.Range(0, 121).Select(i => 120 + i / 6)]);
@@ -54,7 +54,7 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
         SamplesAcrossRoute(Start);
         Samples(Start.AddHours(-2), 200, 200); // outside the window: never asked for
 
-        var count = await Substitute().Run(conn, "token", UnitOfWork, default);
+        var count = await Substitute().Run(_google, conn, "token", UnitOfWork, default);
 
         Assert.Equal(1, count);
         Assert.Equal(HeartRateSource.GoogleHealth, route.HeartRateSource);
@@ -73,7 +73,7 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
         var route = await Route(user, ownHr: true);
         SamplesAcrossRoute(Start);
 
-        Assert.Equal(0, await Substitute().Run(conn, "token", UnitOfWork, default));
+        Assert.Equal(0, await Substitute().Run(_google, conn, "token", UnitOfWork, default));
 
         Assert.Null(route.HeartRateSource);
         Assert.Equal(new int?[] { 140, 142, 144, 146, 148 }, route.Streams!.Hr);
@@ -91,7 +91,7 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
         var route = await Route(user);
         SamplesAcrossRoute(Start);
 
-        Assert.Equal(0, await Substitute().Run(conn, "token", UnitOfWork, default));
+        Assert.Equal(0, await Substitute().Run(_google, conn, "token", UnitOfWork, default));
 
         Assert.Empty(_google.HeartRateRanges);
         Assert.Null(route.HeartRateSource);
@@ -104,10 +104,10 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
         var (user, conn) = await Seed();
         var route = await Route(user);
         SamplesAcrossRoute(Start);
-        await Substitute().Run(conn, "token", UnitOfWork, default);
+        await Substitute().Run(_google, conn, "token", UnitOfWork, default);
 
         user.UpdatePreferences(new PreferenceChanges { SubstituteHeartRate = false });
-        await Substitute().Run(conn, "token", UnitOfWork, default);
+        await Substitute().Run(_google, conn, "token", UnitOfWork, default);
 
         Assert.Equal(HeartRateSource.GoogleHealth, route.HeartRateSource);
         Assert.NotNull(route.Streams!.Hr);
@@ -120,12 +120,12 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
         var route = await Route(user, start: DateTime.UtcNow.AddHours(-1));
         Samples(route.Stats!.StartedAtUtc!.Value, 130, 131, 132); // 10 s of a 10 minute run
 
-        Assert.Equal(0, await Substitute().Run(conn, "token", UnitOfWork, default));
+        Assert.Equal(0, await Substitute().Run(_google, conn, "token", UnitOfWork, default));
         Assert.Null(route.HeartRateSource);
         Assert.Single(_google.HeartRateRanges);
 
         // Right away: not asked again.
-        await Substitute().Run(conn, "token", UnitOfWork, default);
+        await Substitute().Run(_google, conn, "token", UnitOfWork, default);
         Assert.Single(_google.HeartRateRanges);
     }
 
@@ -135,8 +135,8 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
         var (user, conn) = await Seed();
         await Route(user, start: DateTime.UtcNow.AddDays(-20));
 
-        await Substitute().Run(conn, "token", UnitOfWork, default);
-        await Substitute().Run(conn, "token", UnitOfWork, default);
+        await Substitute().Run(_google, conn, "token", UnitOfWork, default);
+        await Substitute().Run(_google, conn, "token", UnitOfWork, default);
 
         Assert.Single(_google.HeartRateRanges);
     }
@@ -145,12 +145,12 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
     public void Samples_are_matched_to_the_nearest_track_point_within_the_tolerance()
     {
         var streams = RouteStreams.Create([0, 100, 200], [0, 60, 120], [1, 1, 1], [1, 1, 1], null, null, null, null, null);
-        var samples = new[] { new GoogleHeartRateSample(new DateTimeOffset(Start, TimeSpan.Zero), 100), new GoogleHeartRateSample(new DateTimeOffset(Start, TimeSpan.Zero).AddSeconds(58), 150) };
+        var samples = new[] { new HeartRateSample(new DateTimeOffset(Start, TimeSpan.Zero), 100), new HeartRateSample(new DateTimeOffset(Start, TimeSpan.Zero).AddSeconds(58), 150) };
 
-        var aligned = GoogleHealthMapping.AlignHeartRate(streams, Start, samples);
+        var aligned = HealthMapping.AlignHeartRate(streams, Start, samples);
 
         Assert.Equal(new int?[] { 100, 150, null }, aligned); // two of three covered: enough
-        Assert.Null(GoogleHealthMapping.AlignHeartRate(streams, Start, [samples[0]])); // one of three: too little
-        Assert.Null(GoogleHealthMapping.AlignHeartRate(streams, Start, []));
+        Assert.Null(HealthMapping.AlignHeartRate(streams, Start, [samples[0]])); // one of three: too little
+        Assert.Null(HealthMapping.AlignHeartRate(streams, Start, []));
     }
 }

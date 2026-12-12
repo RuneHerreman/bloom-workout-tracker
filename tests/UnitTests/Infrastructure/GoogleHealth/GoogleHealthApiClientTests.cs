@@ -70,16 +70,30 @@ public sealed class GoogleHealthApiClientTests
     }
 
     [Fact]
-    public async Task A_code_exchange_reads_tokens_and_the_granted_scopes()
+    public async Task A_code_exchange_missing_a_scope_is_flagged_and_looks_up_no_identity()
     {
         var handler = new RouteHandler().On("oauth2.googleapis.com/token", GoogleHealthResponses.Token);
 
-        var tokens = await Client(handler).ExchangeCode("the-code");
+        var account = await Client(handler).ExchangeCode("the-code");
 
-        Assert.Equal(("ya29.access", "1//refresh"), (tokens.AccessToken, tokens.RefreshToken));
-        Assert.Equal(2, tokens.GrantedScopes.Count);
-        Assert.InRange(tokens.ExpiresAt, DateTime.UtcNow.AddMinutes(58), DateTime.UtcNow.AddMinutes(61));
+        Assert.True(account.MissingPermissions);
+        Assert.Equal(("ya29.access", "1//refresh"), (account.Tokens.AccessToken, account.Tokens.RefreshToken));
+        Assert.InRange(account.Tokens.ExpiresAt, DateTime.UtcNow.AddMinutes(58), DateTime.UtcNow.AddMinutes(61));
         Assert.Contains("grant_type=authorization_code", handler.Requests[0].Body, StringComparison.Ordinal);
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task A_code_exchange_with_every_scope_links_the_health_user()
+    {
+        var all = GoogleHealthResponses.Token.Replace("googlehealth.sleep.readonly", "googlehealth.sleep.readonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly");
+        var handler = new RouteHandler().On("oauth2.googleapis.com/token", all).On("/users/me/identity", GoogleHealthResponses.Identity);
+
+        var account = await Client(handler).ExchangeCode("the-code");
+
+        Assert.False(account.MissingPermissions);
+        Assert.Equal("a1b2c3-google-user", account.ExternalAccountId);
+        Assert.Equal("Bearer ya29.access", handler.Requests[1].Auth);
     }
 
     [Fact]
@@ -88,15 +102,6 @@ public sealed class GoogleHealthApiClientTests
         var handler = new RouteHandler().On("oauth2.googleapis.com/token", """{"error":"invalid_grant"}""", HttpStatusCode.BadRequest);
 
         Assert.Null(await Client(handler).TryRefreshToken("stale"));
-    }
-
-    [Fact]
-    public async Task The_identity_gives_the_health_user_id()
-    {
-        var handler = new RouteHandler().On("/users/me/identity", GoogleHealthResponses.Identity);
-
-        Assert.Equal("a1b2c3-google-user", await Client(handler).GetHealthUserId("tok"));
-        Assert.Equal("Bearer tok", handler.Requests[0].Auth);
     }
 
     [Fact]

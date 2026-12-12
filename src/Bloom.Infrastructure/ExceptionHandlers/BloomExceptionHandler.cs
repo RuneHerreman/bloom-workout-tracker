@@ -49,7 +49,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or BodyMeasurementNotFoundException
                 or AccessTokenNotFoundException
                 or RouteNotFoundException
-                or GoogleHealthConnectionNotFoundException
+                or HealthSourceNotConnectedException
                 or FoodNotFoundException
                 or FoodEntryNotFoundException
                 or SavedMealNotFoundException
@@ -58,8 +58,8 @@ public sealed class BloomExceptionHandler : IExceptionHandler
 
             RouteUnprocessableException e => (StatusCodes.Status422UnprocessableEntity, e.Message),
 
-            GoogleHealthReconnectRequiredException e => (StatusCodes.Status409Conflict, e.Message),
-            GoogleHealthApiException => (StatusCodes.Status502BadGateway, "Google Health refused the request; try again later."),
+            HealthSourceReconnectRequiredException e => (StatusCodes.Status409Conflict, e.Message),
+            HealthSourceApiException => (StatusCodes.Status502BadGateway, "The connected app refused the request; try again later."),
 
             PasswordResetLinkInvalidException e => (StatusCodes.Status410Gone, e.Message),
             EmailNotConfiguredException e => (StatusCodes.Status409Conflict, e.Message),

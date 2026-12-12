@@ -1,6 +1,6 @@
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
@@ -38,7 +38,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     private static GoogleExerciseSession Lift(string id = "lift-1", int minutes = 55, DateTime? start = null) =>
         new(new SourceActivity(id, "Weights", "Weight Training", start ?? Start.AddHours(10), minutes * 60, minutes * 60, 0), "strength", 112, 260);
 
-    private Task<int> Import() => CreateActivityImporter().CatchUp(new GoogleHealthActivitySource(_google), _conn, UnitOfWork, CancellationToken.None);
+    private Task<int> Import() => CreateActivityImporter().CatchUp(new GoogleHealthActivitySource(_google, _google), _conn, UnitOfWork, CancellationToken.None);
 
     private AcceptInboxActivity Accept() => new(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox());
 
@@ -144,7 +144,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     public async Task Google_refusing_the_request_only_means_no_new_sessions()
     {
         _google.ExercisesFail = true;
-        var result = await CreateGoogleHealthImportService(_google).Import(_conn, Today.AddDays(-3), Today, GoogleHealthData.Exercise, UnitOfWork, CancellationToken.None);
+        var result = await CreateGoogleHealthImportService(_google).Import(_conn, Today.AddDays(-3), Today, HealthData.Exercise, UnitOfWork, CancellationToken.None);
         Assert.Equal(0, result.Exercise);
         Assert.Empty(InboxActivityRepository.All);
     }
@@ -153,7 +153,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     public async Task A_second_cursor_keeps_the_health_sync_and_the_workout_sync_apart()
     {
         _google.Exercises.Add(Run());
-        await CreateGoogleHealthImportService(_google).Import(_conn, Today.AddDays(-3), Today, GoogleHealthData.Exercise, UnitOfWork, CancellationToken.None);
+        await CreateGoogleHealthImportService(_google).Import(_conn, Today.AddDays(-3), Today, HealthData.Exercise, UnitOfWork, CancellationToken.None);
 
         Assert.NotNull(_conn.LastSyncedAt);
         Assert.Null(_conn.HealthSyncedAt);
@@ -186,8 +186,8 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
         await Import();
         await Accept().Execute(new AcceptInboxActivityInput(InboxActivityRepository.All.First(a => a.ActivityId == "run-1").Id.Value));
 
-        await new DisconnectGoogleHealth(UnitOfWork, StubCurrentUser.With(_user.Id), _google, CreateLogger<DisconnectGoogleHealth>())
-            .Execute(new DisconnectGoogleHealthInput(true));
+        await new DisconnectHealthSource(UnitOfWork, StubCurrentUser.With(_user.Id), [_google], CreateLogger<DisconnectHealthSource>())
+            .Execute(new DisconnectHealthSourceInput(FakeGoogleHealth.SourceKey, true));
 
         Assert.Empty(InboxActivityRepository.All);
         Assert.True((await LoggedWorkoutRepository.ByExternalId(_user.Id, "google-health:run-1")).HasValue);

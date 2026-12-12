@@ -22,6 +22,18 @@ public class LayerDependencyTests
             "Domain is the core: it must not know use cases, adapters or the composition root.");
 
     [Fact]
+    public void The_core_names_no_vendor_in_its_types()
+    {
+        // Sources (Strava, Google Health, …) are adapters behind IActivitySource / IHealthDataSource; the core only knows the ports.
+        // The stored vendor values in the Health enums are the one place a name remains (until sources get an open id).
+        var vendors = new[] { "Google", "Strava" };
+        var offenders = Domain.GetTypes().Concat(Application.GetTypes())
+            .Where(t => !t.IsNested && !t.Name.StartsWith('<') && vendors.Any(v => t.Name.Contains(v, StringComparison.Ordinal)))
+            .Select(t => t.FullName).ToList();
+        Assert.True(offenders.Count == 0, "Vendor-named types in Domain/Application: " + string.Join(", ", offenders));
+    }
+
+    [Fact]
     public void Domain_does_not_depend_on_frameworks() =>
         RuleAssert.Holds(
             TypesIn(Domain).ShouldNot().HaveDependencyOnAny([.. Frameworks, "Microsoft.Extensions.Logging"]).GetResult(),

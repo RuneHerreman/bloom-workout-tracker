@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Bloom.Infrastructure.GoogleHealth;
 using Bloom.Infrastructure.Webhooks;
 
@@ -18,16 +18,18 @@ public static class Module
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GoogleServiceAccountToken)),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GoogleHealthOptions>>(),
             sp.GetRequiredService<TimeProvider>()));
-        services.AddHttpClient<IGoogleHealthClient, GoogleHealthApiClient>();
+        services.AddHttpClient<GoogleHealthApiClient>();
+        services.AddTransient<IHealthDataSource>(sp => sp.GetRequiredService<GoogleHealthApiClient>());
+        services.AddTransient<IGoogleExerciseReader>(sp => sp.GetRequiredService<GoogleHealthApiClient>());
         services.AddScoped<SubstituteHeartRate>();
         // One connector among the activity sources: its workouts go through the same importer, rules and inbox as Strava's.
         services.AddTransient<GoogleHealthActivitySource>();
         services.AddTransient<IActivitySource>(sp => sp.GetRequiredService<GoogleHealthActivitySource>());
-        services.AddScoped<GoogleHealthImportService>();
+        services.AddScoped<HealthDataImporter>();
 
         // The inbox is always there (the webhook endpoint depends on it); it is only drained when webhooks are on.
         services.AddSingleton<GoogleHealthNotificationInbox>();
-        services.AddSingleton<IGoogleHealthNotificationInbox>(sp => sp.GetRequiredService<GoogleHealthNotificationInbox>());
+        services.AddSingleton<IHealthChangeInbox>(sp => sp.GetRequiredService<GoogleHealthNotificationInbox>());
 
         var options = configuration.GetSection(GoogleHealthOptions.SectionName).Get<GoogleHealthOptions>() ?? new GoogleHealthOptions();
         if (options.IsConfigured && options.DailySyncEnabled)

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 namespace Bloom.Infrastructure.GoogleHealth;
 
 /// <summary>
-/// <see cref="IGoogleHealthClient"/> over the Google Health API v4 (REST). Splits ranges to respect the API's
+/// <see cref="IHealthDataSource"/> over the Google Health API v4 (REST). Splits ranges to respect the API's
 /// window limits and follows page tokens, so callers ask for any date range.
 /// </summary>
 public class GoogleHealthApiClient(
@@ -20,8 +20,14 @@ public class GoogleHealthApiClient(
     IOptions<GoogleHealthOptions> options,
     GoogleServiceAccountToken projectToken,
     ILogger<GoogleHealthApiClient> logger
-) : IGoogleHealthClient
+) : IHealthDataSource, IGoogleExerciseReader
 {
+    public const string SourceName = "google-health";
+
+    public string Name => SourceName;
+    public string DisplayName => "Google Health";
+    public Bloom.Domain.Health.HealthDataSource Origin => Bloom.Domain.Health.HealthDataSource.GoogleHealth;
+
     public const string BaseUrl = "https://health.googleapis.com/v4";
     private const string AuthorizeUrl = "https://accounts.google.com/o/oauth2/v2/auth";
     private const string TokenUrl = "https://oauth2.googleapis.com/token";
@@ -60,7 +66,7 @@ public class GoogleHealthApiClient(
                $"&state={Uri.EscapeDataString(state)}";
     }
 
-    public async Task<GoogleHealthTokens> ExchangeCode(string code, CancellationToken ct = default)
+    public async Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default)
     {
         var o = options.Value;
         using var response = await http.PostAsync(TokenUrl, new FormUrlEncodedContent(new Dictionary<string, string>
@@ -72,10 +78,15 @@ public class GoogleHealthApiClient(
             ["redirect_uri"] = o.RedirectUri,
         }), ct);
         await EnsureSuccess(response, "token exchange", ct);
-        return ToTokens(await Read<GoogleTokenResponse>(response, ct));
+        var tokens = ToTokens(await Read<GoogleTokenResponse>(response, ct));
+        var sourceTokens = new SourceTokens(tokens.AccessToken,
+            tokens.RefreshToken ?? throw new HealthSourceApiException("Google sent no refresh token."), tokens.ExpiresAt);
+        // Without every read scope nothing is stored, and no identity is looked up.
+        if (RequiredScopes.Except(tokens.GrantedScopes).Any()) return new SourceAccount("", DisplayName, sourceTokens, MissingPermissions: true);
+        return new SourceAccount(await GetHealthUserId(tokens.AccessToken, ct), DisplayName, sourceTokens);
     }
 
-    public async Task<GoogleHealthTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
+    public async Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
     {
         var o = options.Value;
         using var response = await http.PostAsync(TokenUrl, new FormUrlEncodedContent(new Dictionary<string, string>
@@ -90,10 +101,12 @@ public class GoogleHealthApiClient(
             logger.LogWarning("Google refused the refresh token with {Status}: {Body}", (int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
             return null;
         }
-        return ToTokens(await Read<GoogleTokenResponse>(response, ct));
+        // Google usually doesn't send a new refresh token on a refresh: the one we have stays valid.
+        var refreshed = ToTokens(await Read<GoogleTokenResponse>(response, ct));
+        return new SourceTokens(refreshed.AccessToken, refreshed.RefreshToken ?? refreshToken, refreshed.ExpiresAt);
     }
 
-    public async Task<string> GetHealthUserId(string accessToken, CancellationToken ct = default)
+    private async Task<string> GetHealthUserId(string accessToken, CancellationToken ct = default)
     {
         using var response = await http.SendAsync(Get(accessToken, $"{BaseUrl}/users/me/identity"), ct);
         await EnsureSuccess(response, "identity", ct);
@@ -103,9 +116,9 @@ public class GoogleHealthApiClient(
             : identity.HealthUserId;
     }
 
-    public async Task<IReadOnlyList<GoogleStepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<StepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
-        var days = new List<GoogleStepsDay>();
+        var days = new List<StepsDay>();
         for (var start = from; start < to; start = start.AddDays(RollUpWindowDays))
         {
             var end = start.AddDays(RollUpWindowDays) < to ? start.AddDays(RollUpWindowDays) : to;
@@ -131,24 +144,24 @@ public class GoogleHealthApiClient(
         return days;
     }
 
-    public async Task<IReadOnlyList<GoogleSleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
     {
         var filter = $"sleep.interval.end_time >= \"{Rfc3339(from)}\" AND sleep.interval.end_time < \"{Rfc3339(to)}\"";
         var points = await List(accessToken, "sleep", filter, pageSize: 25, ct);
-        return [.. points.Select(ParseSleep).OfType<GoogleSleepRecord>()];
+        return [.. points.Select(ParseSleep).OfType<SleepRecord>()];
     }
 
-    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<DailyHealthValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         // Filters name the data type in snake_case (the JSON field is camelCase: dailyRestingHeartRate).
         var filter = $"daily_resting_heart_rate.date >= \"{from:yyyy-MM-dd}\" AND daily_resting_heart_rate.date < \"{to:yyyy-MM-dd}\"";
         var points = await List(accessToken, "daily-resting-heart-rate", filter, pageSize: 1000, ct);
         return [.. points.Select(p => p.DailyRestingHeartRate)
             .Where(r => r?.Date is not null && r.BeatsPerMinute is > 0)
-            .Select(r => new GoogleDailyValue(r!.Date!.ToDateOnly(), r.BeatsPerMinute!.Value))];
+            .Select(r => new DailyHealthValue(r!.Date!.ToDateOnly(), r.BeatsPerMinute!.Value))];
     }
 
-    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<DailyHealthValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         var filter = $"daily_heart_rate_variability.date >= \"{from:yyyy-MM-dd}\" AND daily_heart_rate_variability.date < \"{to:yyyy-MM-dd}\"";
         var points = await List(accessToken, "daily-heart-rate-variability", filter, pageSize: 1000, ct);
@@ -156,28 +169,28 @@ public class GoogleHealthApiClient(
             .Where(h => h?.Date is not null)
             .Select(h => (h!.Date!, Ms: h.AverageHeartRateVariabilityMilliseconds ?? h.DeepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds))
             .Where(h => h.Ms is > 0)
-            .Select(h => new GoogleDailyValue(h.Item1.ToDateOnly(), Math.Round((decimal)h.Ms!.Value, 1)))];
+            .Select(h => new DailyHealthValue(h.Item1.ToDateOnly(), Math.Round((decimal)h.Ms!.Value, 1)))];
     }
 
-    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyOxygenSaturation(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<DailyHealthValue>> GetDailyOxygenSaturation(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         ParseDaily(await List(accessToken, "daily-oxygen-saturation", DateFilter("daily_oxygen_saturation", from, to), pageSize: 1000, ct),
             p => p.DailyOxygenSaturation is { } d ? (d.Date, d.AveragePercentage) : default);
 
-    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyRespiratoryRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<DailyHealthValue>> GetDailyRespiratoryRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         ParseDaily(await List(accessToken, "daily-respiratory-rate", DateFilter("daily_respiratory_rate", from, to), pageSize: 1000, ct),
             p => p.DailyRespiratoryRate is { } d ? (d.Date, d.BreathsPerMinute) : default);
 
-    public async Task<IReadOnlyList<GoogleDailyValue>> GetDailyVo2Max(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<DailyHealthValue>> GetDailyVo2Max(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         ParseDaily(await List(accessToken, "daily-vo2-max", DateFilter("daily_vo2_max", from, to), pageSize: 1000, ct),
             p => p.DailyVo2Max is { } d ? (d.Date, d.Vo2Max) : default);
 
-    public async Task<IReadOnlyList<GoogleWeightSample>> GetWeights(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<WeightSample>> GetWeights(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
         ParseWeights(await List(accessToken, "weight", TimeFilter("weight", from, to), pageSize: 1000, ct));
 
-    public async Task<IReadOnlyList<GoogleBodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<BodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
         ParseBodyFat(await List(accessToken, "body-fat", TimeFilter("body_fat", from, to), pageSize: 1000, ct));
 
-    public async Task<IReadOnlyList<GoogleHeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<HeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
     {
         var filter = $"heart_rate.sample_time.physical_time >= \"{Rfc3339(from)}\" AND heart_rate.sample_time.physical_time < \"{Rfc3339(to)}\"";
         var points = await List(accessToken, "heart-rate", filter, pageSize: 1000, ct);
@@ -191,7 +204,7 @@ public class GoogleHealthApiClient(
         return ParseExercises(await List(accessToken, "exercise", filter, pageSize: 25, ct));
     }
 
-    public async Task<string?> Subscribe(string healthUserId, string subscriptionId, CancellationToken ct = default)
+    public async Task<string?> Subscribe(string externalAccountId, string subscriptionId, CancellationToken ct = default)
     {
         var o = options.Value;
         if (!o.WebhooksEnabled) return null;
@@ -199,7 +212,7 @@ public class GoogleHealthApiClient(
         using var request = new HttpRequestMessage(HttpMethod.Post,
             $"{SubscriberUrl(o)}/subscriptions?subscriptionId={Uri.EscapeDataString(subscriptionId)}")
         {
-            Content = JsonContent.Create(new GoogleCreateSubscriptionPayload($"users/{healthUserId}", [.. DataTypes]), options: Json),
+            Content = JsonContent.Create(new GoogleCreateSubscriptionPayload($"users/{externalAccountId}", [.. DataTypes]), options: Json),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await projectToken.Get(ct));
         using var response = await http.SendAsync(request, ct);
@@ -223,10 +236,10 @@ public class GoogleHealthApiClient(
 
     // ── Parsing (internal so it is tested against recorded responses) ─────────────────────────────
 
-    internal static IEnumerable<GoogleStepsDay> ParseSteps(GoogleDailyRollUpResponse response) =>
+    internal static IEnumerable<StepsDay> ParseSteps(GoogleDailyRollUpResponse response) =>
         (response.RollupDataPoints ?? [])
             .Where(p => p.CivilStartTime is not null && p.Steps?.CountSum is not null)
-            .Select(p => new GoogleStepsDay(p.CivilStartTime!.Date.ToDateOnly(), p.Steps!.CountSum!.Value));
+            .Select(p => new StepsDay(p.CivilStartTime!.Date.ToDateOnly(), p.Steps!.CountSum!.Value));
 
     private static string DateFilter(string type, DateOnly from, DateOnly to) =>
         $"{type}.date >= \"{from:yyyy-MM-dd}\" AND {type}.date < \"{to:yyyy-MM-dd}\"";
@@ -234,27 +247,27 @@ public class GoogleHealthApiClient(
     private static string TimeFilter(string type, DateTimeOffset from, DateTimeOffset to) =>
         $"{type}.sample_time.physical_time >= \"{Rfc3339(from)}\" AND {type}.sample_time.physical_time < \"{Rfc3339(to)}\"";
 
-    internal static IReadOnlyList<GoogleDailyValue> ParseDaily(IEnumerable<GoogleDataPoint> points, Func<GoogleDataPoint, (GoogleDate? Date, double? Value)> pick) =>
+    internal static IReadOnlyList<DailyHealthValue> ParseDaily(IEnumerable<GoogleDataPoint> points, Func<GoogleDataPoint, (GoogleDate? Date, double? Value)> pick) =>
         [.. points.Select(pick)
             .Where(v => v.Date is not null && v.Value is > 0)
-            .Select(v => new GoogleDailyValue(v.Date!.ToDateOnly(), Math.Round((decimal)v.Value!.Value, 1)))];
+            .Select(v => new DailyHealthValue(v.Date!.ToDateOnly(), Math.Round((decimal)v.Value!.Value, 1)))];
 
-    internal static IReadOnlyList<GoogleWeightSample> ParseWeights(IEnumerable<GoogleDataPoint> points) =>
+    internal static IReadOnlyList<WeightSample> ParseWeights(IEnumerable<GoogleDataPoint> points) =>
         [.. points.Select(p => p.Weight)
             .Where(w => w?.SampleTime is not null && w.WeightGrams is > 0)
-            .Select(w => new GoogleWeightSample(w!.SampleTime!.PhysicalTime.ToOffset(ParseOffset(w.SampleTime.UtcOffset)), Math.Round((decimal)w.WeightGrams!.Value / 1000m, 2)))
+            .Select(w => new WeightSample(w!.SampleTime!.PhysicalTime.ToOffset(ParseOffset(w.SampleTime.UtcOffset)), Math.Round((decimal)w.WeightGrams!.Value / 1000m, 2)))
             .OrderBy(w => w.Time)];
 
-    internal static IReadOnlyList<GoogleBodyFatSample> ParseBodyFat(IEnumerable<GoogleDataPoint> points) =>
+    internal static IReadOnlyList<BodyFatSample> ParseBodyFat(IEnumerable<GoogleDataPoint> points) =>
         [.. points.Select(p => p.BodyFat)
             .Where(b => b?.SampleTime is not null && b.Percentage is > 0)
-            .Select(b => new GoogleBodyFatSample(b!.SampleTime!.PhysicalTime.ToOffset(ParseOffset(b.SampleTime.UtcOffset)), Math.Round((decimal)b.Percentage!.Value, 1)))
+            .Select(b => new BodyFatSample(b!.SampleTime!.PhysicalTime.ToOffset(ParseOffset(b.SampleTime.UtcOffset)), Math.Round((decimal)b.Percentage!.Value, 1)))
             .OrderBy(b => b.Time)];
 
-    internal static IReadOnlyList<GoogleHeartRateSample> ParseHeartRate(IEnumerable<GoogleDataPoint> points) =>
+    internal static IReadOnlyList<HeartRateSample> ParseHeartRate(IEnumerable<GoogleDataPoint> points) =>
         [.. points.Select(p => p.HeartRate)
             .Where(h => h?.SampleTime is not null && h.BeatsPerMinute is > 0 and <= 300)
-            .Select(h => new GoogleHeartRateSample(h!.SampleTime!.PhysicalTime, (int)h.BeatsPerMinute!.Value))
+            .Select(h => new HeartRateSample(h!.SampleTime!.PhysicalTime, (int)h.BeatsPerMinute!.Value))
             .OrderBy(s => s.Time)];
 
     internal static IReadOnlyList<GoogleExerciseSession> ParseExercises(IEnumerable<GoogleDataPoint> points)
@@ -281,16 +294,16 @@ public class GoogleHealthApiClient(
         return sessions;
     }
 
-    internal static GoogleSleepRecord? ParseSleep(GoogleDataPoint point)
+    internal static SleepRecord? ParseSleep(GoogleDataPoint point)
     {
         if (point.Sleep?.Interval is not { } interval || string.IsNullOrEmpty(point.Name)) return null;
         var startOffset = ParseOffset(interval.StartUtcOffset);
         var endOffset = ParseOffset(interval.EndUtcOffset);
         var stages = (point.Sleep.Stages ?? [])
             .Where(s => !string.IsNullOrEmpty(s.Type))
-            .Select(s => new GoogleSleepStage(s.Type!, s.StartTime.ToOffset(startOffset), s.EndTime.ToOffset(endOffset)))
+            .Select(s => new SleepStage(s.Type!, s.StartTime.ToOffset(startOffset), s.EndTime.ToOffset(endOffset)))
             .ToList();
-        return new GoogleSleepRecord(point.Name[(point.Name.LastIndexOf('/') + 1)..],
+        return new SleepRecord(point.Name[(point.Name.LastIndexOf('/') + 1)..],
             interval.StartTime.ToOffset(startOffset), interval.EndTime.ToOffset(endOffset), stages);
     }
 
@@ -338,7 +351,7 @@ public class GoogleHealthApiClient(
     {
         if (response.IsSuccessStatusCode) return;
         logger.LogWarning("Google Health {What} request failed with {Status}: {Body}", what, (int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
-        throw new GoogleHealthApiException($"Google Health {what} request failed with {(int)response.StatusCode}.");
+        throw new HealthSourceApiException($"Google Health {what} request failed with {(int)response.StatusCode}.");
     }
 
     private static GoogleHealthTokens ToTokens(GoogleTokenResponse t) =>

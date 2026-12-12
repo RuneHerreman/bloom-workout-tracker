@@ -3,54 +3,23 @@ using Bloom.Domain.Health;
 using Bloom.Domain.Health.ValueObjects;
 using Bloom.Domain.Routes.ValueObjects;
 
-namespace Bloom.Application.GoogleHealth;
-
-/// <summary>Which kinds of data an import covers.</summary>
-[Flags]
-public enum GoogleHealthData
-{
-    None = 0,
-    Steps = 1,
-    Sleep = 2,
-    /// <summary>Resting heart rate and HRV: one record per day, so always fetched together.</summary>
-    Heart = 4,
-    /// <summary>Weigh-ins and body fat, into the body log.</summary>
-    Body = 8,
-    /// <summary>Workouts, into the activity inbox.</summary>
-    Exercise = 16,
-    All = Steps | Sleep | Heart | Body | Exercise,
-}
+namespace Bloom.Application.HealthSources;
 
 /// <summary>A sleep in Bloom's terms, ready for <c>SleepSession.Create</c>.</summary>
 public sealed record MappedSleep(
     string ExternalId, DateTime StartUtc, DateTime EndUtc, int UtcOffsetMinutes,
     int AsleepMin, int? AwakeMin, int? LightMin, int? DeepMin, int? RemMin);
 
-/// <summary>Turns Google Health records into Bloom's source-agnostic health data. Pure, so it is tested with fixtures.</summary>
-public static class GoogleHealthMapping
+/// <summary>Turns a health source's records into Bloom's source-agnostic health data. Pure, so it is tested with fixtures.</summary>
+public static class HealthMapping
 {
     /// <summary>Steps and heart metrics are one record per day, so the day is the import key.</summary>
     public static string StepsId(DateOnly date) => $"steps:{date:yyyy-MM-dd}";
     public static string HeartId(DateOnly date) => $"heart:{date:yyyy-MM-dd}";
     public static string SleepId(string recordId) => $"sleep:{recordId}";
 
-    /// <summary>The data a webhook notification's data type touches; unknown types touch nothing.</summary>
-    public static GoogleHealthData DataOf(string dataType) => dataType.Trim().ToLowerInvariant() switch
-    {
-        "steps" => GoogleHealthData.Steps,
-        "sleep" => GoogleHealthData.Sleep,
-        "daily-resting-heart-rate" or "daily_resting_heart_rate"
-            or "daily-heart-rate-variability" or "daily_heart_rate_variability"
-            or "daily-oxygen-saturation" or "daily_oxygen_saturation"
-            or "daily-respiratory-rate" or "daily_respiratory_rate"
-            or "daily-vo2-max" or "daily_vo2_max" => GoogleHealthData.Heart,
-        "weight" or "body-fat" or "body_fat" => GoogleHealthData.Body,
-        "exercise" => GoogleHealthData.Exercise,
-        _ => GoogleHealthData.None,
-    };
-
     /// <summary>A day's samples as the domain stores them (seconds after <paramref name="dayStart"/>); null when there are none. Two samples in the same second keep the later.</summary>
-    public static HeartRateSamples? ToHeartRateSamples(DateTimeOffset dayStart, IReadOnlyList<GoogleHeartRateSample> samples)
+    public static HeartRateSamples? ToHeartRateSamples(DateTimeOffset dayStart, IReadOnlyList<HeartRateSample> samples)
     {
         var bySecond = samples
             .Select(s => (Offset: (int)Math.Floor((s.Time - dayStart).TotalSeconds), s.Bpm))
@@ -70,7 +39,7 @@ public static class GoogleHealthMapping
     /// Lines heart-rate samples up with a track's resampled points: each point takes the nearest sample within
     /// <see cref="HeartRateTolerance"/> (null where there is none). Null when too little of the track is covered.
     /// </summary>
-    public static int?[]? AlignHeartRate(RouteStreams streams, DateTime trackStartUtc, IReadOnlyList<GoogleHeartRateSample> samples)
+    public static int?[]? AlignHeartRate(RouteStreams streams, DateTime trackStartUtc, IReadOnlyList<HeartRateSample> samples)
     {
         if (streams.TimeS is not { } times || samples.Count == 0) return null;
         var start = new DateTimeOffset(DateTime.SpecifyKind(trackStartUtc, DateTimeKind.Utc));
@@ -97,7 +66,7 @@ public static class GoogleHealthMapping
     /// type without stages) count as asleep only; AWAKE is awake. No stages at all: the whole session is asleep.
     /// Returns null for a record Bloom can't store (ends before it starts, or longer than a day).
     /// </summary>
-    public static MappedSleep? ToSleep(GoogleSleepRecord r)
+    public static MappedSleep? ToSleep(SleepRecord r)
     {
         var length = r.End - r.Start;
         if (length <= TimeSpan.Zero || length > TimeSpan.FromHours(24)) return null;
@@ -133,10 +102,10 @@ public static class GoogleHealthMapping
 
     /// <summary>Everything daily joined per day; a day with any one of them still counts.</summary>
     public static IReadOnlyList<HeartDay> HeartDaysFull(
-        IEnumerable<GoogleDailyValue> restingHr, IEnumerable<GoogleDailyValue> hrv,
-        IEnumerable<GoogleDailyValue> spO2, IEnumerable<GoogleDailyValue> respiratory, IEnumerable<GoogleDailyValue> vo2Max)
+        IEnumerable<DailyHealthValue> restingHr, IEnumerable<DailyHealthValue> hrv,
+        IEnumerable<DailyHealthValue> spO2, IEnumerable<DailyHealthValue> respiratory, IEnumerable<DailyHealthValue> vo2Max)
     {
-        static Dictionary<DateOnly, decimal> Last(IEnumerable<GoogleDailyValue> v) => v.Where(x => x.Value > 0).GroupBy(x => x.Date).ToDictionary(g => g.Key, g => g.Last().Value);
+        static Dictionary<DateOnly, decimal> Last(IEnumerable<DailyHealthValue> v) => v.Where(x => x.Value > 0).GroupBy(x => x.Date).ToDictionary(g => g.Key, g => g.Last().Value);
         var rhr = Last(restingHr);
         var h = Last(hrv);
         var o = Last(spO2);
@@ -148,11 +117,11 @@ public static class GoogleHealthMapping
     }
 
     /// <summary>
-    /// One body log entry per local day from Google's weigh-ins (the day's last one wins) and body fat readings (the day's last one).
+    /// One body log entry per local day from the source's weigh-ins (the day's last one wins) and body fat readings (the day's last one).
     /// A day with body fat but no weigh-in has no entry: the body log needs a weight. Weights outside what the body log accepts are left out.
     /// </summary>
     public static IReadOnlyList<(DateOnly Date, decimal WeightKg, decimal? BodyFatPct)> BodyDays(
-        IEnumerable<GoogleWeightSample> weights, IEnumerable<GoogleBodyFatSample> bodyFat)
+        IEnumerable<WeightSample> weights, IEnumerable<BodyFatSample> bodyFat)
     {
         var fat = bodyFat.OrderBy(b => b.Time).GroupBy(b => DateOnly.FromDateTime(b.Time.DateTime)).ToDictionary(g => g.Key, g => g.Last().Percent);
         return [.. weights.OrderBy(w => w.Time).GroupBy(w => DateOnly.FromDateTime(w.Time.DateTime))
@@ -163,7 +132,7 @@ public static class GoogleHealthMapping
 
     /// <summary>Resting HR and HRV joined per day; a day with only one of them still counts.</summary>
     public static IReadOnlyList<(DateOnly Date, int? RestingHr, decimal? Hrv)> HeartDays(
-        IEnumerable<GoogleDailyValue> restingHr, IEnumerable<GoogleDailyValue> hrv)
+        IEnumerable<DailyHealthValue> restingHr, IEnumerable<DailyHealthValue> hrv)
     {
         var rhr = restingHr.Where(v => v.Value > 0).GroupBy(v => v.Date).ToDictionary(g => g.Key, g => (int?)(int)Math.Round(g.Last().Value));
         var h = hrv.Where(v => v.Value > 0).GroupBy(v => v.Date).ToDictionary(g => g.Key, g => (decimal?)g.Last().Value);

@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
 using Bloom.Infrastructure.GoogleHealth;
 using Microsoft.AspNetCore.Http;
@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 
 public sealed record GetGoogleHealthStatusRequest(
-    [FromServices] IUseCase<GetGoogleHealthStatusInput, GetGoogleHealthStatusOutput> UseCase,
+    [FromServices] IUseCase<GetHealthSourceStatusInput, GetHealthSourceStatusOutput> UseCase,
     [FromServices] IOptions<GoogleHealthOptions> Options
 );
 
@@ -29,8 +29,8 @@ public static class GetGoogleHealthStatusController
 {
     public static async Task<Ok<GoogleHealthStatusResponse>> Invoke([AsParameters] GetGoogleHealthStatusRequest request, CancellationToken ct)
     {
-        var s = await request.UseCase.Execute(new GetGoogleHealthStatusInput(), ct);
+        var s = await request.UseCase.Execute(new GetHealthSourceStatusInput(GoogleHealthApiClient.SourceName), ct);
         return TypedResults.Ok(new GoogleHealthStatusResponse(request.Options.Value.IsConfigured, s.Connected, s.ConnectedAt, s.LastSyncedAt, s.Webhooks,
-            s.ExerciseMode, s.ExerciseMinMinutes, s.ExerciseCategories ?? [], s.PendingActivities));
+            s.InboxMode, s.InboxMinMinutes, s.InboxCategories ?? [], s.PendingActivities));
     }
 }

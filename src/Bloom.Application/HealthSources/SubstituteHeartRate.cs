@@ -4,15 +4,15 @@ using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
 using Microsoft.Extensions.Logging;
 
-namespace Bloom.Application.GoogleHealth;
+namespace Bloom.Application.HealthSources;
 
 /// <summary>
-/// Gives activities that have a route but no heart rate one from Google Health, for just that activity's time window
+/// Gives activities that have a route but no heart rate one from a health source, for just that activity's time window
 /// (never a bulk import of samples). The borrowed heart rate is stored in the route's streams and marked as
-/// <see cref="HeartRateSource.GoogleHealth"/>; an activity's own heart rate is never touched.
+/// <see cref="the source"/>; an activity's own heart rate is never touched.
 /// <list type="bullet">
 /// <item>Toggle: <c>feedback.substituteHeartRate</c> (default on), and only while the health data and cardio modules are on:
-/// off means no request to Google and nothing new stored; what was borrowed already is kept.</item>
+/// off means no request to the source and nothing new stored; what was borrowed already is kept.</item>
 /// <item>Re-runnable: a route is looked up once; one that found nothing is retried after <see cref="RetryAfter"/> while the
 /// activity is still recent (watches upload late), then left alone.</item>
 /// <item>Bounded: at most <see cref="MaxPerRun"/> activities per run, newest first, within the import's backfill window.</item>
@@ -20,14 +20,14 @@ namespace Bloom.Application.GoogleHealth;
 /// Zone times are dropped with the substitution, so <c>RecalculateZoneTimes</c> counts them from the new heart rate.
 /// Callers save with <c>IUnitOfWork.Do</c>.
 /// </summary>
-public class SubstituteHeartRate(IGoogleHealthClient client, TimeProvider time, ILogger<SubstituteHeartRate> logger)
+public class SubstituteHeartRate(TimeProvider time, ILogger<SubstituteHeartRate> logger)
 {
     public const int MaxPerRun = 20;
     public static readonly TimeSpan RetryAfter = TimeSpan.FromHours(6);
     /// <summary>Samples can arrive up to this long after the activity.</summary>
     public static readonly TimeSpan LateUploadWindow = TimeSpan.FromDays(3);
 
-    public async Task<int> Run(ActivitySourceConnection conn, string accessToken, IUnitOfWork uow, CancellationToken ct)
+    public async Task<int> Run(IHealthDataSource client, ActivitySourceConnection conn, string accessToken, IUnitOfWork uow, CancellationToken ct)
     {
         var user = await uow.Repo<IUserRepository>().ById(conn.UserId);
         if (!user.HasValue) return 0;
@@ -36,7 +36,7 @@ public class SubstituteHeartRate(IGoogleHealthClient client, TimeProvider time, 
 
         var now = time.GetUtcNow().UtcDateTime;
         var routes = uow.Repo<IActivityRouteRepository>();
-        var candidates = await routes.NeedingHeartRate(conn.UserId, now.AddDays(-GoogleHealthImportService.BackfillDays), now - RetryAfter, MaxPerRun, ct);
+        var candidates = await routes.NeedingHeartRate(conn.UserId, now.AddDays(-HealthDataImporter.BackfillDays), now - RetryAfter, MaxPerRun, ct);
 
         var substituted = 0;
         foreach (var route in candidates)
@@ -46,7 +46,7 @@ public class SubstituteHeartRate(IGoogleHealthClient client, TimeProvider time, 
             var end = start.AddSeconds(elapsed);
 
             var samples = await client.GetHeartRate(accessToken, new DateTimeOffset(start, TimeSpan.Zero), new DateTimeOffset(end, TimeSpan.Zero).AddSeconds(1), ct);
-            var aligned = GoogleHealthMapping.AlignHeartRate(streams, start, samples);
+            var aligned = HealthMapping.AlignHeartRate(streams, start, samples);
             if (aligned is null)
             {
                 // Nothing yet: ask again later while it can still arrive, otherwise this is the one and only look.
@@ -55,13 +55,13 @@ public class SubstituteHeartRate(IGoogleHealthClient client, TimeProvider time, 
                 continue;
             }
 
-            route.SubstituteHeartRate(aligned, HeartRateSource.GoogleHealth, now);
+            route.SubstituteHeartRate(aligned, client.Origin.HeartRateOrigin(), now);
             await routes.Save(route);
             substituted++;
         }
 
         if (candidates.Count > 0)
-            logger.LogInformation("Heart rate from Google Health | User: {UserId} - Looked up: {Looked} - Substituted: {Substituted}", conn.UserId, candidates.Count, substituted);
+            logger.LogInformation("Heart rate from {Source} | User: {UserId} - Looked up: {Looked} - Substituted: {Substituted}", client.Name, conn.UserId, candidates.Count, substituted);
         return substituted;
     }
 }

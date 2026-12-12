@@ -1,6 +1,22 @@
 using System.Text.Json.Serialization;
+using Bloom.Application.Contracts.Ports;
 
 namespace Bloom.Infrastructure.GoogleHealth;
+
+/// <param name="RefreshToken">Null when Google didn't send one (it usually doesn't on a refresh).</param>
+/// <param name="GrantedScopes">What the person actually ticked on Google's consent screen.</param>
+public sealed record GoogleHealthTokens(string AccessToken, string? RefreshToken, DateTime ExpiresAt, IReadOnlyList<string> GrantedScopes);
+
+/// <summary>A workout Google Health recorded, as an activity in Bloom's terms plus what the watch measured.</summary>
+/// <param name="Category">A coarse kind: running, cycling, walking, swimming, strength or other.</param>
+public sealed record GoogleExerciseSession(SourceActivity Activity, string Category, int? AvgHeartRate, int? Kcal);
+
+/// <summary>Google Health's workouts: what the activity-source side reads, next to the health data the shared port covers.</summary>
+public interface IGoogleExerciseReader
+{
+    /// <summary>Workouts that started on local dates in [from, to), newest first.</summary>
+    Task<IReadOnlyList<GoogleExerciseSession>> GetExercises(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
+}
 
 // The JSON the Google Health API (v4) and Google's OAuth endpoint send, as far as Bloom reads it.
 // int64 values arrive as strings; the serializer options allow reading numbers from strings.

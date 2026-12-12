@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Infrastructure.GoogleHealth;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -7,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 
 public sealed record GetGoogleHealthAuthUrlRequest(
-    [FromServices] IGoogleHealthClient Client,
+    [FromServices] GoogleHealthApiClient Client,
     [FromServices] ICurrentUser CurrentUser,
     [FromServices] IDataProtectionProvider DataProtectionProvider
 );

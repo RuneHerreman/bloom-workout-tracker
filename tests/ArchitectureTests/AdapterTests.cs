@@ -68,7 +68,7 @@ public class AdapterTests
     private static readonly Type[] DrivenPorts =
     [
         typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IAccessTokenSecrets), typeof(IActivitySource),
-        typeof(IGoogleHealthClient), typeof(IGoogleHealthNotificationInbox), typeof(IEmailSender), typeof(IAppLinks), typeof(IFoodDatabase),
+        typeof(IHealthDataSource), typeof(IHealthChangeInbox), typeof(IEmailSender), typeof(IAppLinks), typeof(IFoodDatabase),
         typeof(ISearchExerciseCatalogQuery), typeof(IFindWorkoutTemplatesQuery), typeof(IFindLoggedWorkoutsQuery), typeof(IFindUsersQuery), typeof(ITrainingHistoryQuery), typeof(ITrainingDaysQuery), typeof(ITrainingSessionsQuery),
     ];
 

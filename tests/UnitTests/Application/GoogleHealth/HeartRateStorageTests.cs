@@ -1,6 +1,6 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
+using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Health;
@@ -24,13 +24,13 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
         return (user, GoogleConnection(user.Id, "hu", "token", "refresh", DateTime.UtcNow.AddHours(1)));
     }
 
-    private GoogleHealthImportService Import() =>
+    private HealthDataImporter Import() =>
         CreateGoogleHealthImportService(_google);
 
     private void Day(DateOnly date, params int[] bpm)
     {
         var start = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        for (var i = 0; i < bpm.Length; i++) _google.HeartRate.Add(new GoogleHeartRateSample(start.AddHours(8).AddSeconds(i * 5), bpm[i]));
+        for (var i = 0; i < bpm.Length; i++) _google.HeartRate.Add(new HeartRateSample(start.AddHours(8).AddSeconds(i * 5), bpm[i]));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
         Day(Today, 60, 70, 80);
         Day(Today.AddDays(-1), 100, 120);
 
-        await Import().Import(conn, Today.AddDays(-1), Today, GoogleHealthData.Heart, UnitOfWork, default);
+        await Import().Import(conn, Today.AddDays(-1), Today, HealthData.Heart, UnitOfWork, default);
 
         var today = (await HeartRateDayRepository.BySource(user.Id, HealthDataSource.GoogleHealth)).Single(d => d.Date == Today);
         Assert.Equal([60, 70, 80], today.Samples.Bpm);
@@ -54,12 +54,12 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     {
         var (user, conn) = await Seed();
         Day(Today, 60, 70);
-        await Import().Import(conn, Today, Today, GoogleHealthData.Heart, UnitOfWork, default);
-        await Import().Import(conn, Today, Today, GoogleHealthData.Heart, UnitOfWork, default);
+        await Import().Import(conn, Today, Today, HealthData.Heart, UnitOfWork, default);
+        await Import().Import(conn, Today, Today, HealthData.Heart, UnitOfWork, default);
         Assert.Single(await HeartRateDayRepository.BySource(user.Id, HealthDataSource.GoogleHealth));
 
-        _google.HeartRate.Add(new GoogleHeartRateSample(new DateTimeOffset(Today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddHours(9), 90)); // a late upload
-        await Import().Import(conn, Today, Today, GoogleHealthData.Heart, UnitOfWork, default);
+        _google.HeartRate.Add(new HeartRateSample(new DateTimeOffset(Today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddHours(9), 90)); // a late upload
+        await Import().Import(conn, Today, Today, HealthData.Heart, UnitOfWork, default);
 
         var day = Assert.Single(await HeartRateDayRepository.BySource(user.Id, HealthDataSource.GoogleHealth));
         Assert.Equal(3, day.SampleCount);
@@ -72,7 +72,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
         Day(Today.AddDays(-30), 60);
         Day(Today.AddDays(-5), 60);
 
-        await Import().Import(conn, Today.AddDays(-40), Today, GoogleHealthData.Heart, UnitOfWork, default);
+        await Import().Import(conn, Today.AddDays(-40), Today, HealthData.Heart, UnitOfWork, default);
 
         var stored = await HeartRateDayRepository.BySource(user.Id, HealthDataSource.GoogleHealth);
         Assert.Equal(Today.AddDays(-5), Assert.Single(stored).Date);
@@ -84,9 +84,9 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
         var (_, conn) = await Seed();
         _google.HeartRateFails = true;
 
-        var result = await Import().Import(conn, Today, Today, GoogleHealthData.Heart, UnitOfWork, default);
+        var result = await Import().Import(conn, Today, Today, HealthData.Heart, UnitOfWork, default);
 
-        Assert.Equal(GoogleHealthImportResult.None, result);
+        Assert.Equal(HealthImportResult.None, result);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     {
         var (user, conn) = await Seed();
         Day(Today, 60, 80);
-        await Import().Import(conn, Today, Today, GoogleHealthData.Heart, UnitOfWork, default);
+        await Import().Import(conn, Today, Today, HealthData.Heart, UnitOfWork, default);
 
         var output = await new GetHealthData(UnitOfWork, StubCurrentUser.With(user.Id)).Execute(new GetHealthDataInput(Today.AddDays(-3), Today));
 
@@ -117,10 +117,10 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
         var (user, conn) = await Seed();
         await ActivitySourceConnectionRepository.Save(conn);
         Day(Today, 60, 80);
-        await Import().Import(conn, Today, Today, GoogleHealthData.Heart, UnitOfWork, default);
+        await Import().Import(conn, Today, Today, HealthData.Heart, UnitOfWork, default);
 
-        await new DisconnectGoogleHealth(UnitOfWork, StubCurrentUser.With(user.Id), _google, CreateLogger<DisconnectGoogleHealth>())
-            .Execute(new DisconnectGoogleHealthInput(true));
+        await new DisconnectHealthSource(UnitOfWork, StubCurrentUser.With(user.Id), [_google], CreateLogger<DisconnectHealthSource>())
+            .Execute(new DisconnectHealthSourceInput(FakeGoogleHealth.SourceKey, true));
 
         Assert.Empty(await HeartRateDayRepository.BySource(user.Id, HealthDataSource.GoogleHealth));
     }
@@ -134,12 +134,12 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     public async Task Daily_extras_join_the_heart_record_of_their_day()
     {
         var (user, conn) = await Seed();
-        _google.RestingHr.Add(new GoogleDailyValue(Today, 52));
-        _google.OxygenSaturation.Add(new GoogleDailyValue(Today, 96.2m));
-        _google.RespiratoryRate.Add(new GoogleDailyValue(Today, 14.1m));
-        _google.Vo2Max.Add(new GoogleDailyValue(Today.AddDays(-1), 47.3m)); // a day with only VO2 max still counts
+        _google.RestingHr.Add(new DailyHealthValue(Today, 52));
+        _google.OxygenSaturation.Add(new DailyHealthValue(Today, 96.2m));
+        _google.RespiratoryRate.Add(new DailyHealthValue(Today, 14.1m));
+        _google.Vo2Max.Add(new DailyHealthValue(Today.AddDays(-1), 47.3m)); // a day with only VO2 max still counts
 
-        await Import().Import(conn, Today.AddDays(-1), Today, GoogleHealthData.Heart, UnitOfWork, default);
+        await Import().Import(conn, Today.AddDays(-1), Today, HealthData.Heart, UnitOfWork, default);
 
         var days = (await HeartMetricsRepository.BySource(user.Id, HealthDataSource.GoogleHealth)).ToDictionary(h => h.Date);
         Assert.Equal((52, 96.2m, 14.1m, (decimal?)null), (days[Today].RestingHr, days[Today].SpO2Pct, days[Today].RespiratoryRate, days[Today].Vo2Max));
@@ -150,10 +150,10 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     public async Task A_failing_extra_type_leaves_its_numbers_out_but_keeps_the_rest()
     {
         var (user, conn) = await Seed();
-        _google.RestingHr.Add(new GoogleDailyValue(Today, 52));
+        _google.RestingHr.Add(new DailyHealthValue(Today, 52));
         _google.ExtrasFail = true;
 
-        await Import().Import(conn, Today, Today, GoogleHealthData.All, UnitOfWork, default);
+        await Import().Import(conn, Today, Today, HealthData.All, UnitOfWork, default);
 
         Assert.Equal(52, Assert.Single(await HeartMetricsRepository.BySource(user.Id, HealthDataSource.GoogleHealth)).RestingHr);
     }
@@ -162,12 +162,12 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     public async Task Weigh_ins_become_body_log_entries_by_local_day_with_that_days_body_fat_and_set_the_current_weight()
     {
         var (user, conn) = await Seed();
-        _google.Weights.Add(new GoogleWeightSample(At(Today, 7), 80.0m));
-        _google.Weights.Add(new GoogleWeightSample(At(Today, 20), 81.25m)); // the day's last wins
-        _google.BodyFat.Add(new GoogleBodyFatSample(At(Today, 7), 18.46m));
-        _google.Weights.Add(new GoogleWeightSample(At(Today.AddDays(-1), 8), 79m)); // no body fat that day
+        _google.Weights.Add(new WeightSample(At(Today, 7), 80.0m));
+        _google.Weights.Add(new WeightSample(At(Today, 20), 81.25m)); // the day's last wins
+        _google.BodyFat.Add(new BodyFatSample(At(Today, 7), 18.46m));
+        _google.Weights.Add(new WeightSample(At(Today.AddDays(-1), 8), 79m)); // no body fat that day
 
-        var result = await Import().Import(conn, Today.AddDays(-1), Today, GoogleHealthData.Body, UnitOfWork, default);
+        var result = await Import().Import(conn, Today.AddDays(-1), Today, HealthData.Body, UnitOfWork, default);
 
         Assert.Equal(2, result.Body);
         var entries = (await BodyMeasurementRepository.ForUser(user.Id)).ToDictionary(m => m.Date);
@@ -176,7 +176,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
         Assert.Equal(81.25m, (await UserRepository.ById(user.Id)).Value.Weight);
 
         // Again: nothing changes, nothing duplicates.
-        Assert.Equal(0, (await Import().Import(conn, Today.AddDays(-1), Today, GoogleHealthData.Body, UnitOfWork, default)).Body);
+        Assert.Equal(0, (await Import().Import(conn, Today.AddDays(-1), Today, HealthData.Body, UnitOfWork, default)).Body);
         Assert.Equal(2, (await BodyMeasurementRepository.ForUser(user.Id)).Count);
     }
 
@@ -185,10 +185,10 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     {
         var (user, conn) = await Seed();
         await BodyMeasurementRepository.Save(BodyMeasurement.Create(user.Id, Today, 90m, null, BodyMeasurementSource.Manual));
-        _google.Weights.Add(new GoogleWeightSample(At(Today, 7), 80m));
-        _google.Weights.Add(new GoogleWeightSample(At(Today.AddDays(-1), 7), 5m));
+        _google.Weights.Add(new WeightSample(At(Today, 7), 80m));
+        _google.Weights.Add(new WeightSample(At(Today.AddDays(-1), 7), 5m));
 
-        var result = await Import().Import(conn, Today.AddDays(-1), Today, GoogleHealthData.Body, UnitOfWork, default);
+        var result = await Import().Import(conn, Today.AddDays(-1), Today, HealthData.Body, UnitOfWork, default);
 
         Assert.Equal(0, result.Body);
         Assert.Equal(90m, Assert.Single(await BodyMeasurementRepository.ForUser(user.Id)).WeightKg);
@@ -200,7 +200,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
         var (_, conn) = await Seed();
         _google.ExtrasFail = true;
 
-        var result = await Import().Import(conn, Today, Today, GoogleHealthData.Body, UnitOfWork, default);
+        var result = await Import().Import(conn, Today, Today, HealthData.Body, UnitOfWork, default);
 
         Assert.Equal(0, result.Body);
     }

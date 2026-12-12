@@ -1,4 +1,6 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Health;
+using Bloom.Infrastructure.GoogleHealth;
 using Bloom.Shared.Exceptions;
 
 namespace UnitTests.Application.Mocks;
@@ -7,20 +9,25 @@ namespace UnitTests.Application.Mocks;
 /// A Google Health account in memory: data per day that the import reads back for any requested range, plus a
 /// record of the calls that matter (refreshes, subscriptions, requested ranges).
 /// </summary>
-public sealed class FakeGoogleHealth : IGoogleHealthClient
+public sealed class FakeGoogleHealth : IHealthDataSource, IGoogleExerciseReader
 {
-    public const string HealthUserId = "hu-123";
+    public string Name => GoogleHealthApiClient.SourceName;
+    public string DisplayName => "Google Health";
+    public HealthDataSource Origin => HealthDataSource.GoogleHealth;
 
-    public List<GoogleStepsDay> Steps { get; } = [];
-    public List<GoogleSleepRecord> Sleep { get; } = [];
-    public List<GoogleDailyValue> RestingHr { get; } = [];
-    public List<GoogleDailyValue> Hrv { get; } = [];
-    public List<GoogleHeartRateSample> HeartRate { get; } = [];
-    public List<GoogleDailyValue> OxygenSaturation { get; } = [];
-    public List<GoogleDailyValue> RespiratoryRate { get; } = [];
-    public List<GoogleDailyValue> Vo2Max { get; } = [];
-    public List<GoogleWeightSample> Weights { get; } = [];
-    public List<GoogleBodyFatSample> BodyFat { get; } = [];
+    public const string HealthUserId = "hu-123";
+    public const string SourceKey = GoogleHealthApiClient.SourceName;
+
+    public List<StepsDay> Steps { get; } = [];
+    public List<SleepRecord> Sleep { get; } = [];
+    public List<DailyHealthValue> RestingHr { get; } = [];
+    public List<DailyHealthValue> Hrv { get; } = [];
+    public List<HeartRateSample> HeartRate { get; } = [];
+    public List<DailyHealthValue> OxygenSaturation { get; } = [];
+    public List<DailyHealthValue> RespiratoryRate { get; } = [];
+    public List<DailyHealthValue> Vo2Max { get; } = [];
+    public List<WeightSample> Weights { get; } = [];
+    public List<BodyFatSample> BodyFat { get; } = [];
     /// <summary>The extra data types fail with a 400, as an API that disagrees with Bloom's reading of it would.</summary>
     public bool ExtrasFail { get; set; }
     public List<(DateTimeOffset From, DateTimeOffset To)> HeartRateRanges { get; } = [];
@@ -46,76 +53,75 @@ public sealed class FakeGoogleHealth : IGoogleHealthClient
 
     public string BuildAuthUrl(string state) => $"https://accounts.example/auth?state={state}";
 
-    public Task<GoogleHealthTokens> ExchangeCode(string code, CancellationToken ct = default) =>
-        Task.FromResult(new GoogleHealthTokens("access-1", "refresh-1", DateTime.UtcNow.AddHours(1), GrantedScopes));
+    public Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default) =>
+        Task.FromResult(new SourceAccount(HealthUserId, "Google Health",
+            new SourceTokens("access-1", "refresh-1", DateTime.UtcNow.AddHours(1)), MissingPermissions: RequiredScopes.Except(GrantedScopes).Any()));
 
-    public Task<GoogleHealthTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
+    public Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
     {
         Refreshes++;
-        return Task.FromResult(RefreshFails ? null : new GoogleHealthTokens($"access-r{Refreshes}", null, DateTime.UtcNow.AddHours(1), GrantedScopes));
+        return Task.FromResult(RefreshFails ? null : new SourceTokens($"access-r{Refreshes}", refreshToken, DateTime.UtcNow.AddHours(1)));
     }
 
-    public Task<string> GetHealthUserId(string accessToken, CancellationToken ct = default) => Task.FromResult(HealthUserId);
-
-    public Task<IReadOnlyList<GoogleStepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    public Task<IReadOnlyList<StepsDay>> GetDailySteps(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         AccessTokensUsed.Add(accessToken);
         StepRanges.Add((from, to));
-        return Task.FromResult<IReadOnlyList<GoogleStepsDay>>([.. Steps.Where(s => s.Date >= from && s.Date < to)]);
+        return Task.FromResult<IReadOnlyList<StepsDay>>([.. Steps.Where(s => s.Date >= from && s.Date < to)]);
     }
 
-    public Task<IReadOnlyList<GoogleSleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<GoogleSleepRecord>>([.. Sleep.Where(s => s.End >= from && s.End < to)]);
+    public Task<IReadOnlyList<SleepRecord>> GetSleep(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<SleepRecord>>([.. Sleep.Where(s => s.End >= from && s.End < to)]);
 
-    public Task<IReadOnlyList<GoogleDailyValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<DailyHealthValue>> GetDailyRestingHeartRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
         HeartFails
-            ? throw new GoogleHealthApiException("Google Health daily-resting-heart-rate request failed with 400.")
-            : Task.FromResult<IReadOnlyList<GoogleDailyValue>>([.. RestingHr.Where(v => v.Date >= from && v.Date < to)]);
+            ? throw new HealthSourceApiException("Google Health daily-resting-heart-rate request failed with 400.")
+            : Task.FromResult<IReadOnlyList<DailyHealthValue>>([.. RestingHr.Where(v => v.Date >= from && v.Date < to)]);
 
-    public Task<IReadOnlyList<GoogleDailyValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<GoogleDailyValue>>([.. Hrv.Where(v => v.Date >= from && v.Date < to)]);
+    public Task<IReadOnlyList<DailyHealthValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<DailyHealthValue>>([.. Hrv.Where(v => v.Date >= from && v.Date < to)]);
 
-    private Task<IReadOnlyList<GoogleDailyValue>> Daily(List<GoogleDailyValue> source, DateOnly from, DateOnly to) =>
+    private Task<IReadOnlyList<DailyHealthValue>> Daily(List<DailyHealthValue> source, DateOnly from, DateOnly to) =>
         ExtrasFail
-            ? throw new GoogleHealthApiException("Google Health request failed with 400.")
-            : Task.FromResult<IReadOnlyList<GoogleDailyValue>>([.. source.Where(v => v.Date >= from && v.Date < to)]);
+            ? throw new HealthSourceApiException("Google Health request failed with 400.")
+            : Task.FromResult<IReadOnlyList<DailyHealthValue>>([.. source.Where(v => v.Date >= from && v.Date < to)]);
 
-    public Task<IReadOnlyList<GoogleDailyValue>> GetDailyOxygenSaturation(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) => Daily(OxygenSaturation, from, to);
-    public Task<IReadOnlyList<GoogleDailyValue>> GetDailyRespiratoryRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) => Daily(RespiratoryRate, from, to);
-    public Task<IReadOnlyList<GoogleDailyValue>> GetDailyVo2Max(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) => Daily(Vo2Max, from, to);
+    public Task<IReadOnlyList<DailyHealthValue>> GetDailyOxygenSaturation(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) => Daily(OxygenSaturation, from, to);
+    public Task<IReadOnlyList<DailyHealthValue>> GetDailyRespiratoryRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) => Daily(RespiratoryRate, from, to);
+    public Task<IReadOnlyList<DailyHealthValue>> GetDailyVo2Max(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) => Daily(Vo2Max, from, to);
 
-    public Task<IReadOnlyList<GoogleWeightSample>> GetWeights(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<WeightSample>> GetWeights(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
         ExtrasFail
-            ? throw new GoogleHealthApiException("Google Health weight request failed with 400.")
-            : Task.FromResult<IReadOnlyList<GoogleWeightSample>>([.. Weights.Where(w => w.Time >= from && w.Time < to)]);
+            ? throw new HealthSourceApiException("Google Health weight request failed with 400.")
+            : Task.FromResult<IReadOnlyList<WeightSample>>([.. Weights.Where(w => w.Time >= from && w.Time < to)]);
 
-    public Task<IReadOnlyList<GoogleBodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<GoogleBodyFatSample>>([.. BodyFat.Where(b => b.Time >= from && b.Time < to)]);
+    public Task<IReadOnlyList<BodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<BodyFatSample>>([.. BodyFat.Where(b => b.Time >= from && b.Time < to)]);
 
-    public Task<IReadOnlyList<GoogleHeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+    public Task<IReadOnlyList<HeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
     {
-        if (HeartRateFails) throw new GoogleHealthApiException("Google Health heart-rate request failed with 500.");
+        if (HeartRateFails) throw new HealthSourceApiException("Google Health heart-rate request failed with 500.");
         HeartRateRanges.Add((from, to));
-        return Task.FromResult<IReadOnlyList<GoogleHeartRateSample>>([.. HeartRate.Where(s => s.Time >= from && s.Time < to)]);
+        return Task.FromResult<IReadOnlyList<HeartRateSample>>([.. HeartRate.Where(s => s.Time >= from && s.Time < to)]);
     }
 
     public Task<IReadOnlyList<GoogleExerciseSession>> GetExercises(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         ExerciseRanges.Add((from, to));
-        if (ExercisesFail) throw new GoogleHealthApiException("Google Health exercise request failed with 400.");
+        if (ExercisesFail) throw new HealthSourceApiException("Google Health exercise request failed with 400.");
         return Task.FromResult<IReadOnlyList<GoogleExerciseSession>>([.. Exercises]);
     }
 
-    public Task<string?> Subscribe(string healthUserId, string subscriptionId, CancellationToken ct = default)
+    public Task<string?> Subscribe(string externalAccountId, string subscriptionId, CancellationToken ct = default)
     {
         if (!WebhooksEnabled) return Task.FromResult<string?>(null);
-        Subscribed.Add((healthUserId, subscriptionId));
+        Subscribed.Add((externalAccountId, subscriptionId));
         return Task.FromResult<string?>(subscriptionId);
     }
 
     public Task Unsubscribe(string subscriptionId, CancellationToken ct = default)
     {
-        if (UnsubscribeFails) throw new GoogleHealthApiException("Google Health unsubscribe request failed with 503.");
+        if (UnsubscribeFails) throw new HealthSourceApiException("Google Health unsubscribe request failed with 503.");
         Unsubscribed.Add(subscriptionId);
         return Task.CompletedTask;
     }
@@ -126,16 +132,16 @@ public sealed class FakeGoogleHealth : IGoogleHealthClient
         for (var i = 0; i < days; i++)
         {
             var date = today.AddDays(-i);
-            Steps.Add(new GoogleStepsDay(date, 8000 + i));
-            RestingHr.Add(new GoogleDailyValue(date, 50 + i % 5));
-            Hrv.Add(new GoogleDailyValue(date, 60 + i % 7));
+            Steps.Add(new StepsDay(date, 8000 + i));
+            RestingHr.Add(new DailyHealthValue(date, 50 + i % 5));
+            Hrv.Add(new DailyHealthValue(date, 60 + i % 7));
             var wake = new DateTimeOffset(date.Year, date.Month, date.Day, 7, 0, 0, TimeSpan.FromHours(1));
-            Sleep.Add(new GoogleSleepRecord($"night-{date:yyyyMMdd}", wake.AddHours(-8), wake,
+            Sleep.Add(new SleepRecord($"night-{date:yyyyMMdd}", wake.AddHours(-8), wake,
             [
-                new GoogleSleepStage("LIGHT", wake.AddHours(-8), wake.AddHours(-4)),
-                new GoogleSleepStage("DEEP", wake.AddHours(-4), wake.AddHours(-3)),
-                new GoogleSleepStage("REM", wake.AddHours(-3), wake.AddHours(-1)),
-                new GoogleSleepStage("AWAKE", wake.AddHours(-1), wake),
+                new SleepStage("LIGHT", wake.AddHours(-8), wake.AddHours(-4)),
+                new SleepStage("DEEP", wake.AddHours(-4), wake.AddHours(-3)),
+                new SleepStage("REM", wake.AddHours(-3), wake.AddHours(-1)),
+                new SleepStage("AWAKE", wake.AddHours(-1), wake),
             ]));
         }
         return this;

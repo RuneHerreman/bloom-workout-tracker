@@ -2,9 +2,9 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Users;
 
-namespace Bloom.Application.GoogleHealth;
+namespace Bloom.Application.HealthSources;
 
-internal static class GoogleHealthAccess
+internal static class HealthAccess
 {
     /// <summary>Health data is a module: when it's off Bloom imports nothing (and deletes nothing).</summary>
     public static async Task<bool> HealthDataOn(IUnitOfWork uow, UserId userId)
@@ -13,23 +13,23 @@ internal static class GoogleHealthAccess
         return user.HasValue && user.Value.Preferences.HealthDataModule;
     }
 
-    /// <summary>Our id for a person's webhook subscription: fits Google's [a-z][a-z0-9-]{2,34}[a-z0-9].</summary>
+    /// <summary>Our id for a person's webhook subscription: fits the 35 characters sources allow.</summary>
     public static string SubscriptionId(UserId userId) => $"bloom-{userId.Value:N}"[..34];
 
     public static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
 }
 
-internal static class GoogleHealthSync
+internal static class HealthSync
 {
     /// <summary>From a few days before the last sync (or the backfill window) up to today.</summary>
-    public static async Task<GoogleHealthImportResult> CatchUp(ActivitySourceConnection conn, GoogleHealthImportService importService, IUnitOfWork uow, CancellationToken ct)
+    public static async Task<HealthImportResult> CatchUp(ActivitySourceConnection conn, HealthDataImporter importService, IUnitOfWork uow, CancellationToken ct)
     {
-        var today = GoogleHealthAccess.Today();
-        var earliest = today.AddDays(-GoogleHealthImportService.BackfillDays);
-        var from = conn.HealthSyncedAt is { } last ? DateOnly.FromDateTime(last).AddDays(-GoogleHealthImportService.OverlapDays) : earliest;
+        var today = HealthAccess.Today();
+        var earliest = today.AddDays(-HealthDataImporter.BackfillDays);
+        var from = conn.HealthSyncedAt is { } last ? DateOnly.FromDateTime(last).AddDays(-HealthDataImporter.OverlapDays) : earliest;
         if (from < earliest) from = earliest;
 
-        var imported = await importService.Import(conn, from, today, GoogleHealthData.All, uow, ct);
+        var imported = await importService.Import(conn, from, today, HealthData.All, uow, ct);
         conn.MarkHealthSynced(DateTime.UtcNow);
         await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
         await uow.Do(ct);

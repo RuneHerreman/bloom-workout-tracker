@@ -1,5 +1,5 @@
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -17,7 +17,7 @@ public sealed class GoogleHealthNotificationProcessor(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            GoogleHealthNotification n;
+            HealthChange n;
             try
             {
                 n = await inbox.Dequeue(stoppingToken);
@@ -43,11 +43,11 @@ public sealed class GoogleHealthNotificationProcessor(
         }
     }
 
-    public async Task Process(GoogleHealthNotification n, CancellationToken ct)
+    public async Task Process(HealthChange n, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var useCase = scope.ServiceProvider.GetRequiredService<IUseCase<HandleGoogleHealthNotificationInput, HandleGoogleHealthNotificationOutput>>();
-        var output = await useCase.Execute(new HandleGoogleHealthNotificationInput(n), ct);
-        logger.LogInformation("Google Health {DataType} {Operation} notification handled: {Outcome}", n.DataType, n.Operation, output.Outcome);
+        var useCase = scope.ServiceProvider.GetRequiredService<IUseCase<HandleHealthChangeInput, HandleHealthChangeOutput>>();
+        var output = await useCase.Execute(new HandleHealthChangeInput(n), ct);
+        logger.LogInformation("Google Health {DataType} {Operation} notification handled: {Outcome}", n.DataType, n.Deleted ? "DELETE" : "UPSERT", output.Outcome);
     }
 }

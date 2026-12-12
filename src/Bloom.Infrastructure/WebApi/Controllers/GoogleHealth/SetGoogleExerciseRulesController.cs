@@ -1,7 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Bloom.Application.Contracts.Ports;
-using Bloom.Application.GoogleHealth;
+using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
+using Bloom.Infrastructure.GoogleHealth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -19,14 +20,14 @@ public sealed record SetGoogleExerciseRulesBody(
 
 public sealed record SetGoogleExerciseRulesRequest(
     [FromBody] SetGoogleExerciseRulesBody Body,
-    [FromServices] IUseCase<SetGoogleExerciseRulesInput, SetGoogleExerciseRulesOutput> UseCase
+    [FromServices] IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput> UseCase
 );
 
 public static class SetGoogleExerciseRulesController
 {
     public static async Task<NoContent> Invoke([AsParameters] SetGoogleExerciseRulesRequest request, CancellationToken ct)
     {
-        await request.UseCase.Execute(new SetGoogleExerciseRulesInput(request.Body.Mode, request.Body.MinMinutes, request.Body.Categories), ct);
+        await request.UseCase.Execute(new SetSourceInboxRulesInput(GoogleHealthApiClient.SourceName, request.Body.Mode, request.Body.MinMinutes, request.Body.Categories), ct);
         return TypedResults.NoContent();
     }
 }
