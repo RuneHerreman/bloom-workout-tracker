@@ -119,6 +119,78 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("ActivitySourceConnections", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.ActivitySources.InboxActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActivityId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("AvgHeartRate")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("DistanceMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("ElapsedSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Exercise")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("Kcal")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("LoggedWorkoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MovingSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.HasIndex("UserId", "Source", "ActivityId")
+                        .IsUnique();
+
+                    b.ToTable("InboxActivities", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Body.BodyMeasurement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -231,6 +303,25 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<DateTime>("ConnectedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExerciseCategoryRules")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("");
+
+                    b.Property<int>("ExerciseMinMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(20);
+
+                    b.Property<string>("ExerciseMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Inbox");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
@@ -1301,6 +1392,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                 });
 
             modelBuilder.Entity("Bloom.Domain.ActivitySources.ActivitySourceConnection", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.ActivitySources.InboxActivity", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
                         .WithMany()

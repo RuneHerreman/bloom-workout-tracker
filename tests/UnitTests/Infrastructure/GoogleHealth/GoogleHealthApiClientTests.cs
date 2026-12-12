@@ -122,6 +122,37 @@ public sealed class GoogleHealthApiClientTests
     }
 
     [Fact]
+    public async Task Exercise_sessions_become_activities_with_their_numbers_and_chores_are_left_out()
+    {
+        // Shaped like Google's documented example: int64 values arrive as strings, distance in millimetres, duration as "1800s".
+        var handler = new RouteHandler().On("dataTypes/exercise/dataPoints", """
+            {"dataPoints":[
+              {"name":"users/me/dataTypes/exercise/dataPoints/111","exercise":{
+                "interval":{"startTime":"2026-04-20T08:00:00Z","startUtcOffset":"7200s","endTime":"2026-04-20T08:35:00Z","endUtcOffset":"7200s"},
+                "exerciseType":"RUNNING","displayName":"Run","activeDuration":"1800s",
+                "metricsSummary":{"caloriesKcal":380.4,"distanceMillimeters":5000000,"steps":"6200","averageHeartRateBeatsPerMinute":"148"}}},
+              {"name":"users/me/dataTypes/exercise/dataPoints/222","exercise":{
+                "interval":{"startTime":"2026-04-20T17:00:00Z","endTime":"2026-04-20T17:55:00Z"},"exerciseType":"WEIGHTLIFTING","displayName":"Weights"}},
+              {"name":"users/me/dataTypes/exercise/dataPoints/333","exercise":{
+                "interval":{"startTime":"2026-04-20T10:00:00Z","endTime":"2026-04-20T11:00:00Z"},"exerciseType":"GARDENING","displayName":"Garden"}},
+              {"name":"users/me/dataTypes/exercise/dataPoints/444","exercise":{"exerciseType":"RUNNING"}}
+            ]}
+            """);
+
+        var sessions = await Client(handler).GetExercises("tok", new DateOnly(2026, 4, 20), new DateOnly(2026, 4, 21));
+
+        Assert.Equal(["111", "222"], sessions.Select(s => s.Activity.Id));
+        var run = sessions[0];
+        Assert.Equal(("Outdoor Run", "running", "Run"), (run.Activity.Exercise, run.Category, run.Activity.Name));
+        Assert.Equal(new DateTime(2026, 4, 20, 8, 0, 0, DateTimeKind.Utc), run.Activity.StartedAt);
+        Assert.Equal((2100, 1800, 5000d), (run.Activity.ElapsedSeconds, run.Activity.MovingSeconds, run.Activity.DistanceMeters));
+        Assert.Equal((148, 380), (run.AvgHeartRate, run.Kcal));
+        Assert.Equal(("Weight Training", "strength", 3300, null), (sessions[1].Activity.Exercise, sessions[1].Category, sessions[1].Activity.MovingSeconds, sessions[1].AvgHeartRate));
+        // Exercises can only be filtered by their local start date, a day range per request.
+        Assert.Contains("exercise.interval.civil_start_time >= \"2026-04-20\" AND exercise.interval.civil_start_time < \"2026-04-21\"", handler.Requests[0].Url);
+    }
+
+    [Fact]
     public async Task Weight_and_body_fat_are_read_in_kilos_and_percent_at_the_persons_local_time()
     {
         var handler = new RouteHandler()

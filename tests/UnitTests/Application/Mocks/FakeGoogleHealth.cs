@@ -31,6 +31,9 @@ public sealed class FakeGoogleHealth : IGoogleHealthClient
     public bool UnsubscribeFails { get; set; }
     public bool HeartFails { get; set; }
     public bool HeartRateFails { get; set; }
+    public List<GoogleExerciseSession> Exercises { get; } = [];
+    public bool ExercisesFail { get; set; }
+    public List<(DateOnly From, DateOnly To)> ExerciseRanges { get; } = [];
     public int Refreshes { get; private set; }
     public List<string> AccessTokensUsed { get; } = [];
     public List<(string HealthUserId, string SubscriptionId)> Subscribed { get; } = [];
@@ -94,6 +97,13 @@ public sealed class FakeGoogleHealth : IGoogleHealthClient
         if (HeartRateFails) throw new GoogleHealthApiException("Google Health heart-rate request failed with 500.");
         HeartRateRanges.Add((from, to));
         return Task.FromResult<IReadOnlyList<GoogleHeartRateSample>>([.. HeartRate.Where(s => s.Time >= from && s.Time < to)]);
+    }
+
+    public Task<IReadOnlyList<GoogleExerciseSession>> GetExercises(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        ExerciseRanges.Add((from, to));
+        if (ExercisesFail) throw new GoogleHealthApiException("Google Health exercise request failed with 400.");
+        return Task.FromResult<IReadOnlyList<GoogleExerciseSession>>([.. Exercises]);
     }
 
     public Task<string?> Subscribe(string healthUserId, string subscriptionId, CancellationToken ct = default)

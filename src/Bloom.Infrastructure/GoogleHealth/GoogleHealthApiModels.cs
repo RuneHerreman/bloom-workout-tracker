@@ -62,6 +62,16 @@ internal sealed record GoogleDailyVo2MaxDto(GoogleDate? Date, double? Vo2Max);
 
 internal sealed record GoogleHeartRateDto(GoogleSampleTime? SampleTime, long? BeatsPerMinute);
 
+internal sealed record GoogleExerciseMetrics(double? CaloriesKcal, double? DistanceMillimeters, long? AverageHeartRateBeatsPerMinute);
+
+internal sealed record GoogleExerciseDto(
+    GoogleSessionTimeInterval? Interval,
+    string? ExerciseType,
+    string? DisplayName,
+    string? ActiveDuration,
+    GoogleExerciseMetrics? MetricsSummary
+);
+
 internal sealed record GoogleDataPoint(
     string? Name,
     GoogleSleepDto? Sleep,
@@ -72,7 +82,8 @@ internal sealed record GoogleDataPoint(
     GoogleBodyFatDto? BodyFat = null,
     GoogleDailyOxygenSaturationDto? DailyOxygenSaturation = null,
     GoogleDailyRespiratoryRateDto? DailyRespiratoryRate = null,
-    GoogleDailyVo2MaxDto? DailyVo2Max = null
+    GoogleDailyVo2MaxDto? DailyVo2Max = null,
+    GoogleExerciseDto? Exercise = null
 );
 
 internal sealed record GoogleListDataPointsResponse(List<GoogleDataPoint>? DataPoints, string? NextPageToken);

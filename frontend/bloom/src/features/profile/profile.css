@@ -604,3 +604,32 @@
     flex-shrink: 0;
     max-width: 50%;
 }
+
+/* ── Workouts from Google Health: the rules and the inbox, under the connection card ── */
+.google-workout-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--widget-border-radius);
+    background: var(--surface-lighter);
+}
+.google-workout-rules-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.google-workout-rules-title { font-weight: 600; color: var(--ink); }
+.google-workout-rules-hint { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+.google-workout-rules-minutes { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm); color: var(--ink); flex-wrap: wrap; }
+.google-workout-rules-minutes input {
+    width: 4.5rem;
+    padding: 0.375rem 0.5rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+}
+.google-workout-rules-kinds { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (pointer: coarse) { .google-workout-rules-minutes input { min-height: 2.75rem; } }
+
+.google-workout-inbox { display: flex; flex-direction: column; gap: 0.5rem; }
+.google-workout-inbox-title { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }

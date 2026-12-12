@@ -1,3 +1,5 @@
+using Bloom.Application.ActivitySources;
+using Bloom.Application.GoogleHealth;
 using Bloom.Application.Routes;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
@@ -32,6 +34,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemorySleepSessionRepository SleepSessionRepository;
     protected readonly InMemoryHeartMetricsRepository HeartMetricsRepository;
     protected readonly InMemoryHeartRateDayRepository HeartRateDayRepository;
+    protected readonly InMemoryInboxActivityRepository InboxActivityRepository;
     protected readonly InMemoryWellnessCheckInRepository WellnessCheckInRepository = new();
     protected readonly InMemoryActivitySourceConnectionRepository ActivitySourceConnectionRepository;
     protected readonly InMemoryAccessTokenRepository AccessTokenRepository;
@@ -65,6 +68,7 @@ public abstract class ApplicationTestBase
         SleepSessionRepository = new InMemorySleepSessionRepository();
         HeartMetricsRepository = new InMemoryHeartMetricsRepository();
         HeartRateDayRepository = new InMemoryHeartRateDayRepository();
+        InboxActivityRepository = new InMemoryInboxActivityRepository();
         AccessTokenRepository = new InMemoryAccessTokenRepository();
         GoogleHealthConnectionRepository = new InMemoryGoogleHealthConnectionRepository();
         YearInReviewDeliveryRepository = new InMemoryYearInReviewDeliveryRepository();
@@ -101,6 +105,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<ISleepSessionRepository>(SleepSessionRepository);
         UnitOfWork.RegisterRepository<IHeartMetricsRepository>(HeartMetricsRepository);
         UnitOfWork.RegisterRepository<IHeartRateDayRepository>(HeartRateDayRepository);
+        UnitOfWork.RegisterRepository<IInboxActivityRepository>(InboxActivityRepository);
         UnitOfWork.RegisterRepository<IWellnessCheckInRepository>(WellnessCheckInRepository);
         UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
         UnitOfWork.RegisterRepository<IGoogleHealthConnectionRepository>(GoogleHealthConnectionRepository);
@@ -109,4 +114,10 @@ public abstract class ApplicationTestBase
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();
+
+    protected ActivityInbox CreateActivityInbox() =>
+        new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes);
+
+    protected ImportGoogleExercises CreateImportGoogleExercises(Bloom.Application.Contracts.Ports.IGoogleHealthClient google) =>
+        new(google, CreateActivityInbox(), CreateLogger<ImportGoogleExercises>());
 }

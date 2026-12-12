@@ -44,6 +44,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
                 or WorkoutTemplateNotFoundException
                 or WorkoutTemplateAccessDeniedException
                 or ActivitySourceNotConnectedException
+                or InboxActivityNotFoundException
                 or ImportBatchNotFoundException
                 or BodyMeasurementNotFoundException
                 or AccessTokenNotFoundException
@@ -65,6 +66,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             EmailDeliveryException => (StatusCodes.Status502BadGateway, "The mail server didn't accept the email. Check the SMTP settings and the server log."),
 
             HealthDataOffException e => (StatusCodes.Status409Conflict, e.Message),
+            InboxActivityConflictException e => (StatusCodes.Status409Conflict, e.Message),
             CheckInConflictException e => (StatusCodes.Status409Conflict, e.Message),
             BarcodeTakenException e => (StatusCodes.Status409Conflict, e.Message),
             NutritionModuleOffException e => (StatusCodes.Status409Conflict, e.Message),

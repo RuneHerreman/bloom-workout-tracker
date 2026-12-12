@@ -9,6 +9,22 @@ export interface GoogleHealthStatusResponse {
     lastSyncedAt: string | null;
     /** New data arrives within a minute; otherwise once a day. */
     webhooks: boolean;
+    /** What happens to workouts Google reports: wait in the inbox, be logged by the rules, or not be fetched. */
+    exerciseMode?: GoogleExerciseMode;
+    /** With `Auto`: shorter workouts wait in the inbox. */
+    exerciseMinMinutes?: number;
+    /** With `Auto`: the kinds logged at once; empty means all. */
+    exerciseCategories?: string[] | null;
+    /** Workouts waiting in the activity inbox. */
+    pendingActivities?: number;
+}
+
+export type GoogleExerciseMode = "Inbox" | "Auto" | "Off";
+
+export interface SetGoogleExerciseRulesBody {
+    mode: GoogleExerciseMode;
+    minMinutes: number;
+    categories: string[];
 }
 
 export type GoogleHealthStatus = GoogleHealthStatusResponse;
@@ -18,6 +34,8 @@ export interface SyncGoogleHealthResponse {
     sleep: number;
     heart: number;
     body?: number;
+    /** New workouts: logged by a rule or waiting in the inbox. */
+    exercise?: number;
 }
 
 export type GoogleHealthSyncResult = SyncGoogleHealthResponse;
@@ -36,6 +54,10 @@ export async function syncGoogleHealth(): Promise<GoogleHealthSyncResult> {
     const result = await fetchFromServer<GoogleHealthSyncResult>("google-health/sync", "POST");
     forgetHealth();
     return result;
+}
+
+export async function setGoogleExerciseRules(rules: SetGoogleExerciseRulesBody): Promise<void> {
+    await fetchFromServer<unknown>("google-health/exercise-rules", "PUT", rules);
 }
 
 /** Imported data stays unless `deleteData` is set. */

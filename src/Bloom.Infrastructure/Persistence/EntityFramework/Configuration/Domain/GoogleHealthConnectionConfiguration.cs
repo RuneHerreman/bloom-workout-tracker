@@ -32,6 +32,9 @@ public class GoogleHealthConnectionConfiguration(IDataProtector? tokenProtector 
         builder.Property(c => c.ConnectedAt).IsRequired();
         builder.Property(c => c.LastSyncedAt).IsRequired(false);
         builder.Property(c => c.SubscriptionId).IsRequired(false).HasMaxLength(64);
+        builder.Property(c => c.ExerciseMode).HasConversion<string>().HasMaxLength(16).HasDefaultValue(GoogleExerciseMode.Inbox);
+        builder.Property(c => c.ExerciseMinMinutes).HasDefaultValue(20);
+        builder.Property(c => c.ExerciseCategoryRules).HasMaxLength(100).HasDefaultValue(string.Empty);
 
         builder.HasIndex(c => c.UserId).IsUnique();
         builder.HasIndex(c => c.HealthUserId).IsUnique();

@@ -1,10 +1,10 @@
-using Bloom.Domain.Health.ValueObjects;
 using Bloom.Application.Contracts.Ports;
-using Bloom.Domain.Body;
 using Bloom.Application.GoogleHealth;
 using Bloom.Application.Health;
+using Bloom.Domain.Body;
 using Bloom.Domain.GoogleHealth;
 using Bloom.Domain.Health;
+using Bloom.Domain.Health.ValueObjects;
 using Bloom.Domain.Users;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
@@ -25,7 +25,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     }
 
     private GoogleHealthImportService Import() =>
-        new(_google, new SubstituteHeartRate(_google, TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateLogger<GoogleHealthImportService>());
+        new(_google, new SubstituteHeartRate(_google, TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateImportGoogleExercises(_google), CreateLogger<GoogleHealthImportService>());
 
     private void Day(DateOnly date, params int[] bpm)
     {

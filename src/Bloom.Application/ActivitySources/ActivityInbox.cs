@@ -1,0 +1,62 @@
+using Bloom.Application.Contracts.Ports;
+using Bloom.Application.LoggedWorkouts;
+using Bloom.Application.Routes;
+using Bloom.Domain.ActivitySources;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
+
+namespace Bloom.Application.ActivitySources;
+
+/// <summary>
+/// The inbox of activities that wait for a decision before they become workouts. It is source-agnostic: whatever
+/// connector puts an activity here, accepting turns it into a workout the same way (<see cref="ActivityWorkoutMapper"/>),
+/// with the external id <c>&lt;source&gt;:&lt;id&gt;</c> so it is never imported twice.
+/// </summary>
+public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes)
+{
+    /// <summary>A workout logged by hand is stamped when it was logged, often after the session: look this far around it.</summary>
+    public static readonly TimeSpan BeforeStart = TimeSpan.FromHours(2);
+    public static readonly TimeSpan AfterEnd = TimeSpan.FromHours(3);
+
+    /// <summary>Workouts the person logged around the time of this activity: candidates for "that's the one I logged".</summary>
+    public static async Task<IReadOnlyList<LoggedWorkoutBrief>> Overlapping(IUnitOfWork uow, InboxActivity activity, CancellationToken ct) =>
+        await uow.Repo<ILoggedWorkoutRepository>().LoggedBetween(activity.UserId, activity.StartedAt - BeforeStart, activity.EndedAt + AfterEnd, ct);
+
+    /// <summary>Logs the activity as a workout and marks it accepted. Callers save with <c>IUnitOfWork.Do</c>.</summary>
+    public async Task<Guid> Accept(IUnitOfWork uow, InboxActivity item, CancellationToken ct)
+    {
+        if (item.Status != InboxStatus.Pending) throw new InboxActivityConflictException("This activity was already decided.");
+
+        var activity = new SourceActivity(item.ActivityId, item.Name, item.Exercise, item.StartedAt, item.ElapsedSeconds, item.MovingSeconds, item.DistanceMeters);
+        var input = await mapper.Map(item.Source, activity, [], ct)
+            ?? throw new InboxActivityConflictException($"Bloom has no exercise for '{item.Exercise}', so this can't be logged.");
+
+        List<LoggedExercise> exercises;
+        try { exercises = [.. input.Exercises.Select(e => e.ToLoggedExercise())]; }
+        catch (ArgumentException ex) { throw new InboxActivityConflictException(ex.Message); }
+
+        var log = LoggedWorkout.Create(item.UserId, input.Name, exercises, Note(input.Note, item), input.LoggedAt, input.ExternalId, null);
+        await uow.Repo<ILoggedWorkoutRepository>().Save(log);
+        await routes.Sync(uow, log, ct);
+
+        item.Accept(log.Id.Value);
+        await uow.Repo<IInboxActivityRepository>().Save(item);
+        return log.Id.Value;
+    }
+
+    /// <summary>What the watch measured goes in the workout's note, since a workout has no heart-rate field of its own.</summary>
+    private static string? Note(string? note, InboxActivity item)
+    {
+        var measured = new List<string>();
+        if (item.AvgHeartRate is { } hr) measured.Add($"avg {hr} bpm");
+        if (item.Kcal is { } kcal) measured.Add($"{kcal} kcal");
+        var extra = measured.Count == 0 ? null : $"Google Health: {string.Join(", ", measured)}";
+        return string.Join("\n", new[] { note, extra }.Where(n => !string.IsNullOrWhiteSpace(n))) is { Length: > 0 } joined ? joined : null;
+    }
+
+    public static async Task<InboxActivity> Find(IUnitOfWork uow, UserId userId, Guid id, CancellationToken ct) =>
+        await uow.Repo<IInboxActivityRepository>().ByIdFor(userId, new InboxActivityId(id), ct)
+        ?? throw new InboxActivityNotFoundException("That activity is not in your inbox.");
+}

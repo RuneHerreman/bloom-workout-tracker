@@ -34,4 +34,11 @@ public class LoggedWorkoutRepository(DomainDbContext context) : EfCoreGenericRep
 
     public Task<int> CountBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default) =>
         Context.LoggedWorkouts.CountAsync(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to, ct);
+
+    public async Task<IReadOnlyList<LoggedWorkoutBrief>> LoggedBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default) =>
+        await Context.LoggedWorkouts.AsNoTracking()
+            .Where(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to)
+            .OrderBy(lw => lw.LoggedAt)
+            .Select(lw => new LoggedWorkoutBrief(lw.Id.Value, lw.Name, lw.LoggedAt))
+            .ToListAsync(ct);
 }

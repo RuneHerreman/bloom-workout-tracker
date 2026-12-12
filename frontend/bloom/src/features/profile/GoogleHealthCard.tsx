@@ -4,6 +4,8 @@ import Button from "../../components/general/ButtonComponent.tsx";
 import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, syncGoogleHealth, type GoogleHealthStatus } from "../google-health/api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import GoogleLogo from "./GoogleLogo.tsx";
+import GoogleWorkoutRules from "./GoogleWorkoutRules.tsx";
+import ActivityInboxList from "../activity-inbox/ActivityInboxList.tsx";
 
 const RESULT_MESSAGES: Record<string, string> = {
     "missing-scope": "Google Health wasn't connected: allow access to activity, sleep and health metrics when approving.",
@@ -57,8 +59,8 @@ function GoogleHealthCard() {
         setNotice(null);
         try {
             const r = await syncGoogleHealth();
-            const total = r.steps + r.sleep + r.heart + (r.body ?? 0);
-            setNotice(total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep and ${r.heart} days of heart data and ${r.body ?? 0} weigh-ins.`);
+            const total = r.steps + r.sleep + r.heart + (r.body ?? 0) + (r.exercise ?? 0);
+            setNotice(total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep, ${r.heart} days of heart data and ${r.body ?? 0} weigh-ins. ${r.exercise ?? 0} new workouts.`);
             setStatus(await getGoogleHealthStatus());
         } catch (e) {
             setError((e as { error?: string })?.error ?? "Sync failed. Try again, or connect Google Health again.");
@@ -109,6 +111,17 @@ function GoogleHealthCard() {
                     )}
                 </div>
             </div>
+
+            {status.connected && (
+                <GoogleWorkoutRules mode={status.exerciseMode ?? "Inbox"} minMinutes={status.exerciseMinMinutes ?? 20} categories={status.exerciseCategories ?? []} />
+            )}
+
+            {status.connected && (status.pendingActivities ?? 0) > 0 && (
+                <div className="google-workout-inbox">
+                    <h3 className="google-workout-inbox-title">Workouts waiting for you ({status.pendingActivities})</h3>
+                    <ActivityInboxList onChange={pending => setStatus(s => s && { ...s, pendingActivities: pending })} />
+                </div>
+            )}
 
             {confirming && (
                 <div className="google-health-confirm" role="group" aria-label="Disconnect Google Health">

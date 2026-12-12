@@ -1,6 +1,6 @@
-using Bloom.Domain.Health.ValueObjects;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Health;
+using Bloom.Domain.Health.ValueObjects;
 using Bloom.Domain.Routes.ValueObjects;
 
 namespace Bloom.Application.GoogleHealth;
@@ -16,7 +16,9 @@ public enum GoogleHealthData
     Heart = 4,
     /// <summary>Weigh-ins and body fat, into the body log.</summary>
     Body = 8,
-    All = Steps | Sleep | Heart | Body,
+    /// <summary>Workouts, into the activity inbox.</summary>
+    Exercise = 16,
+    All = Steps | Sleep | Heart | Body | Exercise,
 }
 
 /// <summary>A sleep in Bloom's terms, ready for <c>SleepSession.Create</c>.</summary>
@@ -43,6 +45,7 @@ public static class GoogleHealthMapping
             or "daily-respiratory-rate" or "daily_respiratory_rate"
             or "daily-vo2-max" or "daily_vo2_max" => GoogleHealthData.Heart,
         "weight" or "body-fat" or "body_fat" => GoogleHealthData.Body,
+        "exercise" => GoogleHealthData.Exercise,
         _ => GoogleHealthData.None,
     };
 

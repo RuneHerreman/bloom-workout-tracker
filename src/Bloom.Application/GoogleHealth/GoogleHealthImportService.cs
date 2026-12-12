@@ -13,10 +13,11 @@ namespace Bloom.Application.GoogleHealth;
 /// <param name="Sleep">Sleeps created or updated.</param>
 /// <param name="Heart">Days of heart metrics created or updated.</param>
 /// <param name="Body">Days of the body log (weight, body fat) created or updated.</param>
-public sealed record GoogleHealthImportResult(int Steps, int Sleep, int Heart, int Body = 0)
+/// <param name="Exercise">New workouts (logged by a rule, or waiting in the inbox).</param>
+public sealed record GoogleHealthImportResult(int Steps, int Sleep, int Heart, int Body = 0, int Exercise = 0)
 {
-    public static readonly GoogleHealthImportResult None = new(0, 0, 0, 0);
-    public GoogleHealthImportResult Plus(GoogleHealthImportResult o) => new(Steps + o.Steps, Sleep + o.Sleep, Heart + o.Heart, Body + o.Body);
+    public static readonly GoogleHealthImportResult None = new(0, 0, 0, 0, 0);
+    public GoogleHealthImportResult Plus(GoogleHealthImportResult o) => new(Steps + o.Steps, Sleep + o.Sleep, Heart + o.Heart, Body + o.Body, Exercise + o.Exercise);
 }
 
 /// <summary>
@@ -24,7 +25,7 @@ public sealed record GoogleHealthImportResult(int Steps, int Sleep, int Heart, i
 /// Idempotent: every record has a stable external id, so importing a range twice updates instead of duplicating.
 /// Callers save with <c>IUnitOfWork.Do</c>.
 /// </summary>
-public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHeartRate substituteHeartRate, ILogger<GoogleHealthImportService> logger)
+public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHeartRate substituteHeartRate, ImportGoogleExercises exercises, ILogger<GoogleHealthImportService> logger)
 {
     /// <summary>How far back a new connection is filled in.</summary>
     public const int BackfillDays = 90;
@@ -62,6 +63,7 @@ public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHea
         var sleep = what.HasFlag(GoogleHealthData.Sleep) ? await ImportSleep(conn.UserId, token, from, end, uow, ct) : 0;
         var heart = what.HasFlag(GoogleHealthData.Heart) ? await ImportHeart(conn.UserId, token, from, end, uow, ct) : 0;
         var body = what.HasFlag(GoogleHealthData.Body) ? await ImportBody(conn.UserId, token, from, end, uow, ct) : 0;
+        var exercise = what.HasFlag(GoogleHealthData.Exercise) ? await exercises.Run(conn, token, from, end, uow, ct) : 0;
 
         // Fresh heart data means the watch just synced, so activities waiting for heart rate may have it now.
         if (what.HasFlag(GoogleHealthData.Heart))
@@ -72,7 +74,7 @@ public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHea
 
         logger.LogInformation("Google Health import {From}–{To} | User: {UserId} - Steps: {Steps} - Sleep: {Sleep} - Heart: {Heart}",
             from, to, conn.UserId, steps, sleep, heart);
-        return new GoogleHealthImportResult(steps, sleep, heart, body);
+        return new GoogleHealthImportResult(steps, sleep, heart, body, exercise);
     }
 
     /// <summary>

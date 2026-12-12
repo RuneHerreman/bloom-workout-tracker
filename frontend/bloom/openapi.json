@@ -1904,6 +1904,33 @@
         ]
       }
     },
+    "/api/google-health/exercise-rules": {
+      "put": {
+        "tags": [
+          "Google Health"
+        ],
+        "description": "What happens to the workouts Google Health reports: wait in the activity inbox, be logged when they match the rules, or not be fetched.",
+        "operationId": "SetGoogleExerciseRulesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGoogleExerciseRulesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/google-health/disconnect": {
       "delete": {
         "tags": [
@@ -1930,6 +1957,131 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox": {
+      "get": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Activities connected apps reported that wait for a decision, newest first, with the workouts logged around the same time.",
+        "operationId": "GetActivityInboxController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetActivityInboxOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/accept": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Log the activity as a workout.",
+        "operationId": "AcceptInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptInboxActivityOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/merge": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Say the activity is a workout already logged: no second workout is made.",
+        "operationId": "MergeInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeInboxActivityBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/dismiss": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Leave the activity out; it is remembered, so syncing doesn\u0027t bring it back.",
+        "operationId": "DismissInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         },
         "security": [
@@ -4592,6 +4744,18 @@
           }
         }
       },
+      "AcceptInboxActivityOutput": {
+        "required": [
+          "loggedWorkoutId"
+        ],
+        "type": "object",
+        "properties": {
+          "loggedWorkoutId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "AccessTokenData": {
         "required": [
           "id",
@@ -6739,6 +6903,20 @@
           }
         }
       },
+      "GetActivityInboxOutput": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxActivityData"
+            }
+          }
+        }
+      },
       "GetAssociationsOutput": {
         "required": [
           "associations"
@@ -8076,6 +8254,14 @@
           }
         }
       },
+      "GoogleExerciseMode": {
+        "enum": [
+          "Inbox",
+          "Auto",
+          "Off"
+        ],
+        "default": "Inbox"
+      },
       "GoogleHealthStatusResponse": {
         "required": [
           "available",
@@ -8108,6 +8294,36 @@
           },
           "webhooks": {
             "type": "boolean"
+          },
+          "exerciseMode": {
+            "$ref": "#/components/schemas/GoogleExerciseMode"
+          },
+          "exerciseMinMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 20
+          },
+          "exerciseCategories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "pendingActivities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -9327,6 +9543,105 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "InboxActivityData": {
+        "required": [
+          "id",
+          "source",
+          "name",
+          "exercise",
+          "category",
+          "startedAt",
+          "durationMinutes",
+          "distanceKm",
+          "avgHeartRate",
+          "kcal",
+          "overlaps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exercise": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "avgHeartRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "overlaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxOverlapData"
+            }
+          }
+        }
+      },
+      "InboxOverlapData": {
+        "required": [
+          "workoutId",
+          "name",
+          "loggedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -10665,6 +10980,18 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MergeInboxActivityBody": {
+        "required": [
+          "workoutId"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -13120,6 +13447,35 @@
           }
         }
       },
+      "SetGoogleExerciseRulesBody": {
+        "required": [
+          "mode",
+          "minMinutes",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/GoogleExerciseMode"
+          },
+          "minMinutes": {
+            "maximum": 600,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SetNutrientTargetsBody": {
         "required": [
           "nutrients"
@@ -13481,6 +13837,24 @@
               "string"
             ],
             "format": "int32"
+          },
+          "body": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "exercise": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -14703,6 +15077,9 @@
     },
     {
       "name": "Google Health"
+    },
+    {
+      "name": "Activity inbox"
     },
     {
       "name": "Leaderboard"

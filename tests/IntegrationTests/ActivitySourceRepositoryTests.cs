@@ -51,4 +51,46 @@ public sealed class ActivitySourceRepositoryTests(PostgresFixture db)
         Assert.Contains(all, c => c.Id == garmin.Id);
         Assert.Equal(newest, all.Single(c => c.Id == strava.Id).SyncedThrough);
     }
+
+    [SkippableFact]
+    public async Task The_inbox_round_trips_and_an_activity_is_keyed_once_per_source()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var item = InboxActivity.Create(user.Id, "google-health", "g-1", "Run", "Outdoor Run", "running",
+            new DateTime(2026, 5, 1, 7, 0, 0, DateTimeKind.Utc), 2100, 1800, 5000, 148, 380);
+        await TestData.Save(db, ctx => new InboxActivityRepository(ctx).Save(item));
+
+        await using var ctx = db.NewDomainContext();
+        var repo = new InboxActivityRepository(ctx);
+        var loaded = Assert.Single(await repo.Pending(user.Id));
+        Assert.Equal((148, 380, 35, "running"), (loaded.AvgHeartRate, loaded.Kcal, loaded.DurationMinutes, loaded.Category));
+        Assert.Equal(1, await repo.CountPending(user.Id));
+        Assert.Contains("g-1", await repo.KnownIds(user.Id, "google-health", ["g-1", "g-2"]));
+        Assert.DoesNotContain("g-1", await repo.KnownIds(user.Id, "strava", ["g-1"]));
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => TestData.Save(db, c => new InboxActivityRepository(c).Save(
+            InboxActivity.Create(user.Id, "google-health", "g-1", "Again", "Outdoor Run", "running", DateTime.UtcNow, 60, 60, 0, null, null))));
+
+        loaded.Dismiss();
+        await repo.Save(loaded);
+        await ctx.SaveChangesAsync();
+        await using var after = db.NewDomainContext();
+        Assert.Equal(0, await new InboxActivityRepository(after).CountPending(user.Id));
+    }
+
+    [SkippableFact]
+    public async Task Exercise_rules_round_trip_on_the_google_health_connection()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var conn = Bloom.Domain.GoogleHealth.GoogleHealthConnection.Create(user.Id, Guid.NewGuid().ToString("N"), "a", "r", DateTime.UtcNow.AddHours(1));
+        conn.SetExerciseRules(Bloom.Domain.GoogleHealth.GoogleExerciseMode.Auto, 25, ["strength", "running"]);
+        await TestData.Save(db, ctx => new GoogleHealthConnectionRepository(ctx).Save(conn));
+
+        await using var ctx2 = db.NewDomainContext();
+        var loaded = (await new GoogleHealthConnectionRepository(ctx2).ByUserId(user.Id)).Value;
+        Assert.Equal((Bloom.Domain.GoogleHealth.GoogleExerciseMode.Auto, 25), (loaded.ExerciseMode, loaded.ExerciseMinMinutes));
+        Assert.Equal(["running", "strength"], loaded.ExerciseCategoryList);
+    }
 }

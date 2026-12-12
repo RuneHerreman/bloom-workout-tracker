@@ -26,6 +26,13 @@ public sealed record GoogleBodyFatSample(DateTimeOffset Time, decimal Percent);
 /// <summary>One heart-rate sample (beats per minute) at a moment.</summary>
 public sealed record GoogleHeartRateSample(DateTimeOffset Time, int Bpm);
 
+/// <summary>
+/// A workout (exercise session) Google Health recorded, as an activity in Bloom's terms plus what the watch measured.
+/// </summary>
+/// <param name="Activity">Its id is the data point's id; <c>Exercise</c> is the catalog exercise Google's type maps to.</param>
+/// <param name="Category">A coarse kind: running, cycling, walking, swimming, strength or other.</param>
+public sealed record GoogleExerciseSession(SourceActivity Activity, string Category, int? AvgHeartRate, int? Kcal);
+
 /// <summary>The Google Health API, in the terms the use cases need. The adapter handles paging and window limits.</summary>
 public interface IGoogleHealthClient
 {
@@ -61,6 +68,9 @@ public interface IGoogleHealthClient
 
     /// <summary>Heart-rate samples (a few seconds apart) taken in [from, to), oldest first.</summary>
     Task<IReadOnlyList<GoogleHeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
+
+    /// <summary>Workouts that started on local dates in [from, to), newest first.</summary>
+    Task<IReadOnlyList<GoogleExerciseSession>> GetExercises(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default);
 
     /// <summary>
     /// Subscribes this person to webhook notifications for the data types Bloom reads. Returns the subscription id,

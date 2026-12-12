@@ -63,6 +63,7 @@ public static class EFCoreServices
                 ISleepSessionRepository sleepSessionRepository = sp.GetRequiredService<ISleepSessionRepository>();
                 IHeartMetricsRepository heartMetricsRepository = sp.GetRequiredService<IHeartMetricsRepository>();
                 IHeartRateDayRepository heartRateDayRepository = sp.GetRequiredService<IHeartRateDayRepository>();
+                IInboxActivityRepository inboxActivityRepository = sp.GetRequiredService<IInboxActivityRepository>();
                 IWellnessCheckInRepository wellnessCheckInRepository = sp.GetRequiredService<IWellnessCheckInRepository>();
                 IAccessTokenRepository accessTokenRepository = sp.GetRequiredService<IAccessTokenRepository>();
                 IGoogleHealthConnectionRepository googleHealthConnectionRepository = sp.GetRequiredService<IGoogleHealthConnectionRepository>();
@@ -90,6 +91,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(sleepSessionRepository);
                 uow.RegisterRepository(heartMetricsRepository);
                 uow.RegisterRepository(heartRateDayRepository);
+                uow.RegisterRepository(inboxActivityRepository);
                 uow.RegisterRepository(wellnessCheckInRepository);
                 uow.RegisterRepository(accessTokenRepository);
                 uow.RegisterRepository(googleHealthConnectionRepository);
@@ -124,6 +126,7 @@ public static class EFCoreServices
             .AddScoped<ISleepSessionRepository, SleepSessionRepository>()
             .AddScoped<IHeartMetricsRepository, HeartMetricsRepository>()
             .AddScoped<IHeartRateDayRepository, HeartRateDayRepository>()
+            .AddScoped<IInboxActivityRepository, InboxActivityRepository>()
             .AddScoped<IWellnessCheckInRepository, WellnessCheckInRepository>()
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IGoogleHealthConnectionRepository, GoogleHealthConnectionRepository>()

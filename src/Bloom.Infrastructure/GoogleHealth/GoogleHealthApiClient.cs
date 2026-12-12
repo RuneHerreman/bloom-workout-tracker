@@ -184,6 +184,13 @@ public class GoogleHealthApiClient(
         return ParseHeartRate(points);
     }
 
+    public async Task<IReadOnlyList<GoogleExerciseSession>> GetExercises(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        // Exercises can only be filtered by the local (civil) start date; the API returns at most 25 per page.
+        var filter = $"exercise.interval.civil_start_time >= \"{from:yyyy-MM-dd}\" AND exercise.interval.civil_start_time < \"{to:yyyy-MM-dd}\"";
+        return ParseExercises(await List(accessToken, "exercise", filter, pageSize: 25, ct));
+    }
+
     public async Task<string?> Subscribe(string healthUserId, string subscriptionId, CancellationToken ct = default)
     {
         var o = options.Value;
@@ -249,6 +256,30 @@ public class GoogleHealthApiClient(
             .Where(h => h?.SampleTime is not null && h.BeatsPerMinute is > 0 and <= 300)
             .Select(h => new GoogleHeartRateSample(h!.SampleTime!.PhysicalTime, (int)h.BeatsPerMinute!.Value))
             .OrderBy(s => s.Time)];
+
+    internal static IReadOnlyList<GoogleExerciseSession> ParseExercises(IEnumerable<GoogleDataPoint> points)
+    {
+        var sessions = new List<GoogleExerciseSession>();
+        foreach (var p in points)
+        {
+            if (p.Exercise is not { Interval: { } interval } e || string.IsNullOrEmpty(p.Name)) continue;
+            if (GoogleExerciseTypes.Of(e.ExerciseType) is not { } kind) continue;
+
+            var elapsed = (int)Math.Max(0, (interval.EndTime - interval.StartTime).TotalSeconds);
+            var moving = e.ActiveDuration is { } d && d.EndsWith('s')
+                && double.TryParse(d[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) ? (int)seconds : elapsed;
+            if (elapsed <= 0 && moving <= 0) continue;
+
+            var metrics = e.MetricsSummary;
+            var name = string.IsNullOrWhiteSpace(e.DisplayName) ? kind.Exercise : e.DisplayName.Trim();
+            var activity = new SourceActivity(p.Name[(p.Name.LastIndexOf('/') + 1)..], name, kind.Exercise, interval.StartTime.UtcDateTime,
+                elapsed, moving, (metrics?.DistanceMillimeters ?? 0) / 1000d);
+            sessions.Add(new GoogleExerciseSession(activity, kind.Category,
+                metrics?.AverageHeartRateBeatsPerMinute is > 0 and <= 300 ? (int)metrics.AverageHeartRateBeatsPerMinute : null,
+                metrics?.CaloriesKcal is > 0 ? (int)Math.Round(metrics.CaloriesKcal.Value) : null));
+        }
+        return sessions;
+    }
 
     internal static GoogleSleepRecord? ParseSleep(GoogleDataPoint point)
     {

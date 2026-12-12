@@ -53,3 +53,6 @@ source pushes webhooks), skipping people with Cardio & routes off.
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),
 port in `Contracts/Ports`, adapter in `Infrastructure/<Source>`, mapping in Application, module in Main,
 idempotent imports via `ExternalId`, tokens encrypted at rest (see `ActivitySourceConnectionConfiguration`).
+
+## Activity inbox (#187)
+Activities that should wait for a decision before becoming workouts go through `InboxActivity` (Domain/ActivitySources, source-agnostic: keyed by user, source and id at the source). `ActivityInbox` accepts one (same `ActivityWorkoutMapper`, external id `<source>:<id>`), `MergeInboxActivity` links it to a workout the person logged themselves, `DismissInboxActivity` remembers it. Google Health workouts arrive via `ImportGoogleExercises` (adapter maps Google's exercise types in `GoogleExerciseTypes`); the connection's exercise mode is Inbox (default), Auto (rules: minimum minutes and kinds, never over an overlapping manual workout) or Off (no request). Health data must be on; cardio kinds also need Cardio. A Google refusal never fails the sync.

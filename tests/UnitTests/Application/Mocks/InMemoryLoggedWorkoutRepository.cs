@@ -49,4 +49,10 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
 
     public Task<int> CountBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default)
         => Task.FromResult(_store.Values.Count(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to));
+
+    public Task<IReadOnlyList<LoggedWorkoutBrief>> LoggedBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<LoggedWorkoutBrief>>([.. _store.Values
+            .Where(lw => lw.UserId == userId && lw.LoggedAt >= from && lw.LoggedAt < to)
+            .OrderBy(lw => lw.LoggedAt)
+            .Select(lw => new LoggedWorkoutBrief(lw.Id.Value, lw.Name, lw.LoggedAt))]);
 }

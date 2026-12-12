@@ -1,4 +1,5 @@
 using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
+using Bloom.Infrastructure.WebApi.Controllers.ActivityInbox;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
 using Bloom.Infrastructure.WebApi.Controllers.Emailing;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
@@ -38,6 +39,7 @@ public static class Routes
         webApi.MapEmailingEndpoints();
         webApi.MapStravaEndpoints();
         webApi.MapGoogleHealthEndpoints();
+        webApi.MapActivityInboxEndpoints();
         webApi.MapLeaderboardEndpoints();
         webApi.MapReviewsEndpoints();
         webApi.MapInsightsEndpoints();

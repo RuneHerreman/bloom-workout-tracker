@@ -1,9 +1,21 @@
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 
 namespace Bloom.Domain.GoogleHealth;
 
 public readonly record struct GoogleHealthConnectionId(Guid Value) : IEntityId;
+
+/// <summary>What happens to workouts (exercise sessions) Google Health reports.</summary>
+public enum GoogleExerciseMode
+{
+    /// <summary>They wait in the inbox until the person accepts or dismisses them.</summary>
+    Inbox,
+    /// <summary>Those matching the person's rules become workouts at once; the rest wait in the inbox.</summary>
+    Auto,
+    /// <summary>Not fetched at all.</summary>
+    Off,
+}
 
 /// <summary>
 /// A user's link to their Google Health account: the OAuth tokens (encrypted at rest), the Google Health user id
@@ -23,6 +35,19 @@ public class GoogleHealthConnection : AggregateRoot<GoogleHealthConnectionId>
     public DateTime? LastSyncedAt { get; private set; }
     /// <summary>Our id for this user's webhook subscription at Google, when one was created.</summary>
     public string? SubscriptionId { get; private set; }
+
+    /// <summary>The kinds of session a rule can pick (see <see cref="InboxActivity.Category"/>).</summary>
+    public static readonly IReadOnlyList<string> ExerciseCategories = ["running", "cycling", "walking", "swimming", "strength", "other"];
+    public const int MaxExerciseMinutes = 600;
+
+    public GoogleExerciseMode ExerciseMode { get; private set; } = GoogleExerciseMode.Inbox;
+    /// <summary>With <see cref="GoogleExerciseMode.Auto"/>: sessions shorter than this wait in the inbox.</summary>
+    public int ExerciseMinMinutes { get; private set; } = 20;
+    /// <summary>With <see cref="GoogleExerciseMode.Auto"/>: only these kinds are accepted at once; empty means every kind. Comma separated.</summary>
+    public string ExerciseCategoryRules { get; private set; } = string.Empty;
+
+    public IReadOnlyList<string> ExerciseCategoryList =>
+        ExerciseCategoryRules.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private GoogleHealthConnection() { }
 
@@ -55,6 +80,22 @@ public class GoogleHealthConnection : AggregateRoot<GoogleHealthConnectionId>
         ExpiresAt = expiresAt;
         ValidateState();
     }
+
+    public void SetExerciseRules(GoogleExerciseMode mode, int minMinutes, IEnumerable<string> categories)
+    {
+        if (minMinutes is < 0 or > MaxExerciseMinutes) throw new ArgumentOutOfRangeException(nameof(minMinutes), $"Minutes must be between 0 and {MaxExerciseMinutes}.");
+        var wanted = categories.Select(c => c.Trim().ToLowerInvariant()).Distinct().ToList();
+        if (wanted.Any(c => !ExerciseCategories.Contains(c))) throw new ArgumentException("Unknown kind of session.", nameof(categories));
+        ExerciseMode = mode;
+        ExerciseMinMinutes = minMinutes;
+        ExerciseCategoryRules = string.Join(',', ExerciseCategories.Where(wanted.Contains));
+    }
+
+    /// <summary>Whether the rules take this session in without asking.</summary>
+    public bool AutoAccepts(InboxActivity activity) =>
+        ExerciseMode == GoogleExerciseMode.Auto
+        && activity.DurationMinutes >= ExerciseMinMinutes
+        && (ExerciseCategoryList.Count == 0 || ExerciseCategoryList.Contains(activity.Category));
 
     public void MarkSynced(DateTime syncedAt) => LastSyncedAt = syncedAt;
 

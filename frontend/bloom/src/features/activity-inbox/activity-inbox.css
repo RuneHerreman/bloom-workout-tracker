@@ -1,0 +1,27 @@
+.activity-inbox { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+
+.activity-inbox-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border: 0.0625rem solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-lighter);
+}
+
+.activity-inbox-main { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.activity-inbox-name { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-inbox-facts { font-size: var(--text-sm); color: var(--ink-muted); }
+.activity-inbox-overlap { font-size: var(--text-sm); color: var(--ink); }
+
+.activity-inbox-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.activity-inbox-actions .button-component { flex: 0 0 auto; width: auto; margin: 0; }
+
+.activity-inbox-empty { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+
+@media (max-width: 640px) {
+    .activity-inbox-item { flex-direction: column; align-items: stretch; }
+    .activity-inbox-actions { justify-content: flex-end; flex-wrap: wrap; }
+}

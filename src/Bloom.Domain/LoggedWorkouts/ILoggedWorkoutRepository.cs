@@ -12,4 +12,10 @@ public interface ILoggedWorkoutRepository : IRepository<LoggedWorkout, LoggedWor
 
     /// <summary>How many workouts the user logged from <paramref name="from"/> (inclusive) to <paramref name="to"/> (exclusive).</summary>
     Task<int> CountBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default);
+
+    /// <summary>The user's workouts logged from <paramref name="from"/> (inclusive) to <paramref name="to"/> (exclusive), oldest first.</summary>
+    Task<IReadOnlyList<LoggedWorkoutBrief>> LoggedBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default);
 }
+
+/// <summary>A workout in one line: enough to say "this overlaps that".</summary>
+public sealed record LoggedWorkoutBrief(Guid Id, string Name, DateTime LoggedAt);

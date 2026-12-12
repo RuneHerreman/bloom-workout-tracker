@@ -221,6 +221,12 @@ public static class ApplicationModule
         // Activity sources (Strava, ...): one set of use cases for every connector behind IActivitySource.
         services.AddScoped<ActivityWorkoutMapper>();
         services.AddScoped<ActivityImporter>();
+        services.AddScoped<ActivityInbox>();
+        services.AddScoped<IUseCase<GetActivityInboxInput, GetActivityInboxOutput>, GetActivityInbox>();
+        services.AddScoped<IUseCase<AcceptInboxActivityInput, AcceptInboxActivityOutput>, AcceptInboxActivity>();
+        services.AddScoped<IUseCase<MergeInboxActivityInput, MergeInboxActivityOutput>, MergeInboxActivity>();
+        services.AddScoped<IUseCase<DismissInboxActivityInput, DismissInboxActivityOutput>, DismissInboxActivity>();
+        services.AddScoped<IUseCase<SetGoogleExerciseRulesInput, SetGoogleExerciseRulesOutput>, SetGoogleExerciseRules>();
         services.AddScoped<IUseCase<GetActivitySourceStatusInput, GetActivitySourceStatusOutput>, GetActivitySourceStatus>();
         services.AddScoped<IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput>, ConnectActivitySource>();
         services.AddScoped<IUseCase<DisconnectActivitySourceInput>, DisconnectActivitySource>();

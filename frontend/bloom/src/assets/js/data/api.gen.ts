@@ -717,6 +717,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/google-health/exercise-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description What happens to the workouts Google Health reports: wait in the activity inbox, be logged when they match the rules, or not be fetched. */
+        put: operations["SetGoogleExerciseRulesController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/google-health/disconnect": {
         parameters: {
             query?: never;
@@ -729,6 +746,74 @@ export interface paths {
         post?: never;
         /** @description Remove the webhook subscription and stored tokens. Imported data stays unless deleteData=true. */
         delete: operations["DisconnectGoogleHealthController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity-inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Activities connected apps reported that wait for a decision, newest first, with the workouts logged around the same time. */
+        get: operations["GetActivityInboxController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity-inbox/{Id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Log the activity as a workout. */
+        post: operations["AcceptInboxActivityController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity-inbox/{Id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Say the activity is a workout already logged: no second workout is made. */
+        post: operations["MergeInboxActivityController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity-inbox/{Id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Leave the activity out; it is remembered, so syncing doesn't bring it back. */
+        post: operations["DismissInboxActivityController"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1772,6 +1857,10 @@ export interface components {
             from: string;
             edited?: null | components["schemas"]["EditedTargetsBody"];
         };
+        AcceptInboxActivityOutput: {
+            /** Format: uuid */
+            loggedWorkoutId: string;
+        };
         AccessTokenData: {
             /** Format: uuid */
             id: string;
@@ -2267,6 +2356,9 @@ export interface components {
             /** @default false */
             imported: boolean;
         };
+        GetActivityInboxOutput: {
+            items: components["schemas"]["InboxActivityData"][];
+        };
         GetAssociationsOutput: {
             associations: null | components["schemas"]["AssociationsData"];
         };
@@ -2521,6 +2613,11 @@ export interface components {
             points: components["schemas"]["GoalPointData"][];
             eta?: null | components["schemas"]["GoalEtaData"];
         };
+        /**
+         * @default Inbox
+         * @enum {unknown}
+         */
+        GoogleExerciseMode: "Inbox" | "Auto" | "Off";
         GoogleHealthStatusResponse: {
             available: boolean;
             connected: boolean;
@@ -2529,6 +2626,18 @@ export interface components {
             /** Format: date-time */
             lastSyncedAt: null | string;
             webhooks: boolean;
+            exerciseMode?: components["schemas"]["GoogleExerciseMode"];
+            /**
+             * Format: int32
+             * @default 20
+             */
+            exerciseMinMinutes: number | string;
+            exerciseCategories?: null | string[];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            pendingActivities: number | string;
         };
         HealthIngestFailure: {
             /** Format: int32 */
@@ -2813,6 +2922,32 @@ export interface components {
             exercises: components["schemas"]["ImportExerciseBody"][];
             note?: null | string;
             sourceId?: null | string;
+        };
+        InboxActivityData: {
+            /** Format: uuid */
+            id: string;
+            source: string;
+            name: string;
+            exercise: string;
+            category: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: int32 */
+            durationMinutes: number | string;
+            /** Format: double */
+            distanceKm: number | string;
+            /** Format: int32 */
+            avgHeartRate: null | number | string;
+            /** Format: int32 */
+            kcal: null | number | string;
+            overlaps: components["schemas"]["InboxOverlapData"][];
+        };
+        InboxOverlapData: {
+            /** Format: uuid */
+            workoutId: string;
+            name: string;
+            /** Format: date-time */
+            loggedAt: string;
         };
         /** @enum {unknown} */
         InsightBucket: "Day" | "Week" | "Month";
@@ -3113,6 +3248,10 @@ export interface components {
             carbsG: number | string;
             /** Format: int32 */
             fatG: number | string;
+        };
+        MergeInboxActivityBody: {
+            /** Format: uuid */
+            workoutId: string;
         };
         ModulePatch: {
             cardio?: null | boolean;
@@ -3657,6 +3796,12 @@ export interface components {
         SetFoodDayStatusBody: {
             status: string;
         };
+        SetGoogleExerciseRulesBody: {
+            mode: components["schemas"]["GoogleExerciseMode"];
+            /** Format: int32 */
+            minMinutes: number | string;
+            categories: string[];
+        };
         SetNutrientTargetsBody: {
             nutrients: components["schemas"]["NutrientTargetBody"][];
             /** Format: date */
@@ -3745,6 +3890,16 @@ export interface components {
             sleep: number | string;
             /** Format: int32 */
             heart: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            body: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            exercise: number | string;
         };
         SyncStravaResponse: {
             /** Format: int32 */
@@ -5448,6 +5603,28 @@ export interface operations {
             };
         };
     };
+    SetGoogleExerciseRulesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetGoogleExerciseRulesBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DisconnectGoogleHealthController: {
         parameters: {
             query?: {
@@ -5467,6 +5644,92 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DisconnectGoogleHealthResponse"];
                 };
+            };
+        };
+    };
+    GetActivityInboxController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetActivityInboxOutput"];
+                };
+            };
+        };
+    };
+    AcceptInboxActivityController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptInboxActivityOutput"];
+                };
+            };
+        };
+    };
+    MergeInboxActivityController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeInboxActivityBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DismissInboxActivityController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
