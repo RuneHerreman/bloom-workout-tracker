@@ -46,15 +46,17 @@ public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes
         return log.Id.Value;
     }
 
-    /// <summary>What the watch measured goes in the workout's note, since a workout has no heart-rate field of its own.</summary>
-    private static string? Note(string? note, InboxActivity item)
+    /// <summary>What the device measured goes in the workout's note, since a workout has no heart-rate field of its own.</summary>
+    public static string? Measured(int? avgHeartRate, int? kcal)
     {
         var measured = new List<string>();
-        if (item.AvgHeartRate is { } hr) measured.Add($"avg {hr} bpm");
-        if (item.Kcal is { } kcal) measured.Add($"{kcal} kcal");
-        var extra = measured.Count == 0 ? null : $"Google Health: {string.Join(", ", measured)}";
-        return string.Join("\n", new[] { note, extra }.Where(n => !string.IsNullOrWhiteSpace(n))) is { Length: > 0 } joined ? joined : null;
+        if (avgHeartRate is { } hr) measured.Add($"avg {hr} bpm");
+        if (kcal is { } k) measured.Add($"{k} kcal");
+        return measured.Count == 0 ? null : $"Measured: {string.Join(", ", measured)}";
     }
+
+    private static string? Note(string? note, InboxActivity item) =>
+        string.Join("\n", new[] { note, Measured(item.AvgHeartRate, item.Kcal) }.Where(n => !string.IsNullOrWhiteSpace(n))) is { Length: > 0 } joined ? joined : null;
 
     public static async Task<InboxActivity> Find(IUnitOfWork uow, UserId userId, Guid id, CancellationToken ct) =>
         await uow.Repo<IInboxActivityRepository>().ByIdFor(userId, new InboxActivityId(id), ct)

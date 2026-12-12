@@ -113,11 +113,23 @@ public abstract class ApplicationTestBase
 
     /// <summary>A person's Google Health connection: one more activity-source connection.</summary>
     protected static ActivitySourceConnection GoogleConnection(UserId userId, string healthUserId, string accessToken, string refreshToken, DateTime expiresAt) =>
-        ActivitySourceConnection.Create(userId, GoogleHealthSource.Name, healthUserId, accessToken, refreshToken, expiresAt, GoogleHealthSource.AccountName);
+        NewGoogleConnection(userId, healthUserId, accessToken, refreshToken, expiresAt);
+
+    private static ActivitySourceConnection NewGoogleConnection(UserId userId, string healthUserId, string accessToken, string refreshToken, DateTime expiresAt)
+    {
+        var conn = ActivitySourceConnection.Create(userId, GoogleHealthSource.Name, healthUserId, accessToken, refreshToken, expiresAt, GoogleHealthSource.AccountName);
+        conn.ReviewOverlaps(true);
+        return conn;
+    }
 
     protected ActivityInbox CreateActivityInbox() =>
         new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes);
 
-    protected ImportGoogleExercises CreateImportGoogleExercises(Bloom.Application.Contracts.Ports.IGoogleHealthClient google) =>
-        new(google, CreateActivityInbox(), CreateLogger<ImportGoogleExercises>());
+    protected ActivityImporter CreateActivityImporter() =>
+        new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes, CreateLogger<ActivityImporter>());
+
+    /// <summary>The import of Google Health data, with workouts going through the same activity importer as every other source.</summary>
+    protected GoogleHealthImportService CreateGoogleHealthImportService(Bloom.Application.Contracts.Ports.IGoogleHealthClient google) =>
+        new(google, new SubstituteHeartRate(google, TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateActivityImporter(),
+            [new Bloom.Infrastructure.GoogleHealth.GoogleHealthActivitySource(google)], CreateLogger<GoogleHealthImportService>());
 }

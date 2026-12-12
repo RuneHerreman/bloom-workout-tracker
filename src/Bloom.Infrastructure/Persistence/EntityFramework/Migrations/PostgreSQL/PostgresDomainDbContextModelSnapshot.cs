@@ -89,6 +89,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTime?>("HealthSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("InboxCategoryRules")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -107,6 +110,11 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("Auto");
+
+                    b.Property<bool>("InboxReviewOverlaps")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<DateTime?>("LastSyncedAt")
                         .HasColumnType("timestamp with time zone");

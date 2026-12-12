@@ -1,3 +1,5 @@
+using Bloom.Domain.Users.ValueObjects;
+
 namespace Bloom.Application.Contracts.Ports;
 
 public sealed record ActivitySourceTokens(string AccessToken, string RefreshToken, DateTime ExpiresAt);
@@ -21,6 +23,9 @@ public sealed record ActivityTrackPoint(
 /// <param name="Exercise">Name of the Bloom catalog exercise it is ("Outdoor Run"); the adapter maps its own sport types.</param>
 /// <param name="StartedAt">UTC.</param>
 /// <param name="PerceivedExertion">1-10, null when the athlete didn't rate it.</param>
+/// <param name="Category">The kind of activity for inbox rules: running, cycling, walking, swimming, strength or other. Null reads as other.</param>
+/// <param name="AvgHeartRate">Average beats per minute, when the device measured it.</param>
+/// <param name="Kcal">Energy burned, when the device reports it.</param>
 public sealed record SourceActivity(
     string Id,
     string Name,
@@ -29,7 +34,10 @@ public sealed record SourceActivity(
     int ElapsedSeconds,
     int MovingSeconds,
     double DistanceMeters,
-    double? PerceivedExertion = null
+    double? PerceivedExertion = null,
+    string? Category = null,
+    int? AvgHeartRate = null,
+    int? Kcal = null
 );
 
 /// <summary>
@@ -44,6 +52,10 @@ public interface IActivitySource
 
     /// <summary>True while the source pushes new activities to Bloom (webhooks), so polling is only a safety net.</summary>
     bool PushesActivities { get; }
+
+    /// <summary>Whether this person's settings let the source import at all (the module its activities belong to is on). Off means no
+    /// requests and nothing imported, and never deletes anything.</summary>
+    bool IsEnabledFor(UserPreferences preferences) => preferences.CardioModule;
 
     string BuildAuthUrl(string state);
     Task<ActivitySourceAccount> ExchangeCode(string code, CancellationToken ct = default);

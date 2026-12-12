@@ -26,11 +26,11 @@ internal static class GoogleHealthSync
     {
         var today = GoogleHealthAccess.Today();
         var earliest = today.AddDays(-GoogleHealthImportService.BackfillDays);
-        var from = conn.LastSyncedAt is { } last ? DateOnly.FromDateTime(last).AddDays(-GoogleHealthImportService.OverlapDays) : earliest;
+        var from = conn.HealthSyncedAt is { } last ? DateOnly.FromDateTime(last).AddDays(-GoogleHealthImportService.OverlapDays) : earliest;
         if (from < earliest) from = earliest;
 
         var imported = await importService.Import(conn, from, today, GoogleHealthData.All, uow, ct);
-        conn.MarkSynced(DateTime.UtcNow, null);
+        conn.MarkHealthSynced(DateTime.UtcNow);
         await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
         await uow.Do(ct);
         return imported;

@@ -151,6 +151,10 @@ public sealed class MigrationTests(PostgresFixture db)
         Assert.Equal(("g-access", "g-refresh", "bloom-sub"), (moved.AccessToken, moved.RefreshToken, moved.SubscriptionId));
         Assert.Equal((InboxMode.Auto, 30, "Google Health"), (moved.InboxMode, moved.InboxMinMinutes, moved.AccountName));
         Assert.Equal(["running", "strength"], moved.InboxCategoryList);
+        // Its health-data sync keeps the old cursor; the workout sync starts afresh and asks about overlaps with the person's own log.
+        Assert.NotNull(moved.HealthSyncedAt);
+        Assert.Null(moved.LastSyncedAt);
+        Assert.True(moved.InboxReviewOverlaps);
         Assert.Null(await ctx.Database.SqlQueryRaw<string>("""SELECT to_regclass('"GoogleHealthConnections"')::text AS "Value" """).SingleAsync());
         await ctx.Database.EnsureDeletedAsync();
     }

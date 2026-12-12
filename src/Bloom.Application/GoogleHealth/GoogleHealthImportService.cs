@@ -1,3 +1,4 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Nutrition;
 using Bloom.Domain.ActivitySources;
@@ -25,7 +26,12 @@ public sealed record GoogleHealthImportResult(int Steps, int Sleep, int Heart, i
 /// Idempotent: every record has a stable external id, so importing a range twice updates instead of duplicating.
 /// Callers save with <c>IUnitOfWork.Do</c>.
 /// </summary>
-public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHeartRate substituteHeartRate, ImportGoogleExercises exercises, ILogger<GoogleHealthImportService> logger)
+public class GoogleHealthImportService(
+    IGoogleHealthClient client,
+    SubstituteHeartRate substituteHeartRate,
+    ActivityImporter activities,
+    IEnumerable<IActivitySource> sources,
+    ILogger<GoogleHealthImportService> logger)
 {
     /// <summary>How far back a new connection is filled in.</summary>
     public const int BackfillDays = 90;
@@ -63,7 +69,7 @@ public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHea
         var sleep = what.HasFlag(GoogleHealthData.Sleep) ? await ImportSleep(conn.UserId, token, from, end, uow, ct) : 0;
         var heart = what.HasFlag(GoogleHealthData.Heart) ? await ImportHeart(conn.UserId, token, from, end, uow, ct) : 0;
         var body = what.HasFlag(GoogleHealthData.Body) ? await ImportBody(conn.UserId, token, from, end, uow, ct) : 0;
-        var exercise = what.HasFlag(GoogleHealthData.Exercise) ? await exercises.Run(conn, token, from, end, uow, ct) : 0;
+        var exercise = what.HasFlag(GoogleHealthData.Exercise) ? await ImportExercises(conn, uow, ct) : 0;
 
         // Fresh heart data means the watch just synced, so activities waiting for heart rate may have it now.
         if (what.HasFlag(GoogleHealthData.Heart))
@@ -75,6 +81,23 @@ public class GoogleHealthImportService(IGoogleHealthClient client, SubstituteHea
         logger.LogInformation("Google Health import {From}–{To} | User: {UserId} - Steps: {Steps} - Sleep: {Sleep} - Heart: {Heart}",
             from, to, conn.UserId, steps, sleep, heart);
         return new GoogleHealthImportResult(steps, sleep, heart, body, exercise);
+    }
+
+    /// <summary>
+    /// Workouts are activities like any other source's: they go through the activity importer, which applies the person's
+    /// inbox rules. Never fails the import: Google refusing the request only means no new workouts.
+    /// </summary>
+    private async Task<int> ImportExercises(ActivitySourceConnection conn, IUnitOfWork uow, CancellationToken ct)
+    {
+        try
+        {
+            return await activities.CatchUp(sources.Named(GoogleHealthSource.Name), conn, uow, ct);
+        }
+        catch (GoogleHealthApiException ex)
+        {
+            logger.LogWarning("Google Health workouts not imported | User: {UserId} - {Reason}", conn.UserId, ex.Message);
+            return 0;
+        }
     }
 
     /// <summary>

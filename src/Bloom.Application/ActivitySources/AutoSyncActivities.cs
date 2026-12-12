@@ -36,7 +36,7 @@ public sealed class AutoSyncActivities(
         {
             if (!bySource.TryGetValue(conn.Source, out var source)) continue;
             if (!SyncActivities.Due(source, conn, DateTime.UtcNow)) continue;
-            if (!await ActivitySourceLookup.CardioOn(uow, conn.UserId)) continue;
+            if (!await ActivitySourceLookup.Enabled(source, uow, conn.UserId)) continue;
 
             try
             {

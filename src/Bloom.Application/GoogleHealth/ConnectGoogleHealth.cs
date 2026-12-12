@@ -57,6 +57,7 @@ public class ConnectGoogleHealth(
                 tokens.RefreshToken ?? throw new InvalidOperationException("Google sent no refresh token."), tokens.ExpiresAt, GoogleHealthSource.AccountName);
             // Workouts from a watch wait for a decision by default; Strava's activities are logged straight away.
             conn.SetInboxRules(InboxMode.Inbox, 20, []);
+            conn.ReviewOverlaps(true);
         }
 
         conn.SetSubscription(await client.Subscribe(healthUserId, GoogleHealthAccess.SubscriptionId(currentUser.UserId), ct));
@@ -77,7 +78,7 @@ public class ConnectGoogleHealth(
                 logger.LogWarning(ex, "Google Health backfill failed after connecting | User: {UserId}", currentUser.UserId);
                 return new ConnectGoogleHealthOutput(ConnectGoogleHealthOutcome.ImportFailed, GoogleHealthImportResult.None);
             }
-            conn.MarkSynced(DateTime.UtcNow, null);
+            conn.MarkHealthSynced(DateTime.UtcNow);
             await repo.Save(conn);
             await uow.Do(ct);
         }

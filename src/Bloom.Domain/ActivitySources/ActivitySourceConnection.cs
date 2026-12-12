@@ -26,6 +26,9 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     /// <summary>Start of the newest activity seen: the next sync asks for activities after it. Kept apart from
     /// <see cref="LastSyncedAt"/> so an activity uploaded after a sync that ran while it was being recorded still arrives.</summary>
     public DateTime? SyncedThrough { get; private set; }
+    /// <summary>When Bloom last read this source's health data (sleep, steps, heart rate): a second cursor for sources that deliver more
+    /// than activities, kept apart so the two syncs don't hold each other back.</summary>
+    public DateTime? HealthSyncedAt { get; private set; }
     /// <summary>Our id for this person's webhook subscription at the source, for sources that push notifications.</summary>
     public string? SubscriptionId { get; private set; }
 
@@ -40,6 +43,10 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     public int InboxMinMinutes { get; private set; }
     /// <summary>With <see cref="InboxMode.Auto"/>: only these kinds are logged at once; empty means every kind. Comma separated.</summary>
     public string InboxCategoryRules { get; private set; } = string.Empty;
+
+    /// <summary>With <see cref="InboxMode.Auto"/>: an activity that overlaps a workout the person logged themselves waits in the inbox
+    /// even when the rules take it, because it is probably that workout. Off by default (everything is logged).</summary>
+    public bool InboxReviewOverlaps { get; private set; }
 
     public IReadOnlyList<string> InboxCategoryList =>
         InboxCategoryRules.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -102,6 +109,10 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         if (!string.IsNullOrWhiteSpace(refreshToken)) RefreshToken = refreshToken;
         ExpiresAt = expiresAt;
     }
+
+    public void MarkHealthSynced(DateTime syncedAt) => HealthSyncedAt = syncedAt;
+
+    public void ReviewOverlaps(bool review) => InboxReviewOverlaps = review;
 
     public void SetSubscription(string? subscriptionId) => SubscriptionId = string.IsNullOrWhiteSpace(subscriptionId) ? null : subscriptionId;
 

@@ -21,7 +21,7 @@ public class GetGoogleHealthStatus(IUnitOfWork uow, ICurrentUser currentUser) : 
         var conn = await uow.Repo<IActivitySourceConnectionRepository>().ByUserId(currentUser.UserId, GoogleHealthSource.Name, ct);
         if (!conn.HasValue) return new GetGoogleHealthStatusOutput(false, null, null, false);
         var c = conn.Value;
-        return new GetGoogleHealthStatusOutput(true, c.ConnectedAt, c.LastSyncedAt, c.SubscriptionId is not null,
+        return new GetGoogleHealthStatusOutput(true, c.ConnectedAt, c.HealthSyncedAt ?? c.LastSyncedAt, c.SubscriptionId is not null,
             c.InboxMode, c.InboxMinMinutes, c.InboxCategoryList, await uow.Repo<IInboxActivityRepository>().CountPending(currentUser.UserId, ct));
     }
 }

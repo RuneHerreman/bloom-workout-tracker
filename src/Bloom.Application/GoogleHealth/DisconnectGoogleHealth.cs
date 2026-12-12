@@ -55,7 +55,7 @@ public class DisconnectGoogleHealth(
             var days = uow.Repo<IHeartRateDayRepository>();
             foreach (var d in await days.BySource(userId, source, ct)) { await days.Remove(d); deleted++; }
             var inbox = uow.Repo<Bloom.Domain.ActivitySources.IInboxActivityRepository>();
-            foreach (var i in await inbox.BySource(userId, ImportGoogleExercises.Source, ct)) { await inbox.Remove(i); deleted++; }
+            foreach (var i in await inbox.BySource(userId, GoogleHealthSource.Name, ct)) { await inbox.Remove(i); deleted++; }
             var heart = uow.Repo<IHeartMetricsRepository>();
             foreach (var h in await heart.BySource(userId, source, ct)) { await heart.Remove(h); deleted++; }
         }

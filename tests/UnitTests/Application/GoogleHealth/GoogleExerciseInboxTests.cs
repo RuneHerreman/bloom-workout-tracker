@@ -6,13 +6,14 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Users;
+using Bloom.Infrastructure.GoogleHealth;
 using Bloom.Shared.Exceptions;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
 
 namespace UnitTests.Application.GoogleHealth;
 
-/// <summary>Workouts Google Health reports go to the activity inbox; rules can log them at once (#187, #188).</summary>
+/// <summary>Workouts Google Health reports go to the activity inbox; rules can log them at once (#187, #188, #189).</summary>
 public sealed class GoogleExerciseInboxTests : ApplicationTestBase
 {
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -37,7 +38,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     private static GoogleExerciseSession Lift(string id = "lift-1", int minutes = 55, DateTime? start = null) =>
         new(new SourceActivity(id, "Weights", "Weight Training", start ?? Start.AddHours(10), minutes * 60, minutes * 60, 0), "strength", 112, 260);
 
-    private Task<int> Import() => CreateImportGoogleExercises(_google).Run(_conn, "access", Today.AddDays(-3), Today.AddDays(1), UnitOfWork, CancellationToken.None);
+    private Task<int> Import() => CreateActivityImporter().CatchUp(new GoogleHealthActivitySource(_google), _conn, UnitOfWork, CancellationToken.None);
 
     private AcceptInboxActivity Accept() => new(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox());
 
@@ -143,8 +144,24 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     public async Task Google_refusing_the_request_only_means_no_new_sessions()
     {
         _google.ExercisesFail = true;
-        Assert.Equal(0, await Import());
+        var result = await CreateGoogleHealthImportService(_google).Import(_conn, Today.AddDays(-3), Today, GoogleHealthData.Exercise, UnitOfWork, CancellationToken.None);
+        Assert.Equal(0, result.Exercise);
         Assert.Empty(InboxActivityRepository.All);
+    }
+
+    [Fact]
+    public async Task A_second_cursor_keeps_the_health_sync_and_the_workout_sync_apart()
+    {
+        _google.Exercises.Add(Run());
+        await CreateGoogleHealthImportService(_google).Import(_conn, Today.AddDays(-3), Today, GoogleHealthData.Exercise, UnitOfWork, CancellationToken.None);
+
+        Assert.NotNull(_conn.LastSyncedAt);
+        Assert.Null(_conn.HealthSyncedAt);
+        Assert.Equal(Start, _conn.SyncedThrough);
+        // The next workout sync re-reads a few days before the newest workout, for sessions a watch uploads late.
+        _google.ExerciseRanges.Clear();
+        await Import();
+        Assert.Equal(DateOnly.FromDateTime(Start).AddDays(-GoogleHealthActivitySource.OverlapDays), _google.ExerciseRanges.Single().From);
     }
 
     [Fact]

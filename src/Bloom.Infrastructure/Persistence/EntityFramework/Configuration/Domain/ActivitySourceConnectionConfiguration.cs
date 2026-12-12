@@ -38,10 +38,12 @@ public class ActivitySourceConnectionConfiguration(IDataProtector? tokenProtecto
         builder.Property(c => c.AccountName).IsRequired().HasMaxLength(200);
         builder.Property(c => c.ConnectedAt).IsRequired();
         builder.Property(c => c.LastSyncedAt).IsRequired(false);
+        builder.Property(c => c.HealthSyncedAt).IsRequired(false);
         builder.Property(c => c.SyncedThrough).IsRequired(false);
         builder.Property(c => c.SubscriptionId).IsRequired(false).HasMaxLength(64);
         builder.Property(c => c.InboxMode).HasConversion<string>().HasMaxLength(16).HasDefaultValue(InboxMode.Auto);
         builder.Property(c => c.InboxMinMinutes).HasDefaultValue(0);
+        builder.Property(c => c.InboxReviewOverlaps).HasDefaultValue(false);
         builder.Property(c => c.InboxCategoryRules).HasMaxLength(100).HasDefaultValue(string.Empty);
 
         builder.HasIndex(c => new { c.UserId, c.Source }).IsUnique();

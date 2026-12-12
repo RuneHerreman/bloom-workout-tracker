@@ -25,7 +25,7 @@ public sealed class HeartRateStorageTests : ApplicationTestBase
     }
 
     private GoogleHealthImportService Import() =>
-        new(_google, new SubstituteHeartRate(_google, TimeProvider.System, CreateLogger<SubstituteHeartRate>()), CreateImportGoogleExercises(_google), CreateLogger<GoogleHealthImportService>());
+        CreateGoogleHealthImportService(_google);
 
     private void Day(DateOnly date, params int[] bpm)
     {
