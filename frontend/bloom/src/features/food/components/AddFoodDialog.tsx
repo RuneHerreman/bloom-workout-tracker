@@ -21,6 +21,7 @@ import NumberField from "./NumberField.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
 import { ScopeSwitch } from "./FoodFacts.tsx";
 import NutrientBreakdown from "./NutrientBreakdown.tsx";
+import { MealOffers, PlateExtras } from "./Recommendations.tsx";
 import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
 import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
@@ -219,6 +220,13 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const updateOnPlate = (key: string, item: PlateItem) => setPlate(list => list.map(i => (i.key === key ? { ...item, key } : i)));
 
     const q = query.trim().toLowerCase();
+
+    /** A suggestion or usual meal: its foods on the plate, shown so they can be changed before logging. */
+    function addMeal(items: { food: FoodData; grams: number }[]) {
+        setPlate(list => [...list, ...items.map(i => foodItem(i.food, i.grams, { kind: "grams" }))]);
+        setFoods(list => [...(list ?? []), ...items.map(i => i.food).filter(f => !list?.some(l => l.id === f.id))]);
+        setStep({ kind: "plate" });
+    }
 
     // Open Food Facts (through the server) once typing pauses. Offline, own foods are all there is.
     useEffect(() => {
@@ -443,6 +451,9 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                         <p className="tool-hint">Loading your foods…</p>
                     ) : (
                         <div className="food-pick-results">
+                            {!q && <MealOffers date={date} at={at} onPick={addMeal}
+                                onSaved={meal => setSavedMeals(list => [...list, meal])} />}
+
                             {recents.length > 0 && (
                                 <section aria-labelledby="food-picks-heading">
                                     <h3 id="food-picks-heading" className="food-pick-heading">
@@ -594,7 +605,8 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
             )}
 
             {step.kind === "plate" && (
-                <PlateView plate={plate} totals={plateTotals} day={dayTotals} targets={targets} date={date}
+                <PlateView plate={plate} totals={plateTotals} day={dayTotals} targets={targets} date={date} at={at}
+                    onAdd={(food, grams) => setPlate(list => [...list, foodItem(food, grams, { kind: "grams" })])}
                     onChange={updateOnPlate} onEditQuick={item => setStep({ kind: "quick-edit", item })}
                     onRemove={key => setPlate(list => { const next = list.filter(i => i.key !== key); if (!next.length) setStep({ kind: "pick" }); return next; })} />
             )}
@@ -965,13 +977,15 @@ function PlateRow({ item, onChange, onEditQuick, onRemove }: {
  * against the target when there is one (the tick), otherwise as its share of the day with the plate. Day: where the
  * day ends up with the plate, against the target; without one there's nothing to measure, so the number stands alone.
  */
-function PlateView({ plate, totals, day, targets, date, onChange, onEditQuick, onRemove }: {
+function PlateView({ plate, totals, day, targets, date, at, onAdd, onChange, onEditQuick, onRemove }: {
     plate: PlateItem[];
     totals: NutrientsData;
     /** What's logged today, without the plate. */
     day: NutrientsData;
     targets: NutritionTargetsData | null;
     date: string;
+    at: Date;
+    onAdd: (food: FoodData, grams: number) => void;
     onChange: (key: string, item: PlateItem) => void;
     onEditQuick: (item: PlateItem) => void;
     onRemove: (key: string) => void;
@@ -984,6 +998,8 @@ function PlateView({ plate, totals, day, targets, date, onChange, onEditQuick, o
                     <PlateRow key={i.key} item={i} onChange={item => onChange(i.key, item)} onEditQuick={() => onEditQuick(i)} onRemove={() => onRemove(i.key)} />
                 ))}
             </ul>
+            <PlateExtras date={date} at={at} onAdd={onAdd}
+                plate={plate.map(p => ({ foodId: p.body.foodId ?? null, grams: p.preview.grams ?? 0 }))} />
             <section className="food-nutrition" aria-labelledby="food-nutrition-heading">
                 <div className="food-section-head">
                     <h3 id="food-nutrition-heading" className="food-section-title">Nutrition</h3>

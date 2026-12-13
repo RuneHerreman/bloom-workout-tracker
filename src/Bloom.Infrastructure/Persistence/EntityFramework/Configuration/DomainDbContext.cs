@@ -15,6 +15,7 @@ using Bloom.Domain.Shared.DomainEvents;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Infrastructure.GenericFoods;
+using Bloom.Infrastructure.MealIdeas;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Domain;
 using Howestprime.Movies.Infrastructure.Persistence.EntityFramework.Configuration.Converters;
 using Microsoft.AspNetCore.DataProtection;
@@ -55,6 +56,9 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     /// <summary>Reference data for food search (USDA), not a domain aggregate: read by <see cref="GenericFoodDatabase"/>.</summary>
     public DbSet<GenericFood> GenericFoods { get; set; } = null!;
 
+    /// <summary>Reference data: common meals (NHANES), read by <see cref="StoredMealIdeas"/>.</summary>
+    public DbSet<MealIdeaRow> MealIdeas { get; set; } = null!;
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -92,6 +96,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new SavedMealConfiguration())
             .ApplyConfiguration(new GoalConfiguration())
             .ApplyConfiguration(new GenericFoodConfiguration())
+            .ApplyConfiguration(new MealIdeaConfiguration())
             .ApplyConfiguration(new ActivitySourceConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector(ActivitySourceConnectionConfiguration.TokenPurpose),
                 dataProtectionProvider?.CreateProtector(ActivitySourceConnectionConfiguration.LegacyGoogleTokenPurpose)));

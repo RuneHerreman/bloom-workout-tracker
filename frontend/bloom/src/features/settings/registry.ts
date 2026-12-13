@@ -60,7 +60,9 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "substituteHeartRate", label: "Heart rate from Google Health", kind: "switch", available: true,
       hint: "Fills routes without heart rate from Google Health." },
     { group: "feedback", key: "foodSuggestions", label: "Food suggestions", kind: "switch", available: true,
-      hint: "Meals left today and what each can hold." },
+      hint: "What's left per meal, and meals that fit it." },
+    { group: "feedback", key: "mealIdeas", label: "Meal ideas", kind: "switch", available: true,
+      hint: "Common meals from public eating data among the suggestions." },
     { group: "feedback", key: "adjustedWeightSuggestions", label: "Weight suggestions", kind: "switch", available: true },
 
     // Prompts

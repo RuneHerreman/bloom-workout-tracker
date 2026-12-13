@@ -36,6 +36,7 @@ public sealed record PreferenceChanges
     public int? FoodTimelineTo { get; init; }
     public int? MealsPerDay { get; init; }
     public bool? FoodSuggestions { get; init; }
+    public bool? MealIdeas { get; init; }
     public bool? WeeklyRecapEmail { get; init; }
     public bool? MonthlyRecapEmail { get; init; }
     public bool? YearInReviewEmail { get; init; }

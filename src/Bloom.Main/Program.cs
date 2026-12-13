@@ -10,6 +10,9 @@ var app = await builder.Build().UseModules();
 if (args is [Module.ImportCommand, .. var files])
     return await app.ImportGenericFoods(files);
 
+if (args is [Module.ImportIdeasCommand, .. var datasets])
+    return await app.ImportMealIdeas(datasets);
+
 if (args is [AuthModule.ResetPasswordCommand, .. var rest])
     return await app.PrintPasswordResetLink(rest);
 
