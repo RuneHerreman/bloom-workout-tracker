@@ -41,7 +41,7 @@ public class McpFoodTests(PostgresFixture db)
         var text = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}: {text}");
         var json = text.TrimStart().StartsWith('{') ? text : text.Split('\n').Last(l => l.StartsWith("data:", StringComparison.Ordinal))[5..];
-        return JsonDocument.Parse(json).RootElement.GetProperty("result");
+        return JsonElement.Parse(json).GetProperty("result");
     }
 
     private static Task<JsonElement> Tools(HttpClient client) => Call(client, "tools/list", new { });
