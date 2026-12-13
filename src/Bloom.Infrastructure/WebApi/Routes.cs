@@ -1,3 +1,4 @@
+using Bloom.Infrastructure.Mcp;
 using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.ActivityInbox;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
@@ -51,6 +52,7 @@ public static class Routes
         webApi.MapRoutesEndpoints();
         webApi.MapTrainingLoadEndpoints();
         webApi.MapGoalsEndpoints();
+        webApi.MapBloomMcp();
 
         app.MapWebhooksEndpoints();
 

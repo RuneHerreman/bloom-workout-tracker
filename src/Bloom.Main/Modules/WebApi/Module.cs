@@ -1,3 +1,4 @@
+using Bloom.Infrastructure.Mcp;
 using System.Text;
 using System.Text.Json.Serialization;
 using Bloom.Infrastructure.Auth;
@@ -143,6 +144,7 @@ public static class Module
                 .AddRequirements(new AccessTokenScopeRequirement())
                 .Build());
         services.AddRequestValidation();
+        services.AddBloomMcp();
 
         return services;
     }

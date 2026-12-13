@@ -197,6 +197,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>, GetNutritionTargets>();
         services.AddScoped<IUseCase<GetWeeklyProteinInput, GetWeeklyProteinOutput>, GetWeeklyProtein>();
         services.AddScoped<IUseCase<ParseMealTextInput, ParseMealTextOutput>, ParseMealText>();
+        services.AddScoped<IUseCase<SearchMyFoodsInput, SearchMyFoodsOutput>, SearchMyFoods>();
+        services.AddScoped<IUseCase<LogFoodItemsInput, LogFoodItemsOutput>, LogFoodItems>();
         services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
         services.AddScoped<IUseCase<GetWeeklyCheckInInput, GetWeeklyCheckInOutput>, GetWeeklyCheckIn>();
         services.AddScoped<IUseCase<SetNutritionGoalInput, SetNutritionGoalOutput>, SetNutritionGoal>();
