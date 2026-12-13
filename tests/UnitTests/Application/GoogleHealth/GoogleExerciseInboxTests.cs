@@ -68,7 +68,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Accepting_logs_a_workout_with_the_watch_numbers_in_its_note_and_never_twice()
+    public async Task Accepting_logs_a_workout_with_the_watch_numbers_on_its_recording_and_never_twice()
     {
         _google.Exercises.Add(Run());
         await Import();
@@ -78,8 +78,9 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
 
         var workout = (await LoggedWorkoutRepository.ByExternalId(_user.Id, "google-health:run-1")).Value;
         Assert.Equal(output.LoggedWorkoutId, workout.Id.Value);
-        Assert.Contains("avg 148 bpm", workout.Note);
-        Assert.Contains("380 kcal", workout.Note);
+        // The numbers live on the recording (the log's heart-rate row averages the samples), not in the note.
+        Assert.Equal((148, 380), (workout.Activity!.AvgHeartRate, workout.Activity.Kcal));
+        Assert.DoesNotContain("bpm", workout.Note ?? "");
         Assert.Equal(InboxStatus.Accepted, item.Status);
         await Assert.ThrowsAsync<InboxActivityConflictException>(() => Accept().Execute(new AcceptInboxActivityInput(item.Id.Value)));
         // An import that ran before the inbox existed must not offer it again either.
