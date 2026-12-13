@@ -214,7 +214,7 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
 
         var (from, to) = Assert.Single(_google.StepRanges);
         Assert.Equal(Today.AddDays(-HealthDataImporter.OverlapDays), from);
-        Assert.Equal(Today.AddDays(1), to);
+        Assert.Equal(Today.AddDays(2), to); // exclusive end, one day past UTC
     }
 
     [Fact]

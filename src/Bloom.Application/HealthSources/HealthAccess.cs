@@ -28,7 +28,8 @@ internal static class HealthSync
     /// <summary>From a few days before the last sync (or all history) up to today.</summary>
     public static async Task<HealthImportResult> CatchUp(ActivitySourceConnection conn, HealthDataImporter importService, IUnitOfWork uow, CancellationToken ct)
     {
-        var today = HealthAccess.Today();
+        // A day past UTC: east of it, "today" has started before UTC gets there.
+        var today = HealthAccess.Today().AddDays(1);
         var from = conn.HealthSyncedAt is { } last ? DateOnly.FromDateTime(last).AddDays(-HealthDataImporter.OverlapDays) : HealthDataImporter.HistoryStart;
 
         var imported = await importService.Import(conn, from, today, HealthData.All, uow, ct);
