@@ -15,7 +15,7 @@ import GearPicker from "../../../components/general/GearPicker.tsx";
 import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
 import { Link } from "react-router-dom";
-import { PlusIcon, GripVertical, X, MapPin, StickyNote, ChevronRight, Link2 } from "lucide-react";
+import { PlusIcon, GripVertical, X, MapPin, StickyNote, ChevronRight, Link2, ArrowLeftRight } from "lucide-react";
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
@@ -38,6 +38,8 @@ interface LogExerciseCardProps {
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseOrder: number) => void;
     onUnlink?: (exerciseOrder: number) => void;
+    /** Left out: no swapping (a saved log). */
+    onSwap?: (exerciseOrder: number) => void;
 }
 
 function RirHeader() {
@@ -89,7 +91,7 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, groupFlags, onLinkNext, onUnlink }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -206,6 +208,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 </div>
                 <div className="exercise-card-actions">
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseName}`}><GripVertical size={16} /></span>
+                    {onSwap && exerciseInfo && (
+                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={`Swap ${exerciseName}`} title="Swap" onClick={() => onSwap(exercise.order)}><ArrowLeftRight size={14} /></button>
+                    )}
                     <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseName}`} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
                 </div>
             </header>

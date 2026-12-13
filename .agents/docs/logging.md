@@ -34,3 +34,8 @@ Read this when you touch the logbook, drafts, sync, templates or exercise groups
   (the field, suggestions, export's weight column) uses the logged weight. Sets the server hasn't seen: `withLoads`.
 - `loadKg` is never sent to the API. Assistance that leaves nothing to lift, and weight under 0 on a normal exercise, are
   refused (`LoggedExerciseBuilder`).
+
+## Swapping an exercise (#158) **(tested: `swapExercise.test.ts`)**
+- Drafts and the template editor only (`SwapExerciseDialog`, ranking in `exercises/similar.ts`). A done set (something
+  typed) stays with the old exercise; the new one gets the plan (reps, RIR) and its own history's placeholders.
+- "Also in the template" reuses the template update (`LoggedWorkout.templateId`, client-only) and needs a connection.

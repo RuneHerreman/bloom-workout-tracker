@@ -219,3 +219,5 @@
 @media (max-width: 768px) {
     .overlay-panel.exercise-sheet { height: 85vh; height: 85dvh; }
 }
+
+.exercise-swap-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
