@@ -6,7 +6,7 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
-import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData } from "./types.ts";
+import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData, StepAdjustmentData } from "./types.ts";
 import { localToday } from "../body/api.ts";
 import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
@@ -62,6 +62,7 @@ function FoodContent() {
 
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
     const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
+    const [steps, setSteps] = useState<StepAdjustmentData | null>(null);
     // `/food?targets=set` opens the targets dialog straight away.
     const [dialog, setDialog] = useState<Dialog>(() => params.get("targets") === "set" ? { kind: "targets" } : null);
     const [statusBusy, setStatusBusy] = useState(false);
@@ -89,7 +90,7 @@ function FoodContent() {
 
     useEffect(() => { load(date); }, [date, load]);
     const loadTargets = useCallback((d: string) => {
-        getTargets(d).then(t => setTargetsState(t)).catch(() => {});
+        getTargets(d).then(out => { setTargetsState(out.targets); setSteps(out.steps ?? null); }).catch(() => {});
     }, []);
     useEffect(() => { loadTargets(date); }, [date, loadTargets]);
     // The dialog is open now; drop the query so a reload or Back doesn't open it again.
@@ -240,7 +241,7 @@ function FoodContent() {
     const barsFoot = (
         <>
             {incomplete && <p className="food-muted food-bars-note">Not everything is logged; this day doesn't count for expenditure.</p>}
-            {showExpenditure && expenditure && <ExpenditureLine expenditure={expenditure} />}
+            {showExpenditure && expenditure && <ExpenditureLine expenditure={expenditure} steps={steps} today={date === today} />}
             {checkInBlock && !pendingCheckIn ? checkInBlock : !planOn && (
                 <div className="food-checkin-line">
                     <span className="food-muted">{targets ? "Fixed targets" : "No targets for this day"}</span>

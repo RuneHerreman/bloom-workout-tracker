@@ -63,6 +63,11 @@ public sealed record NutritionTargetsData(
 
 public sealed record AverageTargetsData(int Kcal, int ProteinG, int CarbsG, int FatG);
 
+/// <summary>What a day's steps add to its calorie target (#133).</summary>
+/// <param name="ExtraSteps">Steps above your normal; negative for a quieter day.</param>
+/// <param name="NeedsData">Too few days with steps to know your normal; nothing is changed.</param>
+public sealed record StepAdjustmentData(int Kcal, int ExtraSteps, bool NeedsData);
+
 /// <summary>One nutrient's target on a day.</summary>
 /// <param name="Min">The goal: aim for at least this much (catalog unit); null = none.</param>
 /// <param name="Max">The limit: stay under this; null = none.</param>

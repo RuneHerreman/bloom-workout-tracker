@@ -6858,6 +6858,12 @@
               "boolean"
             ]
           },
+          "stepAdjustedTargets": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "substituteHeartRate": {
             "type": [
               "null",
@@ -6894,7 +6900,8 @@
           "trainingDayTargets",
           "substituteHeartRate",
           "foodSuggestions",
-          "mealIdeas"
+          "mealIdeas",
+          "stepAdjustedTargets"
         ],
         "type": "object",
         "properties": {
@@ -6941,6 +6948,9 @@
             "type": "boolean"
           },
           "mealIdeas": {
+            "type": "boolean"
+          },
+          "stepAdjustedTargets": {
             "type": "boolean"
           }
         }
@@ -7848,6 +7858,16 @@
               },
               {
                 "$ref": "#/components/schemas/NutritionTargetsData"
+              }
+            ]
+          },
+          "steps": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StepAdjustmentData"
               }
             ]
           }
@@ -14622,6 +14642,35 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "StepAdjustmentData": {
+        "required": [
+          "kcal",
+          "extraSteps",
+          "needsData"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "extraSteps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "needsData": {
+            "type": "boolean"
           }
         }
       },

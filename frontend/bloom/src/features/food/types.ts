@@ -246,6 +246,12 @@ export interface FoodDaySummaryData {
     targets: NutritionTargetsData | null;
 }
 
+export interface StepAdjustmentData {
+    kcal: number;
+    extraSteps: number;
+    needsData: boolean;
+}
+
 export interface NutritionTargetsData {
     /** The first day these targets apply to (yyyy-MM-dd). */
     from: string;
@@ -261,6 +267,7 @@ export interface NutritionTargetsData {
 
 export interface GetNutritionTargetsOutput {
     targets: NutritionTargetsData | null;
+    steps?: StepAdjustmentData | null;
 }
 
 export interface LogFoodEntryOutput {

@@ -57,6 +57,8 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "nutrientTargets", label: "Nutrient targets", kind: "switch", available: true },
     { group: "feedback", key: "trainingDayTargets", label: "Training-day targets", kind: "switch", available: true,
       hint: "More calories on training days." },
+    { group: "feedback", key: "stepAdjustedTargets", label: "Step-adjusted targets", kind: "switch", available: true,
+      hint: "More calories on active days. Needs health data and expenditure." },
     { group: "feedback", key: "substituteHeartRate", label: "Heart rate from Google Health", kind: "switch", available: true,
       hint: "Fills routes without heart rate from Google Health." },
     { group: "feedback", key: "foodSuggestions", label: "Food suggestions", kind: "switch", available: true,
