@@ -85,11 +85,16 @@
 .food-icon-btn:hover:not(:disabled) { background: var(--surface-less-light); color: var(--ink); }
 .food-icon-btn:disabled { opacity: 0.4; cursor: default; }
 
+/* Phones: expenditure and the goal in a sheet from the ⋯ menu. */
+.food-bars-foot:empty { display: none; }
+.food-goal-sheet { display: flex; flex-direction: column; gap: 1rem; padding-bottom: 0.5rem; }
+
 /* ── Week strip: a calorie ring per day ── */
 
 /* MacroFactor's strip: one tight row of capsules, the date and the day's letter inside, the ring filling with the day's
    calories. Small enough that the totals sit right under it. */
-.food-week { display: flex; align-items: center; gap: 0.15rem; margin: 0 -0.35rem; }
+.food-week { display: flex; align-items: center; gap: 0.15rem; margin: 0 -0.5rem; }
+.food-week-arrow { width: 1.25rem; border-radius: 50%; }
 .food-week-days { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
 .food-week-day {
     display: flex;
@@ -113,7 +118,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.2rem;
-    width: min(2.9rem, calc(100% - 0.3rem));
+    width: min(3rem, calc(100% - 0.125rem));
     aspect-ratio: 29 / 44;
     border-radius: 1.45rem;
     line-height: 1;

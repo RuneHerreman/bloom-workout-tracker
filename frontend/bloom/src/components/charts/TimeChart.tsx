@@ -24,6 +24,9 @@ export interface ChartSeries {
     zones?: { bounds: number[]; colors: string[] };
     /** The keys of the low and high values a wash is drawn between. */
     band?: [low: string, high: string];
+    /** Bars on their own quiet scale behind everything (daily load under fitness and fatigue): up to 60% of the
+     *  plot's height, left out of the value axis. The page's readout carries their numbers. */
+    behind?: boolean;
 }
 
 export interface ChartPoint {
@@ -98,12 +101,12 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     series.filter(s => s.kind === "bars" && s.stack).forEach(s => stacks.set(s.stack!, [...(stacks.get(s.stack!) ?? []), s]));
     const all: number[] = [];
     points.forEach(p => {
-        series.forEach(s => { if (!s.stack && p.values[s.key] != null) all.push(p.values[s.key]!); });
+        series.forEach(s => { if (!s.stack && !s.behind && p.values[s.key] != null) all.push(p.values[s.key]!); });
         stacks.forEach(group => all.push(group.reduce((sum, s) => sum + (p.values[s.key] ?? 0), 0)));
     });
     series.forEach(s => s.band?.forEach(k => points.forEach(p => { if (p.values[k] != null) all.push(p.values[k]!); })));
     if (target != null) all.push(target);
-    const hasBars = series.some(s => s.kind === "bars");
+    const hasBars = series.some(s => s.kind === "bars" && !s.behind);
     let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
     if (hasBars || fromZero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
     else { const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.02 || 1; lo -= pad; hi += pad; }
@@ -115,7 +118,10 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     const base = yOf(Math.max(scale.lo, Math.min(0, scale.hi)));
 
     const slot = plotW / Math.max(1, (t1 - t0) / span);
-    const barSeries = series.filter(s => s.kind === "bars");
+    const barSeries = series.filter(s => s.kind === "bars" && !s.behind);
+    const behindSeries = series.filter(s => s.kind === "bars" && s.behind);
+    const behindMax = Math.max(1, ...behindSeries.flatMap(s => points.map(p => p.values[s.key] ?? 0)));
+    const behindW = Math.max(1.5, Math.min(MAX_BAR, slot * 0.7));
     const barGroups = [...new Set(barSeries.map(s => s.stack ?? s.key))];
     const groupW = Math.min(MAX_BAR * barGroups.length, slot * 0.7);
     const barW = Math.max(1.5, groupW / Math.max(1, barGroups.length) - (barGroups.length > 1 ? 2 : 0));
@@ -218,6 +224,20 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                     {mark != null && points[mark] && (
                         <line x1={xOf(points[mark].t)} x2={xOf(points[mark].t)} y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />
                     )}
+
+                    {/* Bars on their own scale, behind everything else. */}
+                    {behindSeries.map(s => points.map((p, i) => {
+                        const v = p.values[s.key];
+                        if (v == null || v <= 0) return null;
+                        const bottom = PAD.top + plotH;
+                        const r = Math.min(3, behindW / 2);
+                        const top = bottom - Math.max(r, (v / behindMax) * plotH * 0.6);
+                        const x = xOf(p.t) - behindW / 2;
+                        return (
+                            <path key={`bh-${s.key}-${i}`} className={mark != null && mark !== i ? "tchart-behind tchart-dim" : "tchart-behind"} fill={s.color}
+                                d={`M${x},${bottom}V${top + r}Q${x},${top} ${x + r},${top}H${x + behindW - r}Q${x + behindW},${top} ${x + behindW},${top + r}V${bottom}Z`} />
+                        );
+                    }))}
 
                     {/* Bars: each stack (or loose bar series) is a group side by side in the slot. */}
                     {points.map((p, i) => barGroups.map((g, gi) => {

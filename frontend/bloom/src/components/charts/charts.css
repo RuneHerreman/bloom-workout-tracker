@@ -15,3 +15,7 @@
 @media (prefers-reduced-motion: no-preference) {
     .tchart-dim { transition: opacity 120ms; }
 }
+
+/* Bars on their own scale behind the lines (daily load under fitness and fatigue): quiet, never the focus. */
+.tchart-behind { opacity: 0.5; }
+.tchart-behind.tchart-dim { opacity: 0.2; }

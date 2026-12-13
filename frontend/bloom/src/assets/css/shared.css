@@ -68,6 +68,10 @@
     /* Typography */
     --serif: 'Newsreader', 'Source Serif Pro', Georgia, serif;
     --sans:  "Archivo", Arial, Helvetica, sans-serif;
+    /* Page and section titles: the UI's sans, semibold and a touch tighter (Linear, Vercel, Strava). */
+    --title-font: var(--sans);
+    --title-weight: 600;
+    --title-tracking: -0.015em;
 
     /* Type scale — every font-size in the app uses one of these steps */
     --text-2xs:  0.6875rem; /* 11px  badges, chart ticks, tiny counts */
@@ -976,10 +980,11 @@
    ============================================================================= */
 
 .template-title-input {
-    font-family: var(--serif), serif;
-    color: var(--dark-text);
-    font-size: var(--text-2xl);
-    font-weight: 500;
+    font-family: var(--title-font);
+    color: var(--ink);
+    font-size: var(--text-xl);
+    font-weight: var(--title-weight);
+    letter-spacing: var(--title-tracking);
     background: transparent;
     border: none;
     outline: none;

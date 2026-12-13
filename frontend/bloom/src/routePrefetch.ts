@@ -19,7 +19,6 @@ export const routeLoaders = {
     "/insights/metric": () => import("./features/insights/MetricRoute.tsx"),
     "/review/week": () => import("./features/review/ReviewPage.tsx"),
     "/year":        () => import("./features/year/YearInReviewPage.tsx"),
-    "/goals":       () => import("./features/goals/GoalsPage.tsx"),
     "/leaderboard": () => import("./features/leaderboard/LeaderboardPage.tsx"),
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),

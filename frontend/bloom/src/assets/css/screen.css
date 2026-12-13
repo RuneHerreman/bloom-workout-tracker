@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&display=swap');
 @import './shared.css';
 @import './components.css';
 @import './pwa.css';
@@ -278,6 +278,14 @@ input[type="date"]:not(.log-date-input)::-webkit-calendar-picker-indicator {
     }
     select:not([multiple]) option:not(:checked)::checkmark { visibility: hidden; }
     select:not([multiple]) option:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+/* One focus colour everywhere: Bloom's green. Anything without its own focus style gets this ring instead of the
+   browser's (blue or orange, depending on the system). Text fields show it on their border. */
+:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: none;
+    border-color: var(--primary-light);
 }
 
 /* Charts are focusable for keyboard use (Recharts' accessibility layer). A tap or click

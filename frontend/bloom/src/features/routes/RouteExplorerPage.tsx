@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router-dom";
-import { Crosshair, List, Maximize2, SlidersHorizontal, X } from "lucide-react";
+import { Crosshair, List, Map as MapIcon, Maximize2, SlidersHorizontal, X } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import PageLoader from "../../components/general/PageLoader.tsx";
+import InfoHint from "../../components/general/InfoHint.tsx";
+import Button from "../../components/ui/Button.tsx";
+import Chip from "../../components/ui/Chip.tsx";
+import EmptyState from "../../components/ui/EmptyState.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { useDarkModeContext } from "../../context/DarkModeContext.tsx";
 import { getLogs, peekLogs } from "../logbook/api.ts";
@@ -106,8 +109,9 @@ function RouteExplorer() {
     if (!all.length) {
         return (
             <div className="rx-state">
-                <p>No routes yet.</p>
-                <p className="rx-muted">Activities with a GPS track show up here once Bloom has processed them: sync Strava or attach a GPX file in your logbook.</p>
+                <EmptyState variant="block" icon={<MapIcon aria-hidden />} action={<Button to="/logbook">Open logbook</Button>}>
+                    No routes yet. Activities with a GPS track show up here: sync Strava or attach a GPX file.
+                </EmptyState>
             </div>
         );
     }
@@ -118,7 +122,7 @@ function RouteExplorer() {
         <section className="rx-results" aria-labelledby="rx-results-title">
             <header className="rx-results-head">
                 <h2 id="rx-results-title">{listLabel} <span className="rx-count">{listRoutes.length}</span></h2>
-                {pick && <button type="button" className="rx-link" onClick={clearPick}>Show all</button>}
+                {pick && <Button variant="link" size="sm" onClick={clearPick}>Show all</Button>}
             </header>
             {pick && !hits.length
                 ? <p className="rx-muted">No activity passes here. Click closer to a line.</p>
@@ -128,14 +132,12 @@ function RouteExplorer() {
 
     const jumps = (
         <div className="rx-jumps">
-            <button type="button" className="rx-chip" onClick={() => { fitTo(filtered); setSheet(false); }}>
-                <Maximize2 size={14} aria-hidden /> Fit to data
-            </button>
+            <Chip icon={<Maximize2 size={14} aria-hidden />} onClick={() => { fitTo(filtered); setSheet(false); }}>Fit to data</Chip>
             {areas.length > 1 && areas.map(a => (
-                <button key={a.id} type="button" className="rx-chip"
+                <Chip key={a.id} icon={<Crosshair size={14} aria-hidden />}
                     onClick={() => { setFit(f => ({ bounds: a.bounds, seq: f.seq + 1 })); setSheet(false); }}>
-                    <Crosshair size={14} aria-hidden /> Area {a.id} <span className="rx-muted">{a.count}</span>
-                </button>
+                    Area {a.id} <span className="rx-chip-count">{a.count}</span>
+                </Chip>
             ))}
         </div>
     );
@@ -166,14 +168,12 @@ function RouteExplorer() {
                 {phone && (
                     <div className="rx-topbar">
                         {statsBar}
-                        <button type="button" className="rx-tool" onClick={() => setSheet(true)} aria-label="Filters and areas">
-                            <SlidersHorizontal size={16} aria-hidden />
-                            <span>Filters</span>
-                            {isFiltered(filters) && <span className="rx-dot" aria-label="active" />}
-                        </button>
-                        <button type="button" className="rx-tool" onClick={() => setDrawer(d => !d)} aria-expanded={drawer} aria-label="List of activities">
-                            <List size={16} aria-hidden /><span>List</span>
-                        </button>
+                        <span className="rx-tool-wrap">
+                            <Button variant="soft" iconOnly label="Filters and areas" icon={<SlidersHorizontal aria-hidden />} onClick={() => setSheet(true)} />
+                            {isFiltered(filters) && <span className="rx-dot" aria-label="Filters on" />}
+                        </span>
+                        <Button variant="soft" iconOnly label="List of activities" icon={<List aria-hidden />}
+                            aria-expanded={drawer} onClick={() => setDrawer(d => !d)} />
                     </div>
                 )}
 
@@ -187,18 +187,24 @@ function RouteExplorer() {
 
                 {phone && drawer && (
                     <div className="rx-drawer">
-                        <button type="button" className="rx-drawer-close" onClick={() => setDrawer(false)} aria-label="Close list">
-                            <X size={16} aria-hidden />
-                        </button>
+                        <span className="rx-drawer-close">
+                            <Button variant="ghost" size="sm" iconOnly label="Close list" icon={<X aria-hidden />} onClick={() => setDrawer(false)} />
+                        </span>
                         {list}
+                        {/* The drawer covers the map's own credit, so it carries it (OpenStreetMap's licence). */}
+                        <p className="rx-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors</p>
                     </div>
                 )}
             </div>
 
             {!phone && (
                 <aside className="rx-panel" aria-label="Explorer panel">
-                    {statsBar}
-                    <p className="rx-hint">Click the map where lines overlap to list the activities that passed there. Tiles are map squares of about 1.5 km.</p>
+                    <div className="rx-panel-head">
+                        {statsBar}
+                        <InfoHint title="Route explorer">
+                            Click the map where lines overlap to list the activities that passed there. Tiles are map squares of about 1.5 km.
+                        </InfoHint>
+                    </div>
                     {jumps}
                     {/* A fresh pick goes first: it is what the click was for. */}
                     {pick && list}
@@ -212,10 +218,11 @@ function RouteExplorer() {
                 <Overlay title="Filters" subtitle={`${filtered.length} of ${all.length} activities`} onClose={() => setSheet(false)}>
                     <div className="rx-sheet">
                         {jumps}
-                        {filterForm}
-                        <button type="button" className="rx-done" onClick={() => setSheet(false)}>
-                            Show {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
-                        </button>
+                        <RouteFilterForm filters={filters} options={options} onChange={changeFilters} action={
+                            <Button variant="primary" onClick={() => setSheet(false)}>
+                                Show {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
+                            </Button>
+                        } />
                     </div>
                 </Overlay>
             )}
@@ -232,7 +239,7 @@ export default function RouteExplorerPage() {
             <HeaderComponent
                 title="Route explorer"
                 subtitle="Everywhere you've been, brightest where you go most."
-                action={<Link to="/insights" className="rx-link rx-back">Back to Insights</Link>}
+                back={{ to: "/insights", label: "Insights" }}
             />
             <RouteExplorer />
         </div>

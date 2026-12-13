@@ -3,6 +3,7 @@ import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import MetricTile, { SkeletonTile } from "../../components/ui/MetricTile.tsx";
 import TileGrid from "../../components/ui/TileGrid.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
+import GoalsSection from "../goals/GoalsSection.tsx";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
 import DivergingBars from "../../components/viz/DivergingBars.tsx";
@@ -164,6 +165,7 @@ function InsightsIndexPage() {
         <div className="insights-index">
             <HeaderComponent title="Insights" />
             <div className="insights-index-body">
+                {preferences.modules.goals && <GoalsSection />}
                 {sections.map(s => (
                     <section key={s.key} className="dash-section" aria-labelledby={`ins-${s.key}`}>
                         <SectionHeader id={`ins-${s.key}`} title={s.title} />

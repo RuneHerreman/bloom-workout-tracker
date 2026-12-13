@@ -10,6 +10,13 @@ async function openFoodMenuItem(page: Page, item: string) {
 
 // #108: the add-food dialog searches your foods and Open Food Facts. The e2e API runs with Open Food Facts off (no
 // live calls), so the search answer is supplied here: one complete product and one without calories.
+// Phones keep expenditure and the goal behind the header's ⋯ menu; wider screens show them under the totals.
+async function openGoalLines(p: Page) {
+    if ((p.viewportSize()?.width ?? 1280) >= 768) return;
+    await p.getByRole("button", { name: "Food actions" }).click();
+    await p.getByRole("dialog", { name: "Food actions" }).getByRole("button", { name: "Expenditure and goal" }).click();
+}
+
 test.describe("food search", () => {
     const searchAnswer = {
         foods: [],
@@ -398,6 +405,7 @@ test.describe("expenditure estimate", () => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockExpenditure(page, formula);
         await checkPage(page, "/food", info, async p => {
+            await openGoalLines(p);
             const line = p.locator(".food-expenditure");
             await expect(line).toContainText("~2,710 kcal");
             await expect(line).toContainText("formula, needs a week of logging");
@@ -408,6 +416,7 @@ test.describe("expenditure estimate", () => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockExpenditure(page, { ...formula, kcal: 2900, quality: "Imported" });
         await checkPage(page, "/food", info, async p => {
+            await openGoalLines(p);
             await expect(p.locator(".food-expenditure")).toContainText("~2,900 kcal");
             await expect(p.locator(".food-expenditure")).toContainText("Starting from your MacroFactor estimate");
         });
@@ -557,6 +566,7 @@ test.describe("weekly check-in", () => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockCheckIn(page, { enabled: true, goal: null, checkIn: null });
         await checkPage(page, "/food", info, async p => {
+            await openGoalLines(p);
             await expect(p.getByRole("link", { name: "Set goal" })).toHaveAttribute("href", "/tools/macro-calculator");
         });
     });

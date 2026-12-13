@@ -23,10 +23,10 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
     const open = sortGoals((goals ?? []).filter(g => g.status === "Active" || g.status === "Missed"));
     return (
         <Card className="goals-widget" aria-busy={!goals && !failed ? true : undefined}>
-            <CardHeader title="Goals" action={<MoreLink to="/goals">{open.length > SHOWN ? `All ${open.length} goals` : "Goals"}</MoreLink>} />
+            <CardHeader title="Goals" action={<MoreLink to="/insights">{open.length > SHOWN ? `All ${open.length} goals` : "Goals"}</MoreLink>} />
             {failed ? <p className="today-empty">Couldn't load your goals.</p>
                     : !goals ? <Skeleton delayed height="9.1rem" radius="var(--radius-md)" />
-                        : open.length === 0 ? <p className="today-empty">Nothing you're working toward yet. <Link to="/goals" className="widget-link">Set a goal</Link></p>
+                        : open.length === 0 ? <p className="today-empty">Nothing you're working toward yet. <Link to="/insights" className="widget-link">Set a goal</Link></p>
                             : (
                                 <ul className="goal-rows">
                                     {open.slice(0, SHOWN).map(g => (

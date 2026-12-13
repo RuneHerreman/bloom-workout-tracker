@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Outlet, useLocation } from "react-router-dom";
+import { Routes, Route, Outlet, Navigate, useLocation } from "react-router-dom";
 import { routeLoaders } from "./routePrefetch.ts";
 import { AuthProvider } from "./context/AuthContext.tsx";
 import ProtectedRoute from "./components/ProtectedRoute.tsx";
@@ -24,7 +24,6 @@ const InsightsPage    = lazy(routeLoaders["/insights"]);
 const MetricRoute     = lazy(routeLoaders["/insights/metric"]);
 const ReviewPage      = lazy(routeLoaders["/review/week"]);
 const YearInReviewPage = lazy(routeLoaders["/year"]);
-const GoalsPage       = lazy(routeLoaders["/goals"]);
 const LeaderboardPage = lazy(routeLoaders["/leaderboard"]);
 const ImportDocsPage  = lazy(routeLoaders["/docs/import"]);
 const MethodsPage     = lazy(routeLoaders["/methods"]);
@@ -77,7 +76,7 @@ function App() {
                     <Route path="/insights/:metric/:id?" element={<MetricRoute/>}/>
                     <Route path="/review/week/:week?" element={<ReviewPage/>}/>
                     <Route path="/year/:year" element={<YearInReviewPage/>}/>
-                    <Route path="/goals" element={<GoalsPage/>}/>
+                    <Route path="/goals" element={<Navigate to="/insights" replace/>}/>
                     <Route path="/leaderboard" element={<LeaderboardPage/>}/>
                     <Route path="/docs/import" element={<ImportDocsPage/>}/>
                     <Route path="/methods" element={<MethodsPage/>}/>

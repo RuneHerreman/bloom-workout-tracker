@@ -90,10 +90,11 @@
 
 .activity-section-title {
     margin: 0;
-    font-family: var(--serif);
+    font-family: var(--title-font);
     font-size: var(--text-lg);
-    font-weight: 500;
-    color: var(--dark-text);
+    font-weight: var(--title-weight);
+    letter-spacing: var(--title-tracking);
+    color: var(--ink);
 }
 
 /* Map */

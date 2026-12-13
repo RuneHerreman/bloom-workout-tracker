@@ -103,13 +103,17 @@ test.describe("insights training load", () => {
         await mock(page, loadFixture());
         await checkPage(page, "/insights/load", info, async p => {
             await open(p);
-            const panel = p.locator(".load-panel");
-            await expect(panel.locator(".load-chart .recharts-line")).toHaveCount(3);
-            await expect(panel.locator(".load-bars")).toHaveCount(1);
-            await expect(panel.locator("dt")).toHaveText(["Fitness", "Fatigue", "Form", "Last 7 days"]);
-            await expect(panel).toContainText("7 of 42 sessions have no load (6 not rated, 1 without a time)");
-            await expect(panel).toContainText("3 minutes a set");
-            await expect(p.getByRole("heading", { name: "Cardio load from heart rate" })).toBeVisible();
+            // One chart: fitness and fatigue as lines, the daily load as bars behind them.
+            const chart = p.getByRole("region", { name: "Training load chart" });
+            await expect(chart.locator(".tchart-line")).toHaveCount(2);
+            await expect(chart.locator(".tchart-behind").first()).toBeVisible();
+            await expect(chart).toContainText("Form");
+            const facts = p.getByRole("region", { name: "Insights" });
+            await expect(facts.locator("dt")).toHaveText(["Fitness", "Fatigue", "Form", "Last 7 days", "Sessions with a load"]);
+            const about = p.getByRole("region", { name: "About these numbers" });
+            await expect(about).toContainText("7 of 42 sessions have no load (6 not rated, 1 without a time)");
+            await expect(about).toContainText("3 minutes a set");
+            await expect(p.getByRole("region", { name: "Cardio load from heart rate" })).toBeVisible();
             await expect(p.locator("main")).not.toContainText(/injur|risk/i);
         });
     });
@@ -121,19 +125,19 @@ test.describe("insights training load", () => {
         await checkPage(page, "/insights/load", info, async p => { await open(p); await expect(p.locator("html")).toHaveClass(/dark/); });
     });
 
-    test("/insights/load (the tooltip explains the lines)", async ({ page }, info) => {
+    test("/insights/load (the readout follows the chart, the legend explains the lines)", async ({ page }, info) => {
         test.skip(off(info.project.name), "training load is hidden with the module off");
         await mock(page, loadFixture());
         await page.goto("/insights/load");
         await open(page);
-        const chart = page.locator(".load-chart");
-        await chart.scrollIntoViewIfNeeded();
-        const box = (await chart.boundingBox())!;
+        const chart = page.getByRole("region", { name: "Training load chart" });
+        const plot = chart.locator(".tchart");
+        await plot.scrollIntoViewIfNeeded();
+        const box = (await plot.boundingBox())!;
         await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);
-        for (const text of ["Fitness, what you're used to", "Fatigue, what you still carry", "Form, fitness − fatigue", "Load that day"])
-            await expect(chart.locator(".viz-tooltip")).toContainText(text);
-        await page.getByRole("button", { name: "What is form?" }).click();
-        await expect(page.getByRole("dialog")).toContainText("Fitness minus fatigue");
+        await expect(chart).toContainText("Fitness · Fatigue");
+        await page.getByRole("button", { name: "About Fitness" }).click();
+        await expect(page.getByRole("dialog")).toContainText("what your body is used to");
     });
 
     test("/insights/load (under four weeks)", async ({ page }, info) => {
@@ -141,9 +145,8 @@ test.describe("insights training load", () => {
         await mock(page, loadFixture(84, 12));
         await checkPage(page, "/insights/load", info, async p => {
             await open(p);
-            await expect(p.locator(".load-panel")).toContainText("Fitness is still building: 12 of 28 days");
-            await expect(p.locator(".load-panel dt")).toHaveText(["Fitness", "Fatigue"]);
-            await expect(p.locator(".load-panel .trend-legend").first()).not.toContainText("Form");
+            await expect(p.getByRole("region", { name: "About these numbers" })).toContainText("Fitness is still building: 12 of 28 days");
+            await expect(p.getByRole("region", { name: "Insights" }).locator("dd").nth(2)).toHaveText("–");
         });
     });
 
@@ -151,7 +154,7 @@ test.describe("insights training load", () => {
         test.skip(off(info.project.name), "training load is hidden with the module off");
         await mock(page, loadFixture(84, 0));
         await page.goto("/insights/load");
-        await expect(page.getByRole("heading", { name: "No training load yet" })).toBeVisible();
+        await expect(page.getByText("Rate how hard your sessions were in the logbook")).toBeVisible();
 
         await mock(page, { ...loadFixture(), trimpMethod: null });
         await page.reload();

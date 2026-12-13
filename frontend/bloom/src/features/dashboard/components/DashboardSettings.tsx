@@ -9,7 +9,6 @@ import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import type { DashboardCard, DashboardRing, DashboardTodayStyle } from "../../settings/types.ts";
 import { CARDS, RINGS, SECTIONS } from "../cards.ts";
 
-const MAX_RINGS = 4;
 const STYLES = [{ value: "Rings", label: "Rings" }, { value: "Bars", label: "Bars" }] as const;
 
 /**
@@ -29,7 +28,6 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
     const toggleRing = (ring: DashboardRing) => {
         const on = dashboard.rings.includes(ring);
         if (on && dashboard.rings.length === 1) return;
-        if (!on && dashboard.rings.length === MAX_RINGS) return;
         save({ rings: on ? dashboard.rings.filter(r => r !== ring) : [...dashboard.rings, ring] });
     };
     const setShown = (card: DashboardCard, shown: boolean) =>
@@ -44,7 +42,6 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
     };
 
     const rings = RINGS.filter(r => !r.module || modules[r.module]);
-    const full = dashboard.rings.length === MAX_RINGS;
     const labelOf = (ring: DashboardRing) => RINGS.find(r => r.key === ring)?.label ?? ring;
 
     return (
@@ -62,9 +59,8 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
                 {rings.some(r => !dashboard.rings.includes(r.key)) && (
                     <div className="dash-ring-add" role="group" aria-label="Add a ring">
                         {rings.filter(r => !dashboard.rings.includes(r.key)).map(r => (
-                            <Chip key={r.key} icon={<Plus size={14} aria-hidden />} disabled={full} onClick={() => toggleRing(r.key)}>{r.label}</Chip>
+                            <Chip key={r.key} icon={<Plus size={14} aria-hidden />} onClick={() => toggleRing(r.key)}>{r.label}</Chip>
                         ))}
-                        {full && <span className="dash-settings-hint">Up to four rings</span>}
                     </div>
                 )}
             </section>

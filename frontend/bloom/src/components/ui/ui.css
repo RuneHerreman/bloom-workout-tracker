@@ -32,7 +32,7 @@
     gap: 1rem;
     padding: 0 0.25rem 0.25rem;
 }
-.ui-section-title { margin: 0; font-family: var(--serif), serif; font-size: var(--text-xl); font-weight: 400; line-height: 1.25; color: var(--dark-text); }
+.ui-section-title { margin: 0; font-family: var(--title-font); font-size: var(--text-lg); font-weight: var(--title-weight); letter-spacing: var(--title-tracking); line-height: 1.3; color: var(--ink); }
 .ui-section-actions { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
 .more-link { display: inline-flex; align-items: center; gap: 0.1rem; font-size: var(--text-sm); }
 .ui-inline-arrow { display: inline-block; vertical-align: -0.15em; margin-inline: 0.2em; }
@@ -504,6 +504,30 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer;
 }
 .ui-search-clear:hover { background: var(--surface-less-light); color: var(--ink); }
+
+/* ── Combobox: a searchable pick; its list opens in the flow under the box (never clipped by a scrolling dialog) ── */
+.ui-combo { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.ui-combo-input { padding-right: 2.25rem; cursor: pointer; }
+.ui-combo.open .ui-combo-input { cursor: text; }
+.ui-combo-chevron {
+    position: absolute; right: 0.75rem; top: 50%; width: 1rem; height: 1rem; transform: translateY(-50%);
+    color: var(--ink-muted); pointer-events: none; transition: transform var(--transition);
+}
+.ui-combo.open .ui-combo-chevron { transform: translateY(-50%) rotate(180deg); }
+.ui-combo-list {
+    display: flex; flex-direction: column; gap: 0.125rem;
+    max-height: 15rem; overflow-y: auto; margin: 0; padding: 0.375rem;
+    list-style: none; border-radius: var(--radius-md); background: var(--surface-light);
+}
+.ui-combo-group {
+    display: block; padding: 0.625rem 0.5rem 0.25rem;
+    font-size: var(--text-xs); font-weight: 600; color: var(--ink-muted);
+}
+.ui-combo-list > li:first-child .ui-combo-group { padding-top: 0.25rem; }
+.ui-combo-option.active { background: var(--surface-less-light); }
+.ui-combo-option[aria-selected="true"] { font-weight: 600; }
+.ui-combo-check { flex-shrink: 0; color: var(--primary-light); }
+.ui-combo-empty { padding: 0.75rem 0.5rem; font-size: var(--text-sm); color: var(--ink-muted); }
 
 /* ── FilterMenu trigger, Menu trigger and the list inside their sheet ─────────────────────────────────────────────── */
 /* The FilterMenu trigger is a secondary Button; picked, it shows its value and a darker edge. */

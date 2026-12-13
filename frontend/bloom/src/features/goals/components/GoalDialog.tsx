@@ -1,5 +1,11 @@
 import { useMemo, useState, type FormEvent } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
+import Segmented from "../../../components/general/Segmented.tsx";
+import Button from "../../../components/ui/Button.tsx";
+import Combobox from "../../../components/ui/Combobox.tsx";
+import Field, { FieldGrid } from "../../../components/ui/Field.tsx";
+import Input from "../../../components/ui/Input.tsx";
+import Select from "../../../components/ui/Select.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import type { LoggedWorkout } from "../../logbook/api.ts";
 import { createGoal, type CreateGoalBody, type GoalKind } from "../api.ts";
@@ -102,70 +108,57 @@ function GoalDialog({ exercises, logs, onClose, onCreated }: GoalDialogProps) {
         }
     }
 
-    const text = (label: string, value: string, set: (v: string) => void, unit?: string, placeholder?: string) => (
-        <label className="tool-field">
-            <span>{label}</span>
-            <span className={unit ? "tool-input-unit" : undefined}>
-                <input type="text" inputMode={kind === "CardioTime" && value === target && set === setTarget ? "text" : "decimal"} autoComplete="off" value={value} placeholder={placeholder} onChange={e => set(e.target.value)} />
-                {unit && <span aria-hidden>{unit}</span>}
-            </span>
-        </label>
+    const text = (label: string, value: string, set: (v: string) => void, unit?: string, placeholder?: string, time = false) => (
+        <Field label={label}>
+            <Input type="text" inputMode={time ? "text" : "decimal"} autoComplete="off" value={value} placeholder={placeholder}
+                suffix={unit} onChange={e => set(e.target.value)} />
+        </Field>
     );
+    const exerciseOptions = [
+        ...yours.map(x => ({ value: x.id, label: x.name, group: "You log these" })),
+        ...others.map(x => ({ value: x.id, label: x.name, group: yours.length ? "Other exercises" : undefined })),
+    ];
 
     return (
         <Overlay title="New goal" onClose={onClose} panelClassName="goal-dialog">
             <form className="goal-form" onSubmit={submit} noValidate>
-                <label className="tool-field">
-                    <span>I want to</span>
-                    <select value={kind} onChange={e => pickKind(e.target.value as GoalKind)}>
-                        {KINDS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
-                    </select>
-                </label>
+                <Field label="I want to">
+                    <Select value={kind} options={KINDS} onChange={v => pickKind(v as GoalKind)} />
+                </Field>
 
                 {(needsExercise || kind === "Distance") && (
-                    <label className="tool-field">
-                        <span>Exercise</span>
-                        <select value={exerciseId} onChange={e => setExerciseId(e.target.value)}>
-                            <option value="">{needsExercise ? "Pick an exercise" : "All cardio"}</option>
-                            {yours.length > 0 && <optgroup label="You log these">{yours.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>}
-                            {others.length > 0 && <optgroup label="Other exercises">{others.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>}
-                        </select>
-                    </label>
+                    <Field label="Exercise">
+                        <Combobox options={exerciseOptions} value={exerciseId} onChange={setExerciseId}
+                            placeholder={needsExercise ? "Pick an exercise" : "All cardio"} noneLabel={needsExercise ? undefined : "All cardio"} />
+                    </Field>
                 )}
 
                 {kind === "Lift" && (
-                    <div className="segmented tool-segmented" role="radiogroup" aria-label="What counts">
-                        {[false, true].map(e1rm => (
-                            <button key={String(e1rm)} type="button" role="radio" aria-checked={estimated === e1rm}
-                                className={`segmented-item${estimated === e1rm ? " active" : ""}`} onClick={() => setEstimated(e1rm)}>
-                                {e1rm ? "Estimated 1RM" : "Weight × reps"}
-                            </button>
-                        ))}
-                    </div>
+                    <Segmented label="What counts" fill value={estimated ? "e1rm" : "reps"} onChange={v => setEstimated(v === "e1rm")}
+                        options={[{ value: "reps", label: "Weight × reps" }, { value: "e1rm", label: "Estimated 1RM" }]} />
                 )}
 
-                <div className="tool-field-row">
+                <FieldGrid>
                     {kind === "CardioTime" && text("Distance", distance, setDistance, "km", "10")}
-                    {text(field.label, target, setTarget, field.unit, field.placeholder)}
+                    {text(field.label, target, setTarget, field.unit, field.placeholder, kind === "CardioTime")}
                     {kind === "Lift" && !estimated && text("Reps", reps, setReps)}
                     {kind === "Frequency" && text("Weeks in a row", weeks, setWeeks)}
                     {kind === "Distance" && text("Months in a row", months, setMonths)}
-                </div>
+                </FieldGrid>
 
                 {kind === "Lift" && exercises.find(x => x.id === exerciseId)?.bodyweightShare != null && (
-                    <p className="tool-hint">Count your body weight in: the goal is the total you lift, with what you add or minus the assistance.</p>
+                    <p className="goal-hint">Counts your body weight: the goal is the total you lift.</p>
                 )}
 
-                <label className="tool-field">
-                    <span>Deadline <em>optional</em></span>
-                    <input type="date" value={deadline} min={dayFrom(1)} onChange={e => setDeadline(e.target.value)} />
-                </label>
+                <Field label="Deadline (optional)">
+                    <Input type="date" value={deadline} min={dayFrom(1)} onChange={e => setDeadline(e.target.value)} />
+                </Field>
 
-                {isBody(kind) && <p className="tool-hint">It starts from your last weigh-in. Your calorie targets stay as they are; those follow the goal on the Food page.</p>}
+                {isBody(kind) && <p className="goal-hint">Starts from your last weigh-in. Your calorie targets stay as they are.</p>}
                 {error && <p className="goal-error" role="alert">{error}</p>}
                 <div className="goal-actions end">
-                    <button type="button" className="goal-text-btn" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="button-component green" disabled={saving}>{saving ? "Saving…" : "Set goal"}</button>
+                    <Button variant="ghost" onClick={onClose}>Cancel</Button>
+                    <Button type="submit" variant="primary" busy={saving}>Set goal</Button>
                 </div>
             </form>
         </Overlay>

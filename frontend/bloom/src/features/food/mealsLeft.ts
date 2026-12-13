@@ -1,4 +1,5 @@
 import type { NextMealData } from "./types.ts";
+import { formatKcal } from "./foodMath.ts";
 
 export interface MealsLeftText {
     /** Bold lead: "2 meals left". */
@@ -18,7 +19,7 @@ const time = (iso: string) => {
 export function mealsLeftText(plan: NextMealData): MealsLeftText {
     const [next] = plan.meals;
     if (!next) return { headline: "Nothing left today", detail: "you've reached today's calories", hour: null };
-    const amount = `~${next.kcal} kcal, ${next.proteinG} g protein`;
+    const amount = `~${formatKcal(next.kcal)} kcal, ${next.proteinG} g protein`;
     const hour = new Date(next.time).getHours();
     if (next.snack) return { headline: "A snack left", detail: amount, hour };
     const n = plan.meals.length;

@@ -9,6 +9,7 @@ import LegacyButton from "../../components/general/ButtonComponent.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
+import Combobox from "../../components/ui/Combobox.tsx";
 import Switch from "../../components/ui/Switch.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
@@ -253,6 +254,7 @@ function FormsDemo() {
     const [on, setOn] = useState(true);
     const [off, setOff] = useState(false);
     const [unit, setUnit] = useState("kg");
+    const [lift, setLift] = useState("");
     const [q, setQ] = useState("");
     const [types, setTypes] = useState<string[]>(["strength"]);
     const [muscles, setMuscles] = useState<string[]>([]);
@@ -269,6 +271,13 @@ function FormsDemo() {
                         <Field label="Target date" hint="Optional"><Input type="date" /></Field>
                         <Field label="Email" error="That isn't an email address"><Input defaultValue="frans@" /></Field>
                         <Field label="Disabled"><Input disabled defaultValue="Can't touch this" /></Field>
+                        <Field label="Exercise (Combobox: a long list, type to search)" wide>
+                            <Combobox value={lift} onChange={setLift} placeholder="Pick an exercise" options={[
+                                { value: "bench", label: "Bench Press", group: "You log these" }, { value: "row", label: "Barbell Row", group: "You log these" },
+                                { value: "squat", label: "Back Squat", group: "Other exercises" }, { value: "dead", label: "Deadlift", group: "Other exercises" },
+                                { value: "ohp", label: "Overhead Press", group: "Other exercises" },
+                            ]} />
+                        </Field>
                     </FieldGrid>
                 </Card>
             </Demo>
@@ -356,7 +365,7 @@ function UiGalleryPage() {
 
                 <Demo name="Card + CardHeader" note="no hairline; the action sits at the card inset on the title line">
                     <div className="gallery-cols">
-                        <Card><CardHeader title="Goals" subtitle="What you are working toward" action={<MoreLink to="/goals">All goals</MoreLink>} /><p className="gallery-p">Content goes here.</p></Card>
+                        <Card><CardHeader title="Goals" subtitle="What you are working toward" action={<MoreLink to="/insights">All goals</MoreLink>} /><p className="gallery-p">Content goes here.</p></Card>
                         <Card><CardHeader title="No action" subtitle="Just a title and subtitle" /><p className="gallery-p">Content goes here.</p></Card>
                         <Card><CardHeader title={LONG} subtitle={LONG} action={<button type="button" className="icon-btn danger" aria-label="Delete"><Trash2 size={14} aria-hidden /></button>} /></Card>
                         <Card as="button" type="button"><CardHeader title="Interactive card" subtitle="A button: lifts on hover" /></Card>

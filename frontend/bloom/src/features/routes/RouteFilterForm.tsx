@@ -1,79 +1,77 @@
-import { useId } from "react";
+import type { ReactNode } from "react";
+import Button from "../../components/ui/Button.tsx";
+import Field, { FieldGrid } from "../../components/ui/Field.tsx";
+import Input from "../../components/ui/Input.tsx";
+import Select from "../../components/ui/Select.tsx";
 import { NO_FILTERS, isFiltered, type FilterOptions, type RouteFilters } from "./routeFilters.ts";
 
 interface Props {
     filters: RouteFilters;
     options: FilterOptions;
     onChange: (next: RouteFilters) => void;
+    /** The primary action right of Reset (the phone sheet's "Show n activities"). */
+    action?: ReactNode;
 }
 
 /** Sport, period, gear and distance. Shared by the side panel and the phone's bottom sheet. */
-export default function RouteFilterForm({ filters, options, onChange }: Props) {
-    const id = useId();
+export default function RouteFilterForm({ filters, options, onChange, action }: Props) {
     const set = (patch: Partial<RouteFilters>) => onChange({ ...filters, ...patch });
 
     return (
         <form className="rx-filters" aria-label="Route filters" onSubmit={e => e.preventDefault()}>
-            <div className="rx-field">
-                <label htmlFor={`${id}-sport`}>Sport</label>
-                <select id={`${id}-sport`} value={filters.sport} onChange={e => set({ sport: e.target.value })}>
+            <Field label="Sport">
+                <Select value={filters.sport} onChange={v => set({ sport: v })}>
                     <option value="">All sports</option>
                     {options.sports.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-            </div>
+                </Select>
+            </Field>
 
-            <div className="rx-field">
-                <label htmlFor={`${id}-period`}>Period</label>
-                <select id={`${id}-period`} value={filters.period} onChange={e => set({ period: e.target.value })}>
+            <Field label="Period">
+                <Select value={filters.period} onChange={v => set({ period: v })}>
                     <option value="all">All time</option>
                     <option value="12m">Last 12 months</option>
                     {options.years.map(y => <option key={y} value={String(y)}>{y}</option>)}
                     <option value="custom">Custom range</option>
-                </select>
-            </div>
+                </Select>
+            </Field>
 
             {filters.period === "custom" && (
-                <div className="rx-row">
-                    <div className="rx-field">
-                        <label htmlFor={`${id}-from`}>From</label>
-                        <input id={`${id}-from`} type="date" value={filters.from} max={filters.to || undefined}
-                            onChange={e => set({ from: e.target.value })} />
-                    </div>
-                    <div className="rx-field">
-                        <label htmlFor={`${id}-to`}>To</label>
-                        <input id={`${id}-to`} type="date" value={filters.to} min={filters.from || undefined}
-                            onChange={e => set({ to: e.target.value })} />
-                    </div>
-                </div>
+                <FieldGrid>
+                    <Field label="From">
+                        <Input type="date" value={filters.from} max={filters.to || undefined} onChange={e => set({ from: e.target.value })} />
+                    </Field>
+                    <Field label="To">
+                        <Input type="date" value={filters.to} min={filters.from || undefined} onChange={e => set({ to: e.target.value })} />
+                    </Field>
+                </FieldGrid>
             )}
 
             {options.gear.length > 0 && (
-                <div className="rx-field">
-                    <label htmlFor={`${id}-gear`}>Gear</label>
-                    <select id={`${id}-gear`} value={filters.gear} onChange={e => set({ gear: e.target.value })}>
+                <Field label="Gear">
+                    <Select value={filters.gear} onChange={v => set({ gear: v })}>
                         <option value="">Any gear</option>
                         {options.gear.map(g => <option key={g} value={g}>{g}</option>)}
-                    </select>
-                </div>
+                    </Select>
+                </Field>
             )}
 
-            <fieldset className="rx-row rx-distance">
-                <legend>Distance (km)</legend>
-                <div className="rx-field">
-                    <label htmlFor={`${id}-min`}>Min</label>
-                    <input id={`${id}-min`} type="number" inputMode="decimal" min={0} step="any" placeholder="0"
+            <div className="rx-distance">
+                <Field label="Min distance">
+                    <Input type="number" inputMode="decimal" min={0} step="any" placeholder="0" suffix="km"
                         value={filters.minKm} onChange={e => set({ minKm: e.target.value })} />
-                </div>
-                <div className="rx-field">
-                    <label htmlFor={`${id}-max`}>Max</label>
-                    <input id={`${id}-max`} type="number" inputMode="decimal" min={0} step="any" placeholder="Any"
+                </Field>
+                <Field label="Max distance">
+                    <Input type="number" inputMode="decimal" min={0} step="any" placeholder="Any" suffix="km"
                         value={filters.maxKm} onChange={e => set({ maxKm: e.target.value })} />
-                </div>
-            </fieldset>
+                </Field>
+            </div>
 
-            <button type="button" className="rx-reset" disabled={!isFiltered(filters)} onClick={() => onChange(NO_FILTERS)}>
-                Reset filters
-            </button>
+            <div className="rx-filter-actions">
+                <Button size={action ? "md" : "sm"} variant="ghost" disabled={!isFiltered(filters)} onClick={() => onChange(NO_FILTERS)}>
+                    Reset filters
+                </Button>
+                {action}
+            </div>
         </form>
     );
 }

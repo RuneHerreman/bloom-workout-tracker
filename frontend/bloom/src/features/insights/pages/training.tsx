@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
+import Segmented from "../../../components/general/Segmented.tsx";
 import MetricPage from "../metric/MetricPage.tsx";
 import { loadingModel, signed, toneOf, type MetricModel } from "../metric/model.ts";
 import { useLoad } from "../metric/useLoad.ts";
@@ -158,9 +159,16 @@ export function EffortMetric({ def }: { def: MetricDef }) {
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
 }
 
+type LiftShow = "e1rm" | "heaviest";
+const LIFT_SHOWS: { value: LiftShow; label: string }[] = [{ value: "e1rm", label: "Est. 1RM" }, { value: "heaviest", label: "Heaviest" }];
+
 export function LiftsMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { id } = useParams();
+    // Est. 1RM (what you could lift once) or Heaviest (the most you actually lifted, at any reps): your real PR.
+    const [params, setParams] = useSearchParams();
+    const show: LiftShow = params.get("show") === "heaviest" ? "heaviest" : "e1rm";
+    const setShow = (s: LiftShow) => setParams(prev => { const n = new URLSearchParams(prev); n.set("show", s); return n; }, { replace: true });
     const path = liftsPath(id ?? null, p.from, p.today);
     const { data, loading, error } = useLoad(path, () => getLiftSeries(id ?? null, p.from, p.today), () => peekSeries<LiftSeries>(path));
     const predictions = usePreferences().preferences.feedback.predictions;
@@ -181,6 +189,53 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
         const first = sessions[0], last = sessions[sessions.length - 1];
         const top = sessions.reduce<typeof first | null>((b, s) => (!b || s.e1rmKg > b.e1rmKg ? s : b), null);
         const heaviest = sessions.reduce<typeof first | null>((b, s) => (!b || s.heaviestKg > b.heaviestKg ? s : b), null);
+        if (show === "heaviest") {
+            // A new heaviest: more weight than every session before it in this period.
+            let running = -Infinity;
+            const newHeaviest = new Set<string>();
+            for (const s of sessions) if (s.heaviestKg > running) { running = s.heaviestKg; newHeaviest.add(s.workoutId); }
+            const most = bucketize(sessions, s => s.date, s => s.heaviestKg, data.from, data.to, p.bucket, vs => Math.max(...vs));
+            const prs = bucketize(sessions.filter(s => newHeaviest.has(s.workoutId)), s => s.date, s => s.heaviestKg, data.from, data.to, p.bucket, vs => Math.max(...vs));
+            const repsAt = (i: number) => {
+                const b = most[i];
+                if (b?.value == null) return null;
+                const end = most[i + 1]?.start;
+                const s = sessions.find(x => x.heaviestKg === b.value && x.date >= b.start && (!end || x.date < end));
+                return s?.repsAtHeaviest ?? null;
+            };
+            return {
+                loading: false, error, bucket: p.bucket,
+                empty: sessions.length ? null : data.lifts.length ? "No sessions of this lift in this period." : "Log a weighted lift to see your heaviest sets.",
+                starts: most.map(b => b.start),
+                points: toPoints(most.map(b => b.start), { kg: most.map(b => b.value), pr: prs.map(b => b.value) }),
+                series: [
+                    { key: "kg", label: "Heaviest set", kind: "line", color: "var(--chart-1)" },
+                    { key: "pr", label: "New heaviest", kind: "dots", color: "var(--chart-2)" },
+                ],
+                summary: {
+                    label: "Heaviest", value: heaviest ? fmt(heaviest.heaviestKg, 1) : "–", unit: heaviest ? `kg × ${heaviest.repsAtHeaviest}` : "kg",
+                    diff: sessions.length > 1 ? { label: "Difference", value: `${signed(last.heaviestKg - first.heaviestKg)} kg`, tone: toneOf(last.heaviestKg - first.heaviestKg, true) } : null,
+                },
+                pointHeadline: i => {
+                    const v = most[i]?.value, reps = repsAt(i);
+                    return { value: v == null ? "–" : fmt(v, 1), unit: reps ? `kg × ${reps}` : "kg" };
+                },
+                legend: [
+                    { label: "Heaviest set", color: "var(--chart-1)", kind: "line", note: `The most weight you lifted ${p.bucket === "Day" ? "per session" : per(p.bucket)}, at any number of reps.` },
+                    { label: "New heaviest", color: "var(--chart-2)", kind: "dot", note: "More weight than every session before it in this period." },
+                ],
+                facts: [
+                    { label: "Heaviest set", value: heaviest ? `${fmt(heaviest.heaviestKg, 1)} kg × ${heaviest.repsAtHeaviest}` : "–" },
+                    { label: "Best est. 1RM", value: top ? `${fmt(top.e1rmKg, 1)} kg` : "–" },
+                    { label: "Sessions", value: fmt(sessions.length) },
+                    { label: "New heaviest", value: fmt(newHeaviest.size) },
+                ],
+                rows: [...sessions].reverse().map(s => ({
+                    key: s.workoutId, label: dayLabel(s.date), value: `${fmt(s.heaviestKg, 1)} kg × ${s.repsAtHeaviest}`,
+                    sub: `Est. 1RM ${fmt(s.e1rmKg, 1)} kg · ${s.sets} sets${newHeaviest.has(s.workoutId) ? " · New heaviest" : ""}`,
+                })),
+            };
+        }
         return {
             loading: false, error, bucket: p.bucket,
             empty: sessions.length ? null : data.lifts.length ? "No sessions of this lift in this period." : "Log a weighted lift to see its estimated 1RM.",
@@ -221,11 +276,12 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                 sub: `${fmt(s.heaviestKg, 1)} kg × ${s.repsAtHeaviest} · ${s.sets} sets${s.isRecord ? " · Record" : ""}`,
             })),
         };
-    }, [data, loading, error, prediction, p.bucket, p.range, p.today]);
+    }, [data, loading, error, prediction, p.bucket, p.range, p.today, show]);
 
     const name = data?.lifts.find(l => l.exerciseId === data.selected)?.name;
     return (
         <MetricPage title={name ?? def.title} model={model} {...rangeProps(p)}
+            controls={<Segmented label="Show" size="sm" fill options={LIFT_SHOWS} value={show} onChange={v => setShow(v as LiftShow)} />}
             picker={data && data.lifts.length > 0 ? (
                 <Picker base={metricPath("lifts")} selected={data.selected ?? null} allLabel="All lifts"
                     items={data.lifts.map(l => ({

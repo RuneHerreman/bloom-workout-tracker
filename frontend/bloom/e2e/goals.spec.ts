@@ -57,10 +57,10 @@ test.describe("goals", () => {
 
     const card = (page: Page, title: string) => page.getByTestId("goal-card").filter({ hasText: title });
 
-    test("/goals (an opened weight goal)", async ({ page }, info) => {
+    test("/insights goals (an opened weight goal)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "goals are off");
         await mock(page, [WEIGHT, FREQUENCY, MISSED, REACHED, ARCHIVED]);
-        await checkPage(page, "/goals", info, async p => {
+        await checkPage(page, "/insights", info, async p => {
             const weight = card(p, "Body weight 75 kg");
             await weight.getByRole("button", { name: /Body weight/ }).click();
             await expect(weight.getByRole("img", { name: /trend and target, projected for/ })).toBeVisible();
@@ -72,10 +72,10 @@ test.describe("goals", () => {
     });
 
     // #92
-    test("/goals (a lift's likely dates)", async ({ page }, info) => {
+    test("/insights goals (a lift's likely dates)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "goals are off");
         await mock(page, [LIFT, STUCK]);
-        await checkPage(page, "/goals", info, async p => {
+        await checkPage(page, "/insights", info, async p => {
             const rising = card(p, "140 kg");
             await expect(rising).toContainText(/Likely between .+ and /);
             await rising.getByRole("button", { name: /140 kg/ }).click();
@@ -87,7 +87,7 @@ test.describe("goals", () => {
     test("a missed goal is extended or archived", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "goals are off");
         const sent = await mock(page, [MISSED, WEIGHT]);
-        await page.goto("/goals");
+        await page.goto("/insights");
         const missed = card(page, "Body fat 14%");
         await expect(missed).toContainText("Missed");
         await missed.getByRole("button", { name: "Extend" }).click();
@@ -98,25 +98,25 @@ test.describe("goals", () => {
         await expect.poll(() => sent.at(-1)?.path).toBe(`goals/${MISSED.id}/archive`);
     });
 
-    test("/goals (a new goal)", async ({ page }, info) => {
+    test("/insights goals (a new goal)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "goals are off");
         const sent = await mock(page, []);
-        await checkPage(page, "/goals", info, async p => {
+        await checkPage(page, "/insights", info, async p => {
             await p.getByRole("button", { name: "New goal" }).click();
             await expect(p.getByRole("dialog", { name: "New goal" })).toBeVisible();
         });
         const dialog = page.getByRole("dialog", { name: "New goal" });
         await dialog.getByRole("button", { name: "Set goal" }).click();
         await expect(dialog.getByRole("alert")).toHaveText("Pick an exercise.");
-        const option = dialog.getByLabel("Exercise").locator("optgroup option").first();
-        const exerciseId = await option.getAttribute("value");
-        await dialog.getByLabel("Exercise").selectOption(exerciseId!);
+        await dialog.getByRole("combobox", { name: "Exercise" }).click();
+        await dialog.getByRole("listbox").getByRole("option").first().click();
         await dialog.getByRole("textbox", { name: "Weight" }).fill("140");
         await dialog.getByRole("textbox", { name: "Reps" }).fill("5");
         await dialog.getByLabel(/Deadline/).fill(iso(100));
         await dialog.getByRole("button", { name: "Set goal" }).click();
         await expect(dialog).toBeHidden();
-        expect(sent.at(-1)).toEqual({ method: "POST", path: "goals", body: { kind: "Lift", target: 140, reps: 5, exerciseId, deadline: iso(100), today: iso(0) } });
+        expect(sent.at(-1)).toMatchObject({ method: "POST", path: "goals", body: { kind: "Lift", target: 140, reps: 5, deadline: iso(100), today: iso(0) } });
+        expect((sent.at(-1)!.body as { exerciseId?: string }).exerciseId).toMatch(/^[0-9a-f-]{36}$/);
     });
 
     test("/dashboard (goals and a reached one)", async ({ page }, info) => {
@@ -141,9 +141,9 @@ test.describe("goals", () => {
             prefs.modules.goals = false;
             return route.fulfill({ json: prefs });
         });
-        await page.goto("/goals");
-        await expect(page.locator(".goals-body")).toHaveCount(0);
-        await expect(page.getByRole("heading", { name: "Goals" })).toBeVisible();
+        await page.goto("/insights");
+        await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
+        await expect(page.locator(".goals-section")).toHaveCount(0);
         // The preferences are known now, so from here on nothing may ask.
         page.on("request", r => { if (/\/api\/goals/.test(r.url())) asked++; });
         await page.locator('a[href="/dashboard"]:visible').first().click();

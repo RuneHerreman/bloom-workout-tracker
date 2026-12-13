@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CircleCheck, CircleDashed, Settings2, SlidersHorizontal, TrendingUp, Upload } from "lucide-react";
+import { CalendarDays, CircleCheck, CircleDashed, Flame, Settings2, SlidersHorizontal, TrendingUp, Upload } from "lucide-react";
 import { Salad } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
+import Overlay from "../../components/general/OverlayComponent.tsx";
+import { useBelow } from "../../hooks/useBelow.ts";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData } from "./types.ts";
 import { localToday } from "../body/api.ts";
@@ -66,6 +68,9 @@ function FoodContent() {
     const [dialog, setDialog] = useState<Dialog>(() => params.get("targets") === "set" ? { kind: "targets" } : null);
     const [statusBusy, setStatusBusy] = useState(false);
     const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);
+    // Phones: expenditure and the goal sit behind the ⋯ menu, so the pinned totals stay short above the log.
+    const phone = useBelow("md");
+    const [goalSheet, setGoalSheet] = useState(false);
     const showExpenditure = usePreferences().preferences.feedback.expenditureEstimate;
     const [notice, setNotice] = useState<string | null>(null);
     const showCheckIn = usePreferences().preferences.feedback.weeklyCheckIn;
@@ -230,6 +235,7 @@ function FoodContent() {
     const incomplete = day?.status === "Incomplete";
     // Everything that isn't today's numbers or the goal lives in the header's ⋯ menu.
     const menuActions: MenuAction[] = [
+        ...(phone ? [{ label: "Expenditure and goal", icon: <Flame size={16} />, onSelect: () => setGoalSheet(true) }] : []),
         { label: targets ? "Edit targets by hand" : "Set targets by hand", icon: <SlidersHorizontal size={16} />, onSelect: openTargets },
         ...(planOn && weekly?.goal ? [{ label: "Check-in settings", icon: <Settings2 size={16} />, onSelect: () => { setNotice(null); setDialog({ kind: "goal" }); } }] : []),
         { label: incomplete ? "Mark day as fully logged" : "Not everything is logged", icon: incomplete ? <CircleCheck size={16} /> : <CircleDashed size={16} />,
@@ -237,9 +243,8 @@ function FoodContent() {
         { label: "Nutrition graphs", icon: <TrendingUp size={16} />, onSelect: () => navigate("/insights/calories") },
         { label: "Import from MacroFactor", icon: <Upload size={16} />, onSelect: () => navigate("/import?from=macrofactor") },
     ];
-    const barsFoot = (
+    const goalLines = (
         <>
-            {incomplete && <p className="food-muted food-bars-note">Not everything is logged; this day doesn't count for expenditure.</p>}
             {showExpenditure && expenditure && <ExpenditureLine expenditure={expenditure} />}
             {checkInBlock && !pendingCheckIn ? checkInBlock : !planOn && (
                 <div className="food-checkin-line">
@@ -247,6 +252,12 @@ function FoodContent() {
                     <button type="button" className="food-text-btn food-action-btn" onClick={openTargets}>{targets ? "Edit targets" : "Set targets"}</button>
                 </div>
             )}
+        </>
+    );
+    const barsFoot = (
+        <>
+            {incomplete && <p className="food-muted food-bars-note">Not everything is logged; this day doesn't count for expenditure.</p>}
+            {!phone && goalLines}
         </>
     );
     const label = dayLabel(date, today);
@@ -309,6 +320,12 @@ function FoodContent() {
 
             {/* Desktop: the log on the left, the day at a glance in a rail beside it that stays in view. Narrower: one
                 column, the day's totals first (MacroFactor's header), then the log, then the details (CSS order). */}
+            {phone && goalSheet && (
+                <Overlay title="Expenditure and goal" onClose={() => setGoalSheet(false)}>
+                    <div className="food-goal-sheet">{goalLines}</div>
+                </Overlay>
+            )}
+
             <div className="food-body">
                 <div className="food-rail">
                     <div className={`food-top${folded ? " is-folded" : ""}`}>

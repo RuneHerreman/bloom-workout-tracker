@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildingNote, coverageNote, estimateNote, explain, rampNote, signed } from "./loadText.ts";
 import loadText from "./loadText.ts?raw";
-import loadView from "./components/LoadView.tsx?raw";
+import loadPage from "./pages/load.tsx?raw";
 import methodsPage from "../methods/MethodsPage.tsx?raw";
 
 const coverage = { sessions: 20, notRated: 3, noLength: 1, estimatedLength: 8 };
@@ -36,7 +36,7 @@ it("explains the lines with the configured time constants", () => {
 
 // #87: the ramp is information about how fast load changes, never a risk score. Comments may explain why.
 it("never calls the ramp an injury risk", () => {
-    for (const source of [loadText, loadView, methodsPage]) {
+    for (const source of [loadText, loadPage, methodsPage]) {
         const text = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
         expect(text.match(/.*(injur|risk|danger).*/gi)?.filter(line => !line.includes("doesn't tell you")) ?? []).toEqual([]);
     }

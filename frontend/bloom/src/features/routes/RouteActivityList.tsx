@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
+import Button from "../../components/ui/Button.tsx";
+import Tooltip from "../../components/ui/Tooltip.tsx";
 import type { ActivityMetaById } from "./routeFilters.ts";
 import { formatKm, formatPace, type ExplorerRoute } from "./routeGeometry.ts";
 
@@ -41,21 +43,25 @@ export default function RouteActivityList({ routes, meta, selectedId, onSelect, 
                                     {fmtDate(r.startedAt)} · {formatKm(r.distanceKm)}{pace ? ` · ${pace}` : ""}
                                 </span>
                             </button>
-                            <Link
-                                className="rx-item-open"
-                                to={`/activities/${r.id}`}
-                                aria-label={`Open activity ${m?.name || r.sport}, ${fmtDate(r.startedAt)}`}
-                            >
-                                <ArrowUpRight size={16} aria-hidden />
-                            </Link>
+                            <Tooltip text="Open activity">
+                                <Link
+                                    className="rx-item-open"
+                                    to={`/activities/${r.id}`}
+                                    aria-label={`Open activity ${m?.name || r.sport}, ${fmtDate(r.startedAt)}`}
+                                >
+                                    <ArrowUpRight size={16} aria-hidden />
+                                </Link>
+                            </Tooltip>
                         </li>
                     );
                 })}
             </ul>
             {routes.length > shown && (
-                <button type="button" className="rx-more" onClick={() => setShown(s => s + PAGE)}>
-                    Show more ({routes.length - shown} left)
-                </button>
+                <div className="rx-filter-actions">
+                    <Button size="sm" variant="ghost" onClick={() => setShown(s => s + PAGE)}>
+                        Show more ({routes.length - shown} left)
+                    </Button>
+                </div>
             )}
         </>
     );
