@@ -4229,6 +4229,50 @@
         ]
       }
     },
+    "/api/food/export": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Every day from..to with food, targets or an estimate: its entries, totals, targets and expenditure, for the data export. 409 while Nutrition is switched off.",
+        "operationId": "ExportFoodLogController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportFoodLogOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/ingest/daily-activity": {
       "post": {
         "tags": [
@@ -6663,6 +6707,24 @@
           }
         }
       },
+      "ExportFoodLogOutput": {
+        "required": [
+          "expenditure",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "expenditure": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodExportDayData"
+            }
+          }
+        }
+      },
       "ExtendGoalBody": {
         "required": [
           "deadline",
@@ -7149,6 +7211,54 @@
           "imported": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "FoodExportDayData": {
+        "required": [
+          "date",
+          "status",
+          "entries",
+          "totals",
+          "targets",
+          "expenditureKcal"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryData"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "targets": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutritionTargetsData"
+              }
+            ]
+          },
+          "expenditureKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

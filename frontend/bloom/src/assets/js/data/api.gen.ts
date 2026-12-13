@@ -1609,6 +1609,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every day from..to with food, targets or an estimate: its entries, totals, targets and expenditure, for the data export. 409 while Nutrition is switched off. */
+        get: operations["ExportFoodLogController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingest/daily-activity": {
         parameters: {
             query?: never;
@@ -2343,6 +2360,10 @@ export interface components {
             /** Format: int32 */
             importedKcal: null | number | string;
         };
+        ExportFoodLogOutput: {
+            expenditure: boolean;
+            days: components["schemas"]["FoodExportDayData"][];
+        };
         ExtendGoalBody: {
             /** Format: date */
             deadline: null | string;
@@ -2446,6 +2467,16 @@ export interface components {
             loggedAt: string;
             /** @default false */
             imported: boolean;
+        };
+        FoodExportDayData: {
+            /** Format: date */
+            date: string;
+            status: string;
+            entries: components["schemas"]["FoodEntryData"][];
+            totals: components["schemas"]["NutrientsData"];
+            targets: null | components["schemas"]["NutritionTargetsData"];
+            /** Format: int32 */
+            expenditureKcal: null | number | string;
         };
         GetActivityInboxOutput: {
             items: components["schemas"]["InboxActivityData"][];
@@ -7164,6 +7195,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportMacroFactorOutput"];
+                };
+            };
+        };
+    };
+    ExportFoodLogController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportFoodLogOutput"];
                 };
             };
         };

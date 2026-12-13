@@ -188,6 +188,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DeleteFoodInput>, DeleteFood>();
         services.AddScoped<IUseCase<GetFoodDayInput, GetFoodDayOutput>, GetFoodDay>();
         services.AddScoped<IUseCase<GetFoodDaysInput, GetFoodDaysOutput>, GetFoodDays>();
+        services.AddScoped<IUseCase<ExportFoodLogInput, ExportFoodLogOutput>, ExportFoodLog>();
         services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();
         services.AddScoped<IUseCase<UpdateFoodEntryInput, UpdateFoodEntryOutput>, UpdateFoodEntry>();
         services.AddScoped<IUseCase<DeleteFoodEntryInput, DeleteFoodEntryOutput>, DeleteFoodEntry>();

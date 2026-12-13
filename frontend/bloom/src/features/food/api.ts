@@ -4,6 +4,7 @@ import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionG
 import type { NextMealData } from "./types.ts";
 import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
+import type { ExportFoodLogOutput } from "./types.ts";
 import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { forgetBody } from "../body/api.ts";
@@ -102,6 +103,11 @@ export function getFoodDay(date: string): Promise<FoodDayData> {
 export function getFoodDays(from: string, days = 7): Promise<FoodDaySummaryData[]> {
     return offlineCache.withFallback(`food:days:${from}:${days}`,
         () => fetchFromServer<FoodDaySummaryData[]>(`food/days?from=${from}&days=${days}`, "GET"));
+}
+
+/** Always from the server: a stale export would silently miss days. */
+export function exportFoodLog(from: string, to: string): Promise<ExportFoodLogOutput> {
+    return fetchFromServer<ExportFoodLogOutput>(`food/export?from=${from}&to=${to}`, "GET");
 }
 
 export function updateFoodEntry(date: string, entryId: string, body: UpdateFoodEntryBody): Promise<UpdateFoodEntryOutput> {

@@ -166,6 +166,10 @@ public static class NutritionEndpoints
             .WithName(nameof(ImportMacroFactorController))
             .WithDescription("Import a MacroFactor export as one undoable import: food log, scale weights and expenditure estimates. A newer export updates the days an earlier one added; what you logged in Bloom is never touched. 409 while Nutrition is switched off.");
 
+        food.MapGet("/export", ExportFoodLogController.Invoke)
+            .WithName(nameof(ExportFoodLogController))
+            .WithDescription("Every day from..to with food, targets or an estimate: its entries, totals, targets and expenditure, for the data export. 409 while Nutrition is switched off.");
+
         return food;
     }
 }
