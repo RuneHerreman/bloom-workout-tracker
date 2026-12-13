@@ -9,7 +9,7 @@ export const DEFAULT_PREFERENCES: PreferencesResponse = {
     modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true },
     feedback: {
         insights: true, mutedInsightTopics: [], predictions: true, prCelebrations: true,
-        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, substituteHeartRate: true, foodSuggestions: true, mealIdeas: true,
+        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, substituteHeartRate: true, fillHeartRateGaps: false, setHeartRate: false, foodSuggestions: true, mealIdeas: true,
     },
     prompts: { sessionRpe: "Always", readinessCheckIn: "Never" },
     loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0 },

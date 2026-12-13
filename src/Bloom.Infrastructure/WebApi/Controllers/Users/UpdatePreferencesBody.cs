@@ -42,7 +42,9 @@ public sealed record FeedbackPatch(
     bool? TrainingDayTargets = null,
     bool? SubstituteHeartRate = null,
     bool? FoodSuggestions = null,
-    bool? MealIdeas = null);
+    bool? MealIdeas = null,
+    bool? FillHeartRateGaps = null,
+    bool? SetHeartRate = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(

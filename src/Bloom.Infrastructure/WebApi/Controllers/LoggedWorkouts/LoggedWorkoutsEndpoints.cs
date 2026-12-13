@@ -46,6 +46,18 @@ public static class LoggedWorkoutsEndpoints
             .WithName(nameof(RateLoggedWorkoutSessionController))
             .WithDescription("Rate how hard a whole session felt (Foster CR-10, 0-10). A null sessionRpe clears the rating.");
 
+        logGroup.MapGet("/{LoggedWorkoutId:guid}/heart-rate", GetWorkoutHeartRateController.Invoke)
+            .WithName(nameof(GetWorkoutHeartRateController))
+            .WithDescription("Heart rate during the workout's device recording (merged from the inbox), from your stored heart-rate samples.");
+
+        logGroup.MapPut("/{LoggedWorkoutId:guid}/heart-rate/peaks", ConfirmSetHeartRatePeaksController.Invoke)
+            .WithName(nameof(ConfirmSetHeartRatePeaksController))
+            .WithDescription("Save which peak of the workout's recording belongs to which set; the list replaces the last one.");
+
+        logGroup.MapPost("/delete", DeleteLoggedWorkoutsController.Invoke)
+            .WithName(nameof(DeleteLoggedWorkoutsController))
+            .WithDescription("Delete many of your workout logs at once (up to 1000); ids that aren't yours or are already gone are skipped.");
+
         logGroup.MapDelete("/{LoggedWorkoutId:guid}", DeleteLoggedWorkoutController.Invoke)
             .WithName(nameof(DeleteLoggedWorkoutController))
             .WithDescription("Delete a workout log by id.");

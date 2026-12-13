@@ -31,6 +31,8 @@ interface LogSummaryProps {
     history: LoggedWorkout[];
     /** One more tile at the end of the stats (a `div` with its own `dt`/`dd`), e.g. the session's effort rating. */
     extraStat?: ReactNode;
+    /** More rows under Muscles, in the same style (the recorded heart rate). */
+    extraRows?: ReactNode;
 }
 
 /** Muscles listed before "Show all". */
@@ -46,7 +48,7 @@ const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 
  * with last time, and which muscles took the work. Follows the edits as you type
  * (empty fields count as last time's numbers, as they save).
  */
-function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat }: LogSummaryProps) {
+function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat, extraRows }: LogSummaryProps) {
     const [active, setActive] = useState<string | null>(null);
     const [showAll, setShowAll] = useState(false);
     // Closed until asked for, so the sets are near the top; stays how you left it.
@@ -193,6 +195,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                     </div>
                 </div>
             )}
+            {extraRows}
         </section>
     );
 }

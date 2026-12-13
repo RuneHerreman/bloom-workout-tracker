@@ -9,6 +9,7 @@ public sealed record MergeInboxActivityOutput;
 
 /// <summary>
 /// Says an inbox activity is a workout the person already logged: no second workout is made, and it never comes back.
+/// The workout gains the activity's recording (time, heart rate, energy).
 /// </summary>
 public class MergeInboxActivity(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<MergeInboxActivityInput, MergeInboxActivityOutput>
 {
@@ -21,6 +22,9 @@ public class MergeInboxActivity(IUnitOfWork uow, ICurrentUser currentUser) : IUs
 
         try { item.MergeInto(input.WorkoutId); }
         catch (InvalidOperationException ex) { throw new InboxActivityConflictException(ex.Message); }
+        // The workout keeps the device's recording: its time and heart rate show on the log.
+        if (workout.Value.AttachActivity(ActivityInbox.Recording(item)))
+            await uow.Repo<ILoggedWorkoutRepository>().Save(workout.Value);
         await uow.Repo<Bloom.Domain.ActivitySources.IInboxActivityRepository>().Save(item);
         await uow.Do(ct);
         return new MergeInboxActivityOutput();

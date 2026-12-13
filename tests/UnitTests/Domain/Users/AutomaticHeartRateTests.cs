@@ -57,12 +57,12 @@ public sealed class AutomaticHeartRateTests
     }
 
     [Fact]
-    public void A_known_resting_heart_rate_gives_heart_rate_reserve_zones()
+    public void A_known_resting_heart_rate_is_kept_but_the_zones_stay_a_share_of_max()
     {
         var a = AutomaticHeartRate.From([], 36, 50);
 
         Assert.Equal(50, a.RestingHr);
-        Assert.Equal([130, 143, 156, 170], a.Zones().UpperBounds);
+        Assert.Equal([110, 128, 146, 165], a.Zones().UpperBounds);
     }
 
     [Theory]

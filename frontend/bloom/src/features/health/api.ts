@@ -56,12 +56,44 @@ export interface HeartRateDayData {
 
 export interface GetHeartRateDayOutput {
     date: string;
-    /** `minute`: minutes after 00:00 UTC where a five-minute slot starts. */
+    /** How long the day is: 1440, or 1380 / 1500 on the days the clocks change. */
+    minutes: number;
+    /** `minute`: minutes after local midnight where a five-minute slot starts. */
     slots: { minute: number; bpm: number }[];
+    avgBpm: number | null;
+    minBpm: number | null;
+    maxBpm: number | null;
 }
 
+/** One local day (midnight to midnight on this device's clock) of heart rate. */
 export function getHeartRateDay(date: string): Promise<GetHeartRateDayOutput> {
-    return fetchFromServer<GetHeartRateDayOutput>(`health/heart-rate/${date}`, "GET");
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return fetchFromServer<GetHeartRateDayOutput>(`health/heart-rate/${date}?tz=${encodeURIComponent(tz)}`, "GET");
+}
+
+export type SleepStageKind = "Awake" | "Light" | "Deep" | "Rem" | "Asleep";
+
+export interface SleepNightData {
+    /** When the sleep started and ended, on the sleeper's clock (ISO with offset). */
+    start: string;
+    end: string;
+    asleepMin: number;
+    awakeMin: number | null;
+    lightMin: number | null;
+    deepMin: number | null;
+    remMin: number | null;
+    /** The night over time, minutes after `start`; empty when only totals are known. */
+    stages: { stage: SleepStageKind; startMin: number; endMin: number }[];
+}
+
+export interface GetSleepNightOutput {
+    date: string;
+    night: SleepNightData | null;
+}
+
+/** The main sleep that ended on this morning, with its stages over time. */
+export function getSleepNight(date: string): Promise<GetSleepNightOutput> {
+    return fetchFromServer<GetSleepNightOutput>(`health/sleep/${date}`, "GET");
 }
 
 export interface GetHealthDataOutput {

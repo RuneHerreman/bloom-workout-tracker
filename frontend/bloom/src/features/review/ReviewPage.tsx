@@ -249,7 +249,8 @@ function ReviewPage() {
     // A future week or a made-up one in the address bar lands on the week it stands for.
     if (week && week !== id && !/^\d{4}-\d{2}-\d{2}$/.test(week)) return <Navigate to={`/review/week/${id}`} replace />;
 
-    const go = (delta: number) => navigate(`/review/week/${isoWeekId(addDays(monday, delta * 7))}`);
+    // Stepping through weeks replaces the entry: Back leaves the review instead of walking back week by week.
+    const go = (delta: number) => navigate(`/review/week/${isoWeekId(addDays(monday, delta * 7))}`, { replace: true });
 
     return (
         <div className="review-page">

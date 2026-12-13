@@ -90,8 +90,8 @@ public record HeartRateZones : ValueObject
     public static int[] Calculate(HeartRateZoneMethod method, int? maxHr, int? restingHr, int? lthr)
     {
         var fractions = Fractions[method];
-        if (method == HeartRateZoneMethod.Automatic)
-            method = restingHr is null ? HeartRateZoneMethod.MaxHr : HeartRateZoneMethod.HeartRateReserve;
+        // Automatic is % of max heart rate, like the watches' default (Garmin, Google): resting heart rate doesn't move it.
+        if (method == HeartRateZoneMethod.Automatic) method = HeartRateZoneMethod.MaxHr;
         return method switch
         {
             HeartRateZoneMethod.MaxHr => [.. fractions.Select(f => (int)Math.Round(maxHr!.Value * f, MidpointRounding.AwayFromZero))],

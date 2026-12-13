@@ -1,13 +1,22 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo } from "react";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
-import type { LoggedWorkout } from "../api.ts";
+import Button from "../../../components/ui/Button.tsx";
+import Checkbox from "../../../components/ui/Checkbox.tsx";
+import { Check, Link2, MapPin, Trash2 } from "lucide-react";
+import { logHasRoute, type LoggedWorkout } from "../api.ts";
 import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
 import LogSidebarCard from "./LogSidebarCard.tsx";
 import type { SyncState } from "./SyncBadge.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
 
 const FILTERS: LogFilterType[] = ["Strength", "Cardio", "Plyometric"];
+
+/** "Where it came from" filter: logged in Bloom, or brought in by an activity source. */
+const BLOOM = "bloom";
+const SOURCE_NAMES: Record<string, string> = { "google-health": "Google Health", strava: "Strava" };
+const sourceOf = (l: LoggedWorkout) => l.source ?? BLOOM;
+const sourceName = (s: string) => (s === BLOOM ? "Logged in Bloom" : SOURCE_NAMES[s] ?? s);
 
 /** Cards rendered per page; the next page is added when the end of the list comes into view. */
 const PAGE = 60;
@@ -20,22 +29,46 @@ interface LogSideBarProps {
     syncStates?: ReadonlyMap<string, SyncState>;
     loading: boolean;
     onSelect: (id: string) => void;
+    /** Selection mode, for deleting many logs at once (e.g. what a source logged by mistake). */
+    selecting?: boolean;
+    onStopSelecting?: () => void;
+    onDeleteMany?: (ids: string[]) => Promise<void>;
 }
 
 /**
  * Memoised, with pages of cards: with a few hundred logs, rendering every card
  * on each keystroke, filter click or logbook update made the page stutter.
  */
-function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect }: LogSideBarProps) {
+function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<LogFilterType>>(new Set());
+    const [sources, setSources] = useState<string[]>([]);
+    const [routes, setRoutes] = useState<("with" | "without")[]>([]);
+    const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
+    const [confirming, setConfirming] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    // Leaving selection mode forgets what was ticked.
+    useEffect(() => { if (!selecting) { setChecked(new Set()); setConfirming(false); } }, [selecting]);
     const [query, setQuery] = useState("");
     const listRef = useRef<HTMLDivElement>(null);
     const sentinelRef = useRef<HTMLDivElement>(null);
 
     // The page passes a new handler every render; keep one identity for the memoised cards.
     const latestSelect = useRef(onSelect);
-    useLayoutEffect(() => { latestSelect.current = onSelect; });
-    const select = useCallback((id: string) => latestSelect.current(id), []);
+    const selectingRef = useRef(selecting);
+    useLayoutEffect(() => { latestSelect.current = onSelect; selectingRef.current = selecting; });
+    const select = useCallback((id: string) => {
+        if (!selectingRef.current) { latestSelect.current(id); return; }
+        setConfirming(false);
+        setChecked(prev => { const next = new Set(prev); if (!next.delete(id)) next.add(id); return next; });
+    }, []);
+
+    const sourceOptions = useMemo(() => {
+        const counts = new Map<string, number>();
+        logs.forEach(l => counts.set(sourceOf(l), (counts.get(sourceOf(l)) ?? 0) + 1));
+        return [...counts].map(([value, count]) => ({ value, label: sourceName(value), count }));
+    }, [logs]);
+    // A source whose last log was deleted drops out of the filter, so the list never stays empty behind a hidden filter.
+    const activeSources = useMemo(() => (sourceOptions.length > 1 ? sources.filter(s => sourceOptions.some(o => o.value === s)) : []), [sources, sourceOptions]);
 
 
     // The input updates straight away; the list follows when the browser has time.
@@ -45,9 +78,22 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect }: 
         const q = deferredQuery.trim().toLowerCase();
         return logs.filter(l =>
             (q === "" || l.name.toLowerCase().includes(q)) &&
-            (deferredFilters.size === 0 || [...deferredFilters].some(f => matchesLogFilter(l, f)))
+            (deferredFilters.size === 0 || [...deferredFilters].some(f => matchesLogFilter(l, f))) &&
+            (activeSources.length === 0 || activeSources.includes(sourceOf(l))) &&
+            (routes.length !== 1 || (routes[0] === "with") === logHasRoute(l))
         );
-    }, [logs, deferredQuery, deferredFilters]);
+    }, [logs, deferredQuery, deferredFilters, activeSources, routes]);
+
+    // "All" means every log the search and filters show, not only the rendered page.
+    const picked = visible.filter(l => checked.has(l.id));
+    const allPicked = visible.length > 0 && picked.length === visible.length;
+    const toggleAll = () => { setConfirming(false); setChecked(allPicked ? new Set() : new Set(visible.map(l => l.id))); };
+    async function deletePicked() {
+        if (!onDeleteMany || !picked.length) return;
+        setDeleting(true);
+        try { await onDeleteMany(picked.map(l => l.id)); setChecked(new Set()); setConfirming(false); }
+        finally { setDeleting(false); }
+    }
     const stale = deferredQuery !== query || deferredFilters !== activeFilters;
 
     // Paging, reset whenever the result list changes. The selected log is always within the page.
@@ -88,17 +134,42 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect }: 
     return (
         <aside className="feature-sidebar">
             <div className="feature-sidebar-header">
-                <div className="feature-sidebar-title-row">
-                    <span className="feature-sidebar-title">Your logs</span>
-                </div>
+                {selecting ? (
+                    <div className="feature-sidebar-title-row log-select-bar">
+                        {confirming ? (
+                            <>
+                                <span className="log-select-confirm">Delete {picked.length} log{picked.length !== 1 ? "s" : ""}? This can't be undone.</span>
+                                <span className="log-select-actions">
+                                    <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep</Button>
+                                    <Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} busy={deleting} onClick={deletePicked}>Delete</Button>
+                                </span>
+                            </>
+                        ) : (
+                            <>
+                                <Checkbox label={picked.length ? `${picked.length} selected` : "Select all"} checked={allPicked}
+                                    ref={el => { if (el) el.indeterminate = picked.length > 0 && !allPicked; }} onChange={toggleAll} />
+                                <span className="log-select-actions">
+                                    <Button size="sm" variant="danger-ghost" iconOnly label={picked.length ? `Delete ${picked.length} selected` : "Delete selected"} icon={<Trash2 aria-hidden />}
+                                        disabled={!picked.length} onClick={() => setConfirming(true)} />
+                                    <Button size="sm" variant="ghost" iconOnly label="Done selecting" icon={<Check aria-hidden />} onClick={onStopSelecting} />
+                                </span>
+                            </>
+                        )}
+                    </div>
+                ) : null}
                 <div className="feature-sidebar-tools">
-                    <SearchField value={query} onChange={setQuery} placeholder="Search logs" />
+                    <SearchField value={query} onChange={setQuery} placeholder="Search" />
                     <FilterMenu iconOnly label="Type" options={FILTERS.map(f => ({ value: f, label: f }))}
                         selected={[...activeFilters]} onChange={v => setActiveFilters(new Set(v))} />
+                    <FilterMenu iconOnly label="Route" icon={<MapPin aria-hidden />} selected={routes} onChange={setRoutes}
+                        options={[{ value: "with", label: "With a route" }, { value: "without", label: "Without a route" }]} />
+                    {sourceOptions.length > 1 && (
+                        <FilterMenu iconOnly label="Source" icon={<Link2 aria-hidden />} options={sourceOptions} selected={activeSources} onChange={setSources} />
+                    )}
                 </div>
             </div>
             <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label="Workouts">
-                {draft && (
+                {draft && !selecting && (
                     <LogSidebarCard
                         log={draft}
                         colorClass={dominantTypeFromLog(draft)}
@@ -130,6 +201,7 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect }: 
                                     isActive={l.id === selectedId}
                                     sync={syncStates?.get(l.id)}
                                     onSelect={select}
+                                    checked={selecting ? checked.has(l.id) : undefined}
                                 />
                             ))}
                         </section>

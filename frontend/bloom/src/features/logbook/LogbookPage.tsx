@@ -1,7 +1,7 @@
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate, useParams } from "react-router-dom";
-import { getLogs, createLog, deleteLog, peekLogs } from "./api.ts";
+import { getLogs, createLog, deleteLog, deleteLogs, peekLogs } from "./api.ts";
 import type { LoggedWorkout, SessionAdvice } from "./api.ts";
 import type { LoggedExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
@@ -21,7 +21,7 @@ import StartSessionOverlay from "./components/StartSessionOverlay.tsx";
 import DetailSkeleton from "../../components/general/DetailSkeleton.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
-import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
+import { Plus, ChevronLeft, Download, Upload, ListChecks } from "lucide-react";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
 import { useBodyWeight } from "../body/useBodyWeight.ts";
@@ -51,6 +51,7 @@ const LogbookPage = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { showToast } = useToast();
+    const [selecting, setSelecting] = useState(false);
     // Render straight from the in-memory cache when it's warm (prefetched or visited before).
     const [logs, setLogs] = useState<LoggedWorkout[]>(() => [...(peekLogs() ?? [])].sort(newestFirst));
     const [draft, setDraftState] = useState<LoggedWorkout | null>(loadDraft);
@@ -338,6 +339,24 @@ const LogbookPage = () => {
         });
     }
 
+    /** Deletes many saved logs at once; ones only on this device (not synced yet) are left out. */
+    async function handleDeleteMany(ids: string[]) {
+        const onServer = new Set(logs.map(l => l.id));
+        const doomed = ids.filter(id => onServer.has(id));
+        if (!doomed.length) return;
+        try {
+            const deleted = await deleteLogs(doomed);
+            const gone = new Set(doomed);
+            setLogs(prev => prev.filter(l => !gone.has(l.id)));
+            if (selectedId && gone.has(selectedId)) { dirtyRef.current = false; leaveLog(); }
+            showToast({ message: `${deleted} log${deleted !== 1 ? "s" : ""} deleted` });
+        } catch {
+            // Some batches may have gone through: reload to show what is really left.
+            setLogs([...(await getLogs())].sort(newestFirst));
+            showToast({ message: "Couldn't delete every log; your list shows what's left." });
+        }
+    }
+
     async function handleCreateTemplate(name: string, logExercises: LoggedExercise[]) {
         const templateExercises: TemplateExercise[] = [...logExercises]
             .sort((a, b) => a.order - b.order)
@@ -436,6 +455,7 @@ const LogbookPage = () => {
                         <Menu label="Logbook actions" actions={[
                             { label: "Import workouts", icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: "Export workouts", icon: <Upload size={16} />, onSelect: () => setExportOpen(true) },
+                            { label: "Select logs", icon: <ListChecks size={16} />, onSelect: () => setSelecting(true) },
                         ]} />
                         <HeaderAddButton label="Log workout" onClick={() => setStartOpen(true)} />
                     </div>
@@ -455,6 +475,9 @@ const LogbookPage = () => {
                     syncStates={syncStates}
                     loading={loading}
                     onSelect={showLog}
+                    selecting={selecting}
+                    onStopSelecting={() => setSelecting(false)}
+                    onDeleteMany={handleDeleteMany}
                 />
                 <div className="panel-detail">
                     <button className="panel-back-btn" onClick={leaveLog}>

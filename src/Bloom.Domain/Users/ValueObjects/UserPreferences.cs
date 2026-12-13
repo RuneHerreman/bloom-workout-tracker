@@ -105,6 +105,10 @@ public record UserPreferences : ValueObject
     public bool TrainingDayTargets { get; init; } = true;
     /// <summary>Activities with a route but no heart rate borrow it from Google Health, marked as such (#186). Takes effect only while the health data module is on.</summary>
     public bool SubstituteHeartRate { get; init; } = true;
+    /// <summary>Gaps in an activity's own heart rate are filled from the stored heart-rate samples (opt-in; each activity can turn it off).</summary>
+    public bool FillHeartRateGaps { get; init; }
+    /// <summary>A workout with a recording shows a heart-rate peak per set, matched to the peaks in its trace (opt-in).</summary>
+    public bool SetHeartRate { get; init; }
     /// <summary>Bloom suggests what to eat next: the meals left today and what each can hold (#179).</summary>
     public bool FoodSuggestions { get; init; } = true;
     /// <summary>Common meals from public eating data among the suggestions (#183).</summary>
@@ -193,6 +197,8 @@ public record UserPreferences : ValueObject
             TrainingDayTargets = changes.TrainingDayTargets ?? TrainingDayTargets,
             NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
             SubstituteHeartRate = changes.SubstituteHeartRate ?? SubstituteHeartRate,
+            FillHeartRateGaps = changes.FillHeartRateGaps ?? FillHeartRateGaps,
+            SetHeartRate = changes.SetHeartRate ?? SetHeartRate,
             FoodSuggestions = changes.FoodSuggestions ?? FoodSuggestions,
             MealIdeas = changes.MealIdeas ?? MealIdeas,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import Checkbox from "../../../components/ui/Checkbox.tsx";
 import type { LoggedWorkout } from "../api.ts";
 import { cardioSummary, relativeDate } from "../logbookUtils.ts";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
@@ -12,18 +13,22 @@ interface LogSidebarCardProps {
     sync?: SyncState;
     /** Receives the log id, so one stable handler serves every card. */
     onSelect: (id: string) => void;
+    /** Selection mode: a checkbox in place of the type dot; a click ticks it instead of opening the log. */
+    checked?: boolean;
 }
 
 const TYPE_LABELS = { strength: "Strength", cardio: "Cardio", plyometric: "Plyo", mix: "Mix" } as const;
 
-function LogSidebarCard({ log, colorClass, isActive, isDraft, sync, onSelect }: LogSidebarCardProps) {
+function LogSidebarCard({ log, colorClass, isActive, isDraft, sync, onSelect, checked }: LogSidebarCardProps) {
     const exerciseCount = log.exercises.length;
     const setCount = log.exercises.reduce((n, ex) => n + ex.sets.length, 0);
     const cardio = cardioSummary(log);
 
     return (
-        <div className={`sidebar-card ${colorClass}${isActive ? " active" : ""}${isDraft ? " draft" : ""}`} data-id={log.id} onClick={() => onSelect(log.id)}>
-            <span className={`type-dot ${colorClass}`} data-label={TYPE_LABELS[colorClass]} />
+        <div className={`sidebar-card ${colorClass}${isActive && checked === undefined ? " active" : ""}${isDraft ? " draft" : ""}${checked ? " checked" : ""}`} data-id={log.id} onClick={() => onSelect(log.id)}>
+            {checked === undefined
+                ? <span className={`type-dot ${colorClass}`} data-label={TYPE_LABELS[colorClass]} />
+                : <Checkbox checked={checked} aria-label={`Select ${log.name || "Untitled workout"}`} onClick={e => e.stopPropagation()} onChange={() => onSelect(log.id)} />}
             <p className="sidebar-card-name">{log.name || "Untitled workout"}</p>
             <span className="sidebar-card-meta">
                 {isDraft ? <span className="draft-badge">Draft</span> : sync && sync !== "synced" ? <SyncBadge state={sync} compact /> : relativeDate(log.loggedAt)} · {cardio ?? `${exerciseCount} ex · ${setCount} set${setCount !== 1 ? "s" : ""}`}

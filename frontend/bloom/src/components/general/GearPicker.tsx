@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Check, Backpack, Settings2, X } from "lucide-react";
 import Sheet from "../ui/Sheet.tsx";
-import { useBackCloses } from "../../hooks/useBackCloses.ts";
 
 interface GearPickerProps {
     /** Gear attached to this exercise. */
@@ -20,7 +19,6 @@ interface GearPickerProps {
 function GearPicker({ selected, available, onChange }: GearPickerProps) {
     const [open, setOpen] = useState(false);
     // Back (the phone gesture) closes it instead of leaving the page.
-    useBackCloses(() => setOpen(false), open);
     const btnRef = useRef<HTMLButtonElement>(null);
 
     // Keep gear that was removed from the profile visible so it can still be detached.

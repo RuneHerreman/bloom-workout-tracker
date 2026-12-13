@@ -43,7 +43,8 @@ take something away.
 - **No hairlines** between rows, list items, sections, table rows, card headers and footers. Separate with
   space (`gap`), grouping, and tinted surfaces (`--surface-less-light` rows, stat tiles, hover rows).
 - Allowed: the borders of inputs and cards, the sidebar/tab-bar edges, the page header's bottom edge, and the
-  logbook's notebook-style set rows (they are the look of that screen).
+  logbook's notebook-style set rows (they are the look of that screen), and the line under each month heading in the
+  logbook sidebar (the only divider in a list).
 - No `border-top` "to make it look finished". If two blocks run together, add space.
 
 ## 4. Type and text

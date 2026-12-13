@@ -13,7 +13,24 @@ public sealed record LoggedWorkoutData
     public string Name { get; init; } = string.Empty;
     public string? Note { get; init; }
     public int? SessionRpe { get; init; }
+    /// <summary>"source:activity-id" for a workout an activity source brought in; null for one logged in Bloom.</summary>
+    public string? ExternalId { get; init; }
+    /// <summary>The device recording linked to the workout (merged from the inbox), or null.</summary>
+    public WorkoutActivityData? Activity { get; init; }
     public List<LoggedExerciseData> LoggedExercises { get; init; } = [];
+}
+
+public sealed record WorkoutActivityData
+{
+    public string Source { get; init; } = string.Empty;
+    public string ActivityId { get; init; } = string.Empty;
+    public DateTime StartedAtUtc { get; init; }
+    public int ElapsedSeconds { get; init; }
+    public int? AvgHeartRate { get; init; }
+    public int? Kcal { get; init; }
+    public int[] PeakExerciseOrders { get; init; } = [];
+    public int[] PeakSetOrders { get; init; } = [];
+    public int[] PeakSeconds { get; init; } = [];
 }
 
 public sealed record LoggedExerciseData

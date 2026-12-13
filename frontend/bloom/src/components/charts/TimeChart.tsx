@@ -59,6 +59,8 @@ interface TimeChartProps {
     ticks?: { t: number; label: string }[];
     /** A click or tap on a point that didn't drag. */
     onOpen?: (index: number) => void;
+    /** Numbered pins on points of the first series (the sets on a heart-rate trace); `active` is the one being placed. */
+    markers?: { index: number; label: string; active?: boolean }[];
 }
 
 const PAD = { top: 12, right: 44, bottom: 26, left: 4 };
@@ -70,7 +72,7 @@ const DOT_LIMIT = 16;
  * The one chart of Insights: time across, one value scale, lines, dots and bars from the same baseline. Press and drag
  * (or hover, or arrow keys) picks a point; the page's header shows it. Thin marks, a hairline grid, values on the right.
  */
-function TimeChart({ points, span, series, target, selected, onSelect, label, height = 224, invert, fromZero, hideValues, focus = null, ticks, onOpen }: TimeChartProps) {
+function TimeChart({ points, span, series, target, selected, onSelect, label, height = 224, invert, fromZero, hideValues, focus = null, ticks, onOpen, markers }: TimeChartProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
     const pressed = useRef(false);
@@ -290,6 +292,18 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                             })}
                         </g>
                     ))}
+                    {markers?.map(m => {
+                        const v = points[m.index]?.values[series[0]?.key];
+                        if (v == null) return null;
+                        const x = xOf(points[m.index].t), y = yOf(v);
+                        return (
+                            <g key={m.label} className={`tchart-pin${m.active ? " active" : ""}`} aria-hidden>
+                                <line x1={x} x2={x} y1={y - 4} y2={y - 12} />
+                                <circle cx={x} cy={y - 20} r={8} />
+                                <text x={x} y={y - 20} textAnchor="middle" dominantBaseline="central">{m.label}</text>
+                            </g>
+                        );
+                    })}
                 </svg>
             )}
         </div>

@@ -21,6 +21,13 @@ export function getRouteStreams(workoutId: string): Promise<Streams> {
     return hit;
 }
 
+/** Fills this activity's heart-rate gaps from the watch, or takes them out again; resolves with the new streams. */
+export async function setHeartRateGapFill(workoutId: string, fill: boolean): Promise<Streams> {
+    await fetchFromServer(`routes/${encodeURIComponent(workoutId)}/heart-rate/gap-fill`, "PUT", { fill });
+    cache.delete(workoutId);
+    return getRouteStreams(workoutId);
+}
+
 /** The message for a failed load: a route file the server couldn't read (422) says why. */
 export function routeError(e: unknown): string {
     const err = e as ApiError | undefined;

@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { Check } from "lucide-react";
 import Sheet from "../../../components/ui/Sheet.tsx";
-import { useBackCloses } from "../../../hooks/useBackCloses.ts";
 import type { SetMarker } from "../api.ts";
 import { MARKERS, markerShort } from "../logbookUtils.ts";
 
@@ -15,7 +14,6 @@ interface SetMarkerButtonProps {
 function SetMarkerButton({ marker, number, onChange }: SetMarkerButtonProps) {
     const [open, setOpen] = useState(false);
     // Back (the phone gesture) closes it instead of leaving the page.
-    useBackCloses(() => setOpen(false), open);
     const btnRef = useRef<HTMLButtonElement>(null);
     const short = markerShort(marker);
     const current = MARKERS.find(m => m.value === (marker ?? null))!;

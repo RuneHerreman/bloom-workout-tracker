@@ -206,7 +206,8 @@ public class StravaActivitySource(
         };
 
     private SourceActivity ToResult(StravaActivity a) =>
-        new(a.Id.ToString(CultureInfo.InvariantCulture), a.Name, ExerciseFor(a), a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance, a.PerceivedExertion);
+        new(a.Id.ToString(CultureInfo.InvariantCulture), a.Name, ExerciseFor(a), a.StartDate, a.ElapsedTime, a.MovingTime, a.Distance, a.PerceivedExertion,
+            HasTrack: !string.IsNullOrEmpty(a.Map?.SummaryPolyline));
 
     private string ExerciseFor(StravaActivity a)
     {

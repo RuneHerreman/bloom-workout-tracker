@@ -20,13 +20,15 @@ interface FilterMenuProps<T extends string> {
     iconOnly?: boolean;
     /** `tray`: flat, like the items of the `Segmented` it sits next to (a chart's range tray). */
     look?: "tray";
+    /** A setting that always has a value (sort order, rows per page): it says what is picked but isn't highlighted like an active filter. */
+    setting?: boolean;
 }
 
 /**
  * A button that opens a list to pick from: several (checkboxes) or one. The button says what is picked
  * ("Type: Strength", "Muscles · 3"). A bottom sheet on phones, a popover wider.
  */
-function FilterMenu<T extends string>({ label, options, selected, onChange, single, icon, plain, iconOnly, look }: FilterMenuProps<T>) {
+function FilterMenu<T extends string>({ label, options, selected, onChange, single, icon, plain, iconOnly, look, setting }: FilterMenuProps<T>) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLButtonElement>(null);
     const picked = options.filter(o => selected.includes(o.value));
@@ -46,9 +48,11 @@ function FilterMenu<T extends string>({ label, options, selected, onChange, sing
                     </button>
                 </Tooltip>
             ) : (
-            <button ref={ref} type="button" className={`ui-btn ${look === "tray" ? "ui-filter-tray" : "secondary"} ui-filter${summary && look !== "tray" ? " active" : ""}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+            <button ref={ref} type="button" className={`ui-btn ${look === "tray" ? "ui-filter-tray" : "secondary"} ui-filter${summary && look !== "tray" && !setting ? " active" : ""}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}
+                aria-label={look === "tray" ? (summary ? `${label}: ${summary}` : label) : undefined}>
                 {icon !== undefined ? icon : <ListFilter aria-hidden />}
-                <span className="ui-btn-label">{label}{summary && <span className="ui-filter-value">: {summary}</span>}</span>
+                {/* A tray on a phone shows only what is picked ("Daily"), so it fits beside the ranges. */}
+                <span className="ui-btn-label"><span className="ui-filter-key">{label}{summary && ": "}</span>{summary && <span className="ui-filter-value">{summary}</span>}</span>
                 <ChevronDown aria-hidden />
             </button>
             )}

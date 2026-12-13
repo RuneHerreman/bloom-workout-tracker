@@ -67,10 +67,10 @@ public class HeartRateZonesTests
         Assert.Equal(zone, HeartRateZones.Create(HeartRateZoneMethod.MaxHr, 190, null, null).ZoneOf(hr));
 
     [Fact]
-    public void Automatic_zones_use_heart_rate_reserve_when_resting_is_known_and_are_never_hand_edited()
+    public void Automatic_zones_are_a_share_of_max_heart_rate_whatever_the_resting_rate_and_are_never_hand_edited()
     {
         Assert.Equal([114, 133, 152, 171], HeartRateZones.Create(HeartRateZoneMethod.Automatic, 190, null, null).UpperBounds);
-        Assert.Equal([134, 148, 162, 176], HeartRateZones.Create(HeartRateZoneMethod.Automatic, 190, 50, null).UpperBounds);
+        Assert.Equal([114, 133, 152, 171], HeartRateZones.Create(HeartRateZoneMethod.Automatic, 190, 50, null).UpperBounds);
         Assert.Throws<ArgumentException>(() => HeartRateZones.Create(HeartRateZoneMethod.Automatic, 190, null, null, [110, 130, 150, 170]));
     }
 }

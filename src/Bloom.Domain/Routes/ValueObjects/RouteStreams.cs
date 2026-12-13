@@ -16,6 +16,8 @@ public record RouteStreams : ValueObject
     public double[] Lon { get; init; } = [];
     public double?[]? EleM { get; init; }
     public int?[]? Hr { get; init; }
+    /// <summary>True where <see cref="Hr"/> was borrowed into a gap of the file's own heart rate; null when nothing was filled.</summary>
+    public bool[]? HrFilled { get; init; }
     public int?[]? Cadence { get; init; }
     public int?[]? PowerW { get; init; }
     public double?[]? SpeedMps { get; init; }

@@ -27,6 +27,7 @@ public sealed record ActivityTrackPoint(
 /// <param name="Category">The kind of activity for inbox rules: running, cycling, walking, swimming, strength or other. Null reads as other.</param>
 /// <param name="AvgHeartRate">Average beats per minute, when the device measured it.</param>
 /// <param name="Kcal">Energy burned, when the device reports it.</param>
+/// <param name="HasTrack">The source holds a GPS track for it (known from the listing, before the track is fetched).</param>
 public sealed record SourceActivity(
     string Id,
     string Name,
@@ -38,7 +39,8 @@ public sealed record SourceActivity(
     double? PerceivedExertion = null,
     string? Category = null,
     int? AvgHeartRate = null,
-    int? Kcal = null
+    int? Kcal = null,
+    bool HasTrack = false
 );
 
 /// <summary>

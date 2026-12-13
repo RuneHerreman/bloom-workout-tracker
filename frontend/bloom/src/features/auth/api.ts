@@ -1,5 +1,6 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
+import { invalidateSwr } from "../../utils/swrCache.ts";
 
 export interface User {
     id: string;
@@ -120,6 +121,7 @@ export async function logout(): Promise<void> {
     } finally {
         // Even when the server can't be reached: the next person on this device must not see this user's cached data.
         await offlineCache.clear();
+        invalidateSwr();
     }
 }
 

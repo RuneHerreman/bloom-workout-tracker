@@ -37,6 +37,9 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
     public Task<Optional<LoggedWorkout>> ByExternalId(UserId userId, string externalId, CancellationToken ct = default)
         => Task.FromResult(Optional.Of(_store.Values.FirstOrDefault(lw => lw.UserId == userId && lw.ExternalId == externalId)));
 
+    public Task<IReadOnlyList<LoggedWorkout>> ByIds(UserId userId, IReadOnlyCollection<LoggedWorkoutId> ids, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<LoggedWorkout>>([.. _store.Values.Where(lw => lw.UserId == userId && ids.Contains(lw.Id))]);
+
     public Task<IReadOnlySet<string>> GetExistingExternalIds(UserId userId, IEnumerable<string> externalIds, CancellationToken ct = default)
     {
         var idSet = externalIds.ToHashSet();

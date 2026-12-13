@@ -12,8 +12,8 @@ describe("calculateBounds (same numbers as HeartRateZonesTests.cs)", () => {
     });
     it("heart-rate reserve adds the percentages of the reserve to resting HR", () => {
         expect(calculateBounds("HeartRateReserve", { ...none, maxHr: 190, restingHr: 50 })).toEqual([134, 148, 162, 176]);
-        // Automatic: reserve when resting is known, % of max otherwise.
-        expect(calculateBounds("Automatic", { ...none, maxHr: 190, restingHr: 50 })).toEqual([134, 148, 162, 176]);
+        // Automatic: % of max, whether or not resting is known.
+        expect(calculateBounds("Automatic", { ...none, maxHr: 190, restingHr: 50 })).toEqual([114, 133, 152, 171]);
         expect(calculateBounds("Automatic", { ...none, maxHr: 190 })).toEqual([114, 133, 152, 171]);
     });
     it("LTHR uses percentages of the threshold", () => {

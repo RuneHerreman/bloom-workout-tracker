@@ -96,7 +96,9 @@ public sealed class RouteTests(PostgresFixture db)
             Assert.False(string.IsNullOrEmpty(routes[0].GetProperty("polyline").GetString()));
 
             Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/routes/polylines?from=2025-06-08&to=2025-06-07")).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/routes/polylines?to=2025-06-07")).StatusCode);
+            // No start is all of your history; without an end it is refused.
+            Assert.Equal(good, (await client.GetFromJsonAsync<JsonElement>("/api/routes/polylines?to=2025-06-07")).GetProperty("routes")[0].GetProperty("workoutId").GetGuid());
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/routes/polylines?from=2025-06-07")).StatusCode);
             using var anonymous = factory.NewClient();
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/routes/{good}/streams")).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/routes/polylines?from=2025-06-07&to=2025-06-07")).StatusCode);
@@ -232,13 +234,12 @@ public sealed class RouteTests(PostgresFixture db)
             await new LoggedWorkoutRepository(ctx).Save(workout);
             await new ActivityRouteRepository(ctx).Save(route);
         });
-        var since = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var retryBefore = new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc);
 
         await using (var ctx = db.NewDomainContext())
         {
             var repo = new ActivityRouteRepository(ctx);
-            var waiting = Assert.Single(await repo.NeedingHeartRate(user.Id, since, retryBefore, 10));
+            var waiting = Assert.Single(await repo.NeedingHeartRate(user.Id, retryBefore, 10));
             Assert.NotNull(waiting.Stats!.StartedAtUtc);
             waiting.SubstituteHeartRate([.. Enumerable.Repeat<int?>(150, waiting.Streams!.Count)], HeartRateSource.GoogleHealth, retryBefore);
             await repo.Save(waiting);
@@ -251,7 +252,7 @@ public sealed class RouteTests(PostgresFixture db)
         Assert.Equal(HeartRateSource.GoogleHealth, loaded.HeartRateSource);
         Assert.All(loaded.Streams!.Hr!, h => Assert.Equal(150, h));
         Assert.Equal((150.0, 150), (loaded.Stats!.AvgHr, loaded.Stats.MaxHr));
-        Assert.Empty(await verifyRepo.NeedingHeartRate(user.Id, since, retryBefore.AddYears(1), 10));
+        Assert.Empty(await verifyRepo.NeedingHeartRate(user.Id, retryBefore.AddYears(1), 10));
     }
 
     [SkippableFact]

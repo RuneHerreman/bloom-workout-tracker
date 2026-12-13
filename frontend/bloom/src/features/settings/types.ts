@@ -26,6 +26,8 @@ export interface PreferencesResponse {
         nutrientTargets: boolean;
         trainingDayTargets: boolean;
         substituteHeartRate: boolean;
+        fillHeartRateGaps: boolean;
+        setHeartRate: boolean;
         foodSuggestions: boolean;
         mealIdeas: boolean;
     };

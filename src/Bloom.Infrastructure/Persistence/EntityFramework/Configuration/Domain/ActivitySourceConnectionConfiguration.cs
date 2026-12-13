@@ -41,7 +41,8 @@ public class ActivitySourceConnectionConfiguration(IDataProtector? tokenProtecto
         builder.Property(c => c.HealthSyncedAt).IsRequired(false);
         builder.Property(c => c.SyncedThrough).IsRequired(false);
         builder.Property(c => c.SubscriptionId).IsRequired(false).HasMaxLength(64);
-        builder.Property(c => c.InboxMode).HasConversion<string>().HasMaxLength(16).HasDefaultValue(InboxMode.Auto);
+        // No database default: Inbox is the enum's zero, so EF would take it for "not set" and the default would win.
+        builder.Property(c => c.InboxMode).HasConversion<string>().HasMaxLength(16);
         builder.Property(c => c.InboxMinMinutes).HasDefaultValue(0);
         builder.Property(c => c.InboxReviewOverlaps).HasDefaultValue(false);
         builder.Property(c => c.InboxCategoryRules).HasMaxLength(100).HasDefaultValue(string.Empty);

@@ -1,14 +1,17 @@
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { peekMe } from "../auth/api.ts";
 import { localToday } from "../body/api.ts";
-import { createSwrCache } from "../../utils/swrCache.ts";
+import { createSwrCache, lastingStorage } from "../../utils/swrCache.ts";
 import { useSwr } from "../../utils/useSwr.ts";
 import { getInsightsOverview, type GetInsightsOverviewOutput } from "./api.ts";
 
 export type Overview = GetInsightsOverviewOutput;
 
-/** The last overview per user: shown at once on a return visit, refreshed behind it, dropped by any write. */
-const overviewCache = createSwrCache<Overview>("insights-overview");
+/**
+ * The last overview per user: shown at once on a return visit (also after the app was closed, since working it out
+ * takes a while on a long history), refreshed behind it, dropped by any write and on logout.
+ */
+const overviewCache = createSwrCache<Overview>("insights-overview", lastingStorage());
 
 /**
  * What the index tiles draw, in one call. `data` is undefined only until the very first answer; after that the

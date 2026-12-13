@@ -39,6 +39,8 @@ internal static class PreferencesJson
         WeeklyCheckIn = p.WeeklyCheckIn,
         TrainingDayTargets = p.TrainingDayTargets,
         SubstituteHeartRate = p.SubstituteHeartRate,
+        FillHeartRateGaps = p.FillHeartRateGaps,
+        SetHeartRate = p.SetHeartRate,
         NutrientTargets = p.NutrientTargets,
         SessionRpePrompt = p.SessionRpePrompt,
         ReadinessCheckIn = p.ReadinessCheckIn,

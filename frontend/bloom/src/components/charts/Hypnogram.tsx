@@ -1,0 +1,130 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import "./charts.css";
+
+export interface HypnogramRow {
+    key: string;
+    label: string;
+    color: string;
+}
+
+export interface HypnogramSpan {
+    /** A `HypnogramRow.key`. */
+    row: string;
+    /** Minutes after the night's start. */
+    startMin: number;
+    endMin: number;
+}
+
+interface HypnogramProps {
+    /** Top to bottom: lightest sleep (awake) first, deepest last. */
+    rows: HypnogramRow[];
+    spans: HypnogramSpan[];
+    /** When the night started (ms); the axis shows clock times from it. */
+    start: number;
+    /** How long the night was, in minutes. */
+    totalMin: number;
+    selected: number | null;
+    onSelect: (index: number | null) => void;
+    label: string;
+    height?: number;
+}
+
+const PAD = { top: 6, right: 52, bottom: 26, left: 4 };
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/**
+ * A night over time: one row per sleep stage, each stretch a block in its row, thin steps between them. Hover, drag
+ * or the arrow keys pick a stretch; the page's header shows it.
+ */
+function Hypnogram({ rows, spans, start, totalMin, selected, onSelect, label, height = 208 }: HypnogramProps) {
+    const boxRef = useRef<HTMLDivElement>(null);
+    const [width, setWidth] = useState(0);
+    const pressed = useRef(false);
+
+    useLayoutEffect(() => {
+        const el = boxRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
+        ro.observe(el);
+        setWidth(Math.floor(el.getBoundingClientRect().width));
+        return () => ro.disconnect();
+    }, []);
+    useEffect(() => { onSelect(null); }, [start, onSelect]);
+
+    const plotW = Math.max(1, width - PAD.left - PAD.right);
+    const plotH = height - PAD.top - PAD.bottom;
+    const rowH = plotH / Math.max(1, rows.length);
+    const blockH = Math.min(28, rowH * 0.72);
+    const xOf = (min: number) => PAD.left + (min / Math.max(1, totalMin)) * plotW;
+    const rowIndex = new Map(rows.map((r, i) => [r.key, i]));
+    const yMid = (row: string) => PAD.top + ((rowIndex.get(row) ?? 0) + 0.5) * rowH;
+    const colorOf = new Map(rows.map(r => [r.key, r.color]));
+
+    // Whole hours on the clock, every two when the night is long.
+    const every = totalMin > 6 * 60 ? 2 : 1;
+    const firstHour = Math.ceil(start / 3_600_000) * 3_600_000;
+    const ticks: { x: number; label: string }[] = [];
+    for (let t = firstHour; t <= start + totalMin * 60_000; t += 3_600_000) {
+        if (new Date(t).getHours() % every === 0) ticks.push({ x: xOf((t - start) / 60_000), label: clock(t) });
+    }
+
+    const at = (clientX: number) => {
+        const box = boxRef.current?.getBoundingClientRect();
+        if (!box || !spans.length) return null;
+        const min = ((clientX - box.left - PAD.left) / plotW) * totalMin;
+        let best = 0, dist = Infinity;
+        spans.forEach((s, i) => {
+            const d = min < s.startMin ? s.startMin - min : min > s.endMin ? min - s.endMin : 0;
+            if (d < dist) { dist = d; best = i; }
+        });
+        return best;
+    };
+    const onPointerDown = (e: PointerEvent) => { pressed.current = true; onSelect(at(e.clientX)); };
+    const onPointerMove = (e: PointerEvent) => { if (e.pointerType === "mouse" || pressed.current) onSelect(at(e.clientX)); };
+    const release = () => { pressed.current = false; onSelect(null); };
+    const onKey = (e: KeyboardEvent) => {
+        if (!spans.length) return;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            const step = e.key === "ArrowLeft" ? -1 : 1;
+            onSelect(selected == null ? (step > 0 ? 0 : spans.length - 1) : Math.max(0, Math.min(spans.length - 1, selected + step)));
+        } else if (e.key === "Escape") onSelect(null);
+    };
+
+    return (
+        <div ref={boxRef} className="tchart" style={{ height }} tabIndex={0} role="img" aria-label={label}
+            onKeyDown={onKey} onBlur={() => onSelect(null)}>
+            {width > 0 && (
+                <svg width={width} height={height} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+                    onPointerUp={e => { if (e.pointerType !== "mouse") release(); else pressed.current = false; }}
+                    onPointerCancel={release} onPointerLeave={e => { if (e.pointerType === "mouse") release(); }}>
+                    {rows.map(r => (
+                        <g key={r.key}>
+                            <line x1={PAD.left} x2={PAD.left + plotW} y1={yMid(r.key)} y2={yMid(r.key)} className="tchart-grid" />
+                            <text x={width - 2} y={yMid(r.key)} dy="0.32em" textAnchor="end" className="tchart-axis">{r.label}</text>
+                        </g>
+                    ))}
+                    {ticks.map((k, i) => <text key={i} x={k.x} y={height - 6} textAnchor="middle" className="tchart-axis">{k.label}</text>)}
+                    {/* The steps from one stage to the next. */}
+                    {spans.slice(1).map((s, i) => (
+                        <line key={`s${i}`} x1={xOf(s.startMin)} x2={xOf(s.startMin)} y1={yMid(spans[i].row)} y2={yMid(s.row)} className="hypno-step" />
+                    ))}
+                    {spans.map((s, i) => {
+                        const x = xOf(s.startMin), w = Math.max(1, xOf(s.endMin) - x);
+                        return (
+                            <rect key={i} x={x} y={yMid(s.row) - blockH / 2} width={w} height={blockH} rx={Math.min(3, w / 2)}
+                                fill={colorOf.get(s.row)} className={selected != null && selected !== i ? "tchart-dim" : undefined} />
+                        );
+                    })}
+                    {selected != null && spans[selected] && (
+                        <line x1={xOf((spans[selected].startMin + spans[selected].endMin) / 2)} x2={xOf((spans[selected].startMin + spans[selected].endMin) / 2)}
+                            y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />
+                    )}
+                </svg>
+            )}
+        </div>
+    );
+}
+
+export default Hypnogram;

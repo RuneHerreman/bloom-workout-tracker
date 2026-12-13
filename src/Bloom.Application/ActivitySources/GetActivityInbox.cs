@@ -19,7 +19,9 @@ public sealed record InboxActivityData(
     double DistanceKm,
     int? AvgHeartRate,
     int? Kcal,
-    IReadOnlyList<InboxOverlapData> Overlaps
+    IReadOnlyList<InboxOverlapData> Overlaps,
+    /// <summary>It comes with a GPS route (logged with it).</summary>
+    bool HasRoute = false
 );
 
 public sealed record GetActivityInboxOutput(IReadOnlyList<InboxActivityData> Items);
@@ -34,7 +36,7 @@ public class GetActivityInbox(IUnitOfWork uow, ICurrentUser currentUser) : IUseC
         {
             var overlaps = (await ActivityInbox.Overlapping(uow, a, ct)).Select(w => new InboxOverlapData(w.Id, w.Name, w.LoggedAt)).ToList();
             items.Add(new InboxActivityData(a.Id.Value, a.Source, a.Name, a.Exercise, a.Category, a.StartedAt, a.DurationMinutes,
-                Math.Round(a.DistanceMeters / 1000d, 2), a.AvgHeartRate, a.Kcal, overlaps));
+                Math.Round(a.DistanceMeters / 1000d, 2), a.AvgHeartRate, a.Kcal, overlaps, a.HasTrack));
         }
         return new GetActivityInboxOutput(items);
     }

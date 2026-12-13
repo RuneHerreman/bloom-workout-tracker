@@ -299,4 +299,4 @@ input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible, text
 
 /* Search and filters under a list sidebar's title (logbook, templates). */
 .feature-sidebar-tools { display: flex; gap: 0.5rem; align-items: center; }
-.feature-sidebar-tools .ui-search { flex: 1; min-width: 0; }
+.feature-sidebar-tools .ui-search { flex: 1; min-width: 0; max-width: none; }

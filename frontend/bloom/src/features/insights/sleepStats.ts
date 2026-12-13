@@ -43,6 +43,17 @@ export function toNights(sessions: SleepSessionData[]): Night[] {
 
 export const hasStages = (n: Night) => n.deepMin != null || n.remMin != null || n.lightMin != null;
 
+/** The stages a sleep bar is split into, bottom up: deepest first. Awake is left out, so the bar is the time asleep. */
+export const SLEEP_PARTS = [
+    { key: "deepMin", color: "var(--chart-sleep-deep)" },
+    { key: "lightMin", color: "var(--chart-sleep-light)" },
+    { key: "remMin", color: "var(--chart-sleep-rem)" },
+] as const;
+
+/** `MiniBars` parts for a row of nights (null: no night that day). */
+export const sleepParts = (nights: (Pick<Night, "deepMin" | "lightMin" | "remMin"> | null | undefined)[]) =>
+    SLEEP_PARTS.map(p => ({ color: p.color, values: nights.map(n => n?.[p.key] ?? null) }));
+
 /**
  * Average clock time and how far nights stray from it, on a 24 h circle, so 23:30 and 00:30 average to midnight
  * (± 30 min) instead of noon. The spread is the mean distance from the average, in minutes.

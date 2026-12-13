@@ -30,8 +30,12 @@ public record StravaActivity(
     [property: JsonPropertyName("elapsed_time")] int ElapsedTime,
     [property: JsonPropertyName("moving_time")] int MovingTime,
     [property: JsonPropertyName("distance")] float Distance,
-    [property: JsonPropertyName("perceived_exertion")] double? PerceivedExertion = null
+    [property: JsonPropertyName("perceived_exertion")] double? PerceivedExertion = null,
+    [property: JsonPropertyName("map")] StravaMap? Map = null
 );
+
+/// <summary>The route preview Strava lists with an activity; an empty polyline means no GPS track.</summary>
+public record StravaMap([property: JsonPropertyName("summary_polyline")] string? SummaryPolyline);
 
 public record StravaStreams(
     [property: JsonPropertyName("latlng")] StravaStreamData<List<double>>? LatLng,

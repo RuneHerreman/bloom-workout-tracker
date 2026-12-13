@@ -38,6 +38,7 @@ public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes
         catch (ArgumentException ex) { throw new InboxActivityConflictException(ex.Message); }
 
         var log = LoggedWorkout.Create(item.UserId, input.Name, exercises, Note(input.Note, item), input.LoggedAt, input.ExternalId, null);
+        log.AttachActivity(Recording(item));
         await uow.Repo<ILoggedWorkoutRepository>().Save(log);
         await routes.Sync(uow, log, ct);
 
@@ -57,6 +58,10 @@ public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes
 
     private static string? Note(string? note, InboxActivity item) =>
         string.Join("\n", new[] { note, Measured(item.AvgHeartRate, item.Kcal) }.Where(n => !string.IsNullOrWhiteSpace(n))) is { Length: > 0 } joined ? joined : null;
+
+    /// <summary>What the device recorded, to keep on the workout it becomes or is merged into.</summary>
+    public static WorkoutActivity Recording(InboxActivity item) =>
+        WorkoutActivity.Create(item.Source, item.ActivityId, item.StartedAt, item.ElapsedSeconds, item.AvgHeartRate, item.Kcal);
 
     public static async Task<InboxActivity> Find(IUnitOfWork uow, UserId userId, Guid id, CancellationToken ct) =>
         await uow.Repo<IInboxActivityRepository>().ByIdFor(userId, new InboxActivityId(id), ct)

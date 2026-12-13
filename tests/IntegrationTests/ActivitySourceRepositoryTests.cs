@@ -32,6 +32,24 @@ public sealed class ActivitySourceRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Every_inbox_mode_round_trips_including_the_enums_zero()
+    {
+        db.SkipIfUnavailable();
+        var (user, _) = await TestData.SeedUserWithExercise(db);
+        var conns = Enum.GetValues<InboxMode>().Select(mode =>
+        {
+            var c = ActivitySourceConnection.Create(user.Id, $"src-{mode}", Guid.NewGuid().ToString(), "a", "r", DateTime.UtcNow.AddHours(6), "Athlete");
+            c.SetInboxRules(mode, 20, []);
+            return c;
+        }).ToList();
+        await TestData.Save(db, async ctx => { foreach (var c in conns) await new ActivitySourceConnectionRepository(ctx).Save(c); });
+
+        await using var ctx = db.NewDomainContext();
+        var all = await new ActivitySourceConnectionRepository(ctx).All();
+        foreach (var c in conns) Assert.Equal(c.InboxMode, all.Single(x => x.Id == c.Id).InboxMode);
+    }
+
+    [SkippableFact]
     public async Task One_person_can_connect_several_sources_and_the_sync_cursor_round_trips()
     {
         db.SkipIfUnavailable();

@@ -22,6 +22,9 @@ public class LoggedWorkoutRepository(DomainDbContext context) : EfCoreGenericRep
         return Optional.Of(workout);
     }
 
+    public async Task<IReadOnlyList<LoggedWorkout>> ByIds(UserId userId, IReadOnlyCollection<LoggedWorkoutId> ids, CancellationToken ct = default) =>
+        await Context.LoggedWorkouts.Where(lw => lw.UserId == userId && ids.Contains(lw.Id)).ToListAsync(ct);
+
     public async Task<IReadOnlySet<string>> GetExistingExternalIds(UserId userId, IEnumerable<string> externalIds, CancellationToken ct = default)
     {
         var ids = externalIds.ToList();

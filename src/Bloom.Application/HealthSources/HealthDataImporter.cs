@@ -183,7 +183,7 @@ public class HealthDataImporter(
     {
         try
         {
-            await substituteHeartRate.Run(client, conn, token, uow, ct);
+            await substituteHeartRate.Run(conn.UserId, uow, ct);
         }
         catch (HealthSourceApiException ex)
         {
@@ -244,13 +244,13 @@ public class HealthDataImporter(
             {
                 if (known.TryGetValue(m.ExternalId, out var existing))
                 {
-                    existing.Update(m.StartUtc, m.EndUtc, m.UtcOffsetMinutes, m.AsleepMin, m.AwakeMin, m.LightMin, m.DeepMin, m.RemMin);
+                    existing.Update(m.StartUtc, m.EndUtc, m.UtcOffsetMinutes, m.AsleepMin, m.AwakeMin, m.LightMin, m.DeepMin, m.RemMin, stages: m.Stages);
                     await repo.Save(existing);
                 }
                 else
                 {
                     var created = SleepSession.Create(userId, client.Origin, m.ExternalId, m.StartUtc, m.EndUtc, m.UtcOffsetMinutes,
-                        m.AsleepMin, m.AwakeMin, m.LightMin, m.DeepMin, m.RemMin);
+                        m.AsleepMin, m.AwakeMin, m.LightMin, m.DeepMin, m.RemMin, stages: m.Stages);
                     known[m.ExternalId] = created;
                     await repo.Save(created);
                 }

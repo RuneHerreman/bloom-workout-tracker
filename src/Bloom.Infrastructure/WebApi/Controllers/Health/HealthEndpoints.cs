@@ -20,7 +20,11 @@ public static class HealthEndpoints
 
         healthGroup.MapGet("/heart-rate/{date}", GetHeartRateDayController.Invoke)
             .WithName(nameof(GetHeartRateDayController))
-            .WithDescription("One UTC day's heart rate from the preferred source, averaged per five minutes. Empty when there are no readings.");
+            .WithDescription("One local day's heart rate (midnight to midnight in the tz time zone) from the preferred source, averaged per five minutes. Empty when there are no readings.");
+
+        healthGroup.MapGet("/sleep/{date}", GetSleepNightController.Invoke)
+            .WithName(nameof(GetSleepNightController))
+            .WithDescription("The main sleep that ended on this morning, from the preferred source, with its stages over time. Null when nothing was recorded.");
 
         healthGroup.MapGet("/readiness", GetReadinessController.Invoke)
             .WithName(nameof(GetReadinessController))

@@ -18,6 +18,9 @@ public class SleepSessionConfiguration : IEntityTypeConfiguration<SleepSession>
         builder.Property(m => m.AsleepMin).IsRequired();
         builder.Property(m => m.EfficiencyPct).HasColumnType("numeric(4,1)");
 
+        // The night over time is only read for one night at a time: one jsonb document.
+        builder.ComplexProperty(m => m.Stages, stages => stages.ToJson());
+
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedNever();
 

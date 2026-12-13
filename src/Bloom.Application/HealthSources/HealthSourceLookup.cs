@@ -22,9 +22,13 @@ public static class HealthSourceLookup
         _ => throw new NotSupportedException($"{origin} has no body measurement origin."),
     };
 
-    public static HeartRateSource HeartRateOrigin(this HealthDataSource origin) => origin switch
+    public static HeartRateSource HeartRateOrigin(this HealthDataSource origin) =>
+        origin.TryHeartRateOrigin() ?? throw new NotSupportedException($"{origin} has no heart-rate origin.");
+
+    /// <summary>The route-side name of a source of stored heart rate; null for one a route can't borrow from (yet).</summary>
+    public static HeartRateSource? TryHeartRateOrigin(this HealthDataSource origin) => origin switch
     {
         HealthDataSource.GoogleHealth => HeartRateSource.GoogleHealth,
-        _ => throw new NotSupportedException($"{origin} has no heart-rate origin."),
+        _ => null,
     };
 }

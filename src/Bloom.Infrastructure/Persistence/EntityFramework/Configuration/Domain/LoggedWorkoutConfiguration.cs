@@ -19,6 +19,15 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
         builder.Property(lw => lw.Name).IsRequired();
         builder.Property(lw => lw.Note).IsRequired(false);
         builder.Property(lw => lw.SessionRpe).IsRequired(false);
+        // The peak arrays read and write through their properties: the backing fields are null for a recording made
+        // before peaks existed, and EF would otherwise save that null into a required collection.
+        builder.ComplexProperty(lw => lw.Activity, a =>
+        {
+            a.ToJson();
+            a.PrimitiveCollection(x => x.PeakExerciseOrders).UsePropertyAccessMode(PropertyAccessMode.Property);
+            a.PrimitiveCollection(x => x.PeakSetOrders).UsePropertyAccessMode(PropertyAccessMode.Property);
+            a.PrimitiveCollection(x => x.PeakSeconds).UsePropertyAccessMode(PropertyAccessMode.Property);
+        });
         builder.Property(lw => lw.ExternalId).IsRequired(false).HasMaxLength(100);
         builder.Property(lw => lw.ClientId).IsRequired(false);
         builder.HasIndex(lw => lw.UserId);

@@ -18,6 +18,9 @@ public sealed record GetRouteStreamsInput(Guid WorkoutId);
 /// <c>zones</c> are the user's heart-rate zones (automatic unless they set their own) and <c>zoneSeconds</c> the moving time spent in each
 /// of the five (null when the activity has no heart rate or clock), adding up to the moving time.
 /// <c>hrSource</c> says where <c>hr</c> came from when it is borrowed (e.g. "GoogleHealth"); null when it is the activity's own.
+/// <c>hrFilled</c> marks the points of the activity's own heart rate that were filled in from the watch (null: none);
+/// <c>hrHasGaps</c> says its own heart rate has (or had, before filling) gaps, so filling can be switched for it, and
+/// <c>hrGapFill</c> is that switch (null: follows the setting).
 /// </summary>
 public sealed record GetRouteStreamsOutput(
     Guid WorkoutId,
@@ -37,7 +40,10 @@ public sealed record GetRouteStreamsOutput(
     string Polyline,
     HeartRateZonesData? Zones,
     double[]? ZoneSeconds,
-    HeartRateSource? HrSource = null);
+    HeartRateSource? HrSource = null,
+    bool[]? HrFilled = null,
+    bool HrHasGaps = false,
+    bool? HrGapFill = null);
 
 public sealed record RouteStatsData(
     double DistanceM,
@@ -100,6 +106,8 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
             input.WorkoutId, route.Sport, route.StartedAt,
             new RouteStatsData(stats.DistanceM, stats.ElapsedSeconds, stats.MovingSeconds, stats.ElevationGainM, stats.ElevationLossM,
                 stats.AvgHr, stats.MaxHr, stats.AvgCadence, stats.AvgPowerW),
-            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource);
+            s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource,
+            s.HrFilled, route.HeartRateSource is null && HeartRateQuality.IsUsable(s.Hr) && (s.HrFilled is not null || HeartRateQuality.HasGaps(s.Hr)),
+            route.HeartRateGapFill);
     }
 }

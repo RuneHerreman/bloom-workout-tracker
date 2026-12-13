@@ -411,12 +411,6 @@
     justify-content: space-between;
 }
 
-.feature-sidebar-title {
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--ink);
-}
-
 .feature-sidebar-list {
     flex: 1;
     overflow-y: auto;
@@ -1105,6 +1099,8 @@
     align-items: center;
     gap: 0.75rem;
 }
+/* A page without header actions: no empty box, which would add the header's gap (stacked headers grew by 1.25rem). */
+.page-header-right:empty { display: none; }
 
 .error-banner {
     padding: 0.6rem 0.9rem;

@@ -37,6 +37,12 @@ export interface Streams {
     zoneSeconds?: number[] | null;
     /** Where `hr` came from when it is borrowed rather than the file's own ("GoogleHealth"); null when it is the activity's own. */
     hrSource?: "GoogleHealth" | null;
+    /** True where the activity's own heart rate was filled in from the watch; null when nothing was. */
+    hrFilled?: boolean[] | null;
+    /** The activity's own heart rate has (or had, before filling) gaps, so filling can be switched for it. */
+    hrHasGaps?: boolean;
+    /** This activity's choice for filling gaps; null follows the setting. */
+    hrGapFill?: boolean | null;
 }
 
 type Num = number | string;
@@ -62,6 +68,9 @@ interface StreamsWire {
     zones?: Parameters<typeof normalizeZones>[0];
     zoneSeconds?: readonly Num[] | null;
     hrSource?: string | null;
+    hrFilled?: readonly boolean[] | null;
+    hrHasGaps?: boolean;
+    hrGapFill?: boolean | null;
 }
 
 export function normalizeStreams(o: StreamsWire): Streams {
@@ -100,6 +109,9 @@ export function normalizeStreams(o: StreamsWire): Streams {
         zones: normalizeZones(o.zones),
         zoneSeconds: o.zoneSeconds ? o.zoneSeconds.map(num) : null,
         hrSource: o.hrSource === "GoogleHealth" ? "GoogleHealth" : null,
+        hrFilled: o.hrFilled ? [...o.hrFilled] : null,
+        hrHasGaps: o.hrHasGaps ?? false,
+        hrGapFill: o.hrGapFill ?? null,
     };
 }
 

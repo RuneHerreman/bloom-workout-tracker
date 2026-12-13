@@ -18,6 +18,8 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     /// <summary>How hard the whole session felt (Foster CR-10). Null = not rated; never 0 by default.</summary>
     public SessionRpe? SessionRpe { get; private set; }
     public IReadOnlyList<LoggedExercise> LoggedExercises => _loggedExercises.AsReadOnly();
+    /// <summary>The device recording that goes with this workout (its time and heart rate); null when there is none.</summary>
+    public WorkoutActivity? Activity { get; private set; }
 
     private LoggedWorkout() { }
 
@@ -80,6 +82,12 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         LoggedAt = loggedAt;
         _loggedExercises.Clear();
         _loggedExercises.AddRange(loggedExercises);
+        // A set that is gone takes its confirmed peak with it.
+        if (Activity is { PeakSeconds.Length: > 0 } a)
+        {
+            var sets = _loggedExercises.SelectMany(e => e.Sets.Select(s => (e.Order, s.Order))).ToHashSet();
+            Activity = a.WithPeaks(a.Peaks.Where(p => sets.Contains((p.ExerciseOrder, p.SetOrder))));
+        }
 
         ValidateState();
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
@@ -92,6 +100,26 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         SessionRpe = sessionRpe;
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
         return true;
+    }
+
+    /// <summary>Links the device's recording of this workout (a merge from the inbox). Returns whether anything changed.</summary>
+    public bool AttachActivity(WorkoutActivity activity)
+    {
+        if (Activity == activity) return false;
+        Activity = activity;
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return true;
+    }
+
+    /// <summary>Saves which moment of the recording each set peaked at; every set must exist. Returns whether anything changed.</summary>
+    public bool ConfirmSetPeaks(IEnumerable<SetHeartRatePeak> peaks)
+    {
+        if (Activity is null) throw new InvalidOperationException("Only a workout with a recording has set peaks.");
+        var list = peaks.ToList();
+        var sets = _loggedExercises.SelectMany(e => e.Sets.Select(s => (e.Order, s.Order))).ToHashSet();
+        if (list.Any(p => !sets.Contains((p.ExerciseOrder, p.SetOrder))))
+            throw new ArgumentException("A peak belongs to a set of this workout.", nameof(peaks));
+        return AttachActivity(Activity.WithPeaks(list));
     }
 
     /// <summary>Renames a gear item on every exercise that used it. Returns whether anything changed.</summary>

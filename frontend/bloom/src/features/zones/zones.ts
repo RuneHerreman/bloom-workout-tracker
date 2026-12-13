@@ -32,7 +32,7 @@ export const MAX_HR = 250;
 export const ZONE_NAMES = ["Recovery", "Endurance", "Tempo", "Threshold", "Maximum"] as const;
 
 export const METHODS: { value: ZoneMethod; label: string; hint: string }[] = [
-    { value: "Automatic", label: "Automatic", hint: "Bloom works out your max and resting heart rate from your activities, age and resting readings, and keeps the zones current." },
+    { value: "Automatic", label: "Automatic", hint: "Bloom works out your max heart rate from your activities and age, and keeps the zones current as a share of it." },
     { value: "MaxHr", label: "Max HR", hint: "Percentages of your highest heart rate." },
     { value: "HeartRateReserve", label: "HR reserve", hint: "Uses max and resting heart rate, so easy zones start higher for fit people." },
     { value: "Lthr", label: "Threshold", hint: "Percentages of your lactate-threshold heart rate, about what you hold for 30 to 60 minutes." },
@@ -66,8 +66,8 @@ const inRange = (v: number | null): v is number => v != null && Number.isFinite(
 export function calculateBounds(method: ZoneMethod, figures: HeartRateFigures): number[] | null {
     const { maxHr, restingHr, lthr } = figures;
     const f = FRACTIONS[method];
-    // Automatic: heart-rate reserve when a resting heart rate is known, % of max otherwise (HeartRateZones.Calculate).
-    if (method === "Automatic") return calculateBounds(restingHr == null ? "MaxHr" : "HeartRateReserve", figures);
+    // Automatic: % of max, like the watches' default; resting heart rate doesn't move it (HeartRateZones.Calculate).
+    if (method === "Automatic") return calculateBounds("MaxHr", figures);
     if (method === "MaxHr") return inRange(maxHr) ? f.map(x => Math.round(maxHr * x)) : null;
     if (method === "Lthr") return inRange(lthr) ? f.map(x => Math.round(lthr * x)) : null;
     if (!inRange(maxHr) || !inRange(restingHr) || restingHr >= maxHr) return null;

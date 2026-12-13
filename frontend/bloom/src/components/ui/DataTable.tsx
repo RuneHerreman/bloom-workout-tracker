@@ -1,16 +1,17 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
     flexRender, getCoreRowModel, getFacetedRowModel, getFacetedUniqueValues, getFilteredRowModel, getPaginationRowModel,
     getSortedRowModel, useReactTable,
     type ColumnDef, type ColumnFiltersState, type FilterFn, type Row, type RowData, type RowSelectionState, type SortingState,
     type Table, type VisibilityState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronsUpDown, Columns3, X } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, ListFilter, X } from "lucide-react";
+import Chip from "./Chip.tsx";
+import Sheet from "./Sheet.tsx";
 import Button from "./Button.tsx";
 import Checkbox from "./Checkbox.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FilterMenu from "./FilterMenu.tsx";
-import Select from "./Select.tsx";
 import { SearchField } from "./Toolbar.tsx";
 import "./ui.css";
 
@@ -29,6 +30,8 @@ declare module "@tanstack/react-table" {
         hidden?: boolean;
         /** A muted second line under the cell. */
         sub?: (row: TData) => ReactNode;
+        /** The Sort menu's names for both directions, lowest first ("Oldest first", "Newest first"). */
+        sortLabels?: [string, string];
     }
 }
 
@@ -72,6 +75,15 @@ interface DataTableProps<T> {
     density?: "compact";
     /** Scroll inside the table past this height with the header pinned ("28rem"). */
     maxHeight?: string;
+    /**
+     * List layout: each row is this (no column headers), between its checkbox and its actions, and sorting moves to a
+     * Sort menu in the toolbar. For lists you act on (an inbox) rather than compare across columns.
+     */
+    renderRow?: (row: T) => ReactNode;
+    /** List layout: a heading over each run of rows with the same label, while sorted by `column` ("Saturday 12 December"). */
+    groupBy?: { column: string; label: (row: T) => string };
+    /** List layout: what starts each row (an icon); with `bulkActions` it turns into the row's checkbox on hover or tap. */
+    rowLead?: (row: T) => ReactNode;
 }
 
 /**
@@ -79,7 +91,7 @@ interface DataTableProps<T> {
  * visibility) in the layout of shadcn/ui's data table, styled with Bloom's tokens and components.
  */
 function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, facets, columnPicker, toolbarEnd, bulkActions,
-    rowActions, actionsAlways, onRowClick, initialSort = [], pageSize, loading, empty, density, maxHeight }: DataTableProps<T>) {
+    rowActions, actionsAlways, onRowClick, initialSort = [], pageSize, loading, empty, density, maxHeight, renderRow, groupBy, rowLead }: DataTableProps<T>) {
     const [sorting, setSorting] = useState<SortingState>(initialSort);
     const [globalFilter, setGlobalFilter] = useState("");
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -143,7 +155,8 @@ function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, f
 
     if (!loading && total === 0 && empty) return <div className="ui-table-empty">{empty}</div>;
 
-    const hasToolbar = search || facets?.length || columnPicker || toolbarEnd;
+    const list = !!renderRow;
+    const hasToolbar = search || facets?.length || columnPicker || toolbarEnd || list;
     return (
         <div className="ui-table-wrap">
             {picked.length > 0 && bulkActions ? (
@@ -155,15 +168,26 @@ function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, f
             ) : hasToolbar && (
                 <div className="ui-table-bar">
                     {search && <SearchField value={globalFilter} onChange={setGlobalFilter} placeholder={search} />}
-                    {facets?.map(f => <Facet key={f.column} table={table} column={f.column} label={f.label} />)}
-                    {filtered && <Button variant="ghost" iconEnd={<X aria-hidden />} onClick={resetFilters}>Reset</Button>}
-                    <span className="ui-table-bar-end">
-                        {toolbarEnd}
-                        {columnPicker && <ColumnsMenu table={table} />}
+                    {/* On phones the chips sit in one row that scrolls sideways instead of wrapping onto several lines. */}
+                    <span className="ui-table-chips">
+                        {list ? !!facets?.length && <FacetsMenu table={table} facets={facets} />
+                            : facets?.map(f => <Facet key={f.column} table={table} column={f.column} label={f.label} />)}
+                        {filtered && !list && <Button variant="ghost" iconEnd={<X aria-hidden />} onClick={resetFilters}>Reset</Button>}
+                        <span className="ui-table-bar-end">
+                            {toolbarEnd}
+                            {list && <SortMenu table={table} />}
+                            {columnPicker && <ColumnsMenu table={table} />}
+                        </span>
                     </span>
                 </div>
             )}
 
+            {list && facets && columnFilters.length > 0 && picked.length === 0 && <ActiveFilters table={table} facets={facets} onReset={resetFilters} />}
+            {list ? (
+                <ListBody table={table} rows={rows} loading={loading} pageSize={pageSize} noun={noun} filtered={filtered} resetFilters={resetFilters}
+                    renderRow={renderRow} groupBy={groupBy} rowLead={rowLead} selectable={!!bulkActions} picking={picked.length > 0} rowActions={rowActions}
+                    actionsAlways={actionsAlways} onRowClick={onRowClick} label={label} columns={columns} />
+            ) : (
             <div className={`ui-table-scroll${maxHeight ? " pinned" : ""}`} style={maxHeight ? { maxHeight } : undefined} tabIndex={0} role="region" aria-label={label}>
                 <table className={cls} aria-busy={loading || undefined}>
                     <thead>
@@ -178,7 +202,7 @@ function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, f
                                             {h.isPlaceholder ? null : h.column.getCanSort() ? (
                                                 <button type="button" className={`ui-table-sort${sorted ? " on" : ""}`} onClick={h.column.getToggleSortingHandler()}>
                                                     <span>{flexRender(h.column.columnDef.header, h.getContext())}</span>
-                                                    {sorted === "asc" ? <ArrowUp aria-hidden /> : sorted === "desc" ? <ArrowDown aria-hidden /> : <ChevronsUpDown aria-hidden />}
+                                                    {sorted === "asc" ? <ArrowUp aria-hidden /> : sorted === "desc" ? <ArrowDown aria-hidden /> : <ArrowDownUp aria-hidden className="ui-table-sort-hint" />}
                                                 </button>
                                             ) : <span className="ui-table-th">{flexRender(h.column.columnDef.header, h.getContext())}</span>}
                                         </th>
@@ -220,6 +244,7 @@ function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, f
                     </tbody>
                 </table>
             </div>
+            )}
 
             {!loading && (
                 <div className="ui-table-foot">
@@ -268,16 +293,138 @@ function Pager<T>({ table, options }: { table: Table<T>; options: number[] }) {
     const { pageIndex, pageSize } = table.getState().pagination;
     return (
         <span className="ui-table-pager">
-            <label className="ui-table-per-page">
-                <span>Rows</span>
-                <Select size="sm" value={String(pageSize)} onChange={v => table.setPageSize(Number(v))} options={options.map(n => ({ value: String(n), label: String(n) }))} />
-            </label>
+            <span className="ui-table-per-page">
+                <FilterMenu single setting label="Rows" icon={null} options={options.map(n => ({ value: String(n), label: String(n) }))}
+                    selected={[String(pageSize)]} onChange={v => { if (v[0]) table.setPageSize(Number(v[0])); }} />
+            </span>
             <span className="ui-table-page">Page {pageIndex + 1} of {table.getPageCount()}</span>
             <Button variant="ghost" size="sm" iconOnly label="First page" icon={<ChevronsLeft aria-hidden />} className="hide-sm" disabled={!table.getCanPreviousPage()} onClick={() => table.firstPage()} />
             <Button variant="ghost" size="sm" iconOnly label="Previous page" icon={<ChevronLeft aria-hidden />} disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()} />
             <Button variant="ghost" size="sm" iconOnly label="Next page" icon={<ChevronRight aria-hidden />} disabled={!table.getCanNextPage()} onClick={() => table.nextPage()} />
             <Button variant="ghost" size="sm" iconOnly label="Last page" icon={<ChevronsRight aria-hidden />} className="hide-sm" disabled={!table.getCanNextPage()} onClick={() => table.lastPage()} />
         </span>
+    );
+}
+
+/** The list layout's one Filter button: every facet in one sheet, a section each, values with counts. */
+function FacetsMenu<T>({ table, facets }: { table: Table<T>; facets: { column: string; label: string }[] }) {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLButtonElement>(null);
+    const active = facets.reduce((n, f) => n + (((table.getColumn(f.column)?.getFilterValue() as string[] | undefined)?.length) ?? 0), 0);
+    return (
+        <>
+            <button ref={ref} type="button" className={`ui-btn secondary ui-filter${active ? " active" : ""}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                <ListFilter aria-hidden />
+                <span className="ui-btn-label">Filter{active > 0 && <span className="ui-filter-value"> · {active}</span>}</span>
+                <ChevronDown aria-hidden />
+            </button>
+            {open && (
+                <Sheet title="Filter" anchor={ref} onClose={() => setOpen(false)} width={17} menu>
+                    {facets.map(f => {
+                        const col = table.getColumn(f.column);
+                        if (!col) return null;
+                        const counts = col.getFacetedUniqueValues();
+                        const picked = (col.getFilterValue() as string[] | undefined) ?? [];
+                        const values = [...counts.keys()].filter(v => v != null && v !== "").map(String).sort();
+                        return (
+                            <div key={f.column} className="ui-facets-group" role="group" aria-label={f.label}>
+                                <span className="ui-facets-title">{f.label}</span>
+                                <ul className="ui-menu-list">
+                                    {values.map(v => {
+                                        const on = picked.includes(v);
+                                        return (
+                                            <li key={v}>
+                                                <button type="button" className="ui-menu-item" role="checkbox" aria-checked={on}
+                                                    onClick={() => { const next = on ? picked.filter(p => p !== v) : [...picked, v]; col.setFilterValue(next.length ? next : undefined); }}>
+                                                    <span className={`ui-menu-check${on ? " on" : ""}`} aria-hidden>{on && <Check size={12} strokeWidth={3} />}</span>
+                                                    <span className="ui-menu-label">{v}</span>
+                                                    <span className="ui-menu-count">{counts.get(v)}</span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        );
+                    })}
+                    {active > 0 && <button type="button" className="ui-menu-clear" onClick={() => table.resetColumnFilters()}>Clear all</button>}
+                </Sheet>
+            )}
+        </>
+    );
+}
+
+/** The filters that are on, as chips that take themselves off. */
+function ActiveFilters<T>({ table, facets, onReset }: { table: Table<T>; facets: { column: string; label: string }[]; onReset: () => void }) {
+    const chips = facets.flatMap(f => {
+        const col = table.getColumn(f.column);
+        const picked = (col?.getFilterValue() as string[] | undefined) ?? [];
+        return picked.map(v => ({ key: `${f.column}:${v}`, label: v, remove: () => { const next = picked.filter(p => p !== v); col!.setFilterValue(next.length ? next : undefined); } }));
+    });
+    return (
+        <div className="ui-table-active" aria-label="Filters on">
+            {chips.map(c => <Chip key={c.key} selected onClick={c.remove} icon={<X aria-hidden />}>{c.label}</Chip>)}
+            {chips.length > 1 && <Button variant="link" size="sm" onClick={onReset}>Clear all</Button>}
+        </div>
+    );
+}
+
+/** Sorting for the list layout: every sortable column, both ways, as one choice. */
+function SortMenu<T>({ table }: { table: Table<T> }) {
+    const cols = table.getAllLeafColumns().filter(c => c.getCanSort() && !c.id.startsWith("_"));
+    if (!cols.length) return null;
+    const name = (c: (typeof cols)[number]) => c.columnDef.meta?.label ?? (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id);
+    const options = cols.flatMap(c => {
+        const [asc, desc] = c.columnDef.meta?.sortLabels ?? [`${name(c)}, low to high`, `${name(c)}, high to low`];
+        return [{ value: `${c.id}:desc`, label: desc }, { value: `${c.id}:asc`, label: asc }];
+    });
+    const s = table.getState().sorting[0];
+    return (
+        <FilterMenu single setting label="Sort" icon={<ArrowDownUp aria-hidden />} options={options} selected={s ? [`${s.id}:${s.desc ? "desc" : "asc"}`] : []}
+            onChange={v => { if (!v[0]) return; const [id, dir] = v[0].split(":"); table.setSorting([{ id, desc: dir === "desc" }]); }} />
+    );
+}
+
+interface ListBodyProps<T> {
+    table: Table<T>; rows: Row<T>[]; loading?: boolean; pageSize?: number; noun: string; filtered: boolean; resetFilters: () => void;
+    renderRow: (row: T) => ReactNode; groupBy?: { column: string; label: (row: T) => string }; rowLead?: (row: T) => ReactNode; selectable: boolean; picking: boolean;
+    rowActions?: (row: T) => ReactNode; actionsAlways?: boolean; onRowClick?: (row: T) => void; label: string; columns: Columns<T>;
+}
+
+/** The list layout's rows: checkbox, the row itself, then its actions; optional headings between groups. */
+function ListBody<T>({ table, rows, loading, pageSize, noun, filtered, resetFilters, renderRow, groupBy, rowLead, selectable, picking, rowActions, actionsAlways, onRowClick, label, columns }: ListBodyProps<T>) {
+    const cls = ["ui-list", picking && "picking", actionsAlways && "actions-always"].filter(Boolean).join(" ");
+    if (loading) return (
+        <ul className={cls} aria-busy aria-label={label}>
+            {Array.from({ length: Math.min(pageSize ?? 5, 6) }, (_, i) => <li key={i} className="ui-list-row skeleton" aria-hidden><span className="ui-table-bone" /></li>)}
+        </ul>
+    );
+    if (rows.length === 0) return <EmptyState variant="block" action={filtered && <Button variant="link" onClick={resetFilters}>Reset filters</Button>}>No {noun} match</EmptyState>;
+    const grouped = groupBy && table.getState().sorting[0]?.id === groupBy.column;
+    const headingOf = (i: number) => (grouped ? groupBy!.label(rows[i].original) : null);
+    return (
+        <ul className={cls} aria-label={label}>
+            {rows.map((row, i) => {
+                const heading = headingOf(i);
+                const showHeading = heading != null && (i === 0 || heading !== headingOf(i - 1));
+                return [
+                    showHeading && <li key={`h-${heading}`} className="ui-list-group" aria-hidden>{heading}</li>,
+                    <li key={row.id} data-state={row.getIsSelected() ? "selected" : undefined} className={`ui-list-row${onRowClick ? " clickable" : ""}`}
+                        onClick={onRowClick ? e => { if (!(e.target as HTMLElement).closest("button, a, input, label, select")) onRowClick(row.original); } : undefined}>
+                        {selectable && rowLead ? (
+                            // The icon is the checkbox's label: hovering (or a pick elsewhere) swaps it for the box, a tap on it picks the row.
+                            <label className="ui-list-lead">
+                                <span className="ui-list-lead-icon" aria-hidden>{rowLead(row.original)}</span>
+                                <Checkbox aria-label={`Select ${rowName(columns, row)}`} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} />
+                            </label>
+                        ) : selectable ? <label className="ui-table-hit ui-list-check"><Checkbox aria-label={`Select ${rowName(columns, row)}`} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} /></label>
+                            : rowLead && <span className="ui-list-lead" aria-hidden><span className="ui-list-lead-icon">{rowLead(row.original)}</span></span>}
+                        <div className="ui-list-main">{renderRow(row.original)}</div>
+                        {rowActions && <div className="ui-list-actions">{rowActions(row.original)}</div>}
+                    </li>,
+                ];
+            })}
+        </ul>
     );
 }
 

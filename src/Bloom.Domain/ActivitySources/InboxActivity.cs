@@ -48,6 +48,8 @@ public class InboxActivity : AggregateRoot<InboxActivityId>
     public double DistanceMeters { get; private set; }
     public int? AvgHeartRate { get; private set; }
     public int? Kcal { get; private set; }
+    /// <summary>The source has a GPS track for it, fetched when it is logged.</summary>
+    public bool HasTrack { get; private set; }
     public InboxStatus Status { get; private set; }
     /// <summary>The workout it became or was merged into.</summary>
     public Guid? LoggedWorkoutId { get; private set; }
@@ -64,7 +66,7 @@ public class InboxActivity : AggregateRoot<InboxActivityId>
     }
 
     public static InboxActivity Create(UserId userId, string source, string activityId, string name, string exercise, string category,
-        DateTime startedAt, int elapsedSeconds, int movingSeconds, double distanceMeters, int? avgHeartRate, int? kcal)
+        DateTime startedAt, int elapsedSeconds, int movingSeconds, double distanceMeters, int? avgHeartRate, int? kcal, bool hasTrack = false)
     {
         var a = new InboxActivity(EntityId.New<InboxActivityId>(), userId, source, activityId)
         {
@@ -77,6 +79,7 @@ public class InboxActivity : AggregateRoot<InboxActivityId>
             DistanceMeters = distanceMeters,
             AvgHeartRate = avgHeartRate,
             Kcal = kcal,
+            HasTrack = hasTrack,
             Status = InboxStatus.Pending,
         };
         a.ValidateState();

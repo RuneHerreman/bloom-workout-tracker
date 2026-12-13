@@ -10,6 +10,9 @@ public interface ILoggedWorkoutRepository : IRepository<LoggedWorkout, LoggedWor
     Task<Optional<LoggedWorkout>> ByExternalId(UserId userId, string externalId, CancellationToken ct = default);
     Task<IReadOnlySet<string>> GetExistingExternalIds(UserId userId, IEnumerable<string> externalIds, CancellationToken ct = default);
 
+    /// <summary>The user's own workouts among <paramref name="ids"/>; ids that are someone else's or don't exist are left out.</summary>
+    Task<IReadOnlyList<LoggedWorkout>> ByIds(UserId userId, IReadOnlyCollection<LoggedWorkoutId> ids, CancellationToken ct = default);
+
     /// <summary>How many workouts the user logged from <paramref name="from"/> (inclusive) to <paramref name="to"/> (exclusive).</summary>
     Task<int> CountBetween(UserId userId, DateTime from, DateTime to, CancellationToken ct = default);
 

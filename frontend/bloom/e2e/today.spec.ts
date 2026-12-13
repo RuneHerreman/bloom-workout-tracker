@@ -18,6 +18,7 @@ const day = {
     sleep: [{
         date: "2026-12-10", source: "Oura", startUtc: "2026-12-09T22:30:00Z", endUtc: "2026-12-10T06:20:00Z", utcOffsetMinutes: 60,
         asleepMin: 445, awakeMin: 25, lightMin: 240, deepMin: 95, remMin: 110, efficiencyPct: 94, score: 82,
+        bedtime: "23:30:00", wakeTime: "07:20:00",
     }],
     heart: [],
 };

@@ -12,6 +12,11 @@ import { useExerciseDnd } from "../../templates/hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
 import { groupFlags, linkWithNext, normalizeGroups, unlinkAfter } from "../../../utils/exerciseGroups.ts";
 import LogExerciseCard from "./LogExerciseCard.tsx";
+import HeartRateRow from "./HeartRateRow.tsx";
+import { WorkoutHrContext, type WorkoutHr } from "../workoutHeartRate.ts";
+import { bpmNear, type SetPeak } from "../setPeaks.ts";
+import { getWorkoutHeartRate, saveSetPeaks } from "../api.ts";
+import { useLoad } from "../../insights/metric/useLoad.ts";
 import LogSummary from "./LogSummary.tsx";
 import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
@@ -108,6 +113,25 @@ function LogDetail({
     const [sessionRpe, setSessionRpe] = useState<number | null>(log.sessionRpe ?? null);
     // "Never" hides the whole feature here; a rating already on the log is kept untouched.
     const { preferences } = usePreferences();
+    // The device recording's heart rate: the summary row, and with per-set heart rate on, each set's peak.
+    const perSet = preferences.feedback.setHeartRate;
+    const hr = useLoad(log.recording ? `log-hr:${log.id}` : null, () => getWorkoutHeartRate(log.id));
+    const [peaks, setPeaks] = useState<SetPeak[]>(log.recording?.peaks ?? []);
+    const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
+        .filter(s => s.type !== "Cardio" && s.marker !== "WarmUp")
+        .map(s => ({ exerciseOrder: e.order, setOrder: s.order, name: exercises[e.exerciseId]?.name ?? "Exercise" }))), [log.exercises, exercises]);
+    const workoutHr = useMemo((): WorkoutHr | null => {
+        if (!perSet || !log.recording || !hr.data?.points.length || !peaks.length) return null;
+        const points = hr.data.points;
+        return {
+            start: new Date(log.recording.startedAt).getTime(), points, peaks,
+            bpmOf: (e, s) => { const p = peaks.find(x => x.exerciseOrder === e && x.setOrder === s); return p ? bpmNear(points, p.second) : null; },
+        };
+    }, [perSet, log.recording, hr.data, peaks]);
+    async function confirmPeaks(next: SetPeak[]) {
+        await saveSetPeaks(log.id, next);
+        setPeaks(next);
+    }
     const suggestionsOn = isDraft && preferences.modules.trainingScience && preferences.feedback.adjustedWeightSuggestions;
     const bodyWeight = useBodyWeight();
     const suggest = useMemo(() => {
@@ -417,7 +441,9 @@ function LogDetail({
                         onRate={handleRate}
                         onDone={() => onSessionRpePromptDone?.()}
                     />
-                ) : undefined} />
+                ) : undefined}
+                extraRows={log.recording ? <HeartRateRow log={log} hr={hr.data} loading={hr.loading} perSet={perSet && !isDraft && !unsynced}
+                    sets={hrSets} peaks={peaks} onConfirm={confirmPeaks} /> : undefined} />
             {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
 
             {readOnly ? (
@@ -437,6 +463,7 @@ function LogDetail({
 
             <QuickLogField exercises={exerciseList} recentExerciseIds={recentIds} previousSets={previousSets} onAdd={handleQuickAdd} />
 
+            <WorkoutHrContext.Provider value={workoutHr}>
             <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
                 <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
                 <SortableContext items={logExercises.map(ex => String(ex.order))} strategy={verticalListSortingStrategy}>
@@ -468,6 +495,7 @@ function LogDetail({
                     )}
                 </DragOverlay>
             </DndContext>
+            </WorkoutHrContext.Provider>
 
             {logExercises.length === 0 && (
                 <div className="log-empty-exercises">

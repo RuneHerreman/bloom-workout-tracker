@@ -37,6 +37,8 @@ public static class UpdateUserPreferencesController
             TrainingDayTargets = b.Feedback?.TrainingDayTargets,
             NutrientTargets = b.Feedback?.NutrientTargets,
             SubstituteHeartRate = b.Feedback?.SubstituteHeartRate,
+            FillHeartRateGaps = b.Feedback?.FillHeartRateGaps,
+            SetHeartRate = b.Feedback?.SetHeartRate,
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
             QuickLog = b.LoggingAids?.QuickLog,

@@ -4,10 +4,10 @@ using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.Routes;
 
-/// <param name="From">First day (inclusive).</param>
+/// <param name="From">First day (inclusive); null = all of your history (the explorer filters in the browser from there).</param>
 /// <param name="To">Last day (inclusive).</param>
 /// <param name="Sport">Only routes of this exercise (case-insensitive), e.g. "Outdoor Run"; null = every sport.</param>
-public sealed record GetRoutePolylinesInput(DateOnly From, DateOnly To, string? Sport = null);
+public sealed record GetRoutePolylinesInput(DateOnly? From, DateOnly To, string? Sport = null);
 
 /// <param name="WorkoutId">Open the workout (and its streams) with this id.</param>
 /// <param name="Polyline">Google encoded polyline, precision 5, simplified with Douglas-Peucker (at most 200 points).</param>
@@ -26,12 +26,16 @@ public class GetRoutePolylines(IUnitOfWork uow, ICurrentUser currentUser) : IUse
 
     public async Task<GetRoutePolylinesOutput> Execute(GetRoutePolylinesInput input, CancellationToken ct = default)
     {
-        if (input.To < input.From)
-            throw new InvalidRouteQueryException("'to' must be on or after 'from'.");
-        if (input.To.DayNumber - input.From.DayNumber > MaxDays)
-            throw new InvalidRouteQueryException($"A range can span at most {MaxDays} days.");
+        if (input.From is { } start)
+        {
+            if (input.To < start)
+                throw new InvalidRouteQueryException("'to' must be on or after 'from'.");
+            if (input.To.DayNumber - start.DayNumber > MaxDays)
+                throw new InvalidRouteQueryException($"A range can span at most {MaxDays} days; leave 'from' out for all of it.");
+        }
 
-        var from = input.From.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        // No start: everything. The tracks are simplified to a few hundred bytes each, so all of them stays small.
+        var from = input.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) ?? DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc);
         var to = input.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var sport = string.IsNullOrWhiteSpace(input.Sport) ? null : input.Sport.Trim();
 

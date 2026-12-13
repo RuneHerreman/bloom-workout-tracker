@@ -378,6 +378,9 @@ function UiGalleryPage() {
                         <MetricTile title="Weight trend" period="Last 30 days" to="/insights/weight" chart={<Sparkline values={WEIGHT} />} value="81.2" unit="kg" />
                         <MetricTile title="Muscle focus" period="Last 7 days" to="/insights/muscles" chart={<Sparkline values={WEIGHT} />} value="Arms" />
                         <MetricTile title="Sleep" period="Last 7 nights" to="/insights/sleep" empty="No sleep logged yet" />
+                        <MetricTile title="Sleep stages" period="Last 7 nights" to="/insights/sleep" value="7h 12" unit="last night"
+                            chart={<MiniBars values={[430, 465, null, 402, 488, 455, 432]} target={480} color="var(--chart-1)"
+                                parts={[{ color: "var(--chart-sleep-deep)", values: [70, 82, null, 60, 90, 75, 66] }, { color: "var(--chart-sleep-light)", values: [250, 270, null, 240, 280, 260, 250] }, { color: "var(--chart-sleep-rem)", values: [110, 113, null, 102, 118, 120, null] }]} />} />
                         <SkeletonTile title="Loading tile" period="Last 8 weeks" />
                         <MetricTile title={LONG} period="Last 30 days" to="/insights" chart={<Sparkline values={WEIGHT} />} value="1 234 567" unit="kg lifted" />
                         <MetricTile compact title="Protein" period="Today" to="/food" chart={<TargetBar value={90} target={140} color="var(--macro-protein)" />} value="90" unit="/ 140 g" />

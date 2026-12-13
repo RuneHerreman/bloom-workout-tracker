@@ -66,6 +66,7 @@ public static class ApplicationModule
         //      HEALTH DATA
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
         services.AddScoped<IUseCase<GetHeartRateDayInput, GetHeartRateDayOutput>, GetHeartRateDay>();
+        services.AddScoped<IUseCase<GetSleepNightInput, GetSleepNightOutput>, GetSleepNight>();
         services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 0.5)));
         services.AddScoped<IUseCase<GetReadinessInput, GetReadinessOutput>, GetReadiness>();
         services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();
@@ -115,6 +116,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
+        services.AddScoped<IUseCase<SetRouteHeartRateGapFillInput, SetRouteHeartRateGapFillOutput>, SetRouteHeartRateGapFill>();
         services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES
         services.AddSingleton<ExerciseCatalogCacheVersion>();
@@ -151,6 +153,9 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<UpdateLoggedWorkoutInput, UpdateLoggedWorkoutOutput>, UpdateLoggedWorkout>();
         services.AddScoped<IUseCase<RateLoggedWorkoutSessionInput>, RateLoggedWorkoutSession>();
         services.AddScoped<IUseCase<DeleteLoggedWorkoutInput>, DeleteLoggedWorkout>();
+        services.AddScoped<IUseCase<DeleteLoggedWorkoutsInput, DeleteLoggedWorkoutsOutput>, DeleteLoggedWorkouts>();
+        services.AddScoped<IUseCase<GetWorkoutHeartRateInput, GetWorkoutHeartRateOutput>, GetWorkoutHeartRate>();
+        services.AddScoped<IUseCase<ConfirmSetHeartRatePeaksInput>, ConfirmSetHeartRatePeaks>();
         //      BODY LOG
         services.AddScoped<IUseCase<LogBodyMeasurementInput, LogBodyMeasurementOutput>, LogBodyMeasurement>();
         services.AddScoped<IUseCase<DeleteBodyMeasurementInput>, DeleteBodyMeasurement>();

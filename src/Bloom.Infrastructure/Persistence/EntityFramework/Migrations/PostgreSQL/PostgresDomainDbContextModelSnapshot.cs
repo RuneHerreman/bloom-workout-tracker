@@ -106,10 +106,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<string>("InboxMode")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasDefaultValue("Auto");
+                        .HasColumnType("character varying(16)");
 
                     b.Property<bool>("InboxReviewOverlaps")
                         .ValueGeneratedOnAdd()
@@ -181,6 +179,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("HasTrack")
+                        .HasColumnType("boolean");
 
                     b.Property<int?>("Kcal")
                         .HasColumnType("integer");
@@ -543,6 +544,22 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<int>("UtcOffsetMinutes")
                         .HasColumnType("integer");
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Stages", "Bloom.Domain.Health.SleepSession.Stages#SleepStages", b1 =>
+                        {
+                            b1.PrimitiveCollection<string>("EndS")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("Kinds")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("StartS")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("Stages")
+                                .HasColumnType("jsonb");
+                        });
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "Date");
@@ -709,6 +726,36 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Activity", "Bloom.Domain.LoggedWorkouts.LoggedWorkout.Activity#WorkoutActivity", b1 =>
+                        {
+                            b1.Property<string>("ActivityId")
+                                .IsRequired();
+
+                            b1.Property<int?>("AvgHeartRate");
+
+                            b1.Property<int>("ElapsedSeconds");
+
+                            b1.Property<int?>("Kcal");
+
+                            b1.PrimitiveCollection<string>("PeakExerciseOrders")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("PeakSeconds")
+                                .IsRequired();
+
+                            b1.PrimitiveCollection<string>("PeakSetOrders")
+                                .IsRequired();
+
+                            b1.Property<string>("Source")
+                                .IsRequired();
+
+                            b1.Property<DateTime>("StartedAtUtc");
+
+                            b1
+                                .ToJson("Activity")
+                                .HasColumnType("jsonb");
+                        });
 
                     b.HasKey("Id");
 
@@ -1033,6 +1080,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<bool?>("HeartRateGapFill")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("HeartRateLookedUpAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1154,6 +1204,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.PrimitiveCollection<string>("EleM");
 
                             b1.PrimitiveCollection<string>("Hr");
+
+                            b1.PrimitiveCollection<string>("HrFilled");
 
                             b1.PrimitiveCollection<string>("Lat")
                                 .IsRequired();

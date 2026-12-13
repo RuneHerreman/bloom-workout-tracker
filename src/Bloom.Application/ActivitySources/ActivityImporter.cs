@@ -95,7 +95,7 @@ public class ActivityImporter(
                 if (rules is not null)
                 {
                     var item = InboxActivity.Create(userId, source.Name, listed.Id, listed.Name, listed.Exercise, listed.Category ?? "other", listed.StartedAt,
-                        listed.ElapsedSeconds, listed.MovingSeconds, listed.DistanceMeters, listed.AvgHeartRate, listed.Kcal);
+                        listed.ElapsedSeconds, listed.MovingSeconds, listed.DistanceMeters, listed.AvgHeartRate, listed.Kcal, listed.HasTrack);
                     if (!rules.AutoAccepts(item) || (rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0))
                     {
                         await inboxRepo.Save(item);

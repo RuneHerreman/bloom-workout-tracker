@@ -3,11 +3,14 @@
 
 import { shiftDate } from "../food/timeline.ts";
 
-export type RangeKey = "1D" | "1W" | "1M" | "3M" | "6M" | "1Y" | "All";
+export type RangeKey = "1D" | "1W" | "1M" | "3M" | "1Y" | "All";
 /** Same names as the server's InsightBucket. */
 export type Bucket = "Day" | "Week" | "Month";
 
-export const RANGES: readonly RangeKey[] = ["1D", "1W", "1M", "3M", "6M", "1Y", "All"];
+export const RANGES: readonly RangeKey[] = ["1D", "1W", "1M", "3M", "1Y", "All"];
+
+/** What the range picker says: one letter for one day, week, month or year. The keys stay as they are in the URL. */
+export const RANGE_LABEL: Record<RangeKey, string> = { "1D": "D", "1W": "W", "1M": "M", "3M": "3M", "1Y": "Y", All: "All" };
 
 /** The averaging that makes sense for each range: a day per point stops being readable past half a year. */
 export const BUCKETS_FOR: Record<RangeKey, readonly Bucket[]> = {
@@ -15,7 +18,6 @@ export const BUCKETS_FOR: Record<RangeKey, readonly Bucket[]> = {
     "1W": ["Day"],
     "1M": ["Day", "Week"],
     "3M": ["Day", "Week"],
-    "6M": ["Day", "Week", "Month"],
     "1Y": ["Week", "Month"],
     All: ["Week", "Month"],
 };
@@ -44,7 +46,6 @@ export function rangeStart(range: RangeKey, today: string): string | null {
         case "1W": return shiftDate(today, -6);
         case "1M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 1, d.getDate() + 1));
         case "3M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 3, d.getDate() + 1));
-        case "6M": return fromDate(new Date(d.getFullYear(), d.getMonth() - 6, d.getDate() + 1));
         case "1Y": return fromDate(new Date(d.getFullYear() - 1, d.getMonth(), d.getDate() + 1));
         case "All": return null;
     }

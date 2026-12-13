@@ -8,7 +8,8 @@ import { getFoodDay, getFoodDays } from "../../food/api.ts";
 import { shiftDate } from "../../food/timeline.ts";
 import { getLogs, peekLogs, type LoggedSet } from "../../logbook/api.ts";
 import { peekExercises, searchExercises } from "../../exercises/api.ts";
-import { getHealth, getHeartRateDay } from "../../health/api.ts";
+import { getHealth, getHeartRateDay, getSleepNight, type SleepStageKind } from "../../health/api.ts";
+import Hypnogram, { type HypnogramRow } from "../../../components/charts/Hypnogram.tsx";
 import { getRouteStreams } from "../../activity/api.ts";
 import { formatPaceMinKm } from "../../activity/activityData.ts";
 import { LB } from "../../export/bodyImport.ts";
@@ -225,15 +226,61 @@ const STAGES = [
 
 const hm = (min: number) => (min < 60 ? `${Math.round(min)}m` : `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`);
 
-// shortcut: only the totals per stage are stored, so this can't draw the night over time; store the stage intervals for that.
+/** Hypnogram rows, top to bottom: awake, then ever deeper sleep. */
+const STAGE_ROWS: HypnogramRow[] = [
+    { key: "Awake", label: "Awake", color: "var(--chart-sleep-awake)" },
+    { key: "Rem", label: "REM", color: "var(--chart-sleep-rem)" },
+    { key: "Light", label: "Light", color: "var(--chart-sleep-light)" },
+    { key: "Deep", label: "Deep", color: "var(--chart-sleep-deep)" },
+];
+const ASLEEP_ROW: HypnogramRow = { key: "Asleep", label: "Asleep", color: "var(--chart-1)" };
+
+/** The night over time when its stages are known; else how long each stage lasted. */
 function SleepDay({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const from = shiftDate(p.realToday, -LOOK_BACK);
     const { data, loading, error } = useLoad(`sleep-days:${from}`, () => getHealth(from, p.realToday));
-    let model = pending(loading, error);
-    if (data) {
-        const nights = toNights(data.sleep);
-        const day = pickDay(p, nights.map(n => n.date));
+    const nights = data ? toNights(data.sleep) : [];
+    const day = pickDay(p, nights.map(n => n.date));
+    const detail = useLoad(data ? `sleep-night:${day}` : null, () => getSleepNight(day));
+    const timeline = detail.data?.night?.stages.length ? detail.data.night : null;
+
+    if (data && timeline) {
+        const night = nights.find(n => n.date === day);
+        const start = Date.parse(timeline.start);
+        const totalMin = (Date.parse(timeline.end) - start) / 60_000;
+        const present = new Set(timeline.stages.map(s => s.stage));
+        const rows = present.has("Asleep")
+            ? [STAGE_ROWS[0], ASLEEP_ROW, ...STAGE_ROWS.slice(1).filter(r => present.has(r.key as SleepStageKind))]
+            : STAGE_ROWS;
+        const name = new Map(rows.map(r => [r.key, r.label]));
+        const at = (min: number) => hhmm(new Date(start + min * 60_000));
+        const totals = STAGES.map(s => ({ ...s, min: timeline[s.key] })).filter(s => s.min != null);
+        const model = dayModel(day, {
+            marks: timeline.stages.map(s => ({
+                tick: "", label: `${name.get(s.stage)} · ${at(s.startMin)} to ${at(s.endMin)}`,
+                values: { [s.stage]: 1 }, value: hm(s.endMin - s.startMin),
+            })),
+            series: [],
+            summary: {
+                label: "Asleep", value: hm(night?.asleepMin ?? timeline.asleepMin),
+                diff: { label: "In bed", value: `${at(0)} to ${at(totalMin)}`, tone: "neutral" },
+            },
+            legend: rows.map(r => ({ label: r.label, color: r.color, kind: "bar" as const })),
+            empty: "No sleep recorded for this night.",
+            rows: totals.map(s => ({ key: s.key, label: s.label, value: hm(s.min!) })),
+        });
+        return (
+            <MetricPage title={def.title} model={model} {...rangeProps(p)}
+                chart={pick => (
+                    <Hypnogram rows={rows} spans={timeline.stages.map(s => ({ row: s.stage, startMin: s.startMin, endMin: s.endMin }))}
+                        start={start} totalMin={totalMin} {...pick} />
+                )} />
+        );
+    }
+
+    let model = pending(loading || detail.loading, error ?? detail.error);
+    if (data && detail.data) {
         const night = nights.find(n => n.date === day);
         const staged = night && hasStages(night);
         const marks: Mark[] = !night ? [] : (staged
@@ -258,15 +305,14 @@ function SleepDay({ def }: { def: MetricDef }) {
 // ── Heart rate ───────────────────────────────────────────────────────────────
 
 const SLOT = 5;
-const SLOTS = (24 * 60) / SLOT;
 
 function HeartRateDay({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const from = shiftDate(p.realToday, -LOOK_BACK);
     const days = useLoad(`hr-days:${from}`, () => getHealth(from, p.realToday));
     const day = pickDay(p, (days.data?.heartRate ?? []).map(d => d.date));
-    const summary = days.data?.heartRate.find(d => d.date === day);
     const readings = useLoad(days.data ? `hr-day:${day}` : null, () => getHeartRateDay(day));
+    const summary = readings.data?.avgBpm != null ? readings.data : null;
     // Without zones (the request failed) the line just stays one colour.
     const zones = useLoad("hr-zones", getZones);
     const bounds = zones.data ? zones.data.zones?.upperBounds ?? zones.data.automatic.upperBounds : null;
@@ -274,10 +320,12 @@ function HeartRateDay({ def }: { def: MetricDef }) {
     let model = pending(days.loading || readings.loading, days.error ?? readings.error);
     if (days.data && readings.data && !zones.loading) {
         const bySlot = new Map(readings.data.slots.map(s => [s.minute / SLOT, s.bpm]));
-        // Stored days are UTC days; the labels are your own clock.
-        const at = (slot: number) => hhmm(new Date(Date.parse(`${day}T00:00:00Z`) + slot * SLOT * 60_000));
-        const marks: Mark[] = !bySlot.size ? [] : Array.from({ length: SLOTS }, (_, i) => ({
-            tick: i % (SLOTS / 4) === 0 ? at(i) : "", label: at(i), values: { v: bySlot.get(i) ?? null },
+        // Midnight to midnight on your clock; a day the clocks change is an hour shorter or longer.
+        const slots = Math.round(readings.data.minutes / SLOT);
+        const midnight = new Date(`${day}T00:00:00`).getTime();
+        const at = (slot: number) => hhmm(new Date(midnight + slot * SLOT * 60_000));
+        const marks: Mark[] = !bySlot.size ? [] : Array.from({ length: slots }, (_, i) => ({
+            tick: i % 72 === 0 ? at(i) : "", label: at(i), values: { v: bySlot.get(i) ?? null },
             value: bySlot.has(i) ? fmt(bySlot.get(i)!) : "–",
             unit: bounds && bySlot.has(i) ? `bpm · ${ZONE_NAMES[zoneOf(bounds, bySlot.get(i)!)]}` : "bpm",
         }));
@@ -286,7 +334,7 @@ function HeartRateDay({ def }: { def: MetricDef }) {
             series: [{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }],
             summary: {
-                label: "Average", value: summary ? fmt(summary.avgBpm) : "–", unit: "bpm",
+                label: "Average", value: summary ? fmt(summary.avgBpm!) : "–", unit: "bpm",
                 diff: summary ? { label: "Range", value: `${summary.minBpm} to ${summary.maxBpm} bpm`, tone: "neutral" } : null,
             },
             legend: bounds

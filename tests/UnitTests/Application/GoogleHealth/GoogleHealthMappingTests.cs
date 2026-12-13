@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.HealthSources;
+using Bloom.Domain.Health;
 using Bloom.Infrastructure.WebApi.Controllers.GoogleHealth;
 
 namespace UnitTests.Application.GoogleHealth;
@@ -20,6 +21,24 @@ public sealed class GoogleHealthMappingTests
         Assert.Equal((300, 60, 90, 30, 450), (m.LightMin!.Value, m.DeepMin!.Value, m.RemMin!.Value, m.AwakeMin!.Value, m.AsleepMin));
         Assert.Equal(("sleep:n", 60), (m.ExternalId, m.UtcOffsetMinutes));
         Assert.Equal(new DateTime(2026, 3, 8, 6, 0, 0, DateTimeKind.Utc), m.EndUtc);
+    }
+
+    [Fact]
+    public void Staged_sleep_keeps_the_night_over_time()
+    {
+        var m = HealthMapping.ToSleep(new SleepRecord("n", Wake.AddHours(-8), Wake,
+            [Stage("LIGHT", 8, 5), Stage("DEEP", 5, 4), Stage("AWAKE", 4, 3.5), Stage("UNKNOWN", 3.5, 2), Stage("LIGHT", 2, 0)]))!;
+
+        Assert.Equal(
+            [new SleepStageSpan(SleepStageKind.Light, 0, 10_800), new SleepStageSpan(SleepStageKind.Deep, 10_800, 14_400),
+             new SleepStageSpan(SleepStageKind.Awake, 14_400, 16_200), new SleepStageSpan(SleepStageKind.Light, 21_600, 28_800)],
+            m.Stages!.Spans);
+    }
+
+    [Fact]
+    public void Sleep_without_stages_has_no_timeline()
+    {
+        Assert.Null(HealthMapping.ToSleep(new SleepRecord("n", Wake.AddMinutes(-415), Wake, []))!.Stages);
     }
 
     [Fact]

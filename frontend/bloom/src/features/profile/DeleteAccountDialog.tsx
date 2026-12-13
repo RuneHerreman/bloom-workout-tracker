@@ -1,5 +1,4 @@
 import { X, AlertTriangle } from "lucide-react";
-import { useBackCloses } from "../../hooks/useBackCloses.ts";
 
 interface DeleteAccountDialogProps {
     showDeleteConfirm: boolean;
@@ -15,7 +14,6 @@ function DeleteAccountDialog({
     handleDeleteAccount,
 }: DeleteAccountDialogProps) {
     // Back (the phone gesture) closes it instead of leaving the page.
-    useBackCloses(() => setShowDeleteConfirm(false), showDeleteConfirm);
     if (!showDeleteConfirm) return null;
 
     const canDelete = deleteConfirmText === "DELETE";

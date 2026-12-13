@@ -1,15 +1,38 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import Button from "../../../components/ui/Button.tsx";
 import { shiftDate } from "../../food/timeline.ts";
 import { bucketLabel } from "../range.ts";
 
-/** Which day the 1D view shows, with a step back and forward; nothing lies past today. */
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Which day the 1D view shows: the steps back and forward together on the left, the day in the middle (it opens a
+ * calendar), and "Today" on the right when you're elsewhere. Nothing lies past today.
+ */
 function DayNav({ day, today, onDay }: { day: string; today: string; onDay: (d: string) => void }) {
+    const input = useRef<HTMLInputElement>(null);
+    const openPicker = () => {
+        const el = input.current;
+        if (!el) return;
+        try { el.showPicker(); } catch { el.focus(); }
+    };
     return (
         <div className="metric-day">
-            <Button variant="ghost" size="sm" iconOnly label="Previous day" icon={<ChevronLeft size={18} aria-hidden />} onClick={() => onDay(shiftDate(day, -1))}></Button>
-            <span className="metric-day-label" aria-live="polite">{bucketLabel(day, "Day")}</span>
-            <Button variant="ghost" size="sm" iconOnly label="Next day" icon={<ChevronRight size={18} aria-hidden />} disabled={day >= today} onClick={() => onDay(shiftDate(day, 1))}></Button>
+            <span className="metric-day-steps">
+                <Button variant="ghost" size="sm" iconOnly label="Previous day" icon={<ChevronLeft size={18} aria-hidden />} onClick={() => onDay(shiftDate(day, -1))}></Button>
+                <Button variant="ghost" size="sm" iconOnly label="Next day" icon={<ChevronRight size={18} aria-hidden />} disabled={day >= today} onClick={() => onDay(shiftDate(day, 1))}></Button>
+            </span>
+            <span className="metric-day-pick">
+                <Button variant="ghost" size="sm" icon={<CalendarDays size={16} aria-hidden />} onClick={openPicker} aria-live="polite">
+                    {day === today ? "Today" : bucketLabel(day, "Day")}
+                </Button>
+                <input ref={input} type="date" className="metric-day-input" value={day} max={today} tabIndex={-1} aria-hidden
+                    onChange={e => { const v = e.target.value; if (DATE_RE.test(v) && v <= today) onDay(v); }} />
+            </span>
+            <span className="metric-day-end">
+                {day < today && <Button variant="soft" size="sm" onClick={() => onDay(today)}>Today</Button>}
+            </span>
         </div>
     );
 }

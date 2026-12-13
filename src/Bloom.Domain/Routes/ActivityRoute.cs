@@ -40,6 +40,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     public HeartRateSource? HeartRateSource { get; private set; }
     /// <summary>When a source was last asked for heart rate for this activity and (maybe) found none; throttles the lookups.</summary>
     public DateTime? HeartRateLookedUpAt { get; private set; }
+    /// <summary>The user's choice for this activity: fill gaps in its heart rate (true), never (false), or follow the setting (null).</summary>
+    public bool? HeartRateGapFill { get; private set; }
     /// <summary>Moving time per heart-rate zone, as of the zones in <see cref="ZoneTimes.Fingerprint"/>; null until counted.</summary>
     public ZoneTimes? ZoneTimes { get; private set; }
     /// <summary>The fastest stretches inside the activity (see <see cref="ValueObjects.BestEfforts"/>); null until calculated.</summary>
@@ -112,23 +114,78 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     }
 
     /// <summary>
-    /// Gives a route without heart rate one from another source (same length as the streams, null where there was no sample).
-    /// Never replaces the file's own heart rate. Summary heart rate follows, and the zone counting is dropped so it is redone.
+    /// Gives a route whose own heart rate is missing or unusable (<see cref="HeartRateQuality.IsUsable"/>) one from another
+    /// source (same length as the streams, null where there was no sample). Usable own heart rate is never replaced (its
+    /// gaps can be filled with <see cref="FillHeartRateGaps"/>); reprocessing the file brings the original back. Summary
+    /// heart rate follows, and the zone counting is dropped so it is redone.
     /// </summary>
     public void SubstituteHeartRate(int?[] hr, HeartRateSource source, DateTime now)
     {
-        if (Status != RouteStatus.Processed || Streams is not { } streams || Stats is not { } stats)
-            throw new InvalidOperationException("Only a processed route can borrow heart rate.");
-        if (streams.Hr is not null && HeartRateSource is null)
-            throw new InvalidOperationException("The activity has its own heart rate; it is never replaced.");
+        var (streams, _) = RequireProcessed();
+        if (HeartRateSource is null && HeartRateQuality.IsUsable(streams.Hr))
+            throw new InvalidOperationException("The activity has usable heart rate of its own; it is never replaced.");
         if (hr.Length != streams.Count) throw new ArgumentException("One heart rate value per sample.", nameof(hr));
-        var values = hr.Where(h => h is > 0).Select(h => h!.Value).ToList();
-        if (values.Count == 0) throw new ArgumentException("No heart rate to store.", nameof(hr));
+        if (!hr.Any(HeartRateQuality.IsReading)) throw new ArgumentException("No heart rate to store.", nameof(hr));
 
-        Streams = streams with { Hr = hr };
-        Stats = stats with { AvgHr = Math.Round(values.Average(), 1), MaxHr = values.Max() };
+        SetHeartRate(streams with { Hr = hr, HrFilled = null });
         HeartRateSource = source;
         HeartRateLookedUpAt = now;
+    }
+
+    /// <summary>
+    /// Fills the gaps in the file's own heart rate with <paramref name="borrowed"/> (same length as the streams), marking
+    /// each filled point so <see cref="UnfillHeartRateGaps"/> can take them out again. Returns how many points were filled.
+    /// </summary>
+    public int FillHeartRateGaps(int?[] borrowed, DateTime now)
+    {
+        var (streams, _) = RequireProcessed();
+        if (HeartRateSource is not null || !HeartRateQuality.IsUsable(streams.Hr))
+            throw new InvalidOperationException("Only usable heart rate of the activity's own has gaps to fill.");
+        if (borrowed.Length != streams.Count) throw new ArgumentException("One heart rate value per sample.", nameof(borrowed));
+
+        var hr = (int?[])streams.Hr!.Clone();
+        var filled = streams.HrFilled is { } f ? (bool[])f.Clone() : new bool[hr.Length];
+        var count = 0;
+        for (var i = 0; i < hr.Length; i++)
+        {
+            if (HeartRateQuality.IsReading(hr[i]) || !HeartRateQuality.IsReading(borrowed[i])) continue;
+            hr[i] = borrowed[i];
+            filled[i] = true;
+            count++;
+        }
+        HeartRateLookedUpAt = now;
+        if (count == 0) return 0;
+        SetHeartRate(streams with { Hr = hr, HrFilled = filled });
+        return count;
+    }
+
+    /// <summary>Takes the filled points out again: the file's own heart rate, gaps and all.</summary>
+    public void UnfillHeartRateGaps()
+    {
+        var (streams, _) = RequireProcessed();
+        if (streams.HrFilled is not { } filled || streams.Hr is not { } hr) return;
+        var own = hr.Select((h, i) => filled[i] ? null : h).ToArray();
+        SetHeartRate(streams with { Hr = own, HrFilled = null });
+    }
+
+    /// <summary>The user's choice for this activity's gaps; null follows the setting. Filling or emptying is the caller's next step.</summary>
+    public void ChooseHeartRateGapFill(bool? fill) => HeartRateGapFill = fill;
+
+    private (RouteStreams Streams, RouteStats Stats) RequireProcessed() =>
+        Status == RouteStatus.Processed && Streams is { } streams && Stats is { } stats
+            ? (streams, stats)
+            : throw new InvalidOperationException("Only a processed route has heart rate to change.");
+
+    /// <summary>New heart rate: the summary follows and zones are recounted.</summary>
+    private void SetHeartRate(RouteStreams streams)
+    {
+        var readings = streams.Hr?.Where(HeartRateQuality.IsReading).Select(h => h!.Value).ToList() ?? [];
+        Streams = streams;
+        Stats = Stats! with
+        {
+            AvgHr = readings.Count > 0 ? Math.Round(readings.Average(), 1) : null,
+            MaxHr = readings.Count > 0 ? readings.Max() : null,
+        };
         ZoneTimes = null;
     }
 

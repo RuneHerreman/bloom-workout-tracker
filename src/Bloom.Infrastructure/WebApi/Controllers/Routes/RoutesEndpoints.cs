@@ -30,6 +30,10 @@ public static class RoutesEndpoints
             .WithName(nameof(GetRouteStreamsController))
             .WithDescription("Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id.");
 
+        routeGroup.MapPut("/{WorkoutId:guid}/heart-rate/gap-fill", SetRouteHeartRateGapFillController.Invoke)
+            .WithName(nameof(SetRouteHeartRateGapFillController))
+            .WithDescription("Fills the gaps in one activity's own heart rate from the heart rate stored from your watch (fill true), or takes the filled points out again (false). The choice sticks to the activity.");
+
         return routeGroup;
     }
 }

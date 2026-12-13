@@ -40,7 +40,11 @@ public sealed record OverviewCardio(IReadOnlyList<decimal> WeeklyKm, BestEffortD
 
 /// <summary>Seven days ending today (VO2 max: 90, it updates rarely), oldest first; a day without a reading is null.</summary>
 public sealed record OverviewHealth(IReadOnlyList<int?> SleepMin, IReadOnlyList<decimal?> Hrv, IReadOnlyList<int?> RestingHr, IReadOnlyList<int?> Steps,
-    IReadOnlyList<decimal?> HeartRate, IReadOnlyList<decimal?> Vo2Max, IReadOnlyList<decimal?> SpO2, IReadOnlyList<decimal?> Respiratory);
+    IReadOnlyList<decimal?> HeartRate, IReadOnlyList<decimal?> Vo2Max, IReadOnlyList<decimal?> SpO2, IReadOnlyList<decimal?> Respiratory,
+    IReadOnlyList<OverviewSleepStages?> SleepStages);
+
+/// <summary>One night's minutes per stage, for a stacked bar; null when the source has no stages for it.</summary>
+public sealed record OverviewSleepStages(int DeepMin, int LightMin, int RemMin);
 
 public sealed record OverviewFoodDay(bool Logged, decimal Kcal, decimal ProteinG, decimal FatG, decimal CarbsG);
 
@@ -156,8 +160,14 @@ public class GetInsightsOverview(
             [.. days.Select(d => data.HeartRate.FirstOrDefault(h => h.Date == d)?.AvgBpm)],
             [.. Enumerable.Range(0, Vo2Days).Select(i => data.Heart.FirstOrDefault(h => h.Date == today.AddDays(i - Vo2Days + 1))?.Vo2Max)],
             [.. days.Select(d => data.Heart.FirstOrDefault(h => h.Date == d)?.SpO2Pct)],
-            [.. days.Select(d => data.Heart.FirstOrDefault(h => h.Date == d)?.RespiratoryRate)]);
+            [.. days.Select(d => data.Heart.FirstOrDefault(h => h.Date == d)?.RespiratoryRate)],
+            [.. days.Select(d => Stages(data.Sleep.Where(s => s.Date == d).ToList()))]);
     }
+
+    private static OverviewSleepStages? Stages(IReadOnlyList<SleepSessionData> night) =>
+        night.Any(s => s.DeepMin != null || s.LightMin != null || s.RemMin != null)
+            ? new OverviewSleepStages(night.Sum(s => s.DeepMin ?? 0), night.Sum(s => s.LightMin ?? 0), night.Sum(s => s.RemMin ?? 0))
+            : null;
 
     private async Task<OverviewFood> Food(DateOnly today, CancellationToken ct)
     {

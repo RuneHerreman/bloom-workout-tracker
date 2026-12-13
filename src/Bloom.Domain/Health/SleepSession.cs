@@ -1,3 +1,4 @@
+using Bloom.Domain.Health.ValueObjects;
 using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 
@@ -32,6 +33,8 @@ public class SleepSession : AggregateRoot<SleepSessionId>, IHealthRecord
     public int AsleepMin { get; private set; }
     public decimal? EfficiencyPct { get; private set; }
     public int? Score { get; private set; }
+    /// <summary>The night over time, when the source reports its stages; null for older imports and sources without them.</summary>
+    public SleepStages? Stages { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -48,10 +51,10 @@ public class SleepSession : AggregateRoot<SleepSessionId>, IHealthRecord
     public static SleepSession Create(UserId userId, HealthDataSource source, string externalId,
         DateTime startUtc, DateTime endUtc, int utcOffsetMinutes, int asleepMin,
         int? awakeMin = null, int? lightMin = null, int? deepMin = null, int? remMin = null,
-        decimal? efficiencyPct = null, int? score = null)
+        decimal? efficiencyPct = null, int? score = null, SleepStages? stages = null)
     {
         var s = new SleepSession(EntityId.New<SleepSessionId>(), userId, source, externalId);
-        s.Apply(startUtc, endUtc, utcOffsetMinutes, asleepMin, awakeMin, lightMin, deepMin, remMin, efficiencyPct, score);
+        s.Apply(startUtc, endUtc, utcOffsetMinutes, asleepMin, awakeMin, lightMin, deepMin, remMin, efficiencyPct, score, stages);
         s.ValidateState();
         return s;
     }
@@ -59,9 +62,9 @@ public class SleepSession : AggregateRoot<SleepSessionId>, IHealthRecord
     /// <summary>A fresh reading of the same sleep from the same source: replaces everything, and recomputes <see cref="Date"/>.</summary>
     public void Update(DateTime startUtc, DateTime endUtc, int utcOffsetMinutes, int asleepMin,
         int? awakeMin = null, int? lightMin = null, int? deepMin = null, int? remMin = null,
-        decimal? efficiencyPct = null, int? score = null)
+        decimal? efficiencyPct = null, int? score = null, SleepStages? stages = null)
     {
-        Apply(startUtc, endUtc, utcOffsetMinutes, asleepMin, awakeMin, lightMin, deepMin, remMin, efficiencyPct, score);
+        Apply(startUtc, endUtc, utcOffsetMinutes, asleepMin, awakeMin, lightMin, deepMin, remMin, efficiencyPct, score, stages);
         UpdatedAt = DateTime.UtcNow;
         ValidateState();
     }
@@ -71,7 +74,7 @@ public class SleepSession : AggregateRoot<SleepSessionId>, IHealthRecord
         DateOnly.FromDateTime(endUtc.AddMinutes(utcOffsetMinutes));
 
     private void Apply(DateTime startUtc, DateTime endUtc, int utcOffsetMinutes, int asleepMin,
-        int? awakeMin, int? lightMin, int? deepMin, int? remMin, decimal? efficiencyPct, int? score)
+        int? awakeMin, int? lightMin, int? deepMin, int? remMin, decimal? efficiencyPct, int? score, SleepStages? stages)
     {
         StartUtc = startUtc;
         EndUtc = endUtc;
@@ -83,6 +86,7 @@ public class SleepSession : AggregateRoot<SleepSessionId>, IHealthRecord
         RemMin = remMin;
         EfficiencyPct = HealthValidation.Round(efficiencyPct, 1);
         Score = score;
+        Stages = stages;
         if (endUtc.Kind == DateTimeKind.Utc && utcOffsetMinutes is >= MinUtcOffsetMinutes and <= MaxUtcOffsetMinutes)
             Date = WakeDate(endUtc, utcOffsetMinutes);
     }
@@ -106,5 +110,7 @@ public class SleepSession : AggregateRoot<SleepSessionId>, IHealthRecord
         HealthValidation.InRange(Score, 0, 100, nameof(Score));
         if (AsleepMin > (EndUtc - StartUtc).TotalMinutes)
             throw new ArgumentException("Time asleep cannot exceed the length of the session.", nameof(AsleepMin));
+        if (Stages is { } stages && stages.EndS.Max() > (EndUtc - StartUtc).TotalSeconds + 60)
+            throw new ArgumentException("The stages lie inside the sleep.", nameof(Stages));
     }
 }

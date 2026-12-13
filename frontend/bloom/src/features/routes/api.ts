@@ -11,11 +11,12 @@ const cache = new Map<string, Promise<RoutePolylineData[]>>();
  * optionally for one sport. The explorer asks once for everything and filters in the browser,
  * so changing a filter never waits on the server.
  */
-export function getRoutePolylines(from: string, to: string, sport?: string): Promise<RoutePolylineData[]> {
+/** `from` null: all of your history. */
+export function getRoutePolylines(from: string | null, to: string, sport?: string): Promise<RoutePolylineData[]> {
     const key = `${from}|${to}|${sport ?? ""}`;
     let hit = cache.get(key);
     if (!hit) {
-        const query = `from=${from}&to=${to}${sport ? `&sport=${encodeURIComponent(sport)}` : ""}`;
+        const query = `${from ? `from=${from}&` : ""}to=${to}${sport ? `&sport=${encodeURIComponent(sport)}` : ""}`;
         hit = fetchFromServer<RoutePolylinesOutput>(`routes/polylines?${query}`, "GET")
             .then(r => r.routes)
             .catch(e => { cache.delete(key); throw e; });

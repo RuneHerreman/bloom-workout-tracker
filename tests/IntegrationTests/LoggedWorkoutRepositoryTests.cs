@@ -45,6 +45,33 @@ public sealed class LoggedWorkoutRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task A_recording_round_trips_without_peaks_and_with_confirmed_ones()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var workout = LoggedWorkout.Create(user.Id, "Merged session",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 8, 80m, WeightUnit.Kg, 2), LoggedSet.CreateStrength(1, 8, 80m, WeightUnit.Kg, 2)])]);
+        var start = new DateTime(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
+        workout.AttachActivity(WorkoutActivity.Create("google-health", "a1", start, 2700, 118, 120));
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout)); // no peaks yet: an inbox accept or merge
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var repo = new LoggedWorkoutRepository(ctx);
+            var loaded = (await repo.ById(workout.Id)).Value;
+            Assert.Empty(loaded.Activity!.Peaks);
+            loaded.ConfirmSetPeaks([new SetHeartRatePeak(0, 0, 250), new SetHeartRatePeak(0, 1, 730)]);
+            await repo.Save(loaded);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var verify = db.NewDomainContext();
+        var again = (await new LoggedWorkoutRepository(verify).ById(workout.Id)).Value;
+        Assert.Equal([250, 730], again.Activity!.Peaks.Select(p => p.Second));
+        Assert.Equal(118, again.Activity.AvgHeartRate);
+    }
+
+    [SkippableFact]
     public async Task Logged_workout_is_found_by_its_external_id_per_user()
     {
         db.SkipIfUnavailable();

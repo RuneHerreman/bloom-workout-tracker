@@ -1,16 +1,56 @@
 import { HeartPulse } from "lucide-react";
+import { useId, useState } from "react";
+import Switch from "../../../components/ui/Switch.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import type { Streams } from "../activityData.ts";
+import { setHeartRateGapFill } from "../api.ts";
 
-/** Says when the heart rate on this activity was borrowed from Google Health instead of recorded in its file. */
-function ActivityHrSource({ streams }: { streams: Streams }) {
+/**
+ * Where this activity's heart rate came from, when it isn't simply the file's own: borrowed from Google Health (the file
+ * had none, or none worth using), or the file's own with gaps, which can be filled from the watch for this activity.
+ */
+function ActivityHrSource({ streams, onChange }: { streams: Streams; onChange: (streams: Streams) => void }) {
     const { preferences } = usePreferences();
-    if (streams.hrSource !== "GoogleHealth" || !preferences.feedback.substituteHeartRate) return null;
+    const labelId = useId();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    if (streams.hrSource === "GoogleHealth") {
+        if (!preferences.feedback.substituteHeartRate) return null;
+        return (
+            <p className="activity-zones-note" data-testid="hr-source">
+                <HeartPulse size={18} aria-hidden />
+                <span>Heart rate from Google Health: this activity's file had none worth using, so Bloom used what your watch recorded at the same time.</span>
+            </p>
+        );
+    }
+    if (!streams.hrHasGaps) return null;
+
+    const filled = streams.hrFilled?.filter(Boolean).length ?? 0;
+    const share = Math.round((filled / Math.max(1, streams.count)) * 100);
+    const on = filled > 0;
+    async function change(fill: boolean) {
+        setBusy(true);
+        setError(null);
+        try { onChange(await setHeartRateGapFill(streams.workoutId, fill)); }
+        catch { setError("Couldn't change that. Try again."); }
+        finally { setBusy(false); }
+    }
     return (
-        <p className="activity-zones-note" data-testid="hr-source">
+        <div className="activity-hr-gaps" data-testid="hr-gaps">
             <HeartPulse size={18} aria-hidden />
-            <span>Heart rate from Google Health: this activity's file had none, so Bloom used what your watch recorded at the same time.</span>
-        </p>
+            <p>
+                <span id={labelId} className="activity-hr-gaps-title">Fill heart-rate gaps</span>
+                <span className="activity-hr-gaps-sub" role={error ? "alert" : undefined}>
+                    {error ?? (on
+                        ? `${share < 1 ? "<1" : share} % filled in from what your watch recorded.`
+                        : streams.hrGapFill === true
+                            ? "Your watch has nothing for these gaps (yet)."
+                            : "Your strap dropped out now and then. Fill those gaps from your watch?")}
+                </span>
+            </p>
+            <Switch checked={on || streams.hrGapFill === true} onChange={change} labelledBy={labelId} disabled={busy} />
+        </div>
     );
 }
 

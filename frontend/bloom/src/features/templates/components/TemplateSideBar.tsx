@@ -28,10 +28,6 @@ function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateS
     return (
         <aside className="feature-sidebar">
             <div className="feature-sidebar-header">
-                <div className="feature-sidebar-title-row">
-                    <span className="feature-sidebar-title">Your templates</span>
-                    {!loading && (<span className="feature-sidebar-count">{templates.length}</span>)}
-                </div>
                 <div className="feature-sidebar-tools">
                     <SearchField value={query} onChange={setQuery} placeholder="Search templates" />
                     <FilterMenu iconOnly label="Type" options={FILTERS.map(f => ({ value: f, label: f }))}

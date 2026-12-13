@@ -8,7 +8,7 @@ namespace Bloom.Application.HealthSources;
 /// <summary>A sleep in Bloom's terms, ready for <c>SleepSession.Create</c>.</summary>
 public sealed record MappedSleep(
     string ExternalId, DateTime StartUtc, DateTime EndUtc, int UtcOffsetMinutes,
-    int AsleepMin, int? AwakeMin, int? LightMin, int? DeepMin, int? RemMin);
+    int AsleepMin, int? AwakeMin, int? LightMin, int? DeepMin, int? RemMin, SleepStages? Stages = null);
 
 /// <summary>Turns a health source's records into Bloom's source-agnostic health data. Pure, so it is tested with fixtures.</summary>
 public static class HealthMapping
@@ -39,7 +39,7 @@ public static class HealthMapping
     /// Lines heart-rate samples up with a track's resampled points: each point takes the nearest sample within
     /// <see cref="HeartRateTolerance"/> (null where there is none). Null when too little of the track is covered.
     /// </summary>
-    public static int?[]? AlignHeartRate(RouteStreams streams, DateTime trackStartUtc, IReadOnlyList<HeartRateSample> samples)
+    public static int?[]? AlignHeartRate(RouteStreams streams, DateTime trackStartUtc, IReadOnlyList<HeartRateSample> samples, double minCoverage = MinHeartRateCoverage)
     {
         if (streams.TimeS is not { } times || samples.Count == 0) return null;
         var start = new DateTimeOffset(DateTime.SpecifyKind(trackStartUtc, DateTimeKind.Utc));
@@ -58,7 +58,7 @@ public static class HealthMapping
             result[i] = best.Bpm;
             covered++;
         }
-        return covered >= result.Length * MinHeartRateCoverage ? result : null;
+        return covered > 0 && covered >= result.Length * minCoverage ? result : null;
     }
 
     /// <summary>
@@ -94,8 +94,31 @@ public static class HealthMapping
             r.Stages.Count == 0 ? null : awake,
             staged ? light : null,
             staged ? deep : null,
-            staged ? rem : null);
+            staged ? rem : null,
+            ToStages(r));
     }
+
+    /// <summary>The night over time: each stage stretch from the sleep's start, clipped to the sleep. Null without stages.</summary>
+    public static SleepStages? ToStages(SleepRecord r)
+    {
+        var total = (int)Math.Floor((r.End - r.Start).TotalSeconds);
+        var spans = r.Stages
+            .Select(s => (Kind: StageKind(s.Type), Start: (int)Math.Max(0, (s.Start - r.Start).TotalSeconds), End: (int)Math.Min(total, (s.End - r.Start).TotalSeconds)))
+            .Where(s => s.Kind is not null && s.End > s.Start)
+            .Select(s => new SleepStageSpan(s.Kind!.Value, s.Start, s.End))
+            .ToList();
+        return spans.Count is > 0 and <= SleepStages.MaxSpans ? SleepStages.Create(spans) : null;
+    }
+
+    private static SleepStageKind? StageKind(string type) => type.ToUpperInvariant() switch
+    {
+        "AWAKE" => SleepStageKind.Awake,
+        "LIGHT" => SleepStageKind.Light,
+        "DEEP" => SleepStageKind.Deep,
+        "REM" => SleepStageKind.Rem,
+        "ASLEEP" or "RESTLESS" => SleepStageKind.Asleep,
+        _ => null,
+    };
 
     /// <summary>One day's heart and recovery numbers from Google; any of them may be missing.</summary>
     public sealed record HeartDay(DateOnly Date, int? RestingHr, decimal? Hrv, decimal? SpO2, decimal? Respiratory, decimal? Vo2Max);

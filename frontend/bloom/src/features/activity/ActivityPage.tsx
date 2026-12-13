@@ -104,7 +104,7 @@ function ActivityContent({ id }: { id: string }) {
                             <ActivityMap streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} />
                         </ActivitySection>
                         <ActivitySection id="charts" title="Analysis">
-                            <ActivityHrSource streams={streams} />
+                            <ActivityHrSource streams={streams} onChange={next => setResult({ id, streams: next })} />
                             <ActivityCharts streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} onSelect={setSelection} />
                             <div ref={statsRef} className="activity-selection-slot">
                                 {selection && <SelectionStats streams={streams} range={selection} onClear={clearSelection} />}

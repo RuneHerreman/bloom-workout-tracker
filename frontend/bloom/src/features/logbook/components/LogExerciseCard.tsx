@@ -19,6 +19,7 @@ import { PlusIcon, GripVertical, X, MapPin, StickyNote, ChevronRight, Link2 } fr
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
+import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
 
 interface LogExerciseCardProps {
     id: string;
@@ -205,6 +206,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     <p className="exercise-info" title={exerciseInfo?.targetMuscles.join(", ")}>{exerciseType} · {muscleLine(exerciseInfo?.targetMuscles)}</p>
                 </div>
                 <div className="exercise-card-actions">
+                    <ExerciseHeartRate exerciseOrder={exercise.order} name={exerciseName} />
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseName}`}><GripVertical size={16} /></span>
                     <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseName}`} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
                 </div>

@@ -21,6 +21,8 @@ export interface InboxActivityData {
     avgHeartRate: number | null;
     kcal: number | null;
     overlaps: InboxOverlapData[];
+    /** It comes with a GPS route (logged with it). */
+    hasRoute?: boolean;
 }
 
 export interface GetActivityInboxOutput {

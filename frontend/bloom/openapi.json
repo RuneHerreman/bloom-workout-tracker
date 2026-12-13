@@ -1417,6 +1417,113 @@
         ]
       }
     },
+    "/api/logs/{LoggedWorkoutId}/heart-rate": {
+      "get": {
+        "tags": [
+          "Logs"
+        ],
+        "description": "Heart rate during the workout\u0027s device recording (merged from the inbox), from your stored heart-rate samples.",
+        "operationId": "GetWorkoutHeartRateController",
+        "parameters": [
+          {
+            "name": "LoggedWorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWorkoutHeartRateOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/logs/{LoggedWorkoutId}/heart-rate/peaks": {
+      "put": {
+        "tags": [
+          "Logs"
+        ],
+        "description": "Save which peak of the workout\u0027s recording belongs to which set; the list replaces the last one.",
+        "operationId": "ConfirmSetHeartRatePeaksController",
+        "parameters": [
+          {
+            "name": "LoggedWorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmSetHeartRatePeaksBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/logs/delete": {
+      "post": {
+        "tags": [
+          "Logs"
+        ],
+        "description": "Delete many of your workout logs at once (up to 1000); ids that aren\u0027t yours or are already gone are skipped.",
+        "operationId": "DeleteLoggedWorkoutsController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteLoggedWorkoutsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteLoggedWorkoutsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/logs/pr": {
       "get": {
         "tags": [
@@ -4430,8 +4537,51 @@
         "tags": [
           "Health"
         ],
-        "description": "One UTC day\u0027s heart rate from the preferred source, averaged per five minutes. Empty when there are no readings.",
+        "description": "One local day\u0027s heart rate (midnight to midnight in the tz time zone) from the preferred source, averaged per five minutes. Empty when there are no readings.",
         "operationId": "GetHeartRateDayController",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Tz",
+            "in": "query",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHeartRateDayOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/health/sleep/{date}": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "The main sleep that ended on this morning, from the preferred source, with its stages over time. Null when nothing was recorded.",
+        "operationId": "GetSleepNightController",
         "parameters": [
           {
             "name": "date",
@@ -4449,7 +4599,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GetHeartRateDayOutput"
+                  "$ref": "#/components/schemas/GetSleepNightOutput"
                 }
               }
             }
@@ -4568,7 +4718,6 @@
           {
             "name": "From",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "date"
@@ -4692,6 +4841,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetRouteStreamsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/routes/{WorkoutId}/heart-rate/gap-fill": {
+      "put": {
+        "tags": [
+          "Routes"
+        ],
+        "description": "Fills the gaps in one activity\u0027s own heart rate from the heart rate stored from your watch (fill true), or takes the filled points out again (false). The choice sticks to the activity.",
+        "operationId": "SetRouteHeartRateGapFillController",
+        "parameters": [
+          {
+            "name": "WorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRouteHeartRateGapFillBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetRouteHeartRateGapFillOutput"
                 }
               }
             }
@@ -5702,6 +5896,21 @@
           }
         }
       },
+      "ConfirmSetHeartRatePeaksBody": {
+        "required": [
+          "peaks"
+        ],
+        "type": "object",
+        "properties": {
+          "peaks": {
+            "maxItems": 300,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetPeakBody"
+            }
+          }
+        }
+      },
       "CopyFoodEntriesBody": {
         "required": [
           "fromDate"
@@ -6341,6 +6550,39 @@
           }
         }
       },
+      "DeleteLoggedWorkoutsBody": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "DeleteLoggedWorkoutsOutput": {
+        "required": [
+          "deleted"
+        ],
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "DisconnectGoogleHealthResponse": {
         "required": [
           "deletedRecords"
@@ -6775,6 +7017,18 @@
               "null",
               "boolean"
             ]
+          },
+          "fillHeartRateGaps": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "setHeartRate": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -6794,7 +7048,9 @@
           "trainingDayTargets",
           "substituteHeartRate",
           "foodSuggestions",
-          "mealIdeas"
+          "mealIdeas",
+          "fillHeartRateGaps",
+          "setHeartRate"
         ],
         "type": "object",
         "properties": {
@@ -6841,6 +7097,12 @@
             "type": "boolean"
           },
           "mealIdeas": {
+            "type": "boolean"
+          },
+          "fillHeartRateGaps": {
+            "type": "boolean"
+          },
+          "setHeartRate": {
             "type": "boolean"
           }
         }
@@ -7346,7 +7608,11 @@
       "GetHeartRateDayOutput": {
         "required": [
           "date",
-          "slots"
+          "minutes",
+          "slots",
+          "avgBpm",
+          "minBpm",
+          "maxBpm"
         ],
         "type": "object",
         "properties": {
@@ -7354,11 +7620,46 @@
             "type": "string",
             "format": "date"
           },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
           "slots": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HeartRateSlot"
             }
+          },
+          "avgBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7973,6 +8274,25 @@
                 "$ref": "#/components/schemas/HeartRateSource"
               }
             ]
+          },
+          "hrFilled": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "boolean"
+            }
+          },
+          "hrHasGaps": {
+            "type": "boolean",
+            "default": false
+          },
+          "hrGapFill": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -7995,6 +8315,29 @@
           },
           "checkedIn": {
             "type": "boolean"
+          }
+        }
+      },
+      "GetSleepNightOutput": {
+        "required": [
+          "date",
+          "night"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "night": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SleepNightData"
+              }
+            ]
           }
         }
       },
@@ -8143,6 +8486,57 @@
                 "$ref": "#/components/schemas/CheckInData"
               }
             ]
+          }
+        }
+      },
+      "GetWorkoutHeartRateOutput": {
+        "required": [
+          "startedAt",
+          "seconds",
+          "points",
+          "avgBpm",
+          "maxBpm"
+        ],
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkoutHeartRatePoint"
+            }
+          },
+          "avgBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxBpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9985,6 +10379,10 @@
             "items": {
               "$ref": "#/components/schemas/InboxOverlapData"
             }
+          },
+          "hasRoute": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -11056,6 +11454,22 @@
             "items": {
               "$ref": "#/components/schemas/LoggedExercise"
             }
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recording": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkoutRecording"
+              }
+            ]
           }
         }
       },
@@ -12339,7 +12753,8 @@
           "heartRate",
           "vo2Max",
           "spO2",
-          "respiratory"
+          "respiratory",
+          "sleepStages"
         ],
         "type": "object",
         "properties": {
@@ -12438,6 +12853,12 @@
               ],
               "format": "double"
             }
+          },
+          "sleepStages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverviewSleepStages"
+            }
           }
         }
       },
@@ -12504,6 +12925,40 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "OverviewSleepStages": {
+        "required": [
+          "deepMin",
+          "lightMin",
+          "remMin"
+        ],
+        "type": "object",
+        "properties": {
+          "deepMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lightMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "remMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -14163,6 +14618,184 @@
           }
         }
       },
+      "SetPeak": {
+        "required": [
+          "exerciseOrder",
+          "setOrder",
+          "second"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "setOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "second": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SetPeakBody": {
+        "required": [
+          "exerciseOrder",
+          "setOrder",
+          "second"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseOrder": {
+            "maximum": 1000,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "setOrder": {
+            "maximum": 1000,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "second": {
+            "maximum": 172800,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SetRouteHeartRateGapFillBody": {
+        "required": [
+          "fill"
+        ],
+        "type": "object",
+        "properties": {
+          "fill": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SetRouteHeartRateGapFillOutput": {
+        "required": [
+          "fill",
+          "filledPoints"
+        ],
+        "type": "object",
+        "properties": {
+          "fill": {
+            "type": "boolean"
+          },
+          "filledPoints": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SleepNightData": {
+        "required": [
+          "start",
+          "end",
+          "asleepMin",
+          "awakeMin",
+          "lightMin",
+          "deepMin",
+          "remMin",
+          "stages"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "asleepMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "awakeMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lightMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deepMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "remMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SleepStageSlice"
+            }
+          }
+        }
+      },
       "SleepSessionData": {
         "required": [
           "date",
@@ -14362,6 +14995,44 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SleepStageKind": {
+        "enum": [
+          "Awake",
+          "Light",
+          "Deep",
+          "Rem",
+          "Asleep"
+        ]
+      },
+      "SleepStageSlice": {
+        "required": [
+          "stage",
+          "startMin",
+          "endMin"
+        ],
+        "type": "object",
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/SleepStageKind"
+          },
+          "startMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
               "integer",
               "string"
             ],
@@ -15497,6 +16168,31 @@
           }
         }
       },
+      "WorkoutHeartRatePoint": {
+        "required": [
+          "second",
+          "bpm"
+        ],
+        "type": "object",
+        "properties": {
+          "second": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bpm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "WorkoutInsightData": {
         "required": [
           "exerciseId",
@@ -15540,6 +16236,58 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "WorkoutRecording": {
+        "required": [
+          "source",
+          "startedAt",
+          "elapsedSeconds",
+          "avgHeartRate",
+          "kcal",
+          "peaks"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "elapsedSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avgHeartRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetPeak"
+            }
           }
         }
       },

@@ -23,6 +23,7 @@ import { PlusIcon, SlidersHorizontal } from "lucide-react";
 import { formatDate } from "../../utils/workoutUtils.ts";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
+import { sleepParts, toNights } from "../insights/sleepStats.ts";
 import ActivityWidget from "./components/ActivityWidget.tsx";
 import KeyLiftsWidget from "./components/KeyLiftsWidget.tsx";
 import TodayWidget from "./components/TodayWidget.tsx";
@@ -112,6 +113,7 @@ function DashboardPage() {
     const week = lastDays(7, today);
     const health = data.health;
     const sleepByDay = new Map((health?.sleep ?? []).map(s => [s.date, s.asleepMin]));
+    const nightByDay = new Map(toNights(health?.sleep ?? []).map(n => [n.date, n]));
     const stepsByDay = new Map((health?.activity ?? []).filter(a => a.steps != null).map(a => [a.date, a.steps!]));
     const hrByDay = new Map((health?.heart ?? []).filter(h => h.restingHr != null).map(h => [h.date, h.restingHr!]));
     const hrvByDay = new Map((health?.heart ?? []).filter(h => h.hrvRmssdMs != null).map(h => [h.date, h.hrvRmssdMs!]));
@@ -315,7 +317,7 @@ function DashboardPage() {
                     value={!weight ? "–" : hideNumbers ? "Hidden" : weight.trendKg.toFixed(1)} unit={weight && !hideNumbers ? "kg" : undefined} />;
             case "Sleep":
                 return <MetricTile title="Sleep" period="Last 7 nights" to={metricPath("sleep")}
-                    chart={<MiniBars values={week.map(d => sleepByDay.get(d) ?? null)} target={SLEEP_GOAL_MIN} color="var(--viz-2)" />}
+                    chart={<MiniBars values={week.map(d => sleepByDay.get(d) ?? null)} parts={sleepParts(week.map(d => nightByDay.get(d)))} target={SLEEP_GOAL_MIN} color="var(--viz-2)" />}
                     value={lastNight == null ? "–" : hoursMinutes(lastNight)} unit="last night" />;
             case "Steps":
                 return <MetricTile title="Steps" period="Last 7 days" to={metricPath("steps")}

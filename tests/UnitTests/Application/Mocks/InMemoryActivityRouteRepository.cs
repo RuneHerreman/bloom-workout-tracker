@@ -49,12 +49,12 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .OrderBy(r => r.StartedAt)
             .Take(take)]);
 
-    public Task<IReadOnlyList<ActivityRoute>> NeedingHeartRate(UserId userId, DateTime since, DateTime retryBefore, int take, CancellationToken ct = default) =>
+    public Task<IReadOnlyList<ActivityRoute>> NeedingHeartRate(UserId userId, DateTime retryBefore, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
-            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Stats!.AvgHr is null && r.HeartRateSource is null
-                        && r.Stats.StartedAtUtc is { } s && s >= since && r.Stats.ElapsedSeconds > 0
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.HeartRateSource is null
+                        && r.Stats!.StartedAtUtc is not null && r.Stats.ElapsedSeconds > 0
                         && (r.HeartRateLookedUpAt is null || r.HeartRateLookedUpAt < retryBefore))
-            .OrderByDescending(r => r.StartedAt)
+            .OrderBy(r => r.HeartRateLookedUpAt is not null).ThenBy(r => r.HeartRateLookedUpAt).ThenByDescending(r => r.StartedAt)
             .Take(take)]);
 
     public Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>

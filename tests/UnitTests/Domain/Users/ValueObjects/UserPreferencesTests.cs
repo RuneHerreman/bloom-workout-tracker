@@ -33,6 +33,8 @@ public sealed class UserPreferencesTests
         Assert.False(d.CheckInEmail);
         Assert.Equal(PromptFrequency.Never, d.ReadinessCheckIn);
         Assert.False(d.AdjustedWeightSuggestions);
+        Assert.False(d.FillHeartRateGaps);
+        Assert.False(d.SetHeartRate);
         Assert.Equal((6, 23), (d.FoodTimelineFrom, d.FoodTimelineTo));
     }
 

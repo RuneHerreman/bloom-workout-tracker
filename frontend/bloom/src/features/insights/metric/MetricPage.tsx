@@ -10,7 +10,7 @@ import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Legend from "../../../components/ui/Legend.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
-import { BUCKET_LABEL, bucketLabel, bucketMs, RANGES, type Bucket, type RangeKey } from "../range.ts";
+import { BUCKET_LABEL, bucketLabel, bucketMs, RANGE_LABEL, RANGES, type Bucket, type RangeKey } from "../range.ts";
 import type { DataRow, MetricModel } from "./model.ts";
 import "../../../assets/css/insights-shared.css";
 import "./metric.css";
@@ -36,6 +36,8 @@ interface MetricPageProps {
     controls?: ReactNode;
     /** A panel of its own, before the facts (e.g. race predictions). */
     children?: ReactNode;
+    /** A chart of its own instead of the time chart (a night's stages); its points are the model's points. */
+    chart?: (pick: { selected: number | null; onSelect: (i: number | null) => void; label: string }) => ReactNode;
 }
 
 const DATA_ROWS = 14;
@@ -50,7 +52,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
  * One metric, MacroFactor-style: the range's average and change on top (a point's value while you scrub), the chart,
  * range and averaging, then what the marks mean, a few facts and the numbers themselves.
  */
-function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, picker, controls, children }: MetricPageProps) {
+function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, picker, controls, children, chart }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     const select = useCallback((i: number | null) => setSelected(i), []);
 
@@ -88,6 +90,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                     {model.error ? <p className="metric-empty">{model.error}</p>
                         : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label="Loading" />
                         : model.empty ? <p className="metric-empty">{model.empty}</p>
+                        : chart ? chart({ selected, onSelect: select, label: `${title}. Use the arrow keys to read each part.` })
                         : (
                             <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target}
                                 invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
@@ -101,7 +104,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
 
                     {/* One tray: the range, and (when there's a choice) the averaging behind a divider. */}
                     <div className="metric-range-tray">
-                        <Segmented label="Range" options={ranges.map(r => ({ value: r, label: r }))} value={range} onChange={onRange} fill />
+                        <Segmented label="Range" options={ranges.map(r => ({ value: r, label: RANGE_LABEL[r] }))} value={range} onChange={onRange} fill />
                         {buckets.length > 1 && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
                     </div>
                     {controls && <div className="metric-extra">{controls}</div>}

@@ -12,9 +12,17 @@
 .tchart-dot-small { stroke-width: 1.25; }
 .tchart-quiet { opacity: 0.45; }
 .tchart-dim { opacity: 0.4; }
+.hypno-step { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
 @media (prefers-reduced-motion: no-preference) {
     .tchart-dim { transition: opacity 120ms; }
 }
+
+/* Numbered pins on a trace (which peak is which set). */
+.tchart-pin line { stroke: var(--ink-muted); stroke-width: 1; }
+.tchart-pin circle { fill: var(--surface-lighter); stroke: var(--ink-muted); stroke-width: 1; }
+.tchart-pin text { font-size: 0.625rem; font-weight: 600; fill: var(--ink); }
+.tchart-pin.active circle { fill: var(--primary-light); stroke: var(--primary-light); }
+.tchart-pin.active text { fill: var(--surface-lighter); }
 
 /* Bars on their own scale behind the lines (daily load under fitness and fatigue): quiet, never the focus. */
 .tchart-behind { opacity: 0.5; }

@@ -105,6 +105,21 @@ public sealed class GetInsightsOverviewTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Sleep_comes_with_its_stages_per_night_when_the_source_has_them()
+    {
+        var wake = Today.ToDateTime(new TimeOnly(6, 0), DateTimeKind.Utc);
+        await SleepSessionRepository.Save(SleepSession.Create(_user.Id, HealthDataSource.GoogleHealth, "staged", wake.AddHours(-8), wake, 0, 420,
+            awakeMin: 30, lightMin: 250, deepMin: 80, remMin: 90));
+        await SleepSessionRepository.Save(SleepSession.Create(_user.Id, HealthDataSource.GoogleHealth, "plain", wake.AddDays(-1).AddHours(-7), wake.AddDays(-1), 0, 400));
+
+        var h = (await Get()).Health!;
+
+        Assert.Equal(new OverviewSleepStages(80, 250, 90), h.SleepStages[^1]);
+        Assert.Null(h.SleepStages[^2]);
+        Assert.Equal(400, h.SleepMin[^2]);
+    }
+
+    [Fact]
     public async Task Food_is_seven_days_and_the_expenditure_estimate_comes_with_it()
     {
         var o = await Get();

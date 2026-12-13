@@ -25,6 +25,8 @@ public sealed record PreferenceChanges
     public bool? WeeklyCheckIn { get; init; }
     public bool? NutrientTargets { get; init; }
     public bool? SubstituteHeartRate { get; init; }
+    public bool? FillHeartRateGaps { get; init; }
+    public bool? SetHeartRate { get; init; }
     public bool? TrainingDayTargets { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }

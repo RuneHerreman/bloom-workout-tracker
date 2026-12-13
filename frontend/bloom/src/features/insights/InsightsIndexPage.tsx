@@ -11,6 +11,8 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { effortValue } from "../activity/bestEfforts.ts";
 import { METRICS, SECTIONS, metricPath, type MetricDef } from "./metrics.ts";
 import { useOverview, type Overview } from "./useOverview.ts";
+import type { OverviewFoodDay } from "./api.ts";
+import { sleepParts } from "./sleepStats.ts";
 import "../../assets/css/insights-shared.css";
 import "../../assets/css/tiles.css";
 import "../../components/viz/viz.css";
@@ -90,7 +92,15 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
         case "macros": {
             if (!food) return undefined;
             const p = mean(logged.map(d => d.proteinG)), f = mean(logged.map(d => d.fatG)), c = mean(logged.map(d => d.carbsG));
-            return { period: "Avg, last 7 days", chart: <MiniBars values={[p, f, c]} color="var(--macro-carbs)" />, value: p == null ? undefined : `${one(p)} · ${one(f!)} · ${one(c!)}`, unit: "g",
+            // One stacked bar a day (protein at the bottom), like the sleep tile; the number is the week's average.
+            const day = (pick: (d: OverviewFoodDay) => number) => food.days.map(d => (d.logged ? pick(d) : null));
+            const parts = [
+                { color: "var(--macro-protein)", values: day(d => d.proteinG) },
+                { color: "var(--macro-fat)", values: day(d => d.fatG) },
+                { color: "var(--macro-carbs)", values: day(d => d.carbsG) },
+            ];
+            const totals = food.days.map(d => (d.logged ? d.proteinG + d.fatG + d.carbsG : null));
+            return { period: "Avg, last 7 days", chart: <MiniBars values={totals} parts={parts} lastIsToday color="var(--macro-carbs)" />, value: p == null ? undefined : `${one(p)} · ${one(f!)} · ${one(c!)}`, unit: "g",
                 empty: p == null ? "No food logged" : undefined };
         }
         case "protein-per-kg": {
@@ -114,7 +124,7 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
         case "sleep": {
             if (!health) return undefined;
             const latest = last(health.sleepMin.slice(-2));
-            return { period: "Last 7 nights", chart: <MiniBars values={health.sleepMin} target={480} color="var(--chart-1)" />, value: latest == null ? undefined : hm(latest), unit: "last night", empty: latest == null && last(health.sleepMin) == null ? "No sleep data" : undefined };
+            return { period: "Last 7 nights", chart: <MiniBars values={health.sleepMin} parts={sleepParts(health.sleepStages ?? [])} target={480} color="var(--chart-1)" />, value: latest == null ? "–" : hm(latest), unit: "last night", empty: latest == null && last(health.sleepMin) == null ? "No sleep data" : undefined };
         }
         case "hrv": case "resting-hr": {
             if (!health) return undefined;

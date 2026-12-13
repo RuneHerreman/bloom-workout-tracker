@@ -28,6 +28,29 @@ public sealed class GetHeartRateDayTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task A_local_day_runs_midnight_to_midnight_on_your_clock_across_two_utc_days()
+    {
+        // Brussels in June is UTC+2: 10 June local is 9 June 22:00 to 10 June 22:00 UTC.
+        await HeartRateDayRepository.Save(HeartRateDay.Create(_user, Day.AddDays(-1), HealthDataSource.GoogleHealth,
+            HeartRateSamples.Create([21 * 3600, 22 * 3600 + 60], [50, 60])));
+        await HeartRateDayRepository.Save(HeartRateDay.Create(_user, Day, HealthDataSource.GoogleHealth,
+            HeartRateSamples.Create([3600, 22 * 3600], [80, 99])));
+
+        var output = await new GetHeartRateDay(UnitOfWork, StubCurrentUser.With(_user)).Execute(new GetHeartRateDayInput(Day, "Europe/Brussels"));
+
+        Assert.Equal([new HeartRateSlot(0, 60), new HeartRateSlot(180, 80)], output.Slots);
+        Assert.Equal((1440, 70m, 60, 80), (output.Minutes, output.AvgBpm!.Value, output.MinBpm!.Value, output.MaxBpm!.Value));
+    }
+
+    [Fact]
+    public async Task The_day_the_clocks_go_forward_has_23_hours()
+    {
+        var output = await new GetHeartRateDay(UnitOfWork, StubCurrentUser.With(_user)).Execute(new GetHeartRateDayInput(new DateOnly(2026, 3, 29), "Europe/Brussels"));
+
+        Assert.Equal(1380, output.Minutes);
+    }
+
+    [Fact]
     public async Task Another_users_day_is_not_returned()
     {
         await HeartRateDayRepository.Save(HeartRateDay.Create(_user, Day, HealthDataSource.GoogleHealth, HeartRateSamples.Create([0], [60])));

@@ -496,6 +496,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/logs/{LoggedWorkoutId}/heart-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Heart rate during the workout's device recording (merged from the inbox), from your stored heart-rate samples. */
+        get: operations["GetWorkoutHeartRateController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logs/{LoggedWorkoutId}/heart-rate/peaks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Save which peak of the workout's recording belongs to which set; the list replaces the last one. */
+        put: operations["ConfirmSetHeartRatePeaksController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/logs/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Delete many of your workout logs at once (up to 1000); ids that aren't yours or are already gone are skipped. */
+        post: operations["DeleteLoggedWorkoutsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/logs/pr": {
         parameters: {
             query?: never;
@@ -1701,8 +1752,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One UTC day's heart rate from the preferred source, averaged per five minutes. Empty when there are no readings. */
+        /** @description One local day's heart rate (midnight to midnight in the tz time zone) from the preferred source, averaged per five minutes. Empty when there are no readings. */
         get: operations["GetHeartRateDayController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health/sleep/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The main sleep that ended on this morning, from the preferred source, with its stages over time. Null when nothing was recorded. */
+        get: operations["GetSleepNightController"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1823,6 +1891,23 @@ export interface paths {
         /** @description Stats and resampled streams (distance, time, position, elevation, heart rate, cadence, power, speed) of a workout's route. The route id is the workout id. */
         get: operations["GetRouteStreamsController"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/{WorkoutId}/heart-rate/gap-fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Fills the gaps in one activity's own heart rate from the heart rate stored from your watch (fill true), or takes the filled points out again (false). The choice sticks to the activity. */
+        put: operations["SetRouteHeartRateGapFillController"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2126,6 +2211,9 @@ export interface components {
         CompletePlateOutput: {
             offers: components["schemas"]["PlateOfferData"][];
         };
+        ConfirmSetHeartRatePeaksBody: {
+            peaks: components["schemas"]["SetPeakBody"][];
+        };
         CopyFoodEntriesBody: {
             /** Format: date */
             fromDate: string;
@@ -2267,6 +2355,13 @@ export interface components {
             servings?: null | components["schemas"]["ServingSizeData"][];
             source?: null | string;
         };
+        DeleteLoggedWorkoutsBody: {
+            ids: string[];
+        };
+        DeleteLoggedWorkoutsOutput: {
+            /** Format: int32 */
+            deleted: number | string;
+        };
         DisconnectGoogleHealthResponse: {
             /** Format: int32 */
             deletedRecords: number | string;
@@ -2364,6 +2459,8 @@ export interface components {
             substituteHeartRate?: null | boolean;
             foodSuggestions?: null | boolean;
             mealIdeas?: null | boolean;
+            fillHeartRateGaps?: null | boolean;
+            setHeartRate?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2380,6 +2477,8 @@ export interface components {
             substituteHeartRate: boolean;
             foodSuggestions: boolean;
             mealIdeas: boolean;
+            fillHeartRateGaps: boolean;
+            setHeartRate: boolean;
         };
         FoodBody: {
             name: string;
@@ -2489,7 +2588,15 @@ export interface components {
         GetHeartRateDayOutput: {
             /** Format: date */
             date: string;
+            /** Format: int32 */
+            minutes: number | string;
             slots: components["schemas"]["HeartRateSlot"][];
+            /** Format: double */
+            avgBpm: null | number | string;
+            /** Format: int32 */
+            minBpm: null | number | string;
+            /** Format: int32 */
+            maxBpm: null | number | string;
         };
         GetHeartRateZonesOutput: {
             zones: null | components["schemas"]["HeartRateZonesData"];
@@ -2593,11 +2700,20 @@ export interface components {
             zones: null | components["schemas"]["HeartRateZonesData"];
             zoneSeconds: null | (number | string)[];
             hrSource?: null | components["schemas"]["HeartRateSource"];
+            hrFilled?: null | boolean[];
+            /** @default false */
+            hrHasGaps: boolean;
+            hrGapFill?: null | boolean;
         };
         GetSessionReadinessOutput: {
             low: boolean;
             reasons: string[];
             checkedIn: boolean;
+        };
+        GetSleepNightOutput: {
+            /** Format: date */
+            date: string;
+            night: null | components["schemas"]["SleepNightData"];
         };
         GetStravaAuthUrlResponse: {
             url: string;
@@ -2630,6 +2746,17 @@ export interface components {
             enabled: boolean;
             goal: null | components["schemas"]["NutritionGoalData"];
             checkIn: null | components["schemas"]["CheckInData"];
+        };
+        GetWorkoutHeartRateOutput: {
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: int32 */
+            seconds: number | string;
+            points: components["schemas"]["WorkoutHeartRatePoint"][];
+            /** Format: int32 */
+            avgBpm: null | number | string;
+            /** Format: int32 */
+            maxBpm: null | number | string;
         };
         GetWorkoutInsightOutput: {
             insight: null | components["schemas"]["WorkoutInsightData"];
@@ -3056,6 +3183,8 @@ export interface components {
             /** Format: int32 */
             kcal: null | number | string;
             overlaps: components["schemas"]["InboxOverlapData"][];
+            /** @default false */
+            hasRoute: boolean;
         };
         /**
          * @default Inbox
@@ -3299,6 +3428,8 @@ export interface components {
             /** Format: int32 */
             sessionRpe: null | number | string;
             exercises: components["schemas"]["LoggedExercise"][];
+            source?: null | string;
+            recording?: null | components["schemas"]["WorkoutRecording"];
         };
         LoggingAidPatch: {
             quickLog?: null | boolean;
@@ -3594,6 +3725,7 @@ export interface components {
             vo2Max: (null | number | string)[];
             spO2: (null | number | string)[];
             respiratory: (null | number | string)[];
+            sleepStages: components["schemas"]["OverviewSleepStages"][];
         };
         OverviewLift: {
             /** Format: uuid */
@@ -3609,6 +3741,14 @@ export interface components {
             sets: number | string;
             /** Format: double */
             setsPerWeek: number | string;
+        };
+        OverviewSleepStages: {
+            /** Format: int32 */
+            deepMin: number | string;
+            /** Format: int32 */
+            lightMin: number | string;
+            /** Format: int32 */
+            remMin: number | string;
         };
         OverviewTraining: {
             /** Format: int32 */
@@ -3990,6 +4130,47 @@ export interface components {
             /** Format: date */
             from?: null | string;
         };
+        SetPeak: {
+            /** Format: int32 */
+            exerciseOrder: number | string;
+            /** Format: int32 */
+            setOrder: number | string;
+            /** Format: int32 */
+            second: number | string;
+        };
+        SetPeakBody: {
+            /** Format: int32 */
+            exerciseOrder: number | string;
+            /** Format: int32 */
+            setOrder: number | string;
+            /** Format: int32 */
+            second: number | string;
+        };
+        SetRouteHeartRateGapFillBody: {
+            fill: boolean;
+        };
+        SetRouteHeartRateGapFillOutput: {
+            fill: boolean;
+            /** Format: int32 */
+            filledPoints: number | string;
+        };
+        SleepNightData: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** Format: int32 */
+            asleepMin: number | string;
+            /** Format: int32 */
+            awakeMin: null | number | string;
+            /** Format: int32 */
+            lightMin: null | number | string;
+            /** Format: int32 */
+            deepMin: null | number | string;
+            /** Format: int32 */
+            remMin: null | number | string;
+            stages: components["schemas"]["SleepStageSlice"][];
+        };
         SleepSessionData: {
             /** Format: date */
             date: string;
@@ -4040,6 +4221,15 @@ export interface components {
             efficiencyPct?: null | number | string;
             /** Format: int32 */
             score?: null | number | string;
+        };
+        /** @enum {unknown} */
+        SleepStageKind: "Awake" | "Light" | "Deep" | "Rem" | "Asleep";
+        SleepStageSlice: {
+            stage: components["schemas"]["SleepStageKind"];
+            /** Format: int32 */
+            startMin: number | string;
+            /** Format: int32 */
+            endMin: number | string;
         };
         SuggestionItemData: {
             food: null | components["schemas"]["FoodData"];
@@ -4300,6 +4490,12 @@ export interface components {
             /** Format: double */
             grams: number | string;
         };
+        WorkoutHeartRatePoint: {
+            /** Format: int32 */
+            second: number | string;
+            /** Format: int32 */
+            bpm: number | string;
+        };
         WorkoutInsightData: {
             /** Format: uuid */
             exerciseId: string;
@@ -4310,6 +4506,18 @@ export interface components {
             /** Format: int32 */
             days: number | string;
             hrv: null | string;
+        };
+        WorkoutRecording: {
+            source: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: int32 */
+            elapsedSeconds: number | string;
+            /** Format: int32 */
+            avgHeartRate: null | number | string;
+            /** Format: int32 */
+            kcal: null | number | string;
+            peaks: components["schemas"]["SetPeak"][];
         };
         WorkoutTemplate: {
             /** Format: uuid */
@@ -5488,6 +5696,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetWorkoutHeartRateController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                LoggedWorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWorkoutHeartRateOutput"];
+                };
+            };
+        };
+    };
+    ConfirmSetHeartRatePeaksController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                LoggedWorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmSetHeartRatePeaksBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteLoggedWorkoutsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteLoggedWorkoutsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteLoggedWorkoutsOutput"];
+                };
             };
         };
     };
@@ -7289,7 +7567,9 @@ export interface operations {
     };
     GetHeartRateDayController: {
         parameters: {
-            query?: never;
+            query?: {
+                Tz?: string;
+            };
             header?: never;
             path: {
                 date: string;
@@ -7305,6 +7585,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetHeartRateDayOutput"];
+                };
+            };
+        };
+    };
+    GetSleepNightController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSleepNightOutput"];
                 };
             };
         };
@@ -7378,7 +7680,7 @@ export interface operations {
     GetRoutePolylinesController: {
         parameters: {
             query: {
-                From: string;
+                From?: string;
                 To: string;
                 Sport?: string;
             };
@@ -7459,6 +7761,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetRouteStreamsOutput"];
+                };
+            };
+        };
+    };
+    SetRouteHeartRateGapFillController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                WorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetRouteHeartRateGapFillBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetRouteHeartRateGapFillOutput"];
                 };
             };
         };

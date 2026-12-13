@@ -31,6 +31,11 @@ function defaultStorage(): SwrStorage | null {
     try { return typeof sessionStorage === "undefined" ? null : sessionStorage; } catch { return null; }
 }
 
+/** Kept across app launches (cleared on logout): for a page that should open on its last numbers, not on a skeleton. */
+export function lastingStorage(): SwrStorage | null {
+    try { return typeof localStorage === "undefined" ? null : localStorage; } catch { return null; }
+}
+
 /** `name` is the cache's id in storage; `storage: null` keeps it in memory only. */
 export function createSwrCache<T>(name: string, storage: SwrStorage | null = defaultStorage()): SwrCache<T> {
     const memory = new Map<string, T>();

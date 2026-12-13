@@ -934,8 +934,8 @@ test.describe("nutrient breakdown", () => {
             await expect(row("Sodium")).toContainText("2,100 / max 2,000 mg");
             await expect(row("Iron")).toContainText("—");
             await expect(row("Energy")).toContainText("No target"); // no targets set in this test
-            // Back closes the sheet and stays on the page.
-            await p.goBack();
+            // Escape closes the sheet and stays on the page (popups add no history entries, so Back leaves the page).
+            await p.keyboard.press("Escape");
             await expect(dialog).toBeHidden();
             await expect(p).toHaveURL(/\/food$/);
         });

@@ -320,9 +320,9 @@ function YearInReviewPage() {
                 subtitle={year === thisYear ? "Your year so far" : "Your year in training"}
                 action={
                     <div className="review-week-switch" role="group" aria-label="Choose year">
-                        <button type="button" onClick={() => navigate(`/year/${year - 1}`)} disabled={year <= MIN_YEAR} aria-label="Previous year"><ChevronLeft size={16} /></button>
+                        <button type="button" onClick={() => navigate(`/year/${year - 1}`, { replace: true })} disabled={year <= MIN_YEAR} aria-label="Previous year"><ChevronLeft size={16} /></button>
                         <span className="review-week-label" aria-live="polite">{year}</span>
-                        <button type="button" onClick={() => navigate(`/year/${year + 1}`)} disabled={year >= thisYear} aria-label="Next year"><ChevronRight size={16} /></button>
+                        <button type="button" onClick={() => navigate(`/year/${year + 1}`, { replace: true })} disabled={year >= thisYear} aria-label="Next year"><ChevronRight size={16} /></button>
                     </div>
                 }
             />

@@ -153,11 +153,11 @@ public sealed class ZoneTimeTests : ApplicationTestBase
 
         var output = await Update().Execute(new UpdateHeartRateZonesInput(HeartRateZoneMethod.Automatic, 150, 70, null, null));
 
-        // Heart-rate reserve from 50 to 183: 50 + 133 × 0.6, 0.7, 0.8, 0.9.
+        // A share of max (183 × 0.6, 0.7, 0.8, 0.9); the resting rate is kept but doesn't move them.
         Assert.Equal(HeartRateZoneMethod.Automatic, output.Zones.Method);
         Assert.Equal(183, output.Zones.MaxHr);
         Assert.Equal(50, output.Zones.RestingHr);
-        Assert.Equal([130, 143, 156, 170], output.Zones.UpperBounds);
+        Assert.Equal([110, 128, 146, 165], output.Zones.UpperBounds);
     }
 
     [Fact]

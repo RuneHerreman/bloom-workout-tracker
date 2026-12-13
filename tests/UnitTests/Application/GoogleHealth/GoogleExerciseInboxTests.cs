@@ -119,6 +119,11 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
         Assert.Equal(InboxStatus.Merged, item.Status);
         Assert.Equal(mine.Id.Value, item.LoggedWorkoutId);
         Assert.Equal(1, await LoggedWorkoutRepository.CountBetween(_user.Id, DateTime.MinValue, DateTime.MaxValue));
+        // The workout keeps the recording: when it ran and what the device measured.
+        Assert.Equal("google-health", mine.Activity?.Source);
+        Assert.Equal(item.StartedAt, mine.Activity!.StartedAtUtc);
+        Assert.Equal(item.ElapsedSeconds, mine.Activity.ElapsedSeconds);
+        Assert.Equal(item.AvgHeartRate, mine.Activity.AvgHeartRate);
     }
 
     [Fact]

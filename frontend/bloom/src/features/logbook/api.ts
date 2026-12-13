@@ -77,7 +77,12 @@ export interface LoggedExercise {
     /** Null/absent = a normal exercise. */
     group?: ExerciseGroup | null;
     sets: LoggedSet[];
+    /** Client-only: the cached copy drops the GPX itself but remembers there was one. */
+    hasRoute?: boolean;
 }
+
+/** The log has a GPS route on one of its exercises (also for a cached log whose GPX was left out). */
+export const logHasRoute = (l: LoggedWorkout) => l.exercises.some(e => !!e.gpxData || !!e.hasRoute);
 
 export interface LoggedExerciseBody {
     exerciseId: string;
@@ -98,6 +103,10 @@ export interface LoggedWorkout {
     /** Foster CR-10, 0-10. Null (or absent on old drafts) = not rated, never 0. */
     sessionRpe?: number | null;
     exercises: LoggedExercise[];
+    /** The activity source that brought it in ("google-health", "strava"); null or absent when it was logged in Bloom. */
+    source?: string | null;
+    /** The device recording linked to it (merged from the inbox); its heart rate comes from `getWorkoutHeartRate`. */
+    recording?: WorkoutRecording | null;
     /** Client-only, drafts: what suggested weights take into account this session; never sent to the server. */
     advice?: SessionAdvice | null;
 }
@@ -285,14 +294,14 @@ async function decodeWorkout(log: LoggedWorkout): Promise<LoggedWorkout> {
 // ── API functions ─────────────────────────────────────────────────────────────
 
 // Stored without the GPX tracks (megabytes each); a page that needs one waits for the fresh answer.
-const logStore = persistedPeek<LoggedWorkout[]>("logs", logs => logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null } : e)) })));
+const logStore = persistedPeek<LoggedWorkout[]>("logs", logs => logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null, hasRoute: true } : e)) })));
 let _logsCache: Promise<LoggedWorkout[]> | null = null;
 
 export function getLogs(): Promise<LoggedWorkout[]> {
     if (!_logsCache) {
         // Kept on the device for offline use without the GPX tracks (megabytes each): last session's sets are what's needed.
         const withoutTracks = (logs: LoggedWorkout[]) =>
-            logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null } : e)) }));
+            logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null, hasRoute: true } : e)) }));
         _logsCache = remember(offlineCache.withFallback("logs", () => fetchFromServer<LoggedWorkout[]>("logs", "GET"), withoutTracks)
             .then(logs => Promise.all(logs.map(decodeWorkout)))
             .then(logs => logStore.track(Promise.resolve(logs)))
@@ -470,6 +479,53 @@ export async function deleteLog(logId: string): Promise<void> {
     await fetchFromServer<unknown>(`logs/${logId}`, "DELETE");
     forgetLogs();
     _volumeCache = null;
+}
+
+export interface WorkoutRecording {
+    source: string;
+    startedAt: string;
+    elapsedSeconds: number;
+    avgHeartRate: number | null;
+    kcal: number | null;
+    /** The set peaks you confirmed (seconds after the start); empty until then. */
+    peaks: { exerciseOrder: number; setOrder: number; second: number }[];
+}
+
+export interface GetWorkoutHeartRateOutput {
+    startedAt: string | null;
+    seconds: number;
+    points: { second: number; bpm: number }[];
+    avgBpm: number | null;
+    maxBpm: number | null;
+}
+
+/** The heart rate during a workout's recording, from your stored heart-rate samples. */
+export function getWorkoutHeartRate(logId: string): Promise<GetWorkoutHeartRateOutput> {
+    return fetchFromServer<GetWorkoutHeartRateOutput>(`logs/${logId}/heart-rate`, "GET");
+}
+
+/** Saves which peak of the recording belongs to which set; the list replaces the last one. */
+export async function saveSetPeaks(logId: string, peaks: { exerciseOrder: number; setOrder: number; second: number }[]): Promise<void> {
+    await fetchFromServer<unknown>(`logs/${logId}/heart-rate/peaks`, "PUT", { peaks });
+    forgetLogs();
+}
+
+/** The server takes at most this many ids per request. */
+const DELETE_BATCH = 1000;
+
+/** Deletes many logs (in batches); returns how many the server removed. */
+export async function deleteLogs(logIds: string[]): Promise<number> {
+    let deleted = 0;
+    try {
+        for (let i = 0; i < logIds.length; i += DELETE_BATCH) {
+            const out = await fetchFromServer<{ deleted: number }>("logs/delete", "POST", { ids: logIds.slice(i, i + DELETE_BATCH) });
+            deleted += out.deleted;
+        }
+    } finally {
+        forgetLogs();
+        _volumeCache = null;
+    }
+    return deleted;
 }
 
 export async function getPRs(filters?: ExerciseFilters): Promise<ExercisePrResponse[]> {

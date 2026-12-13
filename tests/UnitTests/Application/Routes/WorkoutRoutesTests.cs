@@ -320,11 +320,13 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
         var lateOnLastDay = await useCase.Execute(new GetRoutePolylinesInput(new DateOnly(2026, 5, 10), new DateOnly(2026, 5, 10)));
         var runsOnly = await useCase.Execute(new GetRoutePolylinesInput(new DateOnly(2026, 5, 1), new DateOnly(2026, 5, 31), "outdoor run"));
         var someoneElse = await new GetRoutePolylines(UnitOfWork, StubCurrentUser.Random()).Execute(new GetRoutePolylinesInput(new DateOnly(2026, 5, 1), new DateOnly(2026, 5, 31)));
+        var everything = await useCase.Execute(new GetRoutePolylinesInput(null, new DateOnly(2026, 5, 31)));
 
         Assert.Equal(["Outdoor Run", "Road Cycling"], all.Routes.Select(r => r.Sport));
         Assert.Single(lateOnLastDay.Routes);
         Assert.Equal(["Outdoor Run"], runsOnly.Routes.Select(r => r.Sport));
         Assert.Empty(someoneElse.Routes);
+        Assert.Equal(all.Routes.Select(r => r.WorkoutId), everything.Routes.Select(r => r.WorkoutId)); // no start = all history, no cap
         Assert.All(all.Routes, r => Assert.NotEmpty(r.Polyline));
     }
 

@@ -39,8 +39,6 @@ const usePhone = () => useSyncExternalStore(subscribe, () => matchMedia(PHONE).m
 let remembered: RouteFilters = NO_FILTERS;
 
 const EMPTY_META: ActivityMetaById = new Map();
-// Everything since before any GPS watch: one request, filtered in the browser from there.
-const FROM = "2000-01-01";
 const today = () => new Date().toLocaleDateString("sv-SE");
 
 interface Pick { at: LatLon; toleranceM: number }
@@ -61,7 +59,8 @@ function RouteExplorer() {
 
     useEffect(() => {
         let alive = true;
-        getRoutePolylines(FROM, today())
+        // All of your history in one request (no start date); the period filter works in the browser from there.
+        getRoutePolylines(null, today())
             .then(data => {
                 if (!alive) return;
                 const routes = decodeRoutes(data);

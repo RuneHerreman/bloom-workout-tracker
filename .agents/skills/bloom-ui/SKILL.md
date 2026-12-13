@@ -49,6 +49,13 @@ Moving things between pages, merging or splitting screens, changing what a flow 
 `AskUserQuestion`, 2–4 concrete options, the recommended one first, each with a one-line consequence. Style and
 spacing fixes inside the agreed structure don't need asking.
 
+**Grill the user, often.** Before building anything with more than one sensible look (a new component, a popup, a
+row layout, where a control lives), research it online first: how well-made apps (Linear, Strava, Garmin Connect,
+Apple Health, Stripe, Vercel, Material and Apple HIG) solve the same thing, and what that means for spacing, density
+and flow. Then ask with `AskUserQuestion`, using `preview` mockups where looks differ, and say what the research
+found. Asking one question too many is cheaper than a round of "this looks bad". Keep spacing generous: compact
+tooltips, cramped tiles and tight popups are the most common complaint.
+
 ## 4. Known gotchas
 - Fixed popovers are portalled to `document.body`: they don't inherit custom properties set on the tile, so set
   those on the popover too. An ancestor with `container-type` or `overflow: hidden` clips anything not portalled.

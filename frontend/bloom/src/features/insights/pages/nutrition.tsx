@@ -132,12 +132,16 @@ export function MacrosMetric({ def }: { def: MetricDef }) {
             loading: false, error: r.error, bucket: p.bucket,
             empty: days.length ? null : emptyFood,
             starts,
-            // Stacked as calories, so the bar's height is the energy and each part its share.
-            points: toPoints(starts, Object.fromEntries(MACROS.map((m, mi) => [m.key, grams[mi].map(x => (x.value == null ? null : x.value * m.kcal))]))),
-            series: MACROS.map(m => ({ key: m.key, label: m.label, kind: "bars" as const, color: m.color, stack: "kcal" })),
+            // Stacked in grams, the unit of the headline; the point's readout adds the energy.
+            points: toPoints(starts, Object.fromEntries(MACROS.map((m, mi) => [m.key, grams[mi].map(x => x.value)]))),
+            series: MACROS.map(m => ({ key: m.key, label: m.label, kind: "bars" as const, color: m.color, stack: "g" })),
             fromZero: true,
             summary: { label: "Average P · F · C", value: split(avgG), unit: "g" },
-            pointHeadline: i => ({ value: split(MACROS.map((_, mi) => g(i, mi))), unit: "g" }),
+            pointHeadline: i => {
+                const vals = MACROS.map((_, mi) => g(i, mi));
+                const kcal = vals.every(v => v != null) ? vals.reduce<number>((s, v, mi) => s + v! * MACROS[mi].kcal, 0) : null;
+                return { value: split(vals), unit: kcal != null ? `g · ${fmt(kcal)} kcal` : "g" };
+            },
             legend: MACROS.map(m => ({ label: m.label, color: m.color, kind: "bar" as const, note: `${m.kcal} kcal per gram.` })),
             facts: days.length ? MACROS.map((m, mi) => {
                 const kcal = avgG.reduce<number>((s, v, i) => s + (v ?? 0) * MACROS[i].kcal, 0);

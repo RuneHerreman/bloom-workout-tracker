@@ -10,15 +10,23 @@
 }
 
 .inbox-card { padding: 1rem 1.25rem; }
-.inbox-name { display: block; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inbox-facts { display: block; margin-top: 0.1rem; font-size: var(--text-xs); color: var(--ink-muted); }
+/* A row like a training feed: sport icon, name and time, then the numbers in one muted line. */
+.inbox-row { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.inbox-text { display: flex; flex-direction: column; min-width: 0; }
+.inbox-name { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-time { margin-left: 0.25rem; font-weight: 400; font-size: var(--text-sm); color: var(--ink-muted); }
+.inbox-facts { margin-top: 0.1rem; font-size: var(--text-xs); color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A likely duplicate of a logged workout: one quiet line with Merge. */
 .inbox-overlap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin-top: 0.2rem; font-size: var(--text-xs); color: var(--ink); }
 .inbox-overlap-dot { width: 0.375rem; height: 0.375rem; margin-right: -0.125rem; border-radius: 50%; background: var(--accent); }
-.inbox-narrow { display: none; }
 
 @media (max-width: 768px) {
     .inbox-body { padding: 1rem; }
     .inbox-card { padding: 0.75rem; }
-    .inbox-narrow { display: inline; }
+    .inbox-facts { white-space: normal; }
+}
+
+/* Small phones: the name says the sport, so the icon makes room for the words. */
+@media (max-width: 480px) {
+    .inbox-body { padding: 0.75rem 0.5rem; }
 }

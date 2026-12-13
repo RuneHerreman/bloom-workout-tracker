@@ -36,7 +36,7 @@ export const SECTIONS: { key: SectionKey; title: string; module?: Module }[] = [
 
 /** Every metric, in the order the index shows them. One page each; lifts, muscles and cardio pick an item on theirs. */
 export const METRICS: MetricDef[] = [
-    { key: "lifts", title: "Lifts", hint: "Estimated 1RM per session", section: "training", defaultRange: "6M", daily: false },
+    { key: "lifts", title: "Lifts", hint: "Estimated 1RM per session", section: "training", defaultRange: "1Y", daily: false },
     { key: "workouts", title: "Workouts", hint: "Sessions against your weekly goal", section: "training", defaultRange: "3M", daily: false },
     { key: "volume", title: "Volume", hint: "Weight lifted: reps × kg", section: "training", defaultRange: "3M", daily: false },
     { key: "muscles", title: "Muscle volume", hint: "Working sets per body area", section: "training", defaultRange: "3M", daily: false },
@@ -45,7 +45,7 @@ export const METRICS: MetricDef[] = [
     { key: "gear", title: "Gear", hint: "What your shoes, bike and belt have done", section: "training", defaultRange: "1Y", daily: false },
     { key: "records", title: "Records", hint: "New heaviest sets", section: "training", defaultRange: "1Y", daily: false },
     { key: "weight", title: "Weight trend", hint: "Smoothed trend and scale weight", section: "body", defaultRange: "3M", daily: true },
-    { key: "body-fat", title: "Body fat", hint: "Your body fat readings", section: "body", defaultRange: "6M", daily: true },
+    { key: "body-fat", title: "Body fat", hint: "Your body fat readings", section: "body", defaultRange: "1Y", daily: true },
     { key: "calories", title: "Calories", hint: "Daily intake against your target", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
     { key: "macros", title: "Macros", hint: "Protein, fat and carbs per day", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
     { key: "protein", title: "Protein", hint: "Grams per day against your target", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
