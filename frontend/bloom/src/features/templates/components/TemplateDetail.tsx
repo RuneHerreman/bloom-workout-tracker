@@ -201,7 +201,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     }
 
     return (
-        <div className="detail-view">
+        <div className="detail-view template-detail-view">
             {error && <div className="error-banner">{error}</div>}
             {showSticky && hasChanges && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>

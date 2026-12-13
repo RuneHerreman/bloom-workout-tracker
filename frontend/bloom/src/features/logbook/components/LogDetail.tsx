@@ -368,7 +368,7 @@ function LogDetail({
     }
 
     return (
-        <div className="detail-view">
+        <div className="detail-view log-detail-view">
             {addExerciseOpen && (
                 <AddExerciseDialog
                     exercises={exerciseList}
@@ -459,81 +459,87 @@ function LogDetail({
                 </div>
             </div>
 
-            {suggestionsOn && log.advice && (
-                <div className="session-advice" role="note">
-                    {adviceLines(log.advice).map(line => <p key={line}>{line}</p>)}
-                </div>
-            )}
-
-            <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history}
-                extraStat={rpeEnabled ? (
-                    <SessionEffortStat
-                        value={sessionRpe}
-                        prompt={promptSessionRpe && sessionRpe === null}
-                        onRate={handleRate}
-                        onDone={() => onSessionRpePromptDone?.()}
-                    />
-                ) : undefined} />
-            {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
-
-            {readOnly ? (
-                <>
-                    {note.trim() && <p className="log-read-workout-note">{note}</p>}
-                    <LogReadView exercises={logExercises} exerciseInfo={exercises} onEditExercise={editExercise} />
-                </>
-            ) : (<>
-            <textarea
-                className="log-note-area"
-                rows={1}
-                aria-label="Workout note"
-                placeholder="Add a note about this workout…"
-                value={note}
-                onChange={e => setNote(e.target.value)}
-            />
-
-            <QuickLogField exercises={exerciseList} recentExerciseIds={recentIds} previousSets={previousSets} onAdd={handleQuickAdd} />
-
-            <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
-                <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
-                <SortableContext items={logExercises.map(ex => String(ex.order))} strategy={verticalListSortingStrategy}>
-                    {logExercises.map((ex, i) => (
-                        <LogExerciseCard
-                            // Cards keep sets/UI in local state, so remount when a slot gets a different exercise.
-                            key={`${ex.order}-${ex.exerciseId}-${swapped}`}
-                            id={String(ex.order)}
-                            exercise={ex}
-                            exerciseInfo={exercises[ex.exerciseId]}
-                            onSetsChange={handleSetsChange}
-                            onDelete={handleDeleteExercise}
-                            onGpxChange={handleGpxChange}
-                            onNoteChange={handleNoteChange}
-                            onGearChange={handleGearChange}
-                            userGear={userGear}
-                            autoFocus={ex.order === lastAddedOrder}
-                            activityId={isDraft || unsynced ? undefined : log.id}
-                            groupFlags={groupFlags(logExercises, i)}
-                            onLinkNext={handleLinkNext}
-                            onUnlink={handleUnlink}
-                            onSwap={isDraft ? setSwapOrder : undefined}
-                        />
-                    ))}
-                </SortableContext>
-                </div>
-                <DragOverlay modifiers={overlayModifiers}>
-                    {activeExercise && (
-                        <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? "Exercise"} sets={activeExercise.sets.length} />
+            {/* Wide screens put these beside the exercises; narrower ones stack them above. */}
+            <div className="log-columns">
+                <div className="log-side">
+                    {suggestionsOn && log.advice && (
+                        <div className="session-advice" role="note">
+                            {adviceLines(log.advice).map(line => <p key={line}>{line}</p>)}
+                        </div>
                     )}
-                </DragOverlay>
-            </DndContext>
 
-            {logExercises.length === 0 && (
-                <div className="log-empty-exercises">
-                    <p>No exercises yet.</p>
-                    <p>Add one and last time's numbers show in grey; leave a field empty to keep them.</p>
+                    <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history}
+                        extraStat={rpeEnabled ? (
+                            <SessionEffortStat
+                                value={sessionRpe}
+                                prompt={promptSessionRpe && sessionRpe === null}
+                                onRate={handleRate}
+                                onDone={() => onSessionRpePromptDone?.()}
+                            />
+                        ) : undefined} />
+                    {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
+
+                    {readOnly
+                        ? note.trim() && <p className="log-read-workout-note">{note}</p>
+                        : (
+                            <textarea
+                                className="log-note-area"
+                                rows={1}
+                                aria-label="Workout note"
+                                placeholder="Add a note about this workout…"
+                                value={note}
+                                onChange={e => setNote(e.target.value)}
+                            />
+                        )}
                 </div>
-            )}
-            <Button text="Add exercise" style="grey" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)} />
-            </>)}
+
+                <div className="log-main">
+                    {readOnly ? <LogReadView exercises={logExercises} exerciseInfo={exercises} onEditExercise={editExercise} /> : (<>
+                    <QuickLogField exercises={exerciseList} recentExerciseIds={recentIds} previousSets={previousSets} onAdd={handleQuickAdd} />
+
+                    <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
+                        <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
+                        <SortableContext items={logExercises.map(ex => String(ex.order))} strategy={verticalListSortingStrategy}>
+                            {logExercises.map((ex, i) => (
+                                <LogExerciseCard
+                                    // Cards keep sets/UI in local state, so remount when a slot gets a different exercise.
+                                    key={`${ex.order}-${ex.exerciseId}-${swapped}`}
+                                    id={String(ex.order)}
+                                    exercise={ex}
+                                    exerciseInfo={exercises[ex.exerciseId]}
+                                    onSetsChange={handleSetsChange}
+                                    onDelete={handleDeleteExercise}
+                                    onGpxChange={handleGpxChange}
+                                    onNoteChange={handleNoteChange}
+                                    onGearChange={handleGearChange}
+                                    userGear={userGear}
+                                    autoFocus={ex.order === lastAddedOrder}
+                                    activityId={isDraft || unsynced ? undefined : log.id}
+                                    groupFlags={groupFlags(logExercises, i)}
+                                    onLinkNext={handleLinkNext}
+                                    onUnlink={handleUnlink}
+                                    onSwap={isDraft ? setSwapOrder : undefined}
+                                />
+                            ))}
+                        </SortableContext>
+                        </div>
+                        <DragOverlay modifiers={overlayModifiers}>
+                            {activeExercise && (
+                                <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? "Exercise"} sets={activeExercise.sets.length} />
+                            )}
+                        </DragOverlay>
+                    </DndContext>
+
+                    {logExercises.length === 0 && (
+                        <div className="log-empty-exercises">
+                            <p>No exercises yet.</p>
+                            <p>Add one and last time's numbers show in grey; leave a field empty to keep them.</p>
+                        </div>
+                    )}
+                    <Button text="Add exercise" style="grey" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)} />
+                    </>)}
+                </div>
+            </div>
         </div>
     );
 }

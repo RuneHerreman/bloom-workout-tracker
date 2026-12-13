@@ -90,7 +90,12 @@
     margin-top: 0.15rem;
 }
 .exercise-library-row .type-dot { flex-shrink: 0; margin-inline: 0.35rem 0.15rem; }
+/* The pencil sits left of the info icon, so info lines up down the list; the row keeps room for it. */
+li.exercise-library-row.has-actions > .ui-list-card-row { padding-right: 0.85rem; }
+.exercise-library-row.has-actions .ui-list-card-trailing { margin-left: 1.75rem; }
+.exercise-library-row .ui-list-card-actions { right: 2.1rem; }
 .exercise-library-row-info {
+    width: 0.875rem;
     position: relative;
     display: flex;
     align-items: center;
@@ -221,3 +226,8 @@
 }
 
 .exercise-swap-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+
+/* The same centred column as a workout in the logbook. */
+.template-detail-view { width: 100%; max-width: 56rem; margin-inline: auto; }
+/* The add button follows the detail view, so it takes the same column. */
+.templates-page .template-detail-view ~ button { width: 100%; max-width: 56rem; margin-inline: auto; }
