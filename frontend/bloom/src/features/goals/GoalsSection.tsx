@@ -50,7 +50,7 @@ function GoalsSection() {
                 )}
                 {open.length > 0 && (
                     <ul className="goal-list">
-                        {open.map(g => <GoalCard key={g.id} goal={g} exercise={nameOf(g)} startOpen={open.length === 1} onChanged={load} />)}
+                        {open.map(g => <GoalCard key={g.id} goal={g} exercise={nameOf(g)} onChanged={load} />)}
                     </ul>
                 )}
                 {archived.length > 0 && (
