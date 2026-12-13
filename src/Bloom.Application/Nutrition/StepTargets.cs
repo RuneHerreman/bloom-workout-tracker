@@ -1,6 +1,6 @@
+using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Health;
 using Bloom.Domain.Users;
-using Bloom.Application.Contracts.Ports;
 
 namespace Bloom.Application.Nutrition;
 
