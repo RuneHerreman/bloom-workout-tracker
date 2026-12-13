@@ -22,6 +22,7 @@ import DetailSkeleton from "../../components/general/DetailSkeleton.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
 import { Plus, ChevronLeft, Download, Upload } from "lucide-react";
+import { templateForToday } from "../programs/api.ts";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
 import { useBodyWeight } from "../body/useBodyWeight.ts";
@@ -33,7 +34,7 @@ import { withLoads } from "../../utils/bodyweight.ts";
 import type { SyncState } from "./components/SyncBadge.tsx";
 import { DRAFT_ID, createDraft, isDraftId, loadDraft, loadDraftFromTemplate, saveDraft, saveDraftFromTemplate } from "./drafts.ts";
 import { shouldPrompt } from "./sessionRpe.ts";
-import { usePreferences } from "../../context/PreferencesContext.tsx";
+import { usePreferences, useFeature } from "../../context/PreferencesContext.tsx";
 import type { NavState } from "./logbookTypes.ts";
 import "./logbook.css";
 
@@ -233,7 +234,11 @@ const LogbookPage = () => {
         });
     }, [scienceOn, suggestionsOn, checkInPrompt, allLogs]);
 
-    const handleStartFromTemplate = useCallback((template: WorkoutTemplate) => begin(true, advice => {
+    const programsOn = useFeature("programs");
+    const handleStartFromTemplate = useCallback(async (chosen: WorkoutTemplate) => {
+        // A running program changes this week's sets and RIR (#156); without an answer the template is used as it is.
+        const template = programsOn ? await templateForToday(chosen).catch(() => chosen) : chosen;
+        return begin(true, advice => {
         const now = new Date();
         const kg = bodyWeight(now.toISOString());
         const suggest = suggestionsOn ? buildSuggester(allLogs, advice, now, id => {
@@ -241,7 +246,8 @@ const LogbookPage = () => {
             return share && kg != null ? share * kg : null;
         }) : undefined;
         startDraft(createDraft(template.name, templateToExercises(template, previousSets, suggest, !!advice?.extraRir), advice, template.id), true);
-    }), [begin, suggestionsOn, bodyWeight, exercises, allLogs, previousSets, startDraft]);
+        });
+    }, [programsOn, begin, suggestionsOn, bodyWeight, exercises, allLogs, previousSets, startDraft]);
 
     function handleStartBlank() {
         void begin(false, advice => startDraft(createDraft("", [], advice)));
@@ -330,7 +336,7 @@ const LogbookPage = () => {
             actionLabel: "Undo",
             onAction: async () => {
                 // The server copy is gone, so undo re-creates it with the same content.
-                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe);
+                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe, removed.templateId);
                 const restored = { ...removed, id: newId };
                 setLogs(prev => [restored, ...prev].sort(newestFirst));
                 showLog(newId);

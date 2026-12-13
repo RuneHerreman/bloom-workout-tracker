@@ -352,7 +352,7 @@ function LogDetail({
             const loaded = withLoads(cleaned, exercises, bodyKg);
             const finalName = name.trim() || "Untitled workout";
             if (isDraft) {
-                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt);
+                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt, log.templateId);
                 const id = result.status === "synced" ? result.id : result.entry.clientId;
                 onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: loaded, advice: null }, result.status);
                 return;

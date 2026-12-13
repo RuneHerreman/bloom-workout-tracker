@@ -44,6 +44,9 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     /// </summary>
     public Guid? ClientId { get; private set; }
 
+    /// <summary>The template it was started from, so a program knows its workout was done (#156); the template may be gone.</summary>
+    public Guid? TemplateId { get; private set; }
+
     public static LoggedWorkout Create(
         UserId userId,
         string name,
@@ -52,7 +55,8 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         DateTime? loggedAt = null,
         string? externalId = null,
         SessionRpe? sessionRpe = null,
-        Guid? clientId = null)
+        Guid? clientId = null,
+        Guid? templateId = null)
     {
         var loggedWorkout = new LoggedWorkout(
             EntityId.New<LoggedWorkoutId>(),
@@ -64,6 +68,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         );
         loggedWorkout.ExternalId = externalId;
         loggedWorkout.ClientId = clientId;
+        loggedWorkout.TemplateId = templateId;
         loggedWorkout.SessionRpe = sessionRpe;
 
         loggedWorkout.ValidateState();

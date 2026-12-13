@@ -33,6 +33,7 @@ export const SETTINGS: SettingDef[] = [
     // Modules
     { group: "modules", key: "cardio", label: "Cardio & routes", kind: "switch", available: true },
     { group: "modules", key: "leaderboard", label: "Leaderboard", kind: "switch", available: true },
+    { group: "modules", key: "programs", label: "Programs", kind: "switch", available: true },
     { group: "modules", key: "healthData", label: "Health data", kind: "switch", available: true,
       hint: "Steps, sleep, resting heart rate and HRV." },
     { group: "modules", key: "nutrition", label: "Nutrition", kind: "switch", available: true },

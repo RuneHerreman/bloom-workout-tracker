@@ -13,6 +13,7 @@ public sealed record LoggedWorkoutData
     public string Name { get; init; } = string.Empty;
     public string? Note { get; init; }
     public int? SessionRpe { get; init; }
+    public Guid? TemplateId { get; init; }
     public List<LoggedExerciseData> LoggedExercises { get; init; } = [];
 }
 

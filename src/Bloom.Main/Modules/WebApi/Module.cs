@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.ExceptionHandlers;
+using Bloom.Infrastructure.Mcp;
 using Bloom.Infrastructure.Persistence;
 using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Bloom.Infrastructure.Persistence.EntityFramework.Seeders;
@@ -143,6 +144,7 @@ public static class Module
                 .AddRequirements(new AccessTokenScopeRequirement())
                 .Build());
         services.AddRequestValidation();
+        services.AddBloomMcp();
 
         return services;
     }

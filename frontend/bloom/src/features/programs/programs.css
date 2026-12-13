@@ -1,0 +1,30 @@
+/* Programs (#156). */
+.programs-body { display: flex; flex-direction: column; gap: 0.75rem; }
+.program-title { margin: 0; font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
+.program-muted { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.program-card { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.program-card > div { min-width: 0; }
+
+.program-week { display: flex; flex-direction: column; gap: 0.75rem; }
+.program-days { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.program-days > li { display: flex; gap: 0.75rem; padding: 0.5rem; border-radius: var(--radius-md); }
+.program-days > li.is-today { outline: 2px solid var(--primary-light); outline-offset: -2px; }
+.program-day-name { display: flex; flex-direction: column; flex-shrink: 0; width: 3.25rem; font-weight: 600; }
+.program-day-name small { font-weight: 400; color: var(--ink-muted); font-size: var(--text-sm); }
+.program-day-slots { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-width: 0; justify-content: center; }
+.program-slot { display: flex; align-items: center; gap: 0.5rem; }
+.program-slot-name { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.program-status { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--ink-muted); font-size: var(--text-sm); }
+.program-status.is-done { color: var(--primary-light); }
+
+.program-editor form { display: flex; flex-direction: column; gap: 0.75rem; }
+.program-editor-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 0.5rem 0.75rem; }
+.program-editor-weeks { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.program-editor-weeks > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.program-editor-weeks label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.program-editor-week { width: 4.5rem; font-weight: 600; }
+.program-actions { display: flex; gap: 0.5rem; }
+.program-start { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.program-today { display: flex; flex-direction: column; gap: 0.5rem; }
+.program-today-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }

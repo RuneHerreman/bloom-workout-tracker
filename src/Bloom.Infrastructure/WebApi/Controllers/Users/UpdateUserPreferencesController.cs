@@ -25,6 +25,7 @@ public static class UpdateUserPreferencesController
             GoalsModule = b.Modules?.Goals,
             ProgressPhotosModule = b.Modules?.ProgressPhotos,
             LeaderboardModule = b.Modules?.Leaderboard,
+            ProgramsModule = b.Modules?.Programs,
             Insights = b.Feedback?.Insights,
             MutedInsightTopics = b.Feedback?.MutedInsightTopics,
             Predictions = b.Feedback?.Predictions,

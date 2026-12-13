@@ -6,7 +6,7 @@ import type { PreferencesResponse } from "./types.ts";
  * Kept free of runtime imports so the e2e setup (plain Node) can read it too.
  */
 export const DEFAULT_PREFERENCES: PreferencesResponse = {
-    modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true },
+    modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true, programs: true },
     feedback: {
         insights: true, mutedInsightTopics: [], predictions: true, prCelebrations: true,
         readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, stepAdjustedTargets: false, substituteHeartRate: true, foodSuggestions: true, mealIdeas: true,

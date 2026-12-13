@@ -11,7 +11,9 @@ import TemplateDetail from "./components/TemplateDetail.tsx";
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
-import { ChevronLeft, Download, Upload } from "lucide-react";
+import { CalendarRange, ChevronLeft, Download, Upload } from "lucide-react";
+import Button from "../../components/ui/Button.tsx";
+import { useFeature } from "../../context/PreferencesContext.tsx";
 import Menu from "../../components/ui/Menu.tsx";
 import { buildTemplatesJson, templatesFilename, downloadBlob } from "../export/exportData.ts";
 import AddExerciseButton from "./components/AddExerciseButton.tsx";
@@ -24,6 +26,7 @@ const TemplatePage = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { showToast } = useToast();
+    const programsOn = useFeature("programs");
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
     const [exercises, setExercises] = useState<Record<string, Exercise>>(
         () => Object.fromEntries((peekExercises() ?? []).map(e => [e.id, e]))
@@ -183,6 +186,7 @@ const TemplatePage = () => {
                 title="Templates"
                 action={
                     <div className="header-action-group">
+                        {programsOn && <Button variant="ghost" to="/programs" icon={<CalendarRange size={16} aria-hidden />}>Programs</Button>}
                         <Menu label="Template actions" actions={[
                             { label: "Import templates", icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: "Export all templates", icon: <Upload size={16} />, disabled: templates.length === 0, onSelect: () => exportTemplates(templates) },

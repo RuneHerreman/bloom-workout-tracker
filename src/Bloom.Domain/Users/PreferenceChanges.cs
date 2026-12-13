@@ -14,6 +14,7 @@ public sealed record PreferenceChanges
     public bool? GoalsModule { get; init; }
     public bool? ProgressPhotosModule { get; init; }
     public bool? LeaderboardModule { get; init; }
+    public bool? ProgramsModule { get; init; }
     public bool? Insights { get; init; }
     public IReadOnlyList<InsightTopic>? MutedInsightTopics { get; init; }
     public bool? Predictions { get; init; }
