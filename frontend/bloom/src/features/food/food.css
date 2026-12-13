@@ -486,6 +486,8 @@
 .food-quick input[type="text"], .food-quick input[inputmode] { height: var(--field-height); font-size: var(--text-base); }
 .food-quick .food-field-hint { font-size: var(--text-sm); color: var(--ink-muted); }
 .food-quick .food-number.is-big > label { font-size: var(--text-base); font-weight: 450; }
+.food-quick-more > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--ink-muted); font-size: var(--text-sm); }
+.food-quick-more > .food-macro-fields { padding-top: 0.5rem; }
 /* Same height as the macro fields under it and the unit picker beside it. */
 .food-energy-row .food-number.is-big input { height: var(--field-height); font-size: var(--text-base); }
 /* The unit picker beside it says kcal or kJ; inside the field only the kcal a kJ value comes to. */

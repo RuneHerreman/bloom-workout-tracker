@@ -80,7 +80,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onCo
         if (quick) {
             const macros = [protein, carbs, fat].map(v => parseAmount(v) ?? 0);
             if (k === null || Number.isNaN(k) || macros.some(Number.isNaN)) { setTried(true); return; }
-            body = { name: name.trim() || null, nutrients: { kcal: k, proteinG: macros[0], carbsG: macros[1], fatG: macros[2], fibreG: entry.nutrients.fibreG ?? null } };
+            body = { name: name.trim() || null, nutrients: { kcal: k, proteinG: macros[0], carbsG: macros[1], fatG: macros[2], fibreG: entry.nutrients.fibreG ?? null, other: entry.nutrients.other } };
         } else {
             if (grams === null || grams > 10_000) { setTried(true); return; }
             body = unit.kind === "serving"

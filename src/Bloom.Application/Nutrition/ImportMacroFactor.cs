@@ -13,7 +13,8 @@ namespace Bloom.Application.Nutrition;
 /// <param name="Grams">How much was eaten, with <paramref name="ServingName"/> × <paramref name="ServingCount"/> when it was logged in servings.</param>
 public sealed record ImportFoodInput(
     string Name, DateTime LoggedAt, decimal Kcal, decimal ProteinG, decimal CarbsG, decimal FatG, decimal? FibreG = null,
-    decimal? Grams = null, string? ServingName = null, decimal? ServingCount = null);
+    decimal? Grams = null, string? ServingName = null, decimal? ServingCount = null,
+    IReadOnlyDictionary<string, decimal>? Other = null);
 
 /// <summary>Everything the export has for one day of the food log.</summary>
 public sealed record ImportFoodDayInput(DateOnly Date, List<ImportFoodInput> Entries);
@@ -116,12 +117,12 @@ public class ImportMacroFactor(IUnitOfWork uow, ICurrentUser currentUser, ILogge
             {
                 entries = d.Entries.Select(e => new ImportedFoodEntry(
                     Name(e.Name),
-                    Nutrients.Create(e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FibreG),
+                    NutritionInput.Nutrients(new NutrientsData(e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FibreG, e.Other), per100G: false),
                     DateTime.SpecifyKind(e.LoggedAt, e.LoggedAt.Kind == DateTimeKind.Unspecified ? DateTimeKind.Utc : e.LoggedAt.Kind).ToUniversalTime(),
                     e.Grams, e.ServingName, e.ServingCount
                 )).ToList();
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (ex is ArgumentException or InvalidNutritionException)
             {
                 failures.Add(new(d.Date, "food", ex.Message));
                 continue;

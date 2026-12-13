@@ -3030,6 +3030,9 @@ export interface components {
             servingName?: null | string;
             /** Format: double */
             servingCount?: null | number | string;
+            other?: null | {
+                [key: string]: number | string;
+            };
         };
         ImportFoodDayBody: {
             /** Format: date */
