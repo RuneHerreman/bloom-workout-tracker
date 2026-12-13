@@ -219,6 +219,21 @@ export interface FoodDayData {
 }
 
 /** One day of the week strip: its totals against the targets that applied (null when none did). */
+/** One day of the export: entries, totals, the targets that applied and the expenditure estimate. */
+export interface FoodExportDayData {
+    date: string;
+    status: string;
+    entries: FoodEntryData[];
+    totals: NutrientsData;
+    targets: NutritionTargetsData | null;
+    expenditureKcal: number | null;
+}
+
+export interface ExportFoodLogOutput {
+    expenditure: boolean;
+    days: FoodExportDayData[];
+}
+
 export interface FoodDaySummaryData {
     /** yyyy-MM-dd */
     date: string;
