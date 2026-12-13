@@ -1070,6 +1070,53 @@
         ]
       }
     },
+    "/api/templates/import": {
+      "post": {
+        "tags": [
+          "Templates"
+        ],
+        "description": "Import a template file shared from another server; preview=true saves nothing.",
+        "operationId": "ImportSharedTemplateController",
+        "parameters": [
+          {
+            "name": "Preview",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedTemplateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSharedTemplateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/logs": {
       "get": {
         "tags": [
@@ -9956,6 +10003,30 @@
           }
         }
       },
+      "ImportedExercise": {
+        "required": [
+          "name",
+          "sets",
+          "isNew"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isNew": {
+            "type": "boolean"
+          }
+        }
+      },
       "ImportExerciseBody": {
         "required": [
           "exerciseId",
@@ -10455,6 +10526,32 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ImportSharedTemplateResponse": {
+        "required": [
+          "name",
+          "exercises",
+          "workoutTemplateId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportedExercise"
+            }
+          },
+          "workoutTemplateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -15115,6 +15212,83 @@
         "properties": {
           "program": {
             "$ref": "#/components/schemas/ProgramData"
+          }
+        }
+      },
+      "SharedCatalogExerciseBody": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SharedCustomExerciseBody": {
+        "required": [
+          "id",
+          "exercise"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercise": {
+            "$ref": "#/components/schemas/CustomExerciseBody"
+          }
+        }
+      },
+      "SharedTemplateBody": {
+        "required": [
+          "format",
+          "version",
+          "name",
+          "exercises",
+          "catalogExercises",
+          "customExercises"
+        ],
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateExerciseBody"
+            }
+          },
+          "catalogExercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedCatalogExerciseBody"
+            }
+          },
+          "customExercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedCustomExerciseBody"
+            }
           }
         }
       },

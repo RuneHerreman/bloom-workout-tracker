@@ -391,6 +391,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Import a template file shared from another server; preview=true saves nothing. */
+        post: operations["ImportSharedTemplateController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/logs": {
         parameters: {
             query?: never;
@@ -3104,6 +3121,12 @@ export interface components {
             kind: string;
             reason: string;
         };
+        ImportedExercise: {
+            name: string;
+            /** Format: int32 */
+            sets: number | string;
+            isNew: boolean;
+        };
         ImportExerciseBody: {
             /** Format: uuid */
             exerciseId: string;
@@ -3208,6 +3231,12 @@ export interface components {
             /** Format: int32 */
             rir: null | number | string;
             marker?: null | string;
+        };
+        ImportSharedTemplateResponse: {
+            name: string;
+            exercises: components["schemas"]["ImportedExercise"][];
+            /** Format: uuid */
+            workoutTemplateId: null | string;
         };
         ImportStravaHistoryResponse: {
             /** Format: int32 */
@@ -4259,6 +4288,25 @@ export interface components {
         };
         SetProgramStartOutput: {
             program: components["schemas"]["ProgramData"];
+        };
+        SharedCatalogExerciseBody: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SharedCustomExerciseBody: {
+            /** Format: uuid */
+            id: string;
+            exercise: components["schemas"]["CustomExerciseBody"];
+        };
+        SharedTemplateBody: {
+            format: string;
+            /** Format: int32 */
+            version: number | string;
+            name: string;
+            exercises: components["schemas"]["TemplateExerciseBody"][];
+            catalogExercises: components["schemas"]["SharedCatalogExerciseBody"][];
+            customExercises: components["schemas"]["SharedCustomExerciseBody"][];
         };
         SleepSessionData: {
             /** Format: date */
@@ -5514,6 +5562,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportSharedTemplateController: {
+        parameters: {
+            query?: {
+                Preview?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedTemplateBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportSharedTemplateResponse"];
+                };
             };
             /** @description Bad Request */
             400: {
