@@ -11975,7 +11975,11 @@
           "sleepMin",
           "hrv",
           "restingHr",
-          "steps"
+          "steps",
+          "heartRate",
+          "vo2Max",
+          "spO2",
+          "respiratory"
         ],
         "type": "object",
         "properties": {
@@ -12025,6 +12029,54 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          "heartRate": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "null",
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "vo2Max": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "null",
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "spO2": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "null",
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
+          },
+          "respiratory": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "null",
+                "number",
+                "string"
+              ],
+              "format": "double"
             }
           }
         }

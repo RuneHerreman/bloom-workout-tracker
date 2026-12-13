@@ -120,7 +120,7 @@ export interface OverviewTraining {
 }
 export interface OverviewBodyStats { trendKg: number | null; weightLine: number[]; weightDots: number[]; bodyFat: number[] }
 export interface OverviewCardio { weeklyKm: number[]; best: BestEffort | null; bestSport: string | null; bestProgression: number[] }
-export interface OverviewHealth { sleepMin: (number | null)[]; hrv: (number | null)[]; restingHr: (number | null)[]; steps: (number | null)[] }
+export interface OverviewHealth { sleepMin: (number | null)[]; hrv: (number | null)[]; restingHr: (number | null)[]; steps: (number | null)[]; heartRate: (number | null)[]; vo2Max: (number | null)[]; spO2: (number | null)[]; respiratory: (number | null)[] }
 export interface OverviewFoodDay { logged: boolean; kcal: number; proteinG: number; fatG: number; carbsG: number }
 export interface OverviewFood { days: OverviewFoodDay[]; targetKcal: number | null; targetProteinG: number | null }
 export interface OverviewExpenditure { kcal: number; weekly: (number | null)[]; balance: (number | null)[] }

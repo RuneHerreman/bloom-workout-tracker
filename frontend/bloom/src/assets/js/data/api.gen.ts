@@ -3482,6 +3482,10 @@ export interface components {
             hrv: (null | number | string)[];
             restingHr: (null | number | string)[];
             steps: (null | number | string)[];
+            heartRate: (null | number | string)[];
+            vo2Max: (null | number | string)[];
+            spO2: (null | number | string)[];
+            respiratory: (null | number | string)[];
         };
         OverviewLift: {
             /** Format: uuid */
