@@ -163,10 +163,10 @@ function DashboardPage() {
                     share: (lastNight ?? 0) / SLEEP_GOAL_MIN, main: lastNight == null ? "–" : clock(lastNight), sub: "hours",
                 };
             case "Steps": {
-                const steps = stepsByDay.get(today) ?? 0;
+                const steps = stepsByDay.get(today);
                 return {
                     key: r, label: "Steps", to: metricPath("steps"), color: "var(--viz-3)",
-                    share: steps / STEPS_GOAL, main: steps.toLocaleString("en-US"), sub: "steps",
+                    share: (steps ?? 0) / STEPS_GOAL, main: steps?.toLocaleString("en-US") ?? "–", sub: "steps",
                 };
             }
         }
@@ -320,7 +320,7 @@ function DashboardPage() {
             case "Steps":
                 return <MetricTile title="Steps" period="Last 7 days" to={metricPath("steps")}
                     chart={<MiniBars values={week.map(d => stepsByDay.get(d) ?? null)} target={STEPS_GOAL} lastIsToday color="var(--viz-3)" />}
-                    value={(stepsByDay.get(today) ?? 0).toLocaleString("en-US")} unit="today" />;
+                    value={stepsByDay.get(today)?.toLocaleString("en-US") ?? "–"} unit="today" />;
             case "RestingHeartRate": {
                 const values = week.map(d => hrByDay.get(d)).filter((v): v is number => v != null);
                 return <MetricTile title="Resting HR" period="Last 7 days" to={metricPath("resting-hr")}

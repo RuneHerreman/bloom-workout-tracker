@@ -36,17 +36,20 @@ const stateNote = (s: ReadinessSignalData) =>
 
 /**
  * Last night, HRV, resting heart rate and steps. HRV and heart rate are the 7-day means readiness judges; they need
- * readiness to be on. A value of null is missing, and the note says so.
+ * readiness to be on. A value of null is missing, and the note says so. Until today's night is in (after midnight,
+ * or before the watch synced), the night before stands in, as on the Sleep ring.
  */
-export function todayFacts(day: HealthData | null, readiness: ReadinessData | null): TodayFact[] {
+export function todayFacts(day: HealthData | null, readiness: ReadinessData | null, before: HealthData | null = null): TodayFact[] {
     const signal = (key: ReadinessSignalData["signal"]) => readiness?.signals.find(s => s.signal === key);
     const facts: TodayFact[] = [];
 
     const sleep = signal("Sleep");
-    const asleep = day?.sleep.length ? day.sleep.reduce((sum, s) => sum + s.asleepMin, 0) : sleep?.latest ?? null;
+    const total = (d: HealthData | null) => d?.sleep.length ? d.sleep.reduce((sum, s) => sum + s.asleepMin, 0) : null;
+    const tonight = total(day) ?? sleep?.latest ?? null;
+    const asleep = tonight ?? total(before);
     facts.push({
         label: "Sleep", value: asleep == null ? null : hours(asleep),
-        note: asleep == null ? "not in yet" : sleep?.state ? `week ${stateNote(sleep)}` : "last night",
+        note: asleep == null ? "not in yet" : tonight == null ? "night before" : sleep?.state ? `week ${stateNote(sleep)}` : "last night",
     });
 
     for (const [key, unit] of [["Hrv", "ms"], ["RestingHr", "bpm"]] as const) {

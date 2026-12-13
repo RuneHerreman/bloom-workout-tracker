@@ -26,7 +26,7 @@ const LOADING_PERIOD: Record<string, string> = {
     lifts: "Est. 1RM, 6 months", workouts: "Last 8 weeks", volume: "Last 8 weeks", muscles: "Sets a week, 4 weeks", effort: "Avg RIR, 8 weeks",
     load: "Fitness, 8 weeks", records: "Last 6 months", weight: "Last 30 days", "body-fat": "Last readings", calories: "Last 7 days", protein: "Last 7 days",
     macros: "Avg, last 7 days", "protein-per-kg": "Last 7 days", expenditure: "Last 8 weeks", "energy-balance": "Per day, 8 weeks", sleep: "Last 7 nights",
-    hrv: "Last 7 days", "resting-hr": "Last 7 days", "heart-rate": "Last 7 days", "vo2-max": "Last 7 days", spo2: "Last 7 days", "respiratory-rate": "Last 7 days", steps: "Last 7 days", cardio: "Distance, 8 weeks", routes: "Every GPS track", gear: "Shoes, bike, belt",
+    hrv: "Last 7 days", "resting-hr": "Last 7 days", "heart-rate": "Last 7 days", "vo2-max": "Last 90 days", spo2: "Last 7 days", "respiratory-rate": "Last 7 days", steps: "Last 7 days", cardio: "Distance, 8 weeks", routes: "Every GPS track", gear: "Shoes, bike, belt",
     "best-efforts": "From your GPS activities",
 };
 
@@ -112,8 +112,8 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
         }
         case "sleep": {
             if (!health) return undefined;
-            const latest = last(health.sleepMin);
-            return { period: "Last 7 nights", chart: <MiniBars values={health.sleepMin} target={480} color="var(--chart-1)" />, value: latest == null ? undefined : hm(latest), unit: "last night", empty: latest == null ? "No sleep data" : undefined };
+            const latest = last(health.sleepMin.slice(-2));
+            return { period: "Last 7 nights", chart: <MiniBars values={health.sleepMin} target={480} color="var(--chart-1)" />, value: latest == null ? undefined : hm(latest), unit: "last night", empty: latest == null && last(health.sleepMin) == null ? "No sleep data" : undefined };
         }
         case "hrv": case "resting-hr": {
             if (!health) return undefined;
@@ -123,7 +123,7 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
         }
         case "steps": {
             if (!health) return undefined;
-            return { period: "Last 7 days", chart: <MiniBars values={health.steps} target={10_000} lastIsToday color="var(--chart-1)" />, value: one(health.steps.at(-1) ?? 0), unit: "today" };
+            return { period: "Last 7 days", chart: <MiniBars values={health.steps} target={10_000} lastIsToday color="var(--chart-1)" />, value: health.steps.at(-1) == null ? undefined : one(health.steps.at(-1)!), unit: "today" };
         }
         case "cardio": {
             if (!cardio) return undefined;
@@ -136,8 +136,9 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
                 : m.key === "spo2" ? [health.spO2, "%", 1] as const
                 : [health.respiratory, "breaths/min", 1] as const;
             const vals = series.filter((v): v is number => v != null);
-            return vals.length ? { period: "Last 7 days", chart: <Sparkline values={vals} color="var(--chart-1)" />, value: one(vals.at(-1)!, decimals), unit }
-                : { period: "Last 7 days", chart: null, empty: "No data from a health source" };
+            const period = m.key === "vo2-max" ? "Last 90 days" : "Last 7 days";
+            return vals.length ? { period, chart: <Sparkline values={vals} color="var(--chart-1)" />, value: one(vals.at(-1)!, decimals), unit }
+                : { period, chart: null, empty: "No data from a health source" };
         }
         case "routes":
             return { period: "Every GPS track", chart: null, empty: "Open the map" };
