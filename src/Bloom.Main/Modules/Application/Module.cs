@@ -141,6 +141,12 @@ public static class ApplicationModule
                 sp.GetRequiredService<ICurrentUser>()
             ));
         //      TEMPLATES
+        services.AddScoped<ImportSharedTemplate>();
+        services.AddScoped<IUseCase<ImportSharedTemplateInput, ImportSharedTemplateOutput>>(sp =>
+            new CacheInvalidatingImportSharedTemplateUseCase(
+                sp.GetRequiredService<ImportSharedTemplate>(),
+                sp.GetRequiredService<ExerciseCatalogCacheVersion>(),
+                sp.GetRequiredService<ICurrentUser>()));
         services.AddScoped<IUseCase<CreateWorkoutTemplateInput, CreateWorkoutTemplateOutput>, CreateWorkoutTemplate>();
         services.AddScoped<IUseCase<UpdateWorkoutTemplateInput, UpdateWorkoutTemplateOutput>, UpdateWorkoutTemplate>();
         services.AddScoped<IUseCase<DeleteWorkoutTemplateInput>, DeleteWorkoutTemplate>();
