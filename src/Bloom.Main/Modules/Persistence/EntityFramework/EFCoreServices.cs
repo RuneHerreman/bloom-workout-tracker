@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
@@ -71,6 +72,7 @@ public static class EFCoreServices
                 IFoodDayRepository foodDayRepository = sp.GetRequiredService<IFoodDayRepository>();
                 INutritionTargetsRepository nutritionTargetsRepository = sp.GetRequiredService<INutritionTargetsRepository>();
                 ISavedMealRepository savedMealRepository = sp.GetRequiredService<ISavedMealRepository>();
+                ITrainingProgramRepository trainingProgramRepository = sp.GetRequiredService<ITrainingProgramRepository>();
                 IExpenditureHistoryRepository expenditureHistoryRepository = sp.GetRequiredService<IExpenditureHistoryRepository>();
                 INutritionGoalRepository nutritionGoalRepository = sp.GetRequiredService<INutritionGoalRepository>();
                 ICheckInRepository checkInRepository = sp.GetRequiredService<ICheckInRepository>();
@@ -132,6 +134,7 @@ public static class EFCoreServices
             .AddScoped<IFoodDayRepository, FoodDayRepository>()
             .AddScoped<INutritionTargetsRepository, NutritionTargetsRepository>()
             .AddScoped<ISavedMealRepository, SavedMealRepository>()
+            .AddScoped<ITrainingProgramRepository, TrainingProgramRepository>()
             .AddScoped<IExpenditureHistoryRepository, ExpenditureHistoryRepository>()
             .AddScoped<INutritionGoalRepository, NutritionGoalRepository>()
             .AddScoped<ICheckInRepository, CheckInRepository>()

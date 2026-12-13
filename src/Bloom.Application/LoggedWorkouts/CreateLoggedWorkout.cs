@@ -15,7 +15,8 @@ public sealed record CreateLoggedWorkoutInput(
     DateTime? LoggedAt = null,
     string? ExternalId = null,
     int? SessionRpe = null,
-    Guid? ClientId = null
+    Guid? ClientId = null,
+    Guid? TemplateId = null
 );
 
 public sealed record CreateLoggedWorkoutOutput(Guid LoggedWorkoutId);
@@ -61,7 +62,8 @@ public class CreateLoggedWorkout(
             input.LoggedAt,
             input.ExternalId,
             input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null,
-            input.ClientId
+            input.ClientId,
+            input.TemplateId
         );
 
         await logRepo.Save(log);

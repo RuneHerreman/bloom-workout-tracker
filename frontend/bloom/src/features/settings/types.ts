@@ -12,7 +12,7 @@ export type DashboardTodayStyle = "Rings" | "Bars";
 
 /** Every setting, grouped the way the settings page shows them. */
 export interface PreferencesResponse {
-    modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean };
+    modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean; programs: boolean };
     feedback: {
         insights: boolean;
         mutedInsightTopics: InsightTopic[];

@@ -1,3 +1,4 @@
+using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
@@ -48,6 +49,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<FoodDay> FoodDays { get; set; } = null!;
     public DbSet<NutritionTargets> NutritionTargets { get; set; } = null!;
     public DbSet<SavedMeal> SavedMeals { get; set; } = null!;
+    public DbSet<TrainingProgram> TrainingPrograms { get; set; } = null!;
     public DbSet<ExpenditureHistory> ExpenditureHistories { get; set; } = null!;
     public DbSet<NutritionGoal> NutritionGoals { get; set; } = null!;
     public DbSet<CheckIn> CheckIns { get; set; } = null!;
@@ -94,6 +96,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new NutritionGoalConfiguration())
             .ApplyConfiguration(new CheckInConfiguration())
             .ApplyConfiguration(new SavedMealConfiguration())
+            .ApplyConfiguration(new TrainingProgramConfiguration())
             .ApplyConfiguration(new GoalConfiguration())
             .ApplyConfiguration(new GenericFoodConfiguration())
             .ApplyConfiguration(new MealIdeaConfiguration())

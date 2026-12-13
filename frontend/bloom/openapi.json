@@ -5085,6 +5085,232 @@
           {}
         ]
       }
+    },
+    "/api/programs": {
+      "get": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "The user\u0027s training programs, by name.",
+        "operationId": "ListProgramsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListProgramsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "A new program: templates on weekdays and what each week changes. Not started yet.",
+        "operationId": "CreateProgramController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProgramBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveProgramOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/programs/{Id}": {
+      "put": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Change a program\u0027s name, days and weeks.",
+        "operationId": "UpdateProgramController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProgramBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveProgramOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Remove a program. Templates and logged workouts stay.",
+        "operationId": "DeleteProgramController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/programs/{Id}/start": {
+      "put": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Start a program on a date, stopping the one that ran; a null date stops it.",
+        "operationId": "SetProgramStartController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProgramStartBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetProgramStartOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/programs/{Id}/days/{Date}": {
+      "put": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Move the workout planned on a date to another day of that week, or skip it.",
+        "operationId": "MoveProgramWorkoutController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveProgramWorkoutBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveProgramWorkoutOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
     }
   },
   "components": {
@@ -6079,6 +6305,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "templateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6091,6 +6324,31 @@
           "loggedWorkoutId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CreateProgramBody": {
+        "required": [
+          "name",
+          "days",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramDayData"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramWeekData"
+            }
           }
         }
       },
@@ -10899,6 +11157,20 @@
           }
         }
       },
+      "ListProgramsOutput": {
+        "required": [
+          "programs"
+        ],
+        "type": "object",
+        "properties": {
+          "programs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramData"
+            }
+          }
+        }
+      },
       "ListSavedMealsOutput": {
         "required": [
           "meals"
@@ -11851,6 +12123,12 @@
               "null",
               "boolean"
             ]
+          },
+          "programs": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -11863,7 +12141,8 @@
           "trainingScience",
           "goals",
           "progressPhotos",
-          "leaderboard"
+          "leaderboard",
+          "programs"
         ],
         "type": "object",
         "properties": {
@@ -11886,6 +12165,9 @@
             "type": "boolean"
           },
           "leaderboard": {
+            "type": "boolean"
+          },
+          "programs": {
             "type": "boolean"
           }
         }
@@ -11925,6 +12207,29 @@
           },
           "weightUnit": {
             "type": "string"
+          }
+        }
+      },
+      "MoveProgramWorkoutBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "MoveProgramWorkoutOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
           }
         }
       },
@@ -13539,6 +13844,120 @@
           }
         }
       },
+      "ProgramChangeData": {
+        "required": [
+          "date",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "ProgramData": {
+        "required": [
+          "id",
+          "name",
+          "days",
+          "weeks",
+          "changes",
+          "startDate",
+          "repeats"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramDayData"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramWeekData"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramChangeData"
+            }
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "repeats": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProgramDayData": {
+        "required": [
+          "weekday",
+          "templateId"
+        ],
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ProgramWeekData": {
+        "required": [
+          "rirDelta",
+          "setDelta",
+          "deload"
+        ],
+        "type": "object",
+        "properties": {
+          "rirDelta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "setDelta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deload": {
+            "type": "boolean"
+          }
+        }
+      },
       "PromptFrequency": {
         "enum": [
           "Always",
@@ -14372,6 +14791,17 @@
           }
         }
       },
+      "SaveProgramOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
+          }
+        }
+      },
       "SaveWellnessCheckInBody": {
         "required": [
           "date",
@@ -14658,6 +15088,33 @@
               "string"
             ],
             "format": "date"
+          }
+        }
+      },
+      "SetProgramStartBody": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "repeats": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "SetProgramStartOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
           }
         }
       },
@@ -15737,6 +16194,31 @@
         },
         "additionalProperties": false
       },
+      "UpdateProgramBody": {
+        "required": [
+          "name",
+          "days",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramDayData"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramWeekData"
+            }
+          }
+        }
+      },
       "UpdateTechnicalPointsBody": {
         "required": [
           "technicalPoints"
@@ -16322,6 +16804,9 @@
     },
     {
       "name": "Goals"
+    },
+    {
+      "name": "Programs"
     }
   ]
 }

@@ -87,6 +87,8 @@ public record UserPreferences : ValueObject
     public bool GoalsModule { get; init; } = true;
     public bool ProgressPhotosModule { get; init; } = true;
     public bool LeaderboardModule { get; init; } = true;
+    /// <summary>Templates planned over the week, with progression and deloads (#156).</summary>
+    public bool ProgramsModule { get; init; } = true;
 
     // ── Feedback ──
     public bool Insights { get; init; } = true;
@@ -186,6 +188,7 @@ public record UserPreferences : ValueObject
             GoalsModule = changes.GoalsModule ?? GoalsModule,
             ProgressPhotosModule = changes.ProgressPhotosModule ?? ProgressPhotosModule,
             LeaderboardModule = changes.LeaderboardModule ?? LeaderboardModule,
+            ProgramsModule = changes.ProgramsModule ?? ProgramsModule,
             Insights = changes.Insights ?? Insights,
             MutedInsightTopics = changes.MutedInsightTopics is { } muted ? muted.ToHashSet() : MutedInsightTopics,
             Predictions = changes.Predictions ?? Predictions,

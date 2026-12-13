@@ -1,0 +1,48 @@
+using Bloom.Domain.TrainingPrograms;
+using Bloom.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Bloom.Infrastructure.Persistence.EntityFramework.Configuration.Domain;
+
+public class TrainingProgramConfiguration : IEntityTypeConfiguration<TrainingProgram>
+{
+    public void Configure(EntityTypeBuilder<TrainingProgram> builder)
+    {
+        builder.ToTable("TrainingPrograms");
+
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).ValueGeneratedNever();
+
+        builder.Property(p => p.UserId).IsRequired();
+        builder.Property(p => p.Name).HasMaxLength(TrainingProgram.MaxNameLength).IsRequired();
+        builder.Property(p => p.CreatedAt).IsRequired();
+
+        builder.OwnsMany(p => p.Days, d =>
+        {
+            d.ToJson();
+            d.Property(x => x.Weekday);
+            d.Property(x => x.TemplateId);
+        });
+        builder.OwnsMany(p => p.Weeks, w =>
+        {
+            w.ToJson();
+            w.Property(x => x.RirDelta);
+            w.Property(x => x.SetDelta);
+            w.Property(x => x.Deload);
+        });
+        builder.OwnsMany(p => p.Changes, c =>
+        {
+            c.ToJson();
+            c.Property(x => x.Date);
+            c.Property(x => x.To);
+        });
+
+        builder.HasIndex(p => p.UserId);
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

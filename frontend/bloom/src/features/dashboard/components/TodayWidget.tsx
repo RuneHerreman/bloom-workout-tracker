@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import UpNext from "./UpNext.tsx";
+import ProgramToday from "../../programs/ProgramToday.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
@@ -96,7 +97,7 @@ function TodayWidget({ next, hasTemplates, loading }: { next: UpNextData | null;
             <div className="today">
                 {health && <TodayHealth />}
                 {loading ? <div className="up-next"><Skeleton delayed height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>
-                    : <UpNext next={next} hasTemplates={hasTemplates} />}
+                    : <ProgramToday><UpNext next={next} hasTemplates={hasTemplates} /></ProgramToday>}
             </div>
         </Card>
     );

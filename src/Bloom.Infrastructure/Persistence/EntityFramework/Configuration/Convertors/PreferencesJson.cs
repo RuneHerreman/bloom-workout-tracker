@@ -28,6 +28,7 @@ internal static class PreferencesJson
         GoalsModule = p.GoalsModule,
         ProgressPhotosModule = p.ProgressPhotosModule,
         LeaderboardModule = p.LeaderboardModule,
+        ProgramsModule = p.ProgramsModule,
         Insights = p.Insights,
         MutedInsightTopics = p.MutedInsightTopics.OrderBy(t => t).ToList(),
         Predictions = p.Predictions,

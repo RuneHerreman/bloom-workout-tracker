@@ -1,3 +1,4 @@
+using Bloom.Application.Programs;
 using Bloom.Application.AccessTokens;
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Body;
@@ -198,6 +199,11 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetWeeklyProteinInput, GetWeeklyProteinOutput>, GetWeeklyProtein>();
         services.AddScoped<IUseCase<ParseMealTextInput, ParseMealTextOutput>, ParseMealText>();
         services.AddScoped<IUseCase<SearchMyFoodsInput, SearchMyFoodsOutput>, SearchMyFoods>();
+        services.AddScoped<IUseCase<ListProgramsInput, ListProgramsOutput>, ListPrograms>();
+        services.AddScoped<IUseCase<SaveProgramInput, SaveProgramOutput>, SaveProgram>();
+        services.AddScoped<IUseCase<DeleteProgramInput, DeleteProgramOutput>, DeleteProgram>();
+        services.AddScoped<IUseCase<SetProgramStartInput, SetProgramStartOutput>, SetProgramStart>();
+        services.AddScoped<IUseCase<MoveProgramWorkoutInput, MoveProgramWorkoutOutput>, MoveProgramWorkout>();
         services.AddScoped<IUseCase<LogFoodItemsInput, LogFoodItemsOutput>, LogFoodItems>();
         services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
         services.AddScoped<IUseCase<GetWeeklyCheckInInput, GetWeeklyCheckInOutput>, GetWeeklyCheckIn>();
