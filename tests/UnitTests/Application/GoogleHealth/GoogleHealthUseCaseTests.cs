@@ -28,9 +28,40 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         new(FakeGoogleHealth.SourceKey, account, GoogleHealthWebhookController.DataOf(dataType), deleted, recordId, Today, Today, dataType);
 
     private HealthDataImporter Import() => CreateGoogleHealthImportService(_google);
-    private ConnectHealthSource Connect(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), [_google], Import(), CreateLogger<ConnectHealthSource>());
-    private SyncHealthSource Sync(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), Import());
-    private HandleHealthChange Notify() => new(UnitOfWork, [_google], Import(), CreateLogger<HandleHealthChange>());
+    private ConnectThenBackfill Connect(User u) => new(this, u);
+    private SyncHealthSource Sync(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), Import(), _inbox);
+
+    private readonly FakeInbox _inbox = new();
+
+    private sealed class FakeInbox : IHealthChangeInbox
+    {
+        public Queue<HealthChange> Pending { get; } = new();
+        public void Enqueue(HealthChange change) => Pending.Enqueue(change);
+    }
+
+    private ConnectHealthSource ConnectOnly(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), [_google], _inbox, CreateLogger<ConnectHealthSource>());
+
+    /// <summary>Runs what the background processor would: the queued backfill.</summary>
+    private async Task Drain()
+    {
+        while (_inbox.Pending.TryDequeue(out var change))
+        {
+            // Like the processor, a failing import is logged, not passed on.
+            try { await Notify().Execute(new HandleHealthChangeInput(change)); }
+            catch (HealthSourceApiException) { }
+        }
+    }
+
+    private sealed class ConnectThenBackfill(GoogleHealthUseCaseTests t, User u)
+    {
+        public async Task<ConnectHealthSourceOutput> Execute(ConnectHealthSourceInput input)
+        {
+            var output = await t.ConnectOnly(u).Execute(input);
+            await t.Drain();
+            return output;
+        }
+    }
+    private HandleHealthChange Notify() => new(UnitOfWork, [_google], Import(), _inbox, CreateLogger<HandleHealthChange>());
     private DisconnectHealthSource Disconnect(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), [_google], CreateLogger<DisconnectHealthSource>());
     private SyncAllHealthSources SyncAll() => new(UnitOfWork, [_google], Import(), CreateLogger<SyncAllHealthSources>());
 
@@ -42,7 +73,19 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     // ── Connect ─────────────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task Connecting_imports_the_last_90_days_of_steps_sleep_resting_hr_and_hrv()
+    public async Task Connecting_only_queues_the_import_so_the_redirect_answers_at_once()
+    {
+        var user = await SeedUser();
+        _google.WithDays(10, Today);
+
+        await ConnectOnly(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        Assert.Equal((0, 0, 0), await Stored(user));
+        Assert.Equal(HealthData.All, Assert.Single(_inbox.Pending).Data);
+    }
+
+    [Fact]
+    public async Task Connecting_imports_all_history_of_steps_sleep_resting_hr_and_hrv()
     {
         var user = await SeedUser();
         _google.WithDays(120, Today);
@@ -50,12 +93,25 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         var output = await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
 
         Assert.Equal(ConnectHealthSourceOutcome.Connected, output.Outcome);
-        // Today plus the 90 days before it; older days are left out.
-        Assert.Equal((91, 91, 91), await Stored(user));
+        Assert.Equal((120, 120, 120), await Stored(user));
         var conn = (await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value;
         Assert.Equal(FakeGoogleHealth.HealthUserId, conn.ExternalAccountId);
         Assert.NotNull(conn.LastSyncedAt);
         Assert.Equal((FakeGoogleHealth.HealthUserId, conn.SubscriptionId!), Assert.Single(_google.Subscribed));
+    }
+
+    [Fact]
+    public async Task Connecting_also_brings_in_old_heart_rate_samples_back_to_the_first_day_with_steps()
+    {
+        var user = await SeedUser();
+        _google.WithDays(120, Today);
+        var old = Today.AddDays(-100);
+        _google.HeartRate.Add(new HeartRateSample(new DateTimeOffset(old.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero), 70));
+
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        Assert.Equal(old, Assert.Single(await HeartRateDayRepository.BySource(user.Id, HealthDataSource.GoogleHealth)).Date);
+        Assert.Equal(Today.AddDays(-119), DateOnly.FromDateTime(_google.HeartRateRanges.Min(r => r.From).UtcDateTime));
     }
 
     [Fact]
@@ -82,12 +138,13 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
 
         var output = await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
 
-        Assert.Equal(ConnectHealthSourceOutcome.ImportFailed, output.Outcome);
+        Assert.Equal(ConnectHealthSourceOutcome.Connected, output.Outcome);
         var conn = (await ActivitySourceConnectionRepository.ByUserId(user.Id, "google-health")).Value;
         Assert.Null(conn.LastSyncedAt);
 
         _google.HeartFails = false;
         await Sync(user).Execute(new SyncHealthSourceInput(FakeGoogleHealth.SourceKey));
+        await Drain();
 
         Assert.Equal((10, 10, 10), await Stored(user));
     }

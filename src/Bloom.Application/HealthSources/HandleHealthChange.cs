@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.ActivitySources;
+using Bloom.Domain.Health;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.HealthSources;
@@ -25,6 +26,7 @@ public class HandleHealthChange(
     IUnitOfWork uow,
     IEnumerable<IHealthDataSource> sources,
     HealthDataImporter importService,
+    IHealthChangeInbox inbox,
     ILogger<HandleHealthChange> logger
 ) : IUseCase<HandleHealthChangeInput, HandleHealthChangeOutput>
 {
@@ -45,11 +47,42 @@ public class HandleHealthChange(
             return new HandleHealthChangeOutput(removed ? HealthChangeOutcome.Deleted : HealthChangeOutcome.NothingToDo);
         }
 
+        // Everything at once is Bloom's own queued backfill: it also moves the sync mark.
+        if (n.Data == HealthData.All)
+        {
+            await HealthSync.CatchUp(conn.Value, importService, uow, ct);
+            await QueueHeartRateHistory(conn.Value, ct);
+            return new HandleHealthChangeOutput(HealthChangeOutcome.Imported);
+        }
+
+        if (n.Data == HealthData.HeartRateHistory)
+        {
+            var older = n.To.AddDays(-HistoryChunkDays);
+            await importService.ImportHeartRateHistory(conn.Value, older < n.From ? n.From : older.AddDays(1), n.To, uow, ct);
+            // shortcut: the queue is in memory, so a restart stops the history; reconnecting resumes it (stored days are skipped).
+            if (older >= n.From) inbox.Enqueue(n with { To = older });
+            return new HandleHealthChangeOutput(HealthChangeOutcome.Imported);
+        }
+
         // Other deletes (a day's steps) are re-read: the day then carries the source's new total.
         var imported = await importService.Import(conn.Value, n.From.AddDays(-1), n.To.AddDays(1), n.Data, uow, ct);
         await uow.Do(ct);
         return new HandleHealthChangeOutput(imported == HealthImportResult.None
             ? HealthChangeOutcome.NothingToDo
             : HealthChangeOutcome.Imported);
+    }
+
+    /// <summary>History is fetched a month per queued step, so memory stays flat and other notifications get their turn.</summary>
+    private const int HistoryChunkDays = 30;
+
+    /// <summary>Raw samples from before the recent window, back to the first day with steps (no steps: nothing was worn).</summary>
+    private async Task QueueHeartRateHistory(ActivitySourceConnection conn, CancellationToken ct)
+    {
+        var origin = sources.Named(conn.Source).Origin;
+        var days = await uow.Repo<IDailyActivityRepository>().BySource(conn.UserId, origin, ct);
+        var to = HealthAccess.Today().AddDays(-HealthDataImporter.HeartRateBackfillDays - 1);
+        if (days.Count == 0 || days.Min(d => d.Date) > to) return;
+        inbox.Enqueue(new HealthChange(conn.Source, conn.ExternalAccountId, HealthData.HeartRateHistory, false, null,
+            days.Min(d => d.Date), to, "heart-rate-history"));
     }
 }

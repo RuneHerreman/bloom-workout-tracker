@@ -25,7 +25,7 @@ public static class GoogleHealthEndpoints
 
         group.MapGet("/callback", GoogleHealthCallbackController.Invoke)
             .WithName(nameof(GoogleHealthCallbackController))
-            .WithDescription("Google's OAuth redirect: stores the connection, imports the last 90 days and redirects to the profile.")
+            .WithDescription("Google's OAuth redirect: stores the connection, queues the import of all data and redirects to the profile.")
             .SessionOnly();
 
         group.MapPost("/sync", SyncGoogleHealthController.Invoke)

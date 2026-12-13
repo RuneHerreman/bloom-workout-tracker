@@ -11,7 +11,7 @@ namespace Bloom.Infrastructure.GoogleHealth;
 /// </summary>
 public sealed class GoogleHealthActivitySource(IHealthDataSource client, IGoogleExerciseReader exercises) : IActivitySource
 {
-    /// <summary>How far back a first sync looks, and the longest window one request covers.</summary>
+    /// <summary>How far back a lookup of one workout goes; a first sync reads the whole history.</summary>
     public const int BackfillDays = 90;
     /// <summary>A watch uploads late: every sync re-reads this many days before the newest workout it has seen.</summary>
     public const int OverlapDays = 3;
@@ -31,9 +31,7 @@ public sealed class GoogleHealthActivitySource(IHealthDataSource client, IGoogle
     public async IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, [EnumeratorCancellation] CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var earliest = today.AddDays(-BackfillDays);
-        var from = since is { } s ? DateOnly.FromDateTime(s).AddDays(-OverlapDays) : earliest;
-        if (from < earliest) from = earliest;
+        var from = since is { } s ? DateOnly.FromDateTime(s).AddDays(-OverlapDays) : HealthDataImporter.HistoryStart;
         // Google filters by the local start date; tomorrow's end bound covers every time zone.
         yield return await Sessions(accessToken, from, today.AddDays(2), ct);
     }

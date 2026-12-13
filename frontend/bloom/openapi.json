@@ -1838,7 +1838,7 @@
         "tags": [
           "Google Health"
         ],
-        "description": "Google\u0027s OAuth redirect: stores the connection, imports the last 90 days and redirects to the profile.",
+        "description": "Google\u0027s OAuth redirect: stores the connection, queues the import of all data and redirects to the profile.",
         "operationId": "GoogleHealthCallbackController",
         "parameters": [
           {

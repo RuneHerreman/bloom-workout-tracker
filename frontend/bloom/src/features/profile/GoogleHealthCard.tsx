@@ -34,8 +34,7 @@ function GoogleHealthCard() {
         const params = new URLSearchParams(window.location.search);
         const result = params.get("google-health");
         if (result) {
-            if (result === "connected") setNotice("Google Health connected. The last 90 days are in Insights, then Health.");
-            else if (result === "import-failed") setError("Google Health is connected, but the first import failed. Press Sync now to try again.");
+            if (result === "connected") setNotice("Google Health connected. Your history is importing; it shows up in Insights in a few minutes.");
             else setError(RESULT_MESSAGES[result] ?? "Google Health wasn't connected.");
             params.delete("google-health");
             const rest = params.toString();
@@ -61,7 +60,7 @@ function GoogleHealthCard() {
         try {
             const r = await syncGoogleHealth();
             const total = r.steps + r.sleep + r.heart + (r.body ?? 0) + (r.exercise ?? 0);
-            setNotice(total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep, ${r.heart} days of heart data and ${r.body ?? 0} weigh-ins. ${r.exercise ?? 0} new workouts.`);
+            setNotice(!status?.lastSyncedAt ? "Importing your history in the background. Check back in a few minutes." : total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep, ${r.heart} days of heart data and ${r.body ?? 0} weigh-ins. ${r.exercise ?? 0} new workouts.`);
             setStatus(await getGoogleHealthStatus());
         } catch (e) {
             setError((e as { error?: string })?.error ?? "Sync failed. Try again, or connect Google Health again.");

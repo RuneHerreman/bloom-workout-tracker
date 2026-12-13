@@ -39,7 +39,7 @@ public class ActivityWorkoutMapper(IExerciseRepository exerciseRepository, ILogg
             }
 
             var distanceKm = Math.Round((decimal)activity.DistanceMeters / 1000m, 2);
-            if (distanceKm <= 0m) distanceKm = 0.001m; // a cardio set needs a distance; indoor activities have none
+            if (distanceKm <= 0m) distanceKm = 0.01m; // a cardio set needs a distance; indoor activities have none
 
             set = new LoggedSetInput("Cardio", 0, TimeSpan.FromSeconds(durationSeconds), distanceKm, "Km", null, null, null, null);
 

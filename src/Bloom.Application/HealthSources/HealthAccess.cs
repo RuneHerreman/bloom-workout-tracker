@@ -21,13 +21,15 @@ internal static class HealthAccess
 
 internal static class HealthSync
 {
-    /// <summary>From a few days before the last sync (or the backfill window) up to today.</summary>
+    /// <summary>A queued "catch this connection up", for work too slow for a web request (the whole history takes minutes).</summary>
+    public static HealthChange Backfill(ActivitySourceConnection conn) => new(conn.Source, conn.ExternalAccountId, HealthData.All, false, null,
+        HealthDataImporter.HistoryStart, HealthAccess.Today(), "backfill");
+
+    /// <summary>From a few days before the last sync (or all history) up to today.</summary>
     public static async Task<HealthImportResult> CatchUp(ActivitySourceConnection conn, HealthDataImporter importService, IUnitOfWork uow, CancellationToken ct)
     {
         var today = HealthAccess.Today();
-        var earliest = today.AddDays(-HealthDataImporter.BackfillDays);
-        var from = conn.HealthSyncedAt is { } last ? DateOnly.FromDateTime(last).AddDays(-HealthDataImporter.OverlapDays) : earliest;
-        if (from < earliest) from = earliest;
+        var from = conn.HealthSyncedAt is { } last ? DateOnly.FromDateTime(last).AddDays(-HealthDataImporter.OverlapDays) : HealthDataImporter.HistoryStart;
 
         var imported = await importService.Import(conn, from, today, HealthData.All, uow, ct);
         conn.MarkHealthSynced(DateTime.UtcNow);

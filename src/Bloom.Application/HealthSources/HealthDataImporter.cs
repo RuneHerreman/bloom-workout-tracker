@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Nutrition;
@@ -33,11 +34,11 @@ public class HealthDataImporter(
     IEnumerable<IActivitySource> sources,
     ILogger<HealthDataImporter> logger)
 {
-    /// <summary>How far back a new connection is filled in.</summary>
-    public const int BackfillDays = 90;
+    /// <summary>A new connection reads everything the source has: this is older than any watch data.</summary>
+    public static readonly DateOnly HistoryStart = new(2000, 1, 1);
     /// <summary>A sync re-reads this many days before the last one, because watches upload late and sources recompute daily values.</summary>
     public const int OverlapDays = 3;
-    /// <summary>Raw heart-rate samples (about 17,000 a day) are filled in this many days back on a new connection, then kept current by every sync.</summary>
+    /// <summary>Raw heart-rate samples (about 17,000 a day) an import covers; older ones arrive through <see cref="ImportHeartRateHistory"/>.</summary>
     public const int HeartRateBackfillDays = 14;
 
     /// <summary>A usable access token, refreshed (and saved) when it has expired.</summary>
@@ -62,6 +63,46 @@ public class HealthDataImporter(
     {
         if (what == HealthData.None || to < from) return HealthImportResult.None;
         var client = healthSources.Named(conn.Source);
+        using var _ = await OneAtATime(conn, ct);
+        var result = await ImportOne(client, conn, from, to, what, uow, ct);
+        await uow.Do(ct);
+        return result;
+    }
+
+    /// <summary>
+    /// Old raw heart-rate samples of local dates [from, to], newest first; days already stored are not asked for again.
+    /// Keep the range short: every stored day stays in memory until the caller's scope ends.
+    /// </summary>
+    public async Task ImportHeartRateHistory(ActivitySourceConnection conn, DateOnly from, DateOnly to, IUnitOfWork uow, CancellationToken ct)
+    {
+        var client = healthSources.Named(conn.Source);
+        using var _ = await OneAtATime(conn, ct);
+        var token = await EnsureValidToken(conn, uow, ct);
+        var stored = (await uow.Repo<IHeartRateDayRepository>().Summaries(conn.UserId, from, to, ct))
+            .Where(d => d.Source == client.Origin).Select(d => d.Date).ToHashSet();
+        var dates = Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(i => to.AddDays(-i)).Where(d => !stored.Contains(d)).ToList();
+        await StoreHeartRate(client, conn.UserId, token, dates, uow, ct);
+    }
+
+    /// <summary>One import per person and source: a second one waits, then finds what the first saved.</summary>
+    private static async Task<IDisposable> OneAtATime(ActivitySourceConnection conn, CancellationToken ct)
+    {
+        var gate = Running.GetOrAdd((conn.UserId, conn.Source), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        return new Release(gate);
+    }
+
+    private sealed class Release(SemaphoreSlim gate) : IDisposable
+    {
+        public void Dispose() => gate.Release();
+    }
+
+    // shortcut: in-process only; several API instances would need a database lock.
+    private static readonly ConcurrentDictionary<(UserId, string), SemaphoreSlim> Running = new();
+
+    private async Task<HealthImportResult> ImportOne(
+        IHealthDataSource client, ActivitySourceConnection conn, DateOnly from, DateOnly to, HealthData what, IUnitOfWork uow, CancellationToken ct)
+    {
         var token = await EnsureValidToken(conn, uow, ct);
         var end = to.AddDays(1);
 
@@ -74,7 +115,9 @@ public class HealthDataImporter(
         // Fresh heart data means the watch just synced, so activities waiting for heart rate may have it now.
         if (what.HasFlag(HealthData.Heart))
         {
-            await StoreHeartRate(client, conn.UserId, token, from, to, uow, ct);
+            var first = from > to.AddDays(-HeartRateBackfillDays) ? from : to.AddDays(-HeartRateBackfillDays);
+            var recent = Enumerable.Range(0, to.DayNumber - first.DayNumber + 1).Select(first.AddDays).ToList();
+            await StoreHeartRate(client, conn.UserId, token, recent, uow, ct);
             await BorrowHeartRate(client, conn, token, uow, ct);
         }
 
@@ -101,32 +144,33 @@ public class HealthDataImporter(
     }
 
     /// <summary>
-    /// Stores every heart-rate sample of local dates [from, to] (clamped to <see cref="HeartRateBackfillDays"/> back), one record per UTC day,
+    /// Stores every heart-rate sample of <paramref name="dates"/>, one record per UTC day,
     /// replacing a day that changed. Never fails the import: a problem here only means the heart-rate chart lacks those days.
     /// </summary>
-    private async Task StoreHeartRate(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly to, IUnitOfWork uow, CancellationToken ct)
+    private async Task StoreHeartRate(IHealthDataSource client, UserId userId, string token, IReadOnlyList<DateOnly> dates, IUnitOfWork uow, CancellationToken ct)
     {
         try
         {
-            var first = from > to.AddDays(-HeartRateBackfillDays) ? from : to.AddDays(-HeartRateBackfillDays);
-            var dates = Enumerable.Range(0, to.DayNumber - first.DayNumber + 1).Select(first.AddDays).ToList();
             var repo = uow.Repo<IHeartRateDayRepository>();
             var known = (await repo.BySourceAndDates(userId, client.Origin, dates, ct)).ToDictionary(d => d.Date);
-            foreach (var date in dates)
-            {
-                ct.ThrowIfCancellationRequested();
-                var start = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-                var samples = HealthMapping.ToHeartRateSamples(start, await client.GetHeartRate(token, start, start.AddDays(1), ct));
-                if (samples is null) continue;
-                if (known.TryGetValue(date, out var existing))
+            // A day is many pages: fetch four days at once, save them one by one (the unit of work isn't thread-safe).
+            foreach (var chunk in dates.Chunk(4))
+                foreach (var (date, samples) in await Task.WhenAll(chunk.Select(async date =>
                 {
-                    if (existing.SampleCount == samples.Count && existing.Samples.OffsetsS[^1] == samples.OffsetsS[^1]) continue;
-                    existing.Replace(samples);
-                    await repo.Save(existing);
+                    var start = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                    return (date, HealthMapping.ToHeartRateSamples(start, await client.GetHeartRate(token, start, start.AddDays(1), ct)));
+                })))
+                {
+                    if (samples is null) continue;
+                    if (known.TryGetValue(date, out var existing))
+                    {
+                        if (existing.SampleCount == samples.Count && existing.Samples.OffsetsS[^1] == samples.OffsetsS[^1]) continue;
+                        existing.Replace(samples);
+                        await repo.Save(existing);
+                    }
+                    else await repo.Save(HeartRateDay.Create(userId, date, client.Origin, samples));
+                    await uow.Do(ct);
                 }
-                else await repo.Save(HeartRateDay.Create(userId, date, client.Origin, samples));
-                await uow.Do(ct);
-            }
         }
         catch (HealthSourceApiException ex)
         {

@@ -1,6 +1,5 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.ActivitySources;
-using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.HealthSources;
@@ -12,23 +11,20 @@ public enum ConnectHealthSourceOutcome
     Connected,
     /// <summary>The person unticked a permission on the source's consent screen; nothing was stored.</summary>
     MissingScope,
-    /// <summary>Connected, but the first import failed (the source refused a request); "Sync now" or the daily sync retries it.</summary>
-    ImportFailed,
 }
 
-/// <param name="Imported">What the first 90 days brought in (nothing when the health data module is off).</param>
-public sealed record ConnectHealthSourceOutput(ConnectHealthSourceOutcome Outcome, HealthImportResult Imported);
+public sealed record ConnectHealthSourceOutput(ConnectHealthSourceOutcome Outcome);
 
 /// <summary>
 /// Finishes the OAuth flow for a health source: stores the tokens and the person's account id, subscribes to webhook
-/// notifications and imports the last 90 days of steps, sleep, heart metrics and weight. Its workouts wait in the inbox
+/// notifications and queues the import of all its steps, sleep, heart metrics and weight. Its workouts wait in the inbox
 /// until the person's rules say otherwise.
 /// </summary>
 public class ConnectHealthSource(
     IUnitOfWork uow,
     ICurrentUser currentUser,
     IEnumerable<IHealthDataSource> sources,
-    HealthDataImporter importer,
+    IHealthChangeInbox inbox,
     ILogger<ConnectHealthSource> logger
 ) : IUseCase<ConnectHealthSourceInput, ConnectHealthSourceOutput>
 {
@@ -39,7 +35,7 @@ public class ConnectHealthSource(
         if (account.MissingPermissions)
         {
             logger.LogInformation("{Source} connect refused: missing permissions | User: {UserId}", source.Name, currentUser.UserId);
-            return new ConnectHealthSourceOutput(ConnectHealthSourceOutcome.MissingScope, HealthImportResult.None);
+            return new ConnectHealthSourceOutput(ConnectHealthSourceOutcome.MissingScope);
         }
 
         var repo = uow.Repo<IActivitySourceConnectionRepository>();
@@ -64,26 +60,9 @@ public class ConnectHealthSource(
         await repo.Save(conn);
         await uow.Do(ct);
 
-        var imported = HealthImportResult.None;
-        if (await HealthAccess.HealthDataOn(uow, currentUser.UserId))
-        {
-            var today = HealthAccess.Today();
-            try
-            {
-                imported = await importer.Import(conn, today.AddDays(-HealthDataImporter.BackfillDays), today, HealthData.All, uow, ct);
-            }
-            catch (HealthSourceApiException ex)
-            {
-                // The connection is saved; without a sync mark the next sync backfills the whole window again.
-                logger.LogWarning(ex, "{Source} backfill failed after connecting | User: {UserId}", source.Name, currentUser.UserId);
-                return new ConnectHealthSourceOutput(ConnectHealthSourceOutcome.ImportFailed, HealthImportResult.None);
-            }
-            conn.MarkHealthSynced(DateTime.UtcNow);
-            await repo.Save(conn);
-            await uow.Do(ct);
-        }
+        if (await HealthAccess.HealthDataOn(uow, currentUser.UserId)) inbox.Enqueue(HealthSync.Backfill(conn));
 
         logger.LogInformation("{Source} connected | User: {UserId} - Webhooks: {Webhooks}", source.Name, currentUser.UserId, conn.SubscriptionId is not null);
-        return new ConnectHealthSourceOutput(ConnectHealthSourceOutcome.Connected, imported);
+        return new ConnectHealthSourceOutput(ConnectHealthSourceOutcome.Connected);
     }
 }
