@@ -3958,6 +3958,40 @@
         ]
       }
     },
+    "/api/food/parse": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Match a typed description of a meal against saved meals, recent and own foods. Logs nothing. Empty when Describe a meal is off.",
+        "operationId": "ParseMealTextController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseMealTextBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParseMealTextOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/protein": {
       "get": {
         "tags": [
@@ -11409,6 +11443,12 @@
               "boolean"
             ]
           },
+          "describeMeal": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "detailedNutrients": {
             "type": [
               "null",
@@ -11459,7 +11499,8 @@
           "detailedNutrients",
           "foodTimelineFrom",
           "foodTimelineTo",
-          "mealsPerDay"
+          "mealsPerDay",
+          "describeMeal"
         ],
         "type": "object",
         "properties": {
@@ -11498,6 +11539,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "describeMeal": {
+            "type": "boolean"
           }
         }
       },
@@ -12921,6 +12965,131 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ParsedItemData": {
+        "required": [
+          "food",
+          "name",
+          "grams",
+          "servingName",
+          "servingCount"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FoodData"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "nutrients": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
+            ]
+          }
+        }
+      },
+      "ParsedPartData": {
+        "required": [
+          "text",
+          "name",
+          "match",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "match": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParsedItemData"
+            }
+          }
+        }
+      },
+      "ParseMealTextBody": {
+        "required": [
+          "text",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ParseMealTextOutput": {
+        "required": [
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParsedPartData"
+            }
           }
         }
       },

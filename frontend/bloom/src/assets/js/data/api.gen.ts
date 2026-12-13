@@ -1505,6 +1505,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Match a typed description of a meal against saved meals, recent and own foods. Logs nothing. Empty when Describe a meal is off. */
+        post: operations["ParseMealTextController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/protein": {
         parameters: {
             query?: never;
@@ -3399,6 +3416,7 @@ export interface components {
             quickLog?: null | boolean;
             voiceInput?: null | boolean;
             recentFoodsFirst?: null | boolean;
+            describeMeal?: null | boolean;
             detailedNutrients?: null | boolean;
             /** Format: int32 */
             foodTimelineFrom?: null | number | string;
@@ -3418,6 +3436,7 @@ export interface components {
             foodTimelineTo: number | string;
             /** Format: int32 */
             mealsPerDay: number | string;
+            describeMeal: boolean;
         };
         LoginUserBody: {
             email: string;
@@ -3720,6 +3739,32 @@ export interface components {
             volumeKg: number | string;
             /** Format: double */
             avgRir: null | number | string;
+        };
+        ParsedItemData: {
+            food: null | components["schemas"]["FoodData"];
+            name: string;
+            /** Format: double */
+            grams: null | number | string;
+            servingName: null | string;
+            /** Format: double */
+            servingCount: null | number | string;
+            nutrients?: null | components["schemas"]["NutrientsData"];
+        };
+        ParsedPartData: {
+            text: string;
+            name: string;
+            match: null | string;
+            items: components["schemas"]["ParsedItemData"][];
+        };
+        ParseMealTextBody: {
+            text: string;
+            /** Format: date */
+            today: string;
+            /** Format: date-time */
+            at?: null | string;
+        };
+        ParseMealTextOutput: {
+            parts: components["schemas"]["ParsedPartData"][];
         };
         PeriodMetrics: {
             /** Format: double */
@@ -7082,6 +7127,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodData"];
+                };
+            };
+        };
+    };
+    ParseMealTextController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseMealTextBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParseMealTextOutput"];
                 };
             };
         };

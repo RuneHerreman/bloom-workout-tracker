@@ -134,6 +134,10 @@ public static class NutritionEndpoints
             .WithName(nameof(UpdateRecipeController))
             .WithDescription("Change a recipe's ingredients, cooked weight or servings. Entries already logged keep their values.");
 
+        food.MapPost("/parse", ParseMealTextController.Invoke)
+            .WithName(nameof(ParseMealTextController))
+            .WithDescription("Match a typed description of a meal against saved meals, recent and own foods. Logs nothing. Empty when Describe a meal is off.");
+
         food.MapGet("/protein", GetWeeklyProteinController.Invoke)
             .WithName(nameof(GetWeeklyProteinController))
             .WithDescription("Protein a day per kg of body weight over the complete days of the week before today. Null without data or with Nutrition or Insights off.");

@@ -31,7 +31,7 @@ export interface PreferencesResponse {
         mealIdeas: boolean;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
-    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number };
+    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; describeMeal: boolean };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
     /** Set from the dashboard's own settings sheet, not the settings page. */

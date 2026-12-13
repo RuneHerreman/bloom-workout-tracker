@@ -2,17 +2,18 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowDownWideNarrow, BadgeCheck, BookOpen, ListFilter, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, SavedMealData, ServingSizeData, SearchFoodsOutput } from "../types.ts";
+import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
 import {
-    createFood, peekFoods, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
+    createFood, parseMealText, peekFoods, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
 } from "../api.ts";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
 import { logSavedMeal, saveFoodEntry } from "../outbox.ts";
 import { addNutrients, describeAmount, fill, formatGrams, formatKcal, gramsFor, nutrientsFor, parseAmount, sumNutrients, type AmountUnit } from "../foodMath.ts";
 import { atTime, hourLabel } from "../timeline.ts";
 import RecipeForm from "./RecipeForm.tsx";
+import DescribeMeal from "./DescribeMeal.tsx";
 import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm from "./FoodForm.tsx";
@@ -166,7 +167,8 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const [savedMeals, setSavedMeals] = useState<SavedMealData[]>([]);
     const [recent, setRecent] = useState<RecentFoodData[] | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-    const recentFirst = usePreferences().preferences.loggingAids.recentFoodsFirst;
+    const { recentFoodsFirst: recentFirst, describeMeal } = usePreferences().preferences.loggingAids;
+    const [described, setDescribed] = useState<ParsedPartData[]>([]);
 
     useEffect(() => {
         getFoods().then(setFoods).catch(e => { setFoods([]); setLoadError((e as { error?: string })?.error ?? "Couldn't load your foods."); });
@@ -226,6 +228,22 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
         setPlate(list => [...list, ...items.map(i => foodItem(i.food, i.grams, { kind: "grams" }))]);
         setFoods(list => [...(list ?? []), ...items.map(i => i.food).filter(f => !list?.some(l => l.id === f.id))]);
         setStep({ kind: "plate" });
+    }
+
+    /** A typed description (#135): what matched goes on the plate, still to be checked and logged. */
+    async function describe(text: string) {
+        const parts = await parseMealText({ text, today: localToday(), at: at.toISOString() });
+        const items = parts.flatMap(p => p.items).flatMap(({ food, name, grams, servingName, servingCount, nutrients }) => {
+            if (food && grams != null) {
+                const serving = food.servings.find(s => s.name === servingName);
+                return [serving && servingCount ? foodItem(food, servingCount, { kind: "serving", serving }) : foodItem(food, grams, { kind: "grams" })];
+            }
+            return nutrients
+                ? [plateItem({ name, nutrients }, { name, brand: null, foodId: null, grams: null, servingName: null, servingCount: null, nutrients, per100G: null })]
+                : [];
+        });
+        setPlate(list => [...list, ...items]);
+        setDescribed(parts);
     }
 
     // Open Food Facts (through the server) once typing pauses. Offline, own foods are all there is.
@@ -446,6 +464,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                 <div className="food-pick">
                     {loadError && <p className="food-error" role="alert">{loadError}</p>}
                     {pickError && <p className="food-error" role="alert">{pickError}</p>}
+                    {describeMeal && !q && <DescribeMeal parts={described} onParse={describe} onSearch={setQuery} />}
 
                     {foods === null ? (
                         <p className="tool-hint">Loading your foods…</p>

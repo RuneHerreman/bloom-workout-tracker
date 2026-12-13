@@ -36,7 +36,7 @@ public sealed record PromptPreferences(
     PromptFrequency SessionRpe,
     PromptFrequency ReadinessCheckIn);
 
-public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceInput, bool RecentFoodsFirst, bool DetailedNutrients, int FoodTimelineFrom, int FoodTimelineTo, int MealsPerDay);
+public sealed record LoggingAidPreferences(bool QuickLog, bool VoiceInput, bool RecentFoodsFirst, bool DetailedNutrients, int FoodTimelineFrom, int FoodTimelineTo, int MealsPerDay, bool DescribeMeal);
 
 public sealed record NotificationPreferences(bool WeeklyRecapEmail, bool MonthlyRecapEmail, bool YearInReviewEmail, bool CheckInEmail, bool GoalReached, bool ConnectionProblems);
 
@@ -54,7 +54,7 @@ internal static class PreferencesMapping
         new ModulePreferences(p.CardioModule, p.HealthDataModule, p.NutritionModule, p.TrainingScienceModule, p.GoalsModule, p.ProgressPhotosModule, p.LeaderboardModule),
         new FeedbackPreferences(p.Insights, p.MutedInsightTopics.OrderBy(t => t).ToList(), p.Predictions, p.PrCelebrations, p.ReadinessCard, p.LastSessionPlaceholders, p.AdjustedWeightSuggestions, p.ExpenditureEstimate, p.WeeklyCheckIn, p.NutrientTargets, p.TrainingDayTargets, p.SubstituteHeartRate, p.FoodSuggestions, p.MealIdeas, p.StepAdjustedTargets),
         new PromptPreferences(p.SessionRpePrompt, p.ReadinessCheckIn),
-        new LoggingAidPreferences(p.QuickLog, p.VoiceInput, p.RecentFoodsFirst, p.DetailedNutrients, p.FoodTimelineFrom, p.FoodTimelineTo, p.MealsPerDay),
+        new LoggingAidPreferences(p.QuickLog, p.VoiceInput, p.RecentFoodsFirst, p.DetailedNutrients, p.FoodTimelineFrom, p.FoodTimelineTo, p.MealsPerDay, p.DescribeMeal),
         new NotificationPreferences(p.WeeklyRecapEmail, p.MonthlyRecapEmail, p.YearInReviewEmail, p.CheckInEmail, p.GoalReachedNotification, p.ConnectionProblemNotification),
         new PrivacyPreferences(p.HideSensitiveNumbers, showOnLeaderboard),
         new DashboardPreferences(p.HiddenDashboardCards.OrderBy(c => c).ToList(), p.PinnedDashboardCards, p.DashboardRings, p.DashboardTodayStyle));

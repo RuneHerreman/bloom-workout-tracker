@@ -252,6 +252,32 @@ export interface StepAdjustmentData {
     needsData: boolean;
 }
 
+export interface ParsedItemData {
+    food: FoodData | null;
+    name: string;
+    grams: number | null;
+    servingName: string | null;
+    servingCount: number | null;
+    nutrients?: NutrientsData | null;
+}
+
+export interface ParsedPartData {
+    text: string;
+    name: string;
+    match: string | null;
+    items: ParsedItemData[];
+}
+
+export interface ParseMealTextOutput {
+    parts: ParsedPartData[];
+}
+
+export interface ParseMealTextBody {
+    text: string;
+    today: string;
+    at?: string | null;
+}
+
 export interface GetWeeklyProteinOutput {
     gramsPerKg: number | null;
 }
