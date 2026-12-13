@@ -12,6 +12,7 @@ import { useSwr } from "../../../utils/useSwr.ts";
 import { getHealthDay, getReadiness, type HealthData, type ReadinessData } from "../../health/api.ts";
 import { metricPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
+import { lastDays } from "../useDashboardData.ts";
 import type { UpNext as UpNextData } from "../transforms.ts";
 
 /** The notes that say nothing is going on: left out, so the ones that matter stand out. */
@@ -19,7 +20,7 @@ const QUIET = new Set(["normal", "week normal", "last night", "so far"]);
 /** The direction that's bad news for recovery, per number. */
 const WORSE: Record<string, string> = { Sleep: "below", HRV: "below", "Resting heart rate": "above" };
 
-interface TodayHealthData { day: HealthData | null; readiness: ReadinessData | null }
+interface TodayHealthData { day: HealthData | null; readiness: ReadinessData | null; before: HealthData | null }
 
 /** The last answer per user: shown at once on a return visit, refreshed behind it, dropped by any write. */
 const todayCache = createSwrCache<TodayHealthData>("dashboard-today-health");
@@ -32,16 +33,16 @@ function TodayHealth() {
     const today = localToday();
     // The server answers null for readiness when a setting hides it. One failing doesn't take the other along.
     const { data, failed } = useSwr<TodayHealthData>(todayCache, peekMe()?.id, async () => {
-        const [day, readiness] = await Promise.allSettled([getHealthDay(today), getReadiness(today)]);
+        const [day, readiness, before] = await Promise.allSettled([getHealthDay(today), getReadiness(today), getHealthDay(lastDays(2, today)[0])]);
         if (day.status === "rejected" && readiness.status === "rejected") throw new Error("health");
-        return { day: day.status === "fulfilled" ? day.value : null, readiness: readiness.status === "fulfilled" ? readiness.value : null };
+        return { day: day.status === "fulfilled" ? day.value : null, readiness: readiness.status === "fulfilled" ? readiness.value : null, before: before.status === "fulfilled" ? before.value : null };
     }, [today]);
 
     if (!data && !failed) return <div className="today-health"><Skeleton delayed height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>;
     if (!data) return <p className="today-empty">Couldn't load today's health data.</p>;
 
     const { readiness } = data;
-    const facts = todayFacts(data.day, readiness);
+    const facts = todayFacts(data.day, readiness, data.before);
     const anything = hasToday(facts);
     if (!anything && (!readiness || readiness.state === "NoData")) {
         return (

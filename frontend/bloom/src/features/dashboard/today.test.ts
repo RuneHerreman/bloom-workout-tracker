@@ -32,6 +32,11 @@ describe("today", () => {
         expect(hasToday(facts)).toBe(true);
     });
 
+    it("shows the night before until today's is in", () => {
+        const [sleep] = todayFacts(nothing, null, day);
+        expect([sleep.value, sleep.note]).toEqual(["7 h 35 min", "night before"]);
+    });
+
     it("without readiness (switched off) keeps sleep and steps", () => {
         expect(todayFacts(day, null).map(f => f.label)).toEqual(["Sleep", "Steps"]);
         expect(hasToday(todayFacts(nothing, null))).toBe(false);
