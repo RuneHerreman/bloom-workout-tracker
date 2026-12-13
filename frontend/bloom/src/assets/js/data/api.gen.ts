@@ -1505,6 +1505,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/protein": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Protein a day per kg of body weight over the complete days of the week before today. Null without data or with Nutrition or Insights off. */
+        get: operations["GetWeeklyProteinController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/targets": {
         parameters: {
             query?: never;
@@ -2702,6 +2719,10 @@ export interface components {
             goal: null | components["schemas"]["NutritionGoalData"];
             checkIn: null | components["schemas"]["CheckInData"];
         };
+        GetWeeklyProteinOutput: {
+            /** Format: double */
+            gramsPerKg: null | number | string;
+        };
         GetWorkoutInsightOutput: {
             insight: null | components["schemas"]["WorkoutInsightData"];
         };
@@ -3189,7 +3210,7 @@ export interface components {
             y: number | string;
         };
         /** @enum {unknown} */
-        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
+        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition";
         LeaderboardEntryResponse: {
             username: string;
             isCurrentUser: boolean;
@@ -7061,6 +7082,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodData"];
+                };
+            };
+        };
+    };
+    GetWeeklyProteinController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWeeklyProteinOutput"];
                 };
             };
         };

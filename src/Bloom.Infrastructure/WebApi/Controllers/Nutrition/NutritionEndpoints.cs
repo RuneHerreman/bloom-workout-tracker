@@ -134,6 +134,10 @@ public static class NutritionEndpoints
             .WithName(nameof(UpdateRecipeController))
             .WithDescription("Change a recipe's ingredients, cooked weight or servings. Entries already logged keep their values.");
 
+        food.MapGet("/protein", GetWeeklyProteinController.Invoke)
+            .WithName(nameof(GetWeeklyProteinController))
+            .WithDescription("Protein a day per kg of body weight over the complete days of the week before today. Null without data or with Nutrition or Insights off.");
+
         food.MapGet("/targets", GetNutritionTargetsController.Invoke)
             .WithName(nameof(GetNutritionTargetsController))
             .WithDescription("The user's daily calorie and macro targets: the latest, or with date the ones that applied that day. Null until set.");

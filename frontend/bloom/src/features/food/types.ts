@@ -252,6 +252,10 @@ export interface StepAdjustmentData {
     needsData: boolean;
 }
 
+export interface GetWeeklyProteinOutput {
+    gramsPerKg: number | null;
+}
+
 export interface NutritionTargetsData {
     /** The first day these targets apply to (yyyy-MM-dd). */
     from: string;

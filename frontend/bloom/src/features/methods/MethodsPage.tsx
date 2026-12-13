@@ -89,6 +89,8 @@ function MethodsPage() {
                         <p>Bloom looks for things that go together with how well you perform, in your own data of the last year. You're only ever compared with yourself. An insight isn't proof of a cause: you may sleep badly and lift badly because of the same stressful week.</p>
                         <h3 id="insights-strength">Strength</h3>
                         <p>For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.</p>
+                        <h3 id="insights-volume">Volume</h3>
+                        <p>For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.</p>
                         <h3 id="insights-running">Running</h3>
                         <p>How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills, heat and wind aren't accounted for.</p>
                         <h3>What it's compared with</h3>
@@ -98,6 +100,7 @@ function MethodsPage() {
                             <li><b>Check-in:</b> per point more, for each of the five questions.</li>
                             <li><b>Training load:</b> your fatigue of the day before, per one standard deviation more.</li>
                             <li><b>Time of day:</b> sessions later than your usual time, against earlier ones.</li>
+                            <li><b>Food:</b> carbs and kcal of the day before, protein per kg over the week before, and weeks eating below your expenditure. Only complete food days count.</li>
                         </ul>
                         <h3>Leaving out your progress</h3>
                         <p>You get stronger over the months, and other things change along. So both your performance and what it's compared with are taken relative to their own trend: a line through the four weeks before and after each day, where nearby days weigh more. What's left is compared with a regression (Robinson 1988).</p>

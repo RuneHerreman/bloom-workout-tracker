@@ -3958,6 +3958,41 @@
         ]
       }
     },
+    "/api/food/protein": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Protein a day per kg of body weight over the complete days of the week before today. Null without data or with Nutrition or Insights off.",
+        "operationId": "GetWeeklyProteinController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWeeklyProteinOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/targets": {
       "get": {
         "tags": [
@@ -8408,6 +8443,23 @@
           }
         }
       },
+      "GetWeeklyProteinOutput": {
+        "required": [
+          "gramsPerKg"
+        ],
+        "type": "object",
+        "properties": {
+          "gramsPerKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "GetWorkoutInsightOutput": {
         "required": [
           "insight"
@@ -10495,7 +10547,8 @@
           "Hrv",
           "CheckIn",
           "Weather",
-          "Load"
+          "Load",
+          "Nutrition"
         ]
       },
       "LeaderboardEntryResponse": {
