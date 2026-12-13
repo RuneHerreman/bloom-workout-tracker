@@ -69,6 +69,27 @@ public class FoodDay : AggregateRoot<FoodDayId>
     }
 
     /// <summary>
+    /// Stores an entry pushed through the ingest API under its (source, externalId): a new one, or the one already on
+    /// this day with the new values. Returns whether it was new.
+    /// </summary>
+    public bool Push(string source, string externalId, string name, Nutrients nutrients, DateTime at, string? amountText = null)
+    {
+        var time = TimeOnDay(at);
+        if (Pushed(source, externalId) is { } existing)
+        {
+            existing.Repush(name, nutrients, time, amountText);
+            return false;
+        }
+        if (_entries.Count >= MaxEntries) throw new ArgumentException($"A day holds at most {MaxEntries} entries.");
+        _entries.Add(FoodEntry.Pushed(source, externalId, name, nutrients, time, amountText));
+        ValidateState();
+        return true;
+    }
+
+    public FoodEntry? Pushed(string source, string externalId) =>
+        _entries.FirstOrDefault(e => e.Source == source && e.ExternalId == externalId);
+
+    /// <summary>
     /// Logs a saved or copied item. With <paramref name="food"/> (the item's food, still in
     /// the user's list) it takes the food's current values; without, the values the item was saved with.
     /// Idempotent by <paramref name="clientId"/> like <see cref="LogFood"/>.

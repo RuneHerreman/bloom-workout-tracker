@@ -1694,6 +1694,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingest/food": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 food entries (name, loggedAt with UTC offset, kcal and macros). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. 409 while Nutrition is switched off. */
+        post: operations["IngestFoodEntriesController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -2467,6 +2484,26 @@ export interface components {
             loggedAt: string;
             /** @default false */
             imported: boolean;
+            source?: null | string;
+            amount?: null | string;
+        };
+        FoodEntryRecordBody: {
+            /** Format: date-time */
+            loggedAt: string;
+            name: null | string;
+            /** Format: double */
+            kcal: number | string;
+            /** Format: double */
+            proteinG: number | string;
+            /** Format: double */
+            carbsG: number | string;
+            /** Format: double */
+            fatG: number | string;
+            /** Format: double */
+            fibreG?: null | number | string;
+            amount?: null | string;
+            source?: null | string;
+            externalId?: null | string;
         };
         FoodExportDayData: {
             /** Format: date */
@@ -7304,6 +7341,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BodyMeasurementRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestFoodEntriesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodEntryRecordBody"][];
             };
         };
         responses: {

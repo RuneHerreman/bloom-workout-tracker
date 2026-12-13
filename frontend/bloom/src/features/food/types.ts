@@ -204,6 +204,9 @@ export interface FoodEntryData {
     per100G: NutrientsData | null;
     /** From an import (a MacroFactor export): a quick add whose amount is only shown. */
     imported?: boolean;
+    /** Who pushed it through the ingest API, and the amount as they worded it; null otherwise. */
+    source?: string | null;
+    amount?: string | null;
     /** When it was eaten (ISO 8601, UTC): its place on the day's timeline. */
     loggedAt: string;
 }

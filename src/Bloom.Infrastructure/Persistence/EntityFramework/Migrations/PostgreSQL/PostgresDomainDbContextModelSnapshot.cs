@@ -1939,9 +1939,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
+                            b1.Property<string>("AmountText");
+
                             b1.Property<string>("Brand");
 
                             b1.Property<Guid?>("ClientId");
+
+                            b1.Property<string>("ExternalId");
 
                             b1.Property<Guid?>("FoodId");
 
@@ -1959,6 +1963,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<decimal?>("ServingCount");
 
                             b1.Property<string>("ServingName");
+
+                            b1.Property<string>("Source");
 
                             b1.HasKey("FoodDayId", "__synthesizedOrdinal");
 
