@@ -92,13 +92,15 @@ public sealed class GetInsightsOverviewTests : ApplicationTestBase
     [Fact]
     public async Task Health_is_seven_days_with_nulls_for_days_without_a_reading()
     {
-        await HeartMetricsRepository.Save(HeartMetrics.Create(_user.Id, Today, HealthDataSource.Oura, "h", 52, 64m));
+        await HeartMetricsRepository.Save(HeartMetrics.Create(_user.Id, Today, HealthDataSource.Oura, "h", 52, 64m, spO2Pct: 97m, respiratoryRate: 14m, vo2Max: 48m));
 
         var h = (await Get()).Health!;
 
         Assert.Equal(7, h.Hrv.Count);
         Assert.Equal(64m, h.Hrv[^1]);
         Assert.Equal(52, h.RestingHr[^1]);
+        Assert.Equal((97m, 14m, 48m), (h.SpO2[^1]!.Value, h.Respiratory[^1]!.Value, h.Vo2Max[^1]!.Value));
+        Assert.Equal(7, h.HeartRate.Count);
         Assert.All(h.Hrv.Take(6), v => Assert.Null(v));
     }
 
