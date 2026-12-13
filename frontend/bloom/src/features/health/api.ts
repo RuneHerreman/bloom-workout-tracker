@@ -54,6 +54,16 @@ export interface HeartRateDayData {
     maxBpm: number;
 }
 
+export interface GetHeartRateDayOutput {
+    date: string;
+    /** `minute`: minutes after 00:00 UTC where a five-minute slot starts. */
+    slots: { minute: number; bpm: number }[];
+}
+
+export function getHeartRateDay(date: string): Promise<GetHeartRateDayOutput> {
+    return fetchFromServer<GetHeartRateDayOutput>(`health/heart-rate/${date}`, "GET");
+}
+
 export interface GetHealthDataOutput {
     activity: DailyActivityData[];
     sleep: SleepSessionData[];

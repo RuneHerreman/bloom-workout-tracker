@@ -14,6 +14,9 @@ public interface IHeartRateDayRepository : IRepository<HeartRateDay, HeartRateDa
     /// <summary>Every day of one source, e.g. to delete what a disconnected app brought in.</summary>
     Task<IReadOnlyList<HeartRateDay>> BySource(UserId userId, HealthDataSource source, CancellationToken ct = default);
 
+    /// <summary>The user's day from every source that reported it, samples included.</summary>
+    Task<IReadOnlyList<HeartRateDay>> OnDate(UserId userId, DateOnly date, CancellationToken ct = default);
+
     /// <summary>Summaries of the user's days in [from, to] (inclusive), oldest first, from every source; never loads the samples.</summary>
     Task<IReadOnlyList<HeartRateDaySummary>> Summaries(UserId userId, DateOnly from, DateOnly to, CancellationToken ct = default);
 }

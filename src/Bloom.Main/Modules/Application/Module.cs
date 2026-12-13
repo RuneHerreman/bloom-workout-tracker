@@ -65,6 +65,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<SendTestEmailInput, SendTestEmailOutput>, SendTestEmail>();
         //      HEALTH DATA
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
+        services.AddScoped<IUseCase<GetHeartRateDayInput, GetHeartRateDayOutput>, GetHeartRateDay>();
         services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 0.5)));
         services.AddScoped<IUseCase<GetReadinessInput, GetReadinessOutput>, GetReadiness>();
         services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();

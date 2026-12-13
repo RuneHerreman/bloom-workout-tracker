@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { compactNumber, dateTickLabel, dateTicks, niceScale } from "./axis.ts";
 import { nearestWithData, stepWithData } from "./nearest.ts";
 import "./charts.css";
@@ -18,6 +18,10 @@ export interface ChartSeries {
     quiet?: boolean;
     /** A dashed line (a projection). */
     dashed?: boolean;
+    /** A missing value breaks the line instead of being drawn across. */
+    gaps?: boolean;
+    /** Colour a line by value: `colors[i]` up to `bounds[i]` (inclusive), the last colour above the highest bound. */
+    zones?: { bounds: number[]; colors: string[] };
     /** The keys of the low and high values a wash is drawn between. */
     band?: [low: string, high: string];
 }
@@ -46,6 +50,12 @@ interface TimeChartProps {
     fromZero?: boolean;
     /** Leave the value axis unlabelled (privacy: hide sensitive numbers). */
     hideValues?: boolean;
+    /** The point picked out while nothing is being scrubbed. */
+    focus?: number | null;
+    /** Own x labels, for an axis that isn't dates (sets, meals, hours). */
+    ticks?: { t: number; label: string }[];
+    /** A click or tap on a point that didn't drag. */
+    onOpen?: (index: number) => void;
 }
 
 const PAD = { top: 12, right: 44, bottom: 26, left: 4 };
@@ -57,10 +67,12 @@ const DOT_LIMIT = 16;
  * The one chart of Insights: time across, one value scale, lines, dots and bars from the same baseline. Press and drag
  * (or hover, or arrow keys) picks a point; the page's header shows it. Thin marks, a hairline grid, values on the right.
  */
-function TimeChart({ points, span, series, target, selected, onSelect, label, height = 224, invert, fromZero, hideValues }: TimeChartProps) {
+function TimeChart({ points, span, series, target, selected, onSelect, label, height = 224, invert, fromZero, hideValues, focus = null, ticks, onOpen }: TimeChartProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
     const pressed = useRef(false);
+    const zoneId = useId();
+    const downX = useRef(0);
 
     useLayoutEffect(() => {
         const el = boxRef.current;
@@ -108,29 +120,59 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     const groupW = Math.min(MAX_BAR * barGroups.length, slot * 0.7);
     const barW = Math.max(1.5, groupW / Math.max(1, barGroups.length) - (barGroups.length > 1 ? 2 : 0));
 
-    const xTicks = n ? dateTicks(t0, t1) : [];
+    const dated = n && !ticks ? dateTicks(t0, t1) : [];
+    const xTicks = ticks
+        ? ticks.map(k => ({ x: xOf(k.t), label: k.label }))
+        : dated.map((t, i) => ({ x: PAD.left + ((t - t0) / (t1 - t0)) * plotW, label: dateTickLabel(t, dated[i - 1], t1 - t0) }));
+    const mark = selected ?? focus;
 
     // Hover and arrow keys only ever land on a point that has a value for a shown series.
     const keys = series.map(s => s.key);
-    const pick = (clientX: number) => {
+    const nearest = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
-        if (!box || !n) return;
-        onSelect(nearestWithData(points, i => xOf(points[i].t), clientX - box.left, keys));
+        return !box || !n ? null : nearestWithData(points, i => xOf(points[i].t), clientX - box.left, keys);
     };
-    const onPointerDown = (e: PointerEvent) => { pressed.current = true; pick(e.clientX); };
+    const pick = (clientX: number) => onSelect(nearest(clientX));
+    const onPointerDown = (e: PointerEvent) => { pressed.current = true; downX.current = e.clientX; pick(e.clientX); };
     const onPointerMove = (e: PointerEvent) => { if (e.pointerType === "mouse" || pressed.current) pick(e.clientX); };
     const release = () => { pressed.current = false; onSelect(null); };
+    const onPointerUp = (e: PointerEvent) => {
+        const i = pressed.current && Math.abs(e.clientX - downX.current) < 6 ? nearest(e.clientX) : null;
+        if (e.pointerType !== "mouse") release(); else pressed.current = false;
+        if (i != null) onOpen?.(i);
+    };
     const onKey = (e: KeyboardEvent) => {
         if (!n) return;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
             onSelect(stepWithData(points, selected, e.key === "ArrowLeft" ? -1 : 1, keys));
-        } else if (e.key === "Escape") onSelect(null);
+        } else if (e.key === "Enter" && selected != null) onOpen?.(selected);
+        else if (e.key === "Escape") onSelect(null);
     };
 
+    // A vertical gradient with hard edges at the zone bounds, so one path takes every zone's colour.
+    const zoneStops = ({ bounds, colors }: NonNullable<ChartSeries["zones"]>) => {
+        const edges = bounds.map(b => Math.min(1, Math.max(0, (yOf(b + 0.5) - PAD.top) / plotH))).reverse();
+        const top = [...colors].reverse();
+        return top.flatMap((color, i) => [
+            <stop key={`${i}a`} offset={i === 0 ? 0 : edges[i - 1]} stopColor={color} />,
+            <stop key={`${i}b`} offset={i === top.length - 1 ? 1 : edges[i]} stopColor={color} />,
+        ]);
+    };
+    const colorOf = (s: ChartSeries, v: number) => {
+        if (!s.zones) return s.color;
+        const i = s.zones.bounds.findIndex(b => v <= b);
+        return s.zones.colors[i === -1 ? s.zones.bounds.length : i];
+    };
     const linePath = (s: ChartSeries) => {
         let d = "";
-        points.forEach(p => { const v = p.values[s.key]; if (v != null) d += `${d ? "L" : "M"}${xOf(p.t).toFixed(1)},${yOf(v).toFixed(1)}`; });
+        let broken = true;
+        points.forEach(p => {
+            const v = p.values[s.key];
+            if (v == null) { broken ||= !!s.gaps; return; }
+            d += `${broken ? "M" : "L"}${xOf(p.t).toFixed(1)},${yOf(v).toFixed(1)}`;
+            broken = false;
+        });
         return d;
     };
     const areaPath = (s: ChartSeries) => {
@@ -162,7 +204,7 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
             onKeyDown={onKey} onBlur={() => onSelect(null)}>
             {width > 0 && (
                 <svg width={width} height={height} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-                    onPointerUp={e => { if (e.pointerType !== "mouse") release(); else pressed.current = false; }}
+                    onPointerUp={onPointerUp}
                     onPointerCancel={release} onPointerLeave={e => { if (e.pointerType === "mouse") release(); }}>
                     {scale.ticks.map(v => (
                         <g key={v}>
@@ -170,20 +212,18 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                             {!hideValues && <text x={width - 2} y={yOf(v)} dy="0.32em" textAnchor="end" className="tchart-axis">{compactNumber(v)}</text>}
                         </g>
                     ))}
-                    {xTicks.map((t, i) => (
-                        <text key={t} x={PAD.left + ((t - t0) / (t1 - t0)) * plotW} y={height - 6} textAnchor="middle" className="tchart-axis">
-                            {dateTickLabel(t, xTicks[i - 1], t1 - t0)}
-                        </text>
+                    {xTicks.map((k, i) => (
+                        <text key={i} x={k.x} y={height - 6} textAnchor="middle" className="tchart-axis">{k.label}</text>
                     ))}
-                    {selected != null && points[selected] && (
-                        <line x1={xOf(points[selected].t)} x2={xOf(points[selected].t)} y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />
+                    {mark != null && points[mark] && (
+                        <line x1={xOf(points[mark].t)} x2={xOf(points[mark].t)} y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />
                     )}
 
                     {/* Bars: each stack (or loose bar series) is a group side by side in the slot. */}
                     {points.map((p, i) => barGroups.map((g, gi) => {
                         const left = xOf(p.t) - groupW / 2 + gi * (groupW / barGroups.length) + (barGroups.length > 1 ? 1 : 0);
                         const members = barSeries.filter(s => (s.stack ?? s.key) === g);
-                        const dim = selected != null && selected !== i;
+                        const dim = mark != null && mark !== i;
                         let up = 0;
                         const visible = members.filter(s => (p.values[s.key] ?? 0) !== 0);
                         return (
@@ -216,11 +256,16 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
                     )))}
                     {series.filter(s => s.kind === "line").map(s => (
                         <g key={`l-${s.key}`}>
-                            <path d={linePath(s)} fill="none" stroke={s.color} className={s.dashed ? "tchart-line tchart-dashed" : "tchart-line"} />
-                            {(n <= DOT_LIMIT && !s.dashed ? points.map((_, i) => i) : selected != null ? [selected] : []).map(i => {
+                            {s.zones && (
+                                <linearGradient id={`${zoneId}${s.key}`} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={PAD.top} y2={PAD.top + plotH}>
+                                    {zoneStops(s.zones)}
+                                </linearGradient>
+                            )}
+                            <path d={linePath(s)} fill="none" stroke={s.zones ? `url(#${zoneId}${s.key})` : s.color} className={s.dashed ? "tchart-line tchart-dashed" : "tchart-line"} />
+                            {(n <= DOT_LIMIT && !s.dashed ? points.map((_, i) => i) : mark != null ? [mark] : []).map(i => {
                                 const v = points[i]?.values[s.key];
                                 return v == null ? null : (
-                                    <circle key={i} cx={xOf(points[i].t)} cy={yOf(v)} r={selected === i ? 4.5 : 2.75} fill={s.color} className={selected === i ? "tchart-dot" : "tchart-dot tchart-dot-small"} />
+                                    <circle key={i} cx={xOf(points[i].t)} cy={yOf(v)} r={mark === i ? 4.5 : 2.75} fill={colorOf(s, v)} className={mark === i ? "tchart-dot" : "tchart-dot tchart-dot-small"} />
                                 );
                             })}
                         </g>

@@ -1626,6 +1626,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/heart-rate/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One UTC day's heart rate from the preferred source, averaged per five minutes. Empty when there are no readings. */
+        get: operations["GetHeartRateDayController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/readiness": {
         parameters: {
             query?: never;
@@ -2392,6 +2409,11 @@ export interface components {
             heart: components["schemas"]["HeartMetricsData"][];
             heartRate: components["schemas"]["HeartRateDayData"][];
         };
+        GetHeartRateDayOutput: {
+            /** Format: date */
+            date: string;
+            slots: components["schemas"]["HeartRateSlot"][];
+        };
         GetHeartRateZonesOutput: {
             zones: null | components["schemas"]["HeartRateZonesData"];
             automatic: components["schemas"]["AutomaticZonesData"];
@@ -2706,6 +2728,12 @@ export interface components {
             minBpm: number | string;
             /** Format: int32 */
             maxBpm: number | string;
+        };
+        HeartRateSlot: {
+            /** Format: int32 */
+            minute: number | string;
+            /** Format: int32 */
+            bpm: number | string;
         };
         /** @enum {unknown} */
         HeartRateSource: "GoogleHealth" | null;
@@ -7014,6 +7042,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetHealthDataOutput"];
+                };
+            };
+        };
+    };
+    GetHeartRateDayController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetHeartRateDayOutput"];
                 };
             };
         };

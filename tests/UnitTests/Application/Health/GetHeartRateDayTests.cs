@@ -1,0 +1,37 @@
+using Bloom.Application.Health;
+using Bloom.Domain.Health;
+using Bloom.Domain.Health.ValueObjects;
+using Bloom.Domain.Shared;
+using Bloom.Domain.Users;
+using UnitTests.Application.Mocks;
+using UnitTests.Application.Shared;
+
+namespace UnitTests.Application.Health;
+
+/// <summary>The inside of one day of heart rate (#194).</summary>
+public sealed class GetHeartRateDayTests : ApplicationTestBase
+{
+    private static readonly DateOnly Day = new(2025, 6, 10);
+    private readonly UserId _user = EntityId.New<UserId>();
+
+    private Task<GetHeartRateDayOutput> Get(UserId user) =>
+        new GetHeartRateDay(UnitOfWork, StubCurrentUser.With(user)).Execute(new GetHeartRateDayInput(Day));
+
+    [Fact]
+    public async Task Readings_are_averaged_per_five_minutes_and_a_gap_stays_a_gap()
+    {
+        await HeartRateDayRepository.Save(HeartRateDay.Create(_user, Day, HealthDataSource.GoogleHealth, HeartRateSamples.Create([0, 60, 299, 900], [60, 70, 80, 90])));
+
+        var output = await Get(_user);
+
+        Assert.Equal([new HeartRateSlot(0, 70), new HeartRateSlot(15, 90)], output.Slots);
+    }
+
+    [Fact]
+    public async Task Another_users_day_is_not_returned()
+    {
+        await HeartRateDayRepository.Save(HeartRateDay.Create(_user, Day, HealthDataSource.GoogleHealth, HeartRateSamples.Create([0], [60])));
+
+        Assert.Empty((await Get(EntityId.New<UserId>())).Slots);
+    }
+}

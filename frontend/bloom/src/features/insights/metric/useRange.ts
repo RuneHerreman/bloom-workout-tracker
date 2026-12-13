@@ -28,6 +28,7 @@ export function useRange(def: MetricDef) {
         const next = new URLSearchParams(p);
         next.set("range", r);
         next.delete("avg");
+        next.delete("day");
         return next;
     }, { replace: true }), [setParams]);
     const setBucket = useCallback((b: Bucket) => setParams(p => {
@@ -36,5 +37,15 @@ export function useRange(def: MetricDef) {
         return next;
     }, { replace: true }), [setParams]);
 
-    return { range, bucket, buckets, setRange, setBucket };
+    const day = range === "1D" && /^\d{4}-\d{2}-\d{2}$/.test(params.get("day") ?? "") ? params.get("day") : null;
+    /** Open one day in the 1D view. */
+    const setDay = useCallback((d: string) => setParams(p => {
+        const next = new URLSearchParams(p);
+        next.set("range", "1D");
+        next.set("day", d);
+        next.delete("avg");
+        return next;
+    }, { replace: true }), [setParams]);
+
+    return { range, bucket, buckets, day, setRange, setBucket, setDay };
 }

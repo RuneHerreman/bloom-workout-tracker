@@ -1,5 +1,6 @@
 import type { ChartPoint } from "../../../components/charts/TimeChart.tsx";
 import { localToday } from "../../body/api.ts";
+import { shiftDate } from "../../food/timeline.ts";
 import { rangeStart, toMs, type Bucket, type RangeKey } from "../range.ts";
 import type { MetricDef } from "../metrics.ts";
 import { useRange } from "../metric/useRange.ts";
@@ -9,15 +10,20 @@ export const fmt = (v: number, digits = 0) => v.toLocaleString("en-US", { minimu
 /** The page's period and averaging, from the URL, with the dates to ask for. */
 export function usePeriod(def: MetricDef) {
     const r = useRange(def);
-    const today = localToday();
-    const from = rangeStart(r.range, today);
-    return { ...r, today, from };
+    const realToday = localToday();
+    // 1D on a metric with one value a day: the month ending on that day, so the day has something to stand against.
+    const today = r.day && r.day < realToday ? r.day : realToday;
+    const from = r.range === "1D" ? shiftDate(today, -30) : rangeStart(r.range, today);
+    return { ...r, today, from, realToday };
 }
 
 export type Period = ReturnType<typeof usePeriod>;
 
 /** What MetricPage needs from a period. */
-export const rangeProps = (p: Period) => ({ range: p.range as RangeKey, onRange: p.setRange, buckets: p.buckets, onBucket: p.setBucket });
+export const rangeProps = (p: Period) => ({
+    range: p.range as RangeKey, onRange: p.setRange, buckets: p.buckets, onBucket: p.setBucket,
+    day: p.day, today: p.realToday, onDay: p.setDay,
+});
 
 /** One value per bucket start → chart points. */
 export const toPoints = (starts: string[], values: Record<string, (number | null)[]>): ChartPoint[] =>
