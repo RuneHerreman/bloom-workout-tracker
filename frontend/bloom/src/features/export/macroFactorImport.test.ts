@@ -56,6 +56,17 @@ describe("MacroFactor food log export", () => {
         expect(mf.warnings).toEqual([]);
     });
 
+    it("keeps sugars, saturated fat and sodium when the export has them", () => {
+        const mf = parseMacroFactor([
+            ["Date", "Food Name", "Calories (kcal)", "Fat (g)", "Carbs (g)", "Protein (g)", "Sugar Alcohols (g)", "Sugars (g)", "Saturated Fat (g)", "Sodium (mg)"],
+            ["2026-12-01", "Cheese", 200, 16, 1, 13, 9, 0.5, 10, 700],
+            ["2026-12-01", "Water", 0, 0, 0, 0, "", "", "", ""],
+        ]);
+        const [cheese, water] = mf.food[0].entries;
+        expect(cheese.other).toEqual({ sugars: 0.5, saturated: 10, sodium: 700 });
+        expect(water.other).toBeUndefined();
+    });
+
     it("skips rows it can't read, with a warning", () => {
         const mf = parseMacroFactor([FOOD_LOG_HEADER, row(46357, 0.3, "", "g", 1, 1, 10, 0, 0, 0), ["not a date", 0.3, "Bread"]]);
         expect(mf.food).toEqual([]);
