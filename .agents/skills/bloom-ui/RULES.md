@@ -63,6 +63,10 @@ take something away.
   outside click close it, focus is trapped.
 - Menu rows are `ui-menu-item` (icon, label, check for the picked one). Lists inside a menu have no lines.
 - Native `<select>` only through `Select`.
+- Generous, never cramped: menu section titles line up with the items' padding, tooltips get real padding
+  (`.ui-tip`), popups breathe. Compact tooltips, tight tiles and too-padded menus are the most common complaint.
+- Tooltips are portalled and fixed-positioned (`Tooltip`), so a sidebar or a neighbouring button never covers them.
+- A popup never adds a browser history entry. Back leaves the page; Escape, ✕ or an outside tap closes the popup.
 
 ## 6. Size by weight
 - A small or optional thing (a rating, a toggle, a note) lives inline or as a tile in an existing card, never as
@@ -72,9 +76,20 @@ take something away.
 - One emphasis per screen. No new colours, shadows, radii or font sizes: tokens only (`--text-*`, `--radius-*`,
   `--shadow-sm|widget|pop|card`, `--ink`, `--ink-muted`, `--primary-*`, `--surface-*`).
 
+## 6b. Numbers and data
+- Per-item numbers (each set's peak, each day's value) are stat tiles, not a list: a grid with
+  `repeat(auto-fill, minmax(~6rem, 1fr))`, 3–4 per row in a popup. The same data uses the same tile wherever it
+  appears.
+- One number per fact: never show two different values for the same thing (two averages for one workout). Pick
+  the source and drop the duplicate.
+- Don't squeeze extra numbers next to a row's index or label; give them their own place or leave them out.
+- While rows are selected, the active filters stay visible (a bulk bar must not hide the filter chips).
+
 ## 7. Layout
 - Desktop-first, `max-width` queries only, breakpoints 480 · 640 · 768 · 1024 · 1300 · 1500.
 - Grids inside cards use container queries, not the viewport (the same card is narrow on desktop next to a
   sidebar and wide on a tablet).
 - Dashboard tiles: `TileGrid`; "wide" tiles are half a row at ≤1300 and a full row only at ≤1024.
 - Nothing scrolls sideways at 320 px; wide content goes in an `overflow-x: auto` wrapper.
+- Page headers are standardised (`PageHeader` / `HeaderComponent`): same height and alignment on every page. A page
+  whose header looks different is a bug, not a style choice.

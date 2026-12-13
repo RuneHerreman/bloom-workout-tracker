@@ -66,10 +66,27 @@ tooltips, cramped tiles and tight popups are the most common complaint.
   Update that test in the same change.
 - Settings: one screen per section at `/profile/:section`; a new setting goes in `features/settings/registry.ts`
   and `defaults.ts`.
+- **A percentage-sized child can't give its row a height.** `width: 100%` + `aspect-ratio` inside a flex or grid row
+  left the row too short, so it overlapped what came under it. Size such items in container units (`cqi`) from an
+  ancestor whose width is already known, and never put `container-type` on the row itself (that collapsed it further).
+- **Empty slots still add gaps.** An empty `.page-header-right` added the header's gap once it stacked on phones;
+  hide empty slots with `:empty { display: none }`.
+- **A label hidden at small widths still needs a name.** If a breakpoint hides a button's text, give it an
+  `aria-label` fallback or axe fails it (the tray `FilterMenu` at ≤480 px).
+- **Vite can catch a half-written file** and serve an empty module (blank page, "does not provide an export named
+  'default'"). Touch the file and reload instead of debugging the code.
+- **E2e mocks follow the API types.** When the frontend starts reading a field (sleep `bedtime`), mocks without it
+  crash the page in tests only; update the mocks in `e2e/*.spec.ts` in the same change.
+- **Slow first loads make e2e flaky under parallel workers.** The first visit to a heavy page can pass 5 s; give that
+  first wait `{ timeout: 15_000 }`. A test that fails in the full run but passes alone (`--workers=1`) is this.
+- **Two sessions in one checkout:** agree upfront who commits which files; a hunk where one session's change sits on
+  another's belongs to the session that owns the change underneath.
 
 ## 5. Done
 1. The user saw it at phone, tablet and desktop (and dark) and approved it.
 2. Nothing outside the request changed shape; out-of-scope ideas are proposed, not built.
 3. **Only when the user asks:** run the gate once at the very end, `node scripts/verify.mjs --e2e`, fix what it
    reports, commit with the issue number. Never e2e or verify after every step or feedback round; never
-   `npm run e2e` against 5080.
+   `npm run e2e` against 5080. The full e2e run takes 6+ minutes locally and CI runs it on every push: while
+   working, run single specs (`npm run e2e -- -g "<describe>" --project=desktop`), and skip the local gate when
+   the user says so.
