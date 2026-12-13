@@ -114,6 +114,16 @@ const BODY_FIELDS: Field[] = [
     { name: "bodyFatPct", type: "number", values: "3–70", notes: "Left out: the day keeps the reading it had." },
 ];
 
+const FOOD_FIELDS: Field[] = [
+    { name: "externalId", required: true, type: "string", notes: "Your own id for the entry. The same source and externalId update it." },
+    { name: "source", type: "string", values: <><code>Ingest</code> if left out</>, notes: "Shown with the entry, at most 40 characters." },
+    { name: "loggedAt", required: true, type: "date-time", values: <><code>2026-11-02T12:30:00+01:00</code></>, notes: "With your UTC offset: it decides the day." },
+    { name: "name", required: true, type: "string" },
+    { name: "amount", type: "string", values: <><code>2 slices</code></>, notes: "Only shown." },
+    { name: "kcal, proteinG, carbsG, fatG", required: true, type: "number", notes: "As eaten, not per 100 g." },
+    { name: "fibreG", type: "number" },
+];
+
 const CUSTOM_FIELDS: Field[] = [
     { name: "id", type: "GUID", notes: "The exercise's id in the file, so workouts can point at it." },
     { name: "name", required: true, type: "string" },
@@ -485,6 +495,7 @@ Content-Type: application/json
                                     <tr><td><code>POST /api/ingest/sleep</code></td><td>One sleep (a night or a nap)</td></tr>
                                     <tr><td><code>POST /api/ingest/heart</code></td><td>A day of resting HR, HRV, SpO₂, breathing and skin temperature</td></tr>
                                     <tr><td><code>POST /api/ingest/body</code></td><td>A day in the body log (weight, body fat)</td></tr>
+                                    <tr><td><code>POST /api/ingest/food</code></td><td>One thing you ate</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -514,6 +525,10 @@ Content-Type: application/json
 curl -X POST https://your-bloom/api/ingest/body \\
   -H "Authorization: Bearer bloom_pat_…" -H "Content-Type: application/json" \\
   -d '[{ "date": "2026-11-02", "weightKg": 78.4, "bodyFatPct": 17.9 }]'`} />
+                        <Code label="Food with curl" text={`curl -X POST https://your-bloom/api/ingest/food \\
+  -H "Authorization: Bearer bloom_pat_…" -H "Content-Type: application/json" \\
+  -d '[{ "source": "Shortcut", "externalId": "lunch-2026-11-02", "loggedAt": "2026-11-02T12:30:00+01:00",
+        "name": "Cheese sandwich", "amount": "2 slices", "kcal": 420, "proteinG": 18, "carbsG": 44, "fatG": 18 }]'`} />
                         <Code label="Ingest response" text={`200 OK
 {
   "created": 499,
@@ -523,7 +538,7 @@ curl -X POST https://your-bloom/api/ingest/body \\
     { "index": 12, "externalId": "2026-10-21", "reason": "Steps cannot be negative." }
   ]
 }`} />
-                        <h3>Every record except body</h3>
+                        <h3>Every record except body and food</h3>
                         <FieldTable fields={INGEST_COMMON} />
                         <h3>Daily activity</h3>
                         <FieldTable fields={DAILY_ACTIVITY_FIELDS} />
@@ -533,10 +548,12 @@ curl -X POST https://your-bloom/api/ingest/body \\
                         <FieldTable fields={HEART_FIELDS} />
                         <h3>Body</h3>
                         <FieldTable fields={BODY_FIELDS} />
+                        <h3>Food</h3>
+                        <FieldTable fields={FOOD_FIELDS} />
                         <ul>
                             <li><b>401</b>: no token, or it's revoked or expired. <b>403</b>: the token lacks <code>ingest:write</code>.</li>
                             <li><b>400</b>: the body isn't an array, has more than 1000 records, or a field has the wrong type (the whole batch is rejected).</li>
-                            <li><b>409</b>: <i>Health data</i> is turned off in Settings, then Modules; nothing is stored until you turn it back on. (Weigh-ins are always accepted.)</li>
+                            <li><b>409</b>: <i>Health data</i> is turned off in Settings, then Modules; nothing is stored until you turn it back on. (Weigh-ins are always accepted.) Food follows <i>Nutrition</i> instead.</li>
                             <li>A weigh-in for a day you logged by hand in Bloom is <b>skipped</b>: what you typed wins. The newest day becomes your current weight.</li>
                         </ul>
                     </section>

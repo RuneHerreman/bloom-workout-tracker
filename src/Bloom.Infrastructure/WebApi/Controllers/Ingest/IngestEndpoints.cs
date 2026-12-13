@@ -36,6 +36,10 @@ public static class IngestEndpoints
             .WithName(nameof(IngestBodyMeasurementsController))
             .WithDescription("Add up to 1000 weigh-ins to the body log, one per day. Days logged by hand in Bloom win and are skipped; invalid records are reported by index and the rest is stored.");
 
+        ingestGroup.MapPost("/food", IngestFoodEntriesController.Invoke)
+            .WithName(nameof(IngestFoodEntriesController))
+            .WithDescription("Store up to 1000 food entries (name, loggedAt with UTC offset, kcal and macros). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. 409 while Nutrition is switched off.");
+
         return ingestGroup;
     }
 }

@@ -145,8 +145,8 @@ export const FOOD_COLUMNS = [
     "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Fibre (g)", "Source",
 ] as const;
 
-const foodSource = (e: { imported?: boolean; foodId: string | null }) =>
-    e.imported ? "Imported" : e.foodId == null ? "Quick add" : "Logged";
+const foodSource = (e: { imported?: boolean; source?: string | null; foodId: string | null }) =>
+    e.imported ? "Imported" : e.source ? e.source : e.foodId == null ? "Quick add" : "Logged";
 
 /** One row per food entry, by date and time. */
 export function foodRows(food: ExportFoodLogOutput): CellValue[][] {

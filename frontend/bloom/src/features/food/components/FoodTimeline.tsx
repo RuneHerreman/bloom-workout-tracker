@@ -181,7 +181,7 @@ function EntryText({ entry, icon }: { entry: FoodEntryData; icon?: string }) {
                 <span className="food-entry-name"><FoodName name={entry.name} brand={entry.brand} /></span>
                 <span className="food-entry-meta">
                     <MacroLine n={n} />
-                    <span className="food-entry-amount">· {describeAmount(entry, { source: false })}</span>
+                    <span className="food-entry-amount">· {describeAmount(entry, { source: false })}{entry.source ? ` · ${entry.source}` : ""}</span>
                 </span>
             </span>
             <span className="food-entry-kcal"><b>{formatKcal(n.kcal)}</b><KcalMark /></span>

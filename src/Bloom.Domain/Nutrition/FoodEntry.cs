@@ -31,6 +31,15 @@ public class FoodEntry : Entity<FoodEntryId>
     public DateTime LoggedAt { get; private set; }
     /// <summary>Came from a file import (a MacroFactor export): a later import of the same day replaces it.</summary>
     public bool Imported { get; private set; }
+    /// <summary>Who pushed it through the ingest API ("MyShortcut"); null otherwise. With <see cref="ExternalId"/> its key there.</summary>
+    public string? Source { get; private set; }
+    public string? ExternalId { get; private set; }
+    /// <summary>The amount as the pushing client worded it ("2 slices"), only shown.</summary>
+    public string? AmountText { get; private set; }
+
+    public const int MaxSourceLength = 40;
+    public const int MaxExternalIdLength = 200;
+    public const int MaxAmountTextLength = 60;
 
     public bool IsQuickAdd => FoodId is null;
 
@@ -81,6 +90,21 @@ public class FoodEntry : Entity<FoodEntryId>
             e.ServingCount = hasServing ? servingCount : null;
         }
         return e;
+    }
+
+    /// <summary>An entry pushed by a script or another app: a quick add that remembers its key, so a re-push updates it.</summary>
+    internal static FoodEntry Pushed(string source, string externalId, string name, Nutrients nutrients, DateTime loggedAt, string? amountText)
+    {
+        var e = new FoodEntry(EntityId.New<FoodEntryId>(), null) { Source = source, ExternalId = externalId };
+        e.Repush(name, nutrients, loggedAt, amountText);
+        return e;
+    }
+
+    internal void Repush(string name, Nutrients nutrients, DateTime loggedAt, string? amountText)
+    {
+        SetQuick(name, nutrients);
+        LoggedAt = loggedAt;
+        AmountText = string.IsNullOrWhiteSpace(amountText) ? null : amountText.Trim();
     }
 
     internal void SetAmount(decimal grams, string? servingName, decimal? servingCount)
