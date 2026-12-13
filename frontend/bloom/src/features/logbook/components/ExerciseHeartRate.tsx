@@ -18,7 +18,9 @@ function ExerciseHeartRate({ exerciseOrder, name }: { exerciseOrder: number; nam
     const [open, setOpen] = useState(false);
     const [selected, setSelected] = useState<number | null>(null);
     const ref = useRef<HTMLButtonElement>(null);
-    const mine = (hr?.peaks ?? []).filter(p => p.exerciseOrder === exerciseOrder).sort((a, b) => a.setOrder - b.setOrder);
+    // A drop set shares its set's peak (same moment): one tile and pin for both.
+    const mine = (hr?.peaks ?? []).filter(p => p.exerciseOrder === exerciseOrder).sort((a, b) => a.setOrder - b.setOrder)
+        .filter((p, i, all) => i === 0 || all[i - 1].second !== p.second);
     if (!hr || !mine.length) return null;
 
     const bpms = mine.map(p => hr.bpmOf(p.exerciseOrder, p.setOrder)).filter((b): b is number => b != null);

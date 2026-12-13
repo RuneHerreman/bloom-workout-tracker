@@ -36,6 +36,7 @@ internal static class HealthSync
         conn.MarkHealthSynced(DateTime.UtcNow);
         await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
         await uow.Do(ct);
+        await importService.BackfillSleepStages(conn, uow, ct);
         return imported;
     }
 }

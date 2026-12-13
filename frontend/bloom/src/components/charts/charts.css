@@ -27,3 +27,13 @@
 /* Bars on their own scale behind the lines (daily load under fitness and fatigue): quiet, never the focus. */
 .tchart-behind { opacity: 0.5; }
 .tchart-behind.tchart-dim { opacity: 0.2; }
+
+/* A night known only by its stage totals: one bar from bedtime to wake time, split by share. */
+.stage-share { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.5rem 0 0.5rem; }
+.stage-share-bar { display: flex; gap: 0.1875rem; height: 3.5rem; border-radius: var(--radius-md); overflow: hidden; cursor: default; }
+.stage-share-bar:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+.stage-share-seg { display: flex; align-items: center; justify-content: center; min-width: 0.25rem; transition: opacity 120ms ease; }
+.stage-share-seg.dim { opacity: 0.35; }
+.stage-share-axis { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.stage-share-note { margin: 0.25rem 0 0; font-size: var(--text-xs); color: var(--ink-muted); }
+@media (prefers-reduced-motion: reduce) { .stage-share-seg { transition: none; } }

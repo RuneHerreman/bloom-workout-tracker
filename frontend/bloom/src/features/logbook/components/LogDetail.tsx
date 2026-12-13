@@ -122,8 +122,8 @@ function LogDetail({
     const hr = useLoad(log.recording ? `log-hr:${log.id}` : null, () => getWorkoutHeartRate(log.id));
     const [peaks, setPeaks] = useState<SetPeak[]>(log.recording?.peaks ?? []);
     const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
-        .filter(s => s.type !== "Cardio" && s.marker !== "WarmUp")
-        .map(s => ({ exerciseOrder: e.order, setOrder: s.order, name: exercises[e.exerciseId]?.name ?? "Exercise" }))), [log.exercises, exercises]);
+        .filter(s => s.type !== "Cardio")
+        .map(s => ({ exerciseOrder: e.order, setOrder: s.order, marker: s.marker, name: exercises[e.exerciseId]?.name ?? "Exercise" }))), [log.exercises, exercises]);
     const workoutHr = useMemo((): WorkoutHr | null => {
         if (!perSet || !log.recording || !hr.data?.points.length || !peaks.length) return null;
         const points = hr.data.points;

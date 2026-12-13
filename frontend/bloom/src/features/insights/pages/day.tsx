@@ -10,6 +10,7 @@ import { getLogs, peekLogs, type LoggedSet } from "../../logbook/api.ts";
 import { peekExercises, searchExercises } from "../../exercises/api.ts";
 import { getHealth, getHeartRateDay, getSleepNight, type SleepStageKind } from "../../health/api.ts";
 import Hypnogram, { type HypnogramRow } from "../../../components/charts/Hypnogram.tsx";
+import StageShare from "../../../components/charts/StageShare.tsx";
 import { getRouteStreams } from "../../activity/api.ts";
 import { formatPaceMinKm } from "../../activity/activityData.ts";
 import { LB } from "../../export/bodyImport.ts";
@@ -276,6 +277,29 @@ function SleepDay({ def }: { def: MetricDef }) {
                     <Hypnogram rows={rows} spans={timeline.stages.map(s => ({ row: s.stage, startMin: s.startMin, endMin: s.endMin }))}
                         start={start} totalMin={totalMin} {...pick} />
                 )} />
+        );
+    }
+
+    // Stage totals but no timeline (imported before Bloom kept it, or a source that only sends totals): one bar across
+    // the night, split by share, rather than four bars that read like a chart over time.
+    const shareNight = data && detail.data ? nights.find(n => n.date === day) : undefined;
+    if (shareNight && hasStages(shareNight)) {
+        const segments = STAGES.filter(s => (shareNight[s.key] ?? 0) > 0)
+            .map(s => ({ key: s.key, label: s.label, color: s.color, min: shareNight[s.key]! }));
+        const total = segments.reduce((t, s) => t + s.min, 0) || 1;
+        const clockOf = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(Math.round(min % 60)).padStart(2, "0")}`;
+        const bed = clockOf(shareNight.bedMin), wake = clockOf(shareNight.wakeMin);
+        const model = dayModel(day, {
+            marks: segments.map(s => ({ tick: "", label: `${s.label} · ${Math.round((s.min / total) * 100)}% of the night`, values: { [s.key]: 1 }, value: hm(s.min) })),
+            series: [],
+            summary: { label: "Asleep", value: hm(shareNight.asleepMin), diff: { label: "In bed", value: `${bed} to ${wake}`, tone: "neutral" } },
+            legend: segments.map(s => ({ label: s.label, color: s.color, kind: "bar" as const })),
+            empty: "No sleep recorded for this night.",
+            rows: segments.map(s => ({ key: s.key, label: s.label, value: hm(s.min) })),
+        });
+        return (
+            <MetricPage title={def.title} model={model} {...rangeProps(p)}
+                chart={pick => <StageShare segments={segments} from={bed} to={wake} {...pick} />} />
         );
     }
 

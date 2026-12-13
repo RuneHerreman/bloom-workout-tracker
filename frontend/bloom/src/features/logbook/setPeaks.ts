@@ -30,6 +30,44 @@ export function detectPeaks(points: HrPoint[], count: number): number[] {
     return candidates.sort((a, b) => b.rise - a.rise).slice(0, count).map(c => c.second).sort((a, b) => a - b);
 }
 
+export interface LoggedSetRef extends SetRef { marker?: string | null }
+
+/**
+ * The efforts of a session in logged order: every set is one, except a drop set, which carries on the set before it
+ * without a rest (one peak for both). A warm-up is an effort of its own (it shows in the trace) but gets no peak.
+ */
+export function efforts<S extends LoggedSetRef>(sets: S[]): { sets: S[]; warmUp: boolean }[] {
+    const out: { sets: S[]; warmUp: boolean }[] = [];
+    for (const s of sets) {
+        if (s.marker === "DropSet" && out.length) out[out.length - 1].sets.push(s);
+        else out.push({ sets: [s], warmUp: s.marker === "WarmUp" });
+    }
+    return out;
+}
+
+/**
+ * Bloom's guess before you confirm: one peak per effort, in order. Warm-ups use up their peak but get none; drop sets
+ * get their set's. Fewer peaks than efforts usually means a warm-up didn't stand out, so warm-ups are dropped first.
+ */
+export function guessPeaks(sets: LoggedSetRef[], points: HrPoint[]): SetPeak[] {
+    let work = efforts(sets);
+    const peaks = detectPeaks(points, work.length);
+    while (peaks.length < work.length && work.some(e => e.warmUp)) {
+        const i = work.findIndex(e => e.warmUp);
+        work = [...work.slice(0, i), ...work.slice(i + 1)];
+    }
+    return work.slice(0, peaks.length).flatMap((e, i) => e.warmUp ? [] : e.sets.map(s => ({ exerciseOrder: s.exerciseOrder, setOrder: s.setOrder, second: peaks[i] })));
+}
+
+/** The peaks to save: drop sets follow the peak of the set they continue. */
+export function withDropSets(sets: LoggedSetRef[], peaks: SetPeak[]): SetPeak[] {
+    const own = peaks.filter(p => !sets.some(s => s.marker === "DropSet" && s.exerciseOrder === p.exerciseOrder && s.setOrder === p.setOrder));
+    return efforts(sets).flatMap(e => {
+        const lead = own.find(p => p.exerciseOrder === e.sets[0].exerciseOrder && p.setOrder === e.sets[0].setOrder);
+        return e.warmUp || !lead ? [] : e.sets.map(s => ({ exerciseOrder: s.exerciseOrder, setOrder: s.setOrder, second: lead.second }));
+    });
+}
+
 /** The sets in logged order, each with a peak while there are peaks left. */
 export function assignInOrder(sets: SetRef[], peaks: number[]): SetPeak[] {
     return sets.slice(0, peaks.length).map((s, i) => ({ ...s, second: peaks[i] }));

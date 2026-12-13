@@ -29,6 +29,9 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     /// <summary>When Bloom last read this source's health data (sleep, steps, heart rate): a second cursor for sources that deliver more
     /// than activities, kept apart so the two syncs don't hold each other back.</summary>
     public DateTime? HealthSyncedAt { get; private set; }
+    /// <summary>Older nights were read again once for their stage timelines (stored since the hypnogram; nights imported
+    /// before it had only stage totals). Done once per connection.</summary>
+    public bool SleepStagesBackfilled { get; private set; }
     /// <summary>Our id for this person's webhook subscription at the source, for sources that push notifications.</summary>
     public string? SubscriptionId { get; private set; }
 
@@ -111,6 +114,8 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     }
 
     public void MarkHealthSynced(DateTime syncedAt) => HealthSyncedAt = syncedAt;
+
+    public void MarkSleepStagesBackfilled() => SleepStagesBackfilled = true;
 
     public void ReviewOverlaps(bool review) => InboxReviewOverlaps = review;
 

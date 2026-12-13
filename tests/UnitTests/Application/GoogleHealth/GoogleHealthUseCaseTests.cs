@@ -360,4 +360,29 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
 
         await Assert.ThrowsAsync<HealthSourceNotConnectedException>(() => Disconnect(user).Execute(new DisconnectHealthSourceInput(FakeGoogleHealth.SourceKey)));
     }
+
+    [Fact]
+    public async Task Older_nights_without_a_stage_timeline_are_read_again_once()
+    {
+        var user = await SeedUser();
+        var conn = GoogleConnection(user.Id, $"acc-{Guid.NewGuid():N}", "token", "refresh", DateTime.UtcNow.AddHours(1));
+        await ActivitySourceConnectionRepository.Save(conn);
+        _google.WithDays(5, Today);
+        await Import().Import(conn, Today.AddDays(-5), Today, HealthData.Sleep, UnitOfWork, default);
+        // Imported before Bloom kept the timeline: stage totals only.
+        foreach (var s in await SleepSessionRepository.BySource(user.Id, HealthDataSource.GoogleHealth))
+            s.Update(s.StartUtc, s.EndUtc, s.UtcOffsetMinutes, s.AsleepMin, s.AwakeMin, s.LightMin, s.DeepMin, s.RemMin, stages: null);
+
+        await Import().BackfillSleepStages(conn, UnitOfWork, default);
+
+        var nights = await SleepSessionRepository.BySource(user.Id, HealthDataSource.GoogleHealth);
+        Assert.Equal(5, nights.Count);
+        Assert.All(nights, n => Assert.NotNull(n.Stages));
+        Assert.True(conn.SleepStagesBackfilled);
+
+        // Done once: a night that loses its timeline later isn't fetched again by this.
+        nights[0].Update(nights[0].StartUtc, nights[0].EndUtc, nights[0].UtcOffsetMinutes, nights[0].AsleepMin, nights[0].AwakeMin, nights[0].LightMin, nights[0].DeepMin, nights[0].RemMin, stages: null);
+        await Import().BackfillSleepStages(conn, UnitOfWork, default);
+        Assert.Null(nights[0].Stages);
+    }
 }

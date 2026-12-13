@@ -84,6 +84,46 @@ public class HealthDataImporter(
         await StoreHeartRate(client, conn.UserId, token, dates, uow, ct);
     }
 
+    /// <summary>How far back <see cref="BackfillSleepStages"/> reads; older nights keep their stage totals.</summary>
+    public const int SleepStagesBackfillDays = 730;
+    /// <summary>Nights per request while backfilling stages.</summary>
+    public const int SleepStagesChunkDays = 60;
+
+    /// <summary>
+    /// Once per connection: reads again the older nights that have stage totals but no stage timeline (imported before
+    /// Bloom stored it), so their day view shows the night over time. Nights the source has no stages for stay as they are.
+    /// </summary>
+    public async Task BackfillSleepStages(ActivitySourceConnection conn, IUnitOfWork uow, CancellationToken ct)
+    {
+        if (conn.SleepStagesBackfilled) return;
+        var client = healthSources.Named(conn.Source);
+        var oldest = HealthAccess.Today().AddDays(-SleepStagesBackfillDays);
+        var missing = (await uow.Repo<ISleepSessionRepository>().BySource(conn.UserId, client.Origin, ct))
+            .Where(s => s.Stages is null && (s.DeepMin ?? s.LightMin ?? s.RemMin) is not null)
+            .Select(s => s.Date).Where(d => d >= oldest).ToList();
+        if (missing.Count > 0)
+        {
+            using var _ = await OneAtATime(conn, ct);
+            var token = await EnsureValidToken(conn, uow, ct);
+            for (var from = missing.Min(); from <= missing.Max(); from = from.AddDays(SleepStagesChunkDays))
+            {
+                var to = from.AddDays(SleepStagesChunkDays - 1);
+                try { await ImportSleep(client, conn.UserId, token, from, to.AddDays(1), uow, ct); }
+                catch (HealthSourceApiException ex)
+                {
+                    // Try again next sync rather than mark it done with nights still missing.
+                    logger.LogWarning("Sleep stages not backfilled | User: {UserId} - {Reason}", conn.UserId, ex.Message);
+                    return;
+                }
+                await uow.Do(ct);
+            }
+            logger.LogInformation("Sleep stages backfilled | User: {UserId} - Nights: {Nights}", conn.UserId, missing.Count);
+        }
+        conn.MarkSleepStagesBackfilled();
+        await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);
+        await uow.Do(ct);
+    }
+
     /// <summary>One import per person and source: a second one waits, then finds what the first saved.</summary>
     private static async Task<IDisposable> OneAtATime(ActivitySourceConnection conn, CancellationToken ct)
     {

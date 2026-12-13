@@ -8,7 +8,7 @@ import { getZones } from "../../zones/api.ts";
 import { ZONE_NAMES, zoneColourVar, zoneOf } from "../../zones/zones.ts";
 import { sourceLabel } from "../../activity-inbox/inboxFilters.ts";
 import type { GetWorkoutHeartRateOutput, LoggedWorkout } from "../api.ts";
-import { assignInOrder, bpmNear, detectPeaks, indexNear, type SetPeak, type SetRef } from "../setPeaks.ts";
+import { bpmNear, guessPeaks, indexNear, withDropSets, type LoggedSetRef, type SetPeak, type SetRef } from "../setPeaks.ts";
 import { clock } from "../workoutHeartRate.ts";
 
 const OPEN_KEY = "bloom.log.heartRateOpen";
@@ -20,8 +20,8 @@ interface HeartRateRowProps {
     loading: boolean;
     /** Per-set heart rate is on: the chart shows the sets' peaks to check and confirm. */
     perSet: boolean;
-    /** The working sets of the saved log, in logged order, with a name for each. */
-    sets: (SetRef & { name: string })[];
+    /** The strength sets of the saved log in logged order (warm-ups and drop sets too), with a name for each. */
+    sets: (LoggedSetRef & { name: string })[];
     peaks: SetPeak[];
     onConfirm: (peaks: SetPeak[]) => Promise<void>;
 }
@@ -51,26 +51,28 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
     const avg = hr?.avgBpm ?? rec.avgHeartRate;
     const tickEvery = Math.max(1, Math.round(points.length / 4));
 
-    // Until you confirm, Bloom's guess: the biggest efforts, given to the sets in the order you logged them.
-    const guess = useMemo(() => assignInOrder(sets, detectPeaks(raw, sets.length)), [sets, raw]);
+    // Until you confirm, Bloom's guess: the biggest efforts, given to the sets in the order you logged them. Warm-ups use up
+    // their own peak without a tile; a drop set shares its set's peak. Tiles and pins are for the other sets.
+    const guess = useMemo(() => guessPeaks(sets, raw), [sets, raw]);
+    const tiles = useMemo(() => sets.filter(s => s.marker !== "WarmUp" && s.marker !== "DropSet"), [sets]);
     const [draft, setDraft] = useState<SetPeak[] | null>(null);
     const shown = draft ?? (peaks.length ? peaks : guess);
     const [armed, setArmed] = useState<number | null>(null);
     const [saving, setSaving] = useState(false);
     const confirmed = !draft && peaks.length > 0;
-    const placing = perSet && sets.length > 0 && raw.length > 1;
+    const placing = perSet && tiles.length > 0 && raw.length > 1;
     const peakOf = (s: SetRef) => shown.find(p => p.exerciseOrder === s.exerciseOrder && p.setOrder === s.setOrder);
 
     function place(index: number) {
         if (armed == null) return;
-        const s = sets[armed];
+        const s = tiles[armed];
         const second = raw[index].second;
         setDraft([...shown.filter(p => p !== peakOf(s)), { exerciseOrder: s.exerciseOrder, setOrder: s.setOrder, second }]);
-        setArmed(armed + 1 < sets.length ? armed + 1 : null);
+        setArmed(armed + 1 < tiles.length ? armed + 1 : null);
     }
     async function confirm() {
         setSaving(true);
-        try { await onConfirm(shown); setDraft(null); setArmed(null); }
+        try { await onConfirm(withDropSets(sets, shown)); setDraft(null); setArmed(null); }
         finally { setSaving(false); }
     }
 
@@ -92,7 +94,7 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                         <TimeChart points={points} span={step} selected={selected} onSelect={setSelected} label="Heart rate during the workout" height={placing ? 190 : 160}
                             ticks={points.filter((_, i) => i % tickEvery === 0).map(p => ({ t: p.t, label: clock(p.t) }))}
                             onOpen={placing ? place : undefined}
-                            markers={placing ? sets.flatMap((s, i) => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(i + 1), active: armed === i }] : []; }) : undefined}
+                            markers={placing ? tiles.flatMap((s, i) => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(i + 1), active: armed === i }] : []; }) : undefined}
                             series={[{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
                                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
                     ) : !loading && (
@@ -101,12 +103,12 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                     {placing && (
                         <div className="log-hr-sets">
                             <p className="log-hr-note" aria-live="polite">
-                                {armed != null ? `Tap the peak of set ${armed + 1} (${sets[armed].name}) on the chart.`
+                                {armed != null ? `Tap the peak of set ${armed + 1} (${tiles[armed].name}) on the chart.`
                                     : confirmed ? "Each set's peak is confirmed. Tap a set to move it."
                                         : "Bloom matched the peaks to your sets in order. Tap a set to move its pin, then confirm."}
                             </p>
                             <div className="hr-set-tiles" role="group" aria-label="Sets">
-                                {sets.map((s, i) => {
+                                {tiles.map((s, i) => {
                                     const p = peakOf(s);
                                     const bpm = p ? bpmNear(raw, p.second) : null;
                                     return (
