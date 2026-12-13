@@ -8,7 +8,10 @@ interface BodyweightCellProps {
     onChange: (weight: number | null) => void;
 }
 
-/** The weight of a bodyweight exercise: an amount, and a + / − button for added or assisted. Phone keypads have no minus. */
+/**
+ * The weight of a bodyweight exercise: an amount, added or assisted. Type a − for assisted; phone keypads have no
+ * minus, so on touch screens a + / − button does it (with a mouse it only shows while assisted).
+ */
 function BodyweightCell({ set, label, onChange }: BodyweightCellProps) {
     const shown = set.weight ?? set.hint?.weight ?? 0;
     // Remembers the sign while there's no amount to carry it.
@@ -40,7 +43,7 @@ function BodyweightCell({ set, label, onChange }: BodyweightCellProps) {
         <div className="weight-cell bodyweight-cell">
             <button
                 type="button"
-                className="weight-sign"
+                className={`weight-sign${assisted ? " assisted" : ""}`}
                 aria-label={label(assisted ? "assisted, switch to added weight" : "added weight, switch to assisted")}
                 onClick={() => setSign(!assisted)}
             >

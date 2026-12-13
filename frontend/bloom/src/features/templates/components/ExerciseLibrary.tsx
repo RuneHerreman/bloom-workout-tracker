@@ -121,7 +121,8 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
             highlighted={highlighted}
             onClick={() => onSelect(e)}
             leading={<span className={`type-dot ${e.type.toLowerCase()}`} data-label={TYPE_LABELS[e.type] ?? e.type} />}
-            trailing={e.description ? <InfoTooltip description={e.description} /> : undefined}
+            // An empty slot without a description, so the pencil (left of it) never lands on the name.
+            trailing={e.description ? <InfoTooltip description={e.description} /> : <span className="exercise-library-row-info" />}
             actions={e.isCustom && onEdit ? (
                 <button
                     type="button"

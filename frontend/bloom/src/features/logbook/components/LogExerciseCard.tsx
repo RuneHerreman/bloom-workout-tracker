@@ -67,7 +67,7 @@ function BodyweightHeader() {
                 <p>This exercise moves your body weight, so enter only the difference:</p>
                 <ul className="info-hint-scale">
                     <li><b>+</b> Weight you added, like a belt</li>
-                    <li><b>−</b> Weight a machine took off</li>
+                    <li><b>−</b> Weight a machine took off: type −, or tap + on a phone</li>
                     <li><b>0</b> Just your body weight</li>
                 </ul>
             </InfoHint>

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { checkPage } from "./helpers.ts";
 import { API_URL } from "../playwright.config.ts";
 
-// Bodyweight exercises (#157): the + / − beside the weight, by tap and by keyboard, down to 320 px.
+// Bodyweight exercises (#157): added or assisted, by tap (+ / −, touch screens) and by keyboard, down to 320 px.
 test.describe("bodyweight exercises", () => {
     test("/logbook (added and assisted weight, and the refusal)", async ({ page }, info) => {
         const res = await page.request.get(`${API_URL}/api/exercises`);
@@ -24,10 +24,13 @@ test.describe("bodyweight exercises", () => {
             await p.locator(".sidebar-card", { hasText: "E2E bodyweight" }).click();
             const sign = p.locator(".weight-sign");
             const amount = p.locator(".bodyweight-cell input");
-            await expect(sign).toHaveAccessibleName(/added weight, switch to assisted/);
             await expect(amount).toHaveValue("10");
 
-            await sign.click();
+            // With a mouse there is no + to tap: the − is typed.
+            if (await sign.isVisible()) {
+                await expect(sign).toHaveAccessibleName(/added weight, switch to assisted/);
+                await sign.click();
+            } else await amount.press("-");
             await expect(sign).toHaveAccessibleName(/assisted, switch to added weight/);
             const box = (await sign.boundingBox())!;
             expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
@@ -38,7 +41,7 @@ test.describe("bodyweight exercises", () => {
 
             // Keyboard: + and − choose the side, whatever the cursor does.
             await amount.press("+");
-            await expect(sign).toHaveAccessibleName(/added weight/);
+            await expect(sign).not.toHaveClass(/assisted/);
             await amount.press("-");
             await expect(sign).toHaveAccessibleName(/assisted/);
             await expect(amount).toHaveValue("102.5");
