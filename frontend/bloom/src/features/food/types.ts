@@ -267,7 +267,7 @@ export interface NutritionTargetsData {
 
 export interface GetNutritionTargetsOutput {
     targets: NutritionTargetsData | null;
-    steps: StepAdjustmentData | null;
+    steps?: StepAdjustmentData | null;
 }
 
 export interface LogFoodEntryOutput {

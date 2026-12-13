@@ -90,7 +90,7 @@ function FoodContent() {
 
     useEffect(() => { load(date); }, [date, load]);
     const loadTargets = useCallback((d: string) => {
-        getTargets(d).then(out => { setTargetsState(out.targets); setSteps(out.steps); }).catch(() => {});
+        getTargets(d).then(out => { setTargetsState(out.targets); setSteps(out.steps ?? null); }).catch(() => {});
     }, []);
     useEffect(() => { loadTargets(date); }, [date, loadTargets]);
     // The dialog is open now; drop the query so a reload or Back doesn't open it again.
