@@ -94,8 +94,9 @@ test.describe("insights training load", () => {
     const mock = (page: Page, load: unknown) =>
         page.route(url => url.pathname.endsWith("/api/training-load"), route => route.fulfill({ json: { load } }));
 
+    // The first visit compiles the page on the dev server; under parallel workers that can pass the default 5 s.
     async function open(p: Page) {
-        await expect(p.getByRole("heading", { name: "Training load", level: 1 })).toBeVisible();
+        await expect(p.getByRole("heading", { name: "Training load", level: 1 })).toBeVisible({ timeout: 15_000 });
     }
 
     test("/insights/load", async ({ page }, info) => {
@@ -154,7 +155,7 @@ test.describe("insights training load", () => {
         test.skip(off(info.project.name), "training load is hidden with the module off");
         await mock(page, loadFixture(84, 0));
         await page.goto("/insights/load");
-        await expect(page.getByText("Rate how hard your sessions were in the logbook")).toBeVisible();
+        await expect(page.getByText("Rate how hard your sessions were in the logbook")).toBeVisible({ timeout: 15_000 });
 
         await mock(page, { ...loadFixture(), trimpMethod: null });
         await page.reload();
