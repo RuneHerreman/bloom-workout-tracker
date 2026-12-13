@@ -1,5 +1,7 @@
 import { totalKg } from "../../utils/bodyweight.ts";
 import type { BodyEntry } from "../body/api.ts";
+import type { ExportFoodLogOutput } from "../food/types.ts";
+import { describeAmount } from "../food/foodMath.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
@@ -18,20 +20,29 @@ export const RANGE_LABELS: Record<ExportRange, string> = {
     "30d": "Last 30 days",
 };
 
-export function filterByRange(logs: LoggedWorkout[], range: ExportRange, now = new Date()): LoggedWorkout[] {
-    if (range === "all") return logs;
-    const from = range === "year"
+/** Where the range starts; null = all time. */
+function rangeStart(range: ExportRange, now: Date): Date | null {
+    if (range === "all") return null;
+    return range === "year"
         ? new Date(now.getFullYear(), 0, 1)
         : new Date(now.getTime() - (range === "90d" ? 90 : 30) * 86_400_000);
-    return logs.filter(l => new Date(l.loggedAt) >= from);
+}
+
+/** The range as the local days the food export is asked for. */
+export function exportDays(range: ExportRange, now = new Date()): { from: string; to: string } {
+    const start = rangeStart(range, now);
+    return { from: start ? localDate(start) : "1900-01-01", to: localDate(now) };
+}
+
+export function filterByRange(logs: LoggedWorkout[], range: ExportRange, now = new Date()): LoggedWorkout[] {
+    const from = rangeStart(range, now);
+    return from ? logs.filter(l => new Date(l.loggedAt) >= from) : logs;
 }
 
 /** Body log days in the export range. */
 export function filterBodyByRange(entries: BodyEntry[], range: ExportRange, now = new Date()): BodyEntry[] {
-    if (range === "all") return entries;
-    const from = range === "year"
-        ? new Date(now.getFullYear(), 0, 1)
-        : new Date(now.getTime() - (range === "90d" ? 90 : 30) * 86_400_000);
+    const from = rangeStart(range, now);
+    if (!from) return entries;
     const fromDay = `${from.getFullYear()}-${pad(from.getMonth() + 1)}-${pad(from.getDate())}`;
     return entries.filter(e => e.date >= fromDay);
 }
@@ -117,10 +128,57 @@ export const BODY_COLUMNS = ["Date", "Weight (kg)", "Body fat (%)"] as const;
 export function bodyRows(entries: BodyEntry[]): CellValue[][] {
     return [...entries]
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map(e => {
-            const [y, m, d] = e.date.split("-").map(Number);
-            return [new Date(y, m - 1, d), e.weightKg, e.bodyFatPct];
-        });
+        .map(e => [dayCell(e.date), e.weightKg, e.bodyFatPct]);
+}
+
+/** A "yyyy-MM-dd" day as a local date, so Excel shows that day. */
+function dayCell(date: string): Date {
+    const [y, m, d] = date.split("-").map(Number);
+    return new Date(y!, m! - 1, d);
+}
+
+// ── Food ──────────────────────────────────────────────────────────────────────
+
+// Names match MacroFactor's food log where the two overlap.
+export const FOOD_COLUMNS = [
+    "Date", "Time", "Food Name", "Brand", "Amount", "Serving Weight (g)",
+    "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)", "Fibre (g)", "Source",
+] as const;
+
+const foodSource = (e: { imported?: boolean; source?: string | null; foodId: string | null }) =>
+    e.imported ? "Imported" : e.source ? e.source : e.foodId == null ? "Quick add" : "Logged";
+
+/** One row per food entry, by date and time. */
+export function foodRows(food: ExportFoodLogOutput): CellValue[][] {
+    return food.days.flatMap(day => [...day.entries]
+        .sort((a, b) => a.loggedAt.localeCompare(b.loggedAt))
+        .map(e => [
+            dayCell(day.date), localTime(new Date(e.loggedAt)), e.name, e.brand ?? "",
+            describeAmount(e, { source: false }), e.grams,
+            e.nutrients.kcal, e.nutrients.proteinG, e.nutrients.carbsG, e.nutrients.fatG, e.nutrients.fibreG, foodSource(e),
+        ]));
+}
+
+export function nutritionDayColumns(expenditure: boolean): string[] {
+    return [
+        "Date", "Complete", "Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)",
+        "Target calories (kcal)", "Target protein (g)", "Target carbs (g)", "Target fat (g)",
+        ...(expenditure ? ["Expenditure (kcal)"] : []),
+    ];
+}
+
+/** One row per day with food, targets or an estimate. A day without food has no totals, not zeros. */
+export function nutritionDayRows({ days, expenditure }: ExportFoodLogOutput): CellValue[][] {
+    return days.map(d => {
+        const eaten = d.entries.length > 0;
+        const { kcal, proteinG, carbsG, fatG } = d.totals;
+        return [
+            dayCell(d.date), eaten ? (d.status === "Complete" ? "Yes" : "No") : null,
+            ...(eaten ? [kcal, proteinG, carbsG, fatG] : [null, null, null, null]),
+            d.targets?.kcal, d.targets?.proteinG, d.targets?.carbsG, d.targets?.fatG,
+            ...(expenditure ? [d.expenditureKcal] : []),
+        ];
+    });
 }
 
 // ── CSV ───────────────────────────────────────────────────────────────────────
@@ -142,7 +200,9 @@ export function buildCsv(logs: LoggedWorkout[], exercises: Record<string, Exerci
 
 // ── Excel ─────────────────────────────────────────────────────────────────────
 
-export function buildWorkbook(logs: LoggedWorkout[], exercises: Record<string, Exercise>, body: BodyEntry[] = []): Blob {
+export function buildWorkbook(
+    logs: LoggedWorkout[], exercises: Record<string, Exercise>, body: BodyEntry[] = [], food?: ExportFoodLogOutput,
+): Blob {
     return buildXlsx([
         {
             name: "Sets",
@@ -159,6 +219,15 @@ export function buildWorkbook(logs: LoggedWorkout[], exercises: Record<string, E
             rows: [[...BODY_COLUMNS], ...bodyRows(body)],
             widths: [11, 12, 12],
         }] : []),
+        ...(food?.days.length ? [{
+            name: "Food",
+            rows: [[...FOOD_COLUMNS], ...foodRows(food)],
+            widths: [11, 7, 30, 18, 20, 16, 14, 11, 10, 9, 10, 10],
+        }, {
+            name: "Nutrition days",
+            rows: [nutritionDayColumns(food.expenditure), ...nutritionDayRows(food)],
+            widths: [11, 9, 14, 11, 10, 9, 20, 17, 16, 14, 18],
+        }] : []),
     ]);
 }
 
@@ -168,7 +237,7 @@ export function buildJson(
     logs: LoggedWorkout[],
     templates: WorkoutTemplate[],
     exercises: Record<string, Exercise>,
-    options: { includeGps: boolean; range: ExportRange; body?: BodyEntry[] }
+    options: { includeGps: boolean; range: ExportRange; body?: BodyEntry[]; food?: ExportFoodLogOutput }
 ): Blob {
     const exerciseName = (id: string) => exercises[id]?.name ?? null;
     const payload = {
@@ -201,6 +270,24 @@ export function buildJson(
         body: [...(options.body ?? [])]
             .sort((a, b) => a.date.localeCompare(b.date))
             .map(e => ({ date: e.date, weightKg: e.weightKg, bodyFatPct: e.bodyFatPct })),
+        ...(options.food?.days.length ? {
+            nutrition: {
+                entries: options.food.days.flatMap(d => d.entries.map(entry => ({
+                    date: d.date, loggedAt: entry.loggedAt, name: entry.name, brand: entry.brand,
+                    amount: describeAmount(entry, { source: false }), grams: entry.grams,
+                    kcal: entry.nutrients.kcal, proteinG: entry.nutrients.proteinG, carbsG: entry.nutrients.carbsG,
+                    fatG: entry.nutrients.fatG, fibreG: entry.nutrients.fibreG ?? null, source: foodSource(entry),
+                }))),
+                days: options.food.days.map(d => ({
+                    date: d.date, complete: d.entries.length > 0 ? d.status === "Complete" : null,
+                    totals: d.entries.length > 0
+                        ? { kcal: d.totals.kcal, proteinG: d.totals.proteinG, carbsG: d.totals.carbsG, fatG: d.totals.fatG }
+                        : null,
+                    targets: d.targets && { kcal: d.targets.kcal, proteinG: d.targets.proteinG, carbsG: d.targets.carbsG, fatG: d.targets.fatG },
+                    ...(options.food!.expenditure ? { expenditureKcal: d.expenditureKcal } : {}),
+                })),
+            },
+        } : {}),
     };
     return new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
 }

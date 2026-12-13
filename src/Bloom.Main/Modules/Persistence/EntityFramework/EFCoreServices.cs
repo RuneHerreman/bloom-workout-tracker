@@ -13,6 +13,7 @@ using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
+using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Infrastructure.Persistence;
@@ -71,6 +72,7 @@ public static class EFCoreServices
                 IFoodDayRepository foodDayRepository = sp.GetRequiredService<IFoodDayRepository>();
                 INutritionTargetsRepository nutritionTargetsRepository = sp.GetRequiredService<INutritionTargetsRepository>();
                 ISavedMealRepository savedMealRepository = sp.GetRequiredService<ISavedMealRepository>();
+                ITrainingProgramRepository trainingProgramRepository = sp.GetRequiredService<ITrainingProgramRepository>();
                 IExpenditureHistoryRepository expenditureHistoryRepository = sp.GetRequiredService<IExpenditureHistoryRepository>();
                 INutritionGoalRepository nutritionGoalRepository = sp.GetRequiredService<INutritionGoalRepository>();
                 ICheckInRepository checkInRepository = sp.GetRequiredService<ICheckInRepository>();
@@ -98,6 +100,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(foodDayRepository);
                 uow.RegisterRepository(nutritionTargetsRepository);
                 uow.RegisterRepository(savedMealRepository);
+                uow.RegisterRepository(trainingProgramRepository);
                 uow.RegisterRepository(expenditureHistoryRepository);
                 uow.RegisterRepository(nutritionGoalRepository);
                 uow.RegisterRepository(checkInRepository);
@@ -132,6 +135,7 @@ public static class EFCoreServices
             .AddScoped<IFoodDayRepository, FoodDayRepository>()
             .AddScoped<INutritionTargetsRepository, NutritionTargetsRepository>()
             .AddScoped<ISavedMealRepository, SavedMealRepository>()
+            .AddScoped<ITrainingProgramRepository, TrainingProgramRepository>()
             .AddScoped<IExpenditureHistoryRepository, ExpenditureHistoryRepository>()
             .AddScoped<INutritionGoalRepository, NutritionGoalRepository>()
             .AddScoped<ICheckInRepository, CheckInRepository>()

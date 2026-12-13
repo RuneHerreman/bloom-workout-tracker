@@ -11,11 +11,15 @@ import TemplateDetail from "./components/TemplateDetail.tsx";
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
-import { ChevronLeft, Download, Upload } from "lucide-react";
+import { CalendarRange, ChevronLeft, Download, FileInput, Upload } from "lucide-react";
+import Button from "../../components/ui/Button.tsx";
+import { useFeature } from "../../context/PreferencesContext.tsx";
 import Menu from "../../components/ui/Menu.tsx";
 import { buildTemplatesJson, templatesFilename, downloadBlob } from "../export/exportData.ts";
 import AddExerciseButton from "./components/AddExerciseButton.tsx";
 import AddExerciseDialog from "./components/AddExerciseDialog.tsx";
+import ImportTemplateDialog from "./components/ImportTemplateDialog.tsx";
+import { importSharedTemplate, readShareFile, shareTemplate, type ImportSharedTemplateResponse, type SharedTemplateBody } from "./share.ts";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { useToast } from "../../context/ToastContext.tsx";
 import "./templates.css";
@@ -24,6 +28,7 @@ const TemplatePage = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const { showToast } = useToast();
+    const programsOn = useFeature("programs");
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
     const [exercises, setExercises] = useState<Record<string, Exercise>>(
         () => Object.fromEntries((peekExercises() ?? []).map(e => [e.id, e]))
@@ -58,6 +63,46 @@ const TemplatePage = () => {
     function exportTemplates(list: WorkoutTemplate[]) {
         downloadBlob(buildTemplatesJson(list, exercises), templatesFilename(list));
         showToast({ message: list.length === 1 ? `Exported “${list[0]!.name}”` : `Exported ${list.length} templates` });
+    }
+
+    async function share(template: WorkoutTemplate) {
+        try {
+            const result = await shareTemplate(template, exercises);
+            if (result === "downloaded") showToast({ message: `Saved “${template.name}” as a file to send` });
+        } catch (e) {
+            showToast({ message: (e as Error).message });
+        }
+    }
+
+    const fileRef = useRef<HTMLInputElement>(null);
+    const [shared, setShared] = useState<{ body: SharedTemplateBody | null; preview: ImportSharedTemplateResponse | null; error: string | null } | null>(null);
+    const [importing, setImporting] = useState(false);
+
+    async function previewImport(file: File) {
+        try {
+            const body = await readShareFile(file);
+            setShared({ body, preview: await importSharedTemplate(body, true), error: null });
+        } catch (e) {
+            setShared({ body: null, preview: null, error: (e as Error).message });
+        }
+    }
+
+    async function confirmImport() {
+        if (!shared?.body) return;
+        setImporting(true);
+        try {
+            const { workoutTemplateId, name } = await importSharedTemplate(shared.body, false);
+            const [tpls, exs] = await Promise.all([getTemplates(), searchExercises()]);
+            setTemplates(tpls);
+            setExercises(Object.fromEntries(exs.map(e => [e.id, e])));
+            setShared(null);
+            handleSelect(workoutTemplateId!);
+            showToast({ message: `Imported “${name}”` });
+        } catch (e) {
+            setShared({ body: null, preview: null, error: (e as Error).message });
+        } finally {
+            setImporting(false);
+        }
     }
 
     const exerciseList = useMemo(() => Object.values(exercises), [exercises]);
@@ -183,8 +228,10 @@ const TemplatePage = () => {
                 title="Templates"
                 action={
                     <div className="header-action-group">
+                        {programsOn && <Button variant="ghost" to="/programs" icon={<CalendarRange size={16} aria-hidden />}>Programs</Button>}
                         <Menu label="Template actions" actions={[
-                            { label: "Import templates", icon: <Download size={16} />, onSelect: () => navigate("/import") },
+                            { label: "Import template", icon: <FileInput size={16} />, onSelect: () => fileRef.current?.click() },
+                            { label: "Import from a backup", icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: "Export all templates", icon: <Upload size={16} />, disabled: templates.length === 0, onSelect: () => exportTemplates(templates) },
                         ]} />
                         <HeaderAddButton label="New template" onClick={handleNewTemplate} disabled={creating} />
@@ -197,6 +244,15 @@ const TemplatePage = () => {
                     { keys: "Ctrl+↵", label: "Add set to focused exercise" },
                 ]}
             />
+            <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void previewImport(file);
+            }} />
+            {shared && (
+                <ImportTemplateDialog preview={shared.preview} error={shared.error} busy={importing}
+                    onConfirm={confirmImport} onClose={() => setShared(null)} />
+            )}
             {addExerciseOpen && (
                 <AddExerciseDialog
                     exercises={exerciseList}
@@ -219,7 +275,7 @@ const TemplatePage = () => {
                     <button className="panel-back-btn" onClick={handleBack}>
                         <ChevronLeft size={16} /> Templates
                     </button>
-                    {selectedTemplate ? (<> <TemplateDetail key={selectedTemplate.id} template={selectedTemplate} exercises={exercises} onDelete={handleDelete} onSave={handleSave} pendingExerciseId={pendingExerciseId} onExerciseAdded={() => setPendingExerciseId(null)} onDirtyChange={handleDirtyChange} onLogWorkout={handleLogWorkout} onExport={t => exportTemplates([t])} userGear={userGear} autoFocusTitle={selectedTemplate.id === newlyCreatedId} /> <AddExerciseButton onClick={() => setAddExerciseOpen(true)} /> </>)
+                    {selectedTemplate ? (<> <TemplateDetail key={selectedTemplate.id} template={selectedTemplate} exercises={exercises} onDelete={handleDelete} onSave={handleSave} pendingExerciseId={pendingExerciseId} onExerciseAdded={() => setPendingExerciseId(null)} onDirtyChange={handleDirtyChange} onLogWorkout={handleLogWorkout} onExport={t => exportTemplates([t])} onShare={share} userGear={userGear} autoFocusTitle={selectedTemplate.id === newlyCreatedId} onExerciseCreated={e => setExercises(prev => ({ ...prev, [e.id]: e }))} /> <AddExerciseButton onClick={() => setAddExerciseOpen(true)} /> </>)
                         : (
                             <div className="panel-empty">
                                 <p>Select a template to see details</p>

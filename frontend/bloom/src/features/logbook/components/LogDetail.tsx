@@ -6,7 +6,7 @@ import { updateLog, rateLogSession } from "../api.ts";
 import { saveNewLog } from "../outbox.ts";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
 import type { Exercise } from "../../exercises/api.ts";
-import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints, findMissingReps, workingSetNumbers, type PreviousSetsLookup } from "../logbookUtils.ts";
+import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints, findMissingReps, workingSetNumbers, plannedToLogged, type PreviousSetsLookup } from "../logbookUtils.ts";
 import ExerciseDragChip from "../../templates/components/ExerciseDragChip.tsx";
 import { useExerciseDnd } from "../../templates/hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
@@ -29,6 +29,10 @@ import LogReadView from "./LogReadView.tsx";
 import { readOpenReadOnly } from "../logViewPref.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import AddExerciseDialog from "../../templates/components/AddExerciseDialog.tsx";
+import SwapExerciseDialog from "../../templates/components/SwapExerciseDialog.tsx";
+import { getTemplate, updateTemplate } from "../../templates/api.ts";
+import { useToast } from "../../../context/ToastContext.tsx";
+import { swapLogged } from "../swapExercise.ts";
 import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3 } from "lucide-react";
 import UiButton from "../../../components/ui/Button.tsx";
 import Menu from "../../../components/ui/Menu.tsx";
@@ -148,6 +152,10 @@ function LogDetail({
     const [error, setError] = useState<string | null>(null);
     const [addExerciseOpen, setAddExerciseOpen] = useState(false);
     const [lastAddedOrder, setLastAddedOrder] = useState<number | null>(null);
+    const [swapOrder, setSwapOrder] = useState<number | null>(null);
+    // Cards keep their sets in local state: a swap or its undo remounts them.
+    const [swapped, setSwapped] = useState(0);
+    const { showToast } = useToast();
     const [showSticky, setShowSticky] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
@@ -278,6 +286,42 @@ function LogDetail({
         setLastAddedOrder(logExercises.length + 1);
     }
 
+    async function handleSwap(replacement: Exercise, alsoTemplate: boolean) {
+        const old = logExercises.find(ex => ex.order === swapOrder);
+        setSwapOrder(null);
+        if (!old) return;
+        const before = logExercises;
+        const previous = previousSets?.(replacement.id, currentLoggedAt());
+        setLogExercises(swapLogged(before, old.order, replacement.id, (plan, order) =>
+            withSuggestion(plannedToLogged(plan, order, previous), replacement.id, suggest, plan.rir)));
+        setSwapped(n => n + 1);
+        setLastAddedOrder(null);
+
+        let message = `Swapped for ${replacement.name}`;
+        let undoTemplate: (() => Promise<unknown>) | undefined;
+        if (alsoTemplate && log.templateId) {
+            try {
+                const t = await getTemplate(log.templateId);
+                if (t.exercises.some(e => e.exerciseId === replacement.id)) message += ". The template already has it.";
+                else {
+                    await updateTemplate(t.id, t.name, t.exercises.map(e =>
+                        e.exerciseId === old.exerciseId ? { ...e, exerciseId: replacement.id, note: null, gear: [] } : e));
+                    undoTemplate = () => updateTemplate(t.id, t.name, t.exercises);
+                    message += ", in the template too";
+                }
+            } catch {
+                message += " for today. The template couldn't be changed.";
+            }
+        }
+        showToast({
+            message, actionLabel: "Undo", onAction: async () => {
+                setLogExercises(before);
+                setSwapped(n => n + 1);
+                await undoTemplate?.().catch(() => setError("The template couldn't be changed back."));
+            },
+        });
+    }
+
     useShortcut("s", handleSave, true);
     useShortcut("e", () => { setReadOnly(false); setAddExerciseOpen(true); }, true);
     useShortcut("Enter", () => {
@@ -332,7 +376,7 @@ function LogDetail({
             const loaded = withLoads(cleaned, exercises, bodyKg);
             const finalName = name.trim() || "Untitled workout";
             if (isDraft) {
-                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt);
+                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt, log.templateId);
                 const id = result.status === "synced" ? result.id : result.entry.clientId;
                 onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: loaded, advice: null }, result.status);
                 return;
@@ -348,13 +392,25 @@ function LogDetail({
     }
 
     return (
-        <div className="detail-view">
+        <div className="detail-view log-detail-view">
             {addExerciseOpen && (
                 <AddExerciseDialog
                     exercises={exerciseList}
                     onSelect={e => handleAddExercise(e.id, e.type)}
                     onSaved={onExerciseCreated}
                     onClose={() => setAddExerciseOpen(false)}
+                />
+            )}
+
+            {swapOrder != null && exercises[logExercises.find(ex => ex.order === swapOrder)?.exerciseId ?? ""] && (
+                <SwapExerciseDialog
+                    current={exercises[logExercises.find(ex => ex.order === swapOrder)!.exerciseId]!}
+                    exercises={exerciseList}
+                    present={logExercises.map(ex => ex.exerciseId)}
+                    canKeep={!!log.templateId}
+                    onSelect={handleSwap}
+                    onSaved={onExerciseCreated}
+                    onClose={() => setSwapOrder(null)}
                 />
             )}
 
@@ -427,84 +483,91 @@ function LogDetail({
                 </div>
             </div>
 
-            {suggestionsOn && log.advice && (
-                <div className="session-advice" role="note">
-                    {adviceLines(log.advice).map(line => <p key={line}>{line}</p>)}
-                </div>
-            )}
-
-            <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history}
-                extraStat={rpeEnabled ? (
-                    <SessionEffortStat
-                        value={sessionRpe}
-                        prompt={promptSessionRpe && sessionRpe === null}
-                        onRate={handleRate}
-                        onDone={() => onSessionRpePromptDone?.()}
-                    />
-                ) : undefined}
-                extraRows={log.recording ? <HeartRateRow log={log} hr={hr.data} loading={hr.loading} perSet={perSet && !isDraft && !unsynced}
-                    sets={hrSets} peaks={peaks} onConfirm={confirmPeaks} /> : undefined} />
-            {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
-
-            {readOnly ? (
-                <>
-                    {note.trim() && <p className="log-read-workout-note">{note}</p>}
-                    <LogReadView exercises={logExercises} exerciseInfo={exercises} onEditExercise={editExercise} />
-                </>
-            ) : (<>
-            <textarea
-                className="log-note-area"
-                rows={1}
-                aria-label="Workout note"
-                placeholder="Add a note about this workout…"
-                value={note}
-                onChange={e => setNote(e.target.value)}
-            />
-
-            <QuickLogField exercises={exerciseList} recentExerciseIds={recentIds} previousSets={previousSets} onAdd={handleQuickAdd} />
-
-            <WorkoutHrContext.Provider value={workoutHr}>
-            <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
-                <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
-                <SortableContext items={logExercises.map(ex => String(ex.order))} strategy={verticalListSortingStrategy}>
-                    {logExercises.map((ex, i) => (
-                        <LogExerciseCard
-                            // Cards keep sets/UI in local state, so remount when a slot gets a different exercise.
-                            key={`${ex.order}-${ex.exerciseId}`}
-                            id={String(ex.order)}
-                            exercise={ex}
-                            exerciseInfo={exercises[ex.exerciseId]}
-                            onSetsChange={handleSetsChange}
-                            onDelete={handleDeleteExercise}
-                            onGpxChange={handleGpxChange}
-                            onNoteChange={handleNoteChange}
-                            onGearChange={handleGearChange}
-                            userGear={userGear}
-                            autoFocus={ex.order === lastAddedOrder}
-                            activityId={isDraft || unsynced ? undefined : log.id}
-                            groupFlags={groupFlags(logExercises, i)}
-                            onLinkNext={handleLinkNext}
-                            onUnlink={handleUnlink}
-                        />
-                    ))}
-                </SortableContext>
-                </div>
-                <DragOverlay modifiers={overlayModifiers}>
-                    {activeExercise && (
-                        <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? "Exercise"} sets={activeExercise.sets.length} />
+            {/* Wide screens put these beside the exercises; narrower ones stack them above. */}
+            <div className="log-columns">
+                <div className="log-side">
+                    {suggestionsOn && log.advice && (
+                        <div className="session-advice" role="note">
+                            {adviceLines(log.advice).map(line => <p key={line}>{line}</p>)}
+                        </div>
                     )}
-                </DragOverlay>
-            </DndContext>
-            </WorkoutHrContext.Provider>
 
-            {logExercises.length === 0 && (
-                <div className="log-empty-exercises">
-                    <p>No exercises yet.</p>
-                    <p>Add one and last time's numbers show in grey; leave a field empty to keep them.</p>
+                    <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history}
+                        extraStat={rpeEnabled ? (
+                            <SessionEffortStat
+                                value={sessionRpe}
+                                prompt={promptSessionRpe && sessionRpe === null}
+                                onRate={handleRate}
+                                onDone={() => onSessionRpePromptDone?.()}
+                            />
+                        ) : undefined}
+                        extraRows={log.recording ? <HeartRateRow log={log} hr={hr.data} loading={hr.loading} perSet={perSet && !isDraft && !unsynced}
+                            sets={hrSets} peaks={peaks} onConfirm={confirmPeaks} /> : undefined} />
+                    {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
+
+                    {readOnly
+                        ? note.trim() && <p className="log-read-workout-note">{note}</p>
+                        : (
+                            <textarea
+                                className="log-note-area"
+                                rows={1}
+                                aria-label="Workout note"
+                                placeholder="Add a note about this workout…"
+                                value={note}
+                                onChange={e => setNote(e.target.value)}
+                            />
+                        )}
                 </div>
-            )}
-            <Button text="Add exercise" style="grey" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)} />
-            </>)}
+
+                <div className="log-main">
+                    {readOnly ? <LogReadView exercises={logExercises} exerciseInfo={exercises} onEditExercise={editExercise} /> : (<>
+                    <QuickLogField exercises={exerciseList} recentExerciseIds={recentIds} previousSets={previousSets} onAdd={handleQuickAdd} />
+
+                    <WorkoutHrContext.Provider value={workoutHr}>
+                    <DndContext collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} {...dndProps}>
+                        <div className={`exercise-list${isDragging ? " is-dragging" : ""}`}>
+                        <SortableContext items={logExercises.map(ex => String(ex.order))} strategy={verticalListSortingStrategy}>
+                            {logExercises.map((ex, i) => (
+                                <LogExerciseCard
+                                    // Cards keep sets/UI in local state, so remount when a slot gets a different exercise.
+                                    key={`${ex.order}-${ex.exerciseId}-${swapped}`}
+                                    id={String(ex.order)}
+                                    exercise={ex}
+                                    exerciseInfo={exercises[ex.exerciseId]}
+                                    onSetsChange={handleSetsChange}
+                                    onDelete={handleDeleteExercise}
+                                    onGpxChange={handleGpxChange}
+                                    onNoteChange={handleNoteChange}
+                                    onGearChange={handleGearChange}
+                                    userGear={userGear}
+                                    autoFocus={ex.order === lastAddedOrder}
+                                    activityId={isDraft || unsynced ? undefined : log.id}
+                                    groupFlags={groupFlags(logExercises, i)}
+                                    onLinkNext={handleLinkNext}
+                                    onUnlink={handleUnlink}
+                                    onSwap={isDraft ? setSwapOrder : undefined}
+                                />
+                            ))}
+                        </SortableContext>
+                        </div>
+                        <DragOverlay modifiers={overlayModifiers}>
+                            {activeExercise && (
+                                <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? "Exercise"} sets={activeExercise.sets.length} />
+                            )}
+                        </DragOverlay>
+                    </DndContext>
+                    </WorkoutHrContext.Provider>
+
+                    {logExercises.length === 0 && (
+                        <div className="log-empty-exercises">
+                            <p>No exercises yet.</p>
+                            <p>Add one and last time's numbers show in grey; leave a field empty to keep them.</p>
+                        </div>
+                    )}
+                    <Button text="Add exercise" style="grey" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)} />
+                    </>)}
+                </div>
+            </div>
         </div>
     );
 }

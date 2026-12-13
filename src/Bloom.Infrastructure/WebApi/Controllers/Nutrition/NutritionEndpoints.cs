@@ -134,6 +134,14 @@ public static class NutritionEndpoints
             .WithName(nameof(UpdateRecipeController))
             .WithDescription("Change a recipe's ingredients, cooked weight or servings. Entries already logged keep their values.");
 
+        food.MapPost("/parse", ParseMealTextController.Invoke)
+            .WithName(nameof(ParseMealTextController))
+            .WithDescription("Match a typed description of a meal against saved meals, recent and own foods. Logs nothing. Empty when Describe a meal is off.");
+
+        food.MapGet("/protein", GetWeeklyProteinController.Invoke)
+            .WithName(nameof(GetWeeklyProteinController))
+            .WithDescription("Protein a day per kg of body weight over the complete days of the week before today. Null without data or with Nutrition or Insights off.");
+
         food.MapGet("/targets", GetNutritionTargetsController.Invoke)
             .WithName(nameof(GetNutritionTargetsController))
             .WithDescription("The user's daily calorie and macro targets: the latest, or with date the ones that applied that day. Null until set.");
@@ -165,6 +173,10 @@ public static class NutritionEndpoints
         food.MapPost("/import/macrofactor", ImportMacroFactorController.Invoke)
             .WithName(nameof(ImportMacroFactorController))
             .WithDescription("Import a MacroFactor export as one undoable import: food log, scale weights and expenditure estimates. A newer export updates the days an earlier one added; what you logged in Bloom is never touched. 409 while Nutrition is switched off.");
+
+        food.MapGet("/export", ExportFoodLogController.Invoke)
+            .WithName(nameof(ExportFoodLogController))
+            .WithDescription("Every day from..to with food, targets or an estimate: its entries, totals, targets and expenditure, for the data export. 409 while Nutrition is switched off.");
 
         return food;
     }

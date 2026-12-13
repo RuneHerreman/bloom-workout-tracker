@@ -14,6 +14,7 @@ public sealed record PreferenceChanges
     public bool? GoalsModule { get; init; }
     public bool? ProgressPhotosModule { get; init; }
     public bool? LeaderboardModule { get; init; }
+    public bool? ProgramsModule { get; init; }
     public bool? Insights { get; init; }
     public IReadOnlyList<InsightTopic>? MutedInsightTopics { get; init; }
     public bool? Predictions { get; init; }
@@ -28,11 +29,13 @@ public sealed record PreferenceChanges
     public bool? FillHeartRateGaps { get; init; }
     public bool? SetHeartRate { get; init; }
     public bool? TrainingDayTargets { get; init; }
+    public bool? StepAdjustedTargets { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }
     public bool? VoiceInput { get; init; }
     public bool? RecentFoodsFirst { get; init; }
+    public bool? DescribeMeal { get; init; }
     public bool? DetailedNutrients { get; init; }
     public int? FoodTimelineFrom { get; init; }
     public int? FoodTimelineTo { get; init; }

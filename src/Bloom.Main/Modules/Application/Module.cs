@@ -12,6 +12,7 @@ using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Nutrition;
 using Bloom.Application.Predictions;
+using Bloom.Application.Programs;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
 using Bloom.Application.TrainingLoad;
@@ -142,6 +143,12 @@ public static class ApplicationModule
                 sp.GetRequiredService<ICurrentUser>()
             ));
         //      TEMPLATES
+        services.AddScoped<ImportSharedTemplate>();
+        services.AddScoped<IUseCase<ImportSharedTemplateInput, ImportSharedTemplateOutput>>(sp =>
+            new CacheInvalidatingImportSharedTemplateUseCase(
+                sp.GetRequiredService<ImportSharedTemplate>(),
+                sp.GetRequiredService<ExerciseCatalogCacheVersion>(),
+                sp.GetRequiredService<ICurrentUser>()));
         services.AddScoped<IUseCase<CreateWorkoutTemplateInput, CreateWorkoutTemplateOutput>, CreateWorkoutTemplate>();
         services.AddScoped<IUseCase<UpdateWorkoutTemplateInput, UpdateWorkoutTemplateOutput>, UpdateWorkoutTemplate>();
         services.AddScoped<IUseCase<DeleteWorkoutTemplateInput>, DeleteWorkoutTemplate>();
@@ -193,11 +200,22 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DeleteFoodInput>, DeleteFood>();
         services.AddScoped<IUseCase<GetFoodDayInput, GetFoodDayOutput>, GetFoodDay>();
         services.AddScoped<IUseCase<GetFoodDaysInput, GetFoodDaysOutput>, GetFoodDays>();
+        services.AddScoped<IUseCase<ExportFoodLogInput, ExportFoodLogOutput>, ExportFoodLog>();
+        services.AddScoped<IUseCase<IngestFoodEntriesInput, IngestFoodEntriesOutput>, IngestFoodEntries>();
         services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();
         services.AddScoped<IUseCase<UpdateFoodEntryInput, UpdateFoodEntryOutput>, UpdateFoodEntry>();
         services.AddScoped<IUseCase<DeleteFoodEntryInput, DeleteFoodEntryOutput>, DeleteFoodEntry>();
         services.AddScoped<IUseCase<SetFoodDayStatusInput, SetFoodDayStatusOutput>, SetFoodDayStatus>();
         services.AddScoped<IUseCase<GetNutritionTargetsInput, GetNutritionTargetsOutput>, GetNutritionTargets>();
+        services.AddScoped<IUseCase<GetWeeklyProteinInput, GetWeeklyProteinOutput>, GetWeeklyProtein>();
+        services.AddScoped<IUseCase<ParseMealTextInput, ParseMealTextOutput>, ParseMealText>();
+        services.AddScoped<IUseCase<SearchMyFoodsInput, SearchMyFoodsOutput>, SearchMyFoods>();
+        services.AddScoped<IUseCase<ListProgramsInput, ListProgramsOutput>, ListPrograms>();
+        services.AddScoped<IUseCase<SaveProgramInput, SaveProgramOutput>, SaveProgram>();
+        services.AddScoped<IUseCase<DeleteProgramInput, DeleteProgramOutput>, DeleteProgram>();
+        services.AddScoped<IUseCase<SetProgramStartInput, SetProgramStartOutput>, SetProgramStart>();
+        services.AddScoped<IUseCase<MoveProgramWorkoutInput, MoveProgramWorkoutOutput>, MoveProgramWorkout>();
+        services.AddScoped<IUseCase<LogFoodItemsInput, LogFoodItemsOutput>, LogFoodItems>();
         services.AddScoped<IUseCase<SetNutritionTargetsInput, SetNutritionTargetsOutput>, SetNutritionTargets>();
         services.AddScoped<IUseCase<GetWeeklyCheckInInput, GetWeeklyCheckInOutput>, GetWeeklyCheckIn>();
         services.AddScoped<IUseCase<SetNutritionGoalInput, SetNutritionGoalOutput>, SetNutritionGoal>();

@@ -20,6 +20,7 @@ public class LoggedWorkoutDataConfiguration : IEntityTypeConfiguration<LoggedWor
         builder.Property(l => l.SessionRpe).IsRequired(false);
         builder.Property(l => l.ExternalId).IsRequired(false);
         builder.OwnsOne(l => l.Activity, a => a.ToJson());
+        builder.Property(l => l.TemplateId).IsRequired(false);
 
         builder.OwnsMany(l => l.LoggedExercises, exercises =>
         {

@@ -1,6 +1,6 @@
 export type PromptFrequency = "Always" | "TemplateSessionsOnly" | "Never";
 
-export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
+export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition";
 
 export type DashboardCard = "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort"
     | "TrainingDays" | "FoodLogging" | "WeighIns"
@@ -12,7 +12,7 @@ export type DashboardTodayStyle = "Rings" | "Bars";
 
 /** Every setting, grouped the way the settings page shows them. */
 export interface PreferencesResponse {
-    modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean };
+    modules: { cardio: boolean; healthData: boolean; nutrition: boolean; trainingScience: boolean; goals: boolean; progressPhotos: boolean; leaderboard: boolean; programs: boolean };
     feedback: {
         insights: boolean;
         mutedInsightTopics: InsightTopic[];
@@ -25,6 +25,7 @@ export interface PreferencesResponse {
         weeklyCheckIn: boolean;
         nutrientTargets: boolean;
         trainingDayTargets: boolean;
+        stepAdjustedTargets: boolean;
         substituteHeartRate: boolean;
         fillHeartRateGaps: boolean;
         setHeartRate: boolean;
@@ -32,7 +33,7 @@ export interface PreferencesResponse {
         mealIdeas: boolean;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
-    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number };
+    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; describeMeal: boolean };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
     /** Set from the dashboard's own settings sheet, not the settings page. */

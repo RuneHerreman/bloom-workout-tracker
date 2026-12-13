@@ -5,6 +5,7 @@ export const appRoutes = [
     "/dashboard",
     "/dev/ui", // the component gallery; the e2e web server runs Vite in dev mode, where it exists
     "/templates",
+    "/programs",
     "/logbook",
     "/logbook/inbox",
     "/logbook/00000000-0000-4000-8000-000000000000",

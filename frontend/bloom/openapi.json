@@ -1070,6 +1070,53 @@
         ]
       }
     },
+    "/api/templates/import": {
+      "post": {
+        "tags": [
+          "Templates"
+        ],
+        "description": "Import a template file shared from another server; preview=true saves nothing.",
+        "operationId": "ImportSharedTemplateController",
+        "parameters": [
+          {
+            "name": "Preview",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedTemplateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSharedTemplateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/logs": {
       "get": {
         "tags": [
@@ -4065,6 +4112,75 @@
         ]
       }
     },
+    "/api/food/parse": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Match a typed description of a meal against saved meals, recent and own foods. Logs nothing. Empty when Describe a meal is off.",
+        "operationId": "ParseMealTextController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseMealTextBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParseMealTextOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/protein": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Protein a day per kg of body weight over the complete days of the week before today. Null without data or with Nutrition or Insights off.",
+        "operationId": "GetWeeklyProteinController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWeeklyProteinOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/targets": {
       "get": {
         "tags": [
@@ -4336,6 +4452,50 @@
         ]
       }
     },
+    "/api/food/export": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Every day from..to with food, targets or an estimate: its entries, totals, targets and expenditure, for the data export. 409 while Nutrition is switched off.",
+        "operationId": "ExportFoodLogController",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportFoodLogOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/ingest/daily-activity": {
       "post": {
         "tags": [
@@ -4465,6 +4625,44 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/BodyMeasurementRecordBody"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthIngestOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/ingest/food": {
+      "post": {
+        "tags": [
+          "Ingest"
+        ],
+        "description": "Store up to 1000 food entries (name, loggedAt with UTC offset, kcal and macros). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. 409 while Nutrition is switched off.",
+        "operationId": "IngestFoodEntriesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "maxItems": 1000,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FoodEntryRecordBody"
                 }
               }
             }
@@ -5122,6 +5320,232 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/programs": {
+      "get": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "The user\u0027s training programs, by name.",
+        "operationId": "ListProgramsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListProgramsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "post": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "A new program: templates on weekdays and what each week changes. Not started yet.",
+        "operationId": "CreateProgramController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProgramBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveProgramOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/programs/{Id}": {
+      "put": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Change a program\u0027s name, days and weeks.",
+        "operationId": "UpdateProgramController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProgramBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveProgramOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Remove a program. Templates and logged workouts stay.",
+        "operationId": "DeleteProgramController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/programs/{Id}/start": {
+      "put": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Start a program on a date, stopping the one that ran; a null date stops it.",
+        "operationId": "SetProgramStartController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProgramStartBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetProgramStartOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/programs/{Id}/days/{Date}": {
+      "put": {
+        "tags": [
+          "Programs"
+        ],
+        "description": "Move the workout planned on a date to another day of that week, or skip it.",
+        "operationId": "MoveProgramWorkoutController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveProgramWorkoutBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveProgramWorkoutOutput"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6137,6 +6561,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "templateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6149,6 +6580,31 @@
           "loggedWorkoutId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CreateProgramBody": {
+        "required": [
+          "name",
+          "days",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramDayData"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramWeekData"
+            }
           }
         }
       },
@@ -6905,6 +7361,24 @@
           }
         }
       },
+      "ExportFoodLogOutput": {
+        "required": [
+          "expenditure",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "expenditure": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodExportDayData"
+            }
+          }
+        }
+      },
       "ExtendGoalBody": {
         "required": [
           "deadline",
@@ -7000,6 +7474,12 @@
               "boolean"
             ]
           },
+          "stepAdjustedTargets": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "substituteHeartRate": {
             "type": [
               "null",
@@ -7049,6 +7529,7 @@
           "substituteHeartRate",
           "foodSuggestions",
           "mealIdeas",
+          "stepAdjustedTargets",
           "fillHeartRateGaps",
           "setHeartRate"
         ],
@@ -7097,6 +7578,9 @@
             "type": "boolean"
           },
           "mealIdeas": {
+            "type": "boolean"
+          },
+          "stepAdjustedTargets": {
             "type": "boolean"
           },
           "fillHeartRateGaps": {
@@ -7411,6 +7895,148 @@
           "imported": {
             "type": "boolean",
             "default": false
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FoodEntryRecordBody": {
+        "required": [
+          "loggedAt",
+          "name",
+          "kcal",
+          "proteinG",
+          "carbsG",
+          "fatG"
+        ],
+        "type": "object",
+        "properties": {
+          "loggedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "proteinG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "carbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fatG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fibreG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "externalId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FoodExportDayData": {
+        "required": [
+          "date",
+          "status",
+          "entries",
+          "totals",
+          "targets",
+          "expenditureKcal"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryData"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "targets": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutritionTargetsData"
+              }
+            ]
+          },
+          "expenditureKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7907,6 +8533,16 @@
               },
               {
                 "$ref": "#/components/schemas/NutritionTargetsData"
+              }
+            ]
+          },
+          "steps": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StepAdjustmentData"
               }
             ]
           }
@@ -8486,6 +9122,23 @@
                 "$ref": "#/components/schemas/CheckInData"
               }
             ]
+          }
+        }
+      },
+      "GetWeeklyProteinOutput": {
+        "required": [
+          "gramsPerKg"
+        ],
+        "type": "object",
+        "properties": {
+          "gramsPerKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -9744,6 +10397,30 @@
           }
         }
       },
+      "ImportedExercise": {
+        "required": [
+          "name",
+          "sets",
+          "isNew"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isNew": {
+            "type": "boolean"
+          }
+        }
+      },
       "ImportExerciseBody": {
         "required": [
           "exerciseId",
@@ -9935,6 +10612,20 @@
               "string"
             ],
             "format": "double"
+          },
+          "other": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            }
           }
         }
       },
@@ -10229,6 +10920,32 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ImportSharedTemplateResponse": {
+        "required": [
+          "name",
+          "exercises",
+          "workoutTemplateId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportedExercise"
+            }
+          },
+          "workoutTemplateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -10617,7 +11334,8 @@
           "Hrv",
           "CheckIn",
           "Weather",
-          "Load"
+          "Load",
+          "Nutrition"
         ]
       },
       "LeaderboardEntryResponse": {
@@ -10930,6 +11648,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NutrientData"
+            }
+          }
+        }
+      },
+      "ListProgramsOutput": {
+        "required": [
+          "programs"
+        ],
+        "type": "object",
+        "properties": {
+          "programs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramData"
             }
           }
         }
@@ -11494,6 +12226,12 @@
               "boolean"
             ]
           },
+          "describeMeal": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "detailedNutrients": {
             "type": [
               "null",
@@ -11544,7 +12282,8 @@
           "detailedNutrients",
           "foodTimelineFrom",
           "foodTimelineTo",
-          "mealsPerDay"
+          "mealsPerDay",
+          "describeMeal"
         ],
         "type": "object",
         "properties": {
@@ -11583,6 +12322,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "describeMeal": {
+            "type": "boolean"
           }
         }
       },
@@ -11892,6 +12634,12 @@
               "null",
               "boolean"
             ]
+          },
+          "programs": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -11904,7 +12652,8 @@
           "trainingScience",
           "goals",
           "progressPhotos",
-          "leaderboard"
+          "leaderboard",
+          "programs"
         ],
         "type": "object",
         "properties": {
@@ -11927,6 +12676,9 @@
             "type": "boolean"
           },
           "leaderboard": {
+            "type": "boolean"
+          },
+          "programs": {
             "type": "boolean"
           }
         }
@@ -11966,6 +12718,29 @@
           },
           "weightUnit": {
             "type": "string"
+          }
+        }
+      },
+      "MoveProgramWorkoutBody": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "MoveProgramWorkoutOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
           }
         }
       },
@@ -13050,6 +13825,131 @@
           }
         }
       },
+      "ParsedItemData": {
+        "required": [
+          "food",
+          "name",
+          "grams",
+          "servingName",
+          "servingCount"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FoodData"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "nutrients": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
+            ]
+          }
+        }
+      },
+      "ParsedPartData": {
+        "required": [
+          "text",
+          "name",
+          "match",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "match": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParsedItemData"
+            }
+          }
+        }
+      },
+      "ParseMealTextBody": {
+        "required": [
+          "text",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ParseMealTextOutput": {
+        "required": [
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParsedPartData"
+            }
+          }
+        }
+      },
       "PeriodMetrics": {
         "required": [
           "sessions",
@@ -13493,6 +14393,120 @@
               ],
               "format": "double"
             }
+          }
+        }
+      },
+      "ProgramChangeData": {
+        "required": [
+          "date",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "ProgramData": {
+        "required": [
+          "id",
+          "name",
+          "days",
+          "weeks",
+          "changes",
+          "startDate",
+          "repeats"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramDayData"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramWeekData"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramChangeData"
+            }
+          },
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "repeats": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProgramDayData": {
+        "required": [
+          "weekday",
+          "templateId"
+        ],
+        "type": "object",
+        "properties": {
+          "weekday": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ProgramWeekData": {
+        "required": [
+          "rirDelta",
+          "setDelta",
+          "deload"
+        ],
+        "type": "object",
+        "properties": {
+          "rirDelta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "setDelta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deload": {
+            "type": "boolean"
           }
         }
       },
@@ -14329,6 +15343,17 @@
           }
         }
       },
+      "SaveProgramOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
+          }
+        }
+      },
       "SaveWellnessCheckInBody": {
         "required": [
           "date",
@@ -14692,6 +15717,33 @@
           }
         }
       },
+      "SetProgramStartBody": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "repeats": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "SetProgramStartOutput": {
+        "required": [
+          "program"
+        ],
+        "type": "object",
+        "properties": {
+          "program": {
+            "$ref": "#/components/schemas/ProgramData"
+          }
+        }
+      },
       "SetRouteHeartRateGapFillBody": {
         "required": [
           "fill"
@@ -14720,6 +15772,83 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "SharedCatalogExerciseBody": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SharedCustomExerciseBody": {
+        "required": [
+          "id",
+          "exercise"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exercise": {
+            "$ref": "#/components/schemas/CustomExerciseBody"
+          }
+        }
+      },
+      "SharedTemplateBody": {
+        "required": [
+          "format",
+          "version",
+          "name",
+          "exercises",
+          "catalogExercises",
+          "customExercises"
+        ],
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateExerciseBody"
+            }
+          },
+          "catalogExercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedCatalogExerciseBody"
+            }
+          },
+          "customExercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedCustomExerciseBody"
+            }
           }
         }
       },
@@ -15037,6 +16166,35 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "StepAdjustmentData": {
+        "required": [
+          "kcal",
+          "extraSteps",
+          "needsData"
+        ],
+        "type": "object",
+        "properties": {
+          "kcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "extraSteps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "needsData": {
+            "type": "boolean"
           }
         }
       },
@@ -15881,6 +17039,31 @@
         },
         "additionalProperties": false
       },
+      "UpdateProgramBody": {
+        "required": [
+          "name",
+          "days",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramDayData"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramWeekData"
+            }
+          }
+        }
+      },
       "UpdateTechnicalPointsBody": {
         "required": [
           "technicalPoints"
@@ -16543,6 +17726,9 @@
     },
     {
       "name": "Goals"
+    },
+    {
+      "name": "Programs"
     }
   ]
 }

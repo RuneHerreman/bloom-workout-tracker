@@ -491,6 +491,8 @@
 .food-quick input[type="text"], .food-quick input[inputmode] { height: var(--field-height); font-size: var(--text-base); }
 .food-quick .food-field-hint { font-size: var(--text-sm); color: var(--ink-muted); }
 .food-quick .food-number.is-big > label { font-size: var(--text-base); font-weight: 450; }
+.food-quick-more > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--ink-muted); font-size: var(--text-sm); }
+.food-quick-more > .food-macro-fields { padding-top: 0.5rem; }
 /* Same height as the macro fields under it and the unit picker beside it. */
 .food-energy-row .food-number.is-big input { height: var(--field-height); font-size: var(--text-base); }
 /* The unit picker beside it says kcal or kJ; inside the field only the kcal a kJ value comes to. */
@@ -763,6 +765,12 @@
 
 /* One list for own foods, generic foods and Open Food Facts results; the sheet scrolls, not the list. */
 .food-pick-results { display: flex; flex-direction: column; gap: 0.75rem; }
+/* "Describe what you ate" and what each part matched (#135). */
+.food-describe { display: flex; flex-direction: column; gap: 0.5rem; }
+.food-describe-form { display: flex; gap: 0.5rem; }
+.food-describe-form > .ui-input-wrap { flex: 1; min-width: 0; }
+.food-describe-parts { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0 0.5rem; list-style: none; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.food-describe-parts .food-text-btn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.5rem; }
 .food-pick-heading { margin: 0.5rem 0 0.25rem 0.5rem; font-size: var(--text-base); font-weight: 450; color: var(--ink); }
 .food-pick-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; }
 /* A food's picture takes its main macro's colour; without values it stays Bloom green. */

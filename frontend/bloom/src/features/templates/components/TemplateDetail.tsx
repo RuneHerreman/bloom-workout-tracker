@@ -10,8 +10,10 @@ import { useExerciseDnd } from "../hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
 import { groupFlags, linkWithNext, normalizeGroups, unlinkAfter } from "../../../utils/exerciseGroups.ts";
 import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
+import SwapExerciseDialog from "./SwapExerciseDialog.tsx";
+import { useToast } from "../../../context/ToastContext.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
-import { Save, Trash2, Play, Upload, Rows3, Pencil } from "lucide-react";
+import { Save, Trash2, Play, Upload, Rows3, Pencil, Share2 } from "lucide-react";
 import UiButton from "../../../components/ui/Button.tsx";
 import Menu, { type MenuAction } from "../../../components/ui/Menu.tsx";
 import LogReadView from "../../logbook/components/LogReadView.tsx";
@@ -28,8 +30,10 @@ interface TemplateDetailProps {
     /** Start a logbook draft from this template. */
     onLogWorkout?: (templateId: string) => void;
     onExport?: (template: WorkoutTemplate) => void;
+    onShare?: (template: WorkoutTemplate) => void;
     userGear?: string[];
     autoFocusTitle?: boolean;
+    onExerciseCreated?: (exercise: Exercise) => void;
 }
 
 const COMPACT_KEY = "bloom.templates.compact";
@@ -41,7 +45,7 @@ const asRead = (ex: TemplateExercise) => ({
     sets: ex.sets.map(s => ({ ...s, rir: s.rir ?? null, weight: null, weightUnit: null })),
 });
 
-function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, userGear, autoFocusTitle }: TemplateDetailProps) {
+function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, onShare, userGear, autoFocusTitle, onExerciseCreated }: TemplateDetailProps) {
     const [templateExercises, setTemplateExercises] = useState<TemplateExercise[]>(() =>
         [...template.exercises].sort((a, b) => a.order - b.order)
     );
@@ -49,6 +53,8 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [lastAddedId, setLastAddedId] = useState<string | null>(null);
+    const [swapId, setSwapId] = useState<string | null>(null);
+    const { showToast } = useToast();
     const [showSticky, setShowSticky] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
@@ -94,6 +100,15 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         setTemplateExercises(prev =>
             normalizeGroups(prev.filter(ex => ex.exerciseId !== exerciseId).map((ex, i) => ({ ...ex, order: i + 1 })))
         );
+    }
+
+    function handleSwap(replacement: Exercise) {
+        const before = templateExercises;
+        // Same place, superset and targets; the note and gear belonged to the old one.
+        setTemplateExercises(before.map(ex => ex.exerciseId === swapId ? { ...ex, exerciseId: replacement.id, note: null, gear: [] } : ex));
+        setSwapId(null);
+        setLastAddedId(null);
+        showToast({ message: `Swapped for ${replacement.name}`, actionLabel: "Undo", onAction: () => setTemplateExercises(before) });
     }
 
     function handleLinkNext(exerciseId: string) {
@@ -187,7 +202,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     }
 
     return (
-        <div className="detail-view">
+        <div className="detail-view template-detail-view">
             {error && <div className="error-banner">{error}</div>}
             {showSticky && hasChanges && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
@@ -211,11 +226,23 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                         <UiButton variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>Log workout</UiButton>
                     )}
                     <Menu actions={[
+                        ...(onShare ? [{ label: "Share", icon: <Share2 size={16} />, onSelect: () => onShare(template) } satisfies MenuAction] : []),
                         ...(onExport ? [{ label: "Export this template", icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
                         { label: "Delete template", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(template.id) },
                     ]} />
                 </div>
             </div>
+
+            {swapId && exercises[swapId] && (
+                <SwapExerciseDialog
+                    current={exercises[swapId]}
+                    exercises={Object.values(exercises)}
+                    present={templateExercises.map(ex => ex.exerciseId)}
+                    onSelect={handleSwap}
+                    onSaved={onExerciseCreated}
+                    onClose={() => setSwapId(null)}
+                />
+            )}
 
             {compact ? (
                 <LogReadView exercises={templateExercises.map(asRead)} exerciseInfo={exercises} onEditExercise={() => showCompact(false)} />
@@ -238,6 +265,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                             groupFlags={groupFlags(templateExercises, i)}
                             onLinkNext={handleLinkNext}
                             onUnlink={handleUnlink}
+                            onSwap={setSwapId}
                         />
                     ))}
                 </SortableContext>

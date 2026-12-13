@@ -18,6 +18,7 @@ public enum InsightTopic
     CheckIn,
     Weather,
     Load,
+    Nutrition,
 }
 
 /// <summary>A card the dashboard can show. Its section (training, nutrition, body and recovery) follows from it.</summary>
@@ -86,6 +87,8 @@ public record UserPreferences : ValueObject
     public bool GoalsModule { get; init; } = true;
     public bool ProgressPhotosModule { get; init; } = true;
     public bool LeaderboardModule { get; init; } = true;
+    /// <summary>Templates planned over the week, with progression and deloads (#156).</summary>
+    public bool ProgramsModule { get; init; } = true;
 
     // ── Feedback ──
     public bool Insights { get; init; } = true;
@@ -103,6 +106,8 @@ public record UserPreferences : ValueObject
     public bool NutrientTargets { get; init; } = true;
     /// <summary>With "more on training days" in your goal, days show training or rest targets instead of the average (#130).</summary>
     public bool TrainingDayTargets { get; init; } = true;
+    /// <summary>A day with more steps than your normal gets more calories, a quieter one fewer (#133). Needs the health data module and the expenditure estimate.</summary>
+    public bool StepAdjustedTargets { get; init; }
     /// <summary>Activities with a route but no heart rate borrow it from Google Health, marked as such (#186). Takes effect only while the health data module is on.</summary>
     public bool SubstituteHeartRate { get; init; } = true;
     /// <summary>Gaps in an activity's own heart rate are filled from the stored heart-rate samples (opt-in; each activity can turn it off).</summary>
@@ -119,6 +124,8 @@ public record UserPreferences : ValueObject
     public PromptFrequency ReadinessCheckIn { get; init; } = PromptFrequency.Never;
 
     // ── Logging aids ──
+    /// <summary>"Describe what you ate" on Add food fills the plate from a typed line (#135).</summary>
+    public bool DescribeMeal { get; init; }
     public bool QuickLog { get; init; } = true;
     public bool VoiceInput { get; init; } = true;
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
@@ -185,6 +192,7 @@ public record UserPreferences : ValueObject
             GoalsModule = changes.GoalsModule ?? GoalsModule,
             ProgressPhotosModule = changes.ProgressPhotosModule ?? ProgressPhotosModule,
             LeaderboardModule = changes.LeaderboardModule ?? LeaderboardModule,
+            ProgramsModule = changes.ProgramsModule ?? ProgramsModule,
             Insights = changes.Insights ?? Insights,
             MutedInsightTopics = changes.MutedInsightTopics is { } muted ? muted.ToHashSet() : MutedInsightTopics,
             Predictions = changes.Predictions ?? Predictions,
@@ -195,6 +203,7 @@ public record UserPreferences : ValueObject
             ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
             TrainingDayTargets = changes.TrainingDayTargets ?? TrainingDayTargets,
+            StepAdjustedTargets = changes.StepAdjustedTargets ?? StepAdjustedTargets,
             NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
             SubstituteHeartRate = changes.SubstituteHeartRate ?? SubstituteHeartRate,
             FillHeartRateGaps = changes.FillHeartRateGaps ?? FillHeartRateGaps,
@@ -203,6 +212,7 @@ public record UserPreferences : ValueObject
             MealIdeas = changes.MealIdeas ?? MealIdeas,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
+            DescribeMeal = changes.DescribeMeal ?? DescribeMeal,
             QuickLog = changes.QuickLog ?? QuickLog,
             VoiceInput = changes.VoiceInput ?? VoiceInput,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,

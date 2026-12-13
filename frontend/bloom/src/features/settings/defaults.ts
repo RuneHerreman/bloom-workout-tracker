@@ -6,13 +6,13 @@ import type { PreferencesResponse } from "./types.ts";
  * Kept free of runtime imports so the e2e setup (plain Node) can read it too.
  */
 export const DEFAULT_PREFERENCES: PreferencesResponse = {
-    modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true },
+    modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true, programs: true },
     feedback: {
         insights: true, mutedInsightTopics: [], predictions: true, prCelebrations: true,
-        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, substituteHeartRate: true, fillHeartRateGaps: false, setHeartRate: false, foodSuggestions: true, mealIdeas: true,
+        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, stepAdjustedTargets: false, substituteHeartRate: true, fillHeartRateGaps: false, setHeartRate: false, foodSuggestions: true, mealIdeas: true,
     },
     prompts: { sessionRpe: "Always", readinessCheckIn: "Never" },
-    loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0 },
+    loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0, describeMeal: false },
     notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, checkInEmail: false, goalReached: true, connectionProblems: true },
     privacy: { hideSensitiveNumbers: false, showOnLeaderboard: true },
     dashboard: { hiddenCards: ["KeyLifts", "TrainingFocus"], pinnedCards: [], rings: ["Calories", "Training", "Sleep"], todayStyle: "Rings" },

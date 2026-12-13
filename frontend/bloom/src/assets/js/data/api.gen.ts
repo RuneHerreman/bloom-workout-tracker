@@ -391,6 +391,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Import a template file shared from another server; preview=true saves nothing. */
+        post: operations["ImportSharedTemplateController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/logs": {
         parameters: {
             query?: never;
@@ -1556,6 +1573,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Match a typed description of a meal against saved meals, recent and own foods. Logs nothing. Empty when Describe a meal is off. */
+        post: operations["ParseMealTextController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/protein": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Protein a day per kg of body weight over the complete days of the week before today. Null without data or with Nutrition or Insights off. */
+        get: operations["GetWeeklyProteinController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/targets": {
         parameters: {
             query?: never;
@@ -1660,6 +1711,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every day from..to with food, targets or an estimate: its entries, totals, targets and expenditure, for the data export. 409 while Nutrition is switched off. */
+        get: operations["ExportFoodLogController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingest/daily-activity": {
         parameters: {
             query?: never;
@@ -1722,6 +1790,23 @@ export interface paths {
         put?: never;
         /** @description Add up to 1000 weigh-ins to the body log, one per day. Days logged by hand in Bloom win and are skipped; invalid records are reported by index and the rest is stored. */
         post: operations["IngestBodyMeasurementsController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/food": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store up to 1000 food entries (name, loggedAt with UTC offset, kcal and macros). Idempotent on (source, externalId); invalid records are reported by index and the rest is stored. 409 while Nutrition is switched off. */
+        post: operations["IngestFoodEntriesController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2018,6 +2103,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The user's training programs, by name. */
+        get: operations["ListProgramsController"];
+        put?: never;
+        /** @description A new program: templates on weekdays and what each week changes. Not started yet. */
+        post: operations["CreateProgramController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programs/{Id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Change a program's name, days and weeks. */
+        put: operations["UpdateProgramController"];
+        post?: never;
+        /** @description Remove a program. Templates and logged workouts stay. */
+        delete: operations["DeleteProgramController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programs/{Id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Start a program on a date, stopping the one that ran; a null date stops it. */
+        put: operations["SetProgramStartController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programs/{Id}/days/{Date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Move the workout planned on a date to another day of that week, or skip it. */
+        put: operations["MoveProgramWorkoutController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2270,10 +2425,17 @@ export interface components {
             sessionRpe?: null | number | string;
             /** Format: uuid */
             clientId?: null | string;
+            /** Format: uuid */
+            templateId?: null | string;
         };
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */
             loggedWorkoutId: string;
+        };
+        CreateProgramBody: {
+            name: string;
+            days: components["schemas"]["ProgramDayData"][];
+            weeks: components["schemas"]["ProgramWeekData"][];
         };
         CreateSavedMealBody: {
             name: string;
@@ -2438,6 +2600,10 @@ export interface components {
             /** Format: int32 */
             importedKcal: null | number | string;
         };
+        ExportFoodLogOutput: {
+            expenditure: boolean;
+            days: components["schemas"]["FoodExportDayData"][];
+        };
         ExtendGoalBody: {
             /** Format: date */
             deadline: null | string;
@@ -2456,6 +2622,7 @@ export interface components {
             weeklyCheckIn?: null | boolean;
             nutrientTargets?: null | boolean;
             trainingDayTargets?: null | boolean;
+            stepAdjustedTargets?: null | boolean;
             substituteHeartRate?: null | boolean;
             foodSuggestions?: null | boolean;
             mealIdeas?: null | boolean;
@@ -2477,6 +2644,7 @@ export interface components {
             substituteHeartRate: boolean;
             foodSuggestions: boolean;
             mealIdeas: boolean;
+            stepAdjustedTargets: boolean;
             fillHeartRateGaps: boolean;
             setHeartRate: boolean;
         };
@@ -2545,6 +2713,36 @@ export interface components {
             loggedAt: string;
             /** @default false */
             imported: boolean;
+            source?: null | string;
+            amount?: null | string;
+        };
+        FoodEntryRecordBody: {
+            /** Format: date-time */
+            loggedAt: string;
+            name: null | string;
+            /** Format: double */
+            kcal: number | string;
+            /** Format: double */
+            proteinG: number | string;
+            /** Format: double */
+            carbsG: number | string;
+            /** Format: double */
+            fatG: number | string;
+            /** Format: double */
+            fibreG?: null | number | string;
+            amount?: null | string;
+            source?: null | string;
+            externalId?: null | string;
+        };
+        FoodExportDayData: {
+            /** Format: date */
+            date: string;
+            status: string;
+            entries: components["schemas"]["FoodEntryData"][];
+            totals: components["schemas"]["NutrientsData"];
+            targets: null | components["schemas"]["NutritionTargetsData"];
+            /** Format: int32 */
+            expenditureKcal: null | number | string;
         };
         GetActivityInboxOutput: {
             items: components["schemas"]["InboxActivityData"][];
@@ -2642,6 +2840,7 @@ export interface components {
         };
         GetNutritionTargetsOutput: {
             targets: null | components["schemas"]["NutritionTargetsData"];
+            steps?: null | components["schemas"]["StepAdjustmentData"];
         };
         GetPasswordResetOptionsOutput: {
             byEmail: boolean;
@@ -2746,6 +2945,10 @@ export interface components {
             enabled: boolean;
             goal: null | components["schemas"]["NutritionGoalData"];
             checkIn: null | components["schemas"]["CheckInData"];
+        };
+        GetWeeklyProteinOutput: {
+            /** Format: double */
+            gramsPerKg: null | number | string;
         };
         GetWorkoutHeartRateOutput: {
             /** Format: date-time */
@@ -3045,6 +3248,12 @@ export interface components {
             kind: string;
             reason: string;
         };
+        ImportedExercise: {
+            name: string;
+            /** Format: int32 */
+            sets: number | string;
+            isNew: boolean;
+        };
         ImportExerciseBody: {
             /** Format: uuid */
             exerciseId: string;
@@ -3089,6 +3298,9 @@ export interface components {
             servingName?: null | string;
             /** Format: double */
             servingCount?: null | number | string;
+            other?: null | {
+                [key: string]: number | string;
+            };
         };
         ImportFoodDayBody: {
             /** Format: date */
@@ -3146,6 +3358,12 @@ export interface components {
             /** Format: int32 */
             rir: null | number | string;
             marker?: null | string;
+        };
+        ImportSharedTemplateResponse: {
+            name: string;
+            exercises: components["schemas"]["ImportedExercise"][];
+            /** Format: uuid */
+            workoutTemplateId: null | string;
         };
         ImportStravaHistoryResponse: {
             /** Format: int32 */
@@ -3244,7 +3462,7 @@ export interface components {
             y: number | string;
         };
         /** @enum {unknown} */
-        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load";
+        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition";
         LeaderboardEntryResponse: {
             username: string;
             isCurrentUser: boolean;
@@ -3317,6 +3535,9 @@ export interface components {
         };
         ListNutrientsOutput: {
             nutrients: components["schemas"]["NutrientData"][];
+        };
+        ListProgramsOutput: {
+            programs: components["schemas"]["ProgramData"][];
         };
         ListSavedMealsOutput: {
             meals: components["schemas"]["SavedMealData"][];
@@ -3435,6 +3656,7 @@ export interface components {
             quickLog?: null | boolean;
             voiceInput?: null | boolean;
             recentFoodsFirst?: null | boolean;
+            describeMeal?: null | boolean;
             detailedNutrients?: null | boolean;
             /** Format: int32 */
             foodTimelineFrom?: null | number | string;
@@ -3454,6 +3676,7 @@ export interface components {
             foodTimelineTo: number | string;
             /** Format: int32 */
             mealsPerDay: number | string;
+            describeMeal: boolean;
         };
         LoginUserBody: {
             email: string;
@@ -3528,6 +3751,7 @@ export interface components {
             goals?: null | boolean;
             progressPhotos?: null | boolean;
             leaderboard?: null | boolean;
+            programs?: null | boolean;
         };
         ModulePreferences: {
             cardio: boolean;
@@ -3537,6 +3761,7 @@ export interface components {
             goals: boolean;
             progressPhotos: boolean;
             leaderboard: boolean;
+            programs: boolean;
         };
         MonthlyVolumeResponse: {
             /** Format: int32 */
@@ -3546,6 +3771,13 @@ export interface components {
             /** Format: double */
             maxWeight: number | string;
             weightUnit: string;
+        };
+        MoveProgramWorkoutBody: {
+            /** Format: date */
+            to?: null | string;
+        };
+        MoveProgramWorkoutOutput: {
+            program: components["schemas"]["ProgramData"];
         };
         MuscleGroupSets: {
             muscleGroup: string;
@@ -3766,6 +3998,32 @@ export interface components {
             /** Format: double */
             avgRir: null | number | string;
         };
+        ParsedItemData: {
+            food: null | components["schemas"]["FoodData"];
+            name: string;
+            /** Format: double */
+            grams: null | number | string;
+            servingName: null | string;
+            /** Format: double */
+            servingCount: null | number | string;
+            nutrients?: null | components["schemas"]["NutrientsData"];
+        };
+        ParsedPartData: {
+            text: string;
+            name: string;
+            match: null | string;
+            items: components["schemas"]["ParsedItemData"][];
+        };
+        ParseMealTextBody: {
+            text: string;
+            /** Format: date */
+            today: string;
+            /** Format: date-time */
+            at?: null | string;
+        };
+        ParseMealTextOutput: {
+            parts: components["schemas"]["ParsedPartData"][];
+        };
         PeriodMetrics: {
             /** Format: double */
             sessions: number | string;
@@ -3865,6 +4123,35 @@ export interface components {
             other?: null | {
                 [key: string]: number | string;
             };
+        };
+        ProgramChangeData: {
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            to: null | string;
+        };
+        ProgramData: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            days: components["schemas"]["ProgramDayData"][];
+            weeks: components["schemas"]["ProgramWeekData"][];
+            changes: components["schemas"]["ProgramChangeData"][];
+            /** Format: date */
+            startDate: null | string;
+            repeats: boolean;
+        };
+        ProgramDayData: {
+            weekday: string;
+            /** Format: uuid */
+            templateId: string;
+        };
+        ProgramWeekData: {
+            /** Format: int32 */
+            rirDelta: number | string;
+            /** Format: int32 */
+            setDelta: number | string;
+            deload: boolean;
         };
         /** @enum {unknown} */
         PromptFrequency: "Always" | "TemplateSessionsOnly" | "Never";
@@ -4062,6 +4349,9 @@ export interface components {
             useful?: null | boolean;
             dismissal?: null | components["schemas"]["InsightDismissalBody"];
         };
+        SaveProgramOutput: {
+            program: components["schemas"]["ProgramData"];
+        };
         SaveWellnessCheckInBody: {
             /** Format: date */
             date: null | string;
@@ -4146,6 +4436,15 @@ export interface components {
             /** Format: int32 */
             second: number | string;
         };
+        SetProgramStartBody: {
+            /** Format: date */
+            startDate?: null | string;
+            /** @default false */
+            repeats: boolean;
+        };
+        SetProgramStartOutput: {
+            program: components["schemas"]["ProgramData"];
+        };
         SetRouteHeartRateGapFillBody: {
             fill: boolean;
         };
@@ -4153,6 +4452,25 @@ export interface components {
             fill: boolean;
             /** Format: int32 */
             filledPoints: number | string;
+        };
+        SharedCatalogExerciseBody: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SharedCustomExerciseBody: {
+            /** Format: uuid */
+            id: string;
+            exercise: components["schemas"]["CustomExerciseBody"];
+        };
+        SharedTemplateBody: {
+            format: string;
+            /** Format: int32 */
+            version: number | string;
+            name: string;
+            exercises: components["schemas"]["TemplateExerciseBody"][];
+            catalogExercises: components["schemas"]["SharedCatalogExerciseBody"][];
+            customExercises: components["schemas"]["SharedCustomExerciseBody"][];
         };
         SleepNightData: {
             /** Format: date-time */
@@ -4230,6 +4548,13 @@ export interface components {
             startMin: number | string;
             /** Format: int32 */
             endMin: number | string;
+        };
+        StepAdjustmentData: {
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            extraSteps: number | string;
+            needsData: boolean;
         };
         SuggestionItemData: {
             food: null | components["schemas"]["FoodData"];
@@ -4418,6 +4743,11 @@ export interface components {
             notifications?: null | components["schemas"]["NotificationPatch"];
             privacy?: null | components["schemas"]["PrivacyPatch"];
             dashboard?: null | components["schemas"]["DashboardPatch"];
+        };
+        UpdateProgramBody: {
+            name: string;
+            days: components["schemas"]["ProgramDayData"][];
+            weeks: components["schemas"]["ProgramWeekData"][];
         };
         UpdateTechnicalPointsBody: {
             technicalPoints: null | string;
@@ -5440,6 +5770,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ImportSharedTemplateController: {
+        parameters: {
+            query?: {
+                Preview?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharedTemplateBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportSharedTemplateResponse"];
+                };
             };
             /** @description Bad Request */
             400: {
@@ -7262,6 +7625,52 @@ export interface operations {
             };
         };
     };
+    ParseMealTextController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseMealTextBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParseMealTextOutput"];
+                };
+            };
+        };
+    };
+    GetWeeklyProteinController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWeeklyProteinOutput"];
+                };
+            };
+        };
+    };
     GetNutritionTargetsController: {
         parameters: {
             query?: {
@@ -7446,6 +7855,29 @@ export interface operations {
             };
         };
     };
+    ExportFoodLogController: {
+        parameters: {
+            query: {
+                From: string;
+                To: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportFoodLogOutput"];
+                };
+            };
+        };
+    };
     IngestDailyActivityController: {
         parameters: {
             query?: never;
@@ -7528,6 +7960,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BodyMeasurementRecordBody"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthIngestOutput"];
+                };
+            };
+        };
+    };
+    IngestFoodEntriesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodEntryRecordBody"][];
             };
         };
         responses: {
@@ -7941,6 +8397,149 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ListProgramsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListProgramsOutput"];
+                };
+            };
+        };
+    };
+    CreateProgramController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProgramBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveProgramOutput"];
+                };
+            };
+        };
+    };
+    UpdateProgramController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProgramBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveProgramOutput"];
+                };
+            };
+        };
+    };
+    DeleteProgramController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetProgramStartController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProgramStartBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetProgramStartOutput"];
+                };
+            };
+        };
+    };
+    MoveProgramWorkoutController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveProgramWorkoutBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveProgramWorkoutOutput"];
+                };
             };
         };
     };

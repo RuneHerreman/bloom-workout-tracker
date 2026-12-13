@@ -25,7 +25,10 @@ public sealed record CreateLoggedWorkoutBody(
     int? SessionRpe = null,
 
     // Made up by the client for this session; sending the same one again returns the workout it created.
-    Guid? ClientId = null
+    Guid? ClientId = null,
+
+    // The template the session was started from.
+    Guid? TemplateId = null
 );
 
 public sealed record CreateLoggedWorkoutResponse(Guid LoggedWorkoutId);
@@ -43,7 +46,8 @@ public static class CreateLoggedWorkoutController
             request.Body.Note,
             request.Body.LoggedAt,
             SessionRpe: request.Body.SessionRpe,
-            ClientId: request.Body.ClientId
+            ClientId: request.Body.ClientId,
+            TemplateId: request.Body.TemplateId
         ), ct);
 
         return TypedResults.Ok(new CreateLoggedWorkoutResponse(output.LoggedWorkoutId));

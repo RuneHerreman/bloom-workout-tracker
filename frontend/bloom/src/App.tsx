@@ -15,6 +15,7 @@ import { PreferencesProvider } from "./context/PreferencesContext.tsx";
 
 const DashboardPage   = lazy(routeLoaders["/dashboard"]);
 const TemplatePage    = lazy(routeLoaders["/templates"]);
+const ProgramsPage    = lazy(routeLoaders["/programs"]);
 const LogbookPage     = lazy(routeLoaders["/logbook"]);
 const FoodPage        = lazy(routeLoaders["/food"]);
 const MacroPage       = lazy(routeLoaders["/tools/macro-calculator"]);
@@ -65,6 +66,7 @@ function App() {
                 <Route element={<ProtectedLayout />}>
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>
+                    <Route path="/programs" element={<ProgramsPage/>}/>
                     <Route path="/logbook/inbox" element={<ActivityInboxPage/>}/>
                     <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>

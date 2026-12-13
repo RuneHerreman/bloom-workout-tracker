@@ -21,12 +21,13 @@ import type * as T11 from "../../../features/insights/api.ts";
 import type * as T13 from "../../../features/logbook/api.ts";
 import type * as T14 from "../../../features/predictions/api.ts";
 import type * as T15 from "../../../features/profile/types.ts";
-import type * as T16 from "../../../features/review/api.ts";
-import type * as T17 from "../../../features/routes/api.ts";
-import type * as T18 from "../../../features/settings/api.ts";
-import type * as T19 from "../../../features/settings/types.ts";
-import type * as T21 from "../../../features/templates/api.ts";
-import type * as T22 from "../../../features/year/api.ts";
+import type * as T17 from "../../../features/programs/types.ts";
+import type * as T18 from "../../../features/review/api.ts";
+import type * as T19 from "../../../features/routes/api.ts";
+import type * as T20 from "../../../features/settings/api.ts";
+import type * as T21 from "../../../features/settings/types.ts";
+import type * as T23 from "../../../features/templates/api.ts";
+import type * as T24 from "../../../features/year/api.ts";
 
 type S = components["schemas"];
 
@@ -95,7 +96,15 @@ export type ApiContract = [
     Assert<Fits<Wire<S["CopyFoodEntriesOutput"]>, Loose<T7.CopyFoodEntriesOutput>>>,
     Assert<Fits<Wire<S["FoodEntryData"]>, Loose<T7.FoodEntryData>>>,
     Assert<Fits<Wire<S["FoodDayData"]>, Loose<T7.FoodDayData>>>,
+    Assert<Fits<Wire<S["FoodExportDayData"]>, Loose<T7.FoodExportDayData>>>,
+    Assert<Fits<Wire<S["ExportFoodLogOutput"]>, Loose<T7.ExportFoodLogOutput>>>,
     Assert<Fits<Wire<S["FoodDaySummaryData"]>, Loose<T7.FoodDaySummaryData>>>,
+    Assert<Fits<Wire<S["StepAdjustmentData"]>, Loose<T7.StepAdjustmentData>>>,
+    Assert<Fits<Wire<S["ParsedItemData"]>, Loose<T7.ParsedItemData>>>,
+    Assert<Fits<Wire<S["ParsedPartData"]>, Loose<T7.ParsedPartData>>>,
+    Assert<Fits<Wire<S["ParseMealTextOutput"]>, Loose<T7.ParseMealTextOutput>>>,
+    Assert<Fits<T7.ParseMealTextBody, Wire<S["ParseMealTextBody"]>>>,
+    Assert<Fits<Wire<S["GetWeeklyProteinOutput"]>, Loose<T7.GetWeeklyProteinOutput>>>,
     Assert<Fits<Wire<S["NutritionTargetsData"]>, Loose<T7.NutritionTargetsData>>>,
     Assert<Fits<Wire<S["GetNutritionTargetsOutput"]>, Loose<T7.GetNutritionTargetsOutput>>>,
     Assert<Fits<Wire<S["LogFoodEntryOutput"]>, Loose<T7.LogFoodEntryOutput>>>,
@@ -228,35 +237,47 @@ export type ApiContract = [
     Assert<Fits<Wire<S["AccessTokenData"]>, Loose<T15.AccessTokenData>>>,
     Assert<Fits<T15.CreateAccessTokenBody, Wire<S["CreateAccessTokenBody"]>>>,
     Assert<Fits<Wire<S["CreateAccessTokenResponse"]>, Loose<T15.CreateAccessTokenResponse>>>,
-    Assert<Fits<Wire<S["MuscleGroupSets"]>, Loose<T16.MuscleGroupSets>>>,
-    Assert<Fits<Wire<S["CardioSummary"]>, Loose<T16.CardioSummary>>>,
-    Assert<Fits<Wire<S["HealthSummary"]>, Loose<T16.HealthSummary>>>,
-    Assert<Fits<Wire<S["PeriodMetrics"]>, Loose<T16.PeriodMetrics>>>,
-    Assert<Fits<Wire<S["PeriodPr"]>, Loose<T16.PeriodPr>>>,
-    Assert<Fits<Wire<S["GoalProgress"]>, Loose<T16.GoalProgress>>>,
-    Assert<Fits<Wire<S["GetPeriodSummaryOutput"]>, Loose<T16.GetPeriodSummaryOutput>>>,
-    Assert<Fits<Wire<S["RoutePolylineData"]>, Loose<T17.RoutePolylineData>>>,
-    Assert<Fits<Wire<S["SendTestEmailResponse"]>, Loose<T18.SendTestEmailResponse>>>,
-    Assert<Fits<Wire<S["PromptFrequency"]>, Loose<T19.PromptFrequency>>>,
-    Assert<Fits<Wire<S["InsightTopic"]>, Loose<T19.InsightTopic>>>,
-    Assert<Fits<Wire<S["DashboardCard"]>, Loose<T19.DashboardCard>>>,
-    Assert<Fits<Wire<S["DashboardRing"]>, Loose<T19.DashboardRing>>>,
-    Assert<Fits<Wire<S["DashboardTodayStyle"]>, Loose<T19.DashboardTodayStyle>>>,
-    Assert<Fits<Wire<S["PreferencesResponse"]>, Loose<T19.PreferencesResponse>>>,
-    Assert<Fits<T19.UpdatePreferencesBody, Wire<S["UpdatePreferencesBody"]>>>,
-    Assert<Fits<T21.PlannedSetBody, Wire<S["PlannedSetBody"]>>>,
-    Assert<Fits<T21.TemplateExerciseBody, Wire<S["TemplateExerciseBody"]>>>,
-    Assert<Fits<T21.CreateWorkoutTemplateBody, Wire<S["CreateWorkoutTemplateBody"]>>>,
-    Assert<Fits<Wire<S["CreateWorkoutTemplateResponse"]>, Loose<T21.CreateWorkoutTemplateResponse>>>,
-    Assert<Fits<T21.UpdateWorkoutTemplateBody, Wire<S["UpdateWorkoutTemplateBody"]>>>,
-    Assert<Fits<Wire<S["UpdateWorkoutTemplateResponse"]>, Loose<T21.UpdateWorkoutTemplateResponse>>>,
-    Assert<Fits<Wire<S["PlannedSet"]>, Loose<T21.PlannedSet>>>,
-    Assert<Fits<Wire<S["TemplateExercise"]>, Loose<T21.TemplateExercise>>>,
-    Assert<Fits<Wire<S["WorkoutTemplate"]>, Loose<T21.WorkoutTemplate>>>,
-    Assert<Fits<Wire<S["YearTopExercise"]>, Loose<T22.YearTopExercise>>>,
-    Assert<Fits<Wire<S["YearStreak"]>, Loose<T22.YearStreak>>>,
-    Assert<Fits<Wire<S["YearBestMonth"]>, Loose<T22.YearBestMonth>>>,
-    Assert<Fits<Wire<S["YearActiveDay"]>, Loose<T22.YearActiveDay>>>,
-    Assert<Fits<Wire<S["YearGoalWeeks"]>, Loose<T22.YearGoalWeeks>>>,
-    Assert<Fits<Wire<S["GetYearInReviewOutput"]>, Loose<T22.GetYearInReviewOutput>>>,
+    Assert<Fits<Wire<S["ProgramDayData"]>, Loose<T17.ProgramDayData>>>,
+    Assert<Fits<Wire<S["ProgramWeekData"]>, Loose<T17.ProgramWeekData>>>,
+    Assert<Fits<Wire<S["ProgramChangeData"]>, Loose<T17.ProgramChangeData>>>,
+    Assert<Fits<Wire<S["ProgramData"]>, Loose<T17.ProgramData>>>,
+    Assert<Fits<Wire<S["ListProgramsOutput"]>, Loose<T17.ListProgramsOutput>>>,
+    Assert<Fits<Wire<S["SaveProgramOutput"]>, Loose<T17.SaveProgramOutput>>>,
+    Assert<Fits<Wire<S["SetProgramStartOutput"]>, Loose<T17.SetProgramStartOutput>>>,
+    Assert<Fits<Wire<S["MoveProgramWorkoutOutput"]>, Loose<T17.MoveProgramWorkoutOutput>>>,
+    Assert<Fits<T17.CreateProgramBody, Wire<S["CreateProgramBody"]>>>,
+    Assert<Fits<T17.UpdateProgramBody, Wire<S["UpdateProgramBody"]>>>,
+    Assert<Fits<T17.SetProgramStartBody, Wire<S["SetProgramStartBody"]>>>,
+    Assert<Fits<T17.MoveProgramWorkoutBody, Wire<S["MoveProgramWorkoutBody"]>>>,
+    Assert<Fits<Wire<S["MuscleGroupSets"]>, Loose<T18.MuscleGroupSets>>>,
+    Assert<Fits<Wire<S["CardioSummary"]>, Loose<T18.CardioSummary>>>,
+    Assert<Fits<Wire<S["HealthSummary"]>, Loose<T18.HealthSummary>>>,
+    Assert<Fits<Wire<S["PeriodMetrics"]>, Loose<T18.PeriodMetrics>>>,
+    Assert<Fits<Wire<S["PeriodPr"]>, Loose<T18.PeriodPr>>>,
+    Assert<Fits<Wire<S["GoalProgress"]>, Loose<T18.GoalProgress>>>,
+    Assert<Fits<Wire<S["GetPeriodSummaryOutput"]>, Loose<T18.GetPeriodSummaryOutput>>>,
+    Assert<Fits<Wire<S["RoutePolylineData"]>, Loose<T19.RoutePolylineData>>>,
+    Assert<Fits<Wire<S["SendTestEmailResponse"]>, Loose<T20.SendTestEmailResponse>>>,
+    Assert<Fits<Wire<S["PromptFrequency"]>, Loose<T21.PromptFrequency>>>,
+    Assert<Fits<Wire<S["InsightTopic"]>, Loose<T21.InsightTopic>>>,
+    Assert<Fits<Wire<S["DashboardCard"]>, Loose<T21.DashboardCard>>>,
+    Assert<Fits<Wire<S["DashboardRing"]>, Loose<T21.DashboardRing>>>,
+    Assert<Fits<Wire<S["DashboardTodayStyle"]>, Loose<T21.DashboardTodayStyle>>>,
+    Assert<Fits<Wire<S["PreferencesResponse"]>, Loose<T21.PreferencesResponse>>>,
+    Assert<Fits<T21.UpdatePreferencesBody, Wire<S["UpdatePreferencesBody"]>>>,
+    Assert<Fits<T23.PlannedSetBody, Wire<S["PlannedSetBody"]>>>,
+    Assert<Fits<T23.TemplateExerciseBody, Wire<S["TemplateExerciseBody"]>>>,
+    Assert<Fits<T23.CreateWorkoutTemplateBody, Wire<S["CreateWorkoutTemplateBody"]>>>,
+    Assert<Fits<Wire<S["CreateWorkoutTemplateResponse"]>, Loose<T23.CreateWorkoutTemplateResponse>>>,
+    Assert<Fits<T23.UpdateWorkoutTemplateBody, Wire<S["UpdateWorkoutTemplateBody"]>>>,
+    Assert<Fits<Wire<S["UpdateWorkoutTemplateResponse"]>, Loose<T23.UpdateWorkoutTemplateResponse>>>,
+    Assert<Fits<Wire<S["PlannedSet"]>, Loose<T23.PlannedSet>>>,
+    Assert<Fits<Wire<S["TemplateExercise"]>, Loose<T23.TemplateExercise>>>,
+    Assert<Fits<Wire<S["WorkoutTemplate"]>, Loose<T23.WorkoutTemplate>>>,
+    Assert<Fits<Wire<S["YearTopExercise"]>, Loose<T24.YearTopExercise>>>,
+    Assert<Fits<Wire<S["YearStreak"]>, Loose<T24.YearStreak>>>,
+    Assert<Fits<Wire<S["YearBestMonth"]>, Loose<T24.YearBestMonth>>>,
+    Assert<Fits<Wire<S["YearActiveDay"]>, Loose<T24.YearActiveDay>>>,
+    Assert<Fits<Wire<S["YearGoalWeeks"]>, Loose<T24.YearGoalWeeks>>>,
+    Assert<Fits<Wire<S["GetYearInReviewOutput"]>, Loose<T24.GetYearInReviewOutput>>>,
 ];

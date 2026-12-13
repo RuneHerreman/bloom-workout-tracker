@@ -204,6 +204,9 @@ export interface FoodEntryData {
     per100G: NutrientsData | null;
     /** From an import (a MacroFactor export): a quick add whose amount is only shown. */
     imported?: boolean;
+    /** Who pushed it through the ingest API, and the amount as they worded it; null otherwise. */
+    source?: string | null;
+    amount?: string | null;
     /** When it was eaten (ISO 8601, UTC): its place on the day's timeline. */
     loggedAt: string;
 }
@@ -219,6 +222,21 @@ export interface FoodDayData {
 }
 
 /** One day of the week strip: its totals against the targets that applied (null when none did). */
+/** One day of the export: entries, totals, the targets that applied and the expenditure estimate. */
+export interface FoodExportDayData {
+    date: string;
+    status: string;
+    entries: FoodEntryData[];
+    totals: NutrientsData;
+    targets: NutritionTargetsData | null;
+    expenditureKcal: number | null;
+}
+
+export interface ExportFoodLogOutput {
+    expenditure: boolean;
+    days: FoodExportDayData[];
+}
+
 export interface FoodDaySummaryData {
     /** yyyy-MM-dd */
     date: string;
@@ -226,6 +244,42 @@ export interface FoodDaySummaryData {
     entries: number;
     totals: NutrientsData;
     targets: NutritionTargetsData | null;
+}
+
+export interface StepAdjustmentData {
+    kcal: number;
+    extraSteps: number;
+    needsData: boolean;
+}
+
+export interface ParsedItemData {
+    food: FoodData | null;
+    name: string;
+    grams: number | null;
+    servingName: string | null;
+    servingCount: number | null;
+    nutrients?: NutrientsData | null;
+}
+
+export interface ParsedPartData {
+    text: string;
+    name: string;
+    match: string | null;
+    items: ParsedItemData[];
+}
+
+export interface ParseMealTextOutput {
+    parts: ParsedPartData[];
+}
+
+export interface ParseMealTextBody {
+    text: string;
+    today: string;
+    at?: string | null;
+}
+
+export interface GetWeeklyProteinOutput {
+    gramsPerKg: number | null;
 }
 
 export interface NutritionTargetsData {
@@ -243,6 +297,7 @@ export interface NutritionTargetsData {
 
 export interface GetNutritionTargetsOutput {
     targets: NutritionTargetsData | null;
+    steps?: StepAdjustmentData | null;
 }
 
 export interface LogFoodEntryOutput {

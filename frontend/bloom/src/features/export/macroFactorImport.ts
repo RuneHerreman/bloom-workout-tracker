@@ -17,6 +17,8 @@ export interface MacroFactorFood {
     carbsG: number;
     fatG: number;
     fibreG: number | null;
+    /** Sugars, saturated fat (g) and sodium (mg) by nutrient key, those the export has. */
+    other?: Record<string, number>;
     grams: number | null;
     /** "serving", "slice", "tbsp" … when it was logged in servings; null when logged in grams. */
     servingName: string | null;
@@ -61,6 +63,9 @@ function columns(header: Cell[]) {
         carbs: find(s => /^carb(s|ohydrates?)?\b/.test(s)),
         fat: find(s => /^fat\b/.test(s)),
         fibre: find(s => /^fib(er|re)\b/.test(s)),
+        sugars: find(s => /^sugars?\b(?!.*alcohol)/.test(s)),
+        saturated: find(s => /^(saturated( fat)?|sat\.? fat)\b/.test(s)),
+        sodium: find(s => /^sodium\b/.test(s)),
         expenditure: find(s => /expenditure/.test(s)),
         trendWeight: find(s => /trend weight/.test(s)),
         scaleWeight: find(s => /^(scale )?weight\b/.test(s) && !/trend/.test(s)),
@@ -128,6 +133,11 @@ export function parseMacroFactor(rows: Cell[][], options: { dateOrder?: DateOrde
             const size = c.servingSize >= 0 ? String(r[c.servingSize] ?? "").trim() : "";
             const grams = qty !== null && each !== null && qty * each > 0 ? round1(qty * each) : null;
             const inGrams = /^(g|grams?)$/i.test(size);
+            const other: Record<string, number> = {};
+            for (const key of ["sugars", "saturated", "sodium"] as const) {
+                const v = c[key] >= 0 ? num(r[c[key]]) : null;
+                if (v !== null && v >= 0) other[key] = v;
+            }
             const entry: MacroFactorFood = {
                 name,
                 loggedAt: new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).toISOString(),
@@ -136,6 +146,7 @@ export function parseMacroFactor(rows: Cell[][], options: { dateOrder?: DateOrde
                 carbsG: Math.max(0, num(r[c.carbs]) ?? 0),
                 fatG: Math.max(0, num(r[c.fat]) ?? 0),
                 fibreG: c.fibre >= 0 ? num(r[c.fibre]) : null,
+                ...(Object.keys(other).length > 0 ? { other } : {}),
                 grams,
                 servingName: grams !== null && size && !inGrams ? size : null,
                 servingCount: grams !== null && size && !inGrams ? qty : null,

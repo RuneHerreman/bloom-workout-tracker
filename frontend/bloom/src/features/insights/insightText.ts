@@ -28,6 +28,10 @@ const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
     CheckInSoreness: () => checkIn("soreness", "More soreness than usual", "Less soreness"),
     CheckInStress: () => checkIn("stress", "More stress than usual", "Less stress"),
     CheckInMood: () => checkIn("good mood", "Better mood than usual", "Worse mood"),
+    CarbsDayBefore: step => ({ when: `With ${num(step ?? 50)} g more carbs the day before`, more: "More carbs than usual", less: "Fewer carbs", axis: "Carbs the day before compared with your usual, in grams" }),
+    KcalDayBefore: step => ({ when: `With ${num(step ?? 250)} kcal more the day before`, more: "More kcal than usual", less: "Fewer kcal", axis: "Energy the day before compared with your usual, in kcal" }),
+    ProteinWeek: step => ({ when: `With ${num(step ?? 0.2)} g per kg more protein a day over the week before`, more: "More protein than usual", less: "Less protein", axis: "Protein over the week before compared with your usual, in g per kg" }),
+    DeficitWeek: () => ({ when: "After a week of eating below your expenditure", more: "After a week in a deficit", less: "Other days", axis: null }),
     TrainingFatigue: step => ({ when: `With training fatigue ${num(step ?? 1)} points higher`, more: "More fatigue than usual", less: "Less fatigue", axis: "Training fatigue compared with your usual" }),
 };
 
@@ -36,7 +40,7 @@ const running = (i: InsightData) => i.outcome === "RunningPace";
 const unit = (i: InsightData) => (running(i) ? " s/km" : "%");
 
 /** Whether this version of the app has words for it. */
-export const knows = (i: InsightData) => i.predictor in PREDICTORS && (running(i) || i.outcome === "Strength");
+export const knows = (i: InsightData) => i.predictor in PREDICTORS && (running(i) || i.outcome === "Strength" || i.outcome === "Volume");
 export const predictorText = (i: InsightData) => PREDICTORS[i.predictor](i.step);
 
 /** "On days with HRV above your normal, your lifts were 4% stronger." */
@@ -44,19 +48,23 @@ export function headline(i: InsightData): string {
     const size = `${num(Math.abs(i.effect))}${unit(i)}`;
     const what = running(i)
         ? `you ran ${size} ${i.better ? "faster" : "slower"} at the same heart rate`
-        : `your lifts were ${size} ${i.better ? "stronger" : "weaker"}`;
+        : i.outcome === "Volume"
+            ? `your lifts had ${size} ${i.better ? "more" : "less"} volume`
+            : `your lifts were ${size} ${i.better ? "stronger" : "weaker"}`;
     return `${predictorText(i).when}, ${what} on average.`;
 }
 
 /** "90% interval 2.1 to 5.8% stronger · 60 training days" */
 export function evidence(i: InsightData): string {
     const [from, to] = [Math.abs(i.low), Math.abs(i.high)].sort((a, b) => a - b);
-    const word = running(i) ? (i.better ? "faster" : "slower") : i.better ? "stronger" : "weaker";
+    const word = running(i) ? (i.better ? "faster" : "slower")
+        : i.outcome === "Volume" ? (i.better ? "more volume" : "less volume") : i.better ? "stronger" : "weaker";
     return `90% interval ${num(from)} to ${num(to)}${unit(i)} ${word} · ${i.days} training days`;
 }
 
 export const outcomeAxis = (i: InsightData) =>
-    running(i) ? "Pace compared with your trend, in s/km (lower is faster)" : "Strength compared with your trend, in %";
+    running(i) ? "Pace compared with your trend, in s/km (lower is faster)"
+        : `${i.outcome === "Volume" ? "Volume" : "Strength"} compared with your trend, in %`;
 
 /** A day's value: "+2.1%", "−4 s/km". */
 export const signedValue = (i: InsightData, v: number) => `${v < 0 ? "−" : "+"}${num(Math.abs(v))}${unit(i)}`;

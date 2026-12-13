@@ -80,7 +80,7 @@ const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 
  * amount with `source: false`, where a badge says where it's from).
  */
 export function describeAmount(
-    e: Pick<FoodEntryData, "grams" | "servingName" | "servingCount" | "foodId" | "imported">, { source = true } = {},
+    e: Pick<FoodEntryData, "grams" | "servingName" | "servingCount" | "foodId" | "imported" | "amount">, { source = true } = {},
 ): string {
     if (e.imported) {
         const amount = e.grams == null ? null
@@ -88,7 +88,7 @@ export function describeAmount(
         if (!source) return amount ?? "Imported";
         return amount ? `${amount} · MacroFactor` : "MacroFactor";
     }
-    if (e.foodId == null || e.grams == null) return "Quick add";
+    if (e.foodId == null || e.grams == null) return e.amount ?? "Quick add";
     if (e.servingName && e.servingCount) return `${num(e.servingCount)} ${e.servingName} (${num(e.grams)} g)`;
     return `${num(e.grams)} g`;
 }

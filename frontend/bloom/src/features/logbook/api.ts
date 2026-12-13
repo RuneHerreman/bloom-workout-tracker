@@ -109,6 +109,8 @@ export interface LoggedWorkout {
     recording?: WorkoutRecording | null;
     /** Client-only, drafts: what suggested weights take into account this session; never sent to the server. */
     advice?: SessionAdvice | null;
+    /** The template the session started from: a swap can change it too, and a program counts it as done. */
+    templateId?: string;
 }
 
 export interface SessionAdvice {
@@ -128,6 +130,8 @@ export interface CreateLoggedWorkoutBody {
     sessionRpe?: number | null;
     /** Made up by the client; a retry with the same one returns the workout it already created. */
     clientId?: string | null;
+    /** The template the session was started from. */
+    templateId?: string | null;
 }
 
 export interface CreateLoggedWorkoutResponse {
@@ -343,7 +347,8 @@ export async function buildCreateLogRequest(
     exercises: LoggedExercise[],
     note?: string | null,
     loggedAt?: string,
-    sessionRpe?: number | null
+    sessionRpe?: number | null,
+    templateId?: string | null
 ): Promise<CreateLogRequest> {
     return {
         path: "logs",
@@ -354,6 +359,7 @@ export async function buildCreateLogRequest(
             ...(note != null ? { note } : {}),
             ...(loggedAt ? { loggedAt } : {}),
             ...(sessionRpe != null ? { sessionRpe } : {}),
+            ...(templateId ? { templateId } : {}),
             clientId,
         },
     };
@@ -372,9 +378,10 @@ export async function createLog(
     exercises: LoggedExercise[],
     note?: string | null,
     loggedAt?: string,
-    sessionRpe?: number | null
+    sessionRpe?: number | null,
+    templateId?: string | null
 ): Promise<string> {
-    return sendCreateLog(await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, sessionRpe));
+    return sendCreateLog(await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, sessionRpe, templateId));
 }
 
 export interface ImportWorkoutBody {

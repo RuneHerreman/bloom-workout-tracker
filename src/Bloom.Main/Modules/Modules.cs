@@ -3,6 +3,7 @@ using Bloom.Main.Modules.Auth;
 using Bloom.Main.Modules.Emailing;
 using Bloom.Main.Modules.GenericFoods;
 using Bloom.Main.Modules.GoogleHealth;
+using Bloom.Main.Modules.MealText;
 using Bloom.Main.Modules.OpenFoodFacts;
 using Bloom.Main.Modules.Persistence.EntityFramework;
 using Bloom.Main.Modules.Strava;
@@ -27,6 +28,7 @@ public static class Modules
             .AddGoogleHealthModule(configuration)
             .AddOpenFoodFactsModule(configuration)
             .AddGenericFoodsModule()
+            .AddMealTextModule()
             .AddWebApiModule(configuration);
     }
 

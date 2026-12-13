@@ -4,6 +4,7 @@
 Worked out on request, nothing stored but what people say about an insight (`InsightFeedback`). Null with Training science or Insights off.
 
 - `Application/Insights/InsightEngine.cs` is the pure statistics, `GetAssociations.cs` gathers the data.
+- **Food** (#134, `NutritionPredictors.cs`, topic Nutrition) is compared with strength and volume; only complete food days count.
 - **Outcomes** are in ln, so effects are percentages: each lift's best estimated 1RM of the day (sets ≤ 10 reps), and metres per
   heartbeat for runs. A new one needs a section on `/methods` with the id that `InsightData.Method` carries.
 - **Trend**: performance *and* predictor lose their own local line (±28 days) before they are regressed. Detrending only the

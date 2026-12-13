@@ -1,0 +1,37 @@
+import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
+import { offlineCache } from "../../offline/offlineCache.ts";
+import { localToday } from "../body/api.ts";
+import type { WorkoutTemplate } from "../templates/api.ts";
+import { activeProgram, adjustTemplate, weekOf } from "./programMath.ts";
+import type {
+    CreateProgramBody, ListProgramsOutput, MoveProgramWorkoutBody, MoveProgramWorkoutOutput, ProgramData,
+    SaveProgramOutput, SetProgramStartBody, SetProgramStartOutput,
+} from "./types.ts";
+
+export async function getPrograms(): Promise<ProgramData[]> {
+    return (await offlineCache.withFallback("programs", () => fetchFromServer<ListProgramsOutput>("programs", "GET"))).programs;
+}
+
+export async function saveProgram(id: string | null, body: CreateProgramBody): Promise<ProgramData> {
+    return (await fetchFromServer<SaveProgramOutput>(id ? `programs/${id}` : "programs", id ? "PUT" : "POST", body)).program;
+}
+
+export async function deleteProgram(id: string): Promise<void> {
+    await fetchFromServer<void>(`programs/${id}`, "DELETE");
+}
+
+export async function setProgramStart(id: string, body: SetProgramStartBody): Promise<ProgramData> {
+    return (await fetchFromServer<SetProgramStartOutput>(`programs/${id}/start`, "PUT", body)).program;
+}
+
+export async function moveProgramWorkout(id: string, date: string, body: MoveProgramWorkoutBody): Promise<ProgramData> {
+    return (await fetchFromServer<MoveProgramWorkoutOutput>(`programs/${id}/days/${date}`, "PUT", body)).program;
+}
+
+/** The template to start a session from: with this week's changes when the running program has it. */
+export async function templateForToday(template: WorkoutTemplate): Promise<WorkoutTemplate> {
+    const program = activeProgram(await getPrograms());
+    if (!program?.days.some(d => d.templateId === template.id)) return template;
+    const week = weekOf(program, localToday());
+    return week ? adjustTemplate(template, week.plan) : template;
+}

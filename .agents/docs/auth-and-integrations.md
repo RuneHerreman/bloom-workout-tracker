@@ -10,6 +10,12 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
+## MCP server **(tested: `McpFoodTests`)**
+- `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateless), with a personal access token only. Tools are driving
+  adapters: they call use cases, never repositories. Reading needs `read`; a tool that writes checks for `write` itself.
+- So far: `get_food_day`, `search_my_foods`, `log_food` (#132); hidden while Nutrition is off.
+- Add it to Claude Code: `claude mcp add --transport http bloom <your Bloom URL>/api/mcp --header "Authorization: Bearer bloom_pat_…"`.
+
 ## Signing in and resetting a password **(tested: `PasswordResetTests`, `PasswordResetApiTests`, `e2e/password-reset.spec.ts`)**
 - A reset link's secret sits in the URL's fragment, so it reaches no server log; only its hash is stored
   (`PasswordReset`, one per user, an hour, used once). Never log it. It is void once the password changed some other way.

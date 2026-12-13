@@ -11,7 +11,7 @@ import "../insight-notes.css";
 const TOPIC_NAME: Record<string, string> = { Sleep: "sleep", Hrv: "HRV and resting heart rate", CheckIn: "the check-in", Weather: "weather", Load: "training load" };
 
 /** What goes together with how you perform (#91), at most `max` at once; nothing at all without an insight. */
-function InsightNotes({ outcome, max }: { outcome?: "Strength" | "RunningPace"; max: number }) {
+function InsightNotes({ outcome, max }: { outcome?: "Strength" | "Volume" | "RunningPace"; max: number }) {
     const insights = useInsights(outcome).slice(0, max);
     if (insights.length === 0) return null;
     return (

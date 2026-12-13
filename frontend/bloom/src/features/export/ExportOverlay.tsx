@@ -6,13 +6,16 @@ import { getLogs } from "../logbook/api.ts";
 import { getBody } from "../body/api.ts";
 import { getTemplates } from "../templates/api.ts";
 import { searchExercises } from "../exercises/api.ts";
+import { exportFoodLog } from "../food/api.ts";
+import { useFeature } from "../../context/PreferencesContext.tsx";
+import type { ExportFoodLogOutput } from "../food/types.ts";
 import type { BodyEntry } from "../body/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 import {
     type ExportFormat, type ExportRange, RANGE_LABELS,
-    filterByRange, filterBodyByRange, buildCsv, buildWorkbook, buildJson, downloadBlob, exportFilename,
+    filterByRange, filterBodyByRange, exportDays, buildCsv, buildWorkbook, buildJson, downloadBlob, exportFilename,
 } from "./exportData.ts";
 import "./export.css";
 
@@ -36,6 +39,8 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
     const [data, setData] = useState<Data | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [done, setDone] = useState(false);
+    const nutrition = useFeature("nutrition");
+    const [food, setFood] = useState<{ range: ExportRange; data: ExportFoodLogOutput } | null>(null);
 
     useEffect(() => {
         Promise.all([getLogs(), getTemplates(), searchExercises(), getBody().catch(() => [])])
@@ -45,6 +50,22 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
             .catch(() => setError("Couldn't load your data. Check your connection and try again."));
     }, []);
 
+    useEffect(() => {
+        if (!nutrition) return;
+        let current = true;
+        const { from, to } = exportDays(range);
+        exportFoodLog(from, to)
+            .then(data => { if (current) setFood({ range, data }); })
+            .catch(() => { if (current) setError("Couldn't load your data. Check your connection and try again."); });
+        return () => { current = false; };
+    }, [nutrition, range]);
+
+    // Undefined with Nutrition off; null while this range's food is still loading.
+    const selectedFood = !nutrition ? undefined : food?.range === range ? food.data : null;
+    const entryCount = selectedFood?.days.reduce((n, d) => n + d.entries.length, 0) ?? 0;
+    const foodIncluded = format !== "csv" && entryCount > 0;
+    const ready = data !== null && selectedFood !== null;
+
     const selected = useMemo(() => (data ? filterByRange(data.logs, range) : []), [data, range]);
     const selectedBody = useMemo(() => (data ? filterBodyByRange(data.body, range) : []), [data, range]);
     // The CSV is one table of sets; the body log goes in the Excel and JSON files.
@@ -53,12 +74,12 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
     const hasGps = selected.some(l => l.exercises.some(e => e.gpxData));
 
     function handleExport() {
-        if (!data) return;
+        if (!data || !ready) return;
         const blob = format === "csv"
             ? buildCsv(selected, data.exercises)
             : format === "xlsx"
-                ? buildWorkbook(selected, data.exercises, selectedBody)
-                : buildJson(selected, data.templates, data.exercises, { includeGps, range, body: selectedBody });
+                ? buildWorkbook(selected, data.exercises, selectedBody, selectedFood ?? undefined)
+                : buildJson(selected, data.templates, data.exercises, { includeGps, range, body: selectedBody, food: selectedFood ?? undefined });
         downloadBlob(blob, exportFilename(format));
         setDone(true);
         setTimeout(() => setDone(false), 2200);
@@ -124,13 +145,19 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                 )}
 
                 <div className="export-summary">
-                    {data ? (
-                        selected.length || bodyIncluded ? (
+                    {data && ready ? (
+                        selected.length || bodyIncluded || foodIncluded ? (
                             <p>
                                 <b>{selected.length}</b> workout{selected.length !== 1 ? "s" : ""} · <b>{setCount}</b> set{setCount !== 1 ? "s" : ""}
                                 {format === "json" && <> · <b>{data.templates.length}</b> template{data.templates.length !== 1 ? "s" : ""}</>}
                                 {bodyIncluded && <> · <b>{selectedBody.length}</b> body log day{selectedBody.length !== 1 ? "s" : ""}</>}
-                                {format === "csv" && selectedBody.length > 0 && <span className="export-note">The body log is in the Excel and JSON exports.</span>}
+                                {foodIncluded && <> · <b>{entryCount}</b> food entr{entryCount !== 1 ? "ies" : "y"}</>}
+                                {format === "csv" && (selectedBody.length > 0 || entryCount > 0) && (
+                                    <span className="export-note">
+                                        {[selectedBody.length > 0 && "body log", entryCount > 0 && "food log"].filter(Boolean).join(" and ").replace(/^./, c => `The ${c}`)}
+                                        {" "}{selectedBody.length > 0 && entryCount > 0 ? "are" : "is"} in the Excel and JSON exports.
+                                    </span>
+                                )}
                             </p>
                         ) : (
                             <p>No workouts in this period.</p>
@@ -143,7 +170,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                 <button
                     type="button"
                     className="button-component green export-submit"
-                    disabled={!data || (selected.length === 0 && !bodyIncluded && format !== "json")}
+                    disabled={!ready || (selected.length === 0 && !bodyIncluded && !foodIncluded && format !== "json")}
                     onClick={handleExport}
                 >
                     {done ? <Check size={14} /> : <Download size={14} />}

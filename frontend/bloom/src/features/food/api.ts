@@ -1,9 +1,10 @@
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
-import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetWeeklyProteinOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import type { NextMealData } from "./types.ts";
 import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
+import type { ExportFoodLogOutput } from "./types.ts";
 import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { forgetBody } from "../body/api.ts";
@@ -104,6 +105,11 @@ export function getFoodDays(from: string, days = 7): Promise<FoodDaySummaryData[
         () => fetchFromServer<FoodDaySummaryData[]>(`food/days?from=${from}&days=${days}`, "GET"));
 }
 
+/** Always from the server: a stale export would silently miss days. */
+export function exportFoodLog(from: string, to: string): Promise<ExportFoodLogOutput> {
+    return fetchFromServer<ExportFoodLogOutput>(`food/export?from=${from}&to=${to}`, "GET");
+}
+
 export function updateFoodEntry(date: string, entryId: string, body: UpdateFoodEntryBody): Promise<UpdateFoodEntryOutput> {
     return fetchFromServer<UpdateFoodEntryOutput>(`food/days/${date}/entries/${entryId}`, "PUT", body);
 }
@@ -121,10 +127,20 @@ export function setFoodDayStatus(date: string, status: FoodDayStatus): Promise<F
  * accepting a check-in changes today and later, earlier days keep theirs. Always asked again, because logging a workout
  * turns a rest day into a training day (#130); the last answer per day is kept on the device for offline.
  */
-export async function getTargets(date: string): Promise<NutritionTargetsData | null> {
+export async function getTargets(date: string): Promise<GetNutritionTargetsOutput> {
     const out = await offlineCache.withFallback(`food:targets:${date}`,
         () => fetchFromServer<GetNutritionTargetsOutput>(`food/targets?date=${date}`, "GET"));
-    return out.targets;
+    return out;
+}
+
+/** Protein a day per kg over the past week; null without data or with insights off. */
+export async function getWeeklyProtein(today: string): Promise<number | null> {
+    return (await fetchFromServer<GetWeeklyProteinOutput>(`food/protein?today=${today}`, "GET")).gramsPerKg;
+}
+
+/** What a typed description of a meal matches; nothing is logged (#135). */
+export async function parseMealText(body: ParseMealTextBody): Promise<ParsedPartData[]> {
+    return (await fetchFromServer<ParseMealTextOutput>("food/parse", "POST", body)).parts;
 }
 
 /** Sets the targets from a day on. */

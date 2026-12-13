@@ -39,8 +39,9 @@ export async function saveNewLog(
     exercises: LoggedExercise[],
     note: string | null,
     loggedAt: string,
+    templateId?: string,
 ): Promise<SubmitResult> {
-    const request = await buildCreateLogRequest(newId(), name, exercises, note, loggedAt);
+    const request = await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, undefined, templateId);
     const result = await logOutbox.submit({ ...request, clientId: request.body.clientId });
     if (result.status === "queued") requestBackgroundSync();
     return result;
@@ -56,6 +57,7 @@ export function entryToLog(entry: OutboxEntry): LoggedWorkout {
         name: body.name,
         note: body.note ?? null,
         sessionRpe: body.sessionRpe ?? null,
+        templateId: body.templateId ?? undefined,
         exercises: (body.exercises as LoggedExercise[]).map(e => ({ ...e, gpxData: null })),
     };
 }

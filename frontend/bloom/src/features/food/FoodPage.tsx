@@ -8,9 +8,9 @@ import Skeleton from "../../components/general/Skeleton.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import { useBelow } from "../../hooks/useBelow.ts";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
-import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData } from "./types.ts";
+import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData, StepAdjustmentData } from "./types.ts";
 import { localToday } from "../body/api.ts";
-import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
+import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn, getWeeklyProtein } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
 import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
@@ -64,6 +64,7 @@ function FoodContent() {
 
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
     const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
+    const [steps, setSteps] = useState<StepAdjustmentData | null>(null);
     // `/food?targets=set` opens the targets dialog straight away.
     const [dialog, setDialog] = useState<Dialog>(() => params.get("targets") === "set" ? { kind: "targets" } : null);
     const [statusBusy, setStatusBusy] = useState(false);
@@ -73,6 +74,9 @@ function FoodContent() {
     const [goalSheet, setGoalSheet] = useState(false);
     const showExpenditure = usePreferences().preferences.feedback.expenditureEstimate;
     const [notice, setNotice] = useState<string | null>(null);
+    const [protein, setProtein] = useState<number | null>(null);
+    const { insights: showInsights, mutedInsightTopics } = usePreferences().preferences.feedback;
+    const showProtein = showInsights && !mutedInsightTopics.includes("Nutrition");
     const showCheckIn = usePreferences().preferences.feedback.weeklyCheckIn;
     const [weekly, setWeekly] = useState<GetWeeklyCheckInOutput | null>(null);
     const [checkInBusy, setCheckInBusy] = useState(false);
@@ -94,7 +98,7 @@ function FoodContent() {
 
     useEffect(() => { load(date); }, [date, load]);
     const loadTargets = useCallback((d: string) => {
-        getTargets(d).then(t => setTargetsState(t)).catch(() => {});
+        getTargets(d).then(out => { setTargetsState(out.targets); setSteps(out.steps ?? null); }).catch(() => {});
     }, []);
     useEffect(() => { loadTargets(date); }, [date, loadTargets]);
     // The dialog is open now; drop the query so a reload or Back doesn't open it again.
@@ -126,6 +130,13 @@ function FoodContent() {
         getExpenditure(today, 1).then(e => { if (live) setExpenditure(e); }).catch(() => {});
         return () => { live = false; };
     }, [showExpenditure, today, day]);
+
+    useEffect(() => {
+        if (!showProtein) return;
+        let live = true;
+        getWeeklyProtein(today).then(g => { if (live) setProtein(g); }).catch(() => {});
+        return () => { live = false; };
+    }, [showProtein, today]);
 
     const entries: DayEntry[] = useMemo(() => {
         const waiting = pending
@@ -245,7 +256,8 @@ function FoodContent() {
     ];
     const goalLines = (
         <>
-            {showExpenditure && expenditure && <ExpenditureLine expenditure={expenditure} />}
+            {showProtein && protein != null && date === today && <p className="food-muted food-bars-note">Protein this week: {protein} g per kg</p>}
+            {showExpenditure && expenditure && <ExpenditureLine expenditure={expenditure} steps={steps} today={date === today} />}
             {checkInBlock && !pendingCheckIn ? checkInBlock : !planOn && (
                 <div className="food-checkin-line">
                     <span className="food-muted">{targets ? "Fixed targets" : "No targets for this day"}</span>

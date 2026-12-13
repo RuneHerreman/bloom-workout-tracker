@@ -25,7 +25,7 @@ public sealed record DashboardPatch(
     DashboardTodayStyle? TodayStyle = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ModulePatch(bool? Cardio = null, bool? HealthData = null, bool? Nutrition = null, bool? TrainingScience = null, bool? Goals = null, bool? ProgressPhotos = null, bool? Leaderboard = null);
+public sealed record ModulePatch(bool? Cardio = null, bool? HealthData = null, bool? Nutrition = null, bool? TrainingScience = null, bool? Goals = null, bool? ProgressPhotos = null, bool? Leaderboard = null, bool? Programs = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FeedbackPatch(
@@ -40,6 +40,7 @@ public sealed record FeedbackPatch(
     bool? WeeklyCheckIn = null,
     bool? NutrientTargets = null,
     bool? TrainingDayTargets = null,
+    bool? StepAdjustedTargets = null,
     bool? SubstituteHeartRate = null,
     bool? FoodSuggestions = null,
     bool? MealIdeas = null,
@@ -56,6 +57,7 @@ public sealed record LoggingAidPatch(
     bool? QuickLog = null,
     bool? VoiceInput = null,
     bool? RecentFoodsFirst = null,
+    bool? DescribeMeal = null,
     bool? DetailedNutrients = null,
     [property: Range(0, 23)] int? FoodTimelineFrom = null,
     [property: Range(0, 23)] int? FoodTimelineTo = null,

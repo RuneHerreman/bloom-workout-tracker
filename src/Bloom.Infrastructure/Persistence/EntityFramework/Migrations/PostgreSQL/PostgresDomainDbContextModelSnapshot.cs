@@ -724,6 +724,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<int?>("SessionRpe")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -1245,6 +1248,35 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.HasIndex("UserId", "StartedAt");
 
                     b.ToTable("ActivityRoutes", (string)null);
+                });
+
+            modelBuilder.Entity("Bloom.Domain.TrainingPrograms.TrainingProgram", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Repeats")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TrainingPrograms", (string)null);
                 });
 
             modelBuilder.Entity("Bloom.Domain.Users.User", b =>
@@ -1991,9 +2023,13 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
+                            b1.Property<string>("AmountText");
+
                             b1.Property<string>("Brand");
 
                             b1.Property<Guid?>("ClientId");
+
+                            b1.Property<string>("ExternalId");
 
                             b1.Property<Guid?>("FoodId");
 
@@ -2011,6 +2047,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<decimal?>("ServingCount");
 
                             b1.Property<string>("ServingName");
+
+                            b1.Property<string>("Source");
 
                             b1.HasKey("FoodDayId", "__synthesizedOrdinal");
 
@@ -2296,6 +2334,92 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.TrainingPrograms.TrainingProgram", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramChange", "Changes", b1 =>
+                        {
+                            b1.Property<Guid>("TrainingProgramId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateOnly>("Date");
+
+                            b1.Property<DateOnly?>("To");
+
+                            b1.HasKey("TrainingProgramId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TrainingPrograms");
+
+                            b1
+                                .ToJson("Changes")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TrainingProgramId");
+                        });
+
+                    b.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramDay", "Days", b1 =>
+                        {
+                            b1.Property<Guid>("TrainingProgramId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<Guid>("TemplateId");
+
+                            b1.Property<int>("Weekday");
+
+                            b1.HasKey("TrainingProgramId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TrainingPrograms");
+
+                            b1
+                                .ToJson("Days")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TrainingProgramId");
+                        });
+
+                    b.OwnsMany("Bloom.Domain.TrainingPrograms.ValueObjects.ProgramWeek", "Weeks", b1 =>
+                        {
+                            b1.Property<Guid>("TrainingProgramId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<bool>("Deload");
+
+                            b1.Property<int>("RirDelta");
+
+                            b1.Property<int>("SetDelta");
+
+                            b1.HasKey("TrainingProgramId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TrainingPrograms");
+
+                            b1
+                                .ToJson("Weeks")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TrainingProgramId");
+                        });
+
+                    b.Navigation("Changes");
+
+                    b.Navigation("Days");
+
+                    b.Navigation("Weeks");
                 });
 
             modelBuilder.Entity("Bloom.Domain.WorkoutTemplates.WorkoutTemplate", b =>

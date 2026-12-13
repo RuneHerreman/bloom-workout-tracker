@@ -38,7 +38,8 @@ public sealed record ImportFoodBody(
     decimal? FibreG = null,
     decimal? Grams = null,
     [MaxLength(500)] string? ServingName = null,
-    decimal? ServingCount = null
+    decimal? ServingCount = null,
+    Dictionary<string, decimal>? Other = null
 );
 
 public sealed record ImportWeightBody([Required] DateOnly Date, [Required] decimal WeightKg);
@@ -53,7 +54,7 @@ public static class ImportMacroFactorController
         var input = new ImportMacroFactorInput(
             b.FileName,
             b.Food?.Select(d => new ImportFoodDayInput(d.Date, d.Entries.Select(e => new ImportFoodInput(
-                e.Name, e.LoggedAt, e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FibreG, e.Grams, e.ServingName, e.ServingCount)).ToList())).ToList(),
+                e.Name, e.LoggedAt, e.Kcal, e.ProteinG, e.CarbsG, e.FatG, e.FibreG, e.Grams, e.ServingName, e.ServingCount, e.Other)).ToList())).ToList(),
             b.Weights?.Select(w => new ImportWeightInput(w.Date, w.WeightKg)).ToList(),
             b.Expenditure?.Select(e => new ImportExpenditureInput(e.Date, e.Kcal)).ToList());
         return TypedResults.Ok(await request.UseCase.Execute(input, ct));

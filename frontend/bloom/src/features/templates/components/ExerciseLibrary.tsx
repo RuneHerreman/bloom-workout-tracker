@@ -100,6 +100,8 @@ interface ExerciseLibraryProps {
     onSelect: (exercise: Exercise) => void;
     /** Called after a custom exercise is created or edited so the parent can upsert it. */
     onSaved?: (exercise: Exercise) => void;
+    /** A swap's closest alternatives, shown first instead of the recently used; empty says there are none. */
+    suggested?: Exercise[];
 }
 
 /**
@@ -119,7 +121,8 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
             highlighted={highlighted}
             onClick={() => onSelect(e)}
             leading={<span className={`type-dot ${e.type.toLowerCase()}`} data-label={TYPE_LABELS[e.type] ?? e.type} />}
-            trailing={e.description ? <InfoTooltip description={e.description} /> : undefined}
+            // An empty slot without a description, so the pencil (left of it) never lands on the name.
+            trailing={e.description ? <InfoTooltip description={e.description} /> : <span className="exercise-library-row-info" />}
             actions={e.isCustom && onEdit ? (
                 <button
                     type="button"
@@ -140,7 +143,7 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
     );
 });
 
-function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: ExerciseLibraryProps) {
+function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved, suggested }: ExerciseLibraryProps) {
     const [view, setView] = useState<View>({ mode: "browse" });
     const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
     const [onlyCustom, setOnlyCustom] = useState(false);
@@ -318,11 +321,14 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved }: Exercis
                     <MuscleChips key={m} area={m} muscles={[]} active={activeMuscles} onToggle={toggleMuscle} />
                 ))}
             </div>
-            {!isFiltering && recents.length > 0 && (
+            {!isFiltering && suggested?.length === 0 && (
+                <p className="exercise-library-section-label">Nothing shares its muscles. Search for another.</p>
+            )}
+            {!isFiltering && (suggested ?? recents).length > 0 && (
                 <>
-                    <p className="exercise-library-section-label">Recently used</p>
-                    <ListCard flat label="Recently used">
-                        {recents.map(e => (
+                    <p className="exercise-library-section-label">{suggested ? "Similar" : "Recently used"}</p>
+                    <ListCard flat label={suggested ? "Similar" : "Recently used"}>
+                        {(suggested ?? recents).map(e => (
                             <ExerciseRow key={e.id} exercise={e} onSelect={handleSelect} onEdit={handleEdit} />
                         ))}
                     </ListCard>

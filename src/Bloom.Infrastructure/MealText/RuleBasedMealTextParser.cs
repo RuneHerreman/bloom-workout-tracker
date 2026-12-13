@@ -1,0 +1,101 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Bloom.Application.Contracts.Ports;
+
+namespace Bloom.Infrastructure.MealText;
+
+/// <summary>Splits on commas, "and", "with" and "+" and reads English amounts. Runs here; nothing is sent anywhere.</summary>
+public sealed partial class RuleBasedMealTextParser : IMealTextParser
+{
+    private static readonly Dictionary<string, decimal> Words = new()
+    {
+        ["a"] = 1,
+        ["an"] = 1,
+        ["one"] = 1,
+        ["two"] = 2,
+        ["three"] = 3,
+        ["four"] = 4,
+        ["five"] = 5,
+        ["six"] = 6,
+        ["seven"] = 7,
+        ["eight"] = 8,
+        ["nine"] = 9,
+        ["ten"] = 10,
+        ["half"] = 0.5m,
+    };
+
+    /// <summary>Unit words and what they're called here; kg and l are turned into g and ml.</summary>
+    private static readonly Dictionary<string, (string Unit, decimal Factor)> Units = new()
+    {
+        ["g"] = ("g", 1),
+        ["gr"] = ("g", 1),
+        ["gram"] = ("g", 1),
+        ["grams"] = ("g", 1),
+        ["kg"] = ("g", 1000),
+        ["ml"] = ("ml", 1),
+        ["l"] = ("ml", 1000),
+        ["liter"] = ("ml", 1000),
+        ["litre"] = ("ml", 1000),
+        ["slice"] = ("slice", 1),
+        ["slices"] = ("slice", 1),
+        ["cup"] = ("cup", 1),
+        ["cups"] = ("cup", 1),
+        ["glass"] = ("glass", 1),
+        ["glasses"] = ("glass", 1),
+        ["bowl"] = ("bowl", 1),
+        ["bowls"] = ("bowl", 1),
+        ["piece"] = ("piece", 1),
+        ["pieces"] = ("piece", 1),
+        ["scoop"] = ("scoop", 1),
+        ["scoops"] = ("scoop", 1),
+        ["serving"] = ("serving", 1),
+        ["servings"] = ("serving", 1),
+        ["tbsp"] = ("tbsp", 1),
+        ["tsp"] = ("tsp", 1),
+    };
+
+    [GeneratedRegex(@"[,;+\n]|\band\b|\bwith\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Separators();
+
+    /// <summary>A leading number ("2", "1.5", "1/2"), possibly glued to its unit ("150g").</summary>
+    [GeneratedRegex(@"^(?<n>\d+/\d+|\d+(\.\d+)?)\s*(x\s+)?")]
+    private static partial Regex Number();
+
+    public IReadOnlyList<MealTextPart> Parse(string text) =>
+        [.. Separators().Split(text).Select(p => p.Trim(' ', '.', '!')).Where(p => p.Length > 0).Select(Read)];
+
+    private static MealTextPart Read(string part)
+    {
+        var rest = part.ToLowerInvariant();
+        decimal? quantity = null;
+        if (Number().Match(rest) is { Success: true } number)
+        {
+            var written = number.Groups["n"].Value.Split('/');
+            var value = decimal.Parse(written[0], CultureInfo.InvariantCulture);
+            if (written.Length == 2 && decimal.Parse(written[1], CultureInfo.InvariantCulture) is > 0 and var under) value /= under;
+            quantity = value;
+            rest = rest[number.Length..];
+        }
+
+        var words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (quantity is null && words.Count > 1 && Words.TryGetValue(words[0], out var spoken))
+        {
+            quantity = spoken;
+            words.RemoveAt(0);
+            // "half a banana", "a half cup".
+            if (words.Count > 1 && words[0] is "a" or "an") words.RemoveAt(0);
+            else if (words.Count > 1 && words[0] == "half") { quantity *= 0.5m; words.RemoveAt(0); }
+        }
+
+        string? unit = null;
+        if (words.Count > 1 && Units.TryGetValue(words[0], out var known))
+        {
+            unit = known.Unit;
+            quantity = (quantity ?? 1) * known.Factor;
+            words.RemoveAt(0);
+        }
+        if (words.Count > 1 && words[0] == "of") words.RemoveAt(0);
+
+        return new MealTextPart(part, string.Join(' ', words), quantity is > 0 ? quantity : null, unit);
+    }
+}

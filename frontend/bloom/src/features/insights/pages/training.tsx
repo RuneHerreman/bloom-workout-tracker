@@ -291,6 +291,7 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
             ) : null}>
             <BodyweightNote exerciseId={lift} />
             <InsightNotes outcome="Strength" max={2} />
+            <InsightNotes outcome="Volume" max={2} />
         </MetricPage>
     );
 }

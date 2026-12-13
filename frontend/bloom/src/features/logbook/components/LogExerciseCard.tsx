@@ -15,7 +15,7 @@ import GearPicker from "../../../components/general/GearPicker.tsx";
 import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
 import { Link } from "react-router-dom";
-import { PlusIcon, GripVertical, X, MapPin, StickyNote, ChevronRight, Link2 } from "lucide-react";
+import { PlusIcon, GripVertical, X, MapPin, StickyNote, ChevronRight, Link2, ArrowLeftRight } from "lucide-react";
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
@@ -39,6 +39,8 @@ interface LogExerciseCardProps {
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseOrder: number) => void;
     onUnlink?: (exerciseOrder: number) => void;
+    /** Left out: no swapping (a saved log). */
+    onSwap?: (exerciseOrder: number) => void;
 }
 
 function RirHeader() {
@@ -66,7 +68,7 @@ function BodyweightHeader() {
                 <p>This exercise moves your body weight, so enter only the difference:</p>
                 <ul className="info-hint-scale">
                     <li><b>+</b> Weight you added, like a belt</li>
-                    <li><b>−</b> Weight a machine took off</li>
+                    <li><b>−</b> Weight a machine took off: type −, or tap + on a phone</li>
                     <li><b>0</b> Just your body weight</li>
                 </ul>
             </InfoHint>
@@ -90,7 +92,7 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, groupFlags, onLinkNext, onUnlink }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -208,6 +210,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 <div className="exercise-card-actions">
                     <ExerciseHeartRate exerciseOrder={exercise.order} name={exerciseName} />
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseName}`}><GripVertical size={16} /></span>
+                    {onSwap && exerciseInfo && (
+                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={`Swap ${exerciseName}`} title="Swap" onClick={() => onSwap(exercise.order)}><ArrowLeftRight size={14} /></button>
+                    )}
                     <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseName}`} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
                 </div>
             </header>

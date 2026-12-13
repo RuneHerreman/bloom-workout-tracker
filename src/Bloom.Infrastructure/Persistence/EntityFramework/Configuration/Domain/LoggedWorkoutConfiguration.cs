@@ -30,6 +30,7 @@ public class LoggedWorkoutConfiguration : IEntityTypeConfiguration<LoggedWorkout
         });
         builder.Property(lw => lw.ExternalId).IsRequired(false).HasMaxLength(100);
         builder.Property(lw => lw.ClientId).IsRequired(false);
+        builder.Property(lw => lw.TemplateId).IsRequired(false);
         builder.HasIndex(lw => lw.UserId);
         // One workout per client-made id and user: the guarantee behind retried offline syncs. Rows without one are free.
         builder.HasIndex(lw => new { lw.UserId, lw.ClientId })
