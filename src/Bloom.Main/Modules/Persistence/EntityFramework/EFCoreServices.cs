@@ -100,6 +100,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(foodDayRepository);
                 uow.RegisterRepository(nutritionTargetsRepository);
                 uow.RegisterRepository(savedMealRepository);
+                uow.RegisterRepository(trainingProgramRepository);
                 uow.RegisterRepository(expenditureHistoryRepository);
                 uow.RegisterRepository(nutritionGoalRepository);
                 uow.RegisterRepository(checkInRepository);
