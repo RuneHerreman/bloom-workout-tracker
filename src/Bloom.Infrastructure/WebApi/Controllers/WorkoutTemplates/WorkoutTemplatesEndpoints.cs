@@ -1,6 +1,7 @@
 using Bloom.Infrastructure.Auth;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 
@@ -25,6 +26,11 @@ public static class WorkoutTemplatesEndpoints
         templateGroup.MapPost("", CreateWorkoutTemplateController.Invoke)
             .WithName(nameof(CreateWorkoutTemplateController))
             .WithDescription("Create a new workout template.");
+
+        templateGroup.MapPost("/import", ImportSharedTemplateController.Invoke)
+            .WithName(nameof(ImportSharedTemplateController))
+            .WithDescription("Import a template file shared from another server; preview=true saves nothing.")
+            .WithMetadata(new RequestSizeLimitAttribute(256 * 1024));
 
         templateGroup.MapPut("/{TemplateId:guid}", UpdateWorkoutTemplateController.Invoke)
             .WithName(nameof(UpdateWorkoutTemplateController))

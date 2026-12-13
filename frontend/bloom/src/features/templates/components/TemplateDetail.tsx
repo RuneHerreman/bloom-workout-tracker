@@ -13,7 +13,7 @@ import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
 import SwapExerciseDialog from "./SwapExerciseDialog.tsx";
 import { useToast } from "../../../context/ToastContext.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
-import { Save, Trash2, Play, Upload, Rows3, Pencil } from "lucide-react";
+import { Save, Trash2, Play, Upload, Rows3, Pencil, Share2 } from "lucide-react";
 import UiButton from "../../../components/ui/Button.tsx";
 import Menu, { type MenuAction } from "../../../components/ui/Menu.tsx";
 import LogReadView from "../../logbook/components/LogReadView.tsx";
@@ -30,6 +30,7 @@ interface TemplateDetailProps {
     /** Start a logbook draft from this template. */
     onLogWorkout?: (templateId: string) => void;
     onExport?: (template: WorkoutTemplate) => void;
+    onShare?: (template: WorkoutTemplate) => void;
     userGear?: string[];
     autoFocusTitle?: boolean;
     onExerciseCreated?: (exercise: Exercise) => void;
@@ -44,7 +45,7 @@ const asRead = (ex: TemplateExercise) => ({
     sets: ex.sets.map(s => ({ ...s, rir: s.rir ?? null, weight: null, weightUnit: null })),
 });
 
-function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, userGear, autoFocusTitle, onExerciseCreated }: TemplateDetailProps) {
+function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, onShare, userGear, autoFocusTitle, onExerciseCreated }: TemplateDetailProps) {
     const [templateExercises, setTemplateExercises] = useState<TemplateExercise[]>(() =>
         [...template.exercises].sort((a, b) => a.order - b.order)
     );
@@ -225,6 +226,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                         <UiButton variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>Log workout</UiButton>
                     )}
                     <Menu actions={[
+                        ...(onShare ? [{ label: "Share", icon: <Share2 size={16} />, onSelect: () => onShare(template) } satisfies MenuAction] : []),
                         ...(onExport ? [{ label: "Export this template", icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
                         { label: "Delete template", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(template.id) },
                     ]} />
