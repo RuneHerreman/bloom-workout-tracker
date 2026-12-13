@@ -240,7 +240,7 @@ const LogbookPage = () => {
             const share = exercises[id]?.bodyweightShare;
             return share && kg != null ? share * kg : null;
         }) : undefined;
-        startDraft(createDraft(template.name, templateToExercises(template, previousSets, suggest, !!advice?.extraRir), advice), true);
+        startDraft(createDraft(template.name, templateToExercises(template, previousSets, suggest, !!advice?.extraRir), advice, template.id), true);
     }), [begin, suggestionsOn, bodyWeight, exercises, allLogs, previousSets, startDraft]);
 
     function handleStartBlank() {

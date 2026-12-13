@@ -13,7 +13,7 @@ export function isDraftId(id: string | null | undefined): boolean {
     return id === DRAFT_ID;
 }
 
-export function createDraft(name: string, exercises: LoggedExercise[], advice: SessionAdvice | null = null): LoggedWorkout {
+export function createDraft(name: string, exercises: LoggedExercise[], advice: SessionAdvice | null = null, templateId?: string): LoggedWorkout {
     return {
         id: DRAFT_ID,
         userId: "",
@@ -22,6 +22,7 @@ export function createDraft(name: string, exercises: LoggedExercise[], advice: S
         note: null,
         exercises,
         advice,
+        templateId,
     };
 }
 

@@ -10,6 +10,8 @@ import { useExerciseDnd } from "../hooks/useExerciseDnd.ts";
 import { useShortcut } from "../../../hooks/useShortcut.ts";
 import { groupFlags, linkWithNext, normalizeGroups, unlinkAfter } from "../../../utils/exerciseGroups.ts";
 import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
+import SwapExerciseDialog from "./SwapExerciseDialog.tsx";
+import { useToast } from "../../../context/ToastContext.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import { Save, Trash2, Play, Upload, Rows3, Pencil } from "lucide-react";
 import UiButton from "../../../components/ui/Button.tsx";
@@ -30,6 +32,7 @@ interface TemplateDetailProps {
     onExport?: (template: WorkoutTemplate) => void;
     userGear?: string[];
     autoFocusTitle?: boolean;
+    onExerciseCreated?: (exercise: Exercise) => void;
 }
 
 const COMPACT_KEY = "bloom.templates.compact";
@@ -41,7 +44,7 @@ const asRead = (ex: TemplateExercise) => ({
     sets: ex.sets.map(s => ({ ...s, rir: s.rir ?? null, weight: null, weightUnit: null })),
 });
 
-function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, userGear, autoFocusTitle }: TemplateDetailProps) {
+function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, userGear, autoFocusTitle, onExerciseCreated }: TemplateDetailProps) {
     const [templateExercises, setTemplateExercises] = useState<TemplateExercise[]>(() =>
         [...template.exercises].sort((a, b) => a.order - b.order)
     );
@@ -49,6 +52,8 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [lastAddedId, setLastAddedId] = useState<string | null>(null);
+    const [swapId, setSwapId] = useState<string | null>(null);
+    const { showToast } = useToast();
     const [showSticky, setShowSticky] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
     const actionsRef = useRef<HTMLDivElement>(null);
@@ -94,6 +99,15 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         setTemplateExercises(prev =>
             normalizeGroups(prev.filter(ex => ex.exerciseId !== exerciseId).map((ex, i) => ({ ...ex, order: i + 1 })))
         );
+    }
+
+    function handleSwap(replacement: Exercise) {
+        const before = templateExercises;
+        // Same place, superset and targets; the note and gear belonged to the old one.
+        setTemplateExercises(before.map(ex => ex.exerciseId === swapId ? { ...ex, exerciseId: replacement.id, note: null, gear: [] } : ex));
+        setSwapId(null);
+        setLastAddedId(null);
+        showToast({ message: `Swapped for ${replacement.name}`, actionLabel: "Undo", onAction: () => setTemplateExercises(before) });
     }
 
     function handleLinkNext(exerciseId: string) {
@@ -217,6 +231,17 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                 </div>
             </div>
 
+            {swapId && exercises[swapId] && (
+                <SwapExerciseDialog
+                    current={exercises[swapId]}
+                    exercises={Object.values(exercises)}
+                    present={templateExercises.map(ex => ex.exerciseId)}
+                    onSelect={handleSwap}
+                    onSaved={onExerciseCreated}
+                    onClose={() => setSwapId(null)}
+                />
+            )}
+
             {compact ? (
                 <LogReadView exercises={templateExercises.map(asRead)} exerciseInfo={exercises} onEditExercise={() => showCompact(false)} />
             ) : (
@@ -238,6 +263,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                             groupFlags={groupFlags(templateExercises, i)}
                             onLinkNext={handleLinkNext}
                             onUnlink={handleUnlink}
+                            onSwap={setSwapId}
                         />
                     ))}
                 </SortableContext>
