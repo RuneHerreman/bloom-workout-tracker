@@ -1,3 +1,4 @@
+using Bloom.Domain.ActivitySources;
 using Bloom.Application.ActivitySources;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 
@@ -127,5 +128,37 @@ public sealed class HandleActivityEventTests : ActivitySourceTestBase
 
         Assert.True(output.Removed);
         Assert.False((await ActivitySourceConnectionRepository.ByExternalAccount(Source.Name, AccountId)).HasValue);
+    }
+
+    [Fact]
+    public async Task Created_activity_waits_in_the_inbox_when_the_rules_say_so()
+    {
+        var connection = await Connect();
+        connection.SetInboxRules(InboxMode.Inbox, 20, []);
+        Source.Has(Activity());
+
+        var output = await Handle(ActivityChange.Created);
+
+        Assert.Equal(ActivityEventOutcome.Queued, output.Outcome);
+        Assert.Null(await ImportedWorkout());
+        Assert.Equal(1, await InboxActivityRepository.CountPending(User.Id));
+    }
+
+    [Fact]
+    public async Task A_dismissed_activity_is_not_brought_back_by_an_update()
+    {
+        var connection = await Connect();
+        connection.SetInboxRules(InboxMode.Inbox, 20, []);
+        Source.Has(Activity());
+        await Handle(ActivityChange.Created);
+        var item = (await InboxActivityRepository.Pending(User.Id)).Single();
+        item.Dismiss();
+        await InboxActivityRepository.Save(item);
+
+        var output = await Handle(ActivityChange.Updated);
+
+        Assert.Equal(ActivityEventOutcome.NothingToDo, output.Outcome);
+        Assert.Null(await ImportedWorkout());
+        Assert.Equal(0, await InboxActivityRepository.CountPending(User.Id));
     }
 }

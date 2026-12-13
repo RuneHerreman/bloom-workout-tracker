@@ -2404,7 +2404,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<bool>("Deload");
 
-                            b1.Property<int>("RirDelta");
+                            b1.Property<int>("RepsDelta");
+
+                            b1.Property<int?>("Rir");
 
                             b1.Property<int>("SetDelta");
 

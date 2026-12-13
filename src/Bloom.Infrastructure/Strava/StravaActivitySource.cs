@@ -127,6 +127,8 @@ public class StravaActivitySource(
             // the bare status code alone isn't enough to diagnose a failed import.
             var body = await resp.Content.ReadAsStringAsync(ct);
             logger.LogWarning("Strava activities request failed with {Status}: {Body}", (int)resp.StatusCode, body);
+            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                throw new ActivitySourceAccessRevokedException("Strava no longer accepts Bloom's access. Reconnect Strava in your profile.");
         }
         resp.EnsureSuccessStatusCode();
         var raw = await resp.Content.ReadFromJsonAsync<List<StravaActivity>>(JsonOpts, ct) ?? [];

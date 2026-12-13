@@ -107,6 +107,19 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return true;
     }
 
+    /// <summary>
+    /// When the workout really started and ended, if that is known: from the device's recording, or from a GPS track
+    /// (it starts at <see cref="LoggedAt"/> and lasts its cardio time). Null for a workout logged by hand, which is
+    /// stamped when it was logged, often after the session.
+    /// </summary>
+    public (DateTime Start, DateTime End)? KnownTimeSpan()
+    {
+        if (Activity is { } a) return (a.StartedAtUtc, a.StartedAtUtc.AddSeconds(a.ElapsedSeconds));
+        if (!_loggedExercises.Any(e => e.GpxData is not null)) return null;
+        var length = _loggedExercises.SelectMany(e => e.CardioSets).Aggregate(TimeSpan.Zero, (t, set) => t + (set.Duration?.Value ?? TimeSpan.Zero));
+        return length > TimeSpan.Zero ? (LoggedAt, LoggedAt + length) : null;
+    }
+
     /// <summary>Links the device's recording of this workout (a merge from the inbox). Returns whether anything changed.</summary>
     public bool AttachActivity(WorkoutActivity activity)
     {

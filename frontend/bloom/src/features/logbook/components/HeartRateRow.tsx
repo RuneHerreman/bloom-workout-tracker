@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Crosshair } from "lucide-react";
+import { Check, ChevronDown, Crosshair } from "lucide-react";
 import TimeChart, { type ChartPoint } from "../../../components/charts/TimeChart.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Button from "../../../components/ui/Button.tsx";
@@ -69,7 +69,8 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
         <>
             <button type="button" className="log-summary-disclosure" aria-expanded={open} onClick={toggle}>
                 <span>Heart rate</span>
-                <span className="log-summary-disclosure-names">{closed ? `${closed} bpm` : facts}</span>
+                {/* Open, the readout under it says the same in big: the summary only names it while closed. */}
+                <span className="log-summary-disclosure-names">{open ? "" : closed ? `${closed} bpm` : facts}</span>
                 <ChevronDown size={16} aria-hidden />
             </button>
             {open && (
@@ -81,7 +82,7 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                     {points.length > 1 ? (
                         <TimeChart points={points} span={step} selected={selected} onSelect={setSelected} label="Heart rate during the workout" height={placing ? 190 : 160}
                             ticks={points.filter((_, i) => i % tickEvery === 0).map(p => ({ t: p.t, label: clock(p.t) }))}
-                            markers={placing ? tiles.flatMap((s, i) => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(i + 1) }] : []; }) : undefined}
+                            markers={placing ? tiles.flatMap(s => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(s.number) }] : []; }) : undefined}
                             series={[{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
                                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
                     ) : !loading && (
@@ -89,9 +90,7 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                     )}
                     {placing && (
                         <div className="log-hr-sets">
-                            <p className="log-hr-note">
-                                {confirmed ? "Each set's peak is confirmed." : "Bloom matched the peaks to your sets in order. Check them before they count."}
-                            </p>
+                            {!confirmed && <p className="log-hr-note">Bloom matched the peaks to your sets in order. Check them before they count.</p>}
                             {/* Grouped per exercise, numbered within it like the exercise card: "Bench Press", Set 1, Set 2… */}
                             {[...new Set(tiles.map(t => t.exerciseOrder))].map(order => (
                                 <section key={order} className="peak-editor-group" aria-label={tiles.find(t => t.exerciseOrder === order)!.name}>
@@ -111,9 +110,12 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                                     </div>
                                 </section>
                             ))}
-                            <Button size="sm" variant={confirmed ? "ghost" : "soft"} icon={<Crosshair aria-hidden />} onClick={() => setEditing(0)}>
-                                {confirmed ? "Edit peaks" : "Check set peaks"}
-                            </Button>
+                            <div className="log-hr-actions">
+                                {confirmed && <span className="log-hr-confirmed"><Check size={14} aria-hidden /> Confirmed</span>}
+                                <Button size="sm" variant={confirmed ? "ghost" : "soft"} icon={<Crosshair aria-hidden />} onClick={() => setEditing(0)}>
+                                    {confirmed ? "Edit peaks" : "Check set peaks"}
+                                </Button>
+                            </div>
                         </div>
                     )}
                     {editing != null && placing && (

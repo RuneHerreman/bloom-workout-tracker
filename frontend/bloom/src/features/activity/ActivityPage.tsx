@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { MapPinOff } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader.tsx";
+import { useLoad } from "../insights/metric/useLoad.ts";
+import { getLogs, peekLogs } from "../logbook/api.ts";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
@@ -70,14 +72,18 @@ function ActivityContent({ id }: { id: string }) {
 
     const settled = result?.id === id ? result : null;
     const streams = settled?.streams;
-    const subtitle = streams
-        ? new Date(streams.startedAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    // The workout's own name leads ("Morning run"); the sport and when go under it.
+    const logs = useLoad("logs", getLogs, peekLogs);
+    const name = logs.data?.find(l => l.id === id)?.name?.trim();
+    const when = streams
+        ? new Date(streams.startedAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
         : undefined;
+    const subtitle = streams ? [name ? sportLabel(streams.sport) : null, when].filter(Boolean).join(" · ") : undefined;
 
     return (
         <div className="activity-page">
             <PageHeader
-                title={streams ? sportLabel(streams.sport) : "Activity"}
+                title={name || (streams ? sportLabel(streams.sport) : "Activity")}
                 subtitle={subtitle}
                 back={{ to: `/logbook/${id}`, label: "Logbook", onClick: goBack }}
             />

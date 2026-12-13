@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { WorkoutTemplate } from "../api.ts";
-import { updateTemplate } from "../api.ts";
+import { createTemplate, updateTemplate } from "../api.ts";
 import type { TemplateExercise, PlannedSet } from "../api.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import ExerciseDragChip from "./ExerciseDragChip.tsx";
@@ -34,6 +34,11 @@ interface TemplateDetailProps {
     userGear?: string[];
     autoFocusTitle?: boolean;
     onExerciseCreated?: (exercise: Exercise) => void;
+    /** A new template not saved yet: kept on this device (`onDraftChange`), created on the server by Save. */
+    isDraft?: boolean;
+    onDraftChange?: (draft: WorkoutTemplate) => void;
+    /** The draft was saved as a real template with this id. */
+    onDraftSaved?: (id: string, name: string, exercises: TemplateExercise[]) => void;
 }
 
 const COMPACT_KEY = "bloom.templates.compact";
@@ -45,7 +50,7 @@ const asRead = (ex: TemplateExercise) => ({
     sets: ex.sets.map(s => ({ ...s, rir: s.rir ?? null, weight: null, weightUnit: null })),
 });
 
-function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, onShare, userGear, autoFocusTitle, onExerciseCreated }: TemplateDetailProps) {
+function TemplateDetail({ template, exercises, onDelete, onSave, pendingExerciseId, onExerciseAdded, onDirtyChange, onLogWorkout, onExport, onShare, userGear, autoFocusTitle, onExerciseCreated, isDraft = false, onDraftChange, onDraftSaved }: TemplateDetailProps) {
     const [templateExercises, setTemplateExercises] = useState<TemplateExercise[]>(() =>
         [...template.exercises].sort((a, b) => a.order - b.order)
     );
@@ -151,8 +156,14 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             })),
         }));
 
-    const hasChanges = name !== template.name ||
+    // A draft is kept on every edit, so it is never "unsaved"; it can be saved once it has a name or an exercise.
+    const edited = name !== template.name ||
         JSON.stringify(normalize(templateExercises)) !== JSON.stringify(normalize(template.exercises));
+    const hasChanges = !isDraft && edited;
+    const canSave = isDraft ? templateExercises.length > 0 || name.trim() !== "" : hasChanges;
+    useEffect(() => {
+        if (isDraft) onDraftChange?.({ ...template, name, exercises: templateExercises });
+    }, [isDraft, name, templateExercises]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleSaveRef = useRef(handleSave);
     handleSaveRef.current = handleSave;
@@ -191,6 +202,12 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         setError(null);
         try {
             const cleaned = templateExercises.map(ex => ({ ...ex, note: ex.note?.trim() ? ex.note.trim() : null }));
+            const finalName = name.trim() || "Untitled template";
+            if (isDraft) {
+                const id = await createTemplate(finalName, cleaned);
+                onDraftSaved?.(id, finalName, cleaned);
+                return;
+            }
             await updateTemplate(template.id, name, cleaned);
             setTemplateExercises(cleaned);
             onSave(template.id, name, cleaned);
@@ -204,9 +221,9 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
     return (
         <div className="detail-view template-detail-view">
             {error && <div className="error-banner">{error}</div>}
-            {showSticky && hasChanges && (
+            {showSticky && canSave && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
-                    <Button text="Save changes" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                    <Button text="Save" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
                 </div>
             )}
             <div className="detail-header">
@@ -214,6 +231,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     ref={titleInputRef}
                     className="template-title-input"
                     aria-label="Template name"
+                    placeholder="Name this template"
                     value={name}
                     onChange={e => setName(e.target.value)}
                 />
@@ -221,14 +239,15 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     {compact
                         ? <UiButton icon={<Pencil aria-hidden />} onClick={() => showCompact(false)}>Edit</UiButton>
                         : <UiButton variant="ghost" iconOnly label="Compact view" icon={<Rows3 aria-hidden />} onClick={() => showCompact(true)} />}
-                    {hasChanges && <UiButton icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>Save</UiButton>}
-                    {onLogWorkout && (
+                    {isDraft && <span className="draft-badge" title="Kept on this device until you save">Draft · not saved yet</span>}
+                    {(hasChanges || isDraft) && <UiButton variant={isDraft ? "primary" : "secondary"} icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>Save</UiButton>}
+                    {onLogWorkout && !isDraft && (
                         <UiButton variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>Log workout</UiButton>
                     )}
                     <Menu actions={[
-                        ...(onShare ? [{ label: "Share", icon: <Share2 size={16} />, onSelect: () => onShare(template) } satisfies MenuAction] : []),
-                        ...(onExport ? [{ label: "Export this template", icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
-                        { label: "Delete template", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(template.id) },
+                        ...(onShare && !isDraft ? [{ label: "Share", icon: <Share2 size={16} />, onSelect: () => onShare(template) } satisfies MenuAction] : []),
+                        ...(onExport && !isDraft ? [{ label: "Export this template", icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
+                        { label: isDraft ? "Discard draft" : "Delete template", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(template.id) },
                     ]} />
                 </div>
             </div>

@@ -29,7 +29,7 @@ function niceTicks(lo: number, hi: number, steps: number[], target = 5): number[
 const KM_STEPS = [0.25, 0.5, 1, 2, 5, 10, 20, 25, 50, 100];
 const SEC_STEPS = [30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
 
-/** The five zones as stripes behind the heart-rate line: each runs from the previous bound to its own. */
+/** The five zones colour the heart-rate line: each runs from the previous bound to its own. */
 const zoneBands = (bounds: number[]): ChartBand[] =>
     Array.from({ length: bounds.length + 1 }, (_, z) => ({ from: z === 0 ? null : bounds[z - 1], to: z === bounds.length ? null : bounds[z], color: zoneColourVar(z) }));
 
@@ -95,13 +95,18 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
 
     if (specs.length === 0) return null;
     const backdrop = hasValues(streams.eleM) ? streams.eleM : null;
+    // The clock time of the cursor, from the start and the seconds into the activity: when it happened, not only how far in.
+    const clockAt = (i: number) => streams.timeS?.[i] != null
+        ? new Date(new Date(streams.startedAt).getTime() + streams.timeS[i]! * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+        : null;
+    const at = cursor != null ? clockAt(cursor) : null;
 
     return (
         <div className="activity-charts">
             <div className="activity-charts-bar">
                 <p className="activity-cursor-readout" aria-live="off" title="Hover or tap a chart to follow along on the map. Drag across it to select a stretch.">
                     {cursor != null
-                        ? <>{axis === "time" ? formatClock(xs[cursor]) : `${xs[cursor].toFixed(2)} km`}
+                        ? <>{at && <b>{at} · </b>}{axis === "time" ? formatClock(xs[cursor]) : `${xs[cursor].toFixed(2)} km`}
                             {axis === "time" ? ` · ${(streams.distanceM[cursor] / 1000).toFixed(2)} km` : streams.timeS ? ` · ${formatClock(streams.timeS[cursor])}` : ""}</>
                         : "Hover or tap a chart"}
                 </p>
@@ -118,6 +123,7 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
                     xDomain={xDomain}
                     xTicks={xTicks}
                     formatX={formatX}
+                    at={at}
                     xLabel={xLabel}
                     cursor={cursor}
                     onCursor={onCursor}

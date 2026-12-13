@@ -138,9 +138,9 @@ const FOODS: DemoFood[] = [
 const LOG_MONTHS: { label: string; count: number; logs: { name: string; meta: string; type: string; active?: boolean }[] }[] = [
     { label: "December", count: 1, logs: [{ name: "First day back ouleh", meta: "6d ago · 4 ex · 9 sets", type: "strength", active: true }] },
     { label: "November", count: 3, logs: [
-        { name: "Legs", meta: "Nov 18, 2026 · 5 ex · 15 sets", type: "strength" },
-        { name: "Pull", meta: "Nov 6, 2026 · 4 ex · 12 sets", type: "strength" },
-        { name: "Walk", meta: "Sep 11, 2026 · 1 ex · 1 set", type: "cardio" },
+        { name: "Legs", meta: "18 Nov · 5 ex · 15 sets", type: "strength" },
+        { name: "Pull", meta: "6 Nov · 4 ex · 12 sets", type: "strength" },
+        { name: "Walk", meta: "11 Sep · 1 ex · 1 set", type: "cardio" },
     ] },
 ];
 
@@ -301,6 +301,8 @@ function FormsDemo() {
                         <FilterMenu label="Muscles" options={MUSCLES} selected={muscles} onChange={setMuscles} />
                         <Button icon={<Plus aria-hidden />}>New</Button>
                         <FilterMenu label="Sort" single options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }, { value: "vol", label: "Most volume" }]} selected={sort} onChange={setSort} />
+                        <FilterMenu label="Sort" single trigger={{ content: "Own trigger", className: "ui-btn soft" }}
+                            options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }]} selected={sort} onChange={setSort} />
                     </Toolbar>
                 </Card>
                 <div className="gallery-row">

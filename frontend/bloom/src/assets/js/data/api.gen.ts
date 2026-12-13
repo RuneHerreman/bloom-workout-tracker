@@ -4148,7 +4148,9 @@ export interface components {
         };
         ProgramWeekData: {
             /** Format: int32 */
-            rirDelta: number | string;
+            rir: null | number | string;
+            /** Format: int32 */
+            repsDelta: number | string;
             /** Format: int32 */
             setDelta: number | string;
             deload: boolean;

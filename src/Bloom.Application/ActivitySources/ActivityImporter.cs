@@ -92,16 +92,10 @@ public class ActivityImporter(
                 // Cardio kinds belong to the Cardio module, whichever source they come from.
                 if (!cardioOn && CardioCategories.Contains(listed.Category ?? string.Empty)) continue;
 
-                if (rules is not null)
+                if (rules is not null && await WaitsInInbox(source, listed, rules, uow, ct))
                 {
-                    var item = InboxActivity.Create(userId, source.Name, listed.Id, listed.Name, listed.Exercise, listed.Category ?? "other", listed.StartedAt,
-                        listed.ElapsedSeconds, listed.MovingSeconds, listed.DistanceMeters, listed.AvgHeartRate, listed.Kcal, listed.HasTrack);
-                    if (!rules.AutoAccepts(item) || (rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0))
-                    {
-                        await inboxRepo.Save(item);
-                        queued++;
-                        continue;
-                    }
+                    queued++;
+                    continue;
                 }
 
                 // A list entry may leave out the rating (Strava's does); the full activity has it. That's one more
@@ -133,6 +127,19 @@ public class ActivityImporter(
         }
 
         return (imported, newest);
+    }
+
+    /// <summary>
+    /// Puts a new activity in the inbox when the person's rules want to see it first (not one of the kinds or long enough
+    /// to log at once, or it overlaps a workout of theirs). False: the rules take it, log it. Saved, not yet committed.
+    /// </summary>
+    public static async Task<bool> WaitsInInbox(IActivitySource source, SourceActivity activity, ActivitySourceConnection rules, IUnitOfWork uow, CancellationToken ct)
+    {
+        var item = InboxActivity.Create(rules.UserId, source.Name, activity.Id, activity.Name, activity.Exercise, activity.Category ?? "other", activity.StartedAt,
+            activity.ElapsedSeconds, activity.MovingSeconds, activity.DistanceMeters, activity.AvgHeartRate, activity.Kcal, activity.HasTrack);
+        if (rules.AutoAccepts(item) && !(rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0)) return false;
+        await uow.Repo<IInboxActivityRepository>().Save(item);
+        return true;
     }
 
     /// <summary>

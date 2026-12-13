@@ -3,7 +3,7 @@ import { getTemplates } from "../../templates/api.ts";
 import type { WorkoutTemplate } from "../../templates/api.ts";
 import type { LoggedWorkout } from "../api.ts";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import Button from "../../../components/general/ButtonComponent.tsx";
+import UiButton from "../../../components/ui/Button.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { Plus, PenLine } from "lucide-react";
 
@@ -38,6 +38,7 @@ function StartSessionOverlay({ draft, onFromTemplate, onBlank, onResumeDraft, on
                         </span>
                     </button>
                 )}
+                <UiButton variant="soft" block icon={<Plus aria-hidden />} onClick={onBlank}>Empty workout</UiButton>
                 <p className="start-session-label">From a template</p>
                 {templates === null ? (
                     <div className="start-session-grid">
@@ -57,8 +58,6 @@ function StartSessionOverlay({ draft, onFromTemplate, onBlank, onResumeDraft, on
                 ) : (
                     <p className="start-session-empty">No templates yet</p>
                 )}
-                <Button style="grey" onClick={onBlank} icon={<Plus size={14} />} text="Create workout" />
-                <p className="start-session-hint">Grey numbers are what you did last time: leave a field empty to keep them. Nothing is saved until you press Save.</p>
             </div>
         </Overlay>
     );

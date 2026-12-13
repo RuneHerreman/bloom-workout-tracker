@@ -184,7 +184,6 @@
 .activity-tick { fill: var(--ink-muted); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
 .activity-line { fill: none; stroke: var(--chart-color); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .activity-area { fill: var(--chart-color); fill-opacity: 0.22; }
-.activity-band { fill-opacity: 0.16; }
 .activity-backdrop { fill: var(--act-ele); fill-opacity: 0.12; }
 .activity-cursor line { stroke: var(--ink-muted); stroke-width: 1; }
 .activity-cursor circle { fill: var(--chart-color); stroke: var(--surface-lighter); stroke-width: 2; }
@@ -383,25 +382,7 @@
 .best-efforts tbody tr.is-selected { background: var(--primary-faded); }
 .best-effort-value { font-weight: 600; color: var(--dark-text); }
 .best-efforts .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.best-effort-show {
-    min-width: 3.25rem;
-    min-height: 1.75rem;
-    padding: 0.2rem 0.7rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface-lighter);
-    font: inherit;
-    font-size: var(--text-sm);
-    color: var(--ink);
-    cursor: pointer;
-}
-.best-effort-show:hover { background: var(--surface-less-light); }
-.best-effort-show[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; }
-.best-effort-show:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0.0625rem; }
 
-@media (max-width: 768px) {
-    .best-effort-show { min-height: 2.75rem; min-width: 2.75rem; }
-}
 
 @media (max-width: 480px) {
   .best-efforts th, .best-efforts td { padding: 0.5rem 0.6rem; }
@@ -416,3 +397,9 @@
 .activity-hr-gaps p { display: flex; flex-direction: column; gap: 0.125rem; flex: 1; min-width: 0; margin: 0; }
 .activity-hr-gaps-title { font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .activity-hr-gaps-sub { font-size: var(--text-xs); color: var(--ink-muted); }
+/* On an activity the zones fill the card: a bar per zone shows its share at a glance (Strava, Garmin). */
+.activity-zones .zones-table-scroll { max-width: none; border: none; background: none; box-shadow: none; }
+.activity-zones-table .zones-bar-col { width: 40%; text-align: left; }
+.zones-bar { display: block; height: 0.5rem; min-width: 0.125rem; border-radius: 999px; }
+.activity-zones .zones-hint { display: flex; align-items: center; gap: 0.375rem; }
+@media (max-width: 480px) { .activity-zones-table .zones-bar-col { display: none; } }
