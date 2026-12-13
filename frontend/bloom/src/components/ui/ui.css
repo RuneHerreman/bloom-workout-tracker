@@ -288,8 +288,13 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-table-wrap { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .ui-table-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: var(--btn-height); }
 .ui-table-bar-end { margin-left: auto; display: flex; gap: 0.5rem; }
-.ui-table-bar.bulk { flex-wrap: nowrap; gap: 0.25rem; padding: 0 0.25rem 0 0.75rem; border-radius: var(--btn-radius); background: color-mix(in srgb, var(--primary-light) 10%, transparent); }
-.ui-table-picked { margin-right: auto; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+/* Rows picked: the toolbar becomes one pill bar, the select-all box and count first, the actions at full size after it. */
+.ui-table-bar.bulk {
+    flex-wrap: nowrap; gap: 0.5rem; padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border-radius: var(--btn-radius); background: var(--surface-less-light); box-shadow: var(--shadow-sm);
+}
+.ui-table-picked { margin-right: auto; min-width: 0; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.ui-table-picked .ui-check-label { gap: 0.625rem; }
 .ui-table-clear { display: flex; align-items: center; justify-content: center; width: 1.875rem; height: 1.875rem; padding: 0; border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink-muted); cursor: pointer; }
 .ui-table-clear:hover { color: var(--ink); background: var(--surface-less-light); }
 .ui-table-empty { padding: 1rem 0; }
@@ -808,3 +813,11 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-list-lead .ui-check { position: absolute; inset: 0; margin: auto; opacity: 0; }
 .ui-list-row:hover .ui-list-lead .ui-check, .ui-list-lead:focus-within .ui-check, .ui-list.picking .ui-list-lead .ui-check, .ui-list-lead .ui-check:checked { opacity: 1; }
 .ui-list-row:hover .ui-list-lead-icon, .ui-list-lead:focus-within .ui-list-lead-icon, .ui-list.picking .ui-list-lead-icon, .ui-list-row[data-state="selected"] .ui-list-lead-icon { visibility: hidden; }
+
+/* A phone: the selection bar takes two lines, the count with its box above, the actions below at full width. */
+@media (max-width: 640px) {
+    .ui-table-bar.bulk { flex-wrap: wrap; gap: 0.5rem; padding: 0.625rem 0.625rem 0.625rem 0.875rem; border-radius: var(--radius-lg); }
+    .ui-table-bar.bulk .ui-table-picked { flex: 1 1 calc(100% - 3rem); order: -2; }
+    .ui-table-bar.bulk > .ui-btn:not(.icon-only) { flex: 1 1 0; }
+    .ui-table-bar.bulk > .ui-tip-anchor { order: -1; }
+}

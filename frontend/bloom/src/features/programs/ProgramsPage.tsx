@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarRange, Pencil, Play, Square, Trash2 } from "lucide-react";
+import { CalendarRange, FileInput, Pencil, Play, Share2, Square, Trash2 } from "lucide-react";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
-import Menu from "../../components/ui/Menu.tsx";
+import Menu, { type MenuAction } from "../../components/ui/Menu.tsx";
+import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
+import Overlay from "../../components/general/OverlayComponent.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
+import { useToast } from "../../context/ToastContext.tsx";
 import { localToday } from "../body/api.ts";
+import { searchExercises } from "../exercises/api.ts";
 import { getLogs, type LoggedWorkout } from "../logbook/api.ts";
 import { getTemplates, type WorkoutTemplate } from "../templates/api.ts";
 import { deleteProgram, getPrograms, moveProgramWorkout, saveProgram, setProgramStart } from "./api.ts";
@@ -16,19 +20,26 @@ import ProgramEditor from "./ProgramEditor.tsx";
 import ProgramWeek from "./ProgramWeek.tsx";
 import StartProgramDialog from "./StartProgramDialog.tsx";
 import { activeProgram } from "./programMath.ts";
+import { buildProgramFile, importProgram, readProgramFile, shareProgram, type SharedProgramBody } from "./share.ts";
 import type { CreateProgramBody, ProgramData } from "./types.ts";
 import "./programs.css";
 
 interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[] }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 function ProgramsContent() {
     const today = localToday();
+    const { showToast } = useToast();
     const [data, setData] = useState<Loaded | null>(null);
     const [error, setError] = useState<string | null>(null);
     /** The program being edited; "new" for a new one. */
     const [editing, setEditing] = useState<ProgramData | "new" | null>(null);
     const [starting, setStarting] = useState<ProgramData | null>(null);
+    const [shared, setShared] = useState<{ body: SharedProgramBody | null; error: string | null } | null>(null);
+    const [importing, setImporting] = useState(false);
     const list = useRef<HTMLDivElement>(null);
+    const fileRef = useRef<HTMLInputElement>(null);
 
     const load = useCallback(() => Promise.all([getPrograms(), getTemplates(), getLogs()])
         .then(([programs, templates, logs]) => setData({ programs, templates, logs }))
@@ -50,13 +61,63 @@ function ProgramsContent() {
         await saveProgram(editing === "new" || !editing ? null : editing.id, body);
         await load();
         setEditing(null);
+        showToast({ message: `Saved “${body.name}”` });
+    }
+
+    async function share(program: ProgramData) {
+        try {
+            const exercises = Object.fromEntries((await searchExercises()).map(e => [e.id, e]));
+            const result = await shareProgram(buildProgramFile(program, data!.templates, exercises));
+            if (result === "downloaded") showToast({ message: `Saved “${program.name}” as a file to send` });
+        } catch (e) {
+            showToast({ message: (e as Error).message });
+        }
+    }
+
+    async function confirmImport() {
+        if (!shared?.body) return;
+        setImporting(true);
+        try {
+            const program = await importProgram(shared.body);
+            setShared(null);
+            await load();
+            showToast({ message: `Imported “${program.name}”` });
+        } catch (e) {
+            setShared({ body: null, error: (e as Error).message ?? (e as { error?: string }).error ?? "Couldn't import that file." });
+        } finally {
+            setImporting(false);
+        }
+    }
+
+    function actionsFor(p: ProgramData): MenuAction[] {
+        return [
+            p.startDate
+                ? { label: "Stop", icon: <Square size={16} />, onSelect: () => void change(() => setProgramStart(p.id, { startDate: null, repeats: false })) }
+                : { label: "Start", icon: <Play size={16} />, onSelect: () => setStarting(p) },
+            { label: "Edit", icon: <Pencil size={16} />, onSelect: () => setEditing(p) },
+            { label: "Share", icon: <Share2 size={16} />, onSelect: () => void share(p) },
+            { label: "Delete", icon: <Trash2 size={16} />, danger: true, onSelect: () => { if (window.confirm(`Delete “${p.name}”? Your templates and workouts stay.`)) void change(() => deleteProgram(p.id)); } },
+        ];
     }
 
     const running = data && activeProgram(data.programs);
+    const others = data?.programs.filter(p => p !== running) ?? [];
 
     return (
         <div className="insights-page tool-page programs-page">
-            <HeaderComponent title="Programs" action={<HeaderAddButton label="New program" onClick={() => setEditing("new")} disabled={!data || !!editing} />} />
+            <HeaderComponent title="Programs" action={
+                <div className="header-action-group">
+                    <Menu label="Program actions" actions={[
+                        { label: "Import program", icon: <FileInput size={16} />, onSelect: () => fileRef.current?.click() },
+                    ]} />
+                    <HeaderAddButton label="New program" onClick={() => setEditing("new")} disabled={!data || !!editing} />
+                </div>
+            } />
+            <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) readProgramFile(file).then(body => setShared({ body, error: null }), err => setShared({ body: null, error: (err as Error).message }));
+            }} />
             <div className="programs-body" ref={list}>
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
                 {!data && !error && <p className="program-muted">Loading…</p>}
@@ -65,34 +126,55 @@ function ProgramsContent() {
                 )}
                 {data && !editing && running && (
                     <ProgramWeek key={`${running.id}-${running.startDate}`} program={running} templates={data.templates} logs={data.logs} today={today}
-                        onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))} />
+                        actions={actionsFor(running)} onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))} />
                 )}
                 {data && !editing && data.programs.length === 0 && (
                     <EmptyState variant="block" icon={<CalendarRange size={20} />} action={<Button onClick={() => setEditing("new")}>New program</Button>}>
-                        Plan your templates over the week.
+                        Plan a block of weeks: your templates on days, RIR and reps per week.
                     </EmptyState>
                 )}
-                {data && !editing && data.programs.map(p => (
-                    <Card as="section" key={p.id} className="program-card">
-                        <div>
-                            <h2 className="program-title">{p.name}</h2>
-                            <p className="program-muted">
-                                {`${p.weeks.length} ${p.weeks.length === 1 ? "week" : "weeks"} · ${p.days.length} ${p.days.length === 1 ? "day" : "days"} a week${p.startDate ? " · Running" : ""}`}
-                            </p>
-                        </div>
-                        <Menu label={`${p.name} actions`} actions={[
-                            p.startDate
-                                ? { label: "Stop", icon: <Square size={16} />, onSelect: () => void change(() => setProgramStart(p.id, { startDate: null, repeats: false })) }
-                                : { label: "Start", icon: <Play size={16} />, onSelect: () => setStarting(p) },
-                            { label: "Edit", icon: <Pencil size={16} />, onSelect: () => setEditing(p) },
-                            { label: "Delete", icon: <Trash2 size={16} />, danger: true, onSelect: () => { if (window.confirm(`Delete “${p.name}”? Your templates and workouts stay.`)) void change(() => deleteProgram(p.id)); } },
-                        ]} />
-                    </Card>
-                ))}
+                {data && !editing && others.length > 0 && (
+                    <section className="program-list" aria-label={running ? "Other programs" : "Programs"}>
+                        {running && <SectionHeader title="Other programs" />}
+                        {others.map(p => (
+                            <Card as="article" key={p.id} className="program-card">
+                                <div>
+                                    <h3 className="program-title">{p.name}</h3>
+                                    <p className="program-muted">{`${plural(p.weeks.length, "week")} · ${plural(p.days.length, "day")} a week`}</p>
+                                </div>
+                                <Button size="sm" variant="soft" icon={<Play aria-hidden />} onClick={() => setStarting(p)}>Start</Button>
+                                <Menu label={`${p.name} actions`} actions={actionsFor(p).slice(1)} />
+                            </Card>
+                        ))}
+                    </section>
+                )}
             </div>
             {starting && (
-                <StartProgramDialog name={starting.name} today={today} anchor={list} onClose={() => setStarting(null)}
+                <StartProgramDialog name={starting.name} today={today} anchor={list} replaces={running && running.id !== starting.id ? running.name : null}
+                    onClose={() => setStarting(null)}
                     onStart={(startDate, repeats) => { const id = starting.id; setStarting(null); void change(() => setProgramStart(id, { startDate, repeats })); }} />
+            )}
+            {shared && (
+                <Overlay title="Import program" subtitle={shared.body?.name} onClose={() => setShared(null)}>
+                    <div className="program-import">
+                        {shared.error && <div className="error-banner" role="alert">{shared.error}</div>}
+                        {shared.body && (
+                            <>
+                                <p className="program-muted">{`${plural(shared.body.weeks.length, "week")} · ${plural(shared.body.days.length, "day")} a week`}</p>
+                                <ul className="program-import-days">
+                                    {shared.body.days.map(d => (
+                                        <li key={d.weekday}><span>{d.weekday}</span><span>{shared.body!.templates[d.template]?.name ?? "?"}</span></li>
+                                    ))}
+                                </ul>
+                                <p className="program-muted">{`Adds ${plural(shared.body.templates.length, "template")} to yours, as copies.`}</p>
+                            </>
+                        )}
+                        <div className="program-actions">
+                            {shared.body && <Button variant="primary" busy={importing} onClick={() => void confirmImport()}>Import</Button>}
+                            <Button variant="ghost" onClick={() => setShared(null)}>Cancel</Button>
+                        </div>
+                    </div>
+                </Overlay>
             )}
         </div>
     );

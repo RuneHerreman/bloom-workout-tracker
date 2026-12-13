@@ -134,7 +134,7 @@ function PeakEditor({ tiles, points, start, initial, guess, startAt, bounds, onS
 
                 {error && <p className="peak-editor-error" role="alert">{error}</p>}
                 <div className="peak-editor-foot">
-                    <Button size="sm" variant="ghost" icon={<RotateCcw aria-hidden />} onClick={() => { setPeaks(guess); setStep(0); }}>Bloom's guess</Button>
+                    <Button size="sm" variant="ghost" icon={<RotateCcw aria-hidden />} onClick={() => { setPeaks(guess); setStep(0); }}>Reset to Bloom's guess</Button>
                     <Button variant="primary" icon={<Check aria-hidden />} busy={saving} onClick={save}>Looks right</Button>
                 </div>
             </div>

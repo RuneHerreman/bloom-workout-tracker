@@ -11,7 +11,7 @@ public sealed class TrainingProgramTests
 
     private static TrainingProgram Program() => TrainingProgram.Create(
         new UserId(Guid.NewGuid()), "Push pull",
-        [ProgramDay.Create(DayOfWeek.Monday, Guid.NewGuid())], [ProgramWeek.Create(), ProgramWeek.Create(-1, -1, true)]);
+        [ProgramDay.Create(DayOfWeek.Monday, Guid.NewGuid())], [ProgramWeek.Create(), ProgramWeek.Create(1, -2, -1, true)]);
 
     [Fact]
     public void A_workout_moves_within_its_week_and_back()
@@ -43,4 +43,14 @@ public sealed class TrainingProgramTests
     [InlineData(17)]
     public void It_lasts_one_to_sixteen_weeks(int weeks) => Assert.Throws<ArgumentException>(() => TrainingProgram.Create(
         new UserId(Guid.NewGuid()), "Too long", [], Enumerable.Range(0, weeks).Select(_ => ProgramWeek.Create())));
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(6, 0)]
+    [InlineData(2, 6)]
+    public void A_week_keeps_rir_and_reps_in_range(int rir, int repsDelta) =>
+        Assert.Throws<ArgumentException>(() => ProgramWeek.Create(rir, repsDelta));
+
+    [Fact]
+    public void A_week_can_keep_the_templates_rir() => Assert.Null(ProgramWeek.Create(repsDelta: -2).Rir);
 }

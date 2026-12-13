@@ -24,6 +24,8 @@ public enum ActivityEventOutcome
     Deleted,
     /// <summary>Nothing to do: the activity is gone from the source, or there was no workout to delete.</summary>
     NothingToDo,
+    /// <summary>The person's rules want to see it first: it waits in the inbox.</summary>
+    Queued,
 }
 
 public sealed record HandleActivityEventOutput(ActivityEventOutcome Outcome);
@@ -71,6 +73,21 @@ public class HandleActivityEvent(
         {
             logger.LogInformation("{Source} activity {ActivityId} is not available (deleted or not visible); skipping", input.Source, input.ActivityId);
             return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
+        }
+
+        // A new activity goes through the same inbox rules as a sync. One the inbox already has stays as it is there:
+        // waiting, or dismissed for good.
+        var logged = await uow.Repo<ILoggedWorkoutRepository>().ByExternalId(conn.UserId, ActivityWorkoutMapper.ExternalId(input.Source, activity.Id), ct);
+        if (!logged.HasValue)
+        {
+            if (conn.InboxMode == InboxMode.Off) return new HandleActivityEventOutput(ActivityEventOutcome.Ignored);
+            if ((await uow.Repo<IInboxActivityRepository>().KnownIds(conn.UserId, input.Source, [activity.Id], ct)).Count > 0)
+                return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
+            if (await ActivityImporter.WaitsInInbox(source, activity, conn, uow, ct))
+            {
+                await uow.Do(ct);
+                return new HandleActivityEventOutput(ActivityEventOutcome.Queued);
+            }
         }
 
         var result = await importer.Upsert(source, token, activity, conn.UserId, uow, ct);

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { nearestIndex, type Series } from "../activityData.ts";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import { toRange, type Range } from "../rangeStats.ts";
@@ -30,7 +30,7 @@ export interface ChartSpec {
     trim?: boolean;
     /** What the header shows while nothing is hovered. */
     summary?: string;
-    /** Stripes drawn behind the line (heart-rate zones). Parts outside the visible range are clipped. */
+    /** Ranges that colour the line itself (heart-rate zones): the line takes the colour of the range it is in. */
     bands?: ChartBand[];
 }
 
@@ -43,6 +43,8 @@ interface Props {
     formatX: (v: number) => string;
     xLabel: string;
     cursor: number | null;
+    /** The clock time at the cursor ("08:14"), shown with the hovered value. */
+    at?: string | null;
     onCursor: (index: number | null) => void;
     /** Elevation profile drawn faintly behind the line (not for the elevation chart itself). */
     backdrop?: Series | null;
@@ -117,11 +119,12 @@ function segments(points: (readonly [number, number] | null)[]): string {
  * moving over any of them reports the sample under the pointer, and every chart draws the cursor
  * at that sample. Charts are drawn as SVG so the cursor can sit exactly on the sample.
  */
-function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCursor, backdrop, showXAxis, selection, onSelect }: Props) {
+function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, onCursor, backdrop, showXAxis, selection, onSelect }: Props) {
     const [ref, width] = useWidth();
     const height = M.top + PLOT_H + M.bottom + (showXAxis ? AXIS_H : 0);
     const plotW = Math.max(0, width - M.left - M.right);
 
+    const gradientId = `chart-${useId().replace(/:/g, "")}`;
     const geometry = useMemo(() => {
         const [x0, x1] = xDomain;
         const px = (x: number) => M.left + ((x - x0) / (x1 - x0 || 1)) * plotW;
@@ -152,14 +155,16 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
                     + `L${bpts[bpts.length - 1]![0].toFixed(1)} ${M.top + PLOT_H}Z`;
             }
         }
-        const bandRects = (spec.bands ?? []).flatMap(b => {
+        // A vertical gradient with hard stops at the bounds: each stretch of the line is drawn in the colour of its range.
+        const offset = (v: number) => Math.min(1, Math.max(0, (py(v) - M.top) / PLOT_H));
+        const bandStops = (spec.bands ?? []).flatMap(b => {
             const top = Math.min(hi, b.to ?? hi), bottom = Math.max(lo, b.from ?? lo);
             if (top <= bottom) return [];
-            const ys = [py(top), py(bottom)];
-            return [{ y: Math.min(...ys), height: Math.abs(ys[0] - ys[1]), color: b.color }];
-        });
+            const [a, z] = [offset(top), offset(bottom)].sort((m, n) => m - n);
+            return [{ offset: a, color: b.color }, { offset: z, color: b.color }];
+        }).sort((m, n) => m.offset - n.offset);
         const yTicks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1].map(v => ({ v, y: py(v) }));
-        return { px, py, line, area, back, yTicks, bandRects };
+        return { px, py, line, area, back, yTicks, bandStops };
     }, [spec, xs, xDomain, plotW, backdrop]);
 
     const pointAt = (clientX: number, el: Element) => {
@@ -237,6 +242,8 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
     };
 
     const cv = cursor != null ? spec.values[cursor] : null;
+    /** The colour of the range a value falls in, for the cursor's dot. */
+    const bandAt = (v: number) => spec.bands?.find(b => (b.from == null || v >= b.from) && (b.to == null || v < b.to))?.color;
     const cx = cursor != null && width > 0 ? geometry.px(xs[cursor]) : null;
 
     return (
@@ -244,7 +251,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
             <div data-testid={`${spec.key}-value`} aria-live="off">
                 <ChartReadout compact
                     rest={{ label: spec.title, value: spec.summary ?? "" }}
-                    hovered={cursor != null ? { label: spec.title, value: cv != null ? spec.format(cv) : "no reading", unit: cv != null ? spec.unit : undefined } : null} />
+                    hovered={cursor != null ? { label: at ? `${spec.title} · ${at}` : spec.title, value: cv != null ? spec.format(cv) : "no reading", unit: cv != null ? spec.unit : undefined } : null} />
             </div>
             <div
                 ref={ref}
@@ -267,9 +274,13 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
                         onPointerCancel={onUp}
                         onPointerLeave={onLeave}
                     >
-                        {geometry.bandRects.map((b, i) => (
-                            <rect key={i} className="activity-band" x={M.left} width={plotW} y={b.y} height={b.height} style={{ fill: b.color }} />
-                        ))}
+                        {geometry.bandStops.length > 0 && (
+                            <defs>
+                                <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={M.top} y2={M.top + PLOT_H}>
+                                    {geometry.bandStops.map((st, i) => <stop key={i} offset={st.offset} style={{ stopColor: st.color }} />)}
+                                </linearGradient>
+                            </defs>
+                        )}
                         {selection && (
                             <rect
                                 className="activity-selection"
@@ -297,11 +308,11 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, onCu
                         ))}
                         {geometry.back && <path className="activity-backdrop" d={geometry.back} />}
                         {geometry.area && <path className="activity-area" d={geometry.area} />}
-                        <path className="activity-line" d={geometry.line} />
+                        <path className="activity-line" d={geometry.line} style={geometry.bandStops.length ? { stroke: `url(#${gradientId})`, strokeWidth: 2.25 } : undefined} />
                         {cx != null && (
                             <g className="activity-cursor" data-x={cx.toFixed(1)}>
                                 <line x1={cx} x2={cx} y1={M.top} y2={M.top + PLOT_H} />
-                                {cv != null && <circle cx={cx} cy={geometry.py(cv)} r={4} />}
+                                {cv != null && <circle cx={cx} cy={geometry.py(cv)} r={4} style={bandAt(cv) ? { fill: bandAt(cv) } : undefined} />}
                             </g>
                         )}
                     </svg>

@@ -5,7 +5,7 @@ import {
     type ColumnDef, type ColumnFiltersState, type FilterFn, type Row, type RowData, type RowSelectionState, type SortingState,
     type Table, type VisibilityState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, ListFilter, X } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, ListChecks, ListFilter, X } from "lucide-react";
 import Chip from "./Chip.tsx";
 import Sheet from "./Sheet.tsx";
 import Button from "./Button.tsx";
@@ -78,8 +78,9 @@ interface DataTableProps<T> {
     /**
      * List layout: each row is this (no column headers), between its checkbox and its actions, and sorting moves to a
      * Sort menu in the toolbar. For lists you act on (an inbox) rather than compare across columns.
+     * `grouped`: the rows sit under `groupBy` headings now (sorted by that column), so the row can leave that part out.
      */
-    renderRow?: (row: T) => ReactNode;
+    renderRow?: (row: T, context: { grouped: boolean }) => ReactNode;
     /** List layout: a heading over each run of rows with the same label, while sorted by `column` ("Saturday 12 December"). */
     groupBy?: { column: string; label: (row: T) => string };
     /** List layout: what starts each row (an icon); with `bulkActions` it turns into the row's checkbox on hover or tap. */
@@ -161,7 +162,12 @@ function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, f
         <div className="ui-table-wrap">
             {picked.length > 0 && bulkActions ? (
                 <div className="ui-table-bar bulk" role="toolbar" aria-label={`Selected ${label.toLowerCase()}`}>
-                    <span className="ui-table-picked" aria-live="polite">{picked.length} selected</span>
+                    {/* The box picks every matching row, on every page, or none. */}
+                    <span className="ui-table-picked" aria-live="polite">
+                        <Checkbox label={`${picked.length} of ${matching} selected`} checked={table.getIsAllRowsSelected()}
+                            ref={el => { if (el) el.indeterminate = table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected(); }}
+                            onChange={e => table.toggleAllRowsSelected(e.target.checked)} />
+                    </span>
                     {bulkActions(picked.map(r => r.original), clearSelection)}
                     <Button variant="ghost" size="sm" iconOnly label="Clear selection" icon={<X aria-hidden />} onClick={clearSelection} />
                 </div>
@@ -175,6 +181,9 @@ function DataTable<T>({ columns, data, getRowId, label, noun = "rows", search, f
                         {filtered && !list && <Button variant="ghost" iconEnd={<X aria-hidden />} onClick={resetFilters}>Reset</Button>}
                         <span className="ui-table-bar-end">
                             {toolbarEnd}
+                            {list && bulkActions && matching > 1 && (
+                                <Button variant="ghost" icon={<ListChecks aria-hidden />} onClick={() => table.toggleAllRowsSelected(true)}>Select all</Button>
+                            )}
                             {list && <SortMenu table={table} />}
                             {columnPicker && <ColumnsMenu table={table} />}
                         </span>
@@ -387,7 +396,7 @@ function SortMenu<T>({ table }: { table: Table<T> }) {
 
 interface ListBodyProps<T> {
     table: Table<T>; rows: Row<T>[]; loading?: boolean; pageSize?: number; noun: string; filtered: boolean; resetFilters: () => void;
-    renderRow: (row: T) => ReactNode; groupBy?: { column: string; label: (row: T) => string }; rowLead?: (row: T) => ReactNode; selectable: boolean; picking: boolean;
+    renderRow: (row: T, context: { grouped: boolean }) => ReactNode; groupBy?: { column: string; label: (row: T) => string }; rowLead?: (row: T) => ReactNode; selectable: boolean; picking: boolean;
     rowActions?: (row: T) => ReactNode; actionsAlways?: boolean; onRowClick?: (row: T) => void; label: string; columns: Columns<T>;
 }
 
@@ -419,7 +428,7 @@ function ListBody<T>({ table, rows, loading, pageSize, noun, filtered, resetFilt
                             </label>
                         ) : selectable ? <label className="ui-table-hit ui-list-check"><Checkbox aria-label={`Select ${rowName(columns, row)}`} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} /></label>
                             : rowLead && <span className="ui-list-lead" aria-hidden><span className="ui-list-lead-icon">{rowLead(row.original)}</span></span>}
-                        <div className="ui-list-main">{renderRow(row.original)}</div>
+                        <div className="ui-list-main">{renderRow(row.original, { grouped: !!grouped })}</div>
                         {rowActions && <div className="ui-list-actions">{rowActions(row.original)}</div>}
                     </li>,
                 ];

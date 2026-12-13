@@ -18,6 +18,8 @@ import { bpmNear, type SetPeak } from "../setPeaks.ts";
 import { getWorkoutHeartRate, saveSetPeaks } from "../api.ts";
 import { useLoad } from "../../insights/metric/useLoad.ts";
 import LogSummary from "./LogSummary.tsx";
+import { getRouteStreams } from "../../activity/api.ts";
+import { summaryTiles } from "../../activity/summaryTiles.ts";
 import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
 import { isSessionRpeEnabled } from "../sessionRpe.ts";
@@ -33,7 +35,7 @@ import SwapExerciseDialog from "../../templates/components/SwapExerciseDialog.ts
 import { getTemplate, updateTemplate } from "../../templates/api.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
 import { swapLogged } from "../swapExercise.ts";
-import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3 } from "lucide-react";
+import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock } from "lucide-react";
 import UiButton from "../../../components/ui/Button.tsx";
 import Menu from "../../../components/ui/Menu.tsx";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";
@@ -81,6 +83,8 @@ function LogDetail({
     promptSessionRpe = false, onSessionRpePromptDone, onSessionRpeChange,
 }: LogDetailProps) {
     const initialDate = toDateInputValue(log.loggedAt);
+    // The time is optional: it stays out of the way until you ask for it (most logs only need the day).
+    const initialTime = new Date(log.loggedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     // Not on the server yet: shown read-only, as the server has nothing to edit. Discard it, or wait for it to sync.
     const unsynced = syncState === "pending" || syncState === "failed";
 
@@ -92,6 +96,8 @@ function LogDetail({
     );
     const [name, setName] = useState(log.name);
     const [date, setDate] = useState(initialDate);
+    const [time, setTime] = useState(initialTime);
+    const [timeOpen, setTimeOpen] = useState(false);
     // True while the date input holds an impossible day/month (31 November mid-typing).
     const [dateIncomplete, setDateIncomplete] = useState(false);
     // Compact read-only view: per log, starts on when the "open logs read-only" setting is on.
@@ -119,7 +125,29 @@ function LogDetail({
     const { preferences } = usePreferences();
     // The device recording's heart rate: the summary row, and with per-set heart rate on, each set's peak.
     const perSet = preferences.feedback.setHeartRate;
+    // The cached logs leave the GPS tracks out (megabytes each); the fresh answer brings them. Take them in, or the
+    // log looks edited and saving it would drop the route.
+    useEffect(() => {
+        setLogExercises(prev => {
+            let changed = false;
+            const next = prev.map(ex => {
+                if (ex.gpxData || !ex.hasRoute) return ex;
+                const fresh = log.exercises.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData;
+                if (!fresh) return ex;
+                changed = true;
+                return { ...ex, gpxData: fresh };
+            });
+            return changed ? next : prev;
+        });
+    }, [log.exercises]);
     const hr = useLoad(log.recording ? `log-hr:${log.id}` : null, () => getWorkoutHeartRate(log.id));
+    // Each track shows as a map in its exercise's card. The saved workout's route (with its analysis) is built from the
+    // first exercise with a track; with only one track its numbers also lead the summary, like a Strava activity.
+    const saved = !isDraft && !unsynced;
+    const tracks = log.exercises.filter(e => e.gpxData || e.hasRoute).sort((a, b) => a.order - b.order);
+    const analysedOrder = saved ? tracks[0]?.order : undefined;
+    const route = useLoad(saved && tracks.length === 1 ? `log-route:${log.id}` : null, () => getRouteStreams(log.id));
+    const routeTiles = useMemo(() => (route.data ? summaryTiles(route.data) : undefined), [route.data]);
     const [peaks, setPeaks] = useState<SetPeak[]>(log.recording?.peaks ?? []);
     const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
         .filter(s => s.type !== "Cardio")
@@ -197,11 +225,18 @@ function LogDetail({
 
     const hasChanges = name !== log.name
         || date !== initialDate
+        || time !== initialTime
         || note !== (log.note ?? "")
         || JSON.stringify(normalize(logExercises)) !== JSON.stringify(normalize(log.exercises));
     // A draft is always saveable, but never "unsaved": it is kept locally on every edit.
     const canSave = !dateIncomplete && (isDraft ? logExercises.length > 0 || name.trim() !== "" : hasChanges);
-    const currentLoggedAt = () => (date === initialDate ? log.loggedAt : withDate(log.loggedAt, date));
+    const currentLoggedAt = () => {
+        const iso = date === initialDate ? log.loggedAt : withDate(log.loggedAt, date);
+        if (time === initialTime || !/^\d{2}:\d{2}$/.test(time)) return iso;
+        const at = new Date(iso);
+        at.setHours(Number(time.slice(0, 2)), Number(time.slice(3, 5)), 0, 0);
+        return at.toISOString();
+    };
 
     const handleSaveRef = useRef(handleSave);
     handleSaveRef.current = handleSave;
@@ -421,7 +456,7 @@ function LogDetail({
 
             {showSticky && canSave && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
-                    <Button text={isDraft ? "Save log" : "Save changes"} style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                    <Button text="Save" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
                     {/* The banner is out of sight here, and Save would seem to do nothing. */}
                     {error && <p className="error-banner sticky-save-error" aria-hidden>{error}</p>}
                 </div>
@@ -459,6 +494,12 @@ function LogDetail({
                             }}
                         />
                         )}
+                        {!readOnly && (timeOpen || time !== initialTime ? (
+                            <input type="time" className="log-date-input log-time-input" aria-label="Workout time" value={time}
+                                autoFocus={timeOpen && time === initialTime} onChange={e => e.target.value && setTime(e.target.value)} />
+                        ) : (
+                            <UiButton variant="ghost" size="sm" icon={<Clock aria-hidden />} onClick={() => setTimeOpen(true)}>Time</UiButton>
+                        ))}
                         {isDraft && (
                             <span className="draft-badge" title="Kept on this device until you save">
                                 Draft · not saved yet
@@ -495,7 +536,8 @@ function LogDetail({
                         </div>
                     )}
 
-                    <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history}
+                    <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
+                        routeTiles={routeTiles}
                         extraStat={rpeEnabled ? (
                             <SessionEffortStat
                                 value={sessionRpe}
@@ -544,7 +586,8 @@ function LogDetail({
                                     onGearChange={handleGearChange}
                                     userGear={userGear}
                                     autoFocus={ex.order === lastAddedOrder}
-                                    activityId={isDraft || unsynced ? undefined : log.id}
+                                    activityId={saved ? log.id : undefined}
+                                    analysisTo={ex.order === analysedOrder ? `/activities/${log.id}` : undefined}
                                     groupFlags={groupFlags(logExercises, i)}
                                     onLinkNext={handleLinkNext}
                                     onUnlink={handleUnlink}

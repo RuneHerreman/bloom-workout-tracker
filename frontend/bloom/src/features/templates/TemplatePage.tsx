@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate } from "react-router-dom";
 import "../../assets/css/templates-shared.css";
 import { getTemplates, getTemplate, createTemplate, deleteTemplate, peekTemplates } from "./api.ts";
+import { TEMPLATE_DRAFT_ID, clearTemplateDraft, isTemplateDraft, loadTemplateDraft, newTemplateDraft, saveTemplateDraft } from "./drafts.ts";
 import type { WorkoutTemplate, TemplateExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
 import { getMe, peekMe } from "../auth/api.ts";
@@ -30,6 +31,8 @@ const TemplatePage = () => {
     const { showToast } = useToast();
     const programsOn = useFeature("programs");
     const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
+    const [draft, setDraft] = useState<WorkoutTemplate | null>(loadTemplateDraft);
+    const listed = useMemo(() => (draft ? [{ ...draft, name: draft.name.trim() || "Untitled template" }, ...templates] : templates), [draft, templates]);
     const [exercises, setExercises] = useState<Record<string, Exercise>>(
         () => Object.fromEntries((peekExercises() ?? []).map(e => [e.id, e]))
     );
@@ -44,7 +47,6 @@ const TemplatePage = () => {
     useEffect(() => { setSelectedId(null); }, [location.key]);
     const [loading, setLoading] = useState(() => peekTemplates() === undefined);
     const [addExerciseOpen, setAddExerciseOpen] = useState(false);
-    const [creating, setCreating] = useState(false);
     const [pendingExerciseId, setPendingExerciseId] = useState<string | null>(null);
     const [newlyCreatedId, setNewlyCreatedId] = useState<string | null>(null);
     const [userGear, setUserGear] = useState<string[]>(() => peekMe()?.gear ?? []);
@@ -106,30 +108,42 @@ const TemplatePage = () => {
     }
 
     const exerciseList = useMemo(() => Object.values(exercises), [exercises]);
-    const selectedTemplate = useMemo(() => templates.find(t => t.id === selectedId) ?? null, [templates, selectedId]);
+    const selectedTemplate = useMemo(
+        () => (isTemplateDraft(selectedId) ? draft : templates.find(t => t.id === selectedId) ?? null),
+        [templates, selectedId, draft],
+    );
     selectedTemplateRef.current = selectedTemplate;
 
     const handleSave = (id: string, name: string, exercises: TemplateExercise[]) => {
         setTemplates(prev => prev.map(t => t.id === id ? { ...t, name, exercises } : t));
     };
 
-    // New templates start empty with the exercise library already open.
-    const handleNewTemplate = async () => {
-        if (creating) return;
-        setCreating(true);
-        try {
-            const newId = await createTemplate("Untitled template", []);
-            const newTemplate = await getTemplate(newId);
-            setTemplates(prev => [newTemplate, ...prev]);
-            setSelectedId(newId);
-            setNewlyCreatedId(newId);
-            setAddExerciseOpen(true);
-        } finally {
-            setCreating(false);
-        }
+    // New templates start as a draft on this device (nothing on the server until Save), with the library open.
+    const handleNewTemplate = () => {
+        const next = draft ?? newTemplateDraft();
+        if (!draft) { setDraft(next); saveTemplateDraft(next); }
+        setSelectedId(TEMPLATE_DRAFT_ID);
+        setNewlyCreatedId(TEMPLATE_DRAFT_ID);
+        if (next.exercises.length === 0) setAddExerciseOpen(true);
     };
 
+    async function handleDraftSaved(id: string) {
+        clearTemplateDraft();
+        setDraft(null);
+        const saved = await getTemplate(id);
+        setTemplates(prev => [saved, ...prev]);
+        setNewlyCreatedId(null);
+        setSelectedId(id);
+        showToast({ message: `Saved “${saved.name}”` });
+    }
+
     const handleDelete = async (id: string) => {
+        if (isTemplateDraft(id)) {
+            clearTemplateDraft();
+            setDraft(null);
+            setSelectedId(null);
+            return;
+        }
         const removed = templates.find(t => t.id === id);
         if (!removed) return;
         setTemplates(prev => prev.filter(t => t.id !== id));
@@ -210,7 +224,7 @@ const TemplatePage = () => {
 
     const showDialog = pendingAction !== null || blocker.state === "blocked";
 
-    useShortcut("k", () => { if (!creating) handleNewTemplate(); }, true);
+    useShortcut("k", handleNewTemplate, true);
     useShortcut("e", () => { if (selectedId && !addExerciseOpen) setAddExerciseOpen(true); }, true);
 
     return (
@@ -234,7 +248,7 @@ const TemplatePage = () => {
                             { label: "Import from a backup", icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: "Export all templates", icon: <Upload size={16} />, disabled: templates.length === 0, onSelect: () => exportTemplates(templates) },
                         ]} />
-                        <HeaderAddButton label="New template" onClick={handleNewTemplate} disabled={creating} />
+                        <HeaderAddButton label="New template" onClick={handleNewTemplate} />
                     </div>
                 }
                 shortcuts={[
@@ -266,7 +280,7 @@ const TemplatePage = () => {
             )}
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
                 <TemplateSideBar
-                    templates={templates}
+                    templates={listed}
                     selectedId={selectedId}
                     loading={loading}
                     onSelect={handleSelect}
@@ -275,7 +289,7 @@ const TemplatePage = () => {
                     <button className="panel-back-btn" onClick={handleBack}>
                         <ChevronLeft size={16} /> Templates
                     </button>
-                    {selectedTemplate ? (<> <TemplateDetail key={selectedTemplate.id} template={selectedTemplate} exercises={exercises} onDelete={handleDelete} onSave={handleSave} pendingExerciseId={pendingExerciseId} onExerciseAdded={() => setPendingExerciseId(null)} onDirtyChange={handleDirtyChange} onLogWorkout={handleLogWorkout} onExport={t => exportTemplates([t])} onShare={share} userGear={userGear} autoFocusTitle={selectedTemplate.id === newlyCreatedId} onExerciseCreated={e => setExercises(prev => ({ ...prev, [e.id]: e }))} /> <AddExerciseButton onClick={() => setAddExerciseOpen(true)} /> </>)
+                    {selectedTemplate ? (<> <TemplateDetail key={selectedTemplate.id} template={selectedTemplate} exercises={exercises} onDelete={handleDelete} onSave={handleSave} pendingExerciseId={pendingExerciseId} onExerciseAdded={() => setPendingExerciseId(null)} onDirtyChange={handleDirtyChange} onLogWorkout={handleLogWorkout} onExport={t => exportTemplates([t])} onShare={share} userGear={userGear} autoFocusTitle={selectedTemplate.id === newlyCreatedId} onExerciseCreated={e => setExercises(prev => ({ ...prev, [e.id]: e }))} isDraft={isTemplateDraft(selectedTemplate.id)} onDraftChange={d => { setDraft(d); saveTemplateDraft(d); }} onDraftSaved={id => void handleDraftSaved(id)} /> <AddExerciseButton onClick={() => setAddExerciseOpen(true)} /> </>)
                         : (
                             <div className="panel-empty">
                                 <p>Select a template to see details</p>

@@ -2,6 +2,7 @@ import { memo } from "react";
 import Checkbox from "../../../components/ui/Checkbox.tsx";
 import type { LoggedWorkout } from "../api.ts";
 import { cardioSummary, relativeDate } from "../logbookUtils.ts";
+import { isWorkingStrengthSet } from "../../insights/analysis.ts";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
 
 interface LogSidebarCardProps {
@@ -21,7 +22,8 @@ const TYPE_LABELS = { strength: "Strength", cardio: "Cardio", plyometric: "Plyo"
 
 function LogSidebarCard({ log, colorClass, isActive, isDraft, sync, onSelect, checked }: LogSidebarCardProps) {
     const exerciseCount = log.exercises.length;
-    const setCount = log.exercises.reduce((n, ex) => n + ex.sets.length, 0);
+    // Working sets, like the Sets tile in the log: warm-ups are prep, not training.
+    const setCount = log.exercises.reduce((n, ex) => n + ex.sets.filter(isWorkingStrengthSet).length, 0);
     const cardio = cardioSummary(log);
 
     return (

@@ -41,10 +41,11 @@ export async function getActivityInbox(): Promise<InboxActivityData[]> {
     return (await fetchFromServer<GetActivityInboxOutput>("activity-inbox", "GET")).items;
 }
 
-/** Logs the activity as a workout. */
-export async function acceptInboxActivity(id: string): Promise<void> {
-    await fetchFromServer<AcceptInboxActivityOutput>(`activity-inbox/${id}/accept`, "POST");
+/** Logs the activity as a workout; returns the new workout's id. */
+export async function acceptInboxActivity(id: string): Promise<string> {
+    const out = await fetchFromServer<AcceptInboxActivityOutput>(`activity-inbox/${id}/accept`, "POST");
     forgetLogs();
+    return out.loggedWorkoutId;
 }
 
 /** Says the activity is a workout that is already logged: no second one is made. */

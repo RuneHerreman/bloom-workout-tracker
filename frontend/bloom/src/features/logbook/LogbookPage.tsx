@@ -463,7 +463,8 @@ const LogbookPage = () => {
                             { label: "Export workouts", icon: <Upload size={16} />, onSelect: () => setExportOpen(true) },
                             { label: "Select logs", icon: <ListChecks size={16} />, onSelect: () => setSelecting(true) },
                         ]} />
-                        <HeaderAddButton label="Log workout" onClick={() => setStartOpen(true)} />
+                        {/* On phones the tab bar's + is the one primary (it opens the same choice). */}
+                        <HeaderAddButton label="Log workout" className="hide-with-tab-bar" onClick={() => setStartOpen(true)} />
                     </div>
                 }
                 shortcuts={[

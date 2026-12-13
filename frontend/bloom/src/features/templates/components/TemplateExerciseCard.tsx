@@ -179,6 +179,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
             {groupFlags && onLinkNext && onUnlink && (groupFlags.linkedNext || groupFlags.canLinkNext) && (
                 <SupersetLink
                     linked={groupFlags.linkedNext}
+                    circuit={groupFlags.groupSize >= 3}
                     onLink={() => onLinkNext(exercise.exerciseId)}
                     onUnlink={() => onUnlink(exercise.exerciseId)}
                 />

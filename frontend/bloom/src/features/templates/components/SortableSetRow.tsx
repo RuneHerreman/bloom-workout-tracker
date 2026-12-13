@@ -42,16 +42,18 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
                     <div className="distance-input">
                         <input
                             type="number"
-                            min={1}
-                            aria-label={label("distance in metres")}
-                            value={item.set.distance != null ? Math.round(item.set.distance * 1000) : ""}
+                            inputMode="decimal"
+                            min={0.01}
+                            step={0.01}
+                            aria-label={label("distance in km")}
+                            value={item.set.distance != null ? Math.round(item.set.distance * 100) / 100 : ""}
                             placeholder="0"
                             onChange={e => {
-                                const meters = e.target.value === "" ? null : Number(e.target.value);
-                                onSetChange(item.id, { ...item.set, distance: meters == null || meters <= 0 ? null : meters / 1000, distanceUnit: "km" });
+                                const km = e.target.value === "" ? null : Number(e.target.value);
+                                onSetChange(item.id, { ...item.set, distance: km == null || km <= 0 ? null : km, distanceUnit: "km" });
                             }}
                         />
-                        <span className="unit-label">m</span>
+                        <span className="unit-label">km</span>
                     </div>
                     <DurationInput
                         value={item.set.duration ?? null}
