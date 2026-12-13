@@ -1,4 +1,3 @@
-using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
@@ -13,6 +12,7 @@ using Bloom.Domain.PasswordResets;
 using Bloom.Domain.Reviews;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Shared.DomainEvents;
+using Bloom.Domain.TrainingPrograms;
 using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 using Bloom.Infrastructure.GenericFoods;

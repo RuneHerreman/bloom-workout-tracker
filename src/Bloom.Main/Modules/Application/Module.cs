@@ -1,4 +1,3 @@
-using Bloom.Application.Programs;
 using Bloom.Application.AccessTokens;
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Body;
@@ -13,6 +12,7 @@ using Bloom.Application.Leaderboard;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Nutrition;
 using Bloom.Application.Predictions;
+using Bloom.Application.Programs;
 using Bloom.Application.Reviews;
 using Bloom.Application.Routes;
 using Bloom.Application.TrainingLoad;
