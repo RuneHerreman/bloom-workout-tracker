@@ -127,10 +127,10 @@ export function setFoodDayStatus(date: string, status: FoodDayStatus): Promise<F
  * accepting a check-in changes today and later, earlier days keep theirs. Always asked again, because logging a workout
  * turns a rest day into a training day (#130); the last answer per day is kept on the device for offline.
  */
-export async function getTargets(date: string): Promise<NutritionTargetsData | null> {
+export async function getTargets(date: string): Promise<GetNutritionTargetsOutput> {
     const out = await offlineCache.withFallback(`food:targets:${date}`,
         () => fetchFromServer<GetNutritionTargetsOutput>(`food/targets?date=${date}`, "GET"));
-    return out.targets;
+    return out;
 }
 
 /** Sets the targets from a day on. */

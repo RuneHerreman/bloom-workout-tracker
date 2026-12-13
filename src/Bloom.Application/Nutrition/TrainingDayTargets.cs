@@ -27,8 +27,20 @@ internal static class TrainingDayTargets
         return perWeek is > 0 and < 7 ? TrainingSplit.Create(goal.TrainingShiftPct, perWeek) : null;
     }
 
-    /// <summary>The targets each day shows: its training or rest variant, or the average without a split or with the setting off.</summary>
+    /// <summary>
+    /// The targets each day shows: its training or rest variant, or the average without a split or with the setting off,
+    /// with the calories moved by that day's steps (#133).
+    /// </summary>
     public static async Task<Func<DateOnly, NutritionTargetsData?>> ForDays(
+        IUnitOfWork uow, ITrainingDaysQuery trainingDays, UserId userId, NutritionTargets? targets, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var planned = await Planned(uow, trainingDays, userId, targets, from, to, ct);
+        if (targets is null) return planned;
+        var steps = await StepTargets.ForDays(uow, userId, from, to, ct);
+        return d => planned(d) is { } t ? t with { Kcal = t.Kcal + (steps(d)?.Kcal ?? 0) } : null;
+    }
+
+    private static async Task<Func<DateOnly, NutritionTargetsData?>> Planned(
         IUnitOfWork uow, ITrainingDaysQuery trainingDays, UserId userId, NutritionTargets? targets, DateOnly from, DateOnly to, CancellationToken ct)
     {
         if (targets is null) return _ => null;

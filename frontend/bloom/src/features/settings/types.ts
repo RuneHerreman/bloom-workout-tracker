@@ -25,6 +25,7 @@ export interface PreferencesResponse {
         weeklyCheckIn: boolean;
         nutrientTargets: boolean;
         trainingDayTargets: boolean;
+        stepAdjustedTargets: boolean;
         substituteHeartRate: boolean;
         foodSuggestions: boolean;
         mealIdeas: boolean;

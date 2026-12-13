@@ -26,6 +26,7 @@ public sealed record PreferenceChanges
     public bool? NutrientTargets { get; init; }
     public bool? SubstituteHeartRate { get; init; }
     public bool? TrainingDayTargets { get; init; }
+    public bool? StepAdjustedTargets { get; init; }
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }

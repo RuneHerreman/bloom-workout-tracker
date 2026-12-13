@@ -2399,6 +2399,7 @@ export interface components {
             weeklyCheckIn?: null | boolean;
             nutrientTargets?: null | boolean;
             trainingDayTargets?: null | boolean;
+            stepAdjustedTargets?: null | boolean;
             substituteHeartRate?: null | boolean;
             foodSuggestions?: null | boolean;
             mealIdeas?: null | boolean;
@@ -2418,6 +2419,7 @@ export interface components {
             substituteHeartRate: boolean;
             foodSuggestions: boolean;
             mealIdeas: boolean;
+            stepAdjustedTargets: boolean;
         };
         FoodBody: {
             name: string;
@@ -2603,6 +2605,7 @@ export interface components {
         };
         GetNutritionTargetsOutput: {
             targets: null | components["schemas"]["NutritionTargetsData"];
+            steps?: null | components["schemas"]["StepAdjustmentData"];
         };
         GetPasswordResetOptionsOutput: {
             byEmail: boolean;
@@ -4111,6 +4114,13 @@ export interface components {
             efficiencyPct?: null | number | string;
             /** Format: int32 */
             score?: null | number | string;
+        };
+        StepAdjustmentData: {
+            /** Format: int32 */
+            kcal: number | string;
+            /** Format: int32 */
+            extraSteps: number | string;
+            needsData: boolean;
         };
         SuggestionItemData: {
             food: null | components["schemas"]["FoodData"];

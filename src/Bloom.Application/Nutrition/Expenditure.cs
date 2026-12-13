@@ -70,6 +70,27 @@ public static class Expenditure
         _ => 1.725,      // very active
     };
 
+    // Step-adjusted days (#133).
+    public const int StepWindowDays = 28;
+    public const int MinStepDays = 14;
+    public const double KcalPerStepPerKg = 0.0004;
+    public const double MaxStepKcal = 400;
+
+    /// <summary>
+    /// What a day's steps add to (or take off) its expenditure: the difference from your normal (the median of
+    /// <paramref name="recent"/>) times kcal per step, capped. Null when the day has no step count.
+    /// </summary>
+    public static StepAdjustmentData? StepModifier(int? steps, IEnumerable<int> recent, double weightKg)
+    {
+        var sorted = recent.Order().ToList();
+        if (sorted.Count < MinStepDays) return new StepAdjustmentData(0, 0, NeedsData: true);
+        if (steps is not { } today) return null;
+        var extra = today - (sorted[sorted.Count / 2] + sorted[(sorted.Count - 1) / 2]) / 2.0;
+        var kcal = Math.Clamp(extra * KcalPerStepPerKg * weightKg, -MaxStepKcal, MaxStepKcal);
+        return new StepAdjustmentData(
+            (int)Math.Round(kcal / 10) * 10, (int)Math.Round(extra / 100) * 100, NeedsData: false);
+    }
+
     /// <summary>
     /// One estimate per day, from the first day with food or a weigh-in (at most <see cref="MaxHistoryDays"/> back) up to
     /// <paramref name="through"/>. Empty when there is nothing logged.

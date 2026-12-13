@@ -40,6 +40,7 @@ public sealed record FeedbackPatch(
     bool? WeeklyCheckIn = null,
     bool? NutrientTargets = null,
     bool? TrainingDayTargets = null,
+    bool? StepAdjustedTargets = null,
     bool? SubstituteHeartRate = null,
     bool? FoodSuggestions = null,
     bool? MealIdeas = null);

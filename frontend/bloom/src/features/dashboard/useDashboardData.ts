@@ -44,7 +44,7 @@ export function useDashboardData(userId: string | undefined, on: { nutrition: bo
         return !enabled ? null : data ?? (failed ? null : undefined);
     };
     return {
-        food: usePart(foodCache, on.nutrition, () => Promise.all([getFoodDay(today), getTargets(today)]).then(([d, t]) => ({ totals: d.totals, targets: t }))),
+        food: usePart(foodCache, on.nutrition, () => Promise.all([getFoodDay(today), getTargets(today)]).then(([d, t]) => ({ totals: d.totals, targets: t.targets }))),
         foodDays: usePart(foodDaysCache, on.nutrition, () => getFoodDays(shiftDate(today, -29), 30)),
         expenditure: usePart(expenditureCache, on.nutrition && on.expenditure, () => getExpenditure(today, 8)),
         health: usePart(healthCache, on.healthData, () => getHealth(shiftDate(today, -13), today)),
