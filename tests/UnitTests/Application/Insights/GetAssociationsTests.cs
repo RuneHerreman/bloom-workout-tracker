@@ -2,11 +2,15 @@ using System.Text.Json;
 using Bloom.Application.Contracts;
 using Bloom.Application.Health;
 using Bloom.Application.Insights;
+using Bloom.Application.Nutrition;
 using Bloom.Application.TrainingLoad;
+using Bloom.Domain.Body;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Nutrition;
+using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Routes.ValueObjects;
 using Bloom.Domain.Shared;
@@ -107,6 +111,61 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.Equal(("NoneFound", 60), (r.State, r.Days));
         Assert.True(r.Tested > 0);
         Assert.Empty(r.Insights);
+    }
+
+    /// <summary>Stronger the day after more carbs; every day complete unless said otherwise.</summary>
+    private async Task StrongerWithCarbs(FoodDayStatus status = FoodDayStatus.Complete)
+    {
+        foreach (var (date, i) in Days(60).Select((d, i) => (d, i)))
+        {
+            var carbs = i * 13 % 7 < 3 ? 400 : 200;
+            var day = FoodDay.Create(_user.Id, date.AddDays(-1));
+            day.QuickAdd(null, "Food", Nutrients.Create(2500, 150, carbs, 70));
+            day.SetStatus(status);
+            await FoodDayRepository.Save(day);
+            Lift(date, 100 * (carbs > 300 ? 1.04 : 1) * (1 + Wobble(i)));
+        }
+    }
+
+    [Fact]
+    public async Task Stronger_the_day_after_more_carbs_is_found()
+    {
+        await StrongerWithCarbs();
+
+        var i = (await Get())!.Insights.Single(x => x.Outcome == "Strength" && x.Predictor == "CarbsDayBefore");
+
+        Assert.Equal((InsightTopic.Nutrition, 50d, "Grams", true), (i.Topic, i.Step, i.StepUnit, i.Better));
+    }
+
+    [Fact]
+    public async Task Incomplete_food_days_are_left_out()
+    {
+        await StrongerWithCarbs(FoodDayStatus.Incomplete);
+
+        Assert.Empty((await Get())!.Insights);
+    }
+
+    [Fact]
+    public async Task A_muted_nutrition_topic_tests_nothing_about_food()
+    {
+        await StrongerWithCarbs();
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [InsightTopic.Nutrition] });
+
+        Assert.DoesNotContain((await Get())!.Insights, x => x.Topic == InsightTopic.Nutrition);
+    }
+
+    [Fact]
+    public async Task Protein_this_week_is_per_kg_of_the_latest_weigh_in()
+    {
+        await UserRepository.Save(_user);
+        var day = FoodDay.Create(_user.Id, Today.AddDays(-1));
+        day.QuickAdd(null, "Food", Nutrients.Create(2500, 144, 250, 70));
+        await FoodDayRepository.Save(day);
+        await BodyMeasurementRepository.Save(BodyMeasurement.Create(_user.Id, Today, 80m, null, BodyMeasurementSource.Manual));
+
+        var output = await new GetWeeklyProtein(UnitOfWork, StubCurrentUser.With(_user.Id)).Execute(new GetWeeklyProteinInput(Today));
+
+        Assert.Equal(1.8m, output.GramsPerKg);
     }
 
     [Fact]

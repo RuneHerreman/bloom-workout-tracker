@@ -43,6 +43,7 @@ public static class UpdateUserPreferencesController
             QuickLog = b.LoggingAids?.QuickLog,
             VoiceInput = b.LoggingAids?.VoiceInput,
             RecentFoodsFirst = b.LoggingAids?.RecentFoodsFirst,
+            DescribeMeal = b.LoggingAids?.DescribeMeal,
             DetailedNutrients = b.LoggingAids?.DetailedNutrients,
             FoodTimelineFrom = b.LoggingAids?.FoodTimelineFrom,
             FoodTimelineTo = b.LoggingAids?.FoodTimelineTo,

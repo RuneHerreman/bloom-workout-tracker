@@ -18,6 +18,7 @@ public enum InsightTopic
     CheckIn,
     Weather,
     Load,
+    Nutrition,
 }
 
 /// <summary>A card the dashboard can show. Its section (training, nutrition, body and recovery) follows from it.</summary>
@@ -117,6 +118,8 @@ public record UserPreferences : ValueObject
     public PromptFrequency ReadinessCheckIn { get; init; } = PromptFrequency.Never;
 
     // ── Logging aids ──
+    /// <summary>"Describe what you ate" on Add food fills the plate from a typed line (#135).</summary>
+    public bool DescribeMeal { get; init; }
     public bool QuickLog { get; init; } = true;
     public bool VoiceInput { get; init; } = true;
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
@@ -200,6 +203,7 @@ public record UserPreferences : ValueObject
             MealIdeas = changes.MealIdeas ?? MealIdeas,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
+            DescribeMeal = changes.DescribeMeal ?? DescribeMeal,
             QuickLog = changes.QuickLog ?? QuickLog,
             VoiceInput = changes.VoiceInput ?? VoiceInput,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,

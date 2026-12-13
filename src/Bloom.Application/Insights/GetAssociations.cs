@@ -27,10 +27,11 @@ public sealed record GetAssociationsOutput(AssociationsData? Associations);
 public sealed record AssociationsData(string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights);
 
 /// <summary>Something that goes together with how this person performs; not necessarily its cause.</summary>
-/// <param name="Outcome">Strength or RunningPace.</param>
+/// <param name="Outcome">Strength, Volume or RunningPace.</param>
 /// <param name="Predictor">
 /// HrvAboveNormal, RestingHrAboveNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
-/// CheckInSoreness, CheckInStress, CheckInMood, TrainingFatigue or LaterThanUsual.
+/// CheckInSoreness, CheckInStress, CheckInMood, TrainingFatigue, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
+/// DeficitWeek.
 /// </param>
 /// <param name="Effect">How much the outcome differs, in <see cref="Unit"/>.</param>
 /// <param name="Low">Bottom of the 90% confidence interval.</param>
@@ -38,7 +39,7 @@ public sealed record AssociationsData(string State, int Days, int NeededDays, in
 /// <param name="Unit">Percent (of the estimated one rep max) or SecondsPerKm (negative is faster).</param>
 /// <param name="Better">The effect is an improvement.</param>
 /// <param name="Step">What the effect is for: this much more of the predictor; null when it compares two groups of days.</param>
-/// <param name="StepUnit">Hours, Points or Load; null when it compares two groups of days.</param>
+/// <param name="StepUnit">Hours, Points, Load, Grams, Kcal or GramsPerKg; null when it compares two groups of days.</param>
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those the predictor is true for; null without groups.</param>
 /// <param name="From">The first of those days.</param>
@@ -69,9 +70,11 @@ public class GetAssociations(
     public const int WindowDays = 365;
     public const string StrengthMethod = "insights-strength";
     public const string RunningMethod = "insights-running";
+    public const string VolumeMethod = "insights-volume";
 
     private const string Strength = "Strength";
     private const string RunningPace = "RunningPace";
+    private const string Volume = "Volume";
 
     /// <summary>The one rep max estimate is only good for sets up to this many reps.</summary>
     private const int MaxReps = 10;
@@ -104,16 +107,23 @@ public class GetAssociations(
         var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
         var shared = days.Count == 0 ? [] : await Predictors(user, days, from, to, ct);
 
+        var food = days.Count > 0 && p.NutritionModule && !p.MutedInsightTopics.Contains(InsightTopic.Nutrition)
+            ? await NutritionPredictors.ForDays(uow, user, days, from, to, ct)
+            : [];
+        // Volume is only compared with what was eaten.
+        Outcome volume = new(Volume, food.Count > 0 ? VolumeSeries(sets) : []);
+
         // The usual time differs between lifting and running, so each outcome has its own.
         var result = InsightEngine.Find(
         [
-            (strength, [.. shared, LaterThanUsual(liftedAt)]),
+            (strength, [.. shared, .. food, LaterThanUsual(liftedAt)]),
             (running, [.. shared, LaterThanUsual(runs.Select(r => r.StartedAt))]),
+            (volume, [.. food.Where(f => f.Key != NutritionPredictors.ProteinWeek)]),
         ]);
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
-            result.Associations.Select(a => Describe(a, shared, pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
+            result.Associations.Select(a => Describe(a, [.. shared, .. food], pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
         return new GetAssociationsOutput(new AssociationsData(
             result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
             result.MostDays, InsightEngine.MinDays, result.Tested, insights));
@@ -140,9 +150,13 @@ public class GetAssociations(
         ["CheckInMood"] = InsightTopic.CheckIn,
         ["TrainingFatigue"] = InsightTopic.Load,
         ["LaterThanUsual"] = null,
+        [NutritionPredictors.CarbsDayBefore] = InsightTopic.Nutrition,
+        [NutritionPredictors.KcalDayBefore] = InsightTopic.Nutrition,
+        [NutritionPredictors.ProteinWeek] = InsightTopic.Nutrition,
+        [NutritionPredictors.DeficitWeek] = InsightTopic.Nutrition,
     };
 
-    internal static bool IsInsight(string outcome, string predictor) => outcome is Strength or RunningPace && Topics.ContainsKey(predictor);
+    internal static bool IsInsight(string outcome, string predictor) => outcome is Strength or RunningPace or Volume && Topics.ContainsKey(predictor);
 
     // ── Performance ──
 
@@ -156,6 +170,15 @@ public class GetAssociations(
             .GroupBy(s => s.ExerciseId)
             .ToDictionary(lift => lift.Key, lift => Attempts(lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
                 .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))));
+
+    /// <summary>Per lift: the day's working weight times reps.</summary>
+    private static List<PerformanceSeries> VolumeSeries(IEnumerable<TrainingSetData> sets) =>
+        [.. sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0)
+            .GroupBy(s => s.ExerciseId)
+            .Select(lift => lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
+                .ToDictionary(d => d.Key, d => Math.Log((double)d.Sum(s => InsightSeries.Kg(s) * s.Reps!.Value))))
+            .Where(d => d.Count >= MinSeriesDays)
+            .Select(d => new PerformanceSeries(d))];
 
     /// <summary>Metres per heartbeat: how fast someone runs at a given heart rate.</summary>
     private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs)
@@ -264,13 +287,23 @@ public class GetAssociations(
             ? (Pace(a.Effect), Pace(a.High), Pace(a.Low))
             : (Percent(a.Effect), Percent(a.Low), Percent(a.High));
         return new InsightData(a.Outcome, a.Predictor, effect, low, high, running ? "SecondsPerKm" : "Percent", a.Effect > 0,
-            slope?.Step, slope is null ? null : slope.Key.StartsWith("Sleep", StringComparison.Ordinal) ? "Hours" : slope.Key == "TrainingFatigue" ? "Load" : "Points",
-            a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : StrengthMethod,
+            slope?.Step, slope is null ? null : StepUnit(slope.Key),
+            a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : a.Outcome == Volume ? VolumeMethod : StrengthMethod,
             Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))]);
 
         static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
         double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);
     }
+
+    private static string StepUnit(string predictor) => predictor switch
+    {
+        NutritionPredictors.CarbsDayBefore => "Grams",
+        NutritionPredictors.KcalDayBefore => "Kcal",
+        NutritionPredictors.ProteinWeek => "GramsPerKg",
+        "TrainingFatigue" => "Load",
+        _ when predictor.StartsWith("Sleep", StringComparison.Ordinal) => "Hours",
+        _ => "Points",
+    };
 
     private static double Median(IEnumerable<double> values)
     {

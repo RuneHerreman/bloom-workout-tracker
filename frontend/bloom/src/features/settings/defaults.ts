@@ -12,7 +12,7 @@ export const DEFAULT_PREFERENCES: PreferencesResponse = {
         readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, stepAdjustedTargets: false, substituteHeartRate: true, foodSuggestions: true, mealIdeas: true,
     },
     prompts: { sessionRpe: "Always", readinessCheckIn: "Never" },
-    loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0 },
+    loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0, describeMeal: false },
     notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, checkInEmail: false, goalReached: true, connectionProblems: true },
     privacy: { hideSensitiveNumbers: false, showOnLeaderboard: true },
     dashboard: { hiddenCards: ["KeyLifts", "TrainingFocus"], pinnedCards: [], rings: ["Calories", "Training", "Sleep"], todayStyle: "Rings" },

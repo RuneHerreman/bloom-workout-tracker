@@ -8,7 +8,7 @@ import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import type { CheckInData, FoodDayData, FoodDayStatus, FoodDaySummaryData, ExpenditureData, FoodEntryData, GetWeeklyCheckInOutput, NextMealData, NutritionTargetsData, StepAdjustmentData } from "./types.ts";
 import { localToday } from "../body/api.ts";
-import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn } from "./api.ts";
+import { acceptCheckIn, deleteFoodEntry, getExpenditure, getFoodDay, getFoodDays, getNextMeal, getTargets, getWeeklyCheckIn, setFoodDayStatus, skipCheckIn, getWeeklyProtein } from "./api.ts";
 import { foodOutbox, previewsOf, usePendingFoodEntries } from "./outbox.ts";
 import { addNutrients, sumNutrients } from "./foodMath.ts";
 import { atTime, defaultTime, mondayOf, shiftDate } from "./timeline.ts";
@@ -69,6 +69,9 @@ function FoodContent() {
     const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);
     const showExpenditure = usePreferences().preferences.feedback.expenditureEstimate;
     const [notice, setNotice] = useState<string | null>(null);
+    const [protein, setProtein] = useState<number | null>(null);
+    const { insights: showInsights, mutedInsightTopics } = usePreferences().preferences.feedback;
+    const showProtein = showInsights && !mutedInsightTopics.includes("Nutrition");
     const showCheckIn = usePreferences().preferences.feedback.weeklyCheckIn;
     const [weekly, setWeekly] = useState<GetWeeklyCheckInOutput | null>(null);
     const [checkInBusy, setCheckInBusy] = useState(false);
@@ -122,6 +125,13 @@ function FoodContent() {
         getExpenditure(today, 1).then(e => { if (live) setExpenditure(e); }).catch(() => {});
         return () => { live = false; };
     }, [showExpenditure, today, day]);
+
+    useEffect(() => {
+        if (!showProtein) return;
+        let live = true;
+        getWeeklyProtein(today).then(g => { if (live) setProtein(g); }).catch(() => {});
+        return () => { live = false; };
+    }, [showProtein, today]);
 
     const entries: DayEntry[] = useMemo(() => {
         const waiting = pending
@@ -241,6 +251,7 @@ function FoodContent() {
     const barsFoot = (
         <>
             {incomplete && <p className="food-muted food-bars-note">Not everything is logged; this day doesn't count for expenditure.</p>}
+            {showProtein && protein != null && date === today && <p className="food-muted food-bars-note">Protein this week: {protein} g per kg</p>}
             {showExpenditure && expenditure && <ExpenditureLine expenditure={expenditure} steps={steps} today={date === today} />}
             {checkInBlock && !pendingCheckIn ? checkInBlock : !planOn && (
                 <div className="food-checkin-line">

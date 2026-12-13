@@ -31,7 +31,7 @@ describe("insight copy", () => {
     it("never says one thing brings about the other", () => {
         const causal = /\b(caus\w*|because|due to|thanks to|leads? to|led to|results? in|makes?|made|improv\w*|boost\w*|increas\w*|decreas\w*|reduc\w*|helps?|hurts?|effects? of|affects?|impact\w*|so you (should|can)|should)\b/i;
         const copy = [EXPLANATION, CAVEAT, ...["Within", "Above", "Below", null].flatMap(hrv => [2, -2, 0].map(percent => workoutNote({ exerciseId: "x", percent, spread: 3, days: 9, hrv }, "Squat")))];
-        for (const predictor of PREDICTORS) for (const outcome of ["Strength", "RunningPace"]) for (const better of [true, false]) {
+        for (const predictor of PREDICTORS) for (const outcome of ["Strength", "Volume", "RunningPace"]) for (const better of [true, false]) {
             const i = insight({ predictor, outcome, better, step: 1 });
             expect(knows(i), predictor).toBe(true);
             const t = predictorText(i);

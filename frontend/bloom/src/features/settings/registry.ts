@@ -77,6 +77,8 @@ export const SETTINGS: SettingDef[] = [
       hint: "Type \"bench 3x8 80\" to log." },
     { group: "loggingAids", key: "voiceInput", label: "Voice input", kind: "switch", available: true },
     { group: "loggingAids", key: "recentFoodsFirst", label: "Recent foods first", kind: "switch", available: true },
+    { group: "loggingAids", key: "describeMeal", label: "Describe a meal", kind: "switch", available: true,
+      hint: "Type what you ate to fill the plate." },
     { group: "loggingAids", key: "detailedNutrients", label: "Detailed nutrients", kind: "switch", available: true,
       hint: "Vitamins and minerals in food forms." },
     { group: "loggingAids", key: "foodTimelineFrom", label: "Food timeline starts at", kind: "hour", available: true },
