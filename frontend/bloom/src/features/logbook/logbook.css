@@ -944,3 +944,20 @@ button.hr-set-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--prim
     .log-columns { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .log-side, .log-main { grid-column: 1; grid-row: auto; }
 }
+
+/* The set-peak editor: which peak was which set, one set at a time, on a large chart. */
+.peak-editor-panel { max-width: 60rem; }
+.peak-editor { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.peak-editor-step { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1rem; }
+.peak-editor-set { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--ink); }
+.peak-editor-set span { font-weight: 400; color: var(--ink-muted); }
+.peak-editor-hint { margin: 0.25rem 0 0; font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.peak-editor-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.peak-editor-count { font-size: var(--text-sm); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.peak-editor-groups { display: flex; flex-direction: column; gap: 1rem; }
+.log-hr-sets .peak-editor-group { flex-basis: 100%; }
+.peak-editor-group h3 { margin: 0 0 0.5rem; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.peak-editor-error { margin: 0; font-size: var(--text-sm); color: var(--danger, var(--ink)); }
+.peak-editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.25rem; }
+.hr-set-tile-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-hr-sets > .ui-btn { align-self: flex-start; }
