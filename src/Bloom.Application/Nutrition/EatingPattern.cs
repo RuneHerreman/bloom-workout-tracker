@@ -23,16 +23,20 @@ public static class EatingPattern
 
     /// <summary>Entries (local minute of day, kcal) → occasions: a gap of <see cref="GapMinutes"/> or more starts a new one.</summary>
     public static IReadOnlyList<Occasion> Occasions(IEnumerable<(int Minute, double Kcal)> entries)
+        => Group(entries, e => e.Minute)
+            .Select(o => new Occasion(o[0].Minute, o.Sum(e => e.Kcal)))
+            .ToList();
+
+    /// <summary>Items in time order, split wherever the gap to the previous one is <see cref="GapMinutes"/> or more.</summary>
+    public static IReadOnlyList<IReadOnlyList<T>> Group<T>(IEnumerable<T> items, Func<T, long> minute)
     {
-        var result = new List<Occasion>();
-        var lastMinute = int.MinValue;
-        foreach (var (minute, kcal) in entries.OrderBy(e => e.Minute))
+        var result = new List<List<T>>();
+        long? last = null;
+        foreach (var item in items.OrderBy(minute))
         {
-            if (result.Count > 0 && minute - lastMinute < GapMinutes)
-                result[^1] = result[^1] with { Kcal = result[^1].Kcal + kcal };
-            else
-                result.Add(new Occasion(minute, kcal));
-            lastMinute = minute;
+            if (last is { } previous && minute(item) - previous < GapMinutes) result[^1].Add(item);
+            else result.Add([item]);
+            last = minute(item);
         }
         return result;
     }

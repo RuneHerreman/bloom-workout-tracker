@@ -140,3 +140,13 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - `GET /api/food/next-meal?date=&at=` (`GetNextMeal`): `at` is an ISO time **with the client's offset**, so every hour is
   local to the browser. Null when Nutrition or `feedback.foodSuggestions` is off (computed on read, no background work).
 - Shortcut: a usual meal after midnight (00:30) counts as the start of the calendar day, so it is only "left" until 02:00.
+
+## Food recommendations **(tested: `FoodPairsTests`, `MealFitTests`, `SuggestNextMealTests`)**
+- All computed on read, all off with `feedback.foodSuggestions`. Pure maths: `FoodPairs` (eating occasions of the last
+  90 days as baskets; "goes with" = support 3, confidence 0.3, lift > 1.2; usual meals = closed Apriori sets of 2-6 foods
+  on 3 days) and `MealFit` (weighted error against the next meal's budget, protein heaviest).
+- `GET /api/food/usual-meals`, `goes-with`, `next-meal/suggestions` (#181), `next-meal/complete` (#182).
+- **Meal ideas** (`feedback.mealIdeas`, port `IMealIdeas`): `import-meal-ideas <DR1IFF.xpt> <FNDDS json|zip>` rebuilds the
+  `MealIdeas` table from NHANES Individual Foods and FNDDS survey foods, offline like `import-generic-foods`. NHANES
+  public-use files come under the NCHS Data User Agreement (https://www.cdc.gov/nchs/policy/data-user-agreement.html):
+  statistical use only, no identifying participants. Only aggregates are stored; keep the raw files out of the repo.

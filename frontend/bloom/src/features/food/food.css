@@ -1555,3 +1555,12 @@
 .food-bars-foot .food-checkin-line { margin: 0; }
 .food-bars-foot .food-text-btn { font-size: var(--text-xs); }
 .food-bars-note { margin: 0; }
+
+/* ── Food recommendations: rows that scroll on their own, never the page ── */
+.food-offer-row { display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.25rem 0.25rem 0.5rem; list-style: none; margin: 0; }
+.food-offer { display: flex; flex-direction: column; align-items: flex-start; flex: 0 0 min(15rem, 80%); gap: 0.25rem; }
+.food-offer-card { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; width: 100%; border: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.food-offer-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: 100%; }
+.food-offer-macros .food-meter { margin-top: 0.25rem; }
+.food-offer-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.food-offer-chips .ui-btn { max-width: 100%; height: auto; white-space: normal; text-align: left; }

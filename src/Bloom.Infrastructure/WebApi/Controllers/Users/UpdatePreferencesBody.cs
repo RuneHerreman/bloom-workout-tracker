@@ -41,7 +41,8 @@ public sealed record FeedbackPatch(
     bool? NutrientTargets = null,
     bool? TrainingDayTargets = null,
     bool? SubstituteHeartRate = null,
-    bool? FoodSuggestions = null);
+    bool? FoodSuggestions = null,
+    bool? MealIdeas = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(

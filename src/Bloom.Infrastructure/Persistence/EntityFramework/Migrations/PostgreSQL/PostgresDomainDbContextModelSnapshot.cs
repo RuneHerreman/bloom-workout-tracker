@@ -1351,6 +1351,31 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("GenericFoods", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Infrastructure.MealIdeas.MealIdeaRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Foods")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Occasion")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Occasion");
+
+                    b.ToTable("MealIdeas", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.AccessTokens.AccessToken", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)

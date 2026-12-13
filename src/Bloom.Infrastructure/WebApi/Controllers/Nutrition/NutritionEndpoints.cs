@@ -70,6 +70,22 @@ public static class NutritionEndpoints
             .WithName(nameof(GetNextMealController))
             .WithDescription("The meals probably left today and what each can hold of what is left, from your own eating times. Null when switched off or without targets.");
 
+        food.MapGet("/next-meal/suggestions", SuggestNextMealController.Invoke)
+            .WithName(nameof(SuggestNextMealController))
+            .WithDescription("Up to 3 meals, mostly your own, scaled to what the next meal can hold. Empty when Food suggestions is off or nothing is left.");
+
+        food.MapGet("/next-meal/complete", CompletePlateController.Invoke)
+            .WithName(nameof(CompletePlateController))
+            .WithDescription("Up to 3 of your foods, each at the amount that best closes the plate's gap to the next meal's budget.");
+
+        food.MapGet("/usual-meals", GetUsualMealsController.Invoke)
+            .WithName(nameof(GetUsualMealsController))
+            .WithDescription("Sets of foods you keep eating together, those around the time asked for first. Empty when Food suggestions is off.");
+
+        food.MapGet("/goes-with", GetFoodsGoingWithController.Invoke)
+            .WithName(nameof(GetFoodsGoingWithController))
+            .WithDescription("Up to 3 foods you usually eat along with the ones on the plate. Empty when Food suggestions is off.");
+
         food.MapGet("/expenditure", GetExpenditureController.Invoke)
             .WithName(nameof(GetExpenditureController))
             .WithDescription("Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off.");

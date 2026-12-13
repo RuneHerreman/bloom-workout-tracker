@@ -41,6 +41,22 @@ public record MealItem : ValueObject
         return item;
     }
 
+    /// <summary>An amount of one of your foods, not taken from a logged entry.</summary>
+    public static MealItem Of(Food food, decimal grams)
+    {
+        var item = new MealItem
+        {
+            FoodId = food.Id,
+            Name = food.Name,
+            Brand = food.Brand,
+            Per100G = food.Per100G with { },
+            Grams = grams,
+            Nutrients = food.For(grams),
+        };
+        item.Validate();
+        return item;
+    }
+
     private void Validate()
     {
         Asserts.EnsureNotEmpty(Name);

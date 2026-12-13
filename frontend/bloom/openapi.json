@@ -3339,6 +3339,187 @@
         ]
       }
     },
+    "/api/food/next-meal/suggestions": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Up to 3 meals, mostly your own, scaled to what the next meal can hold. Empty when Food suggestions is off or nothing is left.",
+        "operationId": "SuggestNextMealController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "At",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestNextMealOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/next-meal/complete": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Up to 3 of your foods, each at the amount that best closes the plate\u0027s gap to the next meal\u0027s budget.",
+        "operationId": "CompletePlateController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "At",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "Plate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletePlateOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/usual-meals": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Sets of foods you keep eating together, those around the time asked for first. Empty when Food suggestions is off.",
+        "operationId": "GetUsualMealsController",
+        "parameters": [
+          {
+            "name": "At",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUsualMealsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/goes-with": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Up to 3 foods you usually eat along with the ones on the plate. Empty when Food suggestions is off.",
+        "operationId": "GetFoodsGoingWithController",
+        "parameters": [
+          {
+            "name": "Foods",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFoodsGoingWithOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/expenditure": {
       "get": {
         "tags": [
@@ -5507,6 +5688,20 @@
           }
         }
       },
+      "CompletePlateOutput": {
+        "required": [
+          "offers"
+        ],
+        "type": "object",
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlateOfferData"
+            }
+          }
+        }
+      },
       "CopyFoodEntriesBody": {
         "required": [
           "fromDate"
@@ -5770,6 +5965,15 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "foods": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SavedMealFood"
             }
           }
         }
@@ -6565,6 +6769,12 @@
               "null",
               "boolean"
             ]
+          },
+          "mealIdeas": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -6583,7 +6793,8 @@
           "nutrientTargets",
           "trainingDayTargets",
           "substituteHeartRate",
-          "foodSuggestions"
+          "foodSuggestions",
+          "mealIdeas"
         ],
         "type": "object",
         "properties": {
@@ -6627,6 +6838,9 @@
             "type": "boolean"
           },
           "foodSuggestions": {
+            "type": "boolean"
+          },
+          "mealIdeas": {
             "type": "boolean"
           }
         }
@@ -7049,6 +7263,20 @@
                 "$ref": "#/components/schemas/ExpenditureData"
               }
             ]
+          }
+        }
+      },
+      "GetFoodsGoingWithOutput": {
+        "required": [
+          "foods"
+        ],
+        "type": "object",
+        "properties": {
+          "foods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoesWithData"
+            }
           }
         }
       },
@@ -7862,6 +8090,29 @@
           }
         }
       },
+      "GetUsualMealsOutput": {
+        "required": [
+          "meals",
+          "loggedDays"
+        ],
+        "type": "object",
+        "properties": {
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsualMealData"
+            }
+          },
+          "loggedDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "GetWeeklyCheckInOutput": {
         "required": [
           "enabled",
@@ -8305,6 +8556,48 @@
                 "$ref": "#/components/schemas/GoalEtaData"
               }
             ]
+          }
+        }
+      },
+      "GoesWithData": {
+        "required": [
+          "food",
+          "grams",
+          "with",
+          "times",
+          "of"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/FoodData"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "with": {
+            "type": "string"
+          },
+          "times": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "of": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -10944,6 +11237,34 @@
           "Age"
         ]
       },
+      "MealIdeaFood": {
+        "required": [
+          "externalId",
+          "name",
+          "per100G",
+          "grams"
+        ],
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "per100G": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "MealItemData": {
         "required": [
           "foodId",
@@ -11059,6 +11380,45 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MealSuggestionData": {
+        "required": [
+          "kind",
+          "title",
+          "reason",
+          "factor",
+          "totals",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "factor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutrientsData"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestionItemData"
+            }
           }
         }
       },
@@ -12461,6 +12821,39 @@
           }
         }
       },
+      "PlateOfferData": {
+        "required": [
+          "food",
+          "grams",
+          "macro",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/FoodData"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "macro": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PreferencesResponse": {
         "required": [
           "modules",
@@ -13429,6 +13822,27 @@
           }
         }
       },
+      "SavedMealFood": {
+        "required": [
+          "foodId",
+          "grams"
+        ],
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "SaveInsightFeedbackBody": {
         "required": [
           "outcome",
@@ -13952,6 +14366,69 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "SuggestionItemData": {
+        "required": [
+          "food",
+          "idea",
+          "grams"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FoodData"
+              }
+            ]
+          },
+          "idea": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MealIdeaFood"
+              }
+            ]
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "SuggestNextMealOutput": {
+        "required": [
+          "budget",
+          "suggestions"
+        ],
+        "type": "object",
+        "properties": {
+          "budget": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
+            ]
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MealSuggestionData"
+            }
           }
         }
       },
@@ -14961,6 +15438,62 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "UsualMealData": {
+        "required": [
+          "items",
+          "minute",
+          "days",
+          "aroundNow"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsualMealItemData"
+            }
+          },
+          "minute": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "aroundNow": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UsualMealItemData": {
+        "required": [
+          "food",
+          "grams"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/FoodData"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

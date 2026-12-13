@@ -107,6 +107,8 @@ public record UserPreferences : ValueObject
     public bool SubstituteHeartRate { get; init; } = true;
     /// <summary>Bloom suggests what to eat next: the meals left today and what each can hold (#179).</summary>
     public bool FoodSuggestions { get; init; } = true;
+    /// <summary>Common meals from public eating data among the suggestions (#183).</summary>
+    public bool MealIdeas { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -192,6 +194,7 @@ public record UserPreferences : ValueObject
             NutrientTargets = changes.NutrientTargets ?? NutrientTargets,
             SubstituteHeartRate = changes.SubstituteHeartRate ?? SubstituteHeartRate,
             FoodSuggestions = changes.FoodSuggestions ?? FoodSuggestions,
+            MealIdeas = changes.MealIdeas ?? MealIdeas,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             QuickLog = changes.QuickLog ?? QuickLog,

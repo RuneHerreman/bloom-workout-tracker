@@ -1265,6 +1265,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/next-meal/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Up to 3 meals, mostly your own, scaled to what the next meal can hold. Empty when Food suggestions is off or nothing is left. */
+        get: operations["SuggestNextMealController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/next-meal/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Up to 3 of your foods, each at the amount that best closes the plate's gap to the next meal's budget. */
+        get: operations["CompletePlateController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/usual-meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Sets of foods you keep eating together, those around the time asked for first. Empty when Food suggestions is off. */
+        get: operations["GetUsualMealsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/goes-with": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Up to 3 foods you usually eat along with the ones on the plate. Empty when Food suggestions is off. */
+        get: operations["GetFoodsGoingWithController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/expenditure": {
         parameters: {
             query?: never;
@@ -2055,6 +2123,9 @@ export interface components {
         CheckPasswordResetOutput: {
             usable: boolean;
         };
+        CompletePlateOutput: {
+            offers: components["schemas"]["PlateOfferData"][];
+        };
         CopyFoodEntriesBody: {
             /** Format: date */
             fromDate: string;
@@ -2121,6 +2192,7 @@ export interface components {
             /** Format: date */
             date: string;
             entryIds?: null | string[];
+            foods?: null | components["schemas"]["SavedMealFood"][];
         };
         CreateWorkoutTemplateBody: {
             name: string;
@@ -2291,6 +2363,7 @@ export interface components {
             trainingDayTargets?: null | boolean;
             substituteHeartRate?: null | boolean;
             foodSuggestions?: null | boolean;
+            mealIdeas?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2306,6 +2379,7 @@ export interface components {
             trainingDayTargets: boolean;
             substituteHeartRate: boolean;
             foodSuggestions: boolean;
+            mealIdeas: boolean;
         };
         FoodBody: {
             name: string;
@@ -2396,6 +2470,9 @@ export interface components {
         };
         GetExpenditureOutput: {
             expenditure: null | components["schemas"]["ExpenditureData"];
+        };
+        GetFoodsGoingWithOutput: {
+            foods: components["schemas"]["GoesWithData"][];
         };
         GetGoalsOutput: {
             goals: null | components["schemas"]["GoalData"][];
@@ -2544,6 +2621,11 @@ export interface components {
             weeklyGoal: number | string;
             points: components["schemas"]["TrainingPoint"][];
         };
+        GetUsualMealsOutput: {
+            meals: components["schemas"]["UsualMealData"][];
+            /** Format: int32 */
+            loggedDays: number | string;
+        };
         GetWeeklyCheckInOutput: {
             enabled: boolean;
             goal: null | components["schemas"]["NutritionGoalData"];
@@ -2634,6 +2716,16 @@ export interface components {
             periodsDone: null | number | string;
             points: components["schemas"]["GoalPointData"][];
             eta?: null | components["schemas"]["GoalEtaData"];
+        };
+        GoesWithData: {
+            food: components["schemas"]["FoodData"];
+            /** Format: double */
+            grams: number | string;
+            with: string;
+            /** Format: int32 */
+            times: number | string;
+            /** Format: int32 */
+            of: number | string;
         };
         GoogleHealthStatusResponse: {
             available: boolean;
@@ -3250,6 +3342,13 @@ export interface components {
         };
         /** @enum {unknown} */
         MaxHrSource: "Activities" | "Age";
+        MealIdeaFood: {
+            externalId: string;
+            name: string;
+            per100G: components["schemas"]["NutrientsData"];
+            /** Format: double */
+            grams: number | string;
+        };
         MealItemData: {
             /** Format: uuid */
             foodId: null | string;
@@ -3276,6 +3375,15 @@ export interface components {
             carbsG: number | string;
             /** Format: int32 */
             fatG: number | string;
+        };
+        MealSuggestionData: {
+            kind: string;
+            title: string;
+            reason: string;
+            /** Format: double */
+            factor: number | string;
+            totals: components["schemas"]["NutrientsData"];
+            items: components["schemas"]["SuggestionItemData"][];
         };
         MergeInboxActivityBody: {
             /** Format: uuid */
@@ -3568,6 +3676,14 @@ export interface components {
             /** Format: int32 */
             rir?: null | number | string;
         };
+        PlateOfferData: {
+            food: components["schemas"]["FoodData"];
+            /** Format: double */
+            grams: number | string;
+            macro: string;
+            /** Format: int32 */
+            amount: number | string;
+        };
         PreferencesResponse: {
             modules: components["schemas"]["ModulePreferences"];
             feedback: components["schemas"]["FeedbackPreferences"];
@@ -3794,6 +3910,12 @@ export interface components {
             items: components["schemas"]["MealItemData"][];
             totals: components["schemas"]["NutrientsData"];
         };
+        SavedMealFood: {
+            /** Format: uuid */
+            foodId: string;
+            /** Format: double */
+            grams: number | string;
+        };
         SaveInsightFeedbackBody: {
             outcome: string;
             predictor: string;
@@ -3918,6 +4040,16 @@ export interface components {
             efficiencyPct?: null | number | string;
             /** Format: int32 */
             score?: null | number | string;
+        };
+        SuggestionItemData: {
+            food: null | components["schemas"]["FoodData"];
+            idea: null | components["schemas"]["MealIdeaFood"];
+            /** Format: double */
+            grams: number | string;
+        };
+        SuggestNextMealOutput: {
+            budget: null | components["schemas"]["NutrientsData"];
+            suggestions: components["schemas"]["MealSuggestionData"][];
         };
         SyncGoogleHealthResponse: {
             /** Format: int32 */
@@ -4154,6 +4286,19 @@ export interface components {
             gearIcons: {
                 [key: string]: string;
             };
+        };
+        UsualMealData: {
+            items: components["schemas"]["UsualMealItemData"][];
+            /** Format: int32 */
+            minute: number | string;
+            /** Format: int32 */
+            days: number | string;
+            aroundNow: boolean;
+        };
+        UsualMealItemData: {
+            food: components["schemas"]["FoodData"];
+            /** Format: double */
+            grams: number | string;
         };
         WorkoutInsightData: {
             /** Format: uuid */
@@ -6465,6 +6610,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetNextMealOutput"];
+                };
+            };
+        };
+    };
+    SuggestNextMealController: {
+        parameters: {
+            query: {
+                Date: string;
+                At: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestNextMealOutput"];
+                };
+            };
+        };
+    };
+    CompletePlateController: {
+        parameters: {
+            query: {
+                Date: string;
+                At: string;
+                Plate: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletePlateOutput"];
+                };
+            };
+        };
+    };
+    GetUsualMealsController: {
+        parameters: {
+            query: {
+                At: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetUsualMealsOutput"];
+                };
+            };
+        };
+    };
+    GetFoodsGoingWithController: {
+        parameters: {
+            query: {
+                Foods: string[];
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetFoodsGoingWithOutput"];
                 };
             };
         };

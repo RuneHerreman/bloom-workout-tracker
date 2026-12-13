@@ -89,6 +89,8 @@ export interface CreateSavedMealBody {
     date: string;
     /** The entries to save; leave it out to save the whole day. */
     entryIds?: string[] | null;
+    /** Save these amounts of your foods instead of logged entries. */
+    foods?: SavedMealFood[] | null;
 }
 
 export interface LogSavedMealBody {
@@ -520,4 +522,84 @@ export interface SetNutrientTargetsBody {
     /** Every nutrient you set yourself; empty resets all to the reference values. */
     nutrients: NutrientTargetBody[];
     from?: string | null;
+}
+
+// ── Food recommendations (#180-#183) ──────────────────────────────────────────
+
+export interface UsualMealItemData {
+    food: FoodData;
+    grams: number;
+}
+
+export interface UsualMealData {
+    items: UsualMealItemData[];
+    /** Its usual time, in minutes since local midnight. */
+    minute: number;
+    /** On how many different days. */
+    days: number;
+    aroundNow: boolean;
+}
+
+export interface GetUsualMealsOutput {
+    meals: UsualMealData[];
+    loggedDays: number;
+}
+
+export interface GoesWithData {
+    food: FoodData;
+    grams: number;
+    /** The food on the plate it goes with: `times` of the `of` times you had that. */
+    with: string;
+    times: number;
+    of: number;
+}
+
+export interface GetFoodsGoingWithOutput {
+    foods: GoesWithData[];
+}
+
+/** A generic food of a meal idea, saved to your foods when you pick the idea. */
+export interface MealIdeaFood {
+    externalId: string;
+    name: string;
+    per100G: NutrientsData;
+    grams: number;
+}
+
+export interface SuggestionItemData {
+    food: FoodData | null;
+    idea: MealIdeaFood | null;
+    grams: number;
+}
+
+export interface MealSuggestionData {
+    /** "usual", "saved", "recipe" or "idea". */
+    kind: string;
+    title: string;
+    reason: string;
+    factor: number;
+    totals: NutrientsData;
+    items: SuggestionItemData[];
+}
+
+export interface SuggestNextMealOutput {
+    budget: NutrientsData | null;
+    suggestions: MealSuggestionData[];
+}
+
+export interface PlateOfferData {
+    food: FoodData;
+    grams: number;
+    /** "protein", "carbs", "fat" or "kcal": what it adds most of what's missing. */
+    macro: string;
+    amount: number;
+}
+
+export interface CompletePlateOutput {
+    offers: PlateOfferData[];
+}
+
+export interface SavedMealFood {
+    foodId: string;
+    grams: number;
 }

@@ -21,7 +21,20 @@ public static class FdcDataset
     private static readonly string[] KcalNumbers = ["208", "958", "957"];
     private static readonly string[] CarbNumbers = ["205", "205.2"];
 
-    public static async Task<IReadOnlyList<GenericFood>> Read(string path, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<GenericFood>> Read(string path, CancellationToken ct = default) =>
+        Map(await ReadRaw(path, ct)).ToList();
+
+    /// <summary>The survey foods (FNDDS) by their food code, which is what NHANES records.</summary>
+    public static async Task<IReadOnlyDictionary<long, GenericFood>> ReadByFoodCode(string path, CancellationToken ct = default) =>
+        (await ReadRaw(path, ct))
+            .Select(f => (Code: long.TryParse(f.FoodCode?.ToString(), CultureInfo.InvariantCulture, out var code) ? code : 0, Food: Map(f)))
+            .Where(f => f.Code > 0 && f.Food is not null)
+            .DistinctBy(f => f.Code)
+            .ToDictionary(f => f.Code, f => f.Food!);
+
+    private static IEnumerable<GenericFood> Map(IEnumerable<FdcFood> foods) => foods.Select(Map).OfType<GenericFood>().DistinctBy(f => f.Id);
+
+    private static async Task<IEnumerable<FdcFood>> ReadRaw(string path, CancellationToken ct)
     {
         if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
@@ -29,18 +42,21 @@ public static class FdcDataset
             var entry = zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                         ?? throw new InvalidDataException($"{path} has no JSON file in it.");
             await using var zipped = entry.Open();
-            return await Read(zipped, ct);
+            return await ReadRaw(zipped, ct);
         }
         await using var file = File.OpenRead(path);
-        return await Read(file, ct);
+        return await ReadRaw(file, ct);
     }
 
-    public static async Task<IReadOnlyList<GenericFood>> Read(Stream json, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<GenericFood>> Read(Stream json, CancellationToken ct = default) =>
+        Map(await ReadRaw(json, ct)).ToList();
+
+    private static async Task<IEnumerable<FdcFood>> ReadRaw(Stream json, CancellationToken ct)
     {
         // The top level is one property ("SRLegacyFoods", "FoundationFoods") holding the foods.
         var file = await JsonSerializer.DeserializeAsync<Dictionary<string, List<FdcFood>>>(json, cancellationToken: ct)
                    ?? throw new InvalidDataException("Not a FoodData Central JSON file.");
-        return file.Values.SelectMany(foods => foods).Select(Map).OfType<GenericFood>().DistinctBy(f => f.Id).ToList();
+        return file.Values.SelectMany(foods => foods);
     }
 
     public static GenericFood? Map(FdcFood food)
@@ -105,7 +121,8 @@ public static class FdcDataset
         [property: JsonPropertyName("fdcId")] long FdcId,
         [property: JsonPropertyName("description")] string? Description,
         [property: JsonPropertyName("foodNutrients")] List<FdcFoodNutrient>? FoodNutrients,
-        [property: JsonPropertyName("foodPortions")] List<FdcPortion>? FoodPortions);
+        [property: JsonPropertyName("foodPortions")] List<FdcPortion>? FoodPortions,
+        [property: JsonPropertyName("foodCode")] JsonElement? FoodCode = null);
 
     public sealed record FdcFoodNutrient(
         [property: JsonPropertyName("nutrient")] FdcNutrient? Nutrient,

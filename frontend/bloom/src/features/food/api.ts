@@ -2,6 +2,7 @@ import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import type { NextMealData } from "./types.ts";
+import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
 import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
@@ -180,6 +181,29 @@ export async function getRecentFoods(today: string, at?: Date): Promise<RecentFo
 export async function getNextMeal(date: string, now: Date): Promise<NextMealData | null> {
     const out = await fetchFromServer<GetNextMealOutput>(`food/next-meal?date=${date}&at=${encodeURIComponent(localIso(now))}`, "GET");
     return out.plan;
+}
+
+/** Meals you keep repeating, those around `at` first (#180). */
+export function getUsualMeals(at: Date): Promise<GetUsualMealsOutput> {
+    return fetchFromServer<GetUsualMealsOutput>(`food/usual-meals?at=${encodeURIComponent(localIso(at))}`, "GET");
+}
+
+/** What you usually eat along with these foods (#180). */
+export async function getGoesWith(foodIds: string[], today: string): Promise<GoesWithData[]> {
+    const foods = foodIds.map(id => `foods=${id}`).join("&");
+    return (await fetchFromServer<GetFoodsGoingWithOutput>(`food/goes-with?today=${today}&${foods}`, "GET")).foods;
+}
+
+/** Meals scaled to what the next meal can hold (#181, #183). */
+export function getSuggestions(date: string, at: Date): Promise<SuggestNextMealOutput> {
+    return fetchFromServer<SuggestNextMealOutput>(`food/next-meal/suggestions?date=${date}&at=${encodeURIComponent(localIso(at))}`, "GET");
+}
+
+/** One food at the right amount to round off the plate (#182). */
+export async function getCompletePlate(date: string, at: Date, plate: { foodId: string; grams: number }[]): Promise<PlateOfferData[]> {
+    const items = plate.map(p => `plate=${p.foodId}:${p.grams}`).join("&");
+    const url = `food/next-meal/complete?date=${date}&at=${encodeURIComponent(localIso(at))}&${items}`;
+    return (await fetchFromServer<CompletePlateOutput>(url, "GET")).offers;
 }
 
 /** `2026-12-11T14:05:00+01:00`: the moment with the browser's own offset, so the server can work in local hours. */
