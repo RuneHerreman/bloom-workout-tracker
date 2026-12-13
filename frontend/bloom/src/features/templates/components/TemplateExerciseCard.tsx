@@ -12,7 +12,7 @@ import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
-import { PlusIcon, GripVertical, X, StickyNote, Link2 } from "lucide-react";
+import { PlusIcon, GripVertical, X, StickyNote, Link2, ArrowLeftRight } from "lucide-react";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 
 interface TemplateExerciseCardProps {
@@ -29,9 +29,10 @@ interface TemplateExerciseCardProps {
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseId: string) => void;
     onUnlink?: (exerciseId: string) => void;
+    onSwap?: (exerciseId: string) => void;
 }
 
-function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, userGear = [], autoFocus, groupFlags, onLinkNext, onUnlink }: TemplateExerciseCardProps) {
+function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onNoteChange, onGearChange, userGear = [], autoFocus, groupFlags, onLinkNext, onUnlink, onSwap }: TemplateExerciseCardProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
 
@@ -112,6 +113,9 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                 </div>
                 <div className="exercise-card-actions">
                     <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseInfo?.name ?? "exercise"}`}><GripVertical size={16} /></span>
+                    {onSwap && exerciseInfo && (
+                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={`Swap ${exerciseInfo.name}`} title="Swap" onClick={() => onSwap(exercise.exerciseId)}><ArrowLeftRight size={14} /></button>
+                    )}
                     <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseInfo?.name ?? "exercise"}`} onClick={() => onDelete?.(exercise.exerciseId)}><X size={14} /></button>
                 </div>
             </header>

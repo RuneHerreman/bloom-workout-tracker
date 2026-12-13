@@ -100,6 +100,8 @@ export interface LoggedWorkout {
     exercises: LoggedExercise[];
     /** Client-only, drafts: what suggested weights take into account this session; never sent to the server. */
     advice?: SessionAdvice | null;
+    /** Client-only, drafts: the template the session started from, so a swap can change it too. */
+    templateId?: string;
 }
 
 export interface SessionAdvice {
