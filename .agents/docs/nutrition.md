@@ -29,6 +29,15 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   `UserId, WeekStart`); "check in now" (`POST /api/food/check-in`) shares `CheckIns.Prepare`. The email goes out after
   the check-in is committed; email or `App:BaseUrl` missing only logs a warning.
 
+## Food from health sources **(tested: `GoogleHealthUseCaseTests` "Food", `GoogleHealthApiClientTests` "Food")**
+- `HealthData.Nutrition` (part of `All`): `IHealthDataSource.GetNutrition` reads what any app logged (MacroFactor →
+  Health Connect → Google Health's `nutrition-log`). `HealthDataImporter.ImportNutrition` puts it in the food log like the
+  MacroFactor export: imported entries per local day (`FoodDay.ReplaceImported`), a day with food logged in Bloom is left
+  alone, an unchanged day isn't rewritten. Only while Nutrition is on; a refused read (no nutrition consent) logs and skips.
+- Google's nutrition scope is in `OptionalScopes`: asked for, not required, so connections made before keep working;
+  connecting again grants it. Nutrients arrive in grams and are converted to the catalog's units (`NutrientKeys`).
+- A food deleted at the source stays in Bloom (only days with records are replaced).
+
 ## MacroFactor import **(tested: `MacroFactorImportTests`, `MacroFactorImportApiTests`, `macroFactorImport.test.ts`, `e2e/macrofactor.spec.ts`)**
 - The browser reads the export (`export/macroFactorImport.ts`): the **food log** (one row per food; dates are Excel
   serials, times day fractions, the first header cell starts with a BOM stored as text) and the **quick export** (a row
@@ -73,7 +82,7 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - Open Food Facts down: the generic matches still come back with `FoodSearchResult.Incomplete`, which the use case turns
   into `OnlineUnavailable`; only when nothing generic matched does it throw as before.
 - The table is reference data, not a domain aggregate. `import-generic-foods <zip|json>...` (`GenericFoodImporter`,
-  `FdcDataset`) fills it from USDA FoodData Central downloads; never called live. Kcal falls back to the Atwater values
+  `FdcDataset`) fills it from USDA FoodData Central downloads, never called live per search. It's seed data: `GenericFoodSeeder` (a hosted service, `GenericFoods:Seed`, off in tests and e2e) downloads every file in `GenericFoods:Sources` that `GenericFoodImports` doesn't list (all of them when the table is empty) and streams it in (`FdcDataset.Stream`, batches of 1000; SR Legacy is 205 MB of JSON and the API runs in 512 MB). Kcal falls back to the Atwater values
   (Foundation Foods often has no published kcal); RACC portions are skipped. Ids are `usda:<fdcId>`, saved as the
   copy's `ExternalId` with `FoodSource.Generic`, so saving twice reuses the copy. Ranking (`GenericFoodDatabase.Rank`):
   whole words (plurals too) before prefixes, plain before ALL-CAPS restaurant/brand entries, the word leading the name

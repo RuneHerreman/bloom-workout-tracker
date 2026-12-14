@@ -52,6 +52,25 @@ internal sealed record GoogleDailyRollUpResponse(List<GoogleDailyRollupDataPoint
 
 internal sealed record GoogleSessionTimeInterval(DateTimeOffset StartTime, string? StartUtcOffset, DateTimeOffset EndTime, string? EndUtcOffset);
 
+internal sealed record GoogleEnergy(double? Kcal);
+
+internal sealed record GoogleWeight(double? Grams);
+
+internal sealed record GoogleNutrientQuantity(string? Nutrient, GoogleWeight? Quantity);
+
+internal sealed record GoogleServing(double? Amount, string? FoodMeasurementUnitDisplayName);
+
+/// <summary>A nutrition-log data point: one food eaten, as any app wrote it (MacroFactor through Health Connect too).</summary>
+internal sealed record GoogleNutritionLogDto(
+    GoogleSessionTimeInterval? Interval,
+    GoogleEnergy? Energy,
+    GoogleWeight? TotalCarbohydrate,
+    GoogleWeight? TotalFat,
+    List<GoogleNutrientQuantity>? Nutrients,
+    string? MealType,
+    GoogleServing? Serving,
+    string? FoodDisplayName);
+
 internal sealed record GoogleSleepStageDto(DateTimeOffset StartTime, DateTimeOffset EndTime, string? Type);
 
 internal sealed record GoogleSleepDto(GoogleSessionTimeInterval? Interval, string? Type, List<GoogleSleepStageDto>? Stages);
@@ -99,7 +118,8 @@ internal sealed record GoogleDataPoint(
     GoogleDailyOxygenSaturationDto? DailyOxygenSaturation = null,
     GoogleDailyRespiratoryRateDto? DailyRespiratoryRate = null,
     GoogleDailyVo2MaxDto? DailyVo2Max = null,
-    GoogleExerciseDto? Exercise = null
+    GoogleExerciseDto? Exercise = null,
+    GoogleNutritionLogDto? NutritionLog = null
 );
 
 internal sealed record GoogleListDataPointsResponse(List<GoogleDataPoint>? DataPoints, string? NextPageToken);

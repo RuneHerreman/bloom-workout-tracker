@@ -311,6 +311,70 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         Assert.Equal(HealthChangeOutcome.Ignored, output.Outcome);
     }
 
+    // ── Food (nutrition log) ────────────────────────────────────────────────────
+
+    private static NutritionRecord Eaten(string id, DateOnly day, int hour, string name, decimal kcal, decimal protein) =>
+        new(id, new DateTimeOffset(day.ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(1)), name, null, null,
+            kcal, protein, 10m, 5m, null, new Dictionary<string, decimal> { ["sodium"] = 300m });
+
+    [Fact]
+    public async Task Food_logged_in_another_app_lands_in_the_food_log_as_imported_entries()
+    {
+        var user = await SeedUser();
+        _google.Nutrition.Add(Eaten("a", Today.AddDays(-1), 8, "Skyr", 120m, 20m));
+        _google.Nutrition.Add(Eaten("b", Today.AddDays(-1), 13, "Tijger brood", 305m, 9m));
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        var day = await FoodDayRepository.OnDate(user.Id, Today.AddDays(-1));
+
+        Assert.NotNull(day);
+        Assert.Equal(["Skyr", "Tijger brood"], day.Entries.Select(e => e.Name));
+        Assert.All(day.Entries, e => Assert.True(e.Imported));
+        Assert.Equal(300m, day.Entries[0].Nutrients["sodium"]);
+    }
+
+    [Fact]
+    public async Task A_day_with_food_logged_in_bloom_is_left_alone_and_a_second_sync_duplicates_nothing()
+    {
+        var user = await SeedUser();
+        var own = Bloom.Domain.Nutrition.FoodDay.Create(user.Id, Today.AddDays(-2));
+        own.QuickAdd(null, "Mine", Bloom.Domain.Nutrition.ValueObjects.Nutrients.Create(500m, 30m, 50m, 10m), own.Date.ToDateTime(new TimeOnly(12, 0)));
+        await FoodDayRepository.Save(own);
+        _google.Nutrition.Add(Eaten("a", Today.AddDays(-2), 9, "Theirs", 200m, 10m));
+        _google.Nutrition.Add(Eaten("b", Today.AddDays(-1), 9, "Skyr", 120m, 20m));
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        await Sync(user).Execute(new SyncHealthSourceInput(FakeGoogleHealth.SourceKey));
+
+        Assert.Equal(["Mine"], (await FoodDayRepository.OnDate(user.Id, Today.AddDays(-2)))!.Entries.Select(e => e.Name));
+        Assert.Single((await FoodDayRepository.OnDate(user.Id, Today.AddDays(-1)))!.Entries);
+    }
+
+    [Fact]
+    public async Task With_nutrition_off_no_food_is_imported()
+    {
+        var user = await SeedUser();
+        user.UpdatePreferences(new PreferenceChanges { NutritionModule = false });
+        await UserRepository.Save(user);
+        _google.Nutrition.Add(Eaten("a", Today.AddDays(-1), 8, "Skyr", 120m, 20m));
+
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        Assert.Null(await FoodDayRepository.OnDate(user.Id, Today.AddDays(-1)));
+    }
+
+    [Fact]
+    public async Task Without_food_access_the_rest_still_imports()
+    {
+        var user = await SeedUser();
+        _google.WithDays(5, Today);
+        _google.NutritionFails = true;
+
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        Assert.Equal((5, 5, 5), await Stored(user));
+    }
+
     // ── Disconnect ──────────────────────────────────────────────────────────────
 
     [Fact]

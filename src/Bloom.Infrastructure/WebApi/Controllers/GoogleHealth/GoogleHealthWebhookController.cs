@@ -85,6 +85,7 @@ public static class GoogleHealthWebhookController
             or "daily-vo2-max" or "daily_vo2_max" => HealthData.Heart,
         "weight" or "body-fat" or "body_fat" => HealthData.Body,
         "exercise" => HealthData.Exercise,
+        "nutrition-log" or "nutrition_log" => HealthData.Nutrition,
         _ => HealthData.None,
     };
 
