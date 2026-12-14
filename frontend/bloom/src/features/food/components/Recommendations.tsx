@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
 import Card from "../../../components/ui/Card.tsx";
 import Button from "../../../components/ui/Button.tsx";
+import AddChip from "../../../components/ui/AddChip.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { localToday } from "../../body/api.ts";
 import { createSavedMeal, getCompletePlate, getGoesWith, getSuggestions, getUsualMeals, saveDatabaseFood } from "../api.ts";
@@ -181,9 +181,9 @@ export function PlateExtras({ date, at, plate, onAdd }: {
                     <h3 className="food-pick-heading">Often with {goes[0].with}</h3>
                     <div className="food-offer-chips">
                         {goes.map(g => (
-                            <Button key={g.food.id} variant="soft" size="sm" onClick={() => onAdd(g.food, g.grams)}>
-                                <Plus size={14} aria-hidden /> {g.food.name} {formatGrams(g.grams)} g · {g.times} of {g.of} times
-                            </Button>
+                            <AddChip key={g.food.id} detail={`${formatGrams(g.grams)} g · ${g.times} of ${g.of} times`} onClick={() => onAdd(g.food, g.grams)}>
+                                {g.food.name}
+                            </AddChip>
                         ))}
                     </div>
                 </section>
@@ -193,9 +193,9 @@ export function PlateExtras({ date, at, plate, onAdd }: {
                     <h3 className="food-pick-heading">To round it off</h3>
                     <div className="food-offer-chips">
                         {offers.map(o => (
-                            <Button key={o.food.id} variant="soft" size="sm" onClick={() => onAdd(o.food, o.grams)}>
-                                <Plus size={14} aria-hidden /> {o.food.name} {formatGrams(o.grams)} g · +{o.amount} {o.macro === "kcal" ? "kcal" : `g ${o.macro}`}
-                            </Button>
+                            <AddChip key={o.food.id} detail={`${formatGrams(o.grams)} g · +${o.amount} ${o.macro === "kcal" ? "kcal" : `g ${o.macro}`}`} onClick={() => onAdd(o.food, o.grams)}>
+                                {o.food.name}
+                            </AddChip>
                         ))}
                     </div>
                 </section>

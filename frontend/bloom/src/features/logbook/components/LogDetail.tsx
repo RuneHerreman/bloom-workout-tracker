@@ -15,7 +15,7 @@ import LogExerciseCard from "./LogExerciseCard.tsx";
 import HeartRateRow from "./HeartRateRow.tsx";
 import { WorkoutHrContext, type WorkoutHr } from "../workoutHeartRate.ts";
 import { bpmNear, type SetPeak } from "../setPeaks.ts";
-import { getWorkoutHeartRate, saveSetPeaks } from "../api.ts";
+import { getLog, getWorkoutHeartRate, saveSetPeaks } from "../api.ts";
 import { useLoad } from "../../insights/metric/useLoad.ts";
 import LogSummary from "./LogSummary.tsx";
 import { getRouteStreams } from "../../activity/api.ts";
@@ -125,21 +125,24 @@ function LogDetail({
     const { preferences } = usePreferences();
     // The device recording's heart rate: the summary row, and with per-set heart rate on, each set's peak.
     const perSet = preferences.feedback.setHeartRate;
-    // The cached logs leave the GPS tracks out (megabytes each); the fresh answer brings them. Take them in, or the
+    // The log list leaves the GPS tracks out (megabytes each); this log's own answer brings them. Take them in, or the
     // log looks edited and saving it would drop the route.
+    const missingTracks = !isDraft && !unsynced && log.exercises.some(e => e.hasRoute && !e.gpxData);
+    const withTracks = useLoad(missingTracks ? `log-tracks:${log.id}` : null, () => getLog(log.id));
     useEffect(() => {
+        const source = withTracks.data?.exercises ?? log.exercises;
         setLogExercises(prev => {
             let changed = false;
             const next = prev.map(ex => {
                 if (ex.gpxData || !ex.hasRoute) return ex;
-                const fresh = log.exercises.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData;
+                const fresh = source.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData;
                 if (!fresh) return ex;
                 changed = true;
                 return { ...ex, gpxData: fresh };
             });
             return changed ? next : prev;
         });
-    }, [log.exercises]);
+    }, [log.exercises, withTracks.data]);
     const hr = useLoad(log.recording ? `log-hr:${log.id}` : null, () => getWorkoutHeartRate(log.id));
     // Each track shows as a map in its exercise's card, with its own analysis once saved. With only one track its numbers
     // also lead the summary, like a Strava activity.
@@ -222,11 +225,19 @@ function LogDetail({
             })),
         }));
 
+    // What's saved, with the tracks fetched apart from the list filled in: taking them in is not an edit.
+    const savedExercises = useMemo(() => {
+        const fresh = withTracks.data?.exercises;
+        if (!fresh) return log.exercises;
+        return log.exercises.map(ex => (ex.gpxData || !ex.hasRoute ? ex
+            : { ...ex, gpxData: fresh.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData ?? null }));
+    }, [log.exercises, withTracks.data]);
+
     const hasChanges = name !== log.name
         || date !== initialDate
         || time !== initialTime
         || note !== (log.note ?? "")
-        || JSON.stringify(normalize(logExercises)) !== JSON.stringify(normalize(log.exercises));
+        || JSON.stringify(normalize(logExercises)) !== JSON.stringify(normalize(savedExercises));
     // A draft is always saveable, but never "unsaved": it is kept locally on every edit.
     const canSave = !dateIncomplete && (isDraft ? logExercises.length > 0 || name.trim() !== "" : hasChanges);
     const currentLoggedAt = () => {
@@ -547,6 +558,10 @@ function LogDetail({
                         ) : undefined}
                         extraRows={log.recording ? <HeartRateRow log={log} hr={hr.data} loading={hr.loading} perSet={perSet && !isDraft && !unsynced}
                             sets={hrSets} peaks={peaks} onConfirm={confirmPeaks} /> : undefined} />
+                </div>
+
+                <div className="log-main">
+                    {/* What the session said (the insight line) and what you said about it, above the exercises. */}
                     {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
 
                     {readOnly
@@ -561,9 +576,6 @@ function LogDetail({
                                 onChange={e => setNote(e.target.value)}
                             />
                         )}
-                </div>
-
-                <div className="log-main">
                     {readOnly ? <LogReadView exercises={logExercises} exerciseInfo={exercises} onEditExercise={editExercise} /> : (<>
                     <QuickLogField exercises={exerciseList} recentExerciseIds={recentIds} previousSets={previousSets} onAdd={handleQuickAdd} />
 

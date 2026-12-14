@@ -63,6 +63,9 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
     const peakOf = (s: SetRef) => shown.find(p => p.exerciseOrder === s.exerciseOrder && p.setOrder === s.setOrder);
     // The editor, opened on a set (an index into the tiles).
     const [editing, setEditing] = useState<number | null>(null);
+    // The per-set tiles take a lot of room: folded once confirmed, open while there's still something to check.
+    const [setsOpen, setSetsOpen] = useState<boolean | null>(null);
+    const tilesShown = setsOpen ?? !confirmed;
 
     const closed = [avg != null && `avg ${avg}`, hr?.maxBpm != null && `max ${hr.maxBpm}`].filter(Boolean).join(" · ");
     return (
@@ -91,8 +94,13 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                     {placing && (
                         <div className="log-hr-sets">
                             {!confirmed && <p className="log-hr-note">Bloom matched the peaks to your sets in order. Check them before they count.</p>}
+                            <button type="button" className="log-summary-disclosure log-hr-sets-toggle" aria-expanded={tilesShown} onClick={() => setSetsOpen(!tilesShown)}>
+                                <span>Set peaks</span>
+                                <span className="log-summary-disclosure-names">{tiles.length} sets{confirmed ? " · confirmed" : ""}</span>
+                                <ChevronDown size={16} aria-hidden />
+                            </button>
                             {/* Grouped per exercise, numbered within it like the exercise card: "Bench Press", Set 1, Set 2… */}
-                            {[...new Set(tiles.map(t => t.exerciseOrder))].map(order => (
+                            {tilesShown && [...new Set(tiles.map(t => t.exerciseOrder))].map(order => (
                                 <section key={order} className="peak-editor-group" aria-label={tiles.find(t => t.exerciseOrder === order)!.name}>
                                     <h3>{tiles.find(t => t.exerciseOrder === order)!.name}</h3>
                                     <div className="hr-set-tiles">

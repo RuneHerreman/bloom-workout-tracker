@@ -9,7 +9,7 @@ import {
     createFood, parseMealText, peekFoods, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
 } from "../api.ts";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
-import { logSavedMeal, saveFoodEntry } from "../outbox.ts";
+import { logSavedMeal, queueFoodEntry } from "../outbox.ts";
 import { addNutrients, describeAmount, fill, formatGrams, formatKcal, gramsFor, nutrientsFor, parseAmount, sumNutrients, type AmountUnit } from "../foodMath.ts";
 import { atTime, hourLabel } from "../timeline.ts";
 import RecipeForm from "./RecipeForm.tsx";
@@ -188,28 +188,29 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const plateTotals = sumNutrients(plate.map(i => i.preview.nutrients));
     const withPlate = addNutrients(dayTotals, plateTotals);
 
-    /** Logs the plate (and `extra`, when given) at the sheet's time, one entry each through the outbox. */
+    /**
+     * Logs the plate (and `extra`, when given) at the sheet's time, optimistically: every entry is saved on the device
+     * and shown on the day at once, and the server gets them in the background (the day reloads as each lands).
+     */
     async function logPlate(extra: PlateItem[] = []): Promise<"synced" | "queued" | null> {
         const items = [...plate, ...extra];
         if (items.length === 0) return "synced";
         setLogging(true);
         setPlateError(null);
         const loggedAt = at.toISOString();
-        let queued = false;
         for (const item of items) {
             try {
-                const result = await saveFoodEntry(date, { ...item.body, loggedAt }, { ...item.preview, loggedAt });
-                if (result.status === "queued") queued = true;
+                await queueFoodEntry(date, { ...item.body, loggedAt }, { ...item.preview, loggedAt });
                 setPlate(list => list.filter(i => i.key !== item.key));
             } catch (err) {
-                setPlate(list => (list.some(i => i.key === item.key) ? list : [...list, item]));
+                // Only the device's own storage can fail here; what's left stays on the plate.
                 setPlateError((err as { error?: string })?.error ?? `Couldn't log ${item.preview.name}, try again.`);
                 setLogging(false);
                 return null;
             }
         }
         setLogging(false);
-        return queued ? "queued" : "synced";
+        return "queued";
     }
 
     async function logAll(extra: PlateItem[] = []) {
@@ -275,7 +276,8 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const lastAmount = (food: FoodData) => recent?.find(r => r.food.id === food.id);
     const meals = savedMeals.filter(m => !q || m.name.toLowerCase().includes(q));
     const lf = libFilter.trim().toLowerCase();
-    const libFoods = sortLibrary((foods ?? []).filter(f => (libKind === "recipes") === !!f.recipe && (!lf || matches(f, lf))), libSort);
+    // Library: what you made yourself (your own foods, your recipes), not every food you once logged from a database.
+    const libFoods = sortLibrary((foods ?? []).filter(f => (libKind === "recipes" ? !!f.recipe : f.source === "Manual" && !f.recipe) && (!lf || matches(f, lf))), libSort);
     const libMeals = savedMeals.filter(m => !lf || m.name.toLowerCase().includes(lf));
 
     // The saved meals and your own foods: in the Library tab all of them, in Search the ones that match.

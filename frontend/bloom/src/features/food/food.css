@@ -1576,4 +1576,4 @@
 .food-offer-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: 100%; }
 .food-offer-macros .food-meter { margin-top: 0.25rem; }
 .food-offer-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.food-offer-chips .ui-btn { max-width: 100%; height: auto; white-space: normal; text-align: left; }
+

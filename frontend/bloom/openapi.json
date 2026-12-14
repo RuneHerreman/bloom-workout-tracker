@@ -1154,6 +1154,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Tracks",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -12009,6 +12016,10 @@
             "items": {
               "$ref": "#/components/schemas/LoggedSet"
             }
+          },
+          "hasRoute": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

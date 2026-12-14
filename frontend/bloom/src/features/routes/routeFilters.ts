@@ -20,7 +20,7 @@ export function activityMeta(logs: readonly LoggedWorkout[]): Map<string, Activi
         let minutes = 0;
         for (const ex of log.exercises) {
             const cardio = ex.sets.filter(s => s.type === "Cardio" || s.distance != null);
-            if (!cardio.length && !ex.gpxData) continue;
+            if (!cardio.length && !ex.gpxData && !ex.hasRoute) continue;
             for (const g of ex.gear ?? []) gear.add(g);
             for (const s of cardio) minutes += toMinutes(s.duration);
         }
