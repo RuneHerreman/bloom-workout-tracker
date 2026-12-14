@@ -39,6 +39,8 @@ public class GoogleHealthApiClient(
     private const int RollUpWindowDays = 90;
     /// <summary>A guard against a page token that never ends.</summary>
     private const int MaxPages = 5000;
+    /// <summary>The list endpoint's largest page (exercise and sleep stay at their own cap of 25): fewer round trips per day of heart rate.</summary>
+    private const int MaxPageSize = 10_000;
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -53,6 +55,15 @@ public class GoogleHealthApiClient(
         "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
     ];
 
+    /// <summary>
+    /// Asked for but not required: without it the food log just isn't imported, and a connection made before Bloom read
+    /// food keeps working (connecting again asks for it).
+    /// </summary>
+    public IReadOnlyList<string> OptionalScopes { get; } =
+    [
+        "https://www.googleapis.com/auth/googlehealth.nutrition.readonly",
+    ];
+
     public string BuildAuthUrl(string state)
     {
         var o = options.Value;
@@ -60,7 +71,7 @@ public class GoogleHealthApiClient(
                $"?client_id={Uri.EscapeDataString(o.ClientId)}" +
                $"&redirect_uri={Uri.EscapeDataString(o.RedirectUri)}" +
                "&response_type=code" +
-               $"&scope={Uri.EscapeDataString(string.Join(' ', RequiredScopes))}" +
+               $"&scope={Uri.EscapeDataString(string.Join(' ', RequiredScopes.Concat(OptionalScopes)))}" +
                // Offline access for a refresh token; consent so a reconnect gets a fresh one too.
                "&access_type=offline&prompt=consent&include_granted_scopes=true" +
                $"&state={Uri.EscapeDataString(state)}";
@@ -155,7 +166,7 @@ public class GoogleHealthApiClient(
     {
         // Filters name the data type in snake_case (the JSON field is camelCase: dailyRestingHeartRate).
         var filter = $"daily_resting_heart_rate.date >= \"{from:yyyy-MM-dd}\" AND daily_resting_heart_rate.date < \"{to:yyyy-MM-dd}\"";
-        var points = await List(accessToken, "daily-resting-heart-rate", filter, pageSize: 1000, ct);
+        var points = await List(accessToken, "daily-resting-heart-rate", filter, pageSize: MaxPageSize, ct);
         return [.. points.Select(p => p.DailyRestingHeartRate)
             .Where(r => r?.Date is not null && r.BeatsPerMinute is > 0)
             .Select(r => new DailyHealthValue(r!.Date!.ToDateOnly(), r.BeatsPerMinute!.Value))];
@@ -164,7 +175,7 @@ public class GoogleHealthApiClient(
     public async Task<IReadOnlyList<DailyHealthValue>> GetDailyHrv(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         var filter = $"daily_heart_rate_variability.date >= \"{from:yyyy-MM-dd}\" AND daily_heart_rate_variability.date < \"{to:yyyy-MM-dd}\"";
-        var points = await List(accessToken, "daily-heart-rate-variability", filter, pageSize: 1000, ct);
+        var points = await List(accessToken, "daily-heart-rate-variability", filter, pageSize: MaxPageSize, ct);
         return [.. points.Select(p => p.DailyHeartRateVariability)
             .Where(h => h?.Date is not null)
             .Select(h => (h!.Date!, Ms: h.AverageHeartRateVariabilityMilliseconds ?? h.DeepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds))
@@ -173,28 +184,35 @@ public class GoogleHealthApiClient(
     }
 
     public async Task<IReadOnlyList<DailyHealthValue>> GetDailyOxygenSaturation(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
-        ParseDaily(await List(accessToken, "daily-oxygen-saturation", DateFilter("daily_oxygen_saturation", from, to), pageSize: 1000, ct),
+        ParseDaily(await List(accessToken, "daily-oxygen-saturation", DateFilter("daily_oxygen_saturation", from, to), pageSize: MaxPageSize, ct),
             p => p.DailyOxygenSaturation is { } d ? (d.Date, d.AveragePercentage) : default);
 
     public async Task<IReadOnlyList<DailyHealthValue>> GetDailyRespiratoryRate(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
-        ParseDaily(await List(accessToken, "daily-respiratory-rate", DateFilter("daily_respiratory_rate", from, to), pageSize: 1000, ct),
+        ParseDaily(await List(accessToken, "daily-respiratory-rate", DateFilter("daily_respiratory_rate", from, to), pageSize: MaxPageSize, ct),
             p => p.DailyRespiratoryRate is { } d ? (d.Date, d.BreathsPerMinute) : default);
 
     public async Task<IReadOnlyList<DailyHealthValue>> GetDailyVo2Max(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default) =>
-        ParseDaily(await List(accessToken, "daily-vo2-max", DateFilter("daily_vo2_max", from, to), pageSize: 1000, ct),
+        ParseDaily(await List(accessToken, "daily-vo2-max", DateFilter("daily_vo2_max", from, to), pageSize: MaxPageSize, ct),
             p => p.DailyVo2Max is { } d ? (d.Date, d.Vo2Max) : default);
 
     public async Task<IReadOnlyList<WeightSample>> GetWeights(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
-        ParseWeights(await List(accessToken, "weight", TimeFilter("weight", from, to), pageSize: 1000, ct));
+        ParseWeights(await List(accessToken, "weight", TimeFilter("weight", from, to), pageSize: MaxPageSize, ct));
 
     public async Task<IReadOnlyList<BodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
-        ParseBodyFat(await List(accessToken, "body-fat", TimeFilter("body_fat", from, to), pageSize: 1000, ct));
+        ParseBodyFat(await List(accessToken, "body-fat", TimeFilter("body_fat", from, to), pageSize: MaxPageSize, ct));
 
     public async Task<IReadOnlyList<HeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
     {
         var filter = $"heart_rate.sample_time.physical_time >= \"{Rfc3339(from)}\" AND heart_rate.sample_time.physical_time < \"{Rfc3339(to)}\"";
-        var points = await List(accessToken, "heart-rate", filter, pageSize: 1000, ct);
+        var points = await List(accessToken, "heart-rate", filter, pageSize: MaxPageSize, ct);
         return ParseHeartRate(points);
+    }
+
+    public async Task<IReadOnlyList<NutritionRecord>> GetNutrition(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+    {
+        var filter = $"nutrition_log.interval.start_time >= \"{Rfc3339(from)}\" AND nutrition_log.interval.start_time < \"{Rfc3339(to)}\"";
+        var points = await List(accessToken, "nutrition-log", filter, pageSize: MaxPageSize, ct);
+        return [.. points.Select(ParseNutrition).OfType<NutritionRecord>().OrderBy(r => r.Time)];
     }
 
     public async Task<IReadOnlyList<GoogleExerciseSession>> GetExercises(string accessToken, DateOnly from, DateOnly to, CancellationToken ct = default)
@@ -305,6 +323,66 @@ public class GoogleHealthApiClient(
             .ToList();
         return new SleepRecord(point.Name[(point.Name.LastIndexOf('/') + 1)..],
             interval.StartTime.ToOffset(startOffset), interval.EndTime.ToOffset(endOffset), stages);
+    }
+
+    /// <summary>Google's nutrients (always in grams) by Bloom's catalog key and that key's unit: 1 for g, 1000 for mg, 1e6 for µg.</summary>
+    private static readonly Dictionary<string, (string Key, decimal Factor)> NutrientKeys = new(StringComparer.Ordinal)
+    {
+        ["SUGAR"] = ("sugars", 1m),
+        ["SATURATED_FAT"] = ("saturated", 1m),
+        ["MONOUNSATURATED_FAT"] = ("monounsaturated", 1m),
+        ["POLYUNSATURATED_FAT"] = ("polyunsaturated", 1m),
+        ["TRANS_FAT"] = ("trans", 1m),
+        ["CHOLESTEROL"] = ("cholesterol", 1000m),
+        ["CAFFEINE"] = ("caffeine", 1000m),
+        ["CALCIUM"] = ("calcium", 1000m),
+        ["COPPER"] = ("copper", 1000m),
+        ["IRON"] = ("iron", 1000m),
+        ["MAGNESIUM"] = ("magnesium", 1000m),
+        ["MANGANESE"] = ("manganese", 1000m),
+        ["PHOSPHORUS"] = ("phosphorus", 1000m),
+        ["POTASSIUM"] = ("potassium", 1000m),
+        ["SELENIUM"] = ("selenium", 1_000_000m),
+        ["SODIUM"] = ("sodium", 1000m),
+        ["ZINC"] = ("zinc", 1000m),
+        ["VITAMIN_A"] = ("vitamin_a", 1_000_000m),
+        ["THIAMIN"] = ("b1_thiamine", 1000m),
+        ["RIBOFLAVIN"] = ("b2_riboflavin", 1000m),
+        ["NIACIN"] = ("b3_niacin", 1000m),
+        ["PANTOTHENIC_ACID"] = ("b5_pantothenic_acid", 1000m),
+        ["VITAMIN_B6"] = ("b6_pyridoxine", 1000m),
+        ["VITAMIN_B12"] = ("b12_cobalamin", 1_000_000m),
+        ["FOLATE"] = ("folate", 1_000_000m),
+        ["VITAMIN_C"] = ("vitamin_c", 1000m),
+        ["VITAMIN_D"] = ("vitamin_d", 1_000_000m),
+        ["VITAMIN_E"] = ("vitamin_e", 1000m),
+        ["VITAMIN_K"] = ("vitamin_k", 1_000_000m),
+    };
+
+    internal static NutritionRecord? ParseNutrition(GoogleDataPoint point)
+    {
+        if (point.NutritionLog is not { Interval: { } interval } log || string.IsNullOrEmpty(point.Name)) return null;
+        var grams = (log.Nutrients ?? [])
+            .Where(n => n.Nutrient is not null && n.Quantity?.Grams is >= 0)
+            .GroupBy(n => n.Nutrient!)
+            .ToDictionary(g => g.Key, g => (decimal)g.First().Quantity!.Grams!.Value, StringComparer.Ordinal);
+        decimal? Grams(string nutrient) => grams.TryGetValue(nutrient, out var g) ? Math.Round(g, 2) : null;
+
+        var protein = Grams("PROTEIN");
+        decimal? carbs = log.TotalCarbohydrate?.Grams is { } c ? Math.Round((decimal)c, 2) : Grams("CARBOHYDRATES");
+        decimal? fat = log.TotalFat?.Grams is { } f ? Math.Round((decimal)f, 2) : null;
+        // Energy as logged; without it, worked out from the macros (Atwater 4/4/9).
+        var kcal = log.Energy?.Kcal is { } k ? (decimal)k : (protein ?? 0) * 4 + (carbs ?? 0) * 4 + (fat ?? 0) * 9;
+        var other = grams
+            .Where(g => NutrientKeys.ContainsKey(g.Key))
+            .ToDictionary(g => NutrientKeys[g.Key].Key, g => Math.Round(g.Value * NutrientKeys[g.Key].Factor, 2), StringComparer.Ordinal);
+        var serving = log.Serving is { Amount: > 0 } s && !string.IsNullOrWhiteSpace(s.FoodMeasurementUnitDisplayName) ? s : null;
+        return new NutritionRecord(
+            point.Name[(point.Name.LastIndexOf('/') + 1)..],
+            interval.StartTime.ToOffset(ParseOffset(interval.StartUtcOffset)),
+            string.IsNullOrWhiteSpace(log.FoodDisplayName) ? null : log.FoodDisplayName.Trim(),
+            serving?.FoodMeasurementUnitDisplayName, serving is null ? null : (decimal)serving.Amount!.Value,
+            Math.Round(kcal, 1), protein, carbs, fat, Grams("DIETARY_FIBER"), other);
     }
 
     /// <summary>A protobuf Duration as JSON ("3600s", "-18000s", "19800.000s"), rounded to whole minutes.</summary>

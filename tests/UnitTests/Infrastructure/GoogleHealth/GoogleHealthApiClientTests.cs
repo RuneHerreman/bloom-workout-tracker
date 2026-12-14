@@ -177,6 +177,48 @@ public sealed class GoogleHealthApiClientTests
     }
 
     [Fact]
+    public async Task Food_from_the_nutrition_log_keeps_its_macros_micros_in_bloom_units_and_local_time()
+    {
+        var handler = new RouteHandler()
+            .On("dataTypes/nutrition-log/dataPoints", """
+                {"dataPoints":[
+                  {"name":"users/me/dataTypes/nutrition-log/dataPoints/n1","dataSource":{"platform":"HEALTH_CONNECT"},
+                   "nutritionLog":{"interval":{"startTime":"2026-12-01T23:30:00Z","startUtcOffset":"3600s","endTime":"2026-12-01T23:31:00Z","endUtcOffset":"3600s"},
+                     "energy":{"kcal":305},"totalCarbohydrate":{"grams":62},"totalFat":{"grams":2.1},
+                     "nutrients":[{"nutrient":"PROTEIN","quantity":{"grams":9}},{"nutrient":"DIETARY_FIBER","quantity":{"grams":4.4}},
+                                  {"nutrient":"SODIUM","quantity":{"grams":0.45}},{"nutrient":"VITAMIN_D","quantity":{"grams":0.0000025}},
+                                  {"nutrient":"SUGAR","quantity":{"grams":3}}],
+                     "serving":{"amount":2,"foodMeasurementUnitDisplayName":"slice"},"foodDisplayName":"Tijger brood"}},
+                  {"name":"users/me/dataTypes/nutrition-log/dataPoints/n2",
+                   "nutritionLog":{"interval":{"startTime":"2026-12-01T12:00:00Z","endTime":"2026-12-01T12:00:00Z"},
+                     "nutrients":[{"nutrient":"PROTEIN","quantity":{"grams":20}}],"totalFat":{"grams":5}}}
+                ]}
+                """);
+        var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+
+        var food = await Client(handler).GetNutrition("tok", from, from.AddDays(2));
+
+        Assert.Equal(2, food.Count);
+        var lunch = food[0];
+        Assert.Equal(("n2", null, 125m), (lunch.Id, lunch.Name, lunch.Kcal)); // no energy given: 20 g protein × 4 + 5 g fat × 9
+        var bread = food[1];
+        Assert.Equal(("n1", "Tijger brood", "slice", 2m), (bread.Id, bread.Name, bread.ServingName, bread.ServingCount));
+        Assert.Equal((305m, 9m, 62m, 2.1m, 4.4m), (bread.Kcal, bread.ProteinG!.Value, bread.CarbsG!.Value, bread.FatG!.Value, bread.FibreG!.Value));
+        Assert.Equal(new DateOnly(2026, 12, 2), DateOnly.FromDateTime(bread.Time.DateTime)); // 23:30 UTC is the next day at +01:00
+        Assert.Equal(new Dictionary<string, decimal> { ["sodium"] = 450m, ["vitamin_d"] = 2.5m, ["sugars"] = 3m }, bread.Other);
+        Assert.Contains("nutrition_log.interval.start_time >= \"2026-12-01T00:00:00Z\"", handler.Requests[0].Url);
+    }
+
+    [Fact]
+    public void Food_access_is_asked_for_but_not_required()
+    {
+        var client = Client(new RouteHandler());
+
+        Assert.Contains("googlehealth.nutrition.readonly", Uri.UnescapeDataString(client.BuildAuthUrl("st")), StringComparison.Ordinal);
+        Assert.DoesNotContain(client.RequiredScopes, s => s.Contains("nutrition", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Daily_oxygen_respiratory_rate_and_vo2_max_read_their_own_fields()
     {
         var handler = new RouteHandler()
