@@ -5,6 +5,7 @@ import Sheet from "../../components/ui/Sheet.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import "../../assets/css/tools-shared.css";
 import "./body.css";
+import DatePicker from "../../components/ui/DatePicker.tsx";
 
 const MIN_KG = 20, MAX_KG = 400, MIN_BF = 3, MAX_BF = 70;
 
@@ -125,10 +126,10 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
                         </label>
                     </div>
 
-                    <label className="tool-field">
-                        <span>Day</span>
-                        <input type="date" value={date} max={localToday()} onChange={e => setDate(e.target.value)} aria-label="Day" />
-                    </label>
+                    <div className="tool-field">
+                        <span aria-hidden>Day</span>
+                        <DatePicker value={date} max={localToday()} required onChange={setDate} aria-label="Day" />
+                    </div>
 
                     {sameDay && (
                         <p className="log-weight-note">

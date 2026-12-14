@@ -26,6 +26,7 @@ import { MealOffers, PlateExtras } from "./Recommendations.tsx";
 import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
 import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
+import Select from "../../../components/ui/Select.tsx";
 
 interface AddFoodDialogProps {
     date: string;
@@ -581,16 +582,11 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                     {libKind !== "meals" && (
                         <div className="food-library-head">
                             <h3 className="food-pick-heading">{libKind === "recipes" ? "Recipes" : "Foods"}</h3>
-                            <label className="food-library-sort">
+                            <span className="food-library-sort">
                                 <ArrowDownWideNarrow size={16} aria-hidden />
-                                <span className="sr-only">Sort by</span>
-                                <select value={libSort} onChange={e => setLibSort(e.target.value as LibrarySort)}>
-                                    <option value="created">Created</option>
-                                    <option value="modified">Modified</option>
-                                    <option value="az">A–Z</option>
-                                    <option value="za">Z–A</option>
-                                </select>
-                            </label>
+                                <Select bare aria-label="Sort by" value={libSort} onChange={v => setLibSort(v as LibrarySort)}
+                                    options={[{ value: "created", label: "Created" }, { value: "modified", label: "Modified" }, { value: "az", label: "A–Z" }, { value: "za", label: "Z–A" }]} />
+                            </span>
                         </div>
                     )}
                     {foods === null ? <p className="tool-hint">Loading your foods…</p> : (
@@ -902,13 +898,10 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
                 <NumberField big label="Energy" value={kcal} onChange={setKcal} error={tried ? kcalError : null}
                     unit={unit === "kJ" && k != null && !Number.isNaN(k) && kcal.trim() ? `${formatKcal(k)} kcal` : ""}
                     hint={`Macro sum is ${formatKcal(macroKcal)} kcal`} />
-                <label className="food-energy-unit">
-                    <span className="sr-only">Energy unit</span>
-                    <select value={unit} onChange={e => setUnit(e.target.value as "kcal" | "kJ")}>
-                        <option value="kcal">kcal</option>
-                        <option value="kJ">kJ</option>
-                    </select>
-                </label>
+                <span className="food-energy-unit">
+                    <Select bare aria-label="Energy unit" value={unit} onChange={v => setUnit(v as "kcal" | "kJ")}
+                        options={[{ value: "kcal", label: "kcal" }, { value: "kJ", label: "kJ" }]} />
+                </span>
             </div>
             <div className="food-macro-fields">
                 <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />

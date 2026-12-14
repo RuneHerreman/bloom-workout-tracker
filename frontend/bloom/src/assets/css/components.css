@@ -607,13 +607,14 @@
 .start-session-draft > span { display: flex; flex-direction: column; gap: 0.2rem; }
 
 /* =============================================================================
-   MAP TILES (shared by every Leaflet map)
+   BASE MAP (shared by every Leaflet map; the style itself is utils/mapStyle.ts)
    ============================================================================= */
 
-/* OSM's default style is busy; mute it so routes stay the focus */
-.map-tiles.leaflet-layer { filter: grayscale(85%) contrast(92%) brightness(104%); }
-.map-tiles-dark.leaflet-layer { filter: grayscale(100%) invert(92%) hue-rotate(180deg) brightness(88%) contrast(90%); }
+/* The container takes the land's tone, so a map still loading doesn't flash grey. */
+.leaflet-container { background: var(--map-land); }
 .leaflet-control-attribution { font-size: var(--text-2xs); }
+.dark .leaflet-container .leaflet-control-attribution { background: rgb(0 0 0 / 0.55); color: var(--ink-muted); }
+.dark .leaflet-container .leaflet-control-attribution a { color: var(--ink); }
 .import-sheet table { border-collapse: collapse; font-size: var(--text-2xs); color: var(--ink); white-space: nowrap; }
 .import-sheet td, .import-sheet th { border: 0.0625rem solid var(--border); padding: 0.25rem 0.55rem; text-align: left; font-weight: 400; min-width: 2.2rem; height: 1.45rem; }
 .muscle-tree-muscle small { color: var(--ink-muted); font-size: 0.7rem; }

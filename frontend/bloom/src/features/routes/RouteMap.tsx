@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { MapContainer, TileLayer, CircleMarker, ZoomControl, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, CircleMarker, ZoomControl, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Map as LeafletMap } from "leaflet";
-import { TILE_URL, TILE_ATTRIBUTION, tileClassName } from "../../utils/mapTiles.ts";
+import BaseMap from "../../components/map/BaseMap.tsx";
 import { DensityLayer } from "./DensityLayer.ts";
 import type { Bounds, ExplorerRoute, LatLon } from "./routeGeometry.ts";
 
@@ -71,7 +71,7 @@ export default function RouteMap({ routes, selectedId, dark, fit, marker, onPick
             zoomControl={false}
             style={{ width: "100%", height: "100%" }}
         >
-            <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className={tileClassName(dark)} />
+            <BaseMap />
             <DensityOverlay routes={routes} selectedId={selectedId} dark={dark} onDrawn={onDrawn} />
             <ZoomControl position="bottomright" />
             <FitController fit={fit} />

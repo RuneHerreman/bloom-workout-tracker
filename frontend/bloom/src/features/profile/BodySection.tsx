@@ -7,6 +7,7 @@ import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import { Num } from "../../components/ui/DataTable.tsx";
+import DatePicker from "../../components/ui/DatePicker.tsx";
 
 interface BodySectionProps {
     weight: number;
@@ -45,7 +46,7 @@ function BodySection({
                     </div>
                 </Field>
                 <Field label="Height"><Input type="number" inputMode="numeric" value={height} min={1} max={300} suffix="cm" onChange={e => setHeight(Number(e.target.value))} /></Field>
-                <Field label="Date of birth"><Input type="date" value={birthDate} max={new Date().toISOString().split("T")[0]} onChange={e => setBirthDate(e.target.value)} /></Field>
+                <Field label="Date of birth"><DatePicker value={birthDate} max={new Date().toISOString().split("T")[0]} onChange={setBirthDate} /></Field>
                 <Field label="Sex" info="Used in the calorie formula and for heart-rate zones.">
                     <Segmented label="Sex" fill value={sex || "unset"} onChange={v => setSex(v === "unset" ? "" : v)} options={SEXES} />
                 </Field>

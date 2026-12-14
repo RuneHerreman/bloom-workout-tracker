@@ -11,6 +11,7 @@ import type { LoggedWorkout } from "../../logbook/api.ts";
 import { createGoal, type CreateGoalBody, type GoalKind } from "../api.ts";
 import { dayFrom } from "../days.ts";
 import { isBody, parseNumber, parseTime } from "../goalText.ts";
+import DatePicker from "../../../components/ui/DatePicker.tsx";
 
 const KINDS: { value: GoalKind; label: string }[] = [
     { value: "Lift", label: "Lift a weight" },
@@ -151,7 +152,7 @@ function GoalDialog({ exercises, logs, onClose, onCreated }: GoalDialogProps) {
                 )}
 
                 <Field label="Deadline (optional)">
-                    <Input type="date" value={deadline} min={dayFrom(1)} onChange={e => setDeadline(e.target.value)} />
+                    <DatePicker value={deadline} min={dayFrom(1)} onChange={setDeadline} placeholder="No deadline" />
                 </Field>
 
                 {isBody(kind) && <p className="goal-hint">Starts from your last weigh-in. Your calorie targets stay as they are.</p>}

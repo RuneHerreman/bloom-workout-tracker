@@ -4,6 +4,7 @@ import { register, updateSex, type Sex } from "../api.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
 import PasswordInput from "./PasswordInput.tsx";
+import Select from "../../../components/ui/Select.tsx";
 
 /** "31/12/1990" (or . or -) to "1990-12-31"; empty when it isn't a real past date. */
 function parseBirthDate(text: string): string {
@@ -232,11 +233,8 @@ function SignupCredentials() {
                         </div>
                         <div>
                             <label htmlFor="sex">Sex</label>
-                            <select id="sex" value={sex} onChange={(e) => setSex(e.target.value as Sex | "")}>
-                                <option value="">Prefer not to say</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                            </select>
+                            <Select bare id="sex" value={sex} onChange={v => setSex(v as Sex | "")}
+                                options={[{ value: "", label: "Prefer not to say" }, { value: "Male", label: "Male" }, { value: "Female", label: "Female" }]} />
                         </div>
                         <p className="error-message">{errorMessage}</p>
                         <div id="login-action">

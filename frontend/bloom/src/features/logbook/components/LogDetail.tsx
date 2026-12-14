@@ -41,6 +41,7 @@ import Menu from "../../../components/ui/Menu.tsx";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";
 import { recentExerciseIds } from "../../quicklog/match.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
+import DatePicker from "../../../components/ui/DatePicker.tsx";
 
 const NO_LOGS: LoggedWorkout[] = [];
 
@@ -489,20 +490,8 @@ function LogDetail({
                         {readOnly ? (
                             <span className="log-read-date">{formatDate(currentLoggedAt())}</span>
                         ) : (
-                        <input
-                            type="date"
-                            className="log-date-input"
-                            aria-label="Workout date"
-                            // Uncontrolled: the input reports "" while half-typed, and writing that back
-                            // clears every segment (Firefox). Only complete dates reach state.
-                            // `date` only ever holds complete dates; read once, when the editor opens.
-                            defaultValue={date}
-                            onChange={e => {
-                                const v = e.target.value;
-                                setDateIncomplete(!v);
-                                if (v) setDate(v);
-                            }}
-                        />
+                        <DatePicker bare required className="log-date-input" aria-label="Workout date" value={date}
+                            onChange={v => { setDateIncomplete(!v); if (v) setDate(v); }} />
                         )}
                         {!readOnly && (timeOpen || time !== initialTime ? (
                             <input type="time" className="log-date-input log-time-input" aria-label="Workout time" value={time}
