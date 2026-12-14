@@ -80,3 +80,6 @@ frontend/bloom/playwright-report/
 
 # Stray caches from running tools at the repo root (e.g. vitest)
 node_modules/
+
+# Personal data exports
+body-log-*.csv

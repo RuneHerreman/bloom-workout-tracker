@@ -14,3 +14,8 @@
 # EF Core migration designers and model snapshot are generated: collapse them in PR diffs and git diff.
 src/Bloom.Infrastructure/Persistence/EntityFramework/Migrations/**/*.Designer.cs linguist-generated=true -diff
 src/Bloom.Infrastructure/Persistence/EntityFramework/Migrations/**/*ModelSnapshot.cs linguist-generated=true
+
+# Generated from the API / npm: collapse in PR diffs.
+frontend/bloom/openapi.json linguist-generated=true
+frontend/bloom/src/assets/js/data/api.gen.ts linguist-generated=true
+frontend/bloom/package-lock.json linguist-generated=true
