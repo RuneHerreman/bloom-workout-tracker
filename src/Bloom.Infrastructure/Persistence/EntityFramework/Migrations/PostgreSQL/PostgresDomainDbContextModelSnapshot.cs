@@ -1445,6 +1445,23 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("GenericFoods", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Infrastructure.GenericFoods.GenericFoodImport", b =>
+                {
+                    b.Property<string>("File")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("File");
+
+                    b.ToTable("GenericFoodImports", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Infrastructure.MealIdeas.MealIdeaRow", b =>
                 {
                     b.Property<int>("Id")

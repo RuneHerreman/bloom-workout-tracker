@@ -71,6 +71,7 @@ export default defineConfig({
                 Jwt__Key: "e2e-only-key-not-used-anywhere-else-32+",
                 Jwt__ExpiryMinutes: "60",
                 OpenFoodFacts__Enabled: "false",   // no live calls; the food search tests answer /api/food/search themselves
+                GenericFoods__Seed: "false",       // no USDA downloads
             },
         },
         {
