@@ -22,6 +22,19 @@ public class LoggedWorkoutRepository(DomainDbContext context) : EfCoreGenericRep
         return Optional.Of(workout);
     }
 
+    public async Task<IReadOnlyList<LoggedWorkout>> WithoutTrack(UserId userId, string source, int take, CancellationToken ct = default)
+    {
+        var prefix = source + ":";
+        return await Context.LoggedWorkouts
+            .Where(lw => lw.UserId == userId
+                         && ((lw.ExternalId != null && lw.ExternalId.StartsWith(prefix)) || lw.Activity!.Source == source)
+                         && lw.Activity!.TrackChecked != true
+                         && !lw.LoggedExercises.Any(e => e.GpxData != null))
+            .OrderByDescending(lw => lw.LoggedAt)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<LoggedWorkout>> ByIds(UserId userId, IReadOnlyCollection<LoggedWorkoutId> ids, CancellationToken ct = default) =>
         await Context.LoggedWorkouts.Where(lw => lw.UserId == userId && ids.Contains(lw.Id)).ToListAsync(ct);
 

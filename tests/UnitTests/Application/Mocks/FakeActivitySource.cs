@@ -11,6 +11,12 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
 
     public string Name => name;
     public bool PushesActivities { get; set; }
+    public bool RecordsTracks { get; set; }
+
+    /// <summary>The track each activity has, by id; none when absent.</summary>
+    public Dictionary<string, IReadOnlyList<ActivityTrackPoint>> Tracks { get; } = [];
+    /// <summary>Makes every track request fail, like a rate limit or an outage.</summary>
+    public bool TracksFail { get; set; }
 
     /// <summary>Awaited before every track fetch: lets a test hold an import between its "already there?" check and its save.</summary>
     public Func<Task>? BeforeTrack { get; set; }
@@ -49,6 +55,7 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
     public async Task<IReadOnlyList<ActivityTrackPoint>> GetTrack(string accessToken, SourceActivity activity, CancellationToken ct = default)
     {
         if (BeforeTrack is not null) await BeforeTrack();
-        return [];
+        if (TracksFail) throw new HttpRequestException("no streams right now");
+        return Tracks.GetValueOrDefault(activity.Id, []);
     }
 }

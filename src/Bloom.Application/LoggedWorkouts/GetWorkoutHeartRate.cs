@@ -2,6 +2,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.HealthSources;
 using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.Routes;
 using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.LoggedWorkouts;
@@ -15,8 +16,8 @@ public sealed record WorkoutHeartRatePoint(int Second, int Bpm);
 public sealed record GetWorkoutHeartRateOutput(DateTime? StartedAt, int Seconds, IReadOnlyList<WorkoutHeartRatePoint> Points, int? AvgBpm, int? MaxBpm);
 
 /// <summary>
-/// The heart rate during a workout's device recording, read from the stored heart-rate samples of its window (one
-/// source, the preferred one), averaged into short steps so a chart can draw it: at most <see cref="MaxPoints"/>.
+/// The heart rate during a workout's device recording: the recorded activity's own when the workout has its file,
+/// otherwise the stored heart-rate samples of its window (one source, the preferred one). Averaged into short steps so a chart can draw it: at most <see cref="MaxPoints"/>.
 /// </summary>
 public class GetWorkoutHeartRate(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<GetWorkoutHeartRateInput, GetWorkoutHeartRateOutput>
 {
@@ -31,6 +32,9 @@ public class GetWorkoutHeartRate(IUnitOfWork uow, ICurrentUser currentUser) : IU
 
         var start = rec.StartedAtUtc;
         var seconds = rec.ElapsedSeconds;
+        // The activity's own heart rate (a chest strap) counts before the watch's samples, gaps filled and all.
+        var route = await uow.Repo<IActivityRouteRepository>().ByWorkout(workout.Value.Id, ct);
+        if (route.HasValue && FromRoute(route.Value, start, seconds) is { Count: > 0 } own) return Output(start, seconds, own);
         var repo = uow.Repo<IHeartRateDayRepository>();
         var days = new List<HeartRateDay>();
         for (var d = DateOnly.FromDateTime(start); d <= DateOnly.FromDateTime(rec.EndedAtUtc); d = d.AddDays(1))
@@ -44,8 +48,23 @@ public class GetWorkoutHeartRate(IUnitOfWork uow, ICurrentUser currentUser) : IU
                 (Second: (d.Date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddSeconds(s) - start).TotalSeconds, Bpm: bpm)))
             .Where(s => s.Second >= 0 && s.Second <= seconds)
             .ToList();
-        if (samples.Count == 0) return new GetWorkoutHeartRateOutput(start, seconds, [], null, null);
+        return samples.Count == 0
+            ? new GetWorkoutHeartRateOutput(start, seconds, [], null, null)
+            : Output(start, seconds, samples);
+    }
 
+    private static List<(double Second, int Bpm)> FromRoute(ActivityRoute route, DateTime start, int seconds)
+    {
+        if (route is not { HeartRateSource: null, Stats.StartedAtUtc: { } trackStart, Streams: { Hr: { } hr, TimeS: { } time } }) return [];
+        var offset = (trackStart - start).TotalSeconds;
+        return [.. time.Zip(hr)
+            .Where(p => p.First is not null && HeartRateQuality.IsReading(p.Second))
+            .Select(p => (Second: offset + p.First!.Value, Bpm: p.Second!.Value))
+            .Where(p => p.Second >= 0 && p.Second <= seconds)];
+    }
+
+    private static GetWorkoutHeartRateOutput Output(DateTime start, int seconds, List<(double Second, int Bpm)> samples)
+    {
         var step = Math.Max(1, (int)Math.Ceiling(seconds / (double)MaxPoints));
         var points = samples
             .GroupBy(s => (int)(s.Second / step))

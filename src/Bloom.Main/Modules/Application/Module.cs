@@ -114,6 +114,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();
         services.AddScoped<IScheduledJob, AutoSyncActivities>();
+        services.AddScoped<IScheduledJob, BackfillActivityTracks>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();

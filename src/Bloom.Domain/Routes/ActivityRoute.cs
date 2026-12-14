@@ -119,10 +119,10 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     /// gaps can be filled with <see cref="FillHeartRateGaps"/>); reprocessing the file brings the original back. Summary
     /// heart rate follows, and the zone counting is dropped so it is redone.
     /// </summary>
-    public void SubstituteHeartRate(int?[] hr, HeartRateSource source, DateTime now)
+    public void SubstituteHeartRate(int?[] hr, HeartRateSource source, DateTime now, double minCoverage = HeartRateQuality.MinCoverage)
     {
         var (streams, _) = RequireProcessed();
-        if (HeartRateSource is null && HeartRateQuality.IsUsable(streams.Hr))
+        if (HeartRateSource is null && HeartRateQuality.IsUsable(streams.Hr, minCoverage))
             throw new InvalidOperationException("The activity has usable heart rate of its own; it is never replaced.");
         if (hr.Length != streams.Count) throw new ArgumentException("One heart rate value per sample.", nameof(hr));
         if (!hr.Any(HeartRateQuality.IsReading)) throw new ArgumentException("No heart rate to store.", nameof(hr));
@@ -136,10 +136,10 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     /// Fills the gaps in the file's own heart rate with <paramref name="borrowed"/> (same length as the streams), marking
     /// each filled point so <see cref="UnfillHeartRateGaps"/> can take them out again. Returns how many points were filled.
     /// </summary>
-    public int FillHeartRateGaps(int?[] borrowed, DateTime now)
+    public int FillHeartRateGaps(int?[] borrowed, DateTime now, double minCoverage = HeartRateQuality.MinCoverage)
     {
         var (streams, _) = RequireProcessed();
-        if (HeartRateSource is not null || !HeartRateQuality.IsUsable(streams.Hr))
+        if (HeartRateSource is not null || !HeartRateQuality.IsUsable(streams.Hr, minCoverage))
             throw new InvalidOperationException("Only usable heart rate of the activity's own has gaps to fill.");
         if (borrowed.Length != streams.Count) throw new ArgumentException("One heart rate value per sample.", nameof(borrowed));
 

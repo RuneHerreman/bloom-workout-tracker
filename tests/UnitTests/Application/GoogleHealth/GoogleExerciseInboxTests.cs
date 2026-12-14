@@ -40,7 +40,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
 
     private Task<int> Import() => CreateActivityImporter().CatchUp(new GoogleHealthActivitySource(_google, _google), _conn, UnitOfWork, CancellationToken.None);
 
-    private AcceptInboxActivity Accept() => new(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox());
+    private AcceptInboxActivity Accept() => new(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox(), CreateActivityImporter(), [new GoogleHealthActivitySource(_google, _google)]);
 
     [Fact]
     public async Task By_default_sessions_wait_in_the_inbox_and_nothing_is_logged()
@@ -115,7 +115,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
         var shown = (await new GetActivityInbox(UnitOfWork, StubCurrentUser.With(_user.Id)).Execute(new GetActivityInboxInput())).Items.Single();
         Assert.Equal("Push day", Assert.Single(shown.Overlaps).Name);
 
-        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(_user.Id)).Execute(new MergeInboxActivityInput(item.Id.Value, mine.Id.Value));
+        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox(), CreateActivityImporter(), [new GoogleHealthActivitySource(_google, _google)]).Execute(new MergeInboxActivityInput(item.Id.Value, mine.Id.Value));
 
         Assert.Equal(InboxStatus.Merged, item.Status);
         Assert.Equal(mine.Id.Value, item.LoggedWorkoutId);

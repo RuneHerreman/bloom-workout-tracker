@@ -39,6 +39,8 @@ public class LoggedExercise : Entity<LoggedExerciseId>
         return true;
     }
 
+    internal void SetTrack(string gpxData) => GpxData = gpxData;
+
     private LoggedExercise(
         LoggedExerciseId id,
         ExerciseId exerciseId,

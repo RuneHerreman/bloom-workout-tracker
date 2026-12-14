@@ -73,7 +73,7 @@ public class HandleActivityEvent(
             return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
         }
 
-        var result = await importer.Upsert(source, token, activity, conn.UserId, uow, ct);
+        var result = await importer.Upsert(source, token, activity, conn.UserId, uow, ct, conn);
         return new HandleActivityEventOutput(result switch
         {
             UpsertResult.Created => ActivityEventOutcome.Imported,

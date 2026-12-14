@@ -3,8 +3,10 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Routes;
 using Bloom.Domain.ActivitySources;
+using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 using Microsoft.Extensions.Logging;
 
@@ -85,6 +87,7 @@ public class ActivityImporter(
 
             var logs = new List<LoggedWorkout>();
             var queued = 0;
+            var merged = 0;
             foreach (var listed in page)
             {
                 ct.ThrowIfCancellationRequested();
@@ -92,11 +95,23 @@ public class ActivityImporter(
                 // Cardio kinds belong to the Cardio module, whichever source they come from.
                 if (!cardioOn && CardioCategories.Contains(listed.Category ?? string.Empty)) continue;
 
-                if (rules is not null)
+                // A recording of a workout the person logged themselves goes onto that one instead of making a second.
+                var (match, logged) = await MatchLogged(source, listed, userId, uow, ct);
+                if (match == LoggedMatch.Clear && rules?.InboxReviewOverlaps != true
+                    && await AttachTo(source, token, listed, logged!, uow, ct))
                 {
-                    var item = InboxActivity.Create(userId, source.Name, listed.Id, listed.Name, listed.Exercise, listed.Category ?? "other", listed.StartedAt,
-                        listed.ElapsedSeconds, listed.MovingSeconds, listed.DistanceMeters, listed.AvgHeartRate, listed.Kcal, listed.HasTrack);
-                    if (!rules.AutoAccepts(item) || (rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0))
+                    var done = Item(userId, source, listed);
+                    done.MergeInto(logged!.Id.Value);
+                    await inboxRepo.Save(done);
+                    merged++;
+                    continue;
+                }
+
+                if (match == LoggedMatch.Unclear || rules is not null)
+                {
+                    var item = Item(userId, source, listed);
+                    if (match == LoggedMatch.Unclear || !rules!.AutoAccepts(item)
+                        || (rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0))
                     {
                         await inboxRepo.Save(item);
                         queued++;
@@ -118,8 +133,10 @@ public class ActivityImporter(
 
                 var mapped = await Map(source, token, activity, ct);
                 if (mapped is null) continue;
-                var (input, exercises) = mapped.Value;
-                logs.Add(LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, input.ExternalId, ToSessionRpe(input)));
+                var (input, exercises, track) = mapped.Value;
+                var log = LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, input.ExternalId, ToSessionRpe(input));
+                if (activity.HasTrack) log.AttachActivity(Recording(source, activity, track));
+                logs.Add(log);
             }
 
             foreach (var log in logs)
@@ -128,8 +145,8 @@ public class ActivityImporter(
                 await routes.Sync(uow, log, ct);
             }
 
-            if (logs.Count > 0 || queued > 0) await uow.Do(ct);
-            imported += logs.Count + queued;
+            if (logs.Count > 0 || queued > 0 || merged > 0) await uow.Do(ct);
+            imported += logs.Count + queued + merged;
         }
 
         return (imported, newest);
@@ -139,59 +156,180 @@ public class ActivityImporter(
     /// Imports one activity, or refreshes the workout already imported for it (matched by external id),
     /// so repeated or out-of-order events never create duplicates.
     /// </summary>
-    public async Task<UpsertResult> Upsert(IActivitySource source, string token, SourceActivity activity, UserId userId, IUnitOfWork uow, CancellationToken ct)
+    public async Task<UpsertResult> Upsert(IActivitySource source, string token, SourceActivity activity, UserId userId, IUnitOfWork uow, CancellationToken ct,
+        ActivitySourceConnection? rules = null)
     {
         using var _ = await OneAtATime(source, userId, ct);
-        var mapped = await Map(source, token, activity, ct);
-        if (mapped is null) return UpsertResult.Skipped;
-        var (input, exercises) = mapped.Value;
-
         var logRepo = uow.Repo<ILoggedWorkoutRepository>();
         var externalId = ActivityWorkoutMapper.ExternalId(source.Name, activity.Id);
         var existing = await logRepo.ByExternalId(userId, externalId, ct);
 
+        if (!existing.HasValue)
+        {
+            var inboxRepo = uow.Repo<IInboxActivityRepository>();
+            if ((await inboxRepo.BySource(userId, source.Name, ct)).FirstOrDefault(i => i.ActivityId == activity.Id) is { } known)
+            {
+                // Waiting or dismissed stays so. Merged into the person's own workout: at most its missing track is added.
+                if (!activity.HasTrack || known is not { Status: InboxStatus.Merged, LoggedWorkoutId: { } id }) return UpsertResult.Skipped;
+                var target = await logRepo.ById(new LoggedWorkoutId(id));
+                if (!target.HasValue || target.Value.LoggedExercises.Any(e => !string.IsNullOrEmpty(e.GpxData))
+                    || !await AttachTo(source, token, activity, target.Value, uow, ct)) return UpsertResult.Skipped;
+                await uow.Do(ct);
+                return UpsertResult.Updated;
+            }
+
+            var (match, logged) = await MatchLogged(source, activity, userId, uow, ct);
+            if (match == LoggedMatch.Clear && rules?.InboxReviewOverlaps != true
+                && await AttachTo(source, token, activity, logged!, uow, ct))
+            {
+                var done = Item(userId, source, activity);
+                done.MergeInto(logged!.Id.Value);
+                await inboxRepo.Save(done);
+                await uow.Do(ct);
+                return UpsertResult.Updated;
+            }
+            if (match == LoggedMatch.Unclear)
+            {
+                await inboxRepo.Save(Item(userId, source, activity));
+                await uow.Do(ct);
+                return UpsertResult.Skipped;
+            }
+        }
+
+        var mapped = await Map(source, token, activity, ct);
+        if (mapped is null) return UpsertResult.Skipped;
+        var (input, exercises, track) = mapped.Value;
+
         UpsertResult result;
+        LoggedWorkout workout;
         if (existing.HasValue)
         {
-            existing.Value.Update(input.Name, input.Note, input.LoggedAt ?? existing.Value.LoggedAt, exercises,
-                ToSessionRpe(input) ?? existing.Value.SessionRpe);
-            await logRepo.Save(existing.Value);
-            await routes.Sync(uow, existing.Value, ct);
+            workout = existing.Value;
+            // A request that failed (or came back empty) never takes away the file the workout has.
+            var file = workout.LoggedExercises.Select(e => e.GpxData).FirstOrDefault(g => !string.IsNullOrEmpty(g));
+            if (file is not null && input.Exercises[0].GpxData is null)
+            {
+                input = input with { Exercises = [input.Exercises[0] with { GpxData = file }] };
+                exercises = [.. input.Exercises.Select(e => e.ToLoggedExercise())];
+            }
+            workout.Update(input.Name, input.Note, input.LoggedAt ?? workout.LoggedAt, exercises,
+                ToSessionRpe(input) ?? workout.SessionRpe);
             result = UpsertResult.Updated;
         }
         else
         {
-            var log = LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, externalId, ToSessionRpe(input));
-            await logRepo.Save(log);
-            await routes.Sync(uow, log, ct);
+            workout = LoggedWorkout.Create(userId, input.Name, exercises, input.Note, input.LoggedAt, externalId, ToSessionRpe(input));
             result = UpsertResult.Created;
         }
+
+        if (activity.HasTrack && (track is not null || workout.Activity is null))
+            RecordedTrack.Attach(workout, new ExerciseId(input.Exercises[0].ExerciseId), null, Recording(source, activity, track));
+        await logRepo.Save(workout);
+        await routes.Sync(uow, workout, ct);
 
         await uow.Do(ct);
         return result;
     }
 
-    private async Task<(CreateLoggedWorkoutInput Input, List<LoggedExercise> Exercises)?> Map(
+    /// <summary>
+    /// Asks the source once more for a workout that came from it without a track, and adds the file and recording.
+    /// Throws when the request fails, so it is tried again later.
+    /// </summary>
+    public async Task FillTrack(IActivitySource source, string token, LoggedWorkout workout, IUnitOfWork uow, CancellationToken ct)
+    {
+        using var _ = await OneAtATime(source, workout.UserId, ct);
+        var activityId = workout.Activity is { } a && a.Source == source.Name ? a.ActivityId : workout.ExternalId![(source.Name.Length + 1)..];
+        var activity = await source.GetActivity(token, activityId, ct);
+        if (activity is null)
+        {
+            // Gone at the source: remember that there is nothing to get.
+            workout.AttachActivity(workout.Activity?.WithTrackChecked()
+                ?? RecordedTrack.Recording(source.Name, activityId, workout.LoggedAt, 0, null, null, []));
+        }
+        else
+        {
+            var track = activity.HasTrack ? await source.GetTrack(token, activity, ct) : [];
+            var input = await mapper.Map(source.Name, activity, track, ct);
+            var recording = Recording(source, activity, track);
+            if (input is null) workout.AttachActivity(recording);
+            else RecordedTrack.Attach(workout, new ExerciseId(input.Exercises[0].ExerciseId), input.Exercises[0].GpxData, recording);
+        }
+
+        await uow.Repo<ILoggedWorkoutRepository>().Save(workout);
+        await routes.Sync(uow, workout, ct);
+        await uow.Do(ct);
+    }
+
+    /// <summary>The track of an activity waiting in the inbox; null when there is none to be had right now.</summary>
+    public async Task<IReadOnlyList<ActivityTrackPoint>?> InboxTrack(
+        IEnumerable<IActivitySource> sources, InboxActivity item, IUnitOfWork uow, CancellationToken ct)
+    {
+        if (!item.HasTrack) return null;
+        var connection = await uow.Repo<IActivitySourceConnectionRepository>().ByUserId(item.UserId, item.Source, ct);
+        if (!connection.HasValue) return null;
+        try
+        {
+            var source = sources.Named(item.Source);
+            var token = await EnsureValidToken(source, connection.Value, uow, ct);
+            return await source.GetTrack(token, ActivityInbox.ToSource(item), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not fetch the track of {Source} activity {ActivityId}", item.Source, item.ActivityId);
+            return null;
+        }
+    }
+
+    private async Task<(LoggedMatch Match, LoggedWorkout? Workout)> MatchLogged(
+        IActivitySource source, SourceActivity activity, UserId userId, IUnitOfWork uow, CancellationToken ct)
+    {
+        if (!activity.HasTrack) return (LoggedMatch.None, null);
+        if (await mapper.Map(source.Name, activity, [], ct) is not { } input) return (LoggedMatch.None, null);
+        var end = activity.StartedAt.AddSeconds(Math.Max(activity.ElapsedSeconds, activity.MovingSeconds));
+        return await RecordedTrack.FindLogged(uow, userId, activity.StartedAt, end, new ExerciseId(input.Exercises[0].ExerciseId), ct);
+    }
+
+    /// <summary>Puts the activity's file and recording on the person's workout. False when it has no workout form.</summary>
+    private async Task<bool> AttachTo(IActivitySource source, string token, SourceActivity activity, LoggedWorkout workout, IUnitOfWork uow, CancellationToken ct)
+    {
+        if (await Map(source, token, activity, ct) is not { } mapped) return false;
+        var exercise = mapped.Input.Exercises[0];
+        RecordedTrack.Attach(workout, new ExerciseId(exercise.ExerciseId), exercise.GpxData, Recording(source, activity, mapped.Track));
+        await uow.Repo<ILoggedWorkoutRepository>().Save(workout);
+        await routes.Sync(uow, workout, ct);
+        return true;
+    }
+
+    private static WorkoutActivity Recording(IActivitySource source, SourceActivity a, IReadOnlyList<ActivityTrackPoint>? track) =>
+        RecordedTrack.Recording(source.Name, a.Id, a.StartedAt, a.ElapsedSeconds, a.AvgHeartRate, a.Kcal, track);
+
+    private static InboxActivity Item(UserId userId, IActivitySource source, SourceActivity a) =>
+        InboxActivity.Create(userId, source.Name, a.Id, a.Name, a.Exercise, a.Category ?? "other", a.StartedAt,
+            a.ElapsedSeconds, a.MovingSeconds, a.DistanceMeters, a.AvgHeartRate, a.Kcal, a.HasTrack);
+
+    /// <summary>The track is null when the request for it failed.</summary>
+    private async Task<(CreateLoggedWorkoutInput Input, List<LoggedExercise> Exercises, IReadOnlyList<ActivityTrackPoint>? Track)?> Map(
         IActivitySource source, string token, SourceActivity activity, CancellationToken ct)
     {
-        IReadOnlyList<ActivityTrackPoint> track = [];
+        IReadOnlyList<ActivityTrackPoint>? track = [];
         if (activity.DistanceMeters > 0)
         {
             try { track = await source.GetTrack(token, activity, ct); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                track = null;
                 logger.LogWarning(ex, "Could not fetch the track of {Source} activity {ActivityId}", source.Name, activity.Id);
             }
         }
 
-        var input = await mapper.Map(source.Name, activity, track, ct);
+        var input = await mapper.Map(source.Name, activity, track ?? [], ct);
         if (input is null) return null;
         if (ActivityInbox.Measured(activity.AvgHeartRate, activity.Kcal) is { } measured)
             input = input with { Note = string.Join("\n", new[] { input.Note, measured }.Where(n => !string.IsNullOrWhiteSpace(n))) };
 
         try
         {
-            return (input, input.Exercises.Select(e => e.ToLoggedExercise()).ToList());
+            return (input, input.Exercises.Select(e => e.ToLoggedExercise()).ToList(), track);
         }
         catch (ArgumentException ex)
         {

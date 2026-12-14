@@ -25,6 +25,7 @@ public class StravaActivitySource(
     public string Name => SourceName;
 
     public bool PushesActivities => webhookState.SubscriptionId.HasValue;
+    public bool RecordsTracks => true;
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     public string BuildAuthUrl(string state)
@@ -158,7 +159,9 @@ public class StravaActivitySource(
             () => AuthorizedGet(accessToken, url),
             ct);
 
-        if (!resp.IsSuccessStatusCode) return [];
+        // An activity without streams (entered by hand) has none; any other failure is reported, so it is asked again.
+        if (resp.StatusCode == HttpStatusCode.NotFound) return [];
+        resp.EnsureSuccessStatusCode();
 
         var raw = await resp.Content.ReadFromJsonAsync<StravaStreams>(JsonOpts, ct);
         if (raw?.LatLng?.Data is not { Count: > 0 } latLng || raw.Time?.Data is not { Count: > 0 } times) return [];

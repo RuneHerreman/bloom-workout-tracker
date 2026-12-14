@@ -1,3 +1,4 @@
+using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts.DomainEvents;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
@@ -112,6 +113,19 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     {
         if (Activity == activity) return false;
         Activity = activity;
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return true;
+    }
+
+    /// <summary>Gives the workout the track a device recorded: on that exercise, or on the only cardio one when it was
+    /// logged under another name. A file that is already there is never replaced. Returns whether anything changed.</summary>
+    public bool AttachTrack(ExerciseId exerciseId, string gpxData)
+    {
+        var cardio = _loggedExercises.Where(e => e.CardioSets.Any()).ToList();
+        var exercise = _loggedExercises.OrderBy(e => e.Order).FirstOrDefault(e => e.ExerciseId == exerciseId)
+            ?? (cardio.Count == 1 ? cardio[0] : null);
+        if (exercise is null || _loggedExercises.Any(e => !string.IsNullOrEmpty(e.GpxData))) return false;
+        exercise.SetTrack(gpxData);
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
         return true;
     }

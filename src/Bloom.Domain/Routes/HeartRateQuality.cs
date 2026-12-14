@@ -17,11 +17,11 @@ public static class HeartRateQuality
     public static bool IsReading(int? bpm) => bpm is >= MinBpm and <= MaxBpm;
 
     /// <summary>Missing, mostly gaps, or flat: false.</summary>
-    public static bool IsUsable(int?[]? hr)
+    public static bool IsUsable(int?[]? hr, double minCoverage = MinCoverage)
     {
         if (hr is not { Length: > 0 }) return false;
         var readings = hr.Where(IsReading).Select(h => h!.Value).ToList();
-        if (readings.Count < hr.Length * MinCoverage) return false;
+        if (readings.Count == 0 || readings.Count < hr.Length * minCoverage) return false;
         return readings.Max() - readings.Min() >= MinSpreadBpm;
     }
 
