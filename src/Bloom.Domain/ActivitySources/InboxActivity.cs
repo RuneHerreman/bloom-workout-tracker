@@ -95,6 +95,13 @@ public class InboxActivity : AggregateRoot<InboxActivityId>
 
     public void Dismiss() => Decide(InboxStatus.Dismissed, null);
 
+    /// <summary>Takes a dismissal back: the activity waits again. One that was logged stays logged (delete the workout instead).</summary>
+    public void Reopen()
+    {
+        if (Status != InboxStatus.Dismissed) throw new InvalidOperationException("Only a dismissed activity can be brought back.");
+        Status = InboxStatus.Pending;
+    }
+
     private void Decide(InboxStatus status, Guid? workoutId)
     {
         if (Status != InboxStatus.Pending) throw new InvalidOperationException("This activity was already decided.");

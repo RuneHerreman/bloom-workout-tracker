@@ -11,7 +11,8 @@ public sealed record GetRoutePolylinesInput(DateOnly? From, DateOnly To, string?
 
 /// <param name="WorkoutId">Open the workout (and its streams) with this id.</param>
 /// <param name="Polyline">Google encoded polyline, precision 5, simplified with Douglas-Peucker (at most 200 points).</param>
-public sealed record RoutePolylineData(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, string Polyline);
+/// <param name="ExerciseOrder">Which exercise of the workout the track belongs to (each exercise with a file has its own route).</param>
+public sealed record RoutePolylineData(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, string Polyline, int ExerciseOrder);
 
 public sealed record GetRoutePolylinesOutput(IReadOnlyList<RoutePolylineData> Routes);
 
@@ -40,6 +41,6 @@ public class GetRoutePolylines(IUnitOfWork uow, ICurrentUser currentUser) : IUse
         var sport = string.IsNullOrWhiteSpace(input.Sport) ? null : input.Sport.Trim();
 
         var routes = await uow.Repo<IActivityRouteRepository>().Polylines(currentUser.UserId, from, to, sport, ct);
-        return new GetRoutePolylinesOutput([.. routes.Select(r => new RoutePolylineData(r.WorkoutId, r.StartedAt, r.Sport, r.DistanceM, r.Polyline))]);
+        return new GetRoutePolylinesOutput([.. routes.Select(r => new RoutePolylineData(r.WorkoutId, r.StartedAt, r.Sport, r.DistanceM, r.Polyline, r.ExerciseOrder))]);
     }
 }

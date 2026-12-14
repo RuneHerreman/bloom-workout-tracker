@@ -84,7 +84,7 @@ test.describe("route explorer", () => {
         await expect(first.getByRole("button")).toHaveAttribute("aria-pressed", "true");
 
         await first.getByRole("link").click();
-        await expect(page).toHaveURL(new RegExp(`/activities/${ACTIVITY_ID}$`));
+        await expect(page).toHaveURL(new RegExp(`/activities/${ACTIVITY_ID}\\?exercise=0$`));
         await expect(page.locator(".activity-summary")).toBeVisible();
     });
 

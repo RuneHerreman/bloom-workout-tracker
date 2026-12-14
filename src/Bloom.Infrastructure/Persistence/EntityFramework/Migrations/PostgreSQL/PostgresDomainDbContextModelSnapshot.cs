@@ -1084,6 +1084,11 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("ExerciseOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
@@ -1247,7 +1252,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LoggedWorkoutId")
+                    b.HasIndex("LoggedWorkoutId", "ExerciseOrder")
                         .IsUnique();
 
                     b.HasIndex("UserId", "StartedAt");

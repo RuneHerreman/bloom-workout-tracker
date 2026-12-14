@@ -80,6 +80,8 @@ export const SETTINGS: SettingDef[] = [
     // Logging aids
     { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: true,
       hint: "Type \"bench 3x8 80\" to log." },
+    { group: "loggingAids", key: "trackDistance", label: "Distance from GPS track", kind: "switch", available: true,
+      hint: "A track's distance replaces the one you typed." },
     { group: "loggingAids", key: "voiceInput", label: "Voice input", kind: "switch", available: true },
     { group: "loggingAids", key: "recentFoodsFirst", label: "Recent foods first", kind: "switch", available: true },
     { group: "loggingAids", key: "describeMeal", label: "Describe a meal", kind: "switch", available: true,

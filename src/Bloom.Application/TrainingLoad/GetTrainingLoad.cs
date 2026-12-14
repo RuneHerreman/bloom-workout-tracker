@@ -68,18 +68,20 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
             return new GetTrainingLoadOutput(null);
 
         var efforts = user.Preferences.CardioModule
-            ? (await uow.Repo<IActivityRouteRepository>().EffortsOf(user.Id, ct)).ToDictionary(e => e.WorkoutId)
+            // A workout has a route per exercise with a file.
+            ? (await uow.Repo<IActivityRouteRepository>().EffortsOf(user.Id, ct)).GroupBy(e => e.WorkoutId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<RouteEffort>)[.. g])
             : [];
         var before = input.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var sessions = (await sessionsQuery.Fetch(user.Id.Value, before, ct)).Select(s => Rate(s, efforts.GetValueOrDefault(s.WorkoutId))).ToList();
+        var sessions = (await sessionsQuery.Fetch(user.Id.Value, before, ct)).Select(s => Rate(s, efforts.GetValueOrDefault(s.WorkoutId) ?? [])).ToList();
 
         var days = Averages(sessions, input.To, out var dataDays);
         var trimp = await TrimpFor(user, input.To, ct);
         var inPeriod = sessions.Where(s => s.Date >= input.From).ToList();
-        var measured = inPeriod.Where(s => s.Effort?.AvgHr is not null).ToList();
+        var measured = inPeriod.Where(s => s.Efforts.Any(e => e.AvgHr is not null)).ToList();
         var trimpByDay = trimp is null
             ? []
-            : measured.Select(s => (s.Date, Trimp: trimp.Of(s.Effort!))).Where(t => t.Trimp is not null)
+            : measured.Select(s => (s.Date, Trimp: Sum(s.Efforts.Select(trimp.Of)))).Where(t => t.Trimp is not null)
                 .GroupBy(t => t.Date).ToDictionary(g => g.Key, g => g.Sum(t => t.Trimp!.Value));
 
         var building = dataDays < BuildingDays;
@@ -111,22 +113,29 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
 
     private enum Gap { None, NotRated, NoLength }
 
-    private sealed record Session(DateOnly Date, double? Load, Gap Gap, bool Estimated, RouteEffort? Effort);
+    private sealed record Session(DateOnly Date, double? Load, Gap Gap, bool Estimated, IReadOnlyList<RouteEffort> Efforts);
 
-    private Session Rate(TrainingSessionData s, RouteEffort? effort)
+    /// <summary>The sum of the known values; null when none is known.</summary>
+    private static double? Sum(IEnumerable<double?> values)
+    {
+        var known = values.OfType<double>().ToList();
+        return known.Count == 0 ? null : known.Sum();
+    }
+
+    private Session Rate(TrainingSessionData s, IReadOnlyList<RouteEffort> efforts)
     {
         var date = DateOnly.FromDateTime(s.LoggedAt);
         var cardio = s.CardioMinutes;
         if (s.UntimedCardioSets > 0)
         {
             // The activity's own clock stands in for a time that wasn't filled in.
-            if ((effort?.MovingSeconds ?? effort?.ElapsedSeconds) is { } seconds) cardio = Math.Max(cardio, seconds / 60);
-            else return new Session(date, null, s.SessionRpe is null ? Gap.NotRated : Gap.NoLength, false, effort);
+            if (Sum(efforts.Select(e => e.MovingSeconds ?? e.ElapsedSeconds)) is { } seconds) cardio = Math.Max(cardio, seconds / 60);
+            else return new Session(date, null, s.SessionRpe is null ? Gap.NotRated : Gap.NoLength, false, efforts);
         }
         var minutes = cardio + s.StrengthSets * options.MinutesPerSet;
-        if (s.SessionRpe is not { } rpe) return new Session(date, null, Gap.NotRated, false, effort);
-        if (minutes <= 0) return new Session(date, null, Gap.NoLength, false, effort);
-        return new Session(date, TrainingLoadMath.SessionRpeLoad(rpe, minutes), Gap.None, s.StrengthSets > 0, effort);
+        if (s.SessionRpe is not { } rpe) return new Session(date, null, Gap.NotRated, false, efforts);
+        if (minutes <= 0) return new Session(date, null, Gap.NoLength, false, efforts);
+        return new Session(date, TrainingLoadMath.SessionRpeLoad(rpe, minutes), Gap.None, s.StrengthSets > 0, efforts);
     }
 
     private sealed record Average(double Fitness, double Fatigue, bool Settled);

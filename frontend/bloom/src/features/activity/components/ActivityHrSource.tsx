@@ -32,7 +32,7 @@ function ActivityHrSource({ streams, onChange }: { streams: Streams; onChange: (
     async function change(fill: boolean) {
         setBusy(true);
         setError(null);
-        try { onChange(await setHeartRateGapFill(streams.workoutId, fill)); }
+        try { onChange(await setHeartRateGapFill(streams.workoutId, fill, streams.exercise)); }
         catch { setError("Couldn't change that. Try again."); }
         finally { setBusy(false); }
     }

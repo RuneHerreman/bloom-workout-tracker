@@ -25,8 +25,11 @@ All findings except L4 (no rest timer, by choice) and L13 (dropped). How each la
 - **L3** One label, **Save**, in the header and the floating button.
 - **L5** The logbook header's + hides on phones; the tab bar's + is the one primary.
 - **L6** **Empty workout** first, template names clamp to two lines, the help text is gone.
-- **L7/L8** A log with a GPS track opens with a map (tap → analysis) and the route's tiles: Distance, Time, Pace, Elevation,
-  Avg HR. The per-exercise strip became a small "GPS track" chip. Set distance is typed and shown in km, not metres.
+- **L7/L8** Each exercise with a GPS track shows its map in its own card, under the title, with **Analysis ›** to that
+  track's own analysis (the backend now keeps a route per exercise; `/activities/{id}?exercise=N`). A log with one track
+  leads with its tiles: Distance, Time, Pace, Elevation, Avg HR. The track's distance replaces the typed one (it said
+  8.2 km on a set while the track measured 8.83 km): **Distance from GPS track**, a logging aid, on by default. Set
+  distance is shown in km, not metres.
 - **L9** The list counts working sets, like the Sets tile.
 - **L10** The date input stays; a **Time** button adds an optional time. Older dates read "5 Dec" (year only when not this year).
 - **L11** Three or more linked exercises read "Circuit".
@@ -36,8 +39,9 @@ All findings except L4 (no rest timer, by choice) and L13 (dropped). How each la
 - **L16** "Reset to Bloom's guess".
 - **L17–L20** Splits show Pace only; Best efforts' Show is a kit pill; the activity is titled by the workout's name with
   sport · date · time under it; zones fill the card with a share bar per zone, the note behind ⓘ.
-- **L21** Log and Merge in the inbox show a toast with **View**. Undo isn't possible yet: the API has no "reopen" for an
-  accepted item (follow-up).
+- **L21** Log and Merge in the inbox show a toast with **View**; Dismiss shows one with **Undo** (new `reopen` endpoint).
+  A logged item is undone by deleting its workout. Strava imports land in the inbox too (new connections start in
+  "Ask me"), and its rules (Ask me / Log automatically / Don't fetch) sit under Strava in Connections, like Google's.
 - **L22** A workout whose real time is known (recording or GPS track) only matches when it actually overlaps
   (`LoggedWorkout.KnownTimeSpan`, 10 min slack); hand-logged workouts keep the wide window. Wording: "Same time as …".
 - **L23** Two lines per row; Merge replaces Log when it overlaps; Dismiss and "Log as a new workout" sit in ⋯.
@@ -65,7 +69,8 @@ shareable like templates. Bloom already stores most of it (`ProgramWeekData`: RI
 4. **Follow it:** the Programs page leads with "Up next" and one Start (mockup A), a 7-day strip of done/missed/rest;
    Start opens the logger with that week's reps, sets and RIR and the weight fields empty.
 5. **Share:** export/import a program with its templates, reusing the template share format.
-This needs backend work and its own design rounds, so it runs as a separate task, not in this audit's commit.
+Built in this pass (after design rounds): RIR per week (or the template's), reps and sets per week, deload, presets,
+the week strip and today's workout, sharing with templates (an import that fails takes its templates back out).
 
 ## Logger (draft, phone)
 

@@ -5,7 +5,7 @@ import { decodeRoutes, encodePolyline } from "./routeGeometry.ts";
 
 const track = encodePolyline([[51, 3], [51.01, 3.01]]);
 const route = (id: string, sport: string, startedAt: string, km: number) =>
-    ({ workoutId: id, startedAt, sport, distanceM: km * 1000, polyline: track });
+    ({ workoutId: id, startedAt, sport, distanceM: km * 1000, polyline: track, exerciseOrder: 0 });
 
 const routes = decodeRoutes([
     route("a", "Run", "2026-03-10T08:00:00Z", 5),
@@ -22,7 +22,7 @@ const log = (id: string, gear: string[], duration: string): LoggedWorkout => ({
 });
 
 const meta = activityMeta([log("a", ["Pegasus"], "00:25:00"), log("b", ["Vaporfly"], "01:00:00")]);
-const filter = (patch: Partial<RouteFilters>) => applyFilters(routes, { ...NO_FILTERS, ...patch }, meta, new Date("2026-06-01T00:00:00Z")).map(r => r.id).sort();
+const filter = (patch: Partial<RouteFilters>) => applyFilters(routes, { ...NO_FILTERS, ...patch }, meta, new Date("2026-06-01T00:00:00Z")).map(r => r.workoutId).sort();
 
 describe("applyFilters", () => {
     it("keeps everything with no filters", () => expect(filter({})).toEqual(["a", "b", "c"]));

@@ -717,6 +717,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/strava/inbox-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Set what happens to the activities Strava reports: wait in the inbox, log by rules, or don't fetch. */
+        put: operations["SetStravaInboxRulesController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/google-health/status": {
         parameters: {
             query?: never;
@@ -881,6 +898,23 @@ export interface paths {
         put?: never;
         /** @description Leave the activity out; it is remembered, so syncing doesn't bring it back. */
         post: operations["DismissInboxActivityController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity-inbox/{Id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Bring a dismissed activity back: it waits for a decision again. */
+        post: operations["ReopenInboxActivityController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2259,6 +2293,8 @@ export interface components {
             startedAt: string;
             sport: string;
             effort: components["schemas"]["BestEffortData"];
+            /** Format: int32 */
+            exerciseOrder: number | string;
         };
         BestEffortRecordData: {
             key: string;
@@ -2922,6 +2958,10 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+            inboxMode: components["schemas"]["InboxMode"];
+            /** Format: int32 */
+            inboxMinMinutes: number | string;
+            inboxCategories: string[];
         };
         GetTrainingLoadOutput: {
             load: null | components["schemas"]["TrainingLoadData"];
@@ -3404,10 +3444,7 @@ export interface components {
             /** @default false */
             hasRoute: boolean;
         };
-        /**
-         * @default Inbox
-         * @enum {unknown}
-         */
+        /** @enum {unknown} */
         InboxMode: "Inbox" | "Auto" | "Off";
         InboxOverlapData: {
             /** Format: uuid */
@@ -3654,6 +3691,7 @@ export interface components {
         };
         LoggingAidPatch: {
             quickLog?: null | boolean;
+            trackDistance?: null | boolean;
             voiceInput?: null | boolean;
             recentFoodsFirst?: null | boolean;
             describeMeal?: null | boolean;
@@ -3677,6 +3715,7 @@ export interface components {
             /** Format: int32 */
             mealsPerDay: number | string;
             describeMeal: boolean;
+            trackDistance: boolean;
         };
         LoginUserBody: {
             email: string;
@@ -4307,6 +4346,8 @@ export interface components {
             /** Format: double */
             distanceM: number | string;
             polyline: string;
+            /** Format: int32 */
+            exerciseOrder: number | string;
         };
         RouteStatsData: {
             /** Format: double */
@@ -4454,6 +4495,12 @@ export interface components {
             fill: boolean;
             /** Format: int32 */
             filledPoints: number | string;
+        };
+        SetStravaInboxRulesBody: {
+            mode: components["schemas"]["InboxMode"];
+            /** Format: int32 */
+            minMinutes: number | string;
+            categories: string[];
         };
         SharedCatalogExerciseBody: {
             /** Format: uuid */
@@ -6343,6 +6390,28 @@ export interface operations {
             };
         };
     };
+    SetStravaInboxRulesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStravaInboxRulesBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetGoogleHealthStatusController: {
         parameters: {
             query?: never;
@@ -6538,6 +6607,26 @@ export interface operations {
         };
     };
     DismissInboxActivityController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReopenInboxActivityController: {
         parameters: {
             query?: never;
             header?: never;
@@ -8181,7 +8270,9 @@ export interface operations {
     };
     GetRouteBestEffortsController: {
         parameters: {
-            query?: never;
+            query?: {
+                Exercise?: number | string;
+            };
             header?: never;
             path: {
                 WorkoutId: string;
@@ -8203,7 +8294,9 @@ export interface operations {
     };
     GetRouteStreamsController: {
         parameters: {
-            query?: never;
+            query?: {
+                Exercise?: number | string;
+            };
             header?: never;
             path: {
                 WorkoutId: string;
@@ -8225,7 +8318,9 @@ export interface operations {
     };
     SetRouteHeartRateGapFillController: {
         parameters: {
-            query?: never;
+            query?: {
+                Exercise?: number | string;
+            };
             header?: never;
             path: {
                 WorkoutId: string;

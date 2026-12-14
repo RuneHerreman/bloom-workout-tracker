@@ -29,7 +29,8 @@ public sealed record BestEffortData(
     bool IsPr,
     bool IsRecord);
 
-public sealed record BestEffortEntryData(Guid WorkoutId, DateTime StartedAt, string Sport, BestEffortData Effort);
+/// <param name="ExerciseOrder">Which exercise of the workout the route belongs to (a workout can have one per exercise).</param>
+public sealed record BestEffortEntryData(Guid WorkoutId, DateTime StartedAt, string Sport, BestEffortData Effort, int ExerciseOrder);
 
 /// <summary>
 /// Works out which best efforts were PRs by walking a user's efforts in time order. PR flags are derived on read, never stored:
@@ -41,7 +42,7 @@ public static class BestEffortRecords
     public static IReadOnlyDictionary<string, IReadOnlyList<BestEffortEntryData>> Flag(IEnumerable<RouteBestEfforts> routes)
     {
         var byKey = new Dictionary<string, List<(RouteBestEfforts Route, BestEffort Effort)>>();
-        foreach (var route in routes.OrderBy(r => r.StartedAt).ThenBy(r => r.WorkoutId))
+        foreach (var route in routes.OrderBy(r => r.StartedAt).ThenBy(r => r.WorkoutId).ThenBy(r => r.ExerciseOrder))
             foreach (var effort in route.Efforts)
             {
                 if (BestEffortCatalogue.Find(effort.Key) is null) continue;
@@ -59,7 +60,7 @@ public static class BestEffortRecords
                 if (BestEffortCatalogue.IsBetter(def.Kind, list[i].Effort, list[best].Effort)) { prs[i] = true; best = i; }
 
             result[key] = [.. list.Select((x, i) => new BestEffortEntryData(
-                x.Route.WorkoutId, x.Route.StartedAt, x.Route.Sport, Data(def, x.Effort, prs[i], i == best)))];
+                x.Route.WorkoutId, x.Route.StartedAt, x.Route.Sport, Data(def, x.Effort, prs[i], i == best), x.Route.ExerciseOrder))];
         }
         return result;
     }

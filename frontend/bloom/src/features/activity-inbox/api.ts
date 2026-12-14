@@ -57,3 +57,8 @@ export async function mergeInboxActivity(id: string, workoutId: string): Promise
 export async function dismissInboxActivity(id: string): Promise<void> {
     await fetchFromServer<unknown>(`activity-inbox/${id}/dismiss`, "POST");
 }
+
+/** Takes a dismissal back: the activity waits again. */
+export async function reopenInboxActivity(id: string): Promise<void> {
+    await fetchFromServer<unknown>(`activity-inbox/${id}/reopen`, "POST");
+}

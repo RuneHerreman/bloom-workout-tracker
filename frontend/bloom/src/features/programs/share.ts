@@ -1,7 +1,7 @@
 // Sharing a program as a file, with its templates inside so it works on the other side.
 import { downloadBlob } from "../export/exportData.ts";
 import type { Exercise } from "../exercises/api.ts";
-import type { WorkoutTemplate } from "../templates/api.ts";
+import { deleteTemplate, type WorkoutTemplate } from "../templates/api.ts";
 import { buildShareFile, importSharedTemplate, MAX_SHARE_BYTES, type SharedTemplateBody } from "../templates/share.ts";
 import { saveProgram } from "./api.ts";
 import type { ProgramData, ProgramWeekData } from "./types.ts";
@@ -70,12 +70,21 @@ export async function readProgramFile(file: File): Promise<SharedProgramBody> {
 }
 
 /** Copies of its templates first, then the program pointing at them. Nothing stays linked to the sender. */
+/**
+ * Imports the program with its templates, all or nothing: when a step fails, the templates it already added are deleted
+ * again before the error is passed on (custom exercises it made stay, they are harmless and reusable).
+ */
 export async function importProgram(body: SharedProgramBody): Promise<ProgramData> {
     const ids: string[] = [];
-    for (const template of body.templates) ids.push((await importSharedTemplate(template, false)).workoutTemplateId!);
-    return saveProgram(null, {
-        name: body.name,
-        weeks: body.weeks,
-        days: body.days.flatMap(d => (ids[d.template] ? [{ weekday: d.weekday, templateId: ids[d.template]! }] : [])),
-    });
+    try {
+        for (const template of body.templates) ids.push((await importSharedTemplate(template, false)).workoutTemplateId!);
+        return await saveProgram(null, {
+            name: body.name,
+            weeks: body.weeks,
+            days: body.days.flatMap(d => (ids[d.template] ? [{ weekday: d.weekday, templateId: ids[d.template]! }] : [])),
+        });
+    } catch (e) {
+        await Promise.all(ids.map(id => deleteTemplate(id).catch(() => undefined)));
+        throw e;
+    }
 }

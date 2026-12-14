@@ -71,6 +71,41 @@ public sealed class WorkoutRoutesTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Each_exercise_with_a_file_gets_its_own_route()
+    {
+        await Seed();
+        var gpx = GzipBase64(RouteAnalyzerTests.Fixture);
+        LoggedExerciseInput Walk(int order, string? file) =>
+            new(_run.Id.Value, order, [new LoggedSetInput("Cardio", 0, TimeSpan.FromHours(1), 10m, "Km", null, null, null, null)], file);
+
+        var created = await Creator().Execute(new CreateLoggedWorkoutInput("Three walks", [Walk(0, gpx), Walk(1, null), Walk(2, gpx)],
+            LoggedAt: new DateTime(2026, 5, 3, 7, 30, 0, DateTimeKind.Utc)));
+
+        var routes = await ActivityRouteRepository.AllOfWorkout(Id(created.LoggedWorkoutId));
+        Assert.Equal([0, 2], routes.Select(r => r.ExerciseOrder));
+        Assert.All(routes, r => Assert.Equal(RouteStatus.Processed, r.Status));
+        Assert.Equal(2, (await ActivityRouteRepository.ByWorkout(Id(created.LoggedWorkoutId), 2)).Value.ExerciseOrder);
+    }
+
+    [Fact]
+    public async Task The_tracks_distance_replaces_the_typed_one_unless_switched_off()
+    {
+        await Seed();
+        var gpx = GzipBase64(RouteAnalyzerTests.Fixture);
+
+        var created = await Creator().Execute(Run(_run.Id.Value, gpx));
+        var km = (await LoggedWorkoutRepository.ById(Id(created.LoggedWorkoutId))).Value.LoggedExercises[0].Sets[0].Distance!.Value;
+        Assert.InRange(km, 10.4m, 10.5m);
+
+        // Another user (the sync remembers settings per user for the length of a request).
+        var keeper = User.Create("keeper@example.com", "keeper", "hash", "Kee", "Per", 70m, 180, 4, new DateOnly(1990, 1, 1));
+        keeper.UpdatePreferences(new PreferenceChanges { TrackDistance = false });
+        await UserRepository.Save(keeper);
+        var typed = await Creator(keeper).Execute(Run(_run.Id.Value, gpx, at: new DateTime(2026, 5, 4, 7, 30, 0, DateTimeKind.Utc)));
+        Assert.Equal(10m, (await LoggedWorkoutRepository.ById(Id(typed.LoggedWorkoutId))).Value.LoggedExercises[0].Sets[0].Distance!.Value);
+    }
+
+    [Fact]
     public async Task A_workout_without_a_gpx_gets_no_route()
     {
         await Seed();

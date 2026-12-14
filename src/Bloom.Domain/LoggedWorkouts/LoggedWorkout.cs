@@ -79,6 +79,17 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return loggedWorkout;
     }
 
+    /// <summary>
+    /// The exercise's GPS track measured <paramref name="km"/>: its one cardio set takes that distance. Several cardio sets
+    /// (intervals) share one track, so they are left alone. Returns whether anything changed.
+    /// </summary>
+    public bool TakeTrackDistance(int exerciseOrder, decimal km)
+    {
+        var exercise = _loggedExercises.FirstOrDefault(e => e.Order == exerciseOrder);
+        var cardio = exercise?.CardioSets.ToList() ?? [];
+        return cardio.Count == 1 && cardio[0].TakeTrackDistance(km);
+    }
+
     public void Update(string name, string? note, DateTime loggedAt, List<LoggedExercise> loggedExercises, SessionRpe? sessionRpe = null)
     {
         Name = name;

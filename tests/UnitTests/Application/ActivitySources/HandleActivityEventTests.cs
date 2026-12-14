@@ -1,5 +1,5 @@
-using Bloom.Domain.ActivitySources;
 using Bloom.Application.ActivitySources;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 
 namespace UnitTests.Application.ActivitySources;
