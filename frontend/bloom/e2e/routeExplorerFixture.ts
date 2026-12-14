@@ -19,7 +19,7 @@ function encodePolyline(points: readonly LatLon[]): string {
 }
 
 /** Routes for the explorer: the API is mocked, so the suite doesn't depend on processed routes in the seed. */
-export interface FixtureRoute { workoutId: string; startedAt: string; sport: string; distanceM: number; polyline: string }
+export interface FixtureRoute { workoutId: string; startedAt: string; sport: string; distanceM: number; polyline: string; exerciseOrder: number }
 
 const uuid = (i: number) => `00000000-0000-4000-9000-${String(i).padStart(12, "0")}`;
 
@@ -42,6 +42,7 @@ export function manyRoutes(count: number): FixtureRoute[] {
         sport: i % 3 === 0 ? "Ride" : "Run",
         distanceM: 4000 + i * 25,
         polyline: encodePolyline(wobble([51.05 + (i % 7) * 0.002, 3.72 + (i % 5) * 0.002], 200, i)),
+        exerciseOrder: 0,
     }));
 }
 
@@ -55,9 +56,9 @@ const LINE: LatLon[] = [[51.05, 3.70], [51.05, 3.74]];
 export function overlappingRoutes(): FixtureRoute[] {
     const line = encodePolyline(LINE);
     return [
-        { workoutId: ACTIVITY_ID, startedAt: "2026-11-21T08:30:00Z", sport: "Run", distanceM: 5200, polyline: line },
-        { workoutId: uuid(901), startedAt: "2026-10-02T08:30:00Z", sport: "Run", distanceM: 8100, polyline: line },
-        { workoutId: uuid(902), startedAt: "2025-05-12T17:00:00Z", sport: "Run", distanceM: 10400, polyline: line },
-        { workoutId: uuid(903), startedAt: "2025-04-01T17:00:00Z", sport: "Ride", distanceM: 30000, polyline: encodePolyline([[51.05, 3.70], [51.05, 3.76]]) },
+        { workoutId: ACTIVITY_ID, startedAt: "2026-11-21T08:30:00Z", sport: "Run", distanceM: 5200, polyline: line, exerciseOrder: 0 },
+        { workoutId: uuid(901), startedAt: "2026-10-02T08:30:00Z", sport: "Run", distanceM: 8100, polyline: line, exerciseOrder: 0 },
+        { workoutId: uuid(902), startedAt: "2025-05-12T17:00:00Z", sport: "Run", distanceM: 10400, polyline: line, exerciseOrder: 0 },
+        { workoutId: uuid(903), startedAt: "2025-04-01T17:00:00Z", sport: "Ride", distanceM: 30000, polyline: encodePolyline([[51.05, 3.70], [51.05, 3.76]]), exerciseOrder: 0 },
     ];
 }

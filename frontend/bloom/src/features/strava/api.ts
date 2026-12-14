@@ -1,13 +1,23 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
+import type { InboxMode } from "../google-health/api.ts";
+import type { InboxRules } from "../profile/SourceInboxRules.tsx";
 
 export interface StravaStatus {
     connected: boolean;
     athleteName: string | null;
     connectedAt: string | null;
+    /** What happens to the activities Strava reports: wait in the inbox, be logged by the rules, or not be fetched. */
+    inboxMode: InboxMode;
+    inboxMinMinutes: number;
+    inboxCategories: string[];
 }
 
 export async function getStravaStatus(): Promise<StravaStatus> {
     return fetchFromServer<StravaStatus>("strava/status", "GET");
+}
+
+export async function setStravaInboxRules(rules: InboxRules): Promise<void> {
+    await fetchFromServer<unknown>("strava/inbox-rules", "PUT", rules);
 }
 
 export async function getStravaAuthUrl(): Promise<string> {

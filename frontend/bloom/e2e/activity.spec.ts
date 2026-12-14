@@ -46,9 +46,9 @@ test.describe("activity page", () => {
             await expect(p.getByTestId("zone-row-5")).toContainText("≥ 172");
             await expect(p.getByRole("row", { name: /Moving time/ })).toContainText("27:00");
             await expect(p.getByTestId("zones-prompt")).toHaveCount(0);
-            // The zones also show as bands behind the heart-rate chart.
-            await expect(p.locator('[data-chart="hr"] .activity-band')).not.toHaveCount(0);
-            await expect(p.locator('[data-chart="pace"] .activity-band')).toHaveCount(0);
+            // The zones also colour the heart-rate trace (not the pace one).
+            await expect(p.locator('[data-chart="hr"] linearGradient stop')).not.toHaveCount(0);
+            await expect(p.locator('[data-chart="pace"] linearGradient')).toHaveCount(0);
         });
     });
 

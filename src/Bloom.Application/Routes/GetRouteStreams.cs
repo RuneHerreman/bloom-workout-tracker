@@ -9,7 +9,8 @@ using Bloom.Shared.Exceptions;
 namespace Bloom.Application.Routes;
 
 /// <param name="WorkoutId">A route is addressed by the id of the workout it belongs to.</param>
-public sealed record GetRouteStreamsInput(Guid WorkoutId);
+/// <param name="Exercise">Which exercise's route (its order in the workout); null: the first.</param>
+public sealed record GetRouteStreamsInput(Guid WorkoutId, int? Exercise = null);
 
 /// <summary>
 /// The resampled streams of one route, every channel <see cref="Count"/> long: <c>distanceM</c> and <c>lat</c>/<c>lon</c>
@@ -68,7 +69,7 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
     {
         var workoutId = EntityId.New<LoggedWorkoutId>(input.WorkoutId);
         var routes = uow.Repo<IActivityRouteRepository>();
-        var found = await routes.ByWorkout(workoutId, ct);
+        var found = await routes.ByWorkout(workoutId, input.Exercise, ct);
 
         if (!found.HasValue || found.Value.Version < ActivityRoute.CurrentVersion)
         {
@@ -77,7 +78,7 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
             {
                 await sync.Sync(uow, workout.Value, ct);
                 await uow.Do(ct);
-                found = await routes.ByWorkout(workoutId, ct);
+                found = await routes.ByWorkout(workoutId, input.Exercise, ct);
             }
         }
 

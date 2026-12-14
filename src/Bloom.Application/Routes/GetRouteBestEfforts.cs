@@ -7,7 +7,8 @@ using Bloom.Shared.Exceptions;
 namespace Bloom.Application.Routes;
 
 /// <param name="WorkoutId">A route is addressed by the id of the workout it belongs to.</param>
-public sealed record GetRouteBestEffortsInput(Guid WorkoutId);
+/// <param name="Exercise">Which exercise's route (its order in the workout); null: the first.</param>
+public sealed record GetRouteBestEffortsInput(Guid WorkoutId, int? Exercise = null);
 
 /// <param name="Efforts">The fastest stretches inside this activity, in catalogue order (shortest first); empty when it has none
 /// (too short, no clock, another sport) or they aren't calculated yet.</param>
@@ -19,13 +20,14 @@ public class GetRouteBestEfforts(IUnitOfWork uow, ICurrentUser currentUser) : IU
     public async Task<GetRouteBestEffortsOutput> Execute(GetRouteBestEffortsInput input, CancellationToken ct = default)
     {
         var routes = uow.Repo<IActivityRouteRepository>();
-        var found = await routes.ByWorkout(EntityId.New<LoggedWorkoutId>(input.WorkoutId), ct);
+        var found = await routes.ByWorkout(EntityId.New<LoggedWorkoutId>(input.WorkoutId), input.Exercise, ct);
         if (!found.HasValue || found.Value.UserId != currentUser.UserId || found.Value.Status != RouteStatus.Processed)
             throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
 
+        var route = found.Value;
         var flagged = BestEffortRecords.Flag(await routes.BestEffortsOf(currentUser.UserId, ct));
         var efforts = BestEffortCatalogue.All
-            .Select(d => flagged.TryGetValue(d.Key, out var list) ? list.FirstOrDefault(e => e.WorkoutId == input.WorkoutId)?.Effort : null)
+            .Select(d => flagged.TryGetValue(d.Key, out var list) ? list.FirstOrDefault(e => e.WorkoutId == input.WorkoutId && e.ExerciseOrder == route.ExerciseOrder)?.Effort : null)
             .OfType<BestEffortData>()
             .ToList();
         return new GetRouteBestEffortsOutput(input.WorkoutId, efforts);

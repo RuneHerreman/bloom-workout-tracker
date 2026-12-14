@@ -18,7 +18,7 @@ import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exercise
 import { PlusIcon, GripVertical, X, MapPin, StickyNote, Link2, ArrowLeftRight } from "lucide-react";
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
-import { useFeature } from "../../../context/PreferencesContext.tsx";
+import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
 import RoutePreview from "./RoutePreview.tsx";
 
@@ -160,6 +160,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const isCardio = exerciseType === "Cardio";
     const bodyweight = !!exerciseInfo?.bodyweightShare;
     const cardioModule = useFeature("cardio");
+    const { preferences } = usePreferences();
     const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}${bodyweight ? " is-bodyweight" : ""}`;
     const numbers = workingSetNumbers(items.map(i => i.set));
     const gear = exercise.gear ?? [];
@@ -175,10 +176,11 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             const stats = parseGpx(xml);
             setGpxStats(stats);
             onGpxChange?.(exercise.order, xml);
-            // A track is one session: fill the first set's empty distance/duration from it.
+            // A track is one session: fill the first set's empty distance/duration from it. With "Distance from GPS track"
+            // its distance replaces a typed one too, for a lone set (intervals share one track, as on the server).
             const first = items[0];
             if (isCardio && stats && first) {
-                const filled = prefillSetFromGpx(first.set, stats);
+                const filled = prefillSetFromGpx(first.set, stats, preferences.loggingAids.trackDistance && items.length === 1);
                 if (filled.distance !== first.set.distance || filled.duration !== first.set.duration) {
                     handleSetChange(first.id, filled);
                 }

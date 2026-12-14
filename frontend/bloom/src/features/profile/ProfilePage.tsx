@@ -214,7 +214,7 @@ function ProfilePage() {
         setStravaError(null);
         try {
             await disconnectStrava();
-            setStrava({ connected: false, athleteName: null, connectedAt: null });
+            setStrava({ connected: false, athleteName: null, connectedAt: null, inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [] });
             setStravaImportResult(null);
         } catch {
             setStravaError("Failed to disconnect Strava");

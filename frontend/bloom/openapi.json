@@ -1939,6 +1939,33 @@
         ]
       }
     },
+    "/api/strava/inbox-rules": {
+      "put": {
+        "tags": [
+          "Strava"
+        ],
+        "description": "Set what happens to the activities Strava reports: wait in the inbox, log by rules, or don\u0027t fetch.",
+        "operationId": "SetStravaInboxRulesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStravaInboxRulesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/google-health/status": {
       "get": {
         "tags": [
@@ -2222,6 +2249,34 @@
         ],
         "description": "Leave the activity out; it is remembered, so syncing doesn\u0027t bring it back.",
         "operationId": "DismissInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/reopen": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Bring a dismissed activity back: it waits for a decision again.",
+        "operationId": "ReopenInboxActivityController",
         "parameters": [
           {
             "name": "Id",
@@ -4995,6 +5050,18 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Exercise",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -5030,6 +5097,18 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Exercise",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -5064,6 +5143,18 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Exercise",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
             }
           }
         ],
@@ -5881,7 +5972,8 @@
           "workoutId",
           "startedAt",
           "sport",
-          "effort"
+          "effort",
+          "exerciseOrder"
         ],
         "type": "object",
         "properties": {
@@ -5898,6 +5990,14 @@
           },
           "effort": {
             "$ref": "#/components/schemas/BestEffortData"
+          },
+          "exerciseOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -8992,7 +9092,10 @@
         "required": [
           "connected",
           "athleteName",
-          "connectedAt"
+          "connectedAt",
+          "inboxMode",
+          "inboxMinMinutes",
+          "inboxCategories"
         ],
         "type": "object",
         "properties": {
@@ -9011,6 +9114,23 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "inboxMode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "inboxMinMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "inboxCategories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -11108,8 +11228,7 @@
           "Inbox",
           "Auto",
           "Off"
-        ],
-        "default": "Inbox"
+        ]
       },
       "InboxOverlapData": {
         "required": [
@@ -12214,6 +12333,12 @@
               "boolean"
             ]
           },
+          "trackDistance": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "voiceInput": {
             "type": [
               "null",
@@ -12283,7 +12408,8 @@
           "foodTimelineFrom",
           "foodTimelineTo",
           "mealsPerDay",
-          "describeMeal"
+          "describeMeal",
+          "trackDistance"
         ],
         "type": "object",
         "properties": {
@@ -12324,6 +12450,9 @@
             "format": "int32"
           },
           "describeMeal": {
+            "type": "boolean"
+          },
+          "trackDistance": {
             "type": "boolean"
           }
         }
@@ -15135,7 +15264,8 @@
           "startedAt",
           "sport",
           "distanceM",
-          "polyline"
+          "polyline",
+          "exerciseOrder"
         ],
         "type": "object",
         "properties": {
@@ -15160,6 +15290,14 @@
           },
           "polyline": {
             "type": "string"
+          },
+          "exerciseOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -15782,6 +15920,35 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "SetStravaInboxRulesBody": {
+        "required": [
+          "mode",
+          "minMinutes",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "minMinutes": {
+            "maximum": 600,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

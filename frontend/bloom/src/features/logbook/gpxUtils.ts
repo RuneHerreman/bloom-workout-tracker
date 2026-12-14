@@ -245,12 +245,18 @@ export function formatDuration(ms: number): string {
     return `${sec}s`;
 }
 
-/** Fills a cardio set's empty distance and duration from a GPX track; fields already filled in are kept. */
-export function prefillSetFromGpx<T extends { distance: number | null; distanceUnit: string | null; duration: string | null }>(set: T, stats: GpxStats): T {
+/**
+ * Fills a cardio set's empty distance and duration from a GPX track; fields already filled in are kept, except the
+ * distance with `trackDistance` (the track measured it, so it wins; the server does the same on save).
+ */
+export function prefillSetFromGpx<T extends { distance: number | null; distanceUnit: string | null; duration: string | null }>(
+    set: T, stats: GpxStats, trackDistance = false,
+): T {
     const next = { ...set };
-    if (set.distance == null && stats.distanceKm > 0) {
-        next.distance = Math.round(stats.distanceKm * 1000) / 1000;
-        next.distanceUnit = "km";
+    if ((set.distance == null || trackDistance) && stats.distanceKm > 0) {
+        const miles = set.distance != null && set.distanceUnit?.toLowerCase().startsWith("mi");
+        next.distance = Math.round((miles ? stats.distanceKm / 1.609344 : stats.distanceKm) * 100) / 100;
+        next.distanceUnit = miles ? set.distanceUnit : "km";
     }
     if (!set.duration && stats.durationMs > 0) {
         const total = Math.round(stats.durationMs / 1000);

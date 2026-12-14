@@ -141,12 +141,11 @@ function LogDetail({
         });
     }, [log.exercises]);
     const hr = useLoad(log.recording ? `log-hr:${log.id}` : null, () => getWorkoutHeartRate(log.id));
-    // Each track shows as a map in its exercise's card. The saved workout's route (with its analysis) is built from the
-    // first exercise with a track; with only one track its numbers also lead the summary, like a Strava activity.
+    // Each track shows as a map in its exercise's card, with its own analysis once saved. With only one track its numbers
+    // also lead the summary, like a Strava activity.
     const saved = !isDraft && !unsynced;
-    const tracks = log.exercises.filter(e => e.gpxData || e.hasRoute).sort((a, b) => a.order - b.order);
-    const analysedOrder = saved ? tracks[0]?.order : undefined;
-    const route = useLoad(saved && tracks.length === 1 ? `log-route:${log.id}` : null, () => getRouteStreams(log.id));
+    const tracks = log.exercises.filter(e => e.gpxData || e.hasRoute);
+    const route = useLoad(saved && tracks.length === 1 ? `log-route:${log.id}` : null, () => getRouteStreams(log.id, tracks[0]?.order));
     const routeTiles = useMemo(() => (route.data ? summaryTiles(route.data) : undefined), [route.data]);
     const [peaks, setPeaks] = useState<SetPeak[]>(log.recording?.peaks ?? []);
     const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
@@ -587,7 +586,7 @@ function LogDetail({
                                     userGear={userGear}
                                     autoFocus={ex.order === lastAddedOrder}
                                     activityId={saved ? log.id : undefined}
-                                    analysisTo={ex.order === analysedOrder ? `/activities/${log.id}` : undefined}
+                                    analysisTo={saved && (ex.gpxData || ex.hasRoute) ? `/activities/${log.id}?exercise=${ex.order}` : undefined}
                                     groupFlags={groupFlags(logExercises, i)}
                                     onLinkNext={handleLinkNext}
                                     onUnlink={handleUnlink}

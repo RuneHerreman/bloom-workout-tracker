@@ -9,7 +9,7 @@ import EmptyState from "../../components/ui/EmptyState.tsx";
 import Menu from "../../components/ui/Menu.tsx";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../../context/ToastContext.tsx";
-import { acceptInboxActivity, dismissInboxActivity, getActivityInbox, mergeInboxActivity, type InboxActivityData } from "./api.ts";
+import { acceptInboxActivity, dismissInboxActivity, getActivityInbox, mergeInboxActivity, reopenInboxActivity, type InboxActivityData } from "./api.ts";
 import { sourceLabel, KIND_LABELS } from "./inboxFilters.ts";
 import "../../assets/css/insights-shared.css";
 import "./activity-inbox.css";
@@ -38,7 +38,7 @@ function ActivityInboxPage() {
 
     const all = useMemo(() => items ?? [], [items]);
 
-    async function run(ids: string[], action: (a: InboxActivityData) => Promise<void>) {
+    async function run(ids: string[], action: (a: InboxActivityData) => Promise<void>): Promise<string[]> {
         setBusy(true);
         setError(null);
         setRowError(null);
@@ -57,6 +57,7 @@ function ActivityInboxPage() {
         }
         setItems(cur => (cur ?? []).filter(a => !done.includes(a.id)));
         setBusy(false);
+        return done;
     }
 
     // Columns only feed search, filters and the Sort menu; each row is drawn by `row` (a list, not a grid).
@@ -109,7 +110,23 @@ function ActivityInboxPage() {
     }
 
     const log = (ids: string[]) => run(ids, async a => { await acceptInboxActivity(a.id); });
-    const dismiss = (ids: string[]) => run(ids, a => dismissInboxActivity(a.id));
+    // Dismissing hides the rows at once; Undo brings back the ones that went.
+    async function dismiss(ids: string[]) {
+        const gone = all.filter(a => ids.includes(a.id));
+        const done = await run(ids, a => dismissInboxActivity(a.id));
+        const back = gone.filter(a => done.includes(a.id));
+        if (back.length === 0) return;
+        showToast({
+            message: back.length === 1 ? `Dismissed ${back[0].name}` : `Dismissed ${back.length} workouts`,
+            actionLabel: "Undo",
+            onAction: async () => {
+                const restored = await Promise.all(back.map(a => reopenInboxActivity(a.id).then(() => a, () => null)));
+                const ok = restored.filter((a): a is InboxActivityData => a !== null);
+                setItems(cur => [...(cur ?? []), ...ok].sort((x, y) => y.startedAt.localeCompare(x.startedAt)));
+                if (ok.length < back.length) setError("Some couldn't be brought back.");
+            },
+        });
+    }
 
     return (
         <div className="insights-page inbox-page">

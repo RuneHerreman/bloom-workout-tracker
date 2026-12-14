@@ -43,6 +43,11 @@ public static class StravaEndpoints
             .WithDescription("Sync new Strava activities since the last sync.")
             .RequireAuthorization();
 
+        stravaGroup.MapPut("/inbox-rules", SetStravaInboxRulesController.Invoke)
+            .WithName(nameof(SetStravaInboxRulesController))
+            .WithDescription("Set what happens to the activities Strava reports: wait in the inbox, log by rules, or don't fetch.")
+            .RequireAuthorization();
+
         return stravaGroup;
     }
 }

@@ -216,6 +216,9 @@ public sealed class RouteTests(PostgresFixture db)
             Assert.Equal(RouteStatus.Processed, (await routes.ByWorkout(w.Id)).Value.Status);
         Assert.Equal(RouteStatus.Unprocessable, (await routes.ByWorkout(broken.Id)).Value.Status);
         Assert.False((await routes.ByWorkout(noGpx.Id)).HasValue);
+        // The track's distance replaced the typed 1 km, and it was stored.
+        var workouts = verify.ServiceProvider.GetRequiredService<ILoggedWorkoutRepository>();
+        Assert.InRange((await workouts.ById(withGpx[0].Id)).Value.LoggedExercises[0].Sets[0].Distance!.Value, 10.4m, 10.5m);
     }
 
     [SkippableFact]
@@ -266,9 +269,11 @@ public sealed class RouteTests(PostgresFixture db)
         var second = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Zones before 2", Fixture, at.AddDays(1))));
         try
         {
-            // Nothing saved yet: activities are already measured in the automatic zones.
+            // Nothing set by hand: activities are already measured in the automatic zones (the automatic-zones job may
+            // have saved them already, so "none yet" and "automatic" both count).
             var empty = await client.GetFromJsonAsync<JsonElement>("/api/users/me/heart-rate-zones");
-            Assert.Equal(JsonValueKind.Null, empty.GetProperty("zones").ValueKind);
+            var stored = empty.GetProperty("zones");
+            Assert.True(stored.ValueKind == JsonValueKind.Null || stored.GetProperty("method").GetString() == "Automatic", stored.ToString());
             Assert.True(empty.GetProperty("automatic").GetProperty("maxHr").GetInt32() >= 150);
             Assert.Equal(4, empty.GetProperty("automatic").GetProperty("upperBounds").GetArrayLength());
             var plain = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{first}/streams");
@@ -511,6 +516,27 @@ public sealed class RouteTests(PostgresFixture db)
     }
 
     /// <summary>The API factory has its own database (bloom_api); put the legacy rows there, as if saved by an older version.</summary>
+    [SkippableFact]
+    public async Task The_automatic_zones_job_updates_a_user_without_inserting_them_again()
+    {
+        db.SkipIfUnavailable();
+        var user = TestData.NewUser();
+        var exercise = TestData.NewExercise(user.Id);
+        await using var factory = new BloomApiFactory(db);
+        _ = factory.Server;
+        await SaveInAppDatabase(factory, user, exercise, []);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var job = scope.ServiceProvider.GetServices<IScheduledJob>().OfType<Bloom.Application.Users.RefreshAutomaticZones>().Single();
+            Assert.True(await job.Process(CancellationToken.None) >= 1);
+        }
+
+        using var verify = factory.Services.CreateScope();
+        var saved = (await verify.ServiceProvider.GetRequiredService<IUserRepository>().ById(user.Id)).Value;
+        Assert.Equal(HeartRateZoneMethod.Automatic, saved.HeartRateZones!.Method);
+    }
+
     private static async Task SaveInAppDatabase(BloomApiFactory factory, User user, Exercise exercise, List<LoggedWorkout> workouts)
     {
         using var scope = factory.Services.CreateScope();

@@ -8,6 +8,8 @@ export type Series = (number | null)[];
 
 export interface Streams {
     workoutId: string;
+    /** Which exercise of the workout this route belongs to (each exercise with a file has its own); undefined: the first. */
+    exercise?: number;
     sport: string;
     startedAt: string;
     stats: {

@@ -254,6 +254,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<AcceptInboxActivityInput, AcceptInboxActivityOutput>, AcceptInboxActivity>();
         services.AddScoped<IUseCase<MergeInboxActivityInput, MergeInboxActivityOutput>, MergeInboxActivity>();
         services.AddScoped<IUseCase<DismissInboxActivityInput, DismissInboxActivityOutput>, DismissInboxActivity>();
+        services.AddScoped<IUseCase<ReopenInboxActivityInput, ReopenInboxActivityOutput>, ReopenInboxActivity>();
         services.AddScoped<IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput>, SetSourceInboxRules>();
         services.AddScoped<IUseCase<GetActivitySourceStatusInput, GetActivitySourceStatusOutput>, GetActivitySourceStatus>();
         services.AddScoped<IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput>, ConnectActivitySource>();

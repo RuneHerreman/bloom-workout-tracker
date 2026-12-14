@@ -10,7 +10,8 @@ namespace Bloom.Application.Routes;
 
 /// <param name="WorkoutId">The route's workout.</param>
 /// <param name="Fill">Fill the gaps in this activity's heart rate from the watch (true) or show its own heart rate only (false).</param>
-public sealed record SetRouteHeartRateGapFillInput(Guid WorkoutId, bool Fill);
+/// <param name="Exercise">Which exercise's route (its order in the workout); null: the first.</param>
+public sealed record SetRouteHeartRateGapFillInput(Guid WorkoutId, bool Fill, int? Exercise = null);
 
 /// <param name="FilledPoints">How many points of the activity are now filled in from the watch.</param>
 public sealed record SetRouteHeartRateGapFillOutput(bool Fill, int FilledPoints);
@@ -26,7 +27,7 @@ public class SetRouteHeartRateGapFill(IUnitOfWork uow, ICurrentUser currentUser,
     public async Task<SetRouteHeartRateGapFillOutput> Execute(SetRouteHeartRateGapFillInput input, CancellationToken ct = default)
     {
         var routes = uow.Repo<IActivityRouteRepository>();
-        var found = await routes.ByWorkout(EntityId.New<LoggedWorkoutId>(input.WorkoutId), ct);
+        var found = await routes.ByWorkout(EntityId.New<LoggedWorkoutId>(input.WorkoutId), input.Exercise, ct);
         if (!found.HasValue || found.Value.UserId != currentUser.UserId || found.Value.Status != RouteStatus.Processed)
             throw new RouteNotFoundException($"No processed route for workout {input.WorkoutId}");
         var route = found.Value;

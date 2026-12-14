@@ -68,6 +68,25 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task A_dismissed_activity_can_be_brought_back_once_and_a_logged_one_cannot()
+    {
+        _google.Exercises.AddRange([Run(), Lift()]);
+        await Import();
+        var first = InboxActivityRepository.All.First();
+        var me = StubCurrentUser.With(_user.Id);
+        await new DismissInboxActivity(UnitOfWork, me).Execute(new DismissInboxActivityInput(first.Id.Value));
+
+        await new ReopenInboxActivity(UnitOfWork, me).Execute(new ReopenInboxActivityInput(first.Id.Value));
+
+        Assert.Equal(2, await InboxActivityRepository.CountPending(_user.Id));
+        await Assert.ThrowsAsync<InboxActivityConflictException>(() =>
+            new ReopenInboxActivity(UnitOfWork, me).Execute(new ReopenInboxActivityInput(first.Id.Value)));
+        await Accept().Execute(new AcceptInboxActivityInput(first.Id.Value));
+        await Assert.ThrowsAsync<InboxActivityConflictException>(() =>
+            new ReopenInboxActivity(UnitOfWork, me).Execute(new ReopenInboxActivityInput(first.Id.Value)));
+    }
+
+    [Fact]
     public async Task Accepting_logs_a_workout_with_the_watch_numbers_on_its_recording_and_never_twice()
     {
         _google.Exercises.Add(Run());
