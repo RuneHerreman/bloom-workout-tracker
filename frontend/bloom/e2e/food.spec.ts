@@ -12,7 +12,7 @@ async function openFoodMenuItem(page: Page, item: string) {
 // live calls), so the search answer is supplied here: one complete product and one without calories.
 // Phones keep expenditure and the goal behind the header's ⋯ menu; wider screens show them under the totals.
 async function openGoalLines(p: Page) {
-    if ((p.viewportSize()?.width ?? 1280) >= 768) return;
+    if ((p.viewportSize()?.width ?? 1280) > 768) return; // at 768 itself the page is still the phone one
     await p.getByRole("button", { name: "Food actions" }).click();
     await p.getByRole("dialog", { name: "Food actions" }).getByRole("button", { name: "Expenditure and goal" }).click();
 }
