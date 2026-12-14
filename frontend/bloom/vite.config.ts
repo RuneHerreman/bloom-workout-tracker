@@ -46,6 +46,10 @@ export default defineConfig({
       },
     }),
   ],
+  optimizeDeps: {
+    // MapLibre starts its tile worker from a file next to its own module; pre-bundled, that file isn't there.
+    exclude: ['maplibre-gl', '@maplibre/maplibre-gl-leaflet'],
+  },
   server: {
     // The unit tests read GPX fixtures shared with the .NET tests (tests/Fixtures).
     fs: { allow: ['.', '../../tests/Fixtures'] },

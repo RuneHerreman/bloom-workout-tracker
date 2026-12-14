@@ -1,11 +1,10 @@
 import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { MapContainer, TileLayer, Polyline, useMap } from "react-leaflet";
+import { MapContainer, Polyline, useMap } from "react-leaflet";
 import type { LatLngTuple } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ChevronRight } from "lucide-react";
-import { TILE_URL, TILE_ATTRIBUTION, tileClassName } from "../../../utils/mapTiles.ts";
-import { useDarkModeContext } from "../../../context/DarkModeContext.tsx";
+import BaseMap from "../../../components/map/BaseMap.tsx";
 import { parseGpxTrackPoints } from "../gpxUtils.ts";
 
 function FitBounds({ positions }: { positions: LatLngTuple[] }) {
@@ -28,7 +27,6 @@ interface RoutePreviewProps {
  * the Analysis pill opens the full page.
  */
 function RoutePreview({ gpx, analysisTo }: RoutePreviewProps) {
-    const { dark } = useDarkModeContext();
     const positions = useMemo<LatLngTuple[]>(() => parseGpxTrackPoints(gpx).map(p => [p.lat, p.lon]), [gpx]);
     if (positions.length < 2) return null;
 
@@ -37,7 +35,7 @@ function RoutePreview({ gpx, analysisTo }: RoutePreviewProps) {
             <MapContainer center={positions[0]} zoom={13} dragging={false} zoomControl={false} scrollWheelZoom={false}
                 doubleClickZoom={false} touchZoom={false} boxZoom={false} keyboard={false}
                 style={{ width: "100%", height: "100%" }}>
-                <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className={tileClassName(dark)} />
+                <BaseMap />
                 <Polyline positions={positions} className="log-route-line" pathOptions={{ weight: 4, opacity: 0.95 }} interactive={false} />
                 <FitBounds positions={positions} />
             </MapContainer>

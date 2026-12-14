@@ -4,6 +4,7 @@ import Field, { FieldGrid } from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
 import { NO_FILTERS, isFiltered, type FilterOptions, type RouteFilters } from "./routeFilters.ts";
+import DatePicker from "../../components/ui/DatePicker.tsx";
 
 interface Props {
     filters: RouteFilters;
@@ -38,10 +39,10 @@ export default function RouteFilterForm({ filters, options, onChange, action }: 
             {filters.period === "custom" && (
                 <FieldGrid>
                     <Field label="From">
-                        <Input type="date" value={filters.from} max={filters.to || undefined} onChange={e => set({ from: e.target.value })} />
+                        <DatePicker value={filters.from} max={filters.to || undefined} onChange={v => set({ from: v })} />
                     </Field>
                     <Field label="To">
-                        <Input type="date" value={filters.to} min={filters.from || undefined} onChange={e => set({ to: e.target.value })} />
+                        <DatePicker value={filters.to} min={filters.from || undefined} onChange={v => set({ to: v })} />
                     </Field>
                 </FieldGrid>
             )}

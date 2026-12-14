@@ -9,6 +9,7 @@ import GoalBar from "./GoalBar.tsx";
 import GoalChart from "./GoalChart.tsx";
 import { dayFrom } from "../days.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import DatePicker from "../../../components/ui/DatePicker.tsx";
 
 const STATUS = { Active: null, Achieved: "Reached", Missed: "Missed", Archived: "Archived" } as const;
 
@@ -81,10 +82,10 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
         <>
             {extending ? (
                 <form className="goal-extend" onSubmit={extend}>
-                    <label className="tool-field">
-                        <span>New deadline</span>
-                        <input type="date" value={deadline} min={dayFrom(1)} required onChange={e => setDeadline(e.target.value)} />
-                    </label>
+                    <div className="tool-field">
+                        <span aria-hidden>New deadline</span>
+                        <DatePicker value={deadline} min={dayFrom(1)} required onChange={setDeadline} aria-label="New deadline" />
+                    </div>
                     <button type="button" className="goal-text-btn" onClick={() => setExtending(false)}>Cancel</button>
                     <button type="submit" className="button-component green" disabled={busy}>Save</button>
                 </form>

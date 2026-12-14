@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ServingSizeData } from "../types.ts";
 import type { AmountUnit } from "../foodMath.ts";
+import Select from "../../../components/ui/Select.tsx";
 
 interface AmountFieldsProps {
     quantity: string;
@@ -32,17 +33,15 @@ function AmountFields({ quantity, onQuantity, unit, onUnit, servings, onNewPorti
                     aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}
                     onChange={e => { const v = e.target.value.replace(/\s/g, ""); if (NUMBER_RE.test(v)) onQuantity(v); }}
                     autoFocus={autoFocus} onFocus={e => e.target.select()} />
-                <label className="sr-only" htmlFor={`${id}-u`}>Unit</label>
-                <select id={`${id}-u`} value={value} onChange={e => {
-                    const v = e.target.value;
+                <Select bare id={`${id}-u`} aria-label="Unit" value={value} onChange={v => {
                     if (v === "new") { onNewPortion?.(); return; }
                     const serving = servings.find(s => `s:${s.name}` === v);
                     onUnit(serving ? { kind: "serving", serving } : { kind: "grams" });
-                }}>
-                    <option value="g">grams</option>
-                    {servings.map(s => <option key={s.name} value={`s:${s.name}`}>{s.name} ({s.grams} g)</option>)}
-                    {onNewPortion && <option value="new">New portion…</option>}
-                </select>
+                }} options={[
+                    { value: "g", label: "grams" },
+                    ...servings.map(s => ({ value: `s:${s.name}`, label: `${s.name} (${s.grams} g)` })),
+                    ...(onNewPortion ? [{ value: "new", label: "New portion…" }] : []),
+                ]} />
             </div>
             {error && <span id={`${id}-error`} className="food-field-error food-amount-error" role="alert">{error}</span>}
         </div>

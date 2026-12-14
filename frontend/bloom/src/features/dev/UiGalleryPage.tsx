@@ -31,6 +31,7 @@ import Sheet from "../../components/ui/Sheet.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import AddChip from "../../components/ui/AddChip.tsx";
+import DatePicker from "../../components/ui/DatePicker.tsx";
 import ReorderList from "../../components/ui/ReorderList.tsx";
 import MoreLink from "../../components/ui/MoreLink.tsx";
 import InlineArrow from "../../components/ui/InlineArrow.tsx";
@@ -255,6 +256,7 @@ function FormsDemo() {
     const [on, setOn] = useState(true);
     const [off, setOff] = useState(false);
     const [unit, setUnit] = useState("kg");
+    const [galleryDate, setGalleryDate] = useState("");
     const [lift, setLift] = useState("");
     const [q, setQ] = useState("");
     const [types, setTypes] = useState<string[]>(["strength"]);
@@ -269,7 +271,7 @@ function FormsDemo() {
                         <Field label="First name"><Input defaultValue="Frans" /></Field>
                         <Field label="Body weight" info="Used for relative strength and calorie estimates."><Input inputMode="decimal" defaultValue="80" suffix="kg" /></Field>
                         <Field label="Goal type"><Select value={unit} onChange={setUnit} options={[{ value: "kg", label: "Lift a weight" }, { value: "reps", label: "Do more reps" }, { value: "time", label: "Run a distance faster" }]} /></Field>
-                        <Field label="Target date" hint="Optional"><Input type="date" /></Field>
+                        <Field label="Target date" hint="Optional"><DatePicker value={galleryDate} onChange={setGalleryDate} /></Field>
                         <Field label="Email" error="That isn't an email address"><Input defaultValue="frans@" /></Field>
                         <Field label="Disabled"><Input disabled defaultValue="Can't touch this" /></Field>
                         <Field label="Exercise (Combobox: a long list, type to search)" wide>

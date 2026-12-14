@@ -2,8 +2,8 @@ import { useState, type FormEvent, type RefObject } from "react";
 import Button from "../../components/ui/Button.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import Field from "../../components/ui/Field.tsx";
-import Input from "../../components/ui/Input.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
+import DatePicker from "../../components/ui/DatePicker.tsx";
 
 interface StartProgramDialogProps {
     name: string;
@@ -26,7 +26,7 @@ function StartProgramDialog({ name, today, anchor, replaces, onStart, onClose }:
     return (
         <Sheet title={`Start ${name}`} anchor={anchor} onClose={onClose}>
             <form className="program-start" onSubmit={submit}>
-                <Field label="First day"><Input type="date" value={date} required onChange={e => setDate(e.target.value)} /></Field>
+                <Field label="First day"><DatePicker value={date} required onChange={setDate} /></Field>
                 <Checkbox label="Start over after the last week" checked={repeats} onChange={e => setRepeats(e.target.checked)} />
                 {replaces && <p className="program-muted">{`Stops “${replaces}”. Its workouts stay in your log.`}</p>}
                 <Button type="submit" variant="primary">Start</Button>

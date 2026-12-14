@@ -32,6 +32,8 @@ import CheckInBlock from "./components/CheckInBlock.tsx";
 import "../../assets/css/insights-shared.css";
 import "../../assets/css/tools-shared.css";
 import "./food.css";
+import { DateSheet } from "../../components/ui/DatePicker.tsx";
+import { nativeDatePicker } from "../../components/ui/pickers.ts";
 
 type Dialog =
     | { kind: "add"; at: Date; scan?: boolean }
@@ -299,7 +301,11 @@ function FoodContent() {
         };
     }, []);
     const dateInput = useRef<HTMLInputElement>(null);
+    const dateButton = useRef<HTMLButtonElement>(null);
+    // A phone's own date wheel; elsewhere Bloom's calendar under the button.
+    const [calendarOpen, setCalendarOpen] = useState(false);
     function openPicker() {
+        if (!nativeDatePicker()) { setCalendarOpen(o => !o); return; }
         const input = dateInput.current;
         if (!input) return;
         try { input.showPicker(); } catch { input.focus(); }
@@ -321,11 +327,15 @@ function FoodContent() {
                         </button>
                         <Menu label="Food actions" actions={menuActions} />
                         <span className="food-date-picker">
-                            <button type="button" className="food-icon-btn food-date-btn" title="Go to a day" onClick={openPicker}>
+                            <button ref={dateButton} type="button" className="food-icon-btn food-date-btn" title="Go to a day" aria-expanded={calendarOpen} onClick={openPicker}>
                                 <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
                             </button>
                             <input ref={dateInput} type="date" className="food-date" value={date} tabIndex={-1} aria-hidden
                                 onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
+                            {calendarOpen && (
+                                <DateSheet anchor={dateButton} title="Go to a day" value={date} onClose={() => setCalendarOpen(false)}
+                                    onPick={d => { if (DATE_RE.test(d)) setDate(d); }} />
+                            )}
                         </span>
                     </span>
                 }

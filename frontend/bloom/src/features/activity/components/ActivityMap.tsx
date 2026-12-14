@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Polyline, CircleMarker, Tooltip, useMap } from "react-leaflet";
 import type { LatLngTuple, LeafletMouseEvent, Tooltip as LeafletTooltip } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { TILE_URL, TILE_ATTRIBUTION, tileClassName } from "../../../utils/mapTiles.ts";
+import BaseMap from "../../../components/map/BaseMap.tsx";
 import { useDarkModeContext } from "../../../context/DarkModeContext.tsx";
 import { nearestPointIndex, type Streams } from "../activityData.ts";
 import {
@@ -75,7 +75,7 @@ function ActivityMap({ streams, cursor, onCursor, selection }: Props) {
             </div>
             <div className="activity-route-map" data-testid="activity-map">
                 <MapContainer center={positions[0]} zoom={13} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
-                    <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className={tileClassName(dark)} />
+                    <BaseMap />
                     {selection && (
                         <Polyline
                             positions={positions.slice(selection.start, selection.end + 1)}

@@ -249,6 +249,9 @@
 
 .log-date-input:hover { border-bottom-color: var(--border); }
 .log-date-input:focus { border-bottom-color: var(--primary-light); color: var(--ink); }
+/* The drawn date (desktop): the same quiet line of text, with the calendar icon in front and no box. */
+.log-date-input.ui-date-drawn { display: inline-flex; gap: 0.375rem; }
+.log-date-input.ui-date-drawn[aria-expanded="true"] { border-bottom-color: var(--primary-light); color: var(--ink); }
 
 /* ── Note area ───────────────────────────────────────────────────────────────── */
 

@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { CheckInData, MacroSplit, NutritionGoalData, Weekday, WeightGoal } from "../types.ts";
 import { checkInNow, setGoal } from "../api.ts";
 import { DEFAULT_RATE, PROTEIN_OPTIONS, RATES, savedMacroGoal } from "../../tool-pages/macros/macroPlan.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { PROTEIN_DEFAULT } from "../../../utils/bodyMath.ts";
+import Select from "../../../components/ui/Select.tsx";
 
 const GOALS: { value: WeightGoal; label: string }[] = [
     { value: "Lose", label: "Lose" },
@@ -51,6 +52,7 @@ interface GoalDialogProps {
  * your profile and weigh-ins, as in the macro calculator.
  */
 function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
+    const uid = useId();
     const [value, setValue] = useState<NutritionGoalData>(() => start(goal));
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -110,19 +112,17 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
                 )}
 
                 <div className="food-macro-fields">
-                    <label className="tool-field">
-                        <span>Protein</span>
-                        <select value={value.proteinPerKg} onChange={e => setValue(v => ({ ...v, proteinPerKg: Number(e.target.value) }))}>
-                            {(PROTEIN_OPTIONS.includes(value.proteinPerKg) ? PROTEIN_OPTIONS : [...PROTEIN_OPTIONS, value.proteinPerKg].sort())
-                                .map(p => <option key={p} value={p}>{num(p)} g per kg</option>)}
-                        </select>
-                    </label>
-                    <label className="tool-field">
-                        <span>Check-in day</span>
-                        <select value={value.checkInDay} onChange={e => setValue(v => ({ ...v, checkInDay: e.target.value as Weekday }))}>
-                            {WEEKDAYS.map(d => <option key={d} value={d}>{d}</option>)}
-                        </select>
-                    </label>
+                    <div className="tool-field">
+                        <span id={`${uid}-protein`}>Protein</span>
+                        <Select bare aria-labelledby={`${uid}-protein`} value={String(value.proteinPerKg)} onChange={p => setValue(v => ({ ...v, proteinPerKg: Number(p) }))}
+                            options={(PROTEIN_OPTIONS.includes(value.proteinPerKg) ? PROTEIN_OPTIONS : [...PROTEIN_OPTIONS, value.proteinPerKg].sort())
+                                .map(p => ({ value: String(p), label: `${num(p)} g per kg` }))} />
+                    </div>
+                    <div className="tool-field">
+                        <span id={`${uid}-checkin`}>Check-in day</span>
+                        <Select bare aria-labelledby={`${uid}-checkin`} value={value.checkInDay} onChange={d => setValue(v => ({ ...v, checkInDay: d as Weekday }))}
+                            options={WEEKDAYS.map(d => ({ value: d, label: d }))} />
+                    </div>
                 </div>
 
                 <div className="tool-field">
