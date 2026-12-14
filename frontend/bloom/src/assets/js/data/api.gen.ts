@@ -955,6 +955,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights/vo2-max-estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description VO2 max estimated from the best run efforts of 3 km and up in the last 90 days (see /methods#vo2max). No estimate when a watch value exists in those days, or when the setting or Cardio is switched off. */
+        get: operations["GetVo2MaxEstimateController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/insights/training": {
         parameters: {
             query?: never;
@@ -2628,6 +2645,7 @@ export interface components {
             mealIdeas?: null | boolean;
             fillHeartRateGaps?: null | boolean;
             setHeartRate?: null | boolean;
+            vo2MaxEstimate?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2647,6 +2665,7 @@ export interface components {
             stepAdjustedTargets: boolean;
             fillHeartRateGaps: boolean;
             setHeartRate: boolean;
+            vo2MaxEstimate: boolean;
         };
         FoodBody: {
             name: string;
@@ -2940,6 +2959,11 @@ export interface components {
             meals: components["schemas"]["UsualMealData"][];
             /** Format: int32 */
             loggedDays: number | string;
+        };
+        GetVo2MaxEstimateOutput: {
+            enabled: boolean;
+            hasWatchValue: boolean;
+            estimate: null | components["schemas"]["Vo2MaxEstimateData"];
         };
         GetWeeklyCheckInOutput: {
             enabled: boolean;
@@ -3958,6 +3982,7 @@ export interface components {
             spO2: (null | number | string)[];
             respiratory: (null | number | string)[];
             sleepStages: components["schemas"]["OverviewSleepStages"][];
+            vo2MaxEstimate: null | components["schemas"]["Vo2MaxEstimateData"];
         };
         OverviewLift: {
             /** Format: uuid */
@@ -4819,6 +4844,17 @@ export interface components {
             food: components["schemas"]["FoodData"];
             /** Format: double */
             grams: number | string;
+        };
+        Vo2MaxEstimateData: {
+            /** Format: double */
+            value: number | string;
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: date */
+            date: string;
+            label: string;
+            /** Format: double */
+            durationS: number | string;
         };
         WorkoutHeartRatePoint: {
             /** Format: int32 */
@@ -6641,6 +6677,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetInsightsOverviewOutput"];
+                };
+            };
+        };
+    };
+    GetVo2MaxEstimateController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetVo2MaxEstimateOutput"];
                 };
             };
         };

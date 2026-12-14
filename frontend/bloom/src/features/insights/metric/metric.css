@@ -57,3 +57,10 @@
     /* Seven ranges and the averaging ("Daily") share one row. */
     .metric-range-tray .segmented-item { padding-inline: 0.15rem; font-size: var(--text-xs); }
 }
+
+/* The VO2 max estimate from a run (#211). */
+.vo2-estimate p { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+.vo2-estimate .vo2-estimate-value { color: var(--ink-muted); }
+.vo2-estimate-value b { font-size: var(--text-2xl); color: var(--ink); }
+.vo2-estimate .vo2-estimate-note { color: var(--ink-muted); }
+.vo2-estimate a { display: inline-block; padding-block: 0.25rem; margin-block: -0.25rem; color: var(--primary-muted); text-decoration: underline; text-underline-offset: 2px; }

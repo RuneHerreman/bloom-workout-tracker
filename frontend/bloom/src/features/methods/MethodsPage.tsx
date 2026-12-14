@@ -23,6 +23,10 @@ const INSIGHT_REFERENCES: typeof REFERENCES = [
     { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
 ];
 
+const VO2_REFERENCES: typeof REFERENCES = [
+    { text: "Daniels J., Gilbert J. (1979). Oxygen Power: Performance Tables for Distance Runners." },
+];
+
 function Formula({ text, label }: { text: string; label: string }) {
     return <div className="docs-code"><pre tabIndex={0} aria-label={label}>{text}</pre></div>;
 }
@@ -30,10 +34,11 @@ function Formula({ text, label }: { text: string; label: string }) {
 /** How Bloom works things out: every formula with its source. */
 function MethodsPage() {
     const enabled = useFeature("trainingScience");
-    const { insights } = usePreferences().preferences.feedback;
+    const { insights, vo2MaxEstimate } = usePreferences().preferences.feedback;
+    const vo2 = useFeature("cardio") && vo2MaxEstimate;
     // A link to one method ("How do we know?") lands on it: the router doesn't scroll to a hash itself.
     const { hash } = useLocation();
-    useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash, enabled, insights]);
+    useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash, enabled, insights, vo2]);
     if (!enabled) return <ModuleOffPage title="Training science" />;
     return (
         <div className="docs">
@@ -45,6 +50,7 @@ function MethodsPage() {
                     <a href="#fitness">Fitness, fatigue and form</a>
                     <a href="#ramp">How fast it changes</a>
                     <a href="#trimp">Cardio load (TRIMP)</a>
+                    {vo2 && <a href="#vo2max">VO2 max estimate</a>}
                     {insights && <a href="#insights">Insights</a>}
                     <a href="#references">References</a>
                 </nav>
@@ -84,6 +90,17 @@ function MethodsPage() {
                         <p>Used otherwise, with your <Link to="/profile/body#zones">heart-rate zones</Link>.</p>
                         <Formula label="Edwards TRIMP formula" text="zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5" />
                     </section>
+                    {vo2 && <section id="vo2max">
+                        <SectionHeader title="VO2 max estimate" />
+                        <p>Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 5 km and up from the last 90 days and shows the highest result.</p>
+                        <Formula label="VO2 max estimate formula" text={"v        = speed in metres per minute\nt        = time in minutes\nVO2      = −4.60 + 0.182258 v + 0.000104 v²\n%max     = 0.8 + 0.1894393 e^(−0.012778 t) + 0.2989558 e^(−0.1932605 t)\nestimate = VO2 / %max"} />
+                        <p>5 km in 25:00 gives about 38.3.</p>
+                        <ul>
+                            <li><b>It assumes a near all-out effort.</b> Easy runs read low, so only your best one counts.</li>
+                            <li><b>Downhill runs read high.</b> Hills, heat and wind aren't corrected for.</li>
+                            <li><b>It isn't a lab test.</b> It also rewards running economy: two people with the same VO2 max can get different numbers.</li>
+                        </ul>
+                    </section>}
                     {insights && <section id="insights">
                         <SectionHeader title="Insights" />
                         <p>Bloom looks for things that go together with how well you perform, in your own data of the last year. You're only ever compared with yourself. An insight isn't proof of a cause: you may sleep badly and lift badly because of the same stressful week.</p>
@@ -118,7 +135,7 @@ function MethodsPage() {
                     <section id="references">
                         <SectionHeader title="References" />
                         <ul className="methods-refs">
-                            {[...REFERENCES, ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                            {[...REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                         </ul>
                     </section>
                 </article>

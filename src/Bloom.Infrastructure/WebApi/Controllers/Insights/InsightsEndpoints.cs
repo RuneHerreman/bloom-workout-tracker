@@ -16,6 +16,10 @@ public static class InsightsEndpoints
             .WithName(nameof(GetInsightsOverviewController))
             .WithDescription("Everything the Insights index tiles draw, in one call: short series of training, body, cardio, health and food. A section is null when its module or setting is switched off (and isn't worked out).");
 
+        group.MapGet("/vo2-max-estimate", GetVo2MaxEstimateController.Invoke)
+            .WithName(nameof(GetVo2MaxEstimateController))
+            .WithDescription("VO2 max estimated from the best run efforts of 3 km and up in the last 90 days (see /methods#vo2max). No estimate when a watch value exists in those days, or when the setting or Cardio is switched off.");
+
         group.MapGet("/training", GetTrainingSeriesController.Invoke)
             .WithName(nameof(GetTrainingSeriesController))
             .WithDescription("Workouts, active days, working sets, volume, average reps in reserve and records per day, week or month (UTC days, weeks from Monday).");

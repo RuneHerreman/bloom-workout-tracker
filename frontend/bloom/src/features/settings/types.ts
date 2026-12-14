@@ -29,6 +29,7 @@ export interface PreferencesResponse {
         substituteHeartRate: boolean;
         fillHeartRateGaps: boolean;
         setHeartRate: boolean;
+        vo2MaxEstimate: boolean;
         foodSuggestions: boolean;
         mealIdeas: boolean;
     };

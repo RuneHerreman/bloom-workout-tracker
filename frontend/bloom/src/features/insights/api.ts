@@ -120,7 +120,12 @@ export interface OverviewTraining {
 }
 export interface OverviewBodyStats { trendKg: number | null; weightLine: number[]; weightDots: number[]; bodyFat: number[] }
 export interface OverviewCardio { weeklyKm: number[]; best: BestEffort | null; bestSport: string | null; bestProgression: number[] }
-export interface OverviewHealth { sleepMin: (number | null)[]; hrv: (number | null)[]; restingHr: (number | null)[]; steps: (number | null)[]; heartRate: (number | null)[]; vo2Max: (number | null)[]; spO2: (number | null)[]; respiratory: (number | null)[]; sleepStages: (OverviewSleepStages | null)[] }
+export interface OverviewHealth { sleepMin: (number | null)[]; hrv: (number | null)[]; restingHr: (number | null)[]; steps: (number | null)[]; heartRate: (number | null)[]; vo2Max: (number | null)[]; spO2: (number | null)[]; respiratory: (number | null)[]; sleepStages: (OverviewSleepStages | null)[]; vo2MaxEstimate: Vo2MaxEstimate | null }
+/** VO2 max worked out from one run's best effort; `date` is that run's day. */
+export interface Vo2MaxEstimate { value: number; workoutId: string; date: string; label: string; durationS: number }
+/** `estimate` is null when switched off, when a watch sent a value in the same 90 days, or without a long enough run. */
+export interface GetVo2MaxEstimateOutput { enabled: boolean; hasWatchValue: boolean; estimate: Vo2MaxEstimate | null }
+export const getVo2MaxEstimate = (today: string) => fetchFromServer<GetVo2MaxEstimateOutput>(`insights/vo2-max-estimate?today=${today}`, "GET");
 /** One night's minutes per stage; null when the source has no stages for it. */
 export interface OverviewSleepStages { deepMin: number; lightMin: number; remMin: number }
 export interface OverviewFoodDay { logged: boolean; kcal: number; proteinG: number; fatG: number; carbsG: number }
