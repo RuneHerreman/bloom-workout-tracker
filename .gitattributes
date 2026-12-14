@@ -10,3 +10,7 @@
 *.woff2 binary
 *.gpx text eol=lf
 *.fit binary
+
+# EF Core migration designers and model snapshot are generated: collapse them in PR diffs and git diff.
+src/Bloom.Infrastructure/Persistence/EntityFramework/Migrations/**/*.Designer.cs linguist-generated=true -diff
+src/Bloom.Infrastructure/Persistence/EntityFramework/Migrations/**/*ModelSnapshot.cs linguist-generated=true
