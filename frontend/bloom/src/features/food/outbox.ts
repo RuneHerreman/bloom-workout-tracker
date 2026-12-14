@@ -49,6 +49,20 @@ export function itemClientId(group: string, index: number): string {
     return group.slice(0, -4) + last;
 }
 
+/**
+ * Logs an entry without waiting for the server: saved on the device, shown on the day at once, sent in the background
+ * (the day reloads when it lands, and keeps it as "Couldn't sync" if the server refuses it).
+ */
+export async function queueFoodEntry(date: string, body: Omit<LogFoodEntryBody, "clientId">, preview: Preview): Promise<void> {
+    const clientId = newId();
+    const path = `food/days/${date}/entries`;
+    await foodOutbox.enqueue({
+        clientId, path, url: `${API_BASE_URL}${path}`, body: { ...body, clientId }, date,
+        previews: [{ ...preview, id: clientId, clientId }],
+    });
+    if (!navigator.onLine) requestBackgroundSync();
+}
+
 async function submit(path: string, date: string, body: object, previews: (clientId: string) => FoodEntryData[]) {
     const clientId = newId();
     const result = await foodOutbox.submit({
@@ -64,16 +78,6 @@ async function submit(path: string, date: string, body: object, previews: (clien
 }
 
 type Preview = Omit<FoodEntryData, "id" | "clientId">;
-
-/**
- * Logs an entry: on the device first, then to the server if it can be reached. `preview` is how it shows on the day
- * meanwhile (the server works out the real numbers the same way).
- */
-export function saveFoodEntry(
-    date: string, body: Omit<LogFoodEntryBody, "clientId">, preview: Preview,
-): Promise<SubmitResult<FoodEntryRequest>> {
-    return submit(`food/days/${date}/entries`, date, body, id => [{ ...preview, id, clientId: id }]);
-}
 
 const asPreviews = (group: string, items: readonly Preview[]) =>
     items.map((p, i) => { const id = itemClientId(group, i); return { ...p, id, clientId: id }; });

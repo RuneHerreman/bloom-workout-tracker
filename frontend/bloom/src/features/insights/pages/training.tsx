@@ -180,7 +180,8 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
         const sessions = data.sessions;
         const best = bucketize(sessions, s => s.date, s => s.e1rmKg, data.from, data.to, p.bucket, vs => Math.max(...vs));
         const records = bucketize(sessions.filter(s => s.isRecord), s => s.date, s => s.e1rmKg, data.from, data.to, p.bucket, vs => Math.max(...vs));
-        const projected = prediction ? projectionPoints(prediction, p.today, p.bucket, p.range) : [];
+        // Only a window ending today runs on into the future.
+        const projected = prediction && p.today === p.realToday ? projectionPoints(prediction, p.today, p.bucket, p.range) : [];
         // The projection starts in the last bucket and runs on past it.
         const past = best.map(b => b.start);
         const starts = [...past, ...projected.map(x => x.start).filter(s => s > past[past.length - 1])];
@@ -276,7 +277,7 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                 sub: `${fmt(s.heaviestKg, 1)} kg × ${s.repsAtHeaviest} · ${s.sets} sets${s.isRecord ? " · Record" : ""}`,
             })),
         };
-    }, [data, loading, error, prediction, p.bucket, p.range, p.today, show]);
+    }, [data, loading, error, prediction, p.bucket, p.range, p.today, p.realToday, show]);
 
     const name = data?.lifts.find(l => l.exerciseId === data.selected)?.name;
     return (

@@ -30,6 +30,7 @@ import ChartReadout from "../../components/ui/ChartReadout.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import Chip from "../../components/ui/Chip.tsx";
+import AddChip from "../../components/ui/AddChip.tsx";
 import ReorderList from "../../components/ui/ReorderList.tsx";
 import MoreLink from "../../components/ui/MoreLink.tsx";
 import InlineArrow from "../../components/ui/InlineArrow.tsx";
@@ -472,6 +473,10 @@ function UiGalleryPage() {
                         {["Chest", "Back", "Legs", "Recently used"].map(c => <Chip key={c} selected={chip === c} onClick={() => setChip(c)}>{c}</Chip>)}
                         <Chip>Label only</Chip>
                         <Chip tone="danger">No match: bnech</Chip>
+                    </div>
+                    <div className="gallery-row">
+                        <AddChip detail="690 g · +76 g protein" onClick={() => {}}>Skyr</AddChip>
+                        <AddChip detail="80 g · +13 g fat" onClick={() => {}}>Leerdammer lightlife</AddChip>
                     </div>
                     <div className="gallery-row">
                         <Segmented label="Range" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M" }, { value: "3m", label: "3M" }, { value: "all", label: "All" }]} />

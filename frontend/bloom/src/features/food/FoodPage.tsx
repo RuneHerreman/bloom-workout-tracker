@@ -141,7 +141,8 @@ function FoodContent() {
     const entries: DayEntry[] = useMemo(() => {
         const waiting = pending
             .filter(p => p.date === date)
-            .flatMap(p => previewsOf(p).map(e => ({ ...e, pending: p.status, outboxId: p.clientId })))
+            // Still on its first try while online: on its way, not "saved on device" (that's for offline or a retry).
+            .flatMap(p => previewsOf(p).map(e => ({ ...e, pending: p.status === "pending" && p.attempts === 0 && navigator.onLine ? "sending" as const : p.status, outboxId: p.clientId })))
             .filter(e => !(day?.entries.some(d => d.clientId === e.clientId)));
         return [...(day?.entries ?? []), ...waiting];
     }, [day, pending, date]);

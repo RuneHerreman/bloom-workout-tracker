@@ -467,7 +467,7 @@
     background: var(--primary-light);
 }
 
-.sidebar-card.active .sidebar-card-name { font-weight: 650; }
+.sidebar-card.active .sidebar-card-name { font-weight: 550; }
 
 /* The open row needs no line against it. Hovering leaves the lines alone, so nothing flickers as you pass. */
 .sidebar-card.active::after,

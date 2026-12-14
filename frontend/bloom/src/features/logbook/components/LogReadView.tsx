@@ -41,7 +41,7 @@ function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewPro
                             >
                                 {name}
                             </button>
-                            {ex.gpxData && <MapPin size={12} className="log-read-gpx" aria-label="Has a GPS track" />}
+                            {(ex.gpxData || ex.hasRoute) && <MapPin size={12} className="log-read-gpx" aria-label="Has a GPS track" />}
                             {ex.note?.trim() && <span className="log-read-note">{ex.note}</span>}
                         </div>
                         <ul className="log-read-sets" aria-label={`${name} sets`}>

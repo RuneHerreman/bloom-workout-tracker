@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FileSpreadsheet, FileText, Braces, Download, Check } from "lucide-react";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
-import { getLogs } from "../logbook/api.ts";
+import { getLogsWithTracks } from "../logbook/api.ts";
 import { getBody } from "../body/api.ts";
 import { getTemplates } from "../templates/api.ts";
 import { searchExercises } from "../exercises/api.ts";
@@ -43,7 +43,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
     const [food, setFood] = useState<{ range: ExportRange; data: ExportFoodLogOutput } | null>(null);
 
     useEffect(() => {
-        Promise.all([getLogs(), getTemplates(), searchExercises(), getBody().catch(() => [])])
+        Promise.all([getLogsWithTracks(), getTemplates(), searchExercises(), getBody().catch(() => [])])
             .then(([logs, templates, exs, body]) => setData({
                 logs, templates, exercises: Object.fromEntries(exs.map(e => [e.id, e])), body,
             }))

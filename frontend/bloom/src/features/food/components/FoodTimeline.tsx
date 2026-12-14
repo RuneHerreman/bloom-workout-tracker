@@ -8,7 +8,7 @@ import { useFoodIcons } from "../foodIcons.ts";
 import { FoodName, KcalMark, MacroBadges, MacroLine } from "./Macro.tsx";
 
 /** An entry as the day shows it: from the server, or still waiting on this device. */
-export type DayEntry = FoodEntryData & { pending?: "pending" | "failed"; outboxId?: string };
+export type DayEntry = FoodEntryData & { pending?: "sending" | "pending" | "failed"; outboxId?: string };
 
 interface FoodTimelineProps {
     /** The day shown: the log opens at its first food (or now) once per day. */
@@ -121,14 +121,16 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                                     const time = e.loggedAt ? clockLabel(new Date(e.loggedAt)) : "";
                                     const prev = i > 0 && h.entries[i - 1].loggedAt ? clockLabel(new Date(h.entries[i - 1].loggedAt)) : null;
                                     return (
-                                        <li key={e.id} className={`food-entry${e.pending ? " is-pending" : ""}`}>
+                                        <li key={e.id} className={`food-entry${e.pending && e.pending !== "sending" ? " is-pending" : ""}`}>
                                             <span className="food-entry-time">{time === prev ? "" : time}</span>
                                             {e.pending ? (
                                                 <div className="food-entry-card">
                                                     <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
-                                                    <span className={`food-sync-tag${e.pending === "failed" ? " failed" : ""}`}>
-                                                        <CloudOff size={13} aria-hidden /> {e.pending === "failed" ? "Couldn't sync" : "Saved on device"}
-                                                    </span>
+                                                    {e.pending !== "sending" && (
+                                                        <span className={`food-sync-tag${e.pending === "failed" ? " failed" : ""}`}>
+                                                            <CloudOff size={13} aria-hidden /> {e.pending === "failed" ? "Couldn't sync" : "Saved on device"}
+                                                        </span>
+                                                    )}
                                                     {e.pending === "failed" && (
                                                         <button type="button" className="food-text-btn" onClick={() => onDiscard(e.outboxId ?? e.id)}>Discard</button>
                                                     )}

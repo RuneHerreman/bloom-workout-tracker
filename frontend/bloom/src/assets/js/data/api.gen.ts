@@ -3626,6 +3626,8 @@ export interface components {
             gear: string[];
             group: null | components["schemas"]["ExerciseGroup"];
             sets: components["schemas"]["LoggedSet"][];
+            /** @default false */
+            hasRoute: boolean;
         };
         LoggedExerciseBody: {
             /** Format: uuid */
@@ -5869,6 +5871,7 @@ export interface operations {
                 From?: string;
                 To?: string;
                 Gear?: string;
+                Tracks?: boolean;
             };
             header?: never;
             path?: never;

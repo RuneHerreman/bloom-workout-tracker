@@ -20,6 +20,7 @@ take something away.
   | Any button | `Button` (`primary`, `secondary`, `ghost`, `soft`, `danger`, `danger-ghost`, `link`; `sm`; `iconOnly` + `label`) |
   | Text, number, password, long text | `Field` + `Input` / `PasswordInput` / `Textarea`, `FieldGrid` for rows of fields |
   | A choice from a list | `Select` (styled native); 2–5 options side by side: `Segmented`; filters: `Chip` |
+  | One tap adds a suggestion (a food to the plate) | `AddChip` (plus, name, muted detail, one line) |
   | A setting | `SettingRow` with `Switch`, `Select` or a `Button` as its control |
   | Any popup | `Sheet` (popover on desktop, bottom sheet ≤768, portalled to `body`) |
   | Actions under ⋯ | `Menu`; filters above a list: `Toolbar` + `SearchField` + `FilterMenu` (`iconOnly` in narrow sidebars) |

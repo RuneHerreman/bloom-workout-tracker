@@ -51,6 +51,32 @@ export function rangeStart(range: RangeKey, today: string): string | null {
     }
 }
 
+/** The end of the same-length window before (`-1`) or after (`1`) the one ending on `end`: a week, a month, 3 months, a year. */
+export function shiftWindow(end: string, range: RangeKey, dir: -1 | 1): string {
+    const d = toDate(end);
+    switch (range) {
+        case "1D": return shiftDate(end, dir);
+        case "1W": return shiftDate(end, 7 * dir);
+        case "1M": return fromDate(new Date(d.getFullYear(), d.getMonth() + dir, d.getDate()));
+        case "3M": return fromDate(new Date(d.getFullYear(), d.getMonth() + 3 * dir, d.getDate()));
+        case "1Y": return fromDate(new Date(d.getFullYear() + dir, d.getMonth(), d.getDate()));
+        case "All": return end;
+    }
+}
+
+/** A window for the period stepper: "8 – 14 Dec", "15 Nov – 14 Dec", "15 Dec 2025 – 14 Dec 2026". */
+export function windowLabel(from: string, to: string): string {
+    const a = toDate(from), b = toDate(to);
+    const thisYear = new Date().getFullYear();
+    const yearOf = (d: Date) => (a.getFullYear() !== b.getFullYear() || d.getFullYear() !== thisYear ? "numeric" : undefined);
+    const end = b.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: yearOf(b) });
+    const start = a.toLocaleDateString("en-GB", {
+        day: "numeric", month: a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? undefined : "short",
+        year: a.getFullYear() !== b.getFullYear() ? "numeric" : undefined,
+    });
+    return `${start} – ${end}`;
+}
+
 export function bucketStart(date: string, bucket: Bucket): string {
     const d = toDate(date);
     if (bucket === "Week") return shiftDate(date, -((d.getDay() + 6) % 7));
