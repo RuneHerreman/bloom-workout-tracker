@@ -58,6 +58,9 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     /// <summary>Reference data for food search (USDA), not a domain aggregate: read by <see cref="GenericFoodDatabase"/>.</summary>
     public DbSet<GenericFood> GenericFoods { get; set; } = null!;
 
+    /// <summary>Which dataset files are in <see cref="GenericFoods"/>, for <see cref="GenericFoodSeeder"/>.</summary>
+    public DbSet<GenericFoodImport> GenericFoodImports { get; set; } = null!;
+
     /// <summary>Reference data: common meals (NHANES), read by <see cref="StoredMealIdeas"/>.</summary>
     public DbSet<MealIdeaRow> MealIdeas { get; set; } = null!;
 
@@ -99,6 +102,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new TrainingProgramConfiguration())
             .ApplyConfiguration(new GoalConfiguration())
             .ApplyConfiguration(new GenericFoodConfiguration())
+            .ApplyConfiguration(new GenericFoodImportConfiguration())
             .ApplyConfiguration(new MealIdeaConfiguration())
             .ApplyConfiguration(new ActivitySourceConnectionConfiguration(
                 dataProtectionProvider?.CreateProtector(ActivitySourceConnectionConfiguration.TokenPurpose),
