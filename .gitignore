@@ -77,3 +77,6 @@ frontend/bloom/e2e/.results/
 frontend/bloom/e2e/.report/
 frontend/bloom/blob-report/
 frontend/bloom/playwright-report/
+
+# Stray caches from running tools at the repo root (e.g. vitest)
+node_modules/
