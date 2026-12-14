@@ -17,7 +17,7 @@ public sealed record HandleActivityEventInput(string Source, string ExternalAcco
 
 public enum ActivityEventOutcome
 {
-    /// <summary>Unknown account, or the person has Cardio &amp; routes off: nothing was done.</summary>
+    /// <summary>Unknown account, the source switched off, or the person has Cardio &amp; routes off: nothing was done.</summary>
     Ignored,
     Imported,
     Updated,
@@ -64,6 +64,11 @@ public class HandleActivityEvent(
             logger.LogInformation("Deleted workout for removed {Source} activity {ActivityId}", input.Source, input.ActivityId);
             return new HandleActivityEventOutput(ActivityEventOutcome.Deleted);
         }
+
+        // Not fetched at all: nothing new is asked for. What was logged before still follows its edits.
+        if (conn.InboxMode == InboxMode.Off
+            && !(await uow.Repo<ILoggedWorkoutRepository>().ByExternalId(conn.UserId, ActivityWorkoutMapper.ExternalId(input.Source, input.ActivityId), ct)).HasValue)
+            return new HandleActivityEventOutput(ActivityEventOutcome.Ignored);
 
         var token = await importer.EnsureValidToken(source, conn, uow, ct);
         var activity = await source.GetActivity(token, input.ActivityId, ct);

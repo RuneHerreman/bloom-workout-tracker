@@ -1,4 +1,5 @@
 using Bloom.Application.ActivitySources;
+using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 
 namespace UnitTests.Application.ActivitySources;
@@ -8,6 +9,42 @@ public sealed class HandleActivityEventTests : ActivitySourceTestBase
     private Task<HandleActivityEventOutput> Handle(ActivityChange change, string account = AccountId) =>
         new HandleActivityEvent(UnitOfWork, Sources, Importer(), CreateLogger<HandleActivityEvent>())
             .Execute(new HandleActivityEventInput(Source.Name, account, ActivityId, change));
+
+    [Theory]
+    [InlineData(InboxMode.Inbox, 0, "")]
+    [InlineData(InboxMode.Auto, 60, "")]        // too short (31 minutes)
+    [InlineData(InboxMode.Auto, 0, "cycling")]  // a kind the rules don't take
+    public async Task A_new_activity_the_inbox_rules_hold_back_waits_there(InboxMode mode, int minMinutes, string categories)
+    {
+        (await Connect()).SetInboxRules(mode, minMinutes, categories.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        Source.Has(Activity() with { Category = "running" });
+
+        await Handle(ActivityChange.Created);
+        await Handle(ActivityChange.Updated);
+
+        Assert.Null(await ImportedWorkout());
+        Assert.Equal(InboxStatus.Pending, InboxActivityRepository.All.Single().Status);
+    }
+
+    [Fact]
+    public async Task A_switched_off_source_brings_nothing_new_but_logged_workouts_still_follow_edits()
+    {
+        var connection = await Connect();
+        Source.Has(Activity());
+        await Handle(ActivityChange.Created);
+        connection.SetInboxRules(InboxMode.Off, 0, []);
+
+        Source.Has(Activity("Renamed run"));
+        Source.Has(Activity(id: "9002"));
+        await Handle(ActivityChange.Updated);
+        var output = await new HandleActivityEvent(UnitOfWork, Sources, Importer(), CreateLogger<HandleActivityEvent>())
+            .Execute(new HandleActivityEventInput(Source.Name, AccountId, "9002", ActivityChange.Created));
+
+        Assert.Equal(ActivityEventOutcome.Ignored, output.Outcome);
+        Assert.Equal(0, Source.FetchCount("9002"));
+        Assert.Empty(InboxActivityRepository.All);
+        Assert.Equal("Renamed run", (await ImportedWorkout())!.Name);
+    }
 
     [Fact]
     public async Task Created_activity_is_imported_as_a_cardio_workout()

@@ -107,16 +107,12 @@ public class ActivityImporter(
                     continue;
                 }
 
-                if (match == LoggedMatch.Unclear || rules is not null)
+                var item = Item(userId, source, listed);
+                if (await Waits(item, match, rules, uow, ct))
                 {
-                    var item = Item(userId, source, listed);
-                    if (match == LoggedMatch.Unclear || !rules!.AutoAccepts(item)
-                        || (rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0))
-                    {
-                        await inboxRepo.Save(item);
-                        queued++;
-                        continue;
-                    }
+                    await inboxRepo.Save(item);
+                    queued++;
+                    continue;
                 }
 
                 // A list entry may leave out the rating (Strava's does); the full activity has it. That's one more
@@ -188,9 +184,10 @@ public class ActivityImporter(
                 await uow.Do(ct);
                 return UpsertResult.Updated;
             }
-            if (match == LoggedMatch.Unclear)
+            var item = Item(userId, source, activity);
+            if (await Waits(item, match, rules, uow, ct))
             {
-                await inboxRepo.Save(Item(userId, source, activity));
+                await inboxRepo.Save(item);
                 await uow.Do(ct);
                 return UpsertResult.Skipped;
             }
@@ -279,6 +276,12 @@ public class ActivityImporter(
             return null;
         }
     }
+
+    /// <summary>Whether a new activity waits in the inbox for the person's decision instead of being logged.</summary>
+    private static async Task<bool> Waits(InboxActivity item, LoggedMatch match, ActivitySourceConnection? rules, IUnitOfWork uow, CancellationToken ct) =>
+        match == LoggedMatch.Unclear
+        || (rules is not null
+            && (!rules.AutoAccepts(item) || (rules.InboxReviewOverlaps && (await ActivityInbox.Overlapping(uow, item, ct)).Count > 0)));
 
     private async Task<(LoggedMatch Match, LoggedWorkout? Workout)> MatchLogged(
         IActivitySource source, SourceActivity activity, UserId userId, IUnitOfWork uow, CancellationToken ct)
