@@ -117,6 +117,7 @@ export type ApiContract = [
     Assert<Fits<T7.DatabaseFoodBody, Wire<S["DatabaseFoodBody"]>>>,
     Assert<Fits<T7.FoodBody, Wire<S["FoodBody"]>>>,
     Assert<Fits<T7.LogFoodEntryBody, Wire<S["LogFoodEntryBody"]>>>,
+    Assert<Fits<T7.LogFoodEntriesBody, Wire<S["LogFoodEntriesBody"]>>>,
     Assert<Fits<T7.UpdateFoodEntryBody, Wire<S["UpdateFoodEntryBody"]>>>,
     Assert<Fits<T7.SetFoodDayStatusBody, Wire<S["SetFoodDayStatusBody"]>>>,
     Assert<Fits<T7.SetNutritionTargetsBody, Wire<S["SetNutritionTargetsBody"]>>>,
