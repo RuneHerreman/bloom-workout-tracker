@@ -42,8 +42,11 @@ export async function readBarcodeFromImage(file: Blob): Promise<string | null> {
 /** How much of the picture zxing gets: sharp enough for a barcode, small enough to run several passes per second. */
 const MAX_SIDE = 1280;
 const ZXING_FORMATS = ["EAN-13", "EAN-8", "UPC-A", "UPC-E"] as const;
-/** Zxing's default reader misses blurry or low-contrast codes (a phone close up) that a fixed threshold reads. */
-const BINARIZERS = ["LocalAverage", "FixedThreshold"] as const;
+/**
+ * Zxing's default reader misses blurry, low-contrast or glary codes (a phone close up, a barcode shown on another
+ * screen) that the other ways of turning the picture black and white read.
+ */
+const BINARIZERS = ["LocalAverage", "FixedThreshold", "GlobalHistogram", "BoolCast"] as const;
 
 type ZxingReader = typeof import("zxing-wasm/reader");
 let zxing: Promise<ZxingReader> | undefined;
@@ -97,7 +100,7 @@ export async function createBarcodeDetector(): Promise<BarcodeDetectorLike> {
             const image = toImageData(source);
             if (!image) return [];
             for (const binarizer of BINARIZERS) {
-                const results = await reader.readBarcodes(image, { formats: [...ZXING_FORMATS], binarizer, tryHarder: true, maxNumberOfSymbols: 1 });
+                const results = await reader.readBarcodes(image, { formats: [...ZXING_FORMATS], binarizer, tryHarder: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 });
                 if (results.length) return results.map(r => ({ rawValue: r.text }));
             }
             return [];
