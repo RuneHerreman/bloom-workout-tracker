@@ -210,7 +210,8 @@ public class GoogleHealthApiClient(
 
     public async Task<IReadOnlyList<NutritionRecord>> GetNutrition(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
     {
-        var filter = $"nutrition_log.interval.start_time >= \"{Rfc3339(from)}\" AND nutrition_log.interval.start_time < \"{Rfc3339(to)}\"";
+        // Sessions (food, workouts) are filtered on their local start; Google answers 400 to start_time here.
+        var filter = $"nutrition_log.interval.civil_start_time >= \"{from:yyyy-MM-dd}\" AND nutrition_log.interval.civil_start_time < \"{to:yyyy-MM-dd}\"";
         var points = await List(accessToken, "nutrition-log", filter, pageSize: MaxPageSize, ct);
         return [.. points.Select(ParseNutrition).OfType<NutritionRecord>().OrderBy(r => r.Time)];
     }

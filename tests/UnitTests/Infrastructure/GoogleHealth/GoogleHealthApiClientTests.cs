@@ -206,7 +206,7 @@ public sealed class GoogleHealthApiClientTests
         Assert.Equal((305m, 9m, 62m, 2.1m, 4.4m), (bread.Kcal, bread.ProteinG!.Value, bread.CarbsG!.Value, bread.FatG!.Value, bread.FibreG!.Value));
         Assert.Equal(new DateOnly(2026, 12, 2), DateOnly.FromDateTime(bread.Time.DateTime)); // 23:30 UTC is the next day at +01:00
         Assert.Equal(new Dictionary<string, decimal> { ["sodium"] = 450m, ["vitamin_d"] = 2.5m, ["sugars"] = 3m }, bread.Other);
-        Assert.Contains("nutrition_log.interval.start_time >= \"2026-12-01T00:00:00Z\"", handler.Requests[0].Url);
+        Assert.Contains("nutrition_log.interval.civil_start_time >= \"2026-12-01\"", handler.Requests[0].Url);
     }
 
     [Fact]
