@@ -160,7 +160,9 @@ public class StravaActivitySource(
             () => AuthorizedGet(accessToken, url),
             ct);
 
-        if (!resp.IsSuccessStatusCode) return [];
+        // Gone or no longer visible: no track to be had. Anything else is a failure, so the caller can try again.
+        if (resp.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) return [];
+        resp.EnsureSuccessStatusCode();
 
         var raw = await resp.Content.ReadFromJsonAsync<StravaStreams>(JsonOpts, ct);
         if (raw?.LatLng?.Data is not { Count: > 0 } latLng || raw.Time?.Data is not { Count: > 0 } times) return [];

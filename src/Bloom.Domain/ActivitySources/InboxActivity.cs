@@ -50,6 +50,8 @@ public class InboxActivity : AggregateRoot<InboxActivityId>
     public int? Kcal { get; private set; }
     /// <summary>The source has a GPS track for it, fetched when it is logged.</summary>
     public bool HasTrack { get; private set; }
+    /// <summary>It was logged or linked, and its track still has to be fetched for the workout.</summary>
+    public bool TrackPending { get; private set; }
     public InboxStatus Status { get; private set; }
     /// <summary>The workout it became or was merged into.</summary>
     public Guid? LoggedWorkoutId { get; private set; }
@@ -102,11 +104,15 @@ public class InboxActivity : AggregateRoot<InboxActivityId>
         Status = InboxStatus.Pending;
     }
 
+    /// <summary>The track is on the workout, or there is no place for it: don't ask the source again.</summary>
+    public void SettleTrack() => TrackPending = false;
+
     private void Decide(InboxStatus status, Guid? workoutId)
     {
         if (Status != InboxStatus.Pending) throw new InvalidOperationException("This activity was already decided.");
         Status = status;
         LoggedWorkoutId = workoutId;
+        TrackPending = HasTrack && workoutId is not null;
     }
 
     public override void ValidateState()

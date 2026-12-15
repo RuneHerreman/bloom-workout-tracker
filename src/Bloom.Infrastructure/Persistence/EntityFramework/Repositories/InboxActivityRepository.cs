@@ -24,6 +24,10 @@ public class InboxActivityRepository(DomainDbContext context)
     public Task<InboxActivity?> ByIdFor(UserId userId, InboxActivityId id, CancellationToken ct = default) =>
         Context.InboxActivities.FirstOrDefaultAsync(a => a.UserId == userId && a.Id == id, ct);
 
+    public async Task<IReadOnlyList<InboxActivity>> OwedTracks(UserId userId, string source, int limit, CancellationToken ct = default) =>
+        await Context.InboxActivities.Where(a => a.UserId == userId && a.Source == source && a.TrackPending && a.LoggedWorkoutId != null)
+            .OrderByDescending(a => a.StartedAt).Take(limit).ToListAsync(ct);
+
     public async Task<IReadOnlyList<InboxActivity>> BySource(UserId userId, string source, CancellationToken ct = default) =>
         await Context.InboxActivities.Where(a => a.UserId == userId && a.Source == source).ToListAsync(ct);
 }

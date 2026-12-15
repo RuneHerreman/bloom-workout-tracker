@@ -1,4 +1,5 @@
 using Bloom.Application.ActivitySources;
+using Bloom.Application.Contracts.Ports;
 using Bloom.Application.HealthSources;
 using Bloom.Application.Routes;
 using Bloom.Domain.AccessTokens;
@@ -122,8 +123,11 @@ public abstract class ApplicationTestBase
         return conn;
     }
 
-    protected ActivityInbox CreateActivityInbox() =>
-        new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes);
+    protected ActivityInbox CreateActivityInbox(params IActivitySource[] sources) =>
+        new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes, CreateInboxTracks(sources));
+
+    protected InboxTracks CreateInboxTracks(params IActivitySource[] sources) =>
+        new(sources, CreateActivityImporter(), Routes, CreateLogger<InboxTracks>());
 
     protected ActivityImporter CreateActivityImporter() =>
         new(new ActivityWorkoutMapper(ExerciseRepository, CreateLogger<ActivityWorkoutMapper>()), Routes, CreateLogger<ActivityImporter>());

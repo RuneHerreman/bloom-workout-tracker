@@ -134,7 +134,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
         var shown = (await new GetActivityInbox(UnitOfWork, StubCurrentUser.With(_user.Id)).Execute(new GetActivityInboxInput())).Items.Single();
         Assert.Equal("Push day", Assert.Single(shown.Overlaps).Name);
 
-        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(_user.Id)).Execute(new MergeInboxActivityInput(item.Id.Value, mine.Id.Value));
+        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(_user.Id), CreateInboxTracks()).Execute(new MergeInboxActivityInput(item.Id.Value, mine.Id.Value));
 
         Assert.Equal(InboxStatus.Merged, item.Status);
         Assert.Equal(mine.Id.Value, item.LoggedWorkoutId);

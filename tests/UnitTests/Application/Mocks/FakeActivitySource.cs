@@ -12,6 +12,9 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
     public string Name => name;
     public bool PushesActivities { get; set; }
 
+    /// <summary>The GPS track every activity has.</summary>
+    public IReadOnlyList<ActivityTrackPoint> Track { get; set; } = [];
+
     /// <summary>Awaited before every track fetch: lets a test hold an import between its "already there?" check and its save.</summary>
     public Func<Task>? BeforeTrack { get; set; }
 
@@ -49,6 +52,6 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
     public async Task<IReadOnlyList<ActivityTrackPoint>> GetTrack(string accessToken, SourceActivity activity, CancellationToken ct = default)
     {
         if (BeforeTrack is not null) await BeforeTrack();
-        return [];
+        return Track;
     }
 }
