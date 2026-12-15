@@ -78,6 +78,19 @@ interface LogDetailProps {
     onSessionRpeChange?: (id: string, sessionRpe: number | null) => void;
 }
 
+/** `exercises` with the GPS tracks they miss taken from `source`; the same array when there is nothing to take. */
+function fillTracks(exercises: LoggedExercise[], source: LoggedExercise[] = []): LoggedExercise[] {
+    let changed = false;
+    const next = exercises.map(ex => {
+        if (ex.gpxData || !ex.hasRoute) return ex;
+        const gpxData = source.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData;
+        if (!gpxData) return ex;
+        changed = true;
+        return { ...ex, gpxData };
+    });
+    return changed ? next : exercises;
+}
+
 function LogDetail({
     log, exercises, onSave, onDelete, onCreateTemplate, onDirtyChange, onExerciseCreated,
     userGear, autoFocusTitle, isDraft = false, onDraftChange, onDraftSaved, syncState, previousSets, history = NO_LOGS,
@@ -92,9 +105,12 @@ function LogDetail({
     // Stable list for the exercise library, so it doesn't re-filter on every render of this view.
     const exerciseList = useMemo(() => Object.values(exercises), [exercises]);
     const recentIds = useMemo(() => recentExerciseIds(history), [history]);
-    const [logExercises, setLogExercises] = useState<LoggedExercise[]>(() =>
-        [...log.exercises].sort((a, b) => a.order - b.order)
-    );
+    // The log list leaves the GPS tracks out (megabytes each); this log's own answer brings them. Take them in, or the
+    // log looks edited and saving it would drop the route.
+    const saved = !isDraft && !unsynced;
+    const tracksFrom = saved ? trackLoad(log) : null;
+    const withTracks = useLoad(tracksFrom?.key ?? null, () => tracksFrom!.load());
+    const [logExercises, setLogExercises] = useState<LoggedExercise[]>(() => fillTracks([...log.exercises].sort((a, b) => a.order - b.order), withTracks.data?.exercises));
     const [name, setName] = useState(log.name);
     const [date, setDate] = useState(initialDate);
     const [time, setTime] = useState(initialTime);
@@ -126,24 +142,8 @@ function LogDetail({
     const { preferences } = usePreferences();
     // The device recording's heart rate: the summary row, and with per-set heart rate on, each set's peak.
     const perSet = preferences.feedback.setHeartRate;
-    // The log list leaves the GPS tracks out (megabytes each); this log's own answer brings them. Take them in, or the
-    // log looks edited and saving it would drop the route.
-    const saved = !isDraft && !unsynced;
-    const tracksFrom = saved ? trackLoad(log) : null;
-    const withTracks = useLoad(tracksFrom?.key ?? null, () => tracksFrom!.load());
     useEffect(() => {
-        const source = withTracks.data?.exercises ?? log.exercises;
-        setLogExercises(prev => {
-            let changed = false;
-            const next = prev.map(ex => {
-                if (ex.gpxData || !ex.hasRoute) return ex;
-                const fresh = source.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData;
-                if (!fresh) return ex;
-                changed = true;
-                return { ...ex, gpxData: fresh };
-            });
-            return changed ? next : prev;
-        });
+        setLogExercises(prev => fillTracks(prev, withTracks.data?.exercises ?? log.exercises));
     }, [log.exercises, withTracks.data]);
     const hrFrom = heartRateLoad(log);
     const hr = useLoad(hrFrom?.key ?? null, () => hrFrom!.load());
