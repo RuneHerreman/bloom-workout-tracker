@@ -108,24 +108,6 @@ export function VolumeMetric({ def }: { def: MetricDef }) {
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
 }
 
-export function RecordsMetric({ def }: { def: MetricDef }) {
-    const p = usePeriod(def);
-    const { data, loading, error } = useTraining(p);
-    const model = useMemo(() => countModel(data, loading, error, p.bucket, {
-        pick: x => x.records, format: v => fmt(v, v % 1 ? 1 : 0), unit: v => unitOf(v, "record"), seriesLabel: "Records",
-        empty: "No records in this period. A record is a heavier set than any before it on that lift.",
-        facts: pts => {
-            const withRecords = pts.filter(x => x.records > 0);
-            return [
-                { label: `${p.bucket === "Day" ? "Days" : p.bucket === "Week" ? "Weeks" : "Months"} with a record`, value: `${withRecords.length} of ${pts.length}` },
-                { label: "Latest", value: withRecords.length ? bucketLabel(withRecords[withRecords.length - 1].start, p.bucket) : "–" },
-            ];
-        },
-        row: x => ({ value: `${x.records} ${unitOf(x.records, "record")}` }),
-    }), [data, loading, error, p.bucket]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
-}
-
 export function EffortMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { data, loading, error } = useTraining(p);
@@ -160,14 +142,14 @@ export function EffortMetric({ def }: { def: MetricDef }) {
 }
 
 type LiftShow = "e1rm" | "heaviest";
-const LIFT_SHOWS: { value: LiftShow; label: string }[] = [{ value: "e1rm", label: "Est. 1RM" }, { value: "heaviest", label: "Heaviest" }];
+const LIFT_SHOWS: { value: LiftShow; label: string }[] = [{ value: "heaviest", label: "PR" }, { value: "e1rm", label: "Est. 1RM" }];
 
 export function LiftsMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { id } = useParams();
-    // Est. 1RM (what you could lift once) or Heaviest (the most you actually lifted, at any reps): your real PR.
+    // PR (the most you actually lifted, at any reps) first, or Est. 1RM (what you could lift once).
     const [params, setParams] = useSearchParams();
-    const show: LiftShow = params.get("show") === "heaviest" ? "heaviest" : "e1rm";
+    const show: LiftShow = params.get("show") === "e1rm" ? "e1rm" : "heaviest";
     const setShow = (s: LiftShow) => setParams(prev => { const n = new URLSearchParams(prev); n.set("show", s); return n; }, { replace: true });
     const path = liftsPath(id ?? null, p.from, p.today);
     const { data, loading, error } = useLoad(path, () => getLiftSeries(id ?? null, p.from, p.today), () => peekSeries<LiftSeries>(path));
@@ -211,10 +193,10 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                 points: toPoints(most.map(b => b.start), { kg: most.map(b => b.value), pr: prs.map(b => b.value) }),
                 series: [
                     { key: "kg", label: "Heaviest set", kind: "line", color: "var(--chart-1)" },
-                    { key: "pr", label: "New heaviest", kind: "dots", color: "var(--chart-2)" },
+                    { key: "pr", label: "New PR", kind: "dots", color: "var(--chart-2)" },
                 ],
                 summary: {
-                    label: "Heaviest", value: heaviest ? fmt(heaviest.heaviestKg, 1) : "–", unit: heaviest ? `kg × ${heaviest.repsAtHeaviest}` : "kg",
+                    label: "PR", value: heaviest ? fmt(heaviest.heaviestKg, 1) : "–", unit: heaviest ? `kg × ${heaviest.repsAtHeaviest}` : "kg",
                     diff: sessions.length > 1 ? { label: "Difference", value: `${signed(last.heaviestKg - first.heaviestKg)} kg`, tone: toneOf(last.heaviestKg - first.heaviestKg, true) } : null,
                 },
                 pointHeadline: i => {
@@ -223,17 +205,17 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
                 },
                 legend: [
                     { label: "Heaviest set", color: "var(--chart-1)", kind: "line", note: `The most weight you lifted ${p.bucket === "Day" ? "per session" : per(p.bucket)}, at any number of reps.` },
-                    { label: "New heaviest", color: "var(--chart-2)", kind: "dot", note: "More weight than every session before it in this period." },
+                    { label: "New PR", color: "var(--chart-2)", kind: "dot", note: "More weight than every session before it in this period." },
                 ],
                 facts: [
                     { label: "Heaviest set", value: heaviest ? `${fmt(heaviest.heaviestKg, 1)} kg × ${heaviest.repsAtHeaviest}` : "–" },
                     { label: "Best est. 1RM", value: top ? `${fmt(top.e1rmKg, 1)} kg` : "–" },
                     { label: "Sessions", value: fmt(sessions.length) },
-                    { label: "New heaviest", value: fmt(newHeaviest.size) },
+                    { label: "New PRs", value: fmt(newHeaviest.size) },
                 ],
                 rows: [...sessions].reverse().map(s => ({
                     key: s.workoutId, label: dayLabel(s.date), value: `${fmt(s.heaviestKg, 1)} kg × ${s.repsAtHeaviest}`,
-                    sub: `Est. 1RM ${fmt(s.e1rmKg, 1)} kg · ${s.sets} sets${newHeaviest.has(s.workoutId) ? " · New heaviest" : ""}`,
+                    sub: `Est. 1RM ${fmt(s.e1rmKg, 1)} kg · ${s.sets} sets${newHeaviest.has(s.workoutId) ? " · New PR" : ""}`,
                 })),
             };
         }

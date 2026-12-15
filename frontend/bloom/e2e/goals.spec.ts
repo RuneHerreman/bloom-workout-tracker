@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { checkPage } from "./helpers.ts";
+import { checkPage, pickDate } from "./helpers.ts";
 
 // Goals with progress (#80), with the API's answers mocked so nothing is stored on the test user.
 test.describe("goals", () => {
@@ -90,8 +90,11 @@ test.describe("goals", () => {
         await page.goto("/insights");
         const missed = card(page, "Body fat 14%");
         await expect(missed).toContainText("Missed");
+        // Extend and Archive wait until the card is opened (the Missed chip says it).
+        await expect(missed.getByRole("button", { name: "Extend" })).toHaveCount(0);
+        await missed.getByRole("button", { name: /Body fat 14%/ }).click();
         await missed.getByRole("button", { name: "Extend" }).click();
-        await missed.getByLabel("New deadline").fill(iso(20));
+        await pickDate(page, missed.getByLabel("New deadline"), iso(20));
         await missed.getByRole("button", { name: "Save" }).click();
         await expect.poll(() => sent).toContainEqual({ method: "PUT", path: `goals/${MISSED.id}/deadline`, body: { deadline: iso(20), today: iso(0) } });
         await missed.getByRole("button", { name: "Archive" }).click();
@@ -112,7 +115,7 @@ test.describe("goals", () => {
         await dialog.getByRole("listbox").getByRole("option").first().click();
         await dialog.getByRole("textbox", { name: "Weight" }).fill("140");
         await dialog.getByRole("textbox", { name: "Reps" }).fill("5");
-        await dialog.getByLabel(/Deadline/).fill(iso(100));
+        await pickDate(page, dialog.getByLabel(/Deadline/), iso(100));
         await dialog.getByRole("button", { name: "Set goal" }).click();
         await expect(dialog).toBeHidden();
         expect(sent.at(-1)).toMatchObject({ method: "POST", path: "goals", body: { kind: "Lift", target: 140, reps: 5, deadline: iso(100), today: iso(0) } });

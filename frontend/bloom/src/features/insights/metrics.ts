@@ -2,7 +2,7 @@ import type { Module } from "../../context/PreferencesContext.tsx";
 import type { Bucket, RangeKey } from "./range.ts";
 
 export type MetricKey =
-    | "workouts" | "volume" | "effort" | "records" | "lifts" | "muscles" | "load"
+    | "workouts" | "volume" | "effort" | "lifts" | "muscles" | "load"
     | "weight" | "body-fat"
     | "calories" | "macros" | "protein" | "protein-per-kg" | "expenditure" | "energy-balance"
     | "sleep" | "hrv" | "resting-hr" | "heart-rate" | "vo2-max" | "spo2" | "respiratory-rate" | "steps"
@@ -36,14 +36,14 @@ export const SECTIONS: { key: SectionKey; title: string; module?: Module }[] = [
 
 /** Every metric, in the order the index shows them. One page each; lifts, muscles and cardio pick an item on theirs. */
 export const METRICS: MetricDef[] = [
-    { key: "lifts", title: "Lifts", hint: "Estimated 1RM per session", section: "training", defaultRange: "1Y", daily: false },
+    // PRs: per lift, your heaviest set (the PR) or the estimated 1RM. "Records per month" is gone: a count says little.
+    { key: "lifts", title: "PRs", hint: "Heaviest set and estimated 1RM per lift", section: "training", defaultRange: "1Y", daily: false },
     { key: "workouts", title: "Workouts", hint: "Sessions against your weekly goal", section: "training", defaultRange: "3M", daily: false },
     { key: "volume", title: "Volume", hint: "Weight lifted: reps × kg", section: "training", defaultRange: "3M", daily: false },
     { key: "muscles", title: "Muscle volume", hint: "Working sets per body area", section: "training", defaultRange: "3M", daily: false },
     { key: "effort", title: "Effort", hint: "Average reps in reserve: lower is harder", section: "training", defaultRange: "3M", daily: false },
     { key: "load", title: "Training load", hint: "Fitness, fatigue and form", section: "training", module: "trainingScience", defaultRange: "3M", daily: true },
     { key: "gear", title: "Gear", hint: "What your shoes, bike and belt have done", section: "training", defaultRange: "1Y", daily: false },
-    { key: "records", title: "Records", hint: "New heaviest sets", section: "training", defaultRange: "1Y", daily: false },
     { key: "weight", title: "Weight trend", hint: "Smoothed trend and scale weight", section: "body", defaultRange: "3M", daily: true },
     { key: "body-fat", title: "Body fat", hint: "Your body fat readings", section: "body", defaultRange: "1Y", daily: true },
     { key: "calories", title: "Calories", hint: "Daily intake against your target", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },

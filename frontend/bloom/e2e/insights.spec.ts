@@ -241,7 +241,8 @@ test.describe("predictions", () => {
             test.skip(off(info.project.name), "predictions are off");
             await mock(page);
             if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
-            await checkPage(page, "/insights/lifts", info, async p => {
+            // The projection is on the Est. 1RM view; the PRs page opens on PR.
+            await checkPage(page, "/insights/lifts?show=e1rm", info, async p => {
                 await expect(p.locator(".tchart-band")).toHaveAttribute("d", /^M.+Z$/);
                 await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+L/);
                 await p.getByRole("button", { name: "About Projection" }).click();
@@ -265,7 +266,7 @@ test.describe("predictions", () => {
             return route.fulfill({ json: prefs });
         });
         const asked = await mock(page);
-        await page.goto("/insights/lifts");
+        await page.goto("/insights/lifts?show=e1rm");
         await expect(page.getByRole("region", { name: "Insights" })).toContainText("Records");
         await expect(page.locator(".tchart-band")).toHaveCount(0);
         // The cached preferences may say otherwise for a moment; from here on nothing may ask.

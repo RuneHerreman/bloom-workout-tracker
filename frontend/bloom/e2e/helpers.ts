@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { findLayoutIssues, formatIssues, settle } from "./layout.ts";
 
 /**
@@ -66,4 +66,16 @@ async function withoutScrolledUnder<T extends { target: unknown[]; failureSummar
         if (!covered) kept.push(node);
     }
     return kept;
+}
+
+/**
+ * Picks `date` (yyyy-MM-dd, today or later) in the kit's DatePicker: the native date input on touch, the drawn
+ * calendar elsewhere (opened, stepped forward to the month, the day clicked).
+ */
+export async function pickDate(page: Page, field: Locator, date: string) {
+    if (await field.evaluate(el => el.tagName === "INPUT")) return field.fill(date);
+    await field.click();
+    const day = page.locator(`.ui-cal-day[data-date="${date}"]`);
+    for (let i = 0; i < 36 && !(await day.isVisible()); i++) await page.locator(".ui-cal-step").last().click();
+    await day.click();
 }
