@@ -36,20 +36,27 @@ function BarcodeScanner({ onDetected, onCancel }: BarcodeScannerProps) {
         async function start() {
             try {
                 const detector = await createBarcodeDetector();
-                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
                 if (stopped) return;
                 const video = videoRef.current!;
                 video.srcObject = stream;
                 await video.play();
-                timer = window.setInterval(async () => {
-                    if (video.readyState < 2) return;
-                    const codes = await detector.detect(video).catch(() => []);
-                    const code = codes.map(c => c.rawValue.trim()).find(isBarcode);
-                    if (code && !stopped) {
-                        stopped = true;
-                        detected.current(code);
+                // Continuous autofocus where the camera offers it (not in every browser's types).
+                await stream.getVideoTracks()[0]?.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => undefined);
+                const scan = async () => {
+                    if (stopped) return;
+                    if (video.readyState >= 2) {
+                        const codes = await detector.detect(video).catch(() => []);
+                        const code = codes.map(c => c.rawValue.trim()).find(isBarcode);
+                        if (code && !stopped) {
+                            stopped = true;
+                            detected.current(code);
+                            return;
+                        }
                     }
-                }, 250);
+                    timer = window.setTimeout(scan, 150);
+                };
+                void scan();
             } catch (e) {
                 const name = (e as { name?: string })?.name;
                 setError(name === "NotAllowedError"
@@ -61,7 +68,7 @@ function BarcodeScanner({ onDetected, onCancel }: BarcodeScannerProps) {
         start();
         return () => {
             stopped = true;
-            window.clearInterval(timer);
+            window.clearTimeout(timer);
             stream?.getTracks().forEach(t => t.stop());
         };
     }, [live]);
