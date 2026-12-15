@@ -29,7 +29,7 @@ function SidebarComponent() {
     return (
         <aside className="sidebar">
             <NavLink to="/dashboard" className="sidebar-logo">
-                <img src="/media/bloom_logo.png" alt="Bloom"/>
+                <img src="/media/bloom_logo.png" alt="Bloom" width={523} height={142}/>
             </NavLink>
 
             {groups.map((g, i) => (
