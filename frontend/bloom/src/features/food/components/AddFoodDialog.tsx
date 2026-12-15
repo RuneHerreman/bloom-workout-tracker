@@ -197,6 +197,8 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const [mealIcon, setMealIcon] = useState<string | null>(null);
     const [pickingMealIcon, setPickingMealIcon] = useState(false);
     const [plateNote, setPlateNote] = useState<string | null>(null);
+    /** "Create meal" from the top: the foods picked go on the plate, which then opens straight on naming the meal. */
+    const [buildingMeal, setBuildingMeal] = useState(false);
     const [recent, setRecent] = useState<RecentFoodData[] | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const { recentFoodsFirst: recentFirst, describeMeal } = usePreferences().preferences.loggingAids;
@@ -377,6 +379,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             setTab("library");
             setLibKind("meals");
             setPlateNote(null);
+            setBuildingMeal(false);
         } catch (err) {
             setPlateError((err as { error?: string })?.error ?? "Couldn't save the meal, try again.");
         }
@@ -488,7 +491,10 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     <span className="sr-only">{`The day with this plate: ${formatKcal(withPlate.kcal)}${targets ? ` of ${formatKcal(targets.kcal)}` : ""} kcal`}</span>
                 </span>
                 <button type="button" className={`food-sheet-plate${plate.length ? " has-food" : ""}`} disabled={plate.length === 0}
-                    aria-pressed={step.kind === "plate"} onClick={() => setStep(s => (s.kind === "plate" ? { kind: "pick" } : { kind: "plate" }))}>
+                    aria-pressed={step.kind === "plate"} onClick={() => {
+                        if (step.kind !== "plate" && buildingMeal) setMealName("");
+                        setStep(s => (s.kind === "plate" ? { kind: "pick" } : { kind: "plate" }));
+                    }}>
                     <UtensilsCrossed size={15} aria-hidden /> <span className="food-sheet-plate-word">Plate</span> <span className="food-sheet-count">{plate.length}</span>
                 </button>
             </div>
@@ -506,6 +512,27 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                             : title}
                     </p>
                 </div>
+            )}
+
+            {step.kind === "pick" && (
+                buildingMeal ? (
+                    <div className="food-build-meal" role="status">
+                        <CookingPot size={16} aria-hidden />
+                        <span>Building a meal: add its foods, then open your plate to name and save it.</span>
+                        <Button variant="ghost" onClick={() => setBuildingMeal(false)}>Cancel</Button>
+                    </div>
+                ) : (
+                    <div className="food-build-meal-row">
+                        <Button variant="ghost" onClick={() => {
+                            setBuildingMeal(true);
+                            setTab("foods");
+                            // Foods already on the plate are the start of the meal: go straight to naming it.
+                            if (plate.length > 0 && plate.every(i => i.body.foodId)) { setMealName(""); setStep({ kind: "plate" }); }
+                        }}>
+                            <CookingPot size={16} aria-hidden /> Create meal
+                        </Button>
+                    </div>
+                )
             )}
 
             {step.kind === "pick" && (
