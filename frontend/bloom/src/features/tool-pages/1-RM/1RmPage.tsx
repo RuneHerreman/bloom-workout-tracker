@@ -224,7 +224,7 @@ function OneRepMaxPage() {
                         <CardHeader title="What to lift" subtitle={<>For a set of so many reps, leaving so many in reserve. Rounded down to {fmtStep(step)} kg.</>} action={<Segmented label="Round to" size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
                                 options={STEPS.map(s => ({ value: String(s), label: `${fmtStep(s)} kg` }))} />} />
                         {oneRm ? (
-                            <div className="tool-table-scroll">
+                            <div className="tool-table-scroll" tabIndex={0} role="region" aria-label="Weight per rep count">
                                 <table className="history-table tool-table" onPointerLeave={() => setHover(null)}>
                                     <thead>
                                         <tr>
