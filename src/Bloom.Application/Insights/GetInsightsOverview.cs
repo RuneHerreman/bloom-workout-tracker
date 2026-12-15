@@ -41,7 +41,7 @@ public sealed record OverviewCardio(IReadOnlyList<decimal> WeeklyKm, BestEffortD
 /// <summary>Seven days ending today (VO2 max: 90, it updates rarely), oldest first; a day without a reading is null.</summary>
 public sealed record OverviewHealth(IReadOnlyList<int?> SleepMin, IReadOnlyList<decimal?> Hrv, IReadOnlyList<int?> RestingHr, IReadOnlyList<int?> Steps,
     IReadOnlyList<decimal?> HeartRate, IReadOnlyList<decimal?> Vo2Max, IReadOnlyList<decimal?> SpO2, IReadOnlyList<decimal?> Respiratory,
-    IReadOnlyList<OverviewSleepStages?> SleepStages);
+    IReadOnlyList<OverviewSleepStages?> SleepStages, Vo2MaxEstimateData? Vo2MaxEstimate);
 
 /// <summary>One night's minutes per stage, for a stacked bar; null when the source has no stages for it.</summary>
 public sealed record OverviewSleepStages(int DeepMin, int LightMin, int RemMin);
@@ -81,7 +81,8 @@ public class GetInsightsOverview(
     IUseCase<GetBestEffortsInput, GetBestEffortsOutput> efforts,
     IUseCase<GetHealthDataInput, GetHealthDataOutput> health,
     IUseCase<GetFoodDaysInput, GetFoodDaysOutput> foodDays,
-    IUseCase<GetExpenditureInput, GetExpenditureOutput> expenditure)
+    IUseCase<GetExpenditureInput, GetExpenditureOutput> expenditure,
+    IUseCase<GetVo2MaxEstimateInput, GetVo2MaxEstimateOutput> vo2MaxEstimate)
     : IUseCase<GetInsightsOverviewInput, GetInsightsOverviewOutput>
 {
     private const int WeekCount = 8, MonthCount = 6, WeightDays = 30, BodyFatReadings = 12, TopMuscles = 6, Days = 7, Vo2Days = 90;
@@ -152,6 +153,7 @@ public class GetInsightsOverview(
     {
         var data = await health.Execute(new GetHealthDataInput(today.AddDays(-(Vo2Days - 1)), today), ct);
         var days = Enumerable.Range(0, Days).Select(i => today.AddDays(i - Days + 1)).ToList();
+        var estimate = (await vo2MaxEstimate.Execute(new GetVo2MaxEstimateInput(today), ct)).Estimate;
         return new OverviewHealth(
             [.. days.Select(d => data.Sleep.Where(s => s.Date == d).ToList() is { Count: > 0 } s ? (int?)s.Sum(x => x.AsleepMin) : null)],
             [.. days.Select(d => data.Heart.FirstOrDefault(h => h.Date == d)?.HrvRmssdMs)],
@@ -161,7 +163,8 @@ public class GetInsightsOverview(
             [.. Enumerable.Range(0, Vo2Days).Select(i => data.Heart.FirstOrDefault(h => h.Date == today.AddDays(i - Vo2Days + 1))?.Vo2Max)],
             [.. days.Select(d => data.Heart.FirstOrDefault(h => h.Date == d)?.SpO2Pct)],
             [.. days.Select(d => data.Heart.FirstOrDefault(h => h.Date == d)?.RespiratoryRate)],
-            [.. days.Select(d => Stages(data.Sleep.Where(s => s.Date == d).ToList()))]);
+            [.. days.Select(d => Stages(data.Sleep.Where(s => s.Date == d).ToList()))],
+            estimate);
     }
 
     private static OverviewSleepStages? Stages(IReadOnlyList<SleepSessionData> night) =>

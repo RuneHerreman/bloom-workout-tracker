@@ -118,6 +118,8 @@ public record UserPreferences : ValueObject
     public bool FoodSuggestions { get; init; } = true;
     /// <summary>Common meals from public eating data among the suggestions (#183).</summary>
     public bool MealIdeas { get; init; } = true;
+    /// <summary>Without a watch value, VO2 max is estimated from your best run efforts (#211). Needs the cardio module.</summary>
+    public bool Vo2MaxEstimate { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -212,6 +214,7 @@ public record UserPreferences : ValueObject
             SetHeartRate = changes.SetHeartRate ?? SetHeartRate,
             FoodSuggestions = changes.FoodSuggestions ?? FoodSuggestions,
             MealIdeas = changes.MealIdeas ?? MealIdeas,
+            Vo2MaxEstimate = changes.Vo2MaxEstimate ?? Vo2MaxEstimate,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,

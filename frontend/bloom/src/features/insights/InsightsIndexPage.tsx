@@ -145,6 +145,9 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
                 : [health.respiratory, "breaths/min", 1] as const;
             const vals = series.filter((v): v is number => v != null);
             const period = m.key === "vo2-max" ? "Last 90 days" : "Last 7 days";
+            // Only without a watch value: the two are never mixed.
+            const estimate = m.key === "vo2-max" && !vals.length ? health.vo2MaxEstimate : null;
+            if (estimate) return { period: "Estimate from a run", chart: null, value: one(estimate.value, 1), unit };
             return vals.length ? { period, chart: <Sparkline values={vals} color="var(--chart-1)" />, value: one(vals.at(-1)!, decimals), unit }
                 : { period, chart: null, empty: "No data from a health source" };
         }

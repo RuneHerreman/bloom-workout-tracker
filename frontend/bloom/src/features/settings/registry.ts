@@ -44,6 +44,8 @@ export const SETTINGS: SettingDef[] = [
       hint: "Photos and side-by-side comparison." },
 
     // Feedback
+    { group: "feedback", key: "vo2MaxEstimate", label: "VO2 max estimate", kind: "switch", available: true, // gitleaks:allow (a setting name, not a key)
+      hint: "From your best runs, without a watch value. Needs Cardio." },
     { group: "feedback", key: "lastSessionPlaceholders", label: "Last session as placeholders", kind: "switch", available: true,
       hint: "New sets show last time's numbers." },
     { group: "feedback", key: "insights", label: "Insights", kind: "switch", available: true },

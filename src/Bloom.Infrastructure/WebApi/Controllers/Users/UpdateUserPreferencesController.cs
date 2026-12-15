@@ -41,6 +41,7 @@ public static class UpdateUserPreferencesController
             SubstituteHeartRate = b.Feedback?.SubstituteHeartRate,
             FillHeartRateGaps = b.Feedback?.FillHeartRateGaps,
             SetHeartRate = b.Feedback?.SetHeartRate,
+            Vo2MaxEstimate = b.Feedback?.Vo2MaxEstimate,
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
             QuickLog = b.LoggingAids?.QuickLog,

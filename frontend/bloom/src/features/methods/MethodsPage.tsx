@@ -21,6 +21,10 @@ const INSIGHT_REFERENCES: typeof REFERENCES = [
     { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
 ];
 
+const VO2_REFERENCES: typeof REFERENCES = [
+    { text: "Daniels J., Gilbert J. (1979). Oxygen Power: Performance Tables for Distance Runners." },
+];
+
 function Formula({ text, label }: { text: string; label: string }) {
     return <div className="docs-code"><pre tabIndex={0} aria-label={label}>{text}</pre></div>;
 }
@@ -38,7 +42,8 @@ function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const nutrition = useFeature("nutrition");
     const health = useFeature("healthData");
-    const { insights, predictions } = usePreferences().preferences.feedback;
+    const { insights, predictions, vo2MaxEstimate } = usePreferences().preferences.feedback;
+    const vo2 = useFeature("cardio") && vo2MaxEstimate;
     if (!enabled) return <ModuleOffPage title="Training science" />;
 
     const sections: DocsSection[] = [
@@ -47,6 +52,7 @@ function MethodsPage() {
         ["fitness", "Fitness, fatigue and form"],
         ["ramp", "How fast it changes"],
         ["trimp", "Cardio load (TRIMP)"],
+        ...(vo2 ? [["vo2max", "VO2 max estimate"] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
@@ -97,6 +103,17 @@ function MethodsPage() {
                 <p>Used otherwise, with your <Link to="/profile/body#zones">heart-rate zones</Link>.</p>
                 <Formula label="Edwards TRIMP formula" text="zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5" />
             </section>
+            {vo2 && <section id="vo2max">
+                <SectionHeader title="VO2 max estimate" />
+                <p>Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 5 km and up from the last 90 days and shows the highest result.</p>
+                <Formula label="VO2 max estimate formula" text={"v        = speed in metres per minute\nt        = time in minutes\nVO2      = −4.60 + 0.182258 v + 0.000104 v²\n%max     = 0.8 + 0.1894393 e^(−0.012778 t) + 0.2989558 e^(−0.1932605 t)\nestimate = VO2 / %max"} />
+                <p>5 km in 25:00 gives about 38.3.</p>
+                <ul>
+                    <li><b>It assumes a near all-out effort.</b> Easy runs read low, so only your best one counts.</li>
+                    <li><b>Downhill runs read high.</b> Hills, heat and wind aren't corrected for.</li>
+                    <li><b>It isn't a lab test.</b> It also rewards running economy: two people with the same VO2 max can get different numbers.</li>
+                </ul>
+            </section>}
             {nutrition && <section id="expenditure">
                 <SectionHeader title="Expenditure" />
                 <p>What you burn in a day. It starts from a formula: your resting energy (Mifflin-St Jeor, or Katch-McArdle with a body fat reading) times a factor for how often you train.</p>
@@ -161,7 +178,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title="References" />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...OWN_REFERENCES, ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>

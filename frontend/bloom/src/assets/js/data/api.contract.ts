@@ -198,6 +198,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["OverviewBodyStats"]>, Loose<T11.OverviewBodyStats>>>,
     Assert<Fits<Wire<S["OverviewCardio"]>, Loose<T11.OverviewCardio>>>,
     Assert<Fits<Wire<S["OverviewHealth"]>, Loose<T11.OverviewHealth>>>,
+    Assert<Fits<Wire<S["GetVo2MaxEstimateOutput"]>, Loose<T11.GetVo2MaxEstimateOutput>>>,
     Assert<Fits<Wire<S["OverviewSleepStages"]>, Loose<T11.OverviewSleepStages>>>,
     Assert<Fits<Wire<S["OverviewFoodDay"]>, Loose<T11.OverviewFoodDay>>>,
     Assert<Fits<Wire<S["OverviewFood"]>, Loose<T11.OverviewFood>>>,

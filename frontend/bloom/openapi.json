@@ -2499,6 +2499,41 @@
         ]
       }
     },
+    "/api/insights/vo2-max-estimate": {
+      "get": {
+        "tags": [
+          "Insights"
+        ],
+        "description": "VO2 max estimated from the best run efforts of 3 km and up in the last 90 days (see /methods#vo2max). No estimate when a watch value exists in those days, or when the setting or Cardio is switched off.",
+        "operationId": "GetVo2MaxEstimateController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetVo2MaxEstimateOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/insights/training": {
       "get": {
         "tags": [
@@ -7691,6 +7726,12 @@
               "null",
               "boolean"
             ]
+          },
+          "vo2MaxEstimate": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -7713,7 +7754,8 @@
           "mealIdeas",
           "stepAdjustedTargets",
           "fillHeartRateGaps",
-          "setHeartRate"
+          "setHeartRate",
+          "vo2MaxEstimate"
         ],
         "type": "object",
         "properties": {
@@ -7769,6 +7811,9 @@
             "type": "boolean"
           },
           "setHeartRate": {
+            "type": "boolean"
+          },
+          "vo2MaxEstimate": {
             "type": "boolean"
           }
         }
@@ -9343,6 +9388,32 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "GetVo2MaxEstimateOutput": {
+        "required": [
+          "enabled",
+          "hasWatchValue",
+          "estimate"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "hasWatchValue": {
+            "type": "boolean"
+          },
+          "estimate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vo2MaxEstimateData"
+              }
+            ]
           }
         }
       },
@@ -13842,7 +13913,8 @@
           "vo2Max",
           "spO2",
           "respiratory",
-          "sleepStages"
+          "sleepStages",
+          "vo2MaxEstimate"
         ],
         "type": "object",
         "properties": {
@@ -13947,6 +14019,16 @@
             "items": {
               "$ref": "#/components/schemas/OverviewSleepStages"
             }
+          },
+          "vo2MaxEstimate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vo2MaxEstimateData"
+              }
+            ]
           }
         }
       },
@@ -17757,6 +17839,45 @@
           },
           "grams": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "Vo2MaxEstimateData": {
+        "required": [
+          "value",
+          "workoutId",
+          "date",
+          "label",
+          "durationS"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "label": {
+            "type": "string"
+          },
+          "durationS": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
             "type": [
               "number",
               "string"
