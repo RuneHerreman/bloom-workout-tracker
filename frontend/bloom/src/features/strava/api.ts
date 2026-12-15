@@ -40,15 +40,10 @@ export function stravaReconnectReason(): string | null {
     try { return localStorage.getItem(RECONNECT_KEY); } catch { return null; }
 }
 
-export async function syncStrava(): Promise<{ imported: number }> {
+/** What the last sync said about Strava's access: a reason to show "Reconnect", or null when Strava answered. */
+export function rememberStravaReconnect(reason: string | null): void {
     try {
-        const result = await fetchFromServer<{ imported: number }>("strava/sync", "POST");
-        try { localStorage.removeItem(RECONNECT_KEY); } catch { /* private mode */ }
-        return result;
-    } catch (e) {
-        // 409: the token was revoked or expired for good. Remember it so Profile → Connections can say "Reconnect".
-        const err = e as { status?: number; error?: string };
-        if (err.status === 409) try { localStorage.setItem(RECONNECT_KEY, err.error ?? "Reconnect Strava"); } catch { /* private mode */ }
-        throw e;
-    }
+        if (reason) localStorage.setItem(RECONNECT_KEY, reason);
+        else localStorage.removeItem(RECONNECT_KEY);
+    } catch { /* private mode */ }
 }

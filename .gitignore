@@ -83,3 +83,6 @@ node_modules/
 
 # Personal data exports
 body-log-*.csv
+
+# Google Health service account key (README, "Public webhooks")
+google-health-sa.json

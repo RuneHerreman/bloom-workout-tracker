@@ -114,6 +114,8 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();
         services.AddScoped<IScheduledJob, AutoSyncActivities>();
+        services.AddScoped<IScheduledJob, AutoSyncHealthSources>();
+        services.AddScoped<IUseCase<SyncConnectedSourcesInput, SyncConnectedSourcesOutput>, SyncConnectedSources>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
@@ -267,7 +269,6 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetHealthSourceStatusInput, GetHealthSourceStatusOutput>, GetHealthSourceStatus>();
         services.AddScoped<IUseCase<ConnectHealthSourceInput, ConnectHealthSourceOutput>, ConnectHealthSource>();
         services.AddScoped<IUseCase<SyncHealthSourceInput, SyncHealthSourceOutput>, SyncHealthSource>();
-        services.AddScoped<IUseCase<SyncAllHealthSourcesInput, SyncAllHealthSourcesOutput>, SyncAllHealthSources>();
         services.AddScoped<IUseCase<HandleHealthChangeInput, HandleHealthChangeOutput>, HandleHealthChange>();
         services.AddScoped<IUseCase<DisconnectHealthSourceInput, DisconnectHealthSourceOutput>, DisconnectHealthSource>();
 

@@ -58,11 +58,4 @@ public sealed class GoogleHealthWebhookTests
         Assert.Equal(("steps", new DateOnly(2026, 3, 5), new DateOnly(2026, 3, 8)), (first.DataType, first.From, first.To));
         Assert.Equal("sleep", second.DataType);
     }
-
-    [Theory]
-    [InlineData("2026-03-10T02:00:00Z", 4, 2)]
-    [InlineData("2026-03-10T04:00:00Z", 4, 24)]
-    [InlineData("2026-03-10T05:30:00Z", 4, 22.5)]
-    public void The_daily_sync_waits_for_its_hour(string now, int hour, double hours) =>
-        Assert.Equal(TimeSpan.FromHours(hours), GoogleHealthDailySync.UntilNextRun(DateTimeOffset.Parse(now, System.Globalization.CultureInfo.InvariantCulture), hour));
 }

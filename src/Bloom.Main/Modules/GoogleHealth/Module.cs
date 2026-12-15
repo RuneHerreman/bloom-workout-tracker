@@ -32,9 +32,6 @@ public static class Module
         services.AddSingleton<IHealthChangeInbox>(sp => sp.GetRequiredService<GoogleHealthNotificationInbox>());
 
         var options = configuration.GetSection(GoogleHealthOptions.SectionName).Get<GoogleHealthOptions>() ?? new GoogleHealthOptions();
-        if (options.IsConfigured && options.DailySyncEnabled)
-            services.AddHostedService<GoogleHealthDailySync>();
-
         if (options.IsConfigured)
             services.AddHostedService<GoogleHealthNotificationProcessor>();
 
