@@ -1,4 +1,4 @@
-import { peekMe } from "../features/auth/api.ts";
+import { lastUser } from "../features/auth/api.ts";
 import { createSwrCache } from "./swrCache.ts";
 
 /**
@@ -12,12 +12,12 @@ export function persistedPeek<T>(name: string, prepare: (value: T) => T = v => v
         /** Pass the fetch through: its answer is stored for this user. */
         track(promise: Promise<T>): Promise<T> {
             const token = cache.begin();
-            promise.then(value => { const id = peekMe()?.id; if (id) cache.write(id, prepare(value), token); }, () => {});
+            promise.then(value => { const id = lastUser()?.id; if (id) cache.write(id, prepare(value), token); }, () => {});
             return promise;
         },
         /** The stored answer, or undefined. */
         read(): T | undefined {
-            const id = peekMe()?.id;
+            const id = lastUser()?.id;
             return id ? cache.read(id) : undefined;
         },
     };

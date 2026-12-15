@@ -316,8 +316,12 @@
     border-radius: var(--radius-sm);
     background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
     background-size: 200% 100%;
-    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+    animation: skeleton-shimmer 1.5s linear infinite;
 }
+
+/* Shapes that aren't a block (rings, the week's dots) breathe instead of shimmer. */
+@keyframes skeleton-pulse { 50% { opacity: 0.45; } }
+.skeleton-pulse { animation: skeleton-pulse 1.5s ease-in-out infinite; }
 
 .sidebar-skeleton { display: flex; flex-direction: column; gap: 0.75rem; }
 
@@ -395,7 +399,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .skeleton, .sprout-stem, .sprout-leaf { animation: none; }
+    .skeleton, .skeleton-pulse, .sprout-stem, .sprout-leaf { animation: none; }
     .sprout-stem, .sprout-leaf { stroke-dashoffset: 0; opacity: 1; transform: none; }
 }
 

@@ -25,7 +25,7 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
         <Card className="goals-widget" aria-busy={!goals && !failed ? true : undefined}>
             <CardHeader title="Goals" action={<MoreLink to="/insights">{open.length > SHOWN ? `All ${open.length} goals` : "Goals"}</MoreLink>} />
             {failed ? <p className="today-empty">Couldn't load your goals.</p>
-                    : !goals ? <Skeleton delayed height="9.1rem" radius="var(--radius-md)" />
+                    : !goals ? <Skeleton height="9.1rem" radius="var(--radius-md)" />
                         : open.length === 0 ? <p className="today-empty">Nothing you're working toward yet. <Link to="/insights" className="widget-link">Set a goal</Link></p>
                             : (
                                 <ul className="goal-rows">

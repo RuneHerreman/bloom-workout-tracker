@@ -40,7 +40,7 @@ function TodayHealth() {
         return { day: day.status === "fulfilled" ? day.value : null, readiness: readiness.status === "fulfilled" ? readiness.value : null, before: before.status === "fulfilled" ? before.value : null };
     }, [today]);
 
-    if (!data && !failed) return <div className="today-health"><Skeleton delayed height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>;
+    if (!data && !failed) return <div className="today-health"><Skeleton height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>;
     if (!data) return <p className="today-empty">Couldn't load today's health data.</p>;
 
     const { readiness } = data;
@@ -118,7 +118,7 @@ function TodayWidget({ next, hasTemplates, loading }: { next: UpNextData | null;
             <CardHeader title="Today" />
             <div className="today">
                 {health && <TodayHealth />}
-                {loading ? <div className="up-next"><Skeleton delayed height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>
+                {loading ? <div className="up-next"><Skeleton height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>
                     : <ProgramToday><UpNext next={next} hasTemplates={hasTemplates} /></ProgramToday>}
             </div>
         </Card>

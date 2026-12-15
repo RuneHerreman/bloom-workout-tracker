@@ -22,6 +22,7 @@ import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
 import RoutePreview from "./RoutePreview.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
 
 interface LogExerciseCardProps {
     id: string;
@@ -39,6 +40,8 @@ interface LogExerciseCardProps {
     activityId?: string;
     /** The analysis page of this exercise's route, when the saved workout has one for it. */
     analysisTo?: string;
+    /** It has a GPS track that is still on its way: the map's place is kept. */
+    trackLoading?: boolean;
     /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseOrder: number) => void;
@@ -96,7 +99,7 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, analysisTo, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, analysisTo, trackLoading = false, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
     const { showToast } = useToast();
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
@@ -236,6 +239,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 </div>
                 {/* The track as a map under the exercise's name: one track or three, each sits with its exercise. */}
                 {isCardio && cardioModule && exercise.gpxData && <RoutePreview gpx={exercise.gpxData} analysisTo={analysisTo} />}
+                {isCardio && cardioModule && trackLoading && <div className="log-route-preview" aria-busy="true"><Skeleton height="100%" /></div>}
             </header>
             {noteOpen && onNoteChange && (
                 <ExerciseNote
@@ -294,7 +298,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                         onChange={g => onGearChange?.(exercise.order, g)}
                     />
                 )}
-                {isCardio && cardioModule && (
+                {isCardio && cardioModule && !trackLoading && (
                     gpxStats ? (
                         // A draft has no analysis yet: the track's numbers, and the file can still go.
                         !activityId ? (

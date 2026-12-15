@@ -10,6 +10,7 @@ import { summarizeSession } from "../sessionSummary.ts";
 import { formatVolume } from "../../dashboard/transforms.ts";
 import { formatDuration } from "../../insights/analysis.ts";
 import BodyMap from "./BodyMap.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
 import type { Tile } from "../../activity/summaryTiles.ts";
 import { ChevronDown } from "lucide-react";
 
@@ -38,7 +39,12 @@ interface LogSummaryProps {
     draft?: boolean;
     /** The route's numbers (distance, pace, time, elevation, heart rate): they replace the typed distance and time. */
     routeTiles?: Tile[];
+    /** Those numbers are still on their way: their tiles are there, empty. */
+    routeLoading?: boolean;
 }
+
+/** What nearly every route has besides distance and time. */
+const ROUTE_TILES = ["Pace", "Elevation", "Avg HR"];
 
 /** A set something was typed into (a grey number from last time alone doesn't count yet). */
 const typedIn = (set: LoggedExercise["sets"][number]) =>
@@ -57,7 +63,7 @@ const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 
  * with last time, and which muscles took the work. Follows the edits as you type
  * (empty fields count as last time's numbers, as they save).
  */
-function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat, extraRows, draft = false, routeTiles }: LogSummaryProps) {
+function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat, extraRows, draft = false, routeTiles, routeLoading = false }: LogSummaryProps) {
     const [active, setActive] = useState<string | null>(null);
     const [showAll, setShowAll] = useState(false);
     // Closed until asked for, so the sets are near the top; stays how you left it.
@@ -89,7 +95,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
 
     const hasStrength = plan.workingSets > 0;
     const hasCardio = plan.distanceKm > 0 || plan.minutes > 0;
-    if (!hasStrength && !hasCardio && !routeTiles) return null;
+    if (!hasStrength && !hasCardio && !routeTiles && !routeLoading) return null;
 
     const volume = formatVolume(s.volumeKg);
     const change = s.previous && s.previous.volumeKg > 0 && s.volumeKg > 0
@@ -152,6 +158,12 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                         <dd className="log-summary-text">{formatDuration(Math.round(s.minutes))}</dd>
                     </div>
                 )}
+                {routeLoading && ROUTE_TILES.map(label => (
+                    <div key={label} className="ui-stat" aria-busy="true">
+                        <dt>{label}</dt>
+                        <dd><Skeleton width="3rem" height="1.3em" /></dd>
+                    </div>
+                ))}
                 {s.records.length > 0 && (
                     <div className="ui-stat" title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n")}>
                         <dt>{s.records.length === 1 ? "Record" : "Records"}</dt>

@@ -179,7 +179,7 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, se
                     />
                 )}
                 {loading ? (
-                    <SidebarSkeleton />
+                    <SidebarSkeleton count={12} />
                 ) : visible.length === 0 ? (
                     <p className="feature-sidebar-empty">
                         {logs.length === 0 ? "No logs yet — start your first workout." : "No logs match your search."}

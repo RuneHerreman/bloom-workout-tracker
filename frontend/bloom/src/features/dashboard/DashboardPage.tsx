@@ -215,7 +215,7 @@ function DashboardPage() {
             case "RecentWorkouts": return <LogWidget loading />;
             case "KeyLifts": return <KeyLiftsWidget lifts={[]} loading />;
             case "TrainingFocus": return <MuscleFocusWidget focus={{ muscles: [], untrained: [], strengthSessions: 0, cardioSessions: 0 }} loading />;
-            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title="Technique notes" subtitle="Cues to keep in mind while you train" /><Skeleton delayed height="13.4rem" radius="var(--radius-md)" /></Card>;
+            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title="Technique notes" subtitle="Cues to keep in mind while you train" /><Skeleton height="13.4rem" radius="var(--radius-md)" /></Card>;
             default: return <SkeletonTile title={CARD_BY_KEY[c].label} compact={COMPACT.has(c)} />;
         }
     };

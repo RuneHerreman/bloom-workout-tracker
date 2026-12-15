@@ -15,10 +15,10 @@ import LogExerciseCard from "./LogExerciseCard.tsx";
 import HeartRateRow from "./HeartRateRow.tsx";
 import { WorkoutHrContext, type WorkoutHr } from "../workoutHeartRate.ts";
 import { bpmNear, type SetPeak } from "../setPeaks.ts";
-import { getLog, getWorkoutHeartRate, saveSetPeaks } from "../api.ts";
+import { saveSetPeaks } from "../api.ts";
+import { heartRateLoad, routeLoad, trackLoad } from "../logLoads.ts";
 import { useLoad } from "../../insights/metric/useLoad.ts";
 import LogSummary from "./LogSummary.tsx";
-import { getRouteStreams } from "../../activity/api.ts";
 import { summaryTiles } from "../../activity/summaryTiles.ts";
 import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
@@ -128,8 +128,9 @@ function LogDetail({
     const perSet = preferences.feedback.setHeartRate;
     // The log list leaves the GPS tracks out (megabytes each); this log's own answer brings them. Take them in, or the
     // log looks edited and saving it would drop the route.
-    const missingTracks = !isDraft && !unsynced && log.exercises.some(e => e.hasRoute && !e.gpxData);
-    const withTracks = useLoad(missingTracks ? `log-tracks:${log.id}` : null, () => getLog(log.id));
+    const saved = !isDraft && !unsynced;
+    const tracksFrom = saved ? trackLoad(log) : null;
+    const withTracks = useLoad(tracksFrom?.key ?? null, () => tracksFrom!.load());
     useEffect(() => {
         const source = withTracks.data?.exercises ?? log.exercises;
         setLogExercises(prev => {
@@ -144,12 +145,12 @@ function LogDetail({
             return changed ? next : prev;
         });
     }, [log.exercises, withTracks.data]);
-    const hr = useLoad(log.recording ? `log-hr:${log.id}` : null, () => getWorkoutHeartRate(log.id));
+    const hrFrom = heartRateLoad(log);
+    const hr = useLoad(hrFrom?.key ?? null, () => hrFrom!.load());
     // Each track shows as a map in its exercise's card, with its own analysis once saved. With only one track its numbers
     // also lead the summary, like a Strava activity.
-    const saved = !isDraft && !unsynced;
-    const tracks = log.exercises.filter(e => e.gpxData || e.hasRoute);
-    const route = useLoad(saved && tracks.length === 1 ? `log-route:${log.id}` : null, () => getRouteStreams(log.id, tracks[0]?.order));
+    const routeFrom = saved ? routeLoad(log) : null;
+    const route = useLoad(routeFrom?.key ?? null, () => routeFrom!.load());
     const routeTiles = useMemo(() => (route.data ? summaryTiles(route.data) : undefined), [route.data]);
     const [peaks, setPeaks] = useState<SetPeak[]>(log.recording?.peaks ?? []);
     const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
@@ -537,6 +538,7 @@ function LogDetail({
 
                     <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
                         routeTiles={routeTiles}
+                        routeLoading={route.loading}
                         extraStat={rpeEnabled ? (
                             <SessionEffortStat
                                 value={sessionRpe}
@@ -587,6 +589,7 @@ function LogDetail({
                                     userGear={userGear}
                                     autoFocus={ex.order === lastAddedOrder}
                                     activityId={saved ? log.id : undefined}
+                                    trackLoading={!!ex.hasRoute && !ex.gpxData && withTracks.loading}
                                     analysisTo={saved && (ex.gpxData || ex.hasRoute) ? `/activities/${log.id}?exercise=${ex.order}` : undefined}
                                     groupFlags={groupFlags(logExercises, i)}
                                     onLinkNext={handleLinkNext}

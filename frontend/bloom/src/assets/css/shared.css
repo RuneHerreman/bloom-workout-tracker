@@ -133,8 +133,8 @@
     --map-building:   #e6e3dc;
     --map-road:       #fbfaf7;
     --map-road-major: #ffffff;
-    --skeleton-base:  #ece7dd;
-    --skeleton-shine: #f7f4ee;
+    --skeleton-base:  #e6e0d4;
+    --skeleton-shine: #f5f2eb;
 }
 
 /* Phones: the body steps stay (Material 3's body-medium is 14px); titles and numbers step down so a narrow
@@ -233,8 +233,8 @@
     --marker-drop:    #7fd6a6;
     --marker-failure: #f28b82;
 
-    --skeleton-base:  #222222;
-    --skeleton-shine: #2d2d2d;
+    --skeleton-base:  #2a2a2a;
+    --skeleton-shine: #3b3b3b;
 }
 
 /* =============================================================================

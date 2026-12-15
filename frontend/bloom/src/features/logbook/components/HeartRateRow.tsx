@@ -3,6 +3,7 @@ import { Check, ChevronDown, Crosshair } from "lucide-react";
 import TimeChart, { type ChartPoint } from "../../../components/charts/TimeChart.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Button from "../../../components/ui/Button.tsx";
+import Skeleton, { SkeletonChart } from "../../../components/general/Skeleton.tsx";
 import { useLoad } from "../../insights/metric/useLoad.ts";
 import { getZones } from "../../zones/api.ts";
 import { ZONE_NAMES, zoneColourVar, zoneOf } from "../../zones/zones.ts";
@@ -73,7 +74,7 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
             <button type="button" className="log-summary-disclosure" aria-expanded={open} onClick={toggle}>
                 <span>Heart rate</span>
                 {/* Open, the readout under it says the same in big: the summary only names it while closed. */}
-                <span className="log-summary-disclosure-names">{open ? "" : closed ? `${closed} bpm` : facts}</span>
+                <span className="log-summary-disclosure-names">{open ? "" : loading ? <Skeleton width="9rem" height="0.75rem" /> : closed ? `${closed} bpm` : facts}</span>
                 <ChevronDown size={16} aria-hidden />
             </button>
             {open && (
@@ -88,7 +89,7 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                             markers={placing ? tiles.flatMap(s => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(s.number) }] : []; }) : undefined}
                             series={[{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
                                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
-                    ) : !loading && (
+                    ) : loading ? <SkeletonChart height={perSet && tiles.length > 0 ? 190 : 160} /> : (
                         <p className="log-hr-note">No heart-rate readings stored for this session.</p>
                     )}
                     {placing && (

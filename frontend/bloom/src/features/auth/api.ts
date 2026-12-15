@@ -1,6 +1,7 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { invalidateSwr } from "../../utils/swrCache.ts";
+import { forgetLast, readLast, writeLast } from "../../utils/lastSeen.ts";
 
 export interface User {
     id: string;
@@ -78,6 +79,7 @@ export interface UpdateTechnicalPointsBody {
 export async function login(email: string, password: string): Promise<void> {
     await fetchFromServer<void>("users/login", "POST", { email, password });
     // Whatever the previous person on this device had cached is not for this account.
+    forgetLast();
     await offlineCache.clear();
 }
 
@@ -121,6 +123,7 @@ export async function logout(): Promise<void> {
     } finally {
         // Even when the server can't be reached: the next person on this device must not see this user's cached data.
         await offlineCache.clear();
+        forgetLast();
         invalidateSwr();
     }
 }
@@ -130,6 +133,7 @@ let _meCache: Promise<User> | null = null;
 export function getMe(): Promise<User> {
     if (!_meCache) {
         _meCache = remember(offlineCache.withFallback("me", () => fetchFromServer<User>("users/me", "GET"))
+            .then(me => { writeLast("user", { id: me.id, username: me.username, activeDays: me.activeDays } satisfies LastUser); return me; })
             .catch(e => { _meCache = null; throw e; }));
     }
     return _meCache;
@@ -137,6 +141,13 @@ export function getMe(): Promise<User> {
 
 export function peekMe(): User | undefined {
     return peek(_meCache);
+}
+
+export type LastUser = Pick<User, "id" | "username" | "activeDays">;
+
+/** Who is signed in on this device, before the server confirmed it: opens that person's caches on the first frame. */
+export function lastUser(): LastUser | undefined {
+    return peekMe() ?? readLast<LastUser>("user");
 }
 
 export async function updateMe(body: UpdateUserInfoBody): Promise<void> {
