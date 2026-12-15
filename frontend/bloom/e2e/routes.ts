@@ -33,6 +33,7 @@ export const appRoutes = [
     "/profile/preferences",
     "/import",
     "/docs/import",
+    "/docs/api",
     "/methods",
     "/tools/one-rep-max",
     "/tools/macro-calculator",

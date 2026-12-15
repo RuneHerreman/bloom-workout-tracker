@@ -1,5 +1,7 @@
 import { AlertTriangle, Upload, ArrowLeft } from "lucide-react";
 import type { ParsedMacroFactor } from "../export/macroFactorImport.ts";
+import Button from "../../components/ui/Button.tsx";
+import StatGrid from "../../components/ui/StatGrid.tsx";
 import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n.toLocaleString("en-GB")} ${w}${n === 1 ? "" : "s"}`;
@@ -30,21 +32,14 @@ function MacroFactorReview({ mf, onBack, onImport }: {
 
     return (
         <div className="imp-step">
-            <div className="imp-metrics">
-                <div className="imp-metric">
-                    <span>Food log days</span><b>{whole(mf.food.length)}</b>
-                    <small>{range(mf.food)}</small>
-                </div>
-                <div className="imp-metric"><span>Foods</span><b>{whole(foods)}</b><small>{foods ? "with their time and amount" : "none in this file"}</small></div>
-                <div className="imp-metric">
-                    <span>Weigh-ins</span><b>{whole(mf.weights.length)}</b>
-                    <small>{mf.weights.length ? (mf.weightUnit === "lb" ? "converted from pounds" : "in kilograms") : "in MacroFactor's quick export"}</small>
-                </div>
-                <div className="imp-metric">
-                    <span>Expenditure</span><b>{whole(mf.expenditure.length)}</b>
-                    <small>{mf.expenditure.length ? "days, kept next to Bloom's estimate" : "in MacroFactor's quick export"}</small>
-                </div>
-            </div>
+            <Card as="section" aria-label="In this file">
+                <StatGrid stats={[
+                    { label: "Food log days", value: whole(mf.food.length), note: range(mf.food) },
+                    { label: "Foods", value: whole(foods), note: foods ? "with their time and amount" : "none in this file" },
+                    { label: "Weigh-ins", value: whole(mf.weights.length), note: mf.weights.length ? (mf.weightUnit === "lb" ? "converted from pounds" : "in kilograms") : "in the quick export" },
+                    { label: "Expenditure", value: whole(mf.expenditure.length), note: mf.expenditure.length ? "days, kept next to Bloom's estimate" : "in the quick export" },
+                ]} />
+            </Card>
 
             {recent.length > 0 && (
                 <Card as="div" >
@@ -85,12 +80,10 @@ function MacroFactorReview({ mf, onBack, onImport }: {
             )}
 
             <div className="imp-footer" role="group" aria-label="Actions">
-                <button type="button" className="imp-btn ghost" onClick={onBack}><ArrowLeft size={15} /> Choose another file</button>
-                <div className="imp-footer-right">
-                    <button type="button" className="imp-btn primary" disabled={days === 0} onClick={onImport}>
-                        <Upload size={15} /> {mf.food.length ? `Import ${plural(mf.food.length, "day")} of food` : `Import ${plural(days, "day")}`}
-                    </button>
-                </div>
+                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>Back</Button>
+                                <Button variant="primary" disabled={days === 0} icon={<Upload aria-hidden />} onClick={onImport}>
+                    {mf.food.length ? `Import ${plural(mf.food.length, "day")} of food` : `Import ${plural(days, "day")}`}
+                </Button>
             </div>
         </div>
     );

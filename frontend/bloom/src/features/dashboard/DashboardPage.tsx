@@ -31,6 +31,7 @@ import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
 import MetricTile from "../../components/ui/MetricTile.tsx";
+import YearRecapCard from "./components/YearRecapCard.tsx";
 import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { metricPath } from "../insights/metrics.ts";
 import DotGrid from "../../components/viz/DotGrid.tsx";
@@ -375,6 +376,7 @@ function DashboardPage() {
                         </p>
                     )}
 
+                    {stats?.lastWorkoutAt && <YearRecapCard now={now} />}
                     <InsightNotes max={1} />
 
                     {pinned.length > 0 && (

@@ -28,6 +28,8 @@ import StatGrid from "../../components/ui/StatGrid.tsx";
 import Legend from "../../components/ui/Legend.tsx";
 import ChartReadout from "../../components/ui/ChartReadout.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
+import PeriodSwitcher from "../../components/ui/PeriodSwitcher.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import AddChip from "../../components/ui/AddChip.tsx";
@@ -362,7 +364,14 @@ function UiGalleryPage() {
                     <PageHeader title="Hiking" subtitle="Sat 12 Dec, 19.72 km" back={{ to: "/logbook", label: "Logbook" }} actions={<button type="button" className="gallery-btn">Edit</button>} />
                 </Demo>
 
-                <Demo name="SectionHeader" note="serif title, faint hairline, optional more link">
+                <Demo name="PeriodSwitcher" note="weeks, months or years, in the page header">
+                    <PeriodSwitcher unit="month" value="December 2026" onPrevious={() => undefined} onNext={() => undefined} nextDisabled />
+                    <PeriodSwitcher unit="week" value="2026 W51" onPrevious={() => undefined} onNext={() => undefined} jump={{ date: "2026-12-14", onPick: () => undefined }} />
+                </Demo>
+                <Demo name="LoadFailed" note="data that didn't load: one line and a way to try again">
+                    <LoadFailed onRetry={() => undefined}>Couldn't load the leaderboard.</LoadFailed>
+                </Demo>
+                <Demo name="SectionHeader" note="title, faint hairline, optional more link">
                     <SectionHeader title="Training" more={{ to: "/logbook", label: "Logbook" }} />
                     <SectionHeader title="Body" />
                     <SectionHeader title="A section title that is far too long to fit on one line of a narrow phone screen at all" more={{ to: "/insights", label: "All insights" }} />
@@ -482,6 +491,7 @@ function UiGalleryPage() {
                     </div>
                     <div className="gallery-row">
                         <Segmented label="Range" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M" }, { value: "3m", label: "3M" }, { value: "all", label: "All" }]} />
+                        <Segmented label="Suggested" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M", suggested: true }, { value: "3m", label: "3M" }]} />
                     </div>
                 </Demo>
 

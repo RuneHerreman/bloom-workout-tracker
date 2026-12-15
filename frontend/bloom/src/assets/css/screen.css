@@ -24,7 +24,7 @@ html, body {
 
 /* =============================================================================
    BUTTONS — one source of truth
-   Every button shares these proportions; variants (.green, .modern, .imp-btn.primary …)
+   Every button shares these proportions; variants (.green, .modern …)
    only set colours. A button next to an icon button, an input or another button is the
    same height. Change the look of all buttons here and nowhere else.
    ============================================================================= */
@@ -49,14 +49,14 @@ html, body {
 }
 
 /* An icon beside the label scales with it (a 13px icon next to 15px text looks lost). */
-:where(.button-component, .imp-btn, .docs-btn) > svg {
+:where(.button-component) > svg {
     width: 1.15em;
     height: 1.15em;
     flex-shrink: 0;
 }
 
 /* :where() = zero specificity, so any variant or page rule can override a single property. */
-:where(.button-component, .imp-btn, .docs-btn) {
+:where(.button-component) {
     /* The border is part of the box: padding gives it back, so a button with a thicker
        border (.modern sets --btn-border) is still exactly --btn-height with the same text position. */
     --btn-border: 0.0625rem;

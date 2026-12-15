@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /**
  * The shared segmented control: a tray, the picked option lifted (`.segmented` in insights-shared.css), as radios.
  * `fill` stretches it to its container with equal options (a form field, a sheet's toolbar); `size="sm"` is the
@@ -5,7 +7,8 @@
  */
 function Segmented<T extends string>({ label, options, value, onChange, size, fill, className }: {
     label: string;
-    options: readonly { value: T; label: string }[];
+    /** `suggested`: the usual pick, marked with a small dot. */
+    options: readonly { value: T; label: ReactNode; suggested?: boolean }[];
     value: T;
     onChange: (value: T) => void;
     size?: "sm";
@@ -17,7 +20,8 @@ function Segmented<T extends string>({ label, options, value, onChange, size, fi
         <div className={cls} role="radiogroup" aria-label={label}>
             {options.map(o => (
                 <button key={o.value} type="button" role="radio" aria-checked={value === o.value}
-                    className={`segmented-item${value === o.value ? " active" : ""}`} onClick={() => onChange(o.value)}>
+                    aria-description={o.suggested ? "Suggested" : undefined}
+                    className={`segmented-item${value === o.value ? " active" : ""}${o.suggested ? " suggested" : ""}`} onClick={() => onChange(o.value)}>
                     {o.label}
                 </button>
             ))}

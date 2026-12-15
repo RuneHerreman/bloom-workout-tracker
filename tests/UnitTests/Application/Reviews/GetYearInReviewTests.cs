@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Reviews;
+using Bloom.Application.TrainingLoad;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
@@ -22,6 +23,13 @@ public sealed class GetYearInReviewTests : ApplicationTestBase
     private readonly Guid _run = Guid.NewGuid();
     private readonly List<LoggedWorkoutData> _workouts = [];
 
+    private DateTimeOffset _now = new(2027, 2, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     private static DateTime At(int year, int month, int day) => new(year, month, day, 18, 0, 0, DateTimeKind.Utc);
 
     private IReadOnlyList<ExerciseData> Exercises =>
@@ -35,7 +43,7 @@ public sealed class GetYearInReviewTests : ApplicationTestBase
     {
         var history = new FakeTrainingHistoryQuery(_workouts, Exercises, weeklyGoal);
         var summary = new GetPeriodSummary(StubCurrentUser.With(_user), history, UnitOfWork);
-        return new GetYearInReview(StubCurrentUser.With(_user), history, summary).Execute(new GetYearInReviewInput(year));
+        return new GetYearInReview(StubCurrentUser.With(_user), history, summary, new TrainingLoadOptions(), new FixedTime(_now)).Execute(new GetYearInReviewInput(year));
     }
 
     private static LoggedSetData Lift(int reps, decimal kg, SetMarker? marker = null) => new()
@@ -81,7 +89,7 @@ public sealed class GetYearInReviewTests : ApplicationTestBase
         Assert.Equal((4m, 4m), (year.Current.Sessions, year.Current.ActiveDays));
         Assert.Equal(500m + 1000m + 700m, year.Current.VolumeKg);
         Assert.Equal((15m, 80m), (year.Current.Cardio.DistanceKm, year.Current.Cardio.DurationMinutes));
-        Assert.Equal(80, year.TrainingMinutes);
+        Assert.Equal(80 + 5 * 3, year.TrainingMinutes); // 80 minutes of running and five strength sets, the warm-up included
         Assert.Equal(1m, year.Previous.Sessions);
 
         Assert.Equal(["Bench press", "Run", "Squat"], year.TopExercises.Select(e => e.Name));
@@ -90,6 +98,31 @@ public sealed class GetYearInReviewTests : ApplicationTestBase
 
         var pr = Assert.Single(year.Prs);
         Assert.Equal(("Bench press", 100m, 90m), (pr.ExerciseName, pr.WeightKg, pr.PreviousBestKg));
+    }
+
+    [Fact]
+    public async Task A_year_still_going_is_compared_with_the_same_dates_last_year()
+    {
+        _now = new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+        Log(At(2025, 1, 1), _bench, Lift(5, 100m));
+        Log(At(2025, 6, 15), _bench, Lift(5, 100m));
+        Log(At(2025, 6, 16), _bench, Lift(5, 100m));    // later than today's date: not yet
+        Log(At(2025, 12, 1), _bench, Lift(5, 100m));
+        Log(At(2026, 3, 1), _bench, Lift(5, 100m));
+
+        Assert.Equal(2m, (await Review()).Previous.Sessions);
+        Assert.Equal(0m, (await Review(2025)).Previous.Sessions);
+    }
+
+    [Fact]
+    public async Task A_finished_year_is_compared_with_the_whole_year_before_leap_years_included()
+    {
+        _now = new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+        Log(At(2024, 1, 1), _bench, Lift(5, 100m));    // 2024 has 366 days
+        Log(At(2024, 12, 31), _bench, Lift(5, 100m));
+        Log(At(2025, 3, 1), _bench, Lift(5, 100m));
+
+        Assert.Equal(2m, (await Review(2025)).Previous.Sessions);
     }
 
     [Fact]

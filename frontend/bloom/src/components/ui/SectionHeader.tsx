@@ -11,7 +11,7 @@ interface SectionHeaderProps {
     actions?: ReactNode;
 }
 
-/** A section's serif title, an optional "see more" link on the right, and a faint hairline under it. */
+/** A section's title, an optional "see more" link on the right, and a faint hairline under it. */
 function SectionHeader({ title, id, more, actions }: SectionHeaderProps) {
     return (
         <header className="ui-section-head">

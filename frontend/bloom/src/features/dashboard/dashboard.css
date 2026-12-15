@@ -1,7 +1,7 @@
 /* =============================================================================
    DASHBOARD
-   One card style, one title size per level: page title (serif), section titles
-   (serif), card titles (sans 600), numbers (sans 600, tabular). The Today card on
+   One card style, one title size per level: page title, section titles,
+   card titles (sans 600), numbers (sans 600, tabular). The Today card on
    top, then pinned cards, then Training · Nutrition · Body & recovery.
    ============================================================================= */
 
@@ -61,6 +61,7 @@
 }
 .dash-prompt-title { font-size: var(--text-md); font-weight: 600; color: var(--dark-text); }
 .dash-prompt-text { margin-top: 0.2rem; font-size: var(--text-sm); color: var(--ink-muted); }
+.dash-recap-actions { display: flex; align-items: center; gap: 0.25rem; }
 .dash-nudge { margin: -1rem 0 0; padding: 0 0.25rem; font-size: var(--text-sm); color: var(--ink-muted); }
 
 /* Sections, the grid, cards and tiles are shared (components/ui); this file only lays dashboard content out. */

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { CheckInData, NutritionGoalData } from "../types.ts";
 import InfoHint from "../../../components/general/InfoHint.tsx";
+import MethodLink from "../../methods/MethodLink.tsx";
 import { GOAL_LABEL, formatKcal } from "../foodMath.ts";
 import { getBody, peekBody, type BodyEntry } from "../../body/api.ts";
 import { buildSeries } from "../../insights/bodySeries.ts";
@@ -90,6 +91,7 @@ function CheckInBlock({ goal, checkIn, busy, onAccept, onEdit, onSkip }: CheckIn
                     Expenditure plus or minus your rate (7,700 kcal per kg), then protein, fat and carbs.
                     A normal week moves at most 150 kcal so one odd week doesn't swing it; after you change your goal it can move further.
                     It never goes under your resting energy × 1.1. Once your trend reaches your target weight, it suggests maintenance.
+                    <MethodLink to="expenditure" />
                 </InfoHint>
             </p>
             {checkIn.floorApplied && (

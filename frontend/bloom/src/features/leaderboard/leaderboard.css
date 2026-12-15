@@ -13,47 +13,11 @@
     gap: var(--grid-gap);
 }
 
-/* Month switcher */
-
-.lb-month-switch {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.2rem;
-    border: 0.0625rem solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--surface-lighter);
-}
-
-.lb-month-switch button {
-    display: flex;
-    padding: 0.35rem;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--ink-muted);
-    cursor: pointer;
-    transition: background var(--transition), color var(--transition);
-}
-
-.lb-month-switch button:hover:not(:disabled) { background: var(--surface-less-light); color: var(--ink); }
-.lb-month-switch button:disabled { opacity: 0.3; cursor: not-allowed; }
-
-.lb-month-label {
-    min-width: 8.5rem;
-    text-align: center;
-    font-family: var(--sans), sans-serif;
-    font-size: var(--text-sm);
-    font-weight: 550;
-    color: var(--dark-text);
-}
-
 /* Toolbar */
 
 .lb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
 .lb-tab { display: inline-flex; align-items: center; gap: 0.4rem; }
-.lb-tab.active { color: var(--primary-light); }
 
 .lb-toolbar-hint { display: inline-flex; align-items: center; font-size: var(--text-xs); color: var(--ink-muted); }
 
@@ -77,7 +41,15 @@
     to   { transform: scaleY(1); }
 }
 
+.lb-podium-place { min-width: 0; }
 .lb-podium-slot {
+    width: 100%;
+    padding: 0.5rem 0 0;
+    border: 0;
+    border-radius: var(--widget-border-radius) var(--widget-border-radius) 0 0;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -85,6 +57,9 @@
     gap: 0.35rem;
     min-width: 0;
 }
+
+.lb-podium-slot:hover { background: color-mix(in srgb, var(--surface-less-light) 60%, transparent); }
+.lb-podium-slot:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 
 .lb-crown { color: var(--marker-warmup); margin-bottom: -0.2rem; }
 
@@ -100,7 +75,8 @@
 
 .lb-podium-name em { font-style: normal; color: var(--ink-muted); font-weight: 400; }
 
-.lb-podium-value { font-size: var(--text-lg); color: var(--dark-text); }
+.lb-podium-value { font-size: var(--text-lg); color: var(--dark-text); font-variant-numeric: tabular-nums; }
+.lb-podium-value small { font-size: var(--text-xs); color: var(--ink-muted); }
 
 .lb-podium-block {
     width: 100%;
@@ -130,10 +106,9 @@
 }
 
 .lb-podium-rank { font-size: var(--text-xl); color: var(--ink-muted); line-height: 1; }
-.place-1 .lb-podium-rank { color: var(--primary-light); font-size: var(--text-2xl); }
+.place-1 .lb-podium-rank { color: var(--primary-muted); font-size: var(--text-2xl); }
 
-.lb-podium-slot.me .lb-avatar { box-shadow: 0 0 0 0.15rem var(--surface-light), 0 0 0 0.3rem var(--primary-light); }
-.lb-podium-slot.empty { visibility: hidden; }
+.lb-podium-place.me .lb-avatar { box-shadow: 0 0 0 0.15rem var(--surface-light), 0 0 0 0.3rem var(--primary-light); }
 
 /* Avatars */
 
@@ -164,9 +139,9 @@
 .lb-row .ui-list-card-row { gap: 0.85rem; }
 
 .lb-rank { font-size: var(--text-lg); text-align: center; color: var(--ink-muted); }
-.lb-rank.top-1 { color: var(--primary-light); }
+.lb-rank.top-1 { color: var(--primary-muted); }
 .lb-rank.top-2 { color: var(--primary-muted); }
-.lb-rank.top-3 { color: var(--accent); }
+.lb-rank.top-3 { color: var(--ink); }
 
 .lb-row-main { min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 
@@ -214,16 +189,7 @@
     gap: 0.4rem;
     font-size: var(--text-xs);
     color: var(--ink-muted);
-    font-style: italic;
 }
-
-/* Empty */
-
-.lb-empty { align-items: center; gap: 0.5rem; padding-block: 3rem; text-align: center; }
-
-.lb-empty-icon { color: var(--primary-light); opacity: 0.7; }
-.lb-empty-title { font-size: var(--text-xl); color: var(--dark-text); }
-.lb-empty-sub { max-width: 26rem; font-size: var(--text-base); color: var(--ink-muted); line-height: 1.5; }
 
 /* Skeleton */
 
@@ -235,12 +201,17 @@
 }
 
 @media (max-width: 768px) {
-        .lb-tab { flex: 1; justify-content: center; font-size: var(--text-xs); }
+    .lb-tab { font-size: var(--text-xs); }
     .lb-toolbar .segmented { width: 100%; }
-    .lb-month-label { min-width: 7rem; font-size: var(--text-base); }
+    .lb-toolbar .segmented-item { flex: 1; padding-inline: 0.25rem; }
     .lb-podium { gap: 0.4rem; }
     .lb-podium-value { font-size: var(--text-md); }
 }
+
+/* One person, in a Sheet */
+
+.lb-person { display: flex; flex-direction: column; gap: 1rem; }
+.lb-person-more { display: flex; justify-content: flex-end; }
 
 /* Hidden-from-leaderboard hint (only ever about you) */
 

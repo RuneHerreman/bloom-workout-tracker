@@ -70,6 +70,8 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
         else setDetailOpen(false);
     }
 
+    // A likely match that isn't certain enough to pick by itself: offered on the row, so nobody adds a duplicate by accident.
+    const closest = useMemo(() => new Map(keys.map(k => [k, candidatesFor(evidence.get(k)?.name ?? k, catalog).best?.exercise ?? null])), [keys, evidence, catalog]);
     const suggestions = keys.filter(k => { const c = choices.get(k); return c && !c.checked && c.decision.kind === "existing" && c.decision.exerciseId; });
     const unsure = keys.filter(k => { const c = choices.get(k); return c && !c.checked && c.decision.kind === "create"; });
 
@@ -154,11 +156,16 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
                                         <span className="imp-name-text">
                                             <span className="imp-name-file">{ev.name}</span>
                                             <span className="imp-name-sub">
-                                                {st === "matched" ? <><InlineArrow />{target}</> : st === "new" ? "New exercise" : st === "skip" ? "Not imported" : target ? `${target}?` : "Needs a look"}
+                                                {st === "matched" ? <><InlineArrow />{target}</> : st === "new" ? "New exercise" : st === "skip" ? "Not imported" : target ? <><InlineArrow />{target}, not checked</> : <><InlineArrow />New exercise, not checked</>}
                                             </span>
                                         </span>
                                         <span className="imp-name-sets">{plural(ev.sets, "set")}</span>
                                     </button>
+                                    {st === "check" && !target && closest.get(k) && (
+                                        <Button variant="soft" size="sm" className="imp-name-use" onClick={() => onChoose(k, { decision: { kind: "existing", exerciseId: closest.get(k)!.id }, checked: true })}>
+                                            Use {closest.get(k)!.name}
+                                        </Button>
+                                    )}
                                 </li>
                             );
                         })}
@@ -187,14 +194,12 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
 
             <div className="imp-footer" role="group" aria-label="Actions">
                 <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>Back</Button>
-                <div className="imp-footer-right">
-                    <span className="imp-muted">
-                        {problems.length > 0
-                            ? `${plural(problems.length, "name")} still need${problems.length === 1 ? "s" : ""} a fix`
-                            : counts.check > 0 ? `${counts.check} left to check · they import as shown` : "All exercises decided"}
-                    </span>
-                    <Button variant="primary" iconEnd={<ArrowRight aria-hidden />} disabled={problems.length > 0} onClick={onNext}>Review import</Button>
-                </div>
+                                <span className="imp-muted imp-footer-note">
+                    {problems.length > 0
+                        ? `${plural(problems.length, "name")} still need${problems.length === 1 ? "s" : ""} a fix`
+                        : counts.check > 0 ? `${counts.check} left to check` : "All exercises decided"}
+                </span>
+                <Button variant="primary" iconEnd={<ArrowRight aria-hidden />} disabled={problems.length > 0} onClick={onNext}>Review import</Button>
             </div>
             <p className="imp-keys imp-muted" aria-hidden><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> use best match · <kbd>N</kbd> add as new · <kbd>S</kbd> skip</p>
         </div>

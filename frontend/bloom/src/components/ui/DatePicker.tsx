@@ -24,19 +24,25 @@ interface CalendarProps {
     onPick: (date: string) => void;
     min?: string;
     max?: string;
+    /** A day stands for its week: the seven days from `value` (a Monday) are shown as picked. */
+    week?: boolean;
 }
 
 /**
  * A month of days to pick from, with the month and year a click away (the heading zooms out to months, then years).
  * Keyboard: arrows move a day or a week, PageUp/PageDown a month (with Shift a year), Home/End the week, Enter picks.
  */
-export function Calendar({ value, onPick, min, max }: CalendarProps) {
+export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
     const today = todayIso();
     const start = valid(value) ? value : valid(max) && today > max ? max : valid(min) && today < min ? min : today;
     const [focus, setFocus] = useState(start);
     const [view, setView] = useState<"days" | "months" | "years">("days");
     const grid = useRef<HTMLDivElement>(null);
     const { y, m } = parts(focus);
+    // The week under the pointer, by its Monday: it lights up whole, as a click picks all of it.
+    const [hovered, setHovered] = useState<string | null>(null);
+    const mondayOf = (s: string) => { const { y, m, d } = parts(s); return addDays(s, -((new Date(y, m, d).getDay() + 6) % 7)); };
+    const picked = (s: string) => s === value || (!!week && valid(value) && s > value && s <= addDays(value, 6));
     const out = (s: string) => (valid(min) && s < min) || (valid(max) && s > max);
 
     // The focused day takes the keyboard focus whenever it moves (and when the calendar opens).
@@ -83,12 +89,14 @@ export function Calendar({ value, onPick, min, max }: CalendarProps) {
                 </span>
             </div>
             {view === "days" && (
-                <div ref={grid} className="ui-cal-days" role="grid" aria-label={heading} onKeyDown={onKey}>
+                <div ref={grid} className={`ui-cal-days${week ? " week" : ""}`} role="grid" aria-label={heading} onKeyDown={onKey}
+                    onMouseLeave={week ? () => setHovered(null) : undefined}>
                     {WEEKDAYS.map(w => <span key={w} className="ui-cal-weekday" aria-hidden>{w}</span>)}
                     {cells.map((c, i) => c == null ? <span key={`e${i}`} aria-hidden /> : (
                         <button key={c} type="button" data-date={c} tabIndex={c === focus ? 0 : -1} disabled={out(c)}
-                            className={`ui-cal-day${c === value ? " picked" : ""}${c === today ? " is-today" : ""}`}
-                            aria-pressed={c === value} aria-label={formatDate(c)} onClick={() => onPick(c)} onFocus={() => setFocus(c)}>
+                            className={`ui-cal-day${picked(c) ? " picked" : ""}${week && !out(c) && hovered === mondayOf(c) ? " hovered" : ""}${c === today ? " is-today" : ""}`}
+                            aria-pressed={picked(c)} aria-label={formatDate(c)} onClick={() => onPick(c)} onFocus={() => setFocus(c)}
+                            onMouseEnter={week ? () => setHovered(mondayOf(c)) : undefined}>
                             {parts(c).d}
                         </button>
                     ))}
@@ -121,7 +129,7 @@ export function Calendar({ value, onPick, min, max }: CalendarProps) {
 }
 
 /** The calendar in the kit's popup (a bottom sheet on a narrow screen), hanging from `anchor`. With Today and, when it may be empty, Clear. */
-export function DateSheet({ anchor, title, value, onPick, onClose, min, max, clearable }: CalendarProps & {
+export function DateSheet({ anchor, title, value, onPick, onClose, min, max, week, clearable }: CalendarProps & {
     anchor: RefObject<HTMLElement | null>;
     title: string;
     onClose: () => void;
@@ -132,7 +140,7 @@ export function DateSheet({ anchor, title, value, onPick, onClose, min, max, cle
     const todayOk = !(valid(min) && today < min) && !(valid(max) && today > max);
     return (
         <Sheet title={title} anchor={anchor} onClose={onClose} width={17.5} menu>
-            <Calendar value={value} min={min} max={max} onPick={d => { onPick(d); onClose(); }} />
+            <Calendar value={value} min={min} max={max} week={week} onPick={d => { onPick(d); onClose(); }} />
             <div className="ui-cal-foot">
                 {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}>Clear</button> : <span />}
                 {todayOk && <button type="button" className="ui-cal-link" onClick={() => { onPick(today); onClose(); }}>Today</button>}
