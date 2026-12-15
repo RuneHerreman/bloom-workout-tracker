@@ -1,15 +1,16 @@
-import { formatClock, formatKm, formatPaceMinKm, isSpeedSport, paceMinKm, speedKmh, type Streams } from "./activityData.ts";
+import {
+    averageSpeedMps, formatClock, formatKm, formatPaceMinKm, isSpeedSport, maxSpeedMps, MAX_SPEED_WINDOW_S, paceMinKm, speedKmh, type Streams,
+} from "./activityData.ts";
 
 export interface Tile { label: string; value: string; unit?: string }
 
 /** The headline numbers of a route; a tile without data is left out. Also the cardio tiles of a log with a route. */
 export function summaryTiles(streams: Streams): Tile[] {
     const s = streams.stats;
-    const moving = s.movingSeconds ?? s.elapsedSeconds;
     const tiles: Tile[] = [{ label: "Distance", value: formatKm(s.distanceM), unit: "km" }];
     if (s.elapsedSeconds != null) tiles.push({ label: "Time", value: formatClock(s.movingSeconds ?? s.elapsedSeconds) });
-    if (moving && s.distanceM > 0) {
-        const mps = s.distanceM / moving;
+    const mps = averageSpeedMps(streams);
+    if (mps != null) {
         tiles.push(isSpeedSport(streams.sport)
             ? { label: "Avg speed", value: speedKmh(mps).toFixed(1), unit: "km/h" }
             : { label: "Avg pace", value: formatPaceMinKm(paceMinKm(mps)), unit: "/km" });
@@ -19,4 +20,14 @@ export function summaryTiles(streams: Streams): Tile[] {
     if (s.avgPowerW != null) tiles.push({ label: "Avg power", value: String(Math.round(s.avgPowerW)), unit: "W" });
     if (s.avgCadence != null) tiles.push({ label: "Avg cadence", value: String(Math.round(s.avgCadence)), unit: "rpm" });
     return tiles;
+}
+
+/** The analysis page's tiles: the headline numbers with the top speed after the average. */
+export function analysisTiles(streams: Streams): Tile[] {
+    const tiles = summaryTiles(streams);
+    const max = maxSpeedMps(streams);
+    if (max == null) return tiles;
+    const at = tiles.findIndex(t => t.label === "Avg pace" || t.label === "Avg speed") + 1 || tiles.length;
+    const tile = { label: `Max speed (${MAX_SPEED_WINDOW_S} s)`, value: speedKmh(max).toFixed(1), unit: "km/h" };
+    return [...tiles.slice(0, at), tile, ...tiles.slice(at)];
 }

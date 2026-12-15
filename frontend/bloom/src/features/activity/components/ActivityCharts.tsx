@@ -1,8 +1,8 @@
 import Segmented from "../../../components/general/Segmented.tsx";
 import { useMemo, useState } from "react";
 import {
-    formatClock, formatPaceMinKm, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries,
-    type Series, type Streams,
+    averageSpeedMps, formatClock, formatPaceMinKm, hasValues, isSpeedSport, paceMinKm, speedKmh, speedSeries,
+    type Streams,
 } from "../activityData.ts";
 import { zoneColourVar } from "../../zones/zones.ts";
 import type { Range } from "../rangeStats.ts";
@@ -33,11 +33,6 @@ const SEC_STEPS = [30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400];
 const zoneBands = (bounds: number[]): ChartBand[] =>
     Array.from({ length: bounds.length + 1 }, (_, z) => ({ from: z === 0 ? null : bounds[z - 1], to: z === bounds.length ? null : bounds[z], color: zoneColourVar(z) }));
 
-const mean = (s: Series | null) => {
-    const v = (s ?? []).filter((x): x is number => x != null);
-    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-};
-
 /**
  * The stacked, synced charts: pace/speed, heart rate, elevation, cadence, power on one shared x axis
  * (distance or time). A chart whose stream has no readings is not drawn at all.
@@ -66,11 +61,12 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
         if (hasValues(speed)) {
             const ride = isSpeedSport(streams.sport);
             const values = speed.map(v => (v == null ? null : ride ? speedKmh(v) : paceMinKm(v)));
-            const avg = mean(speed);
+            const avg = averageSpeedMps(streams);
             out.push(ride
                 ? { key: "pace", title: "Speed", unit: "km/h", color: "var(--act-pace)", values, format: v => v.toFixed(1), trim: true,
                     summary: avg ? `avg ${speedKmh(avg).toFixed(1)} km/h` : undefined }
                 : { key: "pace", title: "Pace", unit: "/km", color: "var(--act-pace)", values, format: formatPaceMinKm, trim: true, invert: true,
+                    also: p => `${speedKmh(1000 / p / 60).toFixed(1)} km/h`,
                     summary: avg ? `avg ${formatPaceMinKm(paceMinKm(avg))} /km` : undefined });
         }
         if (hasValues(streams.hr)) {
