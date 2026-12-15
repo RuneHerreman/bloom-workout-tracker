@@ -111,7 +111,7 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
                             : <button type="button" className="button-component modern food-targets-use" onClick={() => fill(bloom)}>Use these</button>}
                     </section>
                 )}
-                <div className="food-macro-fields">
+                <div className="food-macro-fields food-targets-fields">
                     <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} />
                     <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
                     <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
