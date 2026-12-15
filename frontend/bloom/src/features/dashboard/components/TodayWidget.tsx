@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
@@ -6,8 +7,9 @@ import ProgramToday from "../../programs/ProgramToday.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import MethodLink from "../../methods/MethodLink.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
+import { useRememberedHeight } from "../../../hooks/useRememberedHeight.ts";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
-import { peekMe } from "../../auth/api.ts";
+import { lastUser } from "../../auth/api.ts";
 import { localToday } from "../../body/api.ts";
 import { createSwrCache } from "../../../utils/swrCache.ts";
 import { useSwr } from "../../../utils/useSwr.ts";
@@ -27,20 +29,21 @@ interface TodayHealthData { day: HealthData | null; readiness: ReadinessData | n
 /** The last answer per user: shown at once on a return visit, refreshed behind it, dropped by any write. */
 const todayCache = createSwrCache<TodayHealthData>("dashboard-today-health");
 
-/** Final height of the health half while it loads, so the card never grows when the numbers land. */
-const HEALTH_HEIGHT = "4.875rem";
 
 /** Recovery against your own baseline, then last night and steps so far; the reasons are one tap away. */
-function TodayHealth() {
+function TodayHealth({ onReady }: { onReady: () => void }) {
     const today = localToday();
     // The server answers null for readiness when a setting hides it. One failing doesn't take the other along.
-    const { data, failed } = useSwr<TodayHealthData>(todayCache, peekMe()?.id, async () => {
+    const { data, failed } = useSwr<TodayHealthData>(todayCache, lastUser()?.id, async () => {
         const [day, readiness, before] = await Promise.allSettled([getHealthDay(today), getReadiness(today), getHealthDay(lastDays(2, today)[0])]);
         if (day.status === "rejected" && readiness.status === "rejected") throw new Error("health");
         return { day: day.status === "fulfilled" ? day.value : null, readiness: readiness.status === "fulfilled" ? readiness.value : null, before: before.status === "fulfilled" ? before.value : null };
     }, [today]);
 
-    if (!data && !failed) return <div className="today-health"><Skeleton height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>;
+    const ready = !!data || failed;
+    useEffect(() => { if (ready) onReady(); }, [ready, onReady]);
+
+    if (!data && !failed) return <div className="today-health today-bones"><Skeleton width="11rem" height="1rem" /><Skeleton width="min(22rem, 100%)" height="0.8rem" /></div>;
     if (!data) return <p className="today-empty">Couldn't load today's health data.</p>;
 
     const { readiness } = data;
@@ -110,16 +113,27 @@ function TodayHealth() {
     );
 }
 
+const UpNextBones = () => (
+    <div className="up-next today-bones"><Skeleton width="5rem" height="0.7rem" /><Skeleton width="9rem" height="1.1rem" /><Skeleton width="12rem" height="0.75rem" /></div>
+);
+
 /** The morning card (#79): how recovered you look, last night, steps so far and the workout to start. */
 function TodayWidget({ next, hasTemplates, loading }: { next: UpNextData | null; hasTemplates: boolean; loading?: boolean }) {
     const health = useFeature("healthData");
+    const programs = useFeature("programs");
+    const [healthReady, setHealthReady] = useState(false);
+    const [programReady, setProgramReady] = useState(false);
+    const onHealth = useCallback(() => setHealthReady(true), []);
+    const onProgram = useCallback(() => setProgramReady(true), []);
+    const settled = !loading && (healthReady || !health) && (programReady || !programs);
+    const { ref, style } = useRememberedHeight<HTMLDivElement>("today", settled, 84);
     return (
-        <Card className="today-widget" aria-busy={loading || undefined}>
+        <Card className="today-widget" aria-busy={!settled || undefined}>
             <CardHeader title="Today" />
-            <div className="today">
-                {health && <TodayHealth />}
-                {loading ? <div className="up-next"><Skeleton height={HEALTH_HEIGHT} radius="var(--radius-md)" /></div>
-                    : <ProgramToday><UpNext next={next} hasTemplates={hasTemplates} /></ProgramToday>}
+            <div className="today" ref={ref} style={style}>
+                {health && <TodayHealth onReady={onHealth} />}
+                {loading ? <UpNextBones />
+                    : <ProgramToday onReady={onProgram} placeholder={<UpNextBones />}><UpNext next={next} hasTemplates={hasTemplates} /></ProgramToday>}
             </div>
         </Card>
     );

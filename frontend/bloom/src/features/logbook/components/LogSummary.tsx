@@ -44,7 +44,7 @@ interface LogSummaryProps {
 }
 
 /** What nearly every route has besides distance and time. */
-const ROUTE_TILES = ["Pace", "Elevation", "Avg HR"];
+const ROUTE_TILES = ["Avg pace", "Elevation", "Avg HR"];
 
 /** A set something was typed into (a grey number from last time alone doesn't count yet). */
 const typedIn = (set: LoggedExercise["sets"][number]) =>

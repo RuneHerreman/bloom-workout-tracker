@@ -9,6 +9,7 @@ import { getMe } from "./features/auth/api.ts";
 import { getLogs } from "./features/logbook/api.ts";
 import { getTemplates } from "./features/templates/api.ts";
 import { searchExercises } from "./features/exercises/api.ts";
+import { prefetchOverview } from "./features/insights/useOverview.ts";
 
 export const routeLoaders = {
     "/dashboard":   () => import("./features/dashboard/DashboardPage.tsx"),
@@ -70,6 +71,7 @@ export function prefetchAppInBackground(): void {
     const run = () => {
         prefetchCoreData();
         (Object.keys(routeLoaders) as RoutePath[]).forEach(prefetchRoute);
+        prefetchOverview().catch(() => {});
     };
     const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
     if (idle) idle(run, { timeout: 2000 });
