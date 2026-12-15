@@ -33,7 +33,7 @@ public sealed record RecipeData(IReadOnlyList<RecipeIngredientData> Ingredients,
 public sealed record MealItemData(
     Guid? FoodId, string Name, string? Brand, decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients);
 
-public sealed record SavedMealData(Guid Id, string Name, IReadOnlyList<MealItemData> Items, NutrientsData Totals);
+public sealed record SavedMealData(Guid Id, string Name, IReadOnlyList<MealItemData> Items, NutrientsData Totals, string? Icon = null);
 
 /// <summary>A food logged lately, with the amount logged last time.</summary>
 /// <param name="TimesAround">How often it was logged around the time asked for (0 without one).</param>
@@ -137,7 +137,7 @@ internal static class NutritionMapping
         i.FoodId?.Value, i.Name, i.Brand, i.Grams, i.ServingName, i.ServingCount, i.Nutrients.ToData());
 
     public static SavedMealData ToData(this SavedMeal m) =>
-        new(m.Id.Value, m.Name, m.Items.Select(i => i.ToData()).ToList(), m.Totals.ToData());
+        new(m.Id.Value, m.Name, m.Items.Select(i => i.ToData()).ToList(), m.Totals.ToData(), m.Icon);
 
     public static FoodEntryData ToData(this FoodEntry e) => new(
         e.Id.Value, e.ClientId, e.Name, e.Brand, e.FoodId?.Value,

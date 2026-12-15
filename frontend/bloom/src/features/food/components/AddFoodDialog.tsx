@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowDownWideNarrow, BadgeCheck, BookOpen, ListFilter, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
+import { ArrowDownWideNarrow, BookOpen, ListFilter, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import Button from "../../../components/ui/Button.tsx";
+import Input from "../../../components/ui/Input.tsx";
+import Field from "../../../components/ui/Field.tsx";
+import Sheet from "../../../components/ui/Sheet.tsx";
+import { Calendar } from "../../../components/ui/DatePicker.tsx";
 import { localToday } from "../../body/api.ts";
 import {
-    createFood, parseMealText, peekFoods, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
+    createFood, createSavedMeal, getFoodDay, getTargets, parseMealText, peekFoods, deleteFood, deleteSavedMeal, getFoods, getRecentFoods, getSavedMeals, saveDatabaseFood, searchFoods, updateFood,
 } from "../api.ts";
 import { canScanBarcodes, isBarcode } from "../barcode.ts";
-import { logSavedMeal, queueFoodEntry } from "../outbox.ts";
+import { logPlateItems, logSavedMeal } from "../outbox.ts";
 import { addNutrients, describeAmount, fill, formatGrams, formatKcal, gramsFor, nutrientsFor, parseAmount, sumNutrients, type AmountUnit } from "../foodMath.ts";
 import { atTime, hourLabel } from "../timeline.ts";
 import RecipeForm from "./RecipeForm.tsx";
 import DescribeMeal from "./DescribeMeal.tsx";
 import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
-import FoodForm from "./FoodForm.tsx";
+import FoodForm, { IconPicker } from "./FoodForm.tsx";
+import { iconFor } from "../foodIcons.ts";
 import NewPortionFields from "./NewPortionFields.tsx";
 import NumberField from "./NumberField.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
@@ -38,8 +44,17 @@ interface AddFoodDialogProps {
     /** Open straight on the barcode scanner (the scan button next to the page's search). */
     scan?: boolean;
     onClose: () => void;
-    /** After a save: `synced` when the server has it, `queued` when it waits on the device. */
-    onLogged: (status: "synced" | "queued") => void;
+    /** After a save: `synced` when the server has it, `queued` when it waits on the device; what was logged. */
+    onLogged: (status: "synced" | "queued", logged: Logged) => void;
+}
+
+/** What one Log put on the day: for the toast ("Logged oats · 223 kcal"), its Undo and the row to show. */
+export interface Logged {
+    clientIds: string[];
+    /** yyyy-MM-dd: the day it went on (the sheet can log on another day than the page shows). */
+    date?: string;
+    names: string[];
+    kcal: number;
 }
 
 type Step =
@@ -112,6 +127,15 @@ function productNotice(p: ProductData): string {
     return `${sourceName(p)} has no ${list} for this ${p.source === "Generic" ? "food" : "product"}. Fill in what's missing from the label.`;
 }
 
+/** Foods in the order of `usual` (yours around this hour, most usual first); foods not in it keep their order, after. */
+function byUsual(list: FoodData[], usual: RecentFoodData[]): FoodData[] {
+    const place = new Map(usual.map((r, i) => [r.food.id, i]));
+    return list
+        .map((f, i) => ({ f, i, at: place.get(f.id) ?? usual.length + i }))
+        .sort((a, b) => a.at - b.at)
+        .map(x => x.f);
+}
+
 /** Products grouped by source, keeping the server's order: the source of the best match comes first. */
 function bySource(products: ProductData[]): { source: ProductData["source"]; items: ProductData[] }[] {
     const groups: { source: ProductData["source"]; items: ProductData[] }[] = [];
@@ -122,9 +146,6 @@ function bySource(products: ProductData[]): { source: ProductData["source"]; ite
     return groups;
 }
 
-/** "USDA" for a saved copy of a generic food ("usda:173944"). */
-const datasetOf = (f: FoodData) => f.externalId?.split(":")[0]?.toUpperCase() ?? null;
-
 /** A row's calories, right-aligned like MacroFactor's: the number and the flame; a dash when the source has none. */
 function Kcal({ value }: { value: number | null | undefined }) {
     return value == null
@@ -132,22 +153,27 @@ function Kcal({ value }: { value: number | null | undefined }) {
         : <span className="food-pick-kcal"><b>{formatKcal(value)}</b><KcalMark /></span>;
 }
 
-/** The small "verified" mark of a generic food: curated, lab-derived values (USDA). */
-function VerifiedMark({ dataset }: { dataset: string | null }) {
-    return (
-        <span className="food-verified">
-            <BadgeCheck size={13} aria-hidden />
-            <span className="sr-only">Verified, </span>{dataset ?? "Generic"}
-        </span>
-    );
-}
-
 /**
  * Pick one of your foods, a product from Open Food Facts (search or barcode) or make one, say how much and put it on
  * the plate; or quick add. Log puts everything on the plate in the day at the sheet's time.
  */
-function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose, onLogged }: AddFoodDialogProps) {
-    const timeInput = useRef<HTMLInputElement>(null);
+function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets, dayTotals: pageTotals, scan, onClose, onLogged }: AddFoodDialogProps) {
+    /** The day it goes on: the page's, or another one picked in the When popup. */
+    const [date, setDate] = useState(initialDate);
+    const [when, setWhen] = useState(false);
+    const whenButton = useRef<HTMLButtonElement>(null);
+    // Another day: its own targets and what's logged on it, for the running total.
+    const [other, setOther] = useState<{ date: string; targets: NutritionTargetsData | null; totals: NutrientsData } | null>(null);
+    useEffect(() => {
+        if (date === initialDate) return;
+        let live = true;
+        Promise.all([getTargets(date).then(t => t.targets).catch(() => null), getFoodDay(date).then(d => d.totals).catch(() => sumNutrients([]))])
+            .then(([t, totals]) => { if (live) setOther({ date, targets: t, totals }); });
+        return () => { live = false; };
+    }, [date, initialDate]);
+    const elsewhere = date !== initialDate ? (other?.date === date ? other : null) : null;
+    const targets = date === initialDate ? pageTargets : elsewhere?.targets ?? null;
+    const dayTotals = date === initialDate ? pageTotals : elsewhere?.totals ?? sumNutrients([]);
     const scanning = useMemo(canScanBarcodes, []);
     // MacroFactor's order: Scan first (where there's a camera), then Search, Quick add, Library.
     const [tab, setTab] = useState<"scan" | "foods" | "quick" | "library">(scan && scanning ? "scan" : "foods");
@@ -166,6 +192,11 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const [saving, setSaving] = useState<string | null>(null);
     const [pickError, setPickError] = useState<string | null>(null);
     const [savedMeals, setSavedMeals] = useState<SavedMealData[]>([]);
+    /** The plate's "Save as meal": null when closed, else the name being typed. */
+    const [mealName, setMealName] = useState<string | null>(null);
+    const [mealIcon, setMealIcon] = useState<string | null>(null);
+    const [pickingMealIcon, setPickingMealIcon] = useState(false);
+    const [plateNote, setPlateNote] = useState<string | null>(null);
     const [recent, setRecent] = useState<RecentFoodData[] | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const { recentFoodsFirst: recentFirst, describeMeal } = usePreferences().preferences.loggingAids;
@@ -190,33 +221,32 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const withPlate = addNutrients(dayTotals, plateTotals);
 
     /**
-     * Logs the plate (and `extra`, when given) at the sheet's time, optimistically: every entry is saved on the device
-     * and shown on the day at once, and the server gets them in the background (the day reloads as each lands).
+     * Logs the plate (and `extra`, when given) at the sheet's time, optimistically and as one request: it shows on the
+     * day at once, the server takes all of it or none, and a refusal takes it all off the day again (FoodPage).
      */
-    async function logPlate(extra: PlateItem[] = []): Promise<"synced" | "queued" | null> {
+    async function logPlate(extra: PlateItem[] = []): Promise<Logged | null> {
         const items = [...plate, ...extra];
-        if (items.length === 0) return "synced";
+        if (items.length === 0) return { clientIds: [], names: [], kcal: 0 };
+        if (logging) return null;
+        // Only guards a double tap: saving on the device takes milliseconds, so there's no "Logging…" to show.
         setLogging(true);
         setPlateError(null);
-        const loggedAt = at.toISOString();
-        for (const item of items) {
-            try {
-                await queueFoodEntry(date, { ...item.body, loggedAt }, { ...item.preview, loggedAt });
-                setPlate(list => list.filter(i => i.key !== item.key));
-            } catch (err) {
-                // Only the device's own storage can fail here; what's left stays on the plate.
-                setPlateError((err as { error?: string })?.error ?? `Couldn't log ${item.preview.name}, try again.`);
-                setLogging(false);
-                return null;
-            }
+        try {
+            const clientIds = await logPlateItems(date, items, at.toISOString());
+            setPlate([]);
+            setLogging(false);
+            return { clientIds, names: items.map(i => i.preview.name), kcal: items.reduce((sum, i) => sum + i.preview.nutrients.kcal, 0) };
+        } catch (err) {
+            // Only the device's own storage can fail here; the plate stays as it was.
+            setPlateError((err as { error?: string })?.error ?? "Couldn't log the plate, try again.");
+            setLogging(false);
+            return null;
         }
-        setLogging(false);
-        return "queued";
     }
 
     async function logAll(extra: PlateItem[] = []) {
-        const status = await logPlate(extra);
-        if (status) onLogged(status);
+        const logged = await logPlate(extra);
+        if (logged) onLogged("queued", { ...logged, date });
     }
 
     const addToPlate = (item: PlateItem) => { setPlate(list => [...list, item]); setStep({ kind: "pick" }); setQuery(""); };
@@ -266,11 +296,12 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
     const unavailable = !!current && (current.result === null || current.result.onlineUnavailable);
     const products = current?.result?.products ?? [];
 
+    // Your foods in the order you usually eat them at this hour (the empty search's picks), the rest after.
     const own = useMemo(() => {
         const local = (foods ?? []).filter(f => !q || matches(f, q));
         const fromServer = (current?.result?.foods ?? []).filter(f => !local.some(l => l.id === f.id));
-        return [...local, ...fromServer];
-    }, [foods, q, current]);
+        return byUsual([...local, ...fromServer], recent ?? []);
+    }, [foods, q, current, recent]);
 
     const recents = recentFirst && !q ? (recent ?? []).slice(0, RECENT_SHOWN) : [];
     /** How much of a food you had last time, so picking it from the search or the library starts there too. */
@@ -288,7 +319,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                                     <h3 className="food-pick-heading">Saved meals</h3>
                                     <ListCard flat>
                                         {list.map(m => (
-                                            <ListCardItem key={m.id} leading={<span className="food-pick-icon"><FoodIcon name={m.name} /></span>} trailing={<Kcal value={m.totals.kcal} />}
+                                            <ListCardItem key={m.id} leading={<span className="food-pick-icon"><FoodIcon name={m.name} icon={m.icon} /></span>} trailing={<Kcal value={m.totals.kcal} />}
                                                 onClick={saving === m.id ? undefined : () => logMeal(m)}
                                                 actions={
                                                     <button type="button" className={`food-text-btn food-saved-delete${confirmDelete === m.id ? " is-confirming" : ""}`}
@@ -319,7 +350,6 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
 <span className="food-pick-text">
                                                         <span className="food-pick-name"><FoodName name={f.name} brand={f.brand} /></span>
                                                         <span className="food-muted food-pick-amount">
-                                                            {f.source === "Generic" && <VerifiedMark dataset={datasetOf(f)} />}
                                                             {/* MacroFactor: the food's own portion and what it holds, else 100 g. */}
                                                             {f.servings[0] ? `1 ${f.servings[0].name} (${one(f.servings[0].grams)} g)` : "100 g"}
                                                         </span>
@@ -331,18 +361,42 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                             );
     }
 
-    async function logMeal(saved: SavedMealData) {
-        if (saving) return;
-        setPickError(null);
-        setSaving(saved.id);
+    /** The plate as a saved meal (Library → Meals); the plate stays, to log it now too. */
+    async function saveMeal() {
+        const name = mealName?.trim();
+        if (!name) return;
+        setPlateError(null);
         try {
-            const plateStatus = await logPlate();
-            if (!plateStatus) { setSaving(null); return; }
+            const meal = await createSavedMeal({ name, date, icon: mealIcon, foods: plate.map(i => ({ foodId: i.body.foodId!, grams: i.body.grams ?? 0 })) });
+            setSavedMeals(list => [...list, meal]);
+            setMealName(null);
+            setMealIcon(null);
+            // Saved, not eaten: the plate empties and you land on the meal in Library → Meals, to log it now or later.
+            setPlate([]);
+            setStep({ kind: "pick" });
+            setTab("library");
+            setLibKind("meals");
+            setPlateNote(null);
+        } catch (err) {
+            setPlateError((err as { error?: string })?.error ?? "Couldn't save the meal, try again.");
+        }
+    }
+
+    /** A saved meal (and what's on the plate) logged at once: shown on the day straight away, the sheet closes. */
+    async function logMeal(saved: SavedMealData) {
+        setPickError(null);
+        try {
+            const plate = await logPlate();
+            if (!plate) return;
             const meal = await logSavedMeal(date, saved.id, saved.items, at.toISOString());
-            onLogged(plateStatus === "queued" ? "queued" : meal.status);
+            onLogged("queued", {
+                date,
+                clientIds: [...plate.clientIds, ...meal],
+                names: [...plate.names, saved.name],
+                kcal: plate.kcal + saved.items.reduce((sum, i) => sum + i.nutrients.kcal, 0),
+            });
         } catch (err) {
             setPickError((err as { error?: string })?.error ?? "Couldn't log that meal, try again.");
-            setSaving(null);
         }
     }
 
@@ -402,21 +456,31 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
         <Overlay title={title} onClose={onClose} panelClassName="food-dialog food-sheet">
             {/* One bar, MacroFactor's: (close) · time · the day with this plate · the plate. */}
             <div className="food-sheet-bar">
-                {/* A pill showing the time and day; tapping it opens the clock picker (a wheel on phones), not typed digits. */}
+                {/* A pill showing the time and day; tapping it opens When: the kit calendar and the time (a bottom sheet on phones). */}
                 <span className="food-sheet-time">
-                    <label className="sr-only" htmlFor="food-eaten-at">Eaten at</label>
-                    <input id="food-eaten-at" ref={timeInput} className="food-sheet-time-input" type="time" value={timeValue(at)} required tabIndex={-1}
-                        onChange={e => {
-                            const [h, m] = e.target.value.split(":").map(Number);
-                            if (Number.isFinite(h) && Number.isFinite(m)) setAt(atTime(date, h, m));
-                        }} />
-                    <button type="button" className="food-sheet-time-btn"
-                        onClick={() => { const el = timeInput.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); } }}>
+                    <button ref={whenButton} type="button" className="food-sheet-time-btn" aria-haspopup="dialog" aria-expanded={when}
+                        onClick={() => setWhen(o => !o)}>
                         <b>{timeValue(at)}</b>
                         <span className="food-sheet-day">{new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
-                        <span className="sr-only">, change the time</span>
+                        <span className="sr-only">, change the day or time</span>
                     </button>
                 </span>
+                {when && (
+                    <Sheet title="When" anchor={whenButton} width={17.5} onClose={() => { setWhen(false); whenButton.current?.focus(); }}>
+                        <div className="food-when">
+                            <Field label="Time">
+                                <Input type="time" value={timeValue(at)} required onChange={e => {
+                                    const [h, m] = e.target.value.split(":").map(Number);
+                                    if (Number.isFinite(h) && Number.isFinite(m)) setAt(atTime(date, h, m));
+                                }} />
+                            </Field>
+                            <Calendar value={date} onPick={d => { setDate(d); setAt(atTime(d, at.getHours(), at.getMinutes())); }} />
+                            <div className="food-when-foot">
+                                <Button variant="primary" onClick={() => { setWhen(false); whenButton.current?.focus(); }}>Done</Button>
+                            </div>
+                        </div>
+                    </Sheet>
+                )}
                 <span className="food-sheet-kcal">
                     {/* The same pill with or without a target: without one the ring is an empty track. */}
                     <KcalRing share={targets ? fill(withPlate.kcal, targets.kcal) : 0} />
@@ -473,8 +537,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                         <p className="tool-hint">Loading your foods…</p>
                     ) : (
                         <div className="food-pick-results">
-                            {!q && <MealOffers date={date} at={at} onPick={addMeal}
-                                onSaved={meal => setSavedMeals(list => [...list, meal])} />}
+                            {!q && <MealOffers date={date} at={at} onPick={addMeal} />}
 
                             {recents.length > 0 && (
                                 <section aria-labelledby="food-picks-heading">
@@ -498,8 +561,8 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                             {q && own.length > 0 && foodSection(own, products.length > 0 || meals.length > 0)}
 
                             {bySource(products).map(group => (
-                                <section key={group.source} aria-label={group.source === "Generic" ? "Generic foods" : "Open Food Facts"}>
-                                    <h3 className="food-pick-heading">{group.source === "Generic" ? "Generic foods" : "Open Food Facts"}</h3>
+                                <section key={group.source} aria-label={group.source === "Generic" ? "Common" : "Open Food Facts"}>
+                                    <h3 className="food-pick-heading">{group.source === "Generic" ? "Common" : "Open Food Facts"}</h3>
                                     <ListCard flat>
                                         {/* Products without calories after the complete ones, so the kcal column reads down. */}
                                         {[...group.items].sort((a, b) => Number(a.per100G.kcal == null) - Number(b.per100G.kcal == null)).map(p => (
@@ -507,7 +570,6 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
 <span className="food-pick-text">
                                                         <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>
                                                         <span className="food-muted food-pick-amount">
-                                                            {p.source === "Generic" && saving !== p.externalId && <VerifiedMark dataset={p.dataset} />}
                                                             {saving === p.externalId ? "Saving…" : p.per100G.kcal != null ? "Per 100 g" : "values missing"}
                                                         </span>
                                                     </span>
@@ -559,7 +621,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                         </div>
                             {plate.length > 0 && (
                                 <button type="button" className="button-component green food-primary food-dock-log" disabled={logging} onClick={() => logAll()}>
-                                    {logging ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
+                                    {`Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
                                 </button>
                             )}
                         </div>
@@ -573,9 +635,10 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                     <div className="food-library-bar">
                         <Segmented label="Show" fill className="food-library-kinds" value={libKind} onChange={setLibKind}
                             options={[{ value: "recipes", label: "Recipes" }, { value: "foods", label: "Foods" }, { value: "meals", label: "Meals" }]} />
-                        <button type="button" className="food-round-add" aria-label={libKind === "recipes" ? "New recipe" : "New food"}
-                            title={libKind === "recipes" ? "New recipe" : "New food"}
-                            onClick={() => setStep(libKind === "recipes" ? { kind: "recipe" } : { kind: "new" })}>
+                        <button type="button" className="food-round-add" aria-label={libKind === "recipes" ? "New recipe" : libKind === "meals" ? "New meal" : "New food"}
+                            title={libKind === "recipes" ? "New recipe" : libKind === "meals" ? "New meal" : "New food"}
+                            // A meal is built on the plate: search its foods, then Save as meal there.
+                            onClick={() => (libKind === "meals" ? setTab("foods") : setStep(libKind === "recipes" ? { kind: "recipe" } : { kind: "new" }))}>
                             <Plus size={20} aria-hidden />
                         </button>
                     </div>
@@ -592,7 +655,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                     {foods === null ? <p className="tool-hint">Loading your foods…</p> : (
                         <div className="food-pick-results">
                             {libKind === "meals"
-                                ? (libMeals.length > 0 ? mealSection(libMeals) : <p className="tool-hint food-pick-empty">{libFilter ? "No saved meal matches." : "Save a day's foods as a meal from the log, and it shows here."}</p>)
+                                ? (libMeals.length > 0 ? mealSection(libMeals) : <p className="tool-hint food-pick-empty">{libFilter ? "No saved meal matches." : "Put foods on the plate and tap Save as meal, or save foods from the log."}</p>)
                                 : libFoods.length > 0 ? foodSection(libFoods, false)
                                 : <p className="tool-hint food-pick-empty">{libFilter ? `No ${libKind === "recipes" ? "recipe" : "food"} matches “${libFilter.trim()}”.` : libKind === "recipes" ? "Your recipes show here." : "Foods you add or save show here."}</p>}
                         </div>
@@ -607,7 +670,7 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                             </div>
                             {plate.length > 0 && (
                                 <button type="button" className="button-component green food-primary food-dock-log" disabled={logging} onClick={() => logAll()}>
-                                    {logging ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
+                                    {`Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
                                 </button>
                             )}
                         </div>
@@ -621,7 +684,12 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
                     onAdd={addToPlate} onLog={item => logAll(item ? [item] : [])} />
             )}
 
-            {step.kind === "plate" && (
+            {step.kind === "plate" && pickingMealIcon && (
+                <IconPicker current={mealIcon ?? iconFor(mealName ?? "")} onCancel={() => setPickingMealIcon(false)}
+                    onPick={i => { setMealIcon(i); setPickingMealIcon(false); }} />
+            )}
+
+            {step.kind === "plate" && !pickingMealIcon && (
                 <PlateView plate={plate} totals={plateTotals} day={dayTotals} targets={targets} date={date} at={at}
                     onAdd={(food, grams) => setPlate(list => [...list, foodItem(food, grams, { kind: "grams" })])}
                     onChange={updateOnPlate} onEditQuick={item => setStep({ kind: "quick-edit", item })}
@@ -629,12 +697,33 @@ function AddFoodDialog({ date, at: initialAt, targets, dayTotals, scan, onClose,
             )}
 
             {/* The foods tab and the plate log what's on the plate; the forms carry their own bottom bar. One bar at a time. */}
-            {step.kind === "plate" && plate.length > 0 && (
+            {step.kind === "plate" && !pickingMealIcon && plate.length > 0 && (
                 <div className="food-sheet-foot">
                     {plateError && <p className="food-error" role="alert">{plateError}</p>}
-                    <button type="button" className="button-component green food-primary food-foot-wide" disabled={logging} onClick={() => logAll()}>
-                        {logging ? "Logging…" : logLabel(plate.length, plateTotals.kcal)}
-                    </button>
+                    <p className="food-muted food-plate-note" role="status">{plateNote}</p>
+                    {mealName !== null ? (
+                        // Save the plate as a meal: its name, then Save; the plate stays to log too.
+                        <form className="food-save-meal" onSubmit={e => { e.preventDefault(); void saveMeal(); }}>
+                            <button type="button" className="food-meal-icon" aria-label="Choose icon" onClick={() => setPickingMealIcon(true)}>
+                                <FoodIcon name={mealName || "meal"} icon={mealIcon} size={22} />
+                            </button>
+                            <label className="sr-only" htmlFor="food-meal-name">Meal name</label>
+                            <Input id="food-meal-name" type="text" value={mealName} maxLength={60} autoFocus
+                                placeholder="e.g. Chicken rice bowl" onChange={e => setMealName(e.target.value)} />
+                            <Button variant="ghost" onClick={() => setMealName(null)}>Cancel</Button>
+                            <Button variant="primary" type="submit" disabled={!mealName.trim()}>Save</Button>
+                        </form>
+                    ) : (
+                        <div className="food-foot-actions">
+                            {/* A meal holds your foods; a quick add has none, so then there's nothing to save. */}
+                            {plate.every(i => i.body.foodId) && (
+                                <Button variant="ghost" onClick={() => { setPlateNote(null); setMealName(""); }}>Save as meal</Button>
+                            )}
+                            <button type="button" className="button-component green food-primary food-foot-wide" disabled={logging} onClick={() => logAll()}>
+                                {logLabel(plate.length, plateTotals.kcal)}
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
 

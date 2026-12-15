@@ -10,11 +10,11 @@ async function openFoodMenuItem(page: Page, item: string) {
 
 // #108: the add-food dialog searches your foods and Open Food Facts. The e2e API runs with Open Food Facts off (no
 // live calls), so the search answer is supplied here: one complete product and one without calories.
-// Phones keep expenditure and the goal behind the header's ⋯ menu; wider screens show them under the totals.
+// Phones keep the goal behind the header's ⋯ menu; wider screens show it under the totals (expenditure lives in Insights).
 async function openGoalLines(p: Page) {
     if ((p.viewportSize()?.width ?? 1280) >= 768) return;
     await p.getByRole("button", { name: "Food actions" }).click();
-    await p.getByRole("dialog", { name: "Food actions" }).getByRole("button", { name: "Expenditure and goal" }).click();
+    await p.getByRole("dialog", { name: "Food actions" }).getByRole("button", { name: "Goal" }).click();
 }
 
 test.describe("food search", () => {
@@ -71,7 +71,7 @@ test.describe("food search", () => {
     });
 });
 
-// #128: generic foods (USDA) come before Open Food Facts products, with a "verified" mark; their portions become servings.
+// #128: generic foods (USDA) come before Open Food Facts products, under one "Common" heading; their portions become servings.
 // The e2e database has no generic foods (the import isn't run there), so the answers are supplied here.
 test.describe("generic foods", () => {
     const medium = { name: "1 medium (7\" to 7-7/8\" long)", grams: 118 };
@@ -88,7 +88,7 @@ test.describe("generic foods", () => {
         onlineUnavailable: false,
     };
 
-    test("/food (search: generic foods first, verified, portions as servings)", async ({ page }, info) => {
+    test("/food (search: common foods first, portions as servings)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         let saved: unknown = null;
         await page.route(url => url.pathname.endsWith("/api/food/search"), route => route.fulfill({ json: searchAnswer }));
@@ -100,12 +100,12 @@ test.describe("generic foods", () => {
         await checkPage(page, "/food", info, async p => {
             await p.getByRole("button", { name: "Search for a food" }).click();
             await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("banana");
-            const generic = p.getByRole("region", { name: "Generic foods" });
-            await expect(generic.getByRole("button", { name: /Bananas, raw/ })).toContainText("USDA");
-            await expect(generic.getByRole("button", { name: /Bananas, raw/ })).toHaveAccessibleName(/Verified, USDA/);
-            // The generic section comes first, Open Food Facts after it.
+            const generic = p.getByRole("region", { name: "Common" });
+            // One badge-free section: no per-row "verified" mark (food audit F10).
+            await expect(generic.getByRole("button", { name: /Bananas, raw/ })).not.toContainText("USDA");
+            // The common section comes first, Open Food Facts after it.
             const headings = p.getByRole("heading", { level: 3 });
-            await expect(headings.filter({ hasText: /Generic foods|Open Food Facts/ })).toHaveText(["Generic foods", "Open Food Facts"]);
+            await expect(headings.filter({ hasText: /^(Common|Open Food Facts)$/ })).toHaveText(["Common", "Open Food Facts"]);
             await generic.getByRole("button", { name: /Bananas, raw/ }).click();
             await expect(p.getByRole("textbox", { name: "Amount" })).toBeVisible();
             await expect(p.getByRole("combobox", { name: "Unit" }).getByRole("option", { name: `${medium.name} (118 g)` })).toHaveCount(1);
@@ -169,11 +169,11 @@ test.describe("food portions", () => {
     test("/food (amount: a new portion is saved, selected and logged)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         const puts = await mockPens(page);
-        let logged: unknown = null;
-        await page.route(url => /\/api\/food\/days\/[\d-]+\/entries$/.test(url.pathname), async route => {
-            if (route.request().method() !== "POST") return route.fallback();
+        let logged: { items?: unknown[] } | null = null;
+        // A plate goes to the server as one request (every item or none).
+        await page.route(url => /\/api\/food\/days\/[\d-]+\/entries\/batch$/.test(url.pathname), async route => {
             logged = route.request().postDataJSON();
-            await route.fulfill({ json: {} });
+            await route.fulfill({ json: { entries: [], day: null } });
         });
         await checkPage(page, "/food", info, async p => {
             await openPens(p);
@@ -188,7 +188,7 @@ test.describe("food portions", () => {
         expect(puts[0]).toMatchObject({ name: "Witte pens", per100G: pens.per100G, servings: [portion] });
         expect(logged).toBeNull(); // Enter saved the portion, it didn't log
         await page.getByRole("button", { name: "Log 1 food · 240 kcal" }).click();
-        await expect.poll(() => logged).toMatchObject({ foodId: pens.id, grams: 100, servingName: "witte pens", servingCount: 1 });
+        await expect.poll(() => logged?.items?.[0]).toMatchObject({ foodId: pens.id, grams: 100, servingName: "witte pens", servingCount: 1 });
     });
 
     test("/food (amount: last time's portion and count, also from the search)", async ({ page }, info) => {
@@ -377,7 +377,10 @@ test.describe("faster food logging", () => {
             await expect(p.getByText("1 selected")).toBeVisible();
             await p.getByRole("button", { name: "Copy or save", exact: true }).click();
             const dialog = p.getByRole("dialog");
-            await expect(dialog.getByLabel("Copy the entry to")).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+            // The kit date picker: the phone's own date input on touch, a drawn calendar button ("12 Dec 2026") elsewhere.
+            const to = dialog.getByLabel("Copy the entry to");
+            if (info.project.use.hasTouch) await expect(to).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+            else await expect(to).toHaveText(/^\d{1,2} \w{3} \d{4}$/);
             await expect(dialog.getByRole("textbox", { name: "Save as a meal" })).toBeVisible();
         });
     });
@@ -401,24 +404,13 @@ test.describe("expenditure estimate", () => {
     const mockExpenditure = (page: Page, body: unknown) =>
         page.route(url => url.pathname.endsWith("/api/food/expenditure"), route => route.fulfill({ json: { expenditure: body } }));
 
-    test("/food (expenditure: the formula until a week is logged)", async ({ page }, info) => {
+    // Food no longer shows expenditure (food audit F14: its ⋯ sheet is only the goal); it lives in Insights, tested below.
+    test("/food (the goal sheet has no expenditure line)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockExpenditure(page, formula);
         await checkPage(page, "/food", info, async p => {
             await openGoalLines(p);
-            const line = p.locator(".food-expenditure");
-            await expect(line).toContainText("~2,710 kcal");
-            await expect(line).toContainText("formula, needs a week of logging");
-        });
-    });
-
-    test("/food (expenditure: starting from MacroFactor)", async ({ page }, info) => {
-        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
-        await mockExpenditure(page, { ...formula, kcal: 2900, quality: "Imported" });
-        await checkPage(page, "/food", info, async p => {
-            await openGoalLines(p);
-            await expect(p.locator(".food-expenditure")).toContainText("~2,900 kcal");
-            await expect(p.locator(".food-expenditure")).toContainText("Starting from your MacroFactor estimate");
+            await expect(p.getByText("~2,710 kcal")).toHaveCount(0);
         });
     });
 
@@ -661,16 +653,18 @@ test.describe("food timeline", () => {
     test("/food (timeline: add at an hour, through the plate)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await mockDay(page);
-        const logged: { loggedAt?: string; name?: string }[] = [];
-        await page.route(url => /\/api\/food\/days\/[\d-]+\/entries$/.test(url.pathname), async route => {
-            if (route.request().method() !== "POST") return route.fallback();
+        const logged: { loggedAt?: string; items: { name?: string }[] }[] = [];
+        await page.route(url => /\/api\/food\/days\/[\d-]+\/entries\/batch$/.test(url.pathname), async route => {
             logged.push(route.request().postDataJSON());
-            await route.fulfill({ json: {} });
+            await route.fulfill({ json: { entries: [], day: null } });
         });
         await checkPage(page, "/food", info, async p => {
             await p.getByRole("button", { name: "Add food at 13:00" }).click();
             const dialog = p.getByRole("dialog");
-            await expect(dialog.getByLabel("Eaten at")).toHaveValue("13:00");
+            // The time pill opens When: the kit calendar and the time.
+            await dialog.getByRole("button", { name: /13:00.*change the day or time/ }).click();
+            await expect(p.getByRole("dialog", { name: "When" }).getByLabel("Time")).toHaveValue("13:00");
+            await p.getByRole("dialog", { name: "When" }).getByRole("button", { name: "Done" }).click();
             await dialog.getByRole("tab", { name: "Quick add" }).click();
             await dialog.getByRole("textbox", { name: /^Name/ }).fill("Club sandwich");
             await dialog.getByRole("textbox", { name: /^Energy/ }).fill("450");
@@ -682,7 +676,7 @@ test.describe("food timeline", () => {
         });
         await page.getByRole("dialog").getByRole("button", { name: "Log 1 food · 450 kcal" }).click();
         await expect.poll(() => logged.length).toBe(1);
-        expect(logged[0].name).toBe("Club sandwich");
+        expect(logged[0].items[0].name).toBe("Club sandwich");
         expect(new Date(logged[0].loggedAt!).getHours()).toBe(13);
     });
 

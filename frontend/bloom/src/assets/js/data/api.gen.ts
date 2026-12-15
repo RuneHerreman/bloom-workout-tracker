@@ -1315,6 +1315,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/days/{Date}/entries/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Log a whole plate on a day: every item or none. Items get client ids derived from clientId, so a replay logs nothing twice. */
+        post: operations["LogFoodEntriesController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/days/{Date}/entries/{EntryId}": {
         parameters: {
             query?: never;
@@ -2496,6 +2513,7 @@ export interface components {
             date: string;
             entryIds?: null | string[];
             foods?: null | components["schemas"]["SavedMealFood"][];
+            icon?: null | string;
         };
         CreateWorkoutTemplateBody: {
             name: string;
@@ -2768,6 +2786,17 @@ export interface components {
             imported: boolean;
             source?: null | string;
             amount?: null | string;
+        };
+        FoodEntryItem: {
+            /** Format: uuid */
+            foodId?: null | string;
+            /** Format: double */
+            grams?: null | number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+            name?: null | string;
+            nutrients?: null | components["schemas"]["NutrientsData"];
         };
         FoodEntryRecordBody: {
             /** Format: date-time */
@@ -3614,6 +3643,17 @@ export interface components {
             /** @default false */
             clearBodyFat: boolean;
         };
+        LogFoodEntriesBody: {
+            items: components["schemas"]["FoodEntryItem"][];
+            /** Format: uuid */
+            clientId?: null | string;
+            /** Format: date-time */
+            loggedAt?: null | string;
+        };
+        LogFoodEntriesOutput: {
+            entries: components["schemas"]["FoodEntryData"][];
+            day: components["schemas"]["FoodDayData"];
+        };
         LogFoodEntryBody: {
             /** Format: uuid */
             clientId?: null | string;
@@ -4398,6 +4438,7 @@ export interface components {
             name: string;
             items: components["schemas"]["MealItemData"][];
             totals: components["schemas"]["NutrientsData"];
+            icon?: null | string;
         };
         SavedMealFood: {
             /** Format: uuid */
@@ -7271,6 +7312,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogFoodEntryOutput"];
+                };
+            };
+        };
+    };
+    LogFoodEntriesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFoodEntriesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogFoodEntriesOutput"];
                 };
             };
         };

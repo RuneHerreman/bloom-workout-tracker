@@ -22,6 +22,13 @@
     padding: 1.5rem 2rem 3rem;
     box-sizing: border-box;
 }
+/* The positioned ancestor of the log's screen-reader labels: without one they hang off the document and make it taller
+   than the screen, so opening the log at "now" scrolled the whole page and pushed the pinned totals away. */
+.food-page { position: relative; }
+/* A logged food flashes once where it landed. */
+.food-entry.is-new .food-entry-card { animation: food-new 1.4s ease-out; }
+@keyframes food-new { from { background: color-mix(in srgb, var(--primary-light) 22%, var(--surface-light)); } }
+@media (prefers-reduced-motion: reduce) { .food-entry.is-new .food-entry-card { animation: none; } }
 .food-rail { grid-area: rail; position: sticky; top: 1.5rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .food-log { grid-area: log; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .food-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
@@ -141,7 +148,9 @@
     background: var(--accent);
 }
 /* The selected and hovered day fill the capsule itself, so the highlight never sticks out around the ring. */
-.food-week-day.is-selected .food-week-track { fill: var(--surface-less-light); }
+/* The picked day: a green tint inside its capsule (like the sidebar's active row), so it reads as picked next to
+   today's ring and dot without inverting the colours. */
+.food-week-day.is-selected .food-week-track { fill: color-mix(in srgb, var(--primary-light) 16%, transparent); }
 .food-week-day.is-selected .food-week-num { font-weight: 650; }
 .food-week-day.is-selected .food-week-name { color: var(--ink); font-weight: 550; }
 .food-week-day:hover:not(:disabled):not(.is-selected) .food-week-track { fill: var(--surface-less-light); }
@@ -385,7 +394,6 @@
 
 /* ── Details: expenditure, check-in, the day's status ── */
 
-.food-details > .food-expenditure:first-child { padding-top: 0; border-top: none; }
 .food-details-foot {
     display: flex;
     align-items: center;
@@ -554,7 +562,6 @@
 }
 .food-sheet-time { position: relative; flex-shrink: 0; height: 2.5rem; }
 /* The real time field sits under the pill: it holds the value and opens the picker, the pill is what you see. */
-.food-sheet-time-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; border: none; }
 .food-sheet-time-btn {
     position: relative;
     display: inline-flex;
@@ -617,7 +624,8 @@
 
 /* Under the bar on every step but the first: a back chevron and what you're looking at. */
 .food-step-title { display: flex; align-items: center; gap: 0.25rem; min-width: 0; margin-top: -0.25rem; }
-.food-step-back { width: 2.25rem; height: 2.25rem; margin-left: -0.5rem; border-radius: 50%; color: var(--ink); }
+/* Same size and left edge as the sheet's close button above it, so the two line up. */
+.food-icon-btn.food-step-back { width: 2.5rem; height: 2.5rem; min-height: 2.5rem; border-radius: 50%; color: var(--ink); }
 .food-step-name {
     flex: 1;
     min-width: 0;
@@ -653,6 +661,19 @@
 .food-foot-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; min-width: 0; margin-left: auto; }
 .food-foot-buttons .button-component { flex: none; min-height: 2.75rem; padding-inline: 1.25rem; }
 .button-component.food-foot-wide { width: auto; align-self: flex-end; min-height: 2.75rem; padding-inline: 1.25rem; }
+/* The plate's bar: Save as meal (quiet) then Log; saving swaps it for the meal's name, Cancel and Save. */
+.food-foot-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+.food-foot-actions .button-component.food-foot-wide { align-self: auto; }
+.food-save-meal { display: flex; align-items: center; gap: 0.5rem; }
+.food-save-meal > .ui-input { flex: 1; min-width: 0; }
+.food-meal-icon { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: var(--surface-less-light); cursor: pointer; }
+.food-meal-icon:hover { background: var(--surface-light); }
+.food-meal-icon:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+.food-plate-note:empty { display: none; }
+/* The sheet's When popup: the time, the kit calendar, Done. */
+.food-when { display: flex; flex-direction: column; gap: 0.75rem; }
+.food-when-foot { display: flex; justify-content: flex-end; }
+.food-plate-note { margin: 0; font-size: var(--text-sm); }
 /* A food's bar: the amount, then Add to plate and Log, on one row where there's room. */
 .food-amount-foot { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
 .food-amount-foot > .food-error { flex-basis: 100%; }
@@ -716,17 +737,26 @@
 /* ── Add sheet: search and the lists ── */
 
 .food-pick { display: flex; flex-direction: column; gap: 0.6rem; flex: 1 0 auto; }
-/* The search at the bottom of the sheet, pinned while the list scrolls; Log beside it once the plate has food. */
+/* The search, pinned while the list scrolls; Log beside it once the plate has food. With a keyboard it sits on top,
+   where you type and read; on phones at the bottom, by the thumb (MacroFactor). */
 .food-pick-dock {
+    order: -1;
     position: sticky;
-    bottom: calc(-1 * var(--food-pad));
+    top: calc(-1 * var(--food-pad));
     z-index: 2;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    margin: auto calc(-1 * var(--food-pad)) calc(-1 * var(--food-pad));
-    padding: 0.6rem var(--food-pad) calc(0.9rem + env(safe-area-inset-bottom));
+    margin: 0 calc(-1 * var(--food-pad));
+    padding: 0.5rem var(--food-pad) 0.6rem;
     background: var(--surface-lighter);
+}
+@media (max-width: 768px) {
+    .food-pick-dock {
+        order: 0; top: auto; bottom: calc(-1 * var(--food-pad));
+        margin: auto calc(-1 * var(--food-pad)) calc(-1 * var(--food-pad));
+        padding: 0.6rem var(--food-pad) calc(0.9rem + env(safe-area-inset-bottom));
+    }
 }
 .food-pick-dock-row { display: flex; align-items: center; gap: 0.6rem; }
 .food-pick-dock .food-search { flex: 1; min-width: 0; height: 2.6rem; border: 0.125rem solid var(--ink); border-radius: 1.5rem; background: var(--surface-lighter); color: var(--ink); }
@@ -782,9 +812,6 @@
 .food-pick-kcal b { font-weight: 500; }
 .food-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Generic foods (USDA): curated, lab-derived values. Only the icon carries the colour; the text stays muted ink. */
-.food-verified { display: inline-flex; align-items: center; gap: 0.2rem; }
-.food-verified svg { color: var(--primary-light); flex-shrink: 0; }
-.dark .food-verified svg { color: var(--primary); }
 .food-pick-empty { padding: 0.5rem 0; }
 .food-online-status { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
 .food-online-status:empty { display: none; }
@@ -1001,20 +1028,6 @@
 .food-time-input:focus-within { border-color: var(--primary-light); }
 .food-time-input input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--ink); font: inherit; font-size: var(--text-base); }
 
-/* ── Expenditure (#110) ── */
-
-.food-expenditure {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.2rem 0.5rem;
-    padding-top: 0.75rem;
-    font-size: var(--text-sm);
-    color: var(--ink);
-}
-.food-expenditure-label { color: var(--ink-muted); }
-.food-expenditure b { font-variant-numeric: tabular-nums; }
-.food-expenditure-note { font-size: var(--text-xs); }
 
 /* ── Weekly check-in (#111) ── */
 
@@ -1080,8 +1093,6 @@
 }
 .food-import-link:hover, .food-import-link:focus-visible { color: var(--ink); text-decoration: underline; }
 .food-details-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
-.food-expenditure-link { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 0.2em; }
-.food-expenditure-link:hover, .food-expenditure-link:focus-visible { color: var(--ink); text-decoration-color: currentColor; }
 
 /* ── Search for a food: the main way to add, at the top of the log (MacroFactor's search bar) ── */
 
@@ -1155,6 +1166,14 @@
     .food-page .page-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* MacroFactor's heavy capitals: "TODAY", "TUE 1 DEC". */
     .app-main .food-page .page-header .header-subtitle { font-size: var(--text-xl); font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); }
+    /* The day and its actions share one row whatever the day is called ("Yesterday", "Sun 13 Dec"), so nothing under
+       it jumps when you pick another day; a name that doesn't fit ends in an ellipsis. */
+    .app-main .food-page .page-header { flex-wrap: nowrap; gap: 0.5rem; }
+    .app-main .food-page .page-header-main, .app-main .food-page .page-header-titles { flex: 1 1 auto; min-width: 0; }
+    .app-main .food-page .page-header .header-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0; }
+    .app-main .food-page .food-page-actions { gap: 0.375rem; }
+    .app-main .food-page .page-header { container: food-header / inline-size; }
+    .app-main .food-page .page-header-right { flex: none; }
     .food-page .food-body { padding-top: 0.5rem; }
     /* The log sits right under the day totals (the rail above it is empty on phones). */
     .food-page .food-body { gap: 0.25rem; }
@@ -1247,7 +1266,6 @@
     .food-hour-add { width: 2.3rem; height: 2.3rem; margin: -0.45rem -0.45rem -0.45rem -0.2rem; padding: 0.45rem; }
     .food-hour-row { min-height: 2.75rem; }
     .food-entry-pick input { width: 1.25rem; height: 1.25rem; }
-    .food-step-back { width: 2.75rem; height: 2.75rem; }
     .food-import-link { padding: 0.625rem 0.75rem; margin: -0.625rem -0.75rem; }
     :root .food-details-foot .food-text-btn, :root .food-left-unset .food-text-btn { padding-block: 0.5rem; margin-block: -0.5rem; }
 }
@@ -1390,13 +1408,21 @@
 /* ── Nutrients: every nutrient of the day or the week, MacroFactor's bars (step 3 of the nutrients plan) ── */
 /* The page header's two round buttons: nutrients, then the day picker. */
 .food-page-actions { display: inline-flex; align-items: center; gap: 0.5rem; }
-/* A labelled pill in the same fill as the round day button beside it. */
+/* A labelled pill in the same fill as the round day button beside it; on the narrowest phones a circle (its label
+   stays for screen readers), so the day's name keeps its row. */
 .food-header-chip {
     display: inline-flex; align-items: center; gap: 0.4rem; height: 2.75rem; padding: 0 1rem 0 0.85rem;
     border: none; border-radius: 999px; background: var(--surface-less-light); color: var(--ink);
     font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background var(--transition);
 }
 .food-header-chip:hover { background: var(--border-light); }
+@container food-header (max-width: 21rem) {
+    .food-header-chip { width: 2.75rem; padding: 0; justify-content: center; }
+    .food-header-chip > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 480px) {
+    .app-main .food-page .page-header .header-subtitle { font-size: var(--text-lg); }
+}
 .food-header-chip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
 .overlay-panel.food-nutrients-dialog { width: 36rem; height: min(85vh, 46rem); }
 .food-nutrients-dialog .overlay-content { gap: 0; padding-top: 0.75rem; }
@@ -1509,7 +1535,7 @@
     padding: 0 6rem;
     text-align: center;
 }
-.food-detail-title .food-step-back { position: absolute; left: -0.5rem; top: 50%; transform: translateY(-50%); }
+.food-detail-title .food-step-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
 .food-detail-title .food-step-name { flex: 0 1 auto; font-weight: 400; }
 .food-detail-title .food-brand { color: var(--ink); }
 .food-detail > .food-detail-actions { grid-row: 1; grid-column: 2; z-index: 3; align-self: center; display: flex; gap: 0.5rem; }
@@ -1570,10 +1596,16 @@
 .food-bars-note { margin: 0; }
 
 /* ── Food recommendations: rows that scroll on their own, never the page ── */
-.food-offer-row { display: flex; gap: 0.6rem; overflow-x: auto; padding: 0.25rem 0.25rem 0.5rem; list-style: none; margin: 0; }
-.food-offer { display: flex; flex-direction: column; align-items: flex-start; flex: 0 0 min(15rem, 80%); gap: 0.25rem; }
-.food-offer-card { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; width: 100%; border: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
-.food-offer-macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: 100%; }
-.food-offer-macros .food-meter { margin-top: 0.25rem; }
+/* Your usual meal: one flat row like the picks. The name's button stretches over the whole row (so a tap anywhere adds
+   it), the size chips sit above that layer. */
+.food-usual > .ui-list-card-row { position: relative; }
+.food-usual > .ui-list-card-row:hover { background: var(--surface-less-light); }
+.food-usual-add { padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; min-width: 0; }
+.food-usual-add .food-pick-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.food-usual-add::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); }
+.food-usual-add:focus-visible { outline: none; }
+.food-usual-add:focus-visible::after { outline: 0.125rem solid var(--primary-light); }
+.food-usual-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.food-usual-sizes { position: relative; z-index: 1; }
 .food-offer-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 

@@ -155,6 +155,10 @@ public sealed class FdcDatasetTests
     [InlineData("rice cooked", "Rice, white, long-grain, regular, enriched, cooked", "Rice, brown, parboiled, cooked, UNCLE BENS")]
     [InlineData("eggs", "Egg, whole, raw, fresh", "Eggplant, raw")]
     [InlineData("cherry", "Cherries, sweet, raw", "Cherry tomatoes")]
+    [InlineData("chick", "Chicken, ground, raw", "CHICK-FIL-A, hash browns")]
+    [InlineData("chick", "Chicken, ground, raw", "Chicken, capons, giblets, raw")]
+    [InlineData("chicken", "Chicken, broilers or fryers, breast, meat only, raw", "Chicken, liver, all classes, raw")]
+    [InlineData("chicken liver", "Chicken, liver, all classes, raw", "Chicken, ground, raw")]
     public void Ranks_plain_foods_named_after_the_query_first(string query, string better, string worse)
     {
         var words = GenericFoodDatabase.Words(query);

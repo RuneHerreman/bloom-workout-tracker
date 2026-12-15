@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addNutrients, describeAmount, fill, formatKcal, gramsFor, newPortion, nutrientsFor, parseAmount, recipePer100G, suggestTargets, sumNutrients } from "./foodMath.ts";
+import { addNutrients, calmCaps, describeAmount, fill, formatKcal, gramsFor, newPortion, nutrientsFor, parseAmount, recipePer100G, suggestTargets, sumNutrients } from "./foodMath.ts";
 import { macroTargets } from "../../utils/bodyMath.ts";
 
 const bread = { kcal: 250, proteinG: 10, carbsG: 40, fatG: 4, fibreG: 7 };
@@ -116,3 +116,13 @@ describe("recipePer100G", () => {
 function pick(m: { proteinG: number; carbsG: number; fatG: number }) {
     return { proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG };
 }
+
+describe("calmCaps", () => {
+    it("puts shouted database names in normal case and leaves the rest", () => {
+        expect(calmCaps("CHICK-FIL-A, hash browns")).toBe("Chick-Fil-A, hash browns");
+        expect(calmCaps("APPLEBEE'S, chili")).toBe("Applebee's, chili");
+        expect(calmCaps("SMART SOUP, Moroccan Chick Pea")).toBe("Smart Soup, Moroccan Chick Pea");
+        expect(calmCaps("Chicken, ground, raw")).toBe("Chicken, ground, raw");
+        expect(calmCaps("BBQ sauce, USDA")).toBe("BBQ sauce, USDA");
+    });
+});

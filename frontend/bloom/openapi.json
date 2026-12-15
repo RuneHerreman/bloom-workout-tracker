@@ -3351,6 +3351,51 @@
         ]
       }
     },
+    "/api/food/days/{Date}/entries/batch": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Log a whole plate on a day: every item or none. Items get client ids derived from clientId, so a replay logs nothing twice.",
+        "operationId": "LogFoodEntriesController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodEntriesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogFoodEntriesOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/days/{Date}/entries/{EntryId}": {
       "put": {
         "tags": [
@@ -6771,6 +6816,12 @@
             "items": {
               "$ref": "#/components/schemas/SavedMealFood"
             }
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -8037,6 +8088,58 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "FoodEntryItem": {
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nutrients": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
             ]
           }
         }
@@ -11902,6 +12005,52 @@
           }
         }
       },
+      "LogFoodEntriesBody": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryItem"
+            }
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "LogFoodEntriesOutput": {
+        "required": [
+          "entries",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryData"
+            }
+          },
+          "day": {
+            "$ref": "#/components/schemas/FoodDayData"
+          }
+        }
+      },
       "LogFoodEntryBody": {
         "type": "object",
         "properties": {
@@ -15471,6 +15620,12 @@
           },
           "totals": {
             "$ref": "#/components/schemas/NutrientsData"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

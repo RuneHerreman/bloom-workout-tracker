@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { API_BASE_URL, fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import type { CopyFoodEntriesBody, FoodEntryData, LogFoodEntryBody, LogSavedMealBody } from "./types.ts";
+import type { CopyFoodEntriesBody, FoodEntryData, LogFoodEntriesBody, LogFoodEntryBody, LogSavedMealBody } from "./types.ts";
 import { offlineStore } from "../../offline/offlineStore.ts";
 import { newId } from "../../utils/id.ts";
 import { isTransient, requestBackgroundSync } from "../logbook/outbox.ts";
@@ -12,7 +12,7 @@ import { createOutbox, type OutboxEntry, type OutboxRequest, type SubmitResult }
  * shows until the server has it.
  */
 export interface FoodEntryRequest extends OutboxRequest {
-    body: (LogFoodEntryBody | CopyFoodEntriesBody | LogSavedMealBody) & { clientId: string };
+    body: (LogFoodEntryBody | LogFoodEntriesBody | CopyFoodEntriesBody | LogSavedMealBody) & { clientId: string };
     /** yyyy-MM-dd: the day it goes on. */
     date: string;
     /** One entry (what was saved before copying and saved meals existed). */
@@ -53,7 +53,7 @@ export function itemClientId(group: string, index: number): string {
  * Logs an entry without waiting for the server: saved on the device, shown on the day at once, sent in the background
  * (the day reloads when it lands, and keeps it as "Couldn't sync" if the server refuses it).
  */
-export async function queueFoodEntry(date: string, body: Omit<LogFoodEntryBody, "clientId">, preview: Preview): Promise<void> {
+export async function queueFoodEntry(date: string, body: Omit<LogFoodEntryBody, "clientId">, preview: Preview): Promise<string> {
     const clientId = newId();
     const path = `food/days/${date}/entries`;
     await foodOutbox.enqueue({
@@ -61,20 +61,25 @@ export async function queueFoodEntry(date: string, body: Omit<LogFoodEntryBody, 
         previews: [{ ...preview, id: clientId, clientId }],
     });
     if (!navigator.onLine) requestBackgroundSync();
+    return clientId;
 }
 
-async function submit(path: string, date: string, body: object, previews: (clientId: string) => FoodEntryData[]) {
+/** What a submit sent, plus the client ids its entries get (so an undo can find them). */
+type Submitted = SubmitResult<FoodEntryRequest> & { clientIds: string[] };
+
+async function submit(path: string, date: string, body: object, previews: (clientId: string) => FoodEntryData[]): Promise<Submitted> {
     const clientId = newId();
+    const shown = previews(clientId);
     const result = await foodOutbox.submit({
         clientId,
         path,
         url: `${API_BASE_URL}${path}`,
         body: { ...body, clientId } as FoodEntryRequest["body"],
         date,
-        previews: previews(clientId),
+        previews: shown,
     });
     if (result.status === "queued") requestBackgroundSync();
-    return result;
+    return { ...result, clientIds: shown.map(p => p.clientId ?? p.id) };
 }
 
 type Preview = Omit<FoodEntryData, "id" | "clientId">;
@@ -88,18 +93,38 @@ const asPreviews = (group: string, items: readonly Preview[]) =>
  */
 export function copyFoodEntries(
     fromDate: string, toDate: string, entries: readonly FoodEntryData[], all: boolean,
-): Promise<SubmitResult<FoodEntryRequest>> {
+): Promise<Submitted> {
     return submit(`food/days/${toDate}/copy`, toDate, { fromDate, entryIds: all ? null : entries.map(e => e.id) },
         id => asPreviews(id, entries));
 }
 
-/** Logs every item of a saved meal on `date`, through the outbox. */
+/**
+ * Saves one request on the device and returns at once (optimistic): its entries show on the day straight away, the
+ * server gets them in one go in the background, and a refusal takes them all off again (FoodPage).
+ */
+async function queue(path: string, date: string, body: object, previews: (clientId: string) => FoodEntryData[]): Promise<string[]> {
+    const clientId = newId();
+    const shown = previews(clientId);
+    await foodOutbox.enqueue({ clientId, path, url: `${API_BASE_URL}${path}`, body: { ...body, clientId } as FoodEntryRequest["body"], date, previews: shown });
+    if (!navigator.onLine) requestBackgroundSync();
+    return shown.map(p => p.clientId ?? p.id);
+}
+
+/** Logs every item of a saved meal on `date`, optimistically. Resolves with the entries' client ids. */
 export function logSavedMeal(
     date: string, savedMealId: string, items: readonly Omit<Preview, "per100G" | "loggedAt">[], loggedAt?: string,
-): Promise<SubmitResult<FoodEntryRequest>> {
+): Promise<string[]> {
     const at = loggedAt ?? new Date().toISOString();
-    return submit(`food/days/${date}/saved-meal`, date, { savedMealId, loggedAt: at },
+    return queue(`food/days/${date}/saved-meal`, date, { savedMealId, loggedAt: at },
         id => asPreviews(id, items.map(i => ({ ...i, per100G: null, loggedAt: at }))));
+}
+
+/** Logs a whole plate on `date` as one request, optimistically: all of it lands, or none. Resolves with the client ids. */
+export function logPlateItems(
+    date: string, items: readonly { body: Omit<LogFoodEntryBody, "clientId" | "loggedAt">; preview: Omit<Preview, "loggedAt"> }[], loggedAt: string,
+): Promise<string[]> {
+    return queue(`food/days/${date}/entries/batch`, date, { items: items.map(i => i.body), loggedAt },
+        id => asPreviews(id, items.map(i => ({ ...i.preview, loggedAt }))));
 }
 
 /** Entries saved on this device that the server doesn't have yet. */
