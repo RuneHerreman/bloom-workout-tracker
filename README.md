@@ -201,13 +201,24 @@ Webhook endpoints are anonymous, rate limited (60 requests per minute per client
 - **Google Health** (steps, sleep, resting heart rate, HRV) needs an OAuth client of type *Web application* in a Google
   Cloud project with the Google Health API enabled: `GoogleHealth__ClientId`, `GoogleHealth__ClientSecret` and
   `GoogleHealth__RedirectUri=<your Bloom URL>/api/google-health/callback` (registered on the client). Without them the
-  Google Health card is hidden. Connected accounts are synced once a day at `GoogleHealth__DailySyncHourUtc` (default 4).
+  Google Health card is hidden. Without webhooks, connected accounts are caught up every 15 minutes in the background and
+  whenever the app opens or comes back to the front (at most every 5 minutes); with webhooks only every 6 hours, as a
+  safety net. Data only reaches Google once the watch has synced with its phone app, so nothing can be faster than that.
   While the OAuth client is in *Testing*, Google expires refresh tokens after 7 days; people then reconnect.
 - `GoogleHealth__WebhooksEnabled=true` adds near-real-time updates. It also needs `GoogleHealth__ProjectNumber` (the
   project **number**), `GoogleHealth__WebhookSecret=<16+ random characters>` and `GoogleHealth__ServiceAccountKeyPath`
   (a service account JSON key with access to the project). On every start Bloom creates or updates its subscriber
   (`GoogleHealth__SubscriberId`, default `bloom`) for `<PublicBaseUrl>/webhooks/google-health`; Google verifies the
-  endpoint while doing so. Each person is subscribed when they connect and unsubscribed when they disconnect.
+  endpoint while doing so. Each person is subscribed when they connect and unsubscribed when they disconnect; people who
+  connected before webhooks were on are subscribed by the next background sync. Google publishes no pricing for the Google Health
+  API, only quotas (300 requests a minute per person); webhooks are plain HTTPS calls to your server, no Pub/Sub needed. To set it up:
+  1. In the Google Cloud project that holds the OAuth client, note the project **number** (Dashboard → Project info).
+  2. IAM & Admin → Service accounts → create one (no roles needed beyond the project), then Keys → Add key → JSON.
+     Put the file next to the compose file as `google-health-sa.json` and uncomment the `secrets` lines for it in
+     `config/with-tailscale/docker-compose.yml`. Never commit it.
+  3. Set the four `GoogleHealth__…` webhook lines and `Webhooks__PublicBaseUrl` in `.tailscale.env`, make sure
+     `/webhooks/` is funnelled (Option A or B below), and restart. The log says when the subscriber is registered;
+     Profile → Connected apps says "live" once your connection is subscribed.
 
 **Option A: Tailscale Funnel**
 

@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useMemo, useCallback } 
 import { prefetchCoreData } from "../routePrefetch.ts";
 import type { ReactNode } from "react";
 import { getMe, logout as logoutApi } from "../features/auth/api.ts";
-import { syncStrava } from "../features/strava/api.ts";
+import { startSourceSync } from "../features/sources/api.ts";
 import { fetchFromServer, onServerContact } from "../assets/js/data/apiClient.ts";
 import { createSessionKeepAlive } from "../assets/js/data/sessionKeepAlive.ts";
 import { startOutboxSync } from "../features/logbook/outbox.ts";
@@ -55,9 +55,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 hint.set(true);
                 if (isMounted) {
                     setIsAuthenticated(true);
-                    // Fire-and-forget: pull in any new Strava activities.
-                    // The backend throttles repeat syncs, so this stays cheap.
-                    syncStrava().catch(() => {});
                 }
             } catch {
                 hint.set(false);
@@ -71,6 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         return () => { isMounted = false; };
     }, []);
+
+    // New workouts and health data from connected apps: on open and whenever the app comes back to the front.
+    useEffect(() => (isAuthenticated ? startSourceSync() : undefined), [isAuthenticated]);
 
     // Sessions and food logged offline are sent as soon as there is a connection and a session to send them with.
     useEffect(() => (isAuthenticated ? startOutboxSync([foodOutbox]) : undefined), [isAuthenticated]);

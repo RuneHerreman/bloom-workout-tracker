@@ -53,7 +53,13 @@ exercise names, registered in its Main module as `IActivitySource`; its endpoint
 Connections are `ActivitySourceConnection` (one per person per source, tokens encrypted at rest); imported workouts get
 the external id `<source>:<activity id>`. Each external id is unique per user (index), and `ActivityImporter` runs
 one import per person and source at a time, so overlapping syncs never save an activity twice. `AutoSyncActivities` polls every connection every 15 minutes (6 hours while the
-source pushes webhooks), skipping people with Cardio & routes off.
+source pushes webhooks: an app-wide subscription, `PushesActivities`, or the person's own, `SubscriptionId`), skipping people with Cardio & routes off.
+Health data follows the same rules: `AutoSyncHealthSources` (an `IScheduledJob`, every 15 minutes) catches up each connection
+that `HealthSync.Due` says is due (5 minutes, 6 hours while subscribed; a never-synced one only after its queued backfill had
+an hour) and subscribes connections made before webhooks were on. The app calls `POST /api/sources/sync`
+(`SyncConnectedSources`) on open, on coming back to the front and on reconnecting (at most every 5 minutes): every connected
+source, same throttles, failures per source swallowed, refused access named in `reconnect`. It drops cached pages only when
+something came in. "Sync now" (`SyncHealthSource`) ignores the throttle.
 
 ## Adding a health data source
 Follow `.agents/skills/add-health-data-source/SKILL.md`. Short version: domain model first (source-agnostic),

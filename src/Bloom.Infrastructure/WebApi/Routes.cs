@@ -16,6 +16,7 @@ using Bloom.Infrastructure.WebApi.Controllers.Predictions;
 using Bloom.Infrastructure.WebApi.Controllers.Programs;
 using Bloom.Infrastructure.WebApi.Controllers.Reviews;
 using Bloom.Infrastructure.WebApi.Controllers.Routes;
+using Bloom.Infrastructure.WebApi.Controllers.Sources;
 using Bloom.Infrastructure.WebApi.Controllers.Strava;
 using Bloom.Infrastructure.WebApi.Controllers.TrainingLoad;
 using Bloom.Infrastructure.WebApi.Controllers.Users;
@@ -41,6 +42,7 @@ public static class Routes
         webApi.MapEmailingEndpoints();
         webApi.MapStravaEndpoints();
         webApi.MapGoogleHealthEndpoints();
+        webApi.MapSourcesEndpoints();
         webApi.MapActivityInboxEndpoints();
         webApi.MapLeaderboardEndpoints();
         webApi.MapReviewsEndpoints();

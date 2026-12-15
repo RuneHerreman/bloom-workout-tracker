@@ -836,6 +836,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Bring every connected app up to date (workouts and health data), each only when it is due. The app calls this when it opens or comes back to the front. */
+        post: operations["SyncConnectedSourcesController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activity-inbox": {
         parameters: {
             query?: never;
@@ -4600,6 +4617,10 @@ export interface components {
             /** Format: int32 */
             endMin: number | string;
         };
+        SourceToReconnectResponse: {
+            source: string;
+            message: string;
+        };
         StepAdjustmentData: {
             /** Format: int32 */
             kcal: number | string;
@@ -4616,6 +4637,13 @@ export interface components {
         SuggestNextMealOutput: {
             budget: null | components["schemas"]["NutrientsData"];
             suggestions: components["schemas"]["MealSuggestionData"][];
+        };
+        SyncConnectedSourcesResponse: {
+            /** Format: int32 */
+            activities: number | string;
+            /** Format: int32 */
+            healthRecords: number | string;
+            reconnect: components["schemas"]["SourceToReconnectResponse"][];
         };
         SyncGoogleHealthResponse: {
             /** Format: int32 */
@@ -6539,6 +6567,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisconnectGoogleHealthResponse"];
+                };
+            };
+        };
+    };
+    SyncConnectedSourcesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConnectedSourcesResponse"];
                 };
             };
         };

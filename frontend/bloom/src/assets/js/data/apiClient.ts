@@ -45,10 +45,19 @@ export function onServerContact(listener: () => void): () => void {
 // Pages where a 401 is expected (not logged in yet) and must not trigger a redirect.
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
 
+export interface FetchOptions {
+    /**
+     * A non-GET normally drops every cached page (`invalidateSwr`). False for a call that usually changes nothing
+     * (a background sync): the caller invalidates itself when it did change something.
+     */
+    invalidates?: boolean;
+}
+
 export async function fetchFromServer<T>(
     path: string,
     httpVerb: string,
-    requestBody?: unknown
+    requestBody?: unknown,
+    { invalidates = true }: FetchOptions = {}
 ): Promise<T> {
     const options = constructOptions(httpVerb, requestBody);
     let response: Response;
@@ -76,7 +85,7 @@ export async function fetchFromServer<T>(
     }
 
     // Whatever the user wrote may feed a cached page: it asks the server again next time.
-    if (response.ok && httpVerb !== "GET") invalidateSwr();
+    if (response.ok && httpVerb !== "GET" && invalidates) invalidateSwr();
 
     // 202 has no body either: accepted, handled later.
     if (response.status === 204 || response.status === 202) {

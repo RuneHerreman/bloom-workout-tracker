@@ -2152,6 +2152,30 @@
         ]
       }
     },
+    "/api/sources/sync": {
+      "post": {
+        "tags": [
+          "Sources"
+        ],
+        "description": "Bring every connected app up to date (workouts and health data), each only when it is due. The app calls this when it opens or comes back to the front.",
+        "operationId": "SyncConnectedSourcesController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncConnectedSourcesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/activity-inbox": {
       "get": {
         "tags": [
@@ -16357,6 +16381,21 @@
           }
         }
       },
+      "SourceToReconnectResponse": {
+        "required": [
+          "source",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "StepAdjustmentData": {
         "required": [
           "kcal",
@@ -16445,6 +16484,38 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MealSuggestionData"
+            }
+          }
+        }
+      },
+      "SyncConnectedSourcesResponse": {
+        "required": [
+          "activities",
+          "healthRecords",
+          "reconnect"
+        ],
+        "type": "object",
+        "properties": {
+          "activities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "healthRecords": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reconnect": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceToReconnectResponse"
             }
           }
         }
@@ -17878,6 +17949,9 @@
     },
     {
       "name": "Google Health"
+    },
+    {
+      "name": "Sources"
     },
     {
       "name": "Activity inbox"

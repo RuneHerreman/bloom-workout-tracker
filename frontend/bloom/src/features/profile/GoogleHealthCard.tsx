@@ -90,7 +90,7 @@ function GoogleHealthCard() {
             <SettingRow icon={<span className="app-logo google" aria-hidden><GoogleLogo /></span>}
                 label="Google Health"
                 hint={status.connected
-                    ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "live" : "syncs daily"}`
+                    ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "live" : "syncs every 15 min"}`
                     : "Steps, sleep, heart rate and weight"}
                 control={status.connected ? <>
                     <Button size="sm" icon={<RefreshCw aria-hidden />} busy={busy && !confirming} onClick={sync}>Sync now</Button>

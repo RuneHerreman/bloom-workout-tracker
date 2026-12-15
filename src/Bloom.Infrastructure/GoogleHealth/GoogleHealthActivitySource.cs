@@ -17,7 +17,8 @@ public sealed class GoogleHealthActivitySource(IHealthDataSource client, IGoogle
     public const int OverlapDays = 3;
 
     public string Name => GoogleHealthApiClient.SourceName;
-    public bool PushesActivities => true;
+    /// <summary>Google pushes per person: a connection with a webhook subscription counts as pushed (<c>SyncActivities.Due</c>).</summary>
+    public bool PushesActivities => false;
 
     /// <summary>Workouts are health data here: the Health data module gates them (cardio kinds also need the Cardio module).</summary>
     public bool IsEnabledFor(UserPreferences preferences) => preferences.HealthDataModule;
