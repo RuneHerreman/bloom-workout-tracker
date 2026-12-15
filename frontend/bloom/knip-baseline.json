@@ -5,7 +5,6 @@
   "exports src/features/logbook/api.ts createCardioSet",
   "exports src/features/logbook/api.ts createPlyometricSet",
   "exports src/features/logbook/api.ts createStrengthSet",
-  "exports src/features/logbook/api.ts getLog",
   "exports src/features/logbook/api.ts getPRs",
   "exports src/features/logbook/api.ts getVolume",
   "exports src/features/logbook/api.ts peekVolume",

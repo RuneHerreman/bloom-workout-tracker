@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { RotateCcw, Check, Undo2, AlertTriangle } from "lucide-react";
+import { RotateCcw, Check, AlertTriangle } from "lucide-react";
 import type { ImportResult } from "../logbook/api.ts";
+import Button from "../../components/ui/Button.tsx";
+import UndoImport from "./UndoImport.tsx";
 import Card from "../../components/ui/Card.tsx";
 
 export interface Done {
@@ -20,7 +21,6 @@ const fmtDay = (iso: string) => {
 // ── Done ──────────────────────────────────────────────────────────────────────
 
 function DoneStep({ done, onUndo, onAgain, onOpen }: { done: Done; onUndo: () => void; onAgain: () => void; onOpen: (path: string) => void }) {
-    const [confirming, setConfirming] = useState(false);
     const { result } = done;
     const weighIns = result.body?.imported ?? 0;
     const onlyBody = result.imported === 0 && weighIns > 0;
@@ -35,7 +35,7 @@ function DoneStep({ done, onUndo, onAgain, onOpen }: { done: Done; onUndo: () =>
                         ? `The ${plural(weighIns, "weigh-in")} from this import were removed.`
                         : `The ${plural(result.imported, "workout")}${done.templateIds.length ? `, ${plural(done.templateIds.length, "template")}` : ""}${done.exerciseIds.length ? `, ${plural(done.exerciseIds.length, "new exercise")}` : ""}${weighIns ? ` and ${plural(weighIns, "weigh-in")}` : ""} from this import were removed.`}
                 </p>
-                <button className="imp-btn primary" onClick={onAgain}>Import a file</button>
+                <Button variant="primary" onClick={onAgain}>Import a file</Button>
             </Card>
         );
     }
@@ -68,24 +68,16 @@ function DoneStep({ done, onUndo, onAgain, onOpen }: { done: Done; onUndo: () =>
             )}
             <div className="imp-row">
                 {onlyBody ? (
-                    <button className="imp-btn primary" onClick={() => onOpen("/insights/weight")}>See your trend</button>
+                    <Button variant="primary" onClick={() => onOpen("/insights/weight")}>See your trend</Button>
                 ) : (
                     <>
-                        <button className="imp-btn primary" onClick={() => onOpen("/logbook")}>Open logbook</button>
-                        <button className="imp-btn secondary" onClick={() => onOpen("/insights")}>See your progress</button>
+                        <Button variant="primary" onClick={() => onOpen("/logbook")}>Open logbook</Button>
+                        <Button variant="secondary" onClick={() => onOpen("/insights")}>See your progress</Button>
                     </>
                 )}
             </div>
             <div className="imp-undo">
-                {confirming ? (
-                    <>
-                        <span>Remove everything this import added?</span>
-                        <button className="imp-btn danger" onClick={onUndo}><Undo2 size={14} /> Yes, undo import</button>
-                        <button className="imp-btn ghost" onClick={() => setConfirming(false)}>Keep it</button>
-                    </>
-                ) : (
-                    <button className="imp-link" onClick={() => setConfirming(true)}><Undo2 size={14} /> Undo this import</button>
-                )}
+                <UndoImport label="Undo this import" onUndo={onUndo} />
             </div>
         </Card>
     );

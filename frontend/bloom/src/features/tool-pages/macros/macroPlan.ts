@@ -29,6 +29,8 @@ export interface MacroInputs {
     /** % of body weight per week, always positive; the goal gives the direction. */
     ratePct: number;
     proteinPerKg: number;
+    /** What Bloom measured you burn, from your food log and weight; leave it out to work it out from activity. */
+    measuredKcal?: number | null;
 }
 
 export interface MacroPlan {
@@ -53,7 +55,7 @@ export function macroPlan(i: MacroInputs): MacroPlan | null {
     const bmr = useKatch
         ? bmrKatch({ weightKg: i.weightKg, bodyFatPct: i.bodyFatPct! })
         : bmrMifflin({ weightKg: i.weightKg, heightCm: i.heightCm, age: i.age, sex: i.sex! });
-    const tdee = bmr * activityFactor(i.activity);
+    const tdee = i.measuredKcal ?? bmr * activityFactor(i.activity);
     const signed = i.goal === "lose" ? -i.ratePct : i.goal === "gain" ? i.ratePct : 0;
     const target = calorieTarget({ tdee, bmr, weightKg: i.weightKg, ratePctPerWeek: signed });
     const macros = macroTargets({ kcal: target.kcal, weightKg: i.weightKg, goal: i.goal, proteinPerKg: i.proteinPerKg });

@@ -19,10 +19,10 @@ export interface Leaderboard {
 
 export type LeaderboardMetric = "volume" | "prs" | "days";
 
-export const METRICS: { value: LeaderboardMetric; label: string; unit: string; describe: string }[] = [
-    { value: "volume", label: "Volume",      unit: "kg",   describe: "Reps × weight over working sets" },
-    { value: "prs",    label: "New PRs",     unit: "PRs",  describe: "Exercises where you beat your previous best" },
-    { value: "days",   label: "Active days", unit: "days", describe: "Days with at least one workout" },
+export const METRICS: { value: LeaderboardMetric; label: string; unit: string; describe: string; none: string }[] = [
+    { value: "volume", label: "Volume",      unit: "kg",   describe: "Reps × weight over working sets", none: "No lifting" },
+    { value: "prs",    label: "New PRs",     unit: "PRs",  describe: "Exercises where you beat your previous best", none: "No new PRs" },
+    { value: "days",   label: "Active days", unit: "days", describe: "Days with at least one workout", none: "No workouts" },
 ];
 
 export function metricValue(e: LeaderboardEntry, m: LeaderboardMetric): number {

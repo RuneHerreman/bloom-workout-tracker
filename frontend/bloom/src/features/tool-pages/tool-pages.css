@@ -26,6 +26,10 @@
     background: color-mix(in srgb, var(--surface-light) 92%, transparent);
     backdrop-filter: blur(8px);
 }
+/* Laid over the page, so showing it moves nothing. */
+.tool-peek.overlay { height: 2.75rem; margin-bottom: calc(-2.75rem - var(--grid-gap)); box-sizing: border-box; visibility: hidden; }
+.tool-peek.overlay.shown { visibility: visible; }
+.tool-peek.away { visibility: hidden; }
 .tool-peek span { font-size: var(--text-xs); color: var(--ink-muted); }
 .tool-peek b { font-size: var(--text-xl); font-weight: 400; color: var(--dark-text); font-variant-numeric: tabular-nums; }
 
@@ -41,22 +45,6 @@
     .tool-peek { display: flex; }
     .tool-rail { position: static; }
     .tool-rail, .tool-main { grid-column: auto; grid-row: auto; }
-}
-
-/* Segmented controls in the rail fill the width, each option the same size. */
-.tool-segmented { display: flex; width: 100%; box-sizing: border-box; }
-.tool-segmented .segmented-item { flex: 1 1 0; min-width: 0; padding-inline: 0.4rem; position: relative; font-variant-numeric: tabular-nums; }
-.tool-segmented .segmented-item:disabled { opacity: 0.55; cursor: not-allowed; }
-/* The usual pick for your goal: a small dot, so the choice stays yours. */
-.tool-segmented .segmented-item.suggested::after {
-    content: "";
-    position: absolute;
-    top: 0.25rem;
-    right: 0.3rem;
-    width: 0.3rem;
-    height: 0.3rem;
-    border-radius: 50%;
-    background: var(--viz-1);
 }
 
 /* − value + */
@@ -135,61 +123,14 @@
 .lift-picker-meta b { color: var(--ink-muted); font-weight: 400; }
 .lift-picker-empty { padding: 0.625rem; font-size: var(--text-sm); color: var(--ink-muted); }
 
-/* ── Choice list (activity) ── */
-
-.tool-choices { display: flex; flex-direction: column; gap: 0.3rem; }
-.tool-choice {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    padding: 0.5rem 0.7rem;
-    border: 0.0625rem solid var(--border-light);
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--ink);
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color var(--transition), background var(--transition);
-}
-.tool-choice:hover { border-color: var(--grey); }
-/* Picked: the app sidebar's faded green fill. */
-.tool-choice.active {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--primary-faded) 80%, transparent);
-}
-.tool-choice.active .tool-choice-title { color: var(--primary-transparent); font-weight: 550; }
-.tool-choice-title { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm); font-weight: 500; }
-.tool-choice-desc { font-size: var(--text-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.tool-tag {
-    padding: 0.05rem 0.4rem;
-    border-radius: 2rem;
-    background: color-mix(in srgb, var(--viz-1) 14%, transparent);
-    color: var(--primary);
-    font-size: var(--text-2xs);
-    font-weight: 500;
-}
+.tool-you-save { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; padding-top: 0.25rem; }
 
 /* ── "You" summary (macros) ── */
 
 .tool-you { display: flex; flex-direction: column; gap: 0.4rem; padding-bottom: 0.25rem; }
 .tool-you-head { display: flex; align-items: center; justify-content: space-between; }
-.tool-you-summary { margin: 0; font-size: var(--text-base); color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.4; }
 .tool-you-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
 .tool-you-fields .segmented { height: 2.5rem; align-items: stretch; }
-.tool-link-btn {
-    padding: 0.15rem 0.35rem;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--primary);
-    font-family: inherit;
-    font-size: var(--text-xs);
-    font-weight: 550;
-    cursor: pointer;
-}
-.tool-link-btn:hover { background: var(--surface-less-light); }
-
 /* ── Answer ── */
 
 .tool-hero {
@@ -218,40 +159,13 @@
 }
 .tool-muted { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.45; }
 /* A caveat that changes how to read the number: same weight, warmer colour. */
-.tool-note { margin: 0.2rem 0 0; font-size: var(--text-xs); color: var(--marker-warmup); line-height: 1.45; }
+.tool-note { margin: 0.2rem 0 0; font-size: var(--text-xs); color: color-mix(in srgb, var(--marker-warmup) 70%, var(--ink)); line-height: 1.45; }
 
 /* Beside the number when the card is wide, under it when not; as many columns as fit. */
 .tool-hero-stats {
     flex: 1 1 22rem;
     min-width: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-    gap: 0.9rem 1.5rem;
-    margin: 0;
-    padding-top: 0.2rem;
 }
-.tool-hero-stats > div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.tool-hero-stats dt { font-size: var(--text-xs); color: var(--ink-muted); }
-.tool-hero-stats dd {
-    margin: 0;
-    
-    font-size: var(--text-xl);
-    line-height: 1.2;
-    color: var(--dark-text);
-    font-variant-numeric: tabular-nums;
-}
-.tool-hero-stats dd.up { color: var(--viz-1); }
-.tool-hero-stats span { font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.35; max-width: 12rem; }
-
-.tool-hero-foot {
-    flex-basis: 100%;
-    margin: 0;
-    padding-top: 0.9rem;
-    font-size: var(--text-xs);
-    color: var(--ink-muted);
-}
-.tool-hero-foot b { color: var(--ink); font-weight: 550; }
-
 /* ── Tables ── */
 
 .tool-table-scroll { overflow-x: auto; margin-inline: -0.25rem; padding-inline: 0.25rem; }
@@ -289,60 +203,15 @@
 
 .tool-new-best { margin: 0; font-size: var(--text-sm); font-weight: 550; color: var(--viz-1); }
 
-.tool-suggest {
-    align-self: flex-start;
-    margin-top: 0.15rem;
-    padding: 0.45rem 0.7rem;
-    border: 0.0625rem dashed var(--border);
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--ink-muted);
-    font-family: inherit;
-    font-size: var(--text-sm);
-    text-align: left;
-    cursor: pointer;
-    transition: border-color var(--transition), color var(--transition), background var(--transition);
-}
-.tool-suggest b { color: var(--ink); font-weight: 550; }
-.tool-suggest:hover { border-style: solid; border-color: var(--primary-light); color: var(--ink); background: color-mix(in srgb, var(--primary-faded) 35%, transparent); }
-
 /* How the real trend compares with the plan. */
 .tool-check { margin: 0; padding: 0.55rem 0.8rem; border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.45; }
 .tool-check.ok { background: color-mix(in srgb, var(--primary-faded) 45%, transparent); color: var(--primary-transparent); }
 .tool-check.off { background: color-mix(in srgb, var(--marker-warmup) 12%, transparent); color: var(--ink); }
 
-/* "You": one row per value, icon and label on the left, value on the right. */
-.tool-you-rows { display: flex; flex-direction: column; margin: 0; }
-.tool-you-rows > div {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 1.85rem;
-    font-size: var(--text-sm);
-}
-.tool-you-rows > div:last-child { border-bottom: none; }
-.tool-you-rows dt { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-muted); }
-.tool-you-icon { flex-shrink: 0; color: var(--ink-muted); opacity: 0.8; }
-.tool-you-rows dd { margin: 0 0 0 auto; display: flex; align-items: baseline; gap: 0.4rem; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
-.tool-you-rows small { font-size: var(--text-2xs); font-weight: 400; color: var(--marker-warmup); }
-/* Weight too old to trust: the warm colour, and a small way to fix it in the same row. */
-.tool-you-rows > .stale .tool-you-icon, .tool-you-rows > .stale dt { color: var(--marker-warmup); }
 .tool-you-log { margin-left: 0.15rem; }
 /* The one deliberately small button: an inline "fix it" chip inside a stat row. */
 .tool-you-log .log-weight-trigger { min-height: 0; padding: 0.15rem 0.45rem; font-size: var(--text-2xs); gap: 0.25rem; }
 .tool-you-log .log-weight-trigger svg { width: 0.75rem; height: 0.75rem; }
-
-/* Rate buttons: kg a week, with the % under it. */
-.tool-segmented.two-line .segmented-item { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding-block: 0.3rem; line-height: 1.15; }
-.tool-segmented.two-line small { font-size: var(--text-2xs); color: var(--ink-muted); }
-
-.tool-dot-key { display: inline-block; width: 0.35rem; height: 0.35rem; margin: 0 0.1rem 0.1rem; border-radius: 50%; background: var(--viz-1); vertical-align: middle; }
-
-/* Activity: the current level, opening into the others. */
-.tool-choice-summary { border-color: var(--border); }
-.tool-choice-summary .tool-choice-title { width: 100%; }
-.tool-choice-chevron { margin-left: auto; color: var(--ink-muted); transition: transform var(--transition); }
-.tool-choice-summary[aria-expanded="true"] .tool-choice-chevron { transform: rotate(180deg); }
 
 /* ── Charts ── */
 
@@ -377,54 +246,36 @@
 
 /* ── Narrow ── */
 
+@media (max-width: 1024px) { .tool-peek.overlay + .tool-rail { margin-top: 1rem; } }
+
 @media (max-width: 1024px) {
-    .tool-hero-stats dd { font-size: var(--text-lg); }
     /* Insights hides a history table's 4th column on phones; every column matters here. */
     .tool-table th:nth-child(4), .tool-table td:nth-child(4) { display: table-cell; }
     .tool-table th, .tool-table td { padding-inline: 0.35rem; }
 }
 
-/* Your numbers: soft tiles instead of a ruled list. */
-.tool-you-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin: 0; }
-.tool-you-tiles > div { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--surface-light); }
-.tool-you-tiles dt { font-size: var(--text-xs); color: var(--ink-muted); }
-.tool-you-tiles dd { margin: 0; display: flex; align-items: baseline; gap: 0.4rem; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
-.tool-you-tiles small { font-size: var(--text-2xs); font-weight: 400; color: var(--marker-warmup); }
-.tool-you-tiles .stale dt { color: var(--marker-warmup); }
-/* Activity level: a trigger and a list, each level drawn as rising bars. */
-.level-picker { position: relative; }
-.level-trigger, .level-option {
+/* Activity level: a field-like trigger, each level drawn as rising bars. */
+.level-trigger {
     display: flex; align-items: center; gap: 0.75rem; width: 100%; box-sizing: border-box; text-align: left;
     padding: 0.6rem 0.8rem; font: inherit; color: var(--ink); background: var(--surface-lighter); cursor: pointer;
     border: 0.0625rem solid var(--border); border-radius: var(--radius-md);
 }
 .level-trigger { transition: border-color var(--transition); }
 .level-trigger:hover, .level-trigger[aria-expanded="true"] { border-color: var(--primary-light); }
-.level-trigger:focus-visible, .level-option:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0.0625rem; }
+.level-trigger:focus-visible { outline: 0.125rem solid var(--primary); outline-offset: 0.0625rem; }
 .level-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
 .level-text b { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-base); font-weight: 500; }
 .level-text small { font-size: var(--text-xs); color: var(--ink-muted); line-height: 1.35; }
 .level-text em { white-space: nowrap; font-style: normal; font-size: var(--text-2xs); font-weight: 500; padding: 0.05rem 0.4rem; border-radius: 999px; color: var(--primary-muted); background: color-mix(in srgb, var(--primary-light) 14%, transparent); }
 .level-chevron { flex-shrink: 0; color: var(--ink-muted); transition: transform var(--transition); }
 .level-trigger[aria-expanded="true"] .level-chevron { transform: rotate(180deg); }
-.level-check { flex-shrink: 0; color: var(--primary-light); }
 
 .level-bars { display: inline-flex; align-items: flex-end; gap: 0.15rem; flex-shrink: 0; width: 1.6rem; height: 1.25rem; }
 .level-bars > span { flex: 1; border-radius: 0.1rem; background: var(--border); }
 .level-bars > span.lit { background: var(--primary-light); }
 
-.level-list {
-    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 0.35rem);
-    display: flex; flex-direction: column; gap: 0.125rem; padding: 0.25rem;
-    background: var(--surface-lighter); border: 0.0625rem solid var(--border-light); border-radius: 0.625rem; box-shadow: var(--shadow-pop);
-    animation: level-in 0.12s ease-out;
-}
-.level-option { border-color: transparent; background: none; }
-.level-option:hover, .level-option:focus-visible { background: var(--surface-light); }
-.level-option.selected { background: var(--surface-light); }
-@keyframes level-in { from { opacity: 0; transform: translateY(-0.25rem); } }
-@media (prefers-reduced-motion: reduce) { .level-list { animation: none; } .level-chevron { transition: none; } }
-@media (max-width: 768px) { .level-trigger, .level-option { min-height: 2.75rem; } }
+@media (prefers-reduced-motion: reduce) { .level-chevron { transition: none; } }
+@media (max-width: 768px) { .level-trigger { min-height: 2.75rem; } }
 
 /* "Use as my plan" sits in the hero's bottom-right corner, beside the maintenance line, so it adds no height. */
 .tool-use-plan { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; margin-left: auto; }

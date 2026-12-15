@@ -23,6 +23,7 @@ export const routeLoaders = {
     "/leaderboard": () => import("./features/leaderboard/LeaderboardPage.tsx"),
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),
+    "/docs/api":   () => import("./features/docs/ApiDocsPage.tsx"),
     "/methods":     () => import("./features/methods/MethodsPage.tsx"),
     "/import":      () => import("./features/import/ImportPage.tsx"),
     "/insights/routes": () => import("./features/routes/RouteExplorerPage.tsx"),

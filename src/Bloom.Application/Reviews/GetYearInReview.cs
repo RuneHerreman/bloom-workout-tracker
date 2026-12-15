@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.TrainingLoad;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Reviews;
@@ -28,8 +29,8 @@ public sealed record YearActiveDay(DateOnly Date, int Sessions);
 public sealed record YearGoalWeeks(int WeeklyActiveDays, int Weeks, int WeeksReached);
 
 /// <param name="Current">The year's totals from <see cref="GetPeriodSummary"/>: sessions, volume, cardio, health averages.</param>
-/// <param name="Previous">The span of equal length right before the year (365 or 366 days), for "vs last year".</param>
-/// <param name="TrainingMinutes">Time on the clock: the logged duration of all working sets (cardio and timed sets).</param>
+/// <param name="Previous">The year before, for "vs last year": all of it, or up to today's date while the year is still going.</param>
+/// <param name="TrainingMinutes">About how long you trained: logged durations, plus <see cref="TrainingLoadOptions.MinutesPerSet"/> for every strength set without one (like the training load).</param>
 /// <param name="SessionsByMonth">Twelve numbers, January first.</param>
 /// <param name="Goal">The year as one period against the weekly goal; null when the user has no goal.</param>
 /// <param name="GoalWeeks">How many weeks hit the weekly goal; null when the user has no goal.</param>
@@ -56,7 +57,9 @@ public sealed record GetYearInReviewOutput(
 public class GetYearInReview(
     ICurrentUser currentUser,
     ITrainingHistoryQuery trainingQuery,
-    IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput> periodSummary
+    IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput> periodSummary,
+    TrainingLoadOptions loadOptions,
+    TimeProvider time
 ) : IUseCase<GetYearInReviewInput, GetYearInReviewOutput>
 {
     private const int TopExerciseCount = 5;
@@ -70,6 +73,11 @@ public class GetYearInReview(
         var last = new DateOnly(input.Year, 12, 31);
 
         var summary = await periodSummary.Execute(new GetPeriodSummaryInput(first, last), ct);
+
+        // A year that is still going is set against the same dates last year: eleven months against twelve always looks like a drop.
+        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var until = input.Year == today.Year ? today : last;
+        var before = await periodSummary.Execute(new GetPeriodSummaryInput(first.AddYears(-1), until.AddYears(-1)), ct);
 
         var history = await trainingQuery.Fetch(currentUser.UserId.Value, ToUtc(last.AddDays(1)), ct);
         var exercises = history.Exercises.ToDictionary(e => e.Id);
@@ -86,7 +94,7 @@ public class GetYearInReview(
         return new GetYearInReviewOutput(
             input.Year,
             summary.Current,
-            summary.Previous,
+            before.Current,
             TrainingMinutes(workouts),
             TopExercises(workouts, exercises),
             summary.Prs,
@@ -98,12 +106,12 @@ public class GetYearInReview(
             GoalWeeks(history.WeeklyActiveDaysGoal, first, last, perDay));
     }
 
-    private static int TrainingMinutes(List<LoggedWorkoutData> workouts) =>
+    /// <summary>Warm-ups count: they take time too.</summary>
+    private int TrainingMinutes(List<LoggedWorkoutData> workouts) =>
         (int)Math.Round(workouts
             .SelectMany(w => w.LoggedExercises)
             .SelectMany(e => e.Sets)
-            .Where(s => s.Marker != SetMarker.WarmUp && s.Duration is not null)
-            .Sum(s => s.Duration!.Value.TotalMinutes));
+            .Sum(s => s.Duration?.TotalMinutes ?? (s.Type == Domain.Exercises.Enums.ExerciseType.Cardio ? 0 : loadOptions.MinutesPerSet)));
 
     private static IReadOnlyList<YearTopExercise> TopExercises(List<LoggedWorkoutData> workouts, Dictionary<Guid, ExerciseData> exercises) =>
         workouts

@@ -1002,3 +1002,6 @@ button.hr-set-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--prim
 }
 .set-row:not(.swiping) > .set-swipe-remove { transition: transform 0.18s ease; }
 @media (prefers-reduced-motion: reduce) { .set-row > .set-swipe-remove { transition: none; } }
+
+/* A weight that looks like a typo: a question, not an error. */
+.log-weight-doubt { margin: 0; padding: 0.625rem 1.1rem 0.25rem; font-size: var(--text-sm); line-height: 1.4; color: color-mix(in srgb, var(--marker-warmup) 70%, var(--ink)); }

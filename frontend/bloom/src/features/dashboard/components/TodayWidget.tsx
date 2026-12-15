@@ -4,6 +4,7 @@ import CardHeader from "../../../components/ui/CardHeader.tsx";
 import UpNext from "./UpNext.tsx";
 import ProgramToday from "../../programs/ProgramToday.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
+import MethodLink from "../../methods/MethodLink.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { useFeature } from "../../../context/PreferencesContext.tsx";
 import { peekMe } from "../../auth/api.ts";
@@ -85,6 +86,7 @@ function TodayHealth() {
                         <ul className="today-reasons">
                             {readinessReasons(readiness).map(r => <li key={r}>{r}</li>)}
                         </ul>
+                        <MethodLink to="readiness" />
                     </InfoHint>
                 </div>
             )}

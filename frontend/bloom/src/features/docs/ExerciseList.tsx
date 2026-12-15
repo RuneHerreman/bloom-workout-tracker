@@ -1,5 +1,8 @@
 import { useDeferredValue, useMemo, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { Download } from "lucide-react";
+import Button from "../../components/ui/Button.tsx";
+import Input from "../../components/ui/Input.tsx";
+import Select from "../../components/ui/Select.tsx";
 import type { Exercise } from "../exercises/api.ts";
 import { downloadBlob } from "../export/exportData.ts";
 
@@ -33,18 +36,10 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
     return (
         <div className="docs-exercises">
             <div className="docs-exercises-bar">
-                <label className="docs-search">
-                    <Search size={14} />
-                    <input type="text" placeholder="Search by name or muscle…" value={query} onChange={e => { setQuery(e.target.value); setLimit(PAGE); }} aria-label="Search exercises" />
-                </label>
-                <div className="filter-chips">
-                    {(["All", "Strength", "Cardio", "Plyometric"] as const).map(t => (
-                        <button key={t} type="button" className={`filter-chip${type === t ? " active" : ""}`} aria-pressed={type === t} onClick={() => { setType(t); setLimit(PAGE); }}>{t}</button>
-                    ))}
-                </div>
-                <button type="button" className="docs-btn" onClick={() => downloadBlob(exercisesCsv(exercises), "bloom-exercises.csv")}>
-                    <Download size={13} /> Download all ({exercises.length})
-                </button>
+                <Input type="search" placeholder="Name or muscle" value={query} onChange={e => { setQuery(e.target.value); setLimit(PAGE); }} aria-label="Search exercises" />
+                <Select aria-label="Type" value={type} onChange={t => { setType(t as typeof type); setLimit(PAGE); }}
+                    options={[{ value: "All", label: "All types" }, { value: "Strength", label: "Strength" }, { value: "Cardio", label: "Cardio" }, { value: "Plyometric", label: "Plyometric" }]} />
+                <Button icon={<Download size={14} />} onClick={() => downloadBlob(exercisesCsv(exercises), "bloom-exercises.csv")}>Download all</Button>
             </div>
 
             <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Exercises">
@@ -64,7 +59,7 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
             </div>
             <div className="docs-exercises-foot">
                 <span className="docs-note">{filtered.length} of {exercises.length} exercises</span>
-                {filtered.length > limit && <button type="button" className="docs-btn" onClick={() => setLimit(l => l + PAGE)}>Show more</button>}
+                {filtered.length > limit && <Button variant="soft" onClick={() => setLimit(l => l + PAGE)}>Show more</Button>}
             </div>
         </div>
     );

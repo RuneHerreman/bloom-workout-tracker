@@ -22,6 +22,13 @@ describe("macroPlan", () => {
         expect(p.bmr).toBeCloseTo(370 + 21.6 * 68, 6);
     });
 
+    it("starts from the measured expenditure when there is one, like the weekly check-in", () => {
+        const p = macroPlan({ ...base, measuredKcal: 2300, goal: "lose", ratePct: 0.5 })!;
+        expect(p.maintenance).toBe(2300);
+        expect(p.kcal).toBe(1960); // 2300 − 440, above the floor of 1.1 × 1780 = 1958
+        expect(macroPlan({ ...base, measuredKcal: 1800 })!.kcal).toBe(1960); // the floor wins
+    });
+
     it("needs sex when there's no body fat reading", () => {
         expect(macroPlan({ ...base, sex: null })).toBeNull();
     });

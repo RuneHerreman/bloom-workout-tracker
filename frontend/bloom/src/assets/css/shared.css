@@ -66,7 +66,6 @@
     --radius-extra-sm:      0.15rem;
 
     /* Typography */
-    --serif: 'Newsreader', 'Source Serif Pro', Georgia, serif;
     --sans:  "Archivo", Arial, Helvetica, sans-serif;
     /* Page and section titles: the UI's sans, semibold and a touch tighter (Linear, Vercel, Strava). */
     --title-font: var(--sans);

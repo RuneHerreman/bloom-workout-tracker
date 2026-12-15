@@ -11,6 +11,7 @@ import { normalizeGroups, parseGroup } from "../../utils/exerciseGroups.ts";
 import { SET_COLUMNS } from "./exportData.ts";
 import { readXlsxSheet } from "./xlsxRead.ts";
 import { isBodyTable, parseBodyJson, parseBodyTable, type BodyUnit, type ParsedBody } from "./bodyImport.ts";
+import { readForeignTable } from "./foreignImport.ts";
 import { dayOf, detectDateOrder, timeOf, type DateOrder } from "./dates.ts";
 import { isMacroFactorTable, MACROFACTOR_EXPECTED, parseMacroFactor, type ParsedMacroFactor } from "./macroFactorImport.ts";
 
@@ -108,10 +109,14 @@ export interface ParsedFile {
      * decides it (no day above 12), so the person should be asked.
      */
     dateOrder: { used: DateOrder; ambiguous: boolean; sample?: string };
+    /** The app the file came from, when it isn't a Bloom file. */
+    source?: "Strong" | "Hevy";
+    /** Columns with data that Bloom doesn't know, so nothing is dropped without saying so. */
+    unusedColumns?: string[];
     /** Body log days (weight, body fat) in the file. */
     body: ParsedBody[];
     /**
-     * How the body log's weights were read, when the file has one from a plain table.
+     * How weights were read, when a body log or a Strong export doesn't name its unit.
      * `ambiguous` when the header has no unit and the values could be kg or lb.
      */
     bodyUnit: { used: BodyUnit; ambiguous: boolean; median: number } | null;
@@ -195,7 +200,7 @@ export async function parseImportFile(file: File, options: ParseOptions = {}): P
     if (ext === "csv") {
         const rows = parseCsv(await file.text());
         if (rows.length && isMacroFactorTable(rows[0])) return macroFactorFile(rows, "csv", file.name, options);
-        return rows.length && isBodyTable(rows[0]) ? bodyFile(rows, "csv", file.name, options) : parseTable(rows, "csv", file.name, options);
+        return rows.length && !readForeignTable(rows) && isBodyTable(rows[0]) ? bodyFile(rows, "csv", file.name, options) : parseSets(rows, "csv", file.name, options);
     }
     if (ext === "xlsx") {
         const buf = await file.arrayBuffer();
@@ -204,7 +209,7 @@ export async function parseImportFile(file: File, options: ParseOptions = {}): P
             // Not a Bloom workbook: its first sheet is either a body log or sets in Bloom's columns.
             const first = await readXlsxSheet(buf, "", { fallback: true });
             if (first?.length && isMacroFactorTable(first[0])) return macroFactorFile(first, "xlsx", file.name, options);
-            return first?.length && isBodyTable(first[0]) ? bodyFile(first, "xlsx", file.name, options) : parseTable(first ?? [], "xlsx", file.name, options);
+            return first?.length && !readForeignTable(first) && isBodyTable(first[0]) ? bodyFile(first, "xlsx", file.name, options) : parseSets(first ?? [], "xlsx", file.name, options);
         }
         const parsed = parseTable(sets, "xlsx", file.name, options);
         const body = await readXlsxSheet(buf, "Body", { fallback: false });
@@ -349,11 +354,13 @@ function parseJson(text: string, fileName: string): ParsedFile {
 
 // ── CSV / Excel (one row per set) ─────────────────────────────────────────────
 
-/** RFC 4180 CSV: quoted fields, doubled quotes, CRLF, BOM. */
+/** RFC 4180 CSV: quoted fields, doubled quotes, CRLF, BOM. Semicolons work too: Strong on Android and Excel in much of Europe write them. */
 export function parseCsv(text: string): string[][] {
     const rows: string[][] = [];
     let row: string[] = [], field = "", quoted = false;
     const src = text.replace(new RegExp("^\uFEFF"), "");
+    const firstLine = src.slice(0, src.search(/[\r\n]|$/));
+    const separator = firstLine.split(";").length > firstLine.split(",").length ? ";" : ",";
     for (let i = 0; i < src.length; i++) {
         const c = src[i];
         if (quoted) {
@@ -361,7 +368,7 @@ export function parseCsv(text: string): string[][] {
             else if (c === '"') quoted = false;
             else field += c;
         } else if (c === '"') quoted = true;
-        else if (c === ",") { row.push(field); field = ""; }
+        else if (c === separator) { row.push(field); field = ""; }
         else if (c === "\n" || c === "\r") {
             if (c === "\r" && src[i + 1] === "\n") i++;
             row.push(field); rows.push(row); row = []; field = "";
@@ -394,20 +401,45 @@ export function workoutProblems(w: ParsedWorkout, isBodyweight: (exerciseName: s
     return [...problems];
 }
 
+/** Sets in a table: Bloom's columns, or an export of Strong or Hevy. */
+function parseSets(rows: (string | number)[][], format: "csv" | "xlsx", fileName: string, options: ParseOptions): ParsedFile {
+    const foreign = readForeignTable(rows, options.bodyUnit);
+    return foreign
+        ? { ...parseTable(foreign.rows, format, fileName, options), source: foreign.app, bodyUnit: foreign.unit, unusedColumns: [] }
+        : parseTable(rows, format, fileName, options);
+}
+
+/** "Weight (kg)", "weight_lbs", "Distance km": the column and the unit its name carries. */
+function columnWithUnit(header: string[], name: string, units: string): { index: number; unit: string | null } {
+    const exact = header.indexOf(name);
+    if (exact >= 0) return { index: exact, unit: null };
+    const pattern = new RegExp(`^${name}[\\s_]*[(\\[]?(${units})[)\\]]?$`);
+    const index = header.findIndex(h => pattern.test(h));
+    return { index, unit: index >= 0 ? pattern.exec(header[index])![1] : null };
+}
+
 function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileName: string, options: ParseOptions = {}): ParsedFile {
     if (rows.length === 0) throw new ImportFileError("The file is empty.");
     const header = rows[0].map(h => String(h).trim().toLowerCase());
     const col = (name: (typeof SET_COLUMNS)[number]) => header.indexOf(name.toLowerCase());
+    const weightCol = columnWithUnit(header, "weight", "kgs?|lbs?|pounds?");
+    const distanceCol = columnWithUnit(header, "distance", "km|mi|miles?");
     const idx = {
         date: col("Date"), time: col("Time"), workout: col("Workout"), exercise: col("Exercise"),
         type: col("Exercise type"), muscles: col("Target muscles"), set: col("Set"), setType: col("Set type"),
-        reps: col("Reps"), weight: col("Weight"), weightUnit: col("Weight unit"), rir: col("RIR"),
-        distance: col("Distance"), distanceUnit: col("Distance unit"), duration: col("Duration"), durationS: col("Duration (s)"),
+        reps: col("Reps"), weight: weightCol.index, weightUnit: col("Weight unit"), rir: col("RIR"),
+        distance: distanceCol.index, distanceUnit: col("Distance unit"), duration: col("Duration"), durationS: col("Duration (s)"),
         gear: col("Gear"), exNote: col("Exercise note"), workoutNote: col("Workout note"), group: col("Superset"),
     };
     if (idx.date < 0 || idx.workout < 0 || idx.exercise < 0) {
-        throw new ImportFileError(`This doesn't look like a Bloom export: the first row needs at least the columns Date, Workout and Exercise${format === "xlsx" ? " (on the “Sets” sheet)" : ""}.`);
+        const found = rows[0].map(h => String(h).trim()).filter(Boolean).slice(0, 6).join(", ");
+        throw new ImportFileError(`Bloom needs the columns Date, Workout and Exercise${format === "xlsx" ? " (on the “Sets” sheet)" : ""}. This file has: ${found || "no column names"}.`);
     }
+
+    // Volume is worked out from reps and weight; every other unknown column with data is named in the review.
+    const known = new Set(Object.values(idx));
+    const unusedColumns = rows[0].map(h => String(h).trim())
+        .filter((h, i) => h && !known.has(i) && h.toLowerCase() !== "volume (kg)" && rows.some((r, n) => n > 0 && String(r[i] ?? "").trim() !== ""));
 
     const warnings: string[] = [];
     const workouts: ParsedWorkout[] = [];
@@ -474,10 +506,10 @@ function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileNam
             order: entry.sets.length,
             reps: asNumber(get(r, idx.reps)),
             weight,
-            weightUnit: weight != null ? asWeightUnit(get(r, idx.weightUnit)) : null,
+            weightUnit: weight != null ? asWeightUnit(get(r, idx.weightUnit) || weightCol.unit) : null,
             rir: asNumber(get(r, idx.rir)),
             distance,
-            distanceUnit: distance != null ? asDistanceUnit(get(r, idx.distanceUnit)) : null,
+            distanceUnit: distance != null ? asDistanceUnit(get(r, idx.distanceUnit) || distanceCol.unit) : null,
             duration,
             marker: asMarker(get(r, idx.setType), get(r, idx.set)),
         } as LoggedSet);
@@ -485,7 +517,7 @@ function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileNam
 
     for (const w of workouts) w.exercises = normalizeGroups(w.exercises);
 
-    return { format, fileName, workouts, templates: [], customExercises: [], warnings, dateOrder, body: [], bodyUnit: null };
+    return { format, fileName, workouts, templates: [], customExercises: [], warnings, unusedColumns, dateOrder, body: [], bodyUnit: null };
 }
 
 // ── Plan: match against this account ──────────────────────────────────────────

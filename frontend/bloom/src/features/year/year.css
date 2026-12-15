@@ -76,37 +76,20 @@
 .year-month.best .year-month-value { font-weight: 650; color: var(--ink); }
 .year-month-name { font-size: var(--text-2xs); color: var(--ink-muted); }
 
-/* Records timeline */
+/* Records */
 
-.year-timeline { list-style: none; margin: 0; padding: 0 0 0 1rem; display: flex; flex-direction: column; gap: 0.85rem; border-left: 0.125rem solid var(--border); }
-.year-timeline-row {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 0.75rem;
-    row-gap: 0.1rem;
-}
-.year-timeline-row::before {
-    content: "";
-    position: absolute;
-    left: -1.5625rem;
-    top: 0.35rem;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--accent);
-}
-.year-timeline-date { grid-column: 1 / -1; font-size: var(--text-2xs); font-weight: 550; color: var(--ink-muted); }
-.year-timeline-name { font-size: var(--text-sm); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.year-timeline-weight { font-size: var(--text-sm); font-weight: 550; color: var(--dark-text); font-variant-numeric: tabular-nums; }
-.year-timeline-meta { grid-column: 1 / -1; font-size: var(--text-2xs); color: var(--ink-muted); }
+.year-record-name { font-size: var(--text-base); font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.year-record-date { font-size: var(--text-xs); color: var(--ink-muted); }
+.year-record-value { display: flex; flex-direction: column; align-items: flex-end; font-size: var(--text-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.year-record-value b { font-size: var(--text-base); font-weight: 600; color: var(--ink); }
+.year-records-more { display: flex; justify-content: flex-end; }
 
 /* Share */
 
-.year-share { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
-.year-share-text { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
-.year-share-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.year-share-status { margin: 0; min-height: 1.2em; font-size: var(--text-sm); color: var(--ink); }
+.year-share { display: flex; flex-direction: column; gap: 0.875rem; }
+.year-share-image { display: block; width: 100%; max-width: 22rem; height: auto; aspect-ratio: 4 / 5; margin-inline: auto; border-radius: var(--radius-lg); }
+.year-share-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.year-share-actions > span { margin-right: auto; font-size: var(--text-sm); color: var(--ink-muted); }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 

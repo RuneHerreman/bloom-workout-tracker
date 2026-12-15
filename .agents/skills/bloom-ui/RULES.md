@@ -50,7 +50,7 @@ take something away.
 
 ## 4. Type and text
 - Only the scale in `shared.css`: `--text-2xs` 11 · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 18 ·
-  `xl` 22 · `2xl` 28 · `3xl` 40. Page and big titles use the serif; everything else the sans.
+  `xl` 22 · `2xl` 28 · `3xl` 40. One font everywhere: the sans. No serif.
 - Labels sit **4 px above** their input (`.ui-field { gap: 0.25rem }`); fields in a grid are `1rem` apart vertically.
 - Focus on inputs is the border colour, not a glow.
 - **Helper text only where the control isn't clear on its own.** Otherwise leave it out, or put it behind an ⓘ

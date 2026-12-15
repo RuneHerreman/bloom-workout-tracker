@@ -6,6 +6,9 @@ import type { Prepared } from "./importSession.ts";
 import type { Fixes, Choice } from "./importSession.ts";
 import { keyOf, statusOf } from "./importSession.ts";
 import type { ParsedBody } from "../export/bodyImport.ts";
+import Button from "../../components/ui/Button.tsx";
+import StatGrid from "../../components/ui/StatGrid.tsx";
+import Checkbox from "../../components/ui/Checkbox.tsx";
 import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -36,6 +39,7 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
     const { ok: importable, rejected } = prepared;
     const sets = importable.reduce((n, w) => n + w.exercises.reduce((m, e) => m + e.sets.length, 0), 0);
     const newExercises = keys.filter(k => choices.get(k)?.decision.kind === "create");
+    const matched = keys.filter(k => choices.get(k)?.decision.kind === "existing").length;
     const unchecked = keys.filter(k => statusOf(choices.get(k)) === "check").length;
     const { from, to } = useMemo(() => {
         const times = importable.map(w => w.loggedAt.getTime());
@@ -66,12 +70,21 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
         <div className="imp-step">
             <div className="imp-review">
                 <div className="imp-review-main">
-                    <div className="imp-metrics">
-                        <div className="imp-metric"><span>New workouts</span><b>{importable.length}</b>{from && to && <small>{fmtDate(from)} to {fmtDate(to)}</small>}</div>
-                        <div className="imp-metric"><span>Sets</span><b>{sets.toLocaleString("en-GB")}</b><small>across {plural(keys.length, "exercise")}</small></div>
-                        <div className="imp-metric"><span>New exercises</span><b>{newExercises.length}</b><small>{keys.length - newExercises.length} matched to yours</small></div>
-                        <div className="imp-metric"><span>Already in Bloom</span><b>{duplicates}</b><small>skipped</small></div>
-                    </div>
+                    <Card as="section" aria-label="In this file">
+                        <StatGrid stats={[
+                            { label: "New workouts", value: importable.length, note: from && to ? [...new Set([fmtDate(from), fmtDate(to)])].join(" to ") : undefined },
+                            { label: "Sets", value: sets.toLocaleString("en-GB"), note: `across ${plural(keys.length, "exercise")}` },
+                            { label: "New exercises", value: newExercises.length, note: `${matched} matched to yours` },
+                            ...(duplicates > 0 ? [{ label: "Already in Bloom", value: duplicates, note: "skipped" }] : []),
+                        ]} />
+                    </Card>
+
+                    {!!parsed.unusedColumns?.length && (
+                        <Card as="div" className="imp-warn">
+                            <p className="imp-warn-title"><AlertTriangle size={15} /> {parsed.unusedColumns.length === 1 ? "Column" : "Columns"} Bloom doesn't know</p>
+                            <p className="imp-muted">{parsed.unusedColumns.join(", ")}. Rename {parsed.unusedColumns.length === 1 ? "it" : "them"} if the data should come along.</p>
+                        </Card>
+                    )}
 
                     {months.length > 1 && (
                         <Card as="div" >
@@ -90,20 +103,14 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                     {fixable.filledReps.sets + fixable.zeroWeights.sets > 0 && (
                         <Card as="div" className="imp-fixes">
                             <p className="imp-eyebrow">Missing values</p>
-                            <label className="imp-fix">
-                                <input type="checkbox" checked={fixes.fillReps} onChange={e => setFixes({ ...fixes, fillReps: e.target.checked })} />
-                                <span>
-                                    <b>Fill in missing reps</b> with your usual reps for that exercise
-                                    {fixable.filledReps.sets > 0 && <small> · {plural(fixable.filledReps.sets, "set")} in {plural(fixable.filledReps.workouts, "workout")}, noted on the exercise</small>}
-                                </span>
-                            </label>
-                            <label className="imp-fix">
-                                <input type="checkbox" checked={fixes.zeroWeight} onChange={e => setFixes({ ...fixes, zeroWeight: e.target.checked })} />
-                                <span>
-                                    <b>Log sets without a weight as bodyweight</b> (0 kg)
-                                    {fixable.zeroWeights.sets > 0 && <small> · {plural(fixable.zeroWeights.sets, "set")} in {plural(fixable.zeroWeights.workouts, "workout")}</small>}
-                                </span>
-                            </label>
+                            <Checkbox checked={fixes.fillReps} onChange={e => setFixes({ ...fixes, fillReps: e.target.checked })} label={<>
+                                Fill in missing reps with your usual reps
+                                {fixable.filledReps.sets > 0 && <small> · {plural(fixable.filledReps.sets, "set")} in {plural(fixable.filledReps.workouts, "workout")}</small>}
+                            </>} />
+                            <Checkbox checked={fixes.zeroWeight} onChange={e => setFixes({ ...fixes, zeroWeight: e.target.checked })} label={<>
+                                Log sets without a weight as bodyweight (0 kg)
+                                {fixable.zeroWeights.sets > 0 && <small> · {plural(fixable.zeroWeights.sets, "set")} in {plural(fixable.zeroWeights.workouts, "workout")}</small>}
+                            </>} />
                         </Card>
                     )}
 
@@ -138,9 +145,9 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                     )}
 
                     {templates + existingTemplates > 0 && (
-                        <Card as="label" className="imp-check">
-                            <input type="checkbox" checked={withTemplates} onChange={e => setWithTemplates(e.target.checked)} />
-                            <span><b>Also add {plural(templates, "template")}</b>{existingTemplates > 0 && <small> · {existingTemplates} you already have are left as they are</small>}</span>
+                        <Card as="div" className="imp-check">
+                            <Checkbox checked={withTemplates} onChange={e => setWithTemplates(e.target.checked)}
+                                label={<>Also add {plural(templates, "template")}{existingTemplates > 0 && <small> · {existingTemplates} you already have stay as they are</small>}</>} />
                         </Card>
                     )}
                 </div>
@@ -175,13 +182,11 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
             </div>
 
             <div className="imp-footer" role="group" aria-label="Actions">
-                <button type="button" className="imp-btn ghost" onClick={onBack}><ArrowLeft size={15} /> Exercises</button>
-                <div className="imp-footer-right">
-                    {unchecked > 0 && <span className="imp-muted">{plural(unchecked, "exercise")} not checked: imported as suggested</span>}
-                    <button type="button" className="imp-btn primary" disabled={(importable.length === 0 && body.fresh.length === 0) || problems > 0} onClick={onImport}>
-                        <Upload size={15} /> Import {importable.length ? plural(importable.length, "workout") : plural(body.fresh.length, "weigh-in")}
-                    </button>
-                </div>
+                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>Back</Button>
+                {unchecked > 0 && <span className="imp-muted imp-footer-note">{plural(unchecked, "exercise")} not checked</span>}
+                <Button variant="primary" disabled={(importable.length === 0 && body.fresh.length === 0) || problems > 0} icon={<Upload aria-hidden />} onClick={onImport}>
+                    Import {importable.length ? plural(importable.length, "workout") : plural(body.fresh.length, "weigh-in")}
+                </Button>
             </div>
         </div>
     );

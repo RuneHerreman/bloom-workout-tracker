@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Download, Share2, Sprout, Trophy } from "lucide-react";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Download, Share2, Sprout, Trophy } from "lucide-react";
 import ReviewTile, { ReviewTileSkeletons } from "../review/ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
-import Button from "../../components/general/ButtonComponent.tsx";
+import Button from "../../components/ui/Button.tsx";
+import EmptyState from "../../components/ui/EmptyState.tsx";
+import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
+import PeriodSwitcher from "../../components/ui/PeriodSwitcher.tsx";
+import { metricPath } from "../insights/metrics.ts";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
@@ -12,7 +17,7 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { against, formatKg, formatMinutes, formatNumber, percentChange, signed } from "../review/format.ts";
 import { getYearInReview, type YearInReview } from "./api.ts";
 import { buildHeatmap } from "./heatmap.ts";
-import { buildShareCard, monthName, renderShareCardPng } from "./shareCard.ts";
+import { biggestGains, buildShareCard, monthName, renderShareCardPng, trainedTime } from "./shareCard.ts";
 import "../../assets/css/review-shared.css";
 import "./year.css";
 
@@ -39,40 +44,38 @@ function Heatmap({ year, data }: { year: number; data: YearInReview }) {
     return (
         <Card as="section" aria-label="Your year, day by day">
             <CardHeader title="Your year, day by day" subtitle={`${formatNumber(days, 0)} days with a workout`} />
-                <>
-                    <div className="year-heat-scroll" tabIndex={0} role="region" aria-label="Calendar of your workouts">
-                        <div
-                            className="year-heat"
-                            role="img"
-                            aria-label={`Calendar of ${year}: ${formatNumber(days, 0)} days with a workout, ${formatNumber(data.current.sessions, 0)} workouts in total`}
-                            style={{ gridTemplateColumns: `1.75rem repeat(${map.weeks.length}, minmax(0, 1fr))` }}
-                        >
-                            {map.weeks.map((_, w) => (
-                                <span key={`m${w}`} className="year-heat-month" aria-hidden style={{ gridColumn: w + 2, gridRow: 1 }}>
-                                    {monthAt.has(w) ? monthName(monthAt.get(w)!).slice(0, 3) : ""}
-                                </span>
-                            ))}
-                            {WEEKDAY_LABELS.map((label, d) => (
-                                <span key={`d${d}`} className="year-heat-weekday" aria-hidden style={{ gridColumn: 1, gridRow: d + 2 }}>{label}</span>
-                            ))}
-                            {map.weeks.map((column, w) => column.map((cell, d) => (
-                                <span
-                                    key={`${w}-${d}`}
-                                    className="year-cell"
-                                    data-level={cell.level}
-                                    aria-hidden
-                                    title={cell.date ? `${shortDate(cell.date)}: ${cell.sessions === 0 ? "rest" : `${cell.sessions} ${cell.sessions === 1 ? "workout" : "workouts"}`}` : undefined}
-                                    style={{ gridColumn: w + 2, gridRow: d + 2 }}
-                                />
-                            )))}
-                        </div>
+                <div className="year-heat-scroll" tabIndex={0} role="region" aria-label="Calendar of your workouts">
+                    <div
+                        className="year-heat"
+                        role="img"
+                        aria-label={`Calendar of ${year}: ${formatNumber(days, 0)} days with a workout, ${formatNumber(data.current.sessions, 0)} workouts in total`}
+                        style={{ gridTemplateColumns: `1.75rem repeat(${map.weeks.length}, minmax(0, 1fr))` }}
+                    >
+                        {map.weeks.map((_, w) => (
+                            <span key={`m${w}`} className="year-heat-month" aria-hidden style={{ gridColumn: w + 2, gridRow: 1 }}>
+                                {monthAt.has(w) ? monthName(monthAt.get(w)!).slice(0, 3) : ""}
+                            </span>
+                        ))}
+                        {WEEKDAY_LABELS.map((label, d) => (
+                            <span key={`d${d}`} className="year-heat-weekday" aria-hidden style={{ gridColumn: 1, gridRow: d + 2 }}>{label}</span>
+                        ))}
+                        {map.weeks.map((column, w) => column.map((cell, d) => (
+                            <span
+                                key={`${w}-${d}`}
+                                className="year-cell"
+                                data-level={cell.level}
+                                aria-hidden
+                                title={cell.date ? `${shortDate(cell.date)}: ${cell.sessions === 0 ? "rest" : `${cell.sessions} ${cell.sessions === 1 ? "workout" : "workouts"}`}` : undefined}
+                                style={{ gridColumn: w + 2, gridRow: d + 2 }}
+                            />
+                        )))}
                     </div>
-                    <div className="year-heat-legend" aria-hidden>
-                        <span>Rest</span>
-                        {[0, 1, 2, 3].map(l => <span key={l} className="year-cell" data-level={l} />)}
-                        <span>3+ workouts</span>
-                    </div>
-                </>
+                </div>
+                <div className="year-heat-legend" aria-hidden>
+                    <span>Rest</span>
+                    {[0, 1, 2, 3].map(l => <span key={l} className="year-cell" data-level={l} />)}
+                    <span>3+ workouts</span>
+                </div>
         </Card>
     );
 }
@@ -123,24 +126,43 @@ function Months({ data }: { data: YearInReview }) {
     );
 }
 
+/** How many records show before "See all". */
+const TOP_GAINS = 3;
+
+/** The biggest jumps first; the rest are a click away. Each opens the exercise's records. */
 function Records({ prs }: { prs: YearInReview["prs"] }) {
+    const navigate = useNavigate();
+    const [all, setAll] = useState(false);
+    const gains = useMemo(() => {
+        const credible = biggestGains(prs);
+        return [...credible, ...prs.filter(p => !credible.includes(p))];
+    }, [prs]);
+    const shown = all ? gains : gains.slice(0, TOP_GAINS);
+
     return (
         <Card as="section" aria-label="Personal records">
-            <CardHeader title="Personal records" subtitle="Each exercise's heaviest set, in the order you set them" />
+            <CardHeader title="Personal records" subtitle={prs.length > TOP_GAINS && !all ? "Your biggest gains" : undefined} />
             {prs.length === 0
-                ? <p className="review-empty"><Trophy size={16} aria-hidden /> No new records this year.</p>
+                ? <EmptyState icon={<Trophy size={18} />}>No new records this year.</EmptyState>
                 : (
-                    <ol className="year-timeline">
-                        {prs.map(p => (
-                            <li key={p.exerciseId} className="year-timeline-row">
-                                <span className="year-timeline-date">{shortDate(p.date)}</span>
-                                <span className="year-timeline-name">{p.exerciseName}</span>
-                                <span className="year-timeline-weight">{formatNumber(p.weightKg)} kg</span>
-                                <span className="year-timeline-meta">{signed(p.weightKg - p.previousBestKg)} kg on {formatNumber(p.previousBestKg)} kg</span>
-                            </li>
+                    <ListCard label="Records" flat>
+                        {shown.map(p => (
+                            <ListCardItem
+                                key={p.exerciseId}
+                                onClick={() => navigate(metricPath("lifts", p.exerciseId))}
+                                trailing={<span className="year-record-value"><b>{formatNumber(p.weightKg)} kg</b><span>{signed(p.weightKg - p.previousBestKg)} kg</span></span>}
+                            >
+                                <span className="year-record-name">{p.exerciseName}</span>
+                                <span className="year-record-date">{shortDate(p.date)}</span>
+                            </ListCardItem>
                         ))}
-                    </ol>
+                    </ListCard>
                 )}
+            {prs.length > TOP_GAINS && (
+                <div className="year-records-more">
+                    <Button variant="link" onClick={() => setAll(a => !a)} aria-expanded={all}>{all ? "Show fewer" : `See all ${prs.length}`}</Button>
+                </div>
+            )}
         </Card>
     );
 }
@@ -158,50 +180,71 @@ function Highlights({ facts }: { facts: Fact[] }) {
     );
 }
 
-/** Saves the summary card as a picture. It holds totals and exercise names only: no maps, routes or places. */
+/** The summary card as a picture, shown before you save it. It holds totals and exercise names only: no maps, routes or places. */
 function ShareImage({ data, showCardio }: { data: YearInReview; showCardio: boolean }) {
-    const [busy, setBusy] = useState(false);
+    const [image, setImage] = useState<{ blob: Blob; url: string } | "failed" | null>(null);
     const [status, setStatus] = useState<string | null>(null);
     const canShare = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+    const card = useMemo(() => buildShareCard(data, { showCardio }), [data, showCardio]);
 
-    async function make(share: boolean) {
-        setBusy(true);
-        setStatus(null);
+    useEffect(() => {
+        let cancelled = false;
+        let url: string | undefined;
+        renderShareCardPng(card)
+            .then(blob => {
+                if (cancelled) return;
+                url = URL.createObjectURL(blob);
+                setImage({ blob, url });
+            })
+            .catch(() => { if (!cancelled) setImage("failed"); });
+        return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+    }, [card]);
+
+    if (image === "failed") return null;
+    const name = `bloom-${data.year}.png`;
+
+    function save() {
+        if (!image || image === "failed") return;
+        const a = document.createElement("a");
+        a.href = image.url;
+        a.download = name;
+        a.click();
+        setStatus("Image saved.");
+    }
+
+    async function share() {
+        if (!image || image === "failed") return;
+        const file = new File([image.blob], name, { type: "image/png" });
+        if (!navigator.canShare?.({ files: [file] })) return save();
         try {
-            const blob = await renderShareCardPng(buildShareCard(data, { showCardio }));
-            const file = new File([blob], `bloom-${data.year}.png`, { type: "image/png" });
-            if (share && navigator.canShare?.({ files: [file] })) {
-                await navigator.share({ files: [file], title: `My ${data.year} on Bloom` });
-                setStatus("Shared.");
-            } else {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = file.name;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                setStatus("Image saved.");
-            }
+            await navigator.share({ files: [file], title: card.title });
         } catch (e) {
-            if ((e as Error).name !== "AbortError") setStatus("Couldn't make the image. Try again.");
-        } finally {
-            setBusy(false);
+            if ((e as Error).name !== "AbortError") setStatus("Couldn't share it. Save the image instead.");
         }
     }
 
     return (
         <Card as="section" aria-label="Share your year">
-            <CardHeader title="Share your year" subtitle="A picture with your totals" />
-                <div className="year-share">
-                    <p className="year-share-text">Your totals and top exercises on one card. It never includes maps, routes or places{canShare ? "" : ", and nothing leaves your device"}.</p>
-                    <div className="year-share-actions">
-                        <Button text={busy ? "Making image…" : "Save image"} style="green" icon={<Download size={14} />} disabled={busy} onClick={() => make(false)} />
-                        {canShare && <Button text="Share" style="white" icon={<Share2 size={14} />} disabled={busy} onClick={() => make(true)} />}
-                    </div>
-                    <p className="year-share-status" role="status">{status}</p>
+            <CardHeader title="Share your year" subtitle="No maps, places or body weight on it" />
+            <div className="year-share">
+                {image
+                    ? <img className="year-share-image" src={image.url} width={1080} height={1350} alt={`${card.title}: ${card.subtitle}`} />
+                    : <Skeleton height="auto" radius="var(--radius-lg)" className="year-share-image" />}
+                <div className="year-share-actions">
+                    <span role="status">{status}</span>
+                    {canShare && <Button icon={<Share2 size={14} />} disabled={!image} onClick={share}>Share</Button>}
+                    <Button variant="primary" icon={<Download size={14} />} disabled={!image} onClick={save}>Save image</Button>
                 </div>
+            </div>
         </Card>
     );
+}
+
+/** A change only says something when there was something to change from: +7,638% is noise. */
+const MAX_CHANGE = 300;
+function change(now: number, before: number): number | undefined {
+    const pct = percentChange(now, before);
+    return pct !== undefined && Math.abs(pct) <= MAX_CHANGE ? pct : undefined;
 }
 
 function YearContent({ data }: { data: YearInReview }) {
@@ -213,17 +256,13 @@ function YearContent({ data }: { data: YearInReview }) {
 
     const { current: cur, previous: prev, year } = data;
     const hasPrev = prev.sessions > 0;
-    const cmp = (before: number, fmt: (n: number) => string = formatNumber) => hasPrev ? against(fmt(before), null, `in ${year - 1}`) : "first year on record";
+    const when = year === new Date().getFullYear() ? `by now in ${year - 1}` : `in ${year - 1}`;
+    const cmp = (before: number, fmt: (n: number) => string = formatNumber) => hasPrev ? against(fmt(before), null, when) : undefined;
 
     if (cur.sessions === 0) {
         return (
             <div className="review-body">
-                <Card as="section" className="year-hero" aria-labelledby="year-hero-title">
-                    <Sprout size={28} aria-hidden className="year-hero-icon" />
-                    <h2 id="year-hero-title" className="year-hero-title">Nothing logged in {year}</h2>
-                    <p className="year-hero-text">Log a workout and your year starts to fill in here.</p>
-                    <Link to="/logbook" className="review-link">Open the logbook</Link>
-                </Card>
+                <EmptyState variant="block" icon={<Sprout size={20} />} action={<Button variant="soft" to="/logbook">Open the logbook</Button>}>Nothing logged in {year}.</EmptyState>
             </div>
         );
     }
@@ -262,15 +301,15 @@ function YearContent({ data }: { data: YearInReview }) {
 
             <div className="review-tiles">
                 {cur.volumeKg > 0 && (
-                    <ReviewTile label="Lifted" value={formatKg(cur.volumeKg)} change={percentChange(cur.volumeKg, prev.volumeKg)} caption={cmp(prev.volumeKg, formatKg)} />
+                    <ReviewTile label="Lifted" value={formatKg(cur.volumeKg)} change={change(cur.volumeKg, prev.volumeKg)} caption={cmp(prev.volumeKg, formatKg)} />
                 )}
                 {data.trainingMinutes > 0 && (
-                    <ReviewTile label="Time logged" value={formatMinutes(data.trainingMinutes)} caption="from set durations" />
+                    <ReviewTile label="Time trained" value={trainedTime(data)} caption={cur.sets > 0 ? "at 3 minutes a strength set" : undefined} />
                 )}
                 {showCardio && cur.cardio.distanceKm > 0 && (
-                    <ReviewTile label="Distance" value={formatNumber(cur.cardio.distanceKm)} unit="km" change={percentChange(cur.cardio.distanceKm, prev.cardio.distanceKm)} caption={cmp(prev.cardio.distanceKm, n => `${formatNumber(n)} km`)} />
+                    <ReviewTile label="Distance" value={formatNumber(cur.cardio.distanceKm)} unit="km" change={change(cur.cardio.distanceKm, prev.cardio.distanceKm)} caption={cmp(prev.cardio.distanceKm, n => `${formatNumber(n)} km`)} />
                 )}
-                <ReviewTile label="Working sets" value={formatNumber(cur.sets, 0)} change={percentChange(cur.sets, prev.sets)} caption={cmp(prev.sets)} />
+                <ReviewTile label="Working sets" value={formatNumber(cur.sets, 0)} change={change(cur.sets, prev.sets)} caption={cmp(prev.sets)} />
             </div>
 
             <Heatmap year={year} data={data} />
@@ -286,7 +325,6 @@ function YearContent({ data }: { data: YearInReview }) {
                     <ShareImage data={data} showCardio={showCardio} />
                 </div>
             </div>
-            <p className="review-foot">Days are counted in UTC. {year - 1 >= MIN_YEAR && "Comparisons are with the stretch of equal length right before the year."}</p>
         </div>
     );
 }
@@ -300,14 +338,15 @@ function YearInReviewPage() {
     const valid = /^\d{4}$/.test(param ?? "") && year >= MIN_YEAR && year <= thisYear;
 
     const [result, setResult] = useState<{ year: number; data?: YearInReview; error?: string } | null>(null);
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         if (!valid) return;
         let cancelled = false;
         getYearInReview(year)
             .then(data => { if (!cancelled) setResult({ year, data }); })
-            .catch(() => { if (!cancelled) setResult({ year, error: "Couldn't load this review." }); });
+            .catch(() => { if (!cancelled) setResult({ year, error: "Couldn't load your year." }); });
         return () => { cancelled = true; };
-    }, [valid, year]);
+    }, [valid, year, attempt]);
     const settled = result?.year === year ? result : null;
 
     // A made-up or future year in the address bar lands on this year.
@@ -319,14 +358,12 @@ function YearInReviewPage() {
                 title={`${year} in review`}
                 subtitle={year === thisYear ? "Your year so far" : "Your year in training"}
                 action={
-                    <div className="review-week-switch" role="group" aria-label="Choose year">
-                        <button type="button" onClick={() => navigate(`/year/${year - 1}`, { replace: true })} disabled={year <= MIN_YEAR} aria-label="Previous year"><ChevronLeft size={16} /></button>
-                        <span className="review-week-label" aria-live="polite">{year}</span>
-                        <button type="button" onClick={() => navigate(`/year/${year + 1}`, { replace: true })} disabled={year >= thisYear} aria-label="Next year"><ChevronRight size={16} /></button>
-                    </div>
+                    <PeriodSwitcher unit="year" value={String(year)}
+                        onPrevious={() => navigate(`/year/${year - 1}`, { replace: true })} previousDisabled={year <= MIN_YEAR}
+                        onNext={() => navigate(`/year/${year + 1}`, { replace: true })} nextDisabled={year >= thisYear} />
                 }
             />
-            {settled?.error && <div className="error-banner review-error">{settled.error}</div>}
+            {settled?.error && <LoadFailed onRetry={() => { setResult(null); setAttempt(a => a + 1); }}>{settled.error}</LoadFailed>}
             {settled?.data && loaded ? <YearContent data={settled.data} /> : !settled?.error && <YearSkeleton />}
         </div>
     );

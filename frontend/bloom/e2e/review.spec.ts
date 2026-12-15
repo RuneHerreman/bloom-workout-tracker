@@ -68,6 +68,19 @@ test.describe("weekly review", () => {
             await expect(p.getByRole("button", { name: "Next week" })).toBeEnabled();
         });
     });
+
+    test("/review/week (pick a week from the calendar)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop", "phones use their own date wheel");
+        await page.goto("/review/week/2026-W11");
+        await page.getByRole("button", { name: "2026 W11" }).click();
+        const calendar = page.getByRole("dialog", { name: "Pick a week" });
+        await expect(calendar.locator(".ui-cal-day.picked")).toHaveCount(7);
+        await calendar.locator('[data-date="2026-03-05"]').hover();
+        await expect(calendar.locator(".ui-cal-day.hovered")).toHaveCount(7);
+        await calendar.locator('[data-date="2026-03-05"]').click();
+        await expect(page).toHaveURL(/\/review\/week\/2026-W10$/);
+        await expect(calendar).toHaveCount(0);
+    });
 });
 
 // The year in review (#84). The API answer is mocked so every section has something in it; the toggles then decide what shows.
@@ -145,5 +158,15 @@ test.describe("year in review", () => {
             await expect(p).toHaveURL(/\/year\/2024$/);
             await expect(p.getByRole("heading", { name: "2024 in review" })).toBeVisible();
         });
+    });
+
+    test("/year/2025 (a failed load can be tried again)", async ({ page }) => {
+        let fail = true;
+        await page.route(url => /\/api\/review\/year\/\d+$/.test(url.pathname), route => fail ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: yearFor(2025) }));
+        await page.goto("/year/2025");
+        await expect(page.getByText("Couldn't load your year.")).toBeVisible();
+        fail = false;
+        await page.getByRole("button", { name: "Try again" }).click();
+        await expect(page.getByRole("heading", { name: "Personal records" })).toBeVisible();
     });
 });

@@ -63,6 +63,24 @@ public sealed class GetMonthlyLeaderboardTests
     }
 
     [Fact]
+    public async Task Execute_ShouldLeaveOutSetsTooHeavyToBeTrue()
+    {
+        var logs = new[]
+        {
+            Log(_alice, February, _bench, Set(5, 100m)),
+            Log(_alice, March, _bench, Set(10, 9999m), Set(10, 100m)),
+            Log(_alice, March, _squat, Set(5, 1000m)),
+        };
+
+        var entry = Assert.Single((await BuildUseCase(_alice, logs, User(_alice, "alice"))
+            .Execute(new GetMonthlyLeaderboardInput(2026, 3))).Entries);
+
+        Assert.Equal(1000m + 5000m, entry.TotalVolumeKg);
+        Assert.Equal(0, entry.NewPrs);
+        Assert.Equal(2, entry.Workouts);
+    }
+
+    [Fact]
     public async Task Execute_ShouldCountTheTotalLoadOfBodyweightSets()
     {
         // 10 × (80 + 10) and 10 × (80 − 20).

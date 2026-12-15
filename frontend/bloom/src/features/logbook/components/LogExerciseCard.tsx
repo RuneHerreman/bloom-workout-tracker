@@ -1,10 +1,11 @@
 import { newId } from "../../../utils/id.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
-import { useState, useRef } from "react";
+import { useMemo, useState, useRef } from "react";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { LoggedExercise, LoggedSet } from "../api.ts";
+import { peekLogs, type LoggedExercise, type LoggedSet } from "../api.ts";
+import { bestLoggedKg, weightDoubt } from "../weightDoubt.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import LogSortableSetRow, { type LogRowItem } from "./LogSortableSetRow.tsx";
@@ -159,6 +160,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const exerciseName = exerciseInfo?.name ?? "Unknown exercise";
     const isCardio = exerciseType === "Cardio";
     const bodyweight = !!exerciseInfo?.bodyweightShare;
+    const bestKg = useMemo(() => bestLoggedKg(peekLogs() ?? [], exercise.exerciseId, activityId), [exercise.exerciseId, activityId]);
+    // Bodyweight exercises only log the difference, so there twice as much is normal.
+    const doubt = isCardio || bodyweight ? null : weightDoubt(items.map(i => i.set), bestKg);
     const cardioModule = useFeature("cardio");
     const { preferences } = usePreferences();
     const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}${bodyweight ? " is-bodyweight" : ""}`;
@@ -268,6 +272,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     </SortableContext>
                 </DndContext>
             </section>
+            {doubt && <p className="log-weight-doubt" role="status">{doubt}</p>}
             <section className="exercise-footer">
                 <Button text="Add set" style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
                 {!noteOpen && onNoteChange && (

@@ -32,7 +32,7 @@ export interface YearGoalWeeks {
     weeksReached: number;
 }
 
-/** The year's totals plus what only a year has. `previous` is the span of equal length before it; `sessionsByMonth` has twelve numbers. */
+/** The year's totals plus what only a year has. `previous` is the year before, up to today's date while this one is still going; `sessionsByMonth` has twelve numbers. */
 export interface GetYearInReviewOutput {
     year: number;
     current: PeriodMetrics;
@@ -65,3 +65,10 @@ export function getYearInReview(year: number): Promise<YearInReview> {
     }
     return hit;
 }
+
+/** The year worth looking back on: this one, or in January the one that just ended. */
+export const recapYear = (now: Date) => now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+
+/** Mid-December to mid-January, when everyone looks back: the dashboard points at the review then. */
+export const isRecapSeason = (now: Date) =>
+    (now.getMonth() === 11 && now.getDate() >= 15) || (now.getMonth() === 0 && now.getDate() <= 15);

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import "./ui.css";
 
 /** A list where every row is its own small card with a gap between rows: no hairlines. `flat` drops the cards: bare rows that tint on hover, like the logbook list. */
@@ -10,7 +10,8 @@ interface ListCardItemProps {
     children: ReactNode;
     leading?: ReactNode;
     trailing?: ReactNode;
-    onClick?: () => void;
+    /** The event's `currentTarget` is the row: the anchor for a `Sheet` about it. */
+    onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
     /** Keyboard focus in a list that is steered from elsewhere (a search field): the row looks hovered. */
     highlighted?: boolean;
     /** Buttons of their own, beside the row's button (never inside it). */
