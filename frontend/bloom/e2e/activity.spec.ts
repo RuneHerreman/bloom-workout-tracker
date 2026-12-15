@@ -10,7 +10,7 @@ test.describe("activity page", () => {
     const mock = async (page: Page, hr = true, zones = false) => {
         await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/streams`), route => route.fulfill({ json: streamsFixture({ hr, zones }) }));
         await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/best-efforts`), route => route.fulfill({ json: bestEffortsFixture() }));
-        await page.route(url => url.hostname.endsWith("tile.openstreetmap.org"), route => route.abort());
+        await page.route(url => url.hostname.endsWith("openfreemap.org"), route => route.abort());
     };
     const allOff = (info: TestInfo) => info.project.name.endsWith("-all-off");
 
