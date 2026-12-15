@@ -1,3 +1,4 @@
+import StatGrid from "../../../components/ui/StatGrid.tsx";
 import { useMemo } from "react";
 import { formatClock, formatKm, formatPaceMinKm, isSpeedSport, paceMinKm, speedKmh, type Streams } from "../activityData.ts";
 import { rangeStats, type Range } from "../rangeStats.ts";
@@ -28,14 +29,7 @@ function SelectionStats({ streams, range, onClear }: { streams: Streams; range: 
                 </h3>
                 <button type="button" className="activity-selection-clear" onClick={onClear}>Clear</button>
             </div>
-            <dl className="activity-summary activity-selection-stats">
-                {tiles.map(t => (
-                    <div key={t.label} className="activity-stat">
-                        <dt>{t.label}</dt>
-                        <dd>{t.value}{t.unit && <span className="activity-stat-unit"> {t.unit}</span>}</dd>
-                    </div>
-                ))}
-            </dl>
+            <div className="activity-selection-stats"><StatGrid stats={tiles} /></div>
         </div>
     );
 }

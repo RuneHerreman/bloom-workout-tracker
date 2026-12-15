@@ -103,10 +103,12 @@ function ActivityMap({ streams, cursor, onCursor, selection }: Props) {
                     <CircleMarker center={positions[positions.length - 1]} radius={6} className="activity-map-end" />
                     {at && (
                         <CircleMarker center={at} radius={8} className="activity-map-cursor">
-                            {metric && <Tooltip permanent direction="top" offset={[0, -8]} className="route-tooltip"
+                            {/* `auto`: beside the marker, towards the middle of the map, so its edge never cuts the value. */}
+                            {metric && <Tooltip permanent direction="auto" offset={[10, 0]} className="route-tooltip"
                                 // The same value is in the charts' cursor readout; a nameless role="tooltip" would only add noise (and fail axe).
                                 eventHandlers={{ add: e => (e.target as LeafletTooltip).getElement()?.setAttribute("aria-hidden", "true") }}>
                                 {describeValue(infos[metric], here)}
+                                {here != null && infos[metric].also && <><br />{infos[metric].also(here)}</>}
                             </Tooltip>}
                         </CircleMarker>
                     )}

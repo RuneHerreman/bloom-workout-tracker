@@ -176,7 +176,7 @@
     position: absolute;
     top: 0.75rem;
     left: 0.75rem;
-    max-width: calc(100% - 1.5rem);
+    right: 0.75rem;
     box-sizing: border-box;
     z-index: 500;
     display: flex;
@@ -239,6 +239,12 @@
     .rx-map-wrap .leaflet-control-zoom { display: none; } /* pinch to zoom; the buttons sat on the list */
     .route-explorer { min-height: 26rem; }
     .route-explorer .header-subtitle { display: none; }
+}
+
+/* Small phones: tighter, so the distance isn't cut. */
+@media (max-width: 480px) {
+    .rx-topbar { gap: 0.5rem; padding-left: 1rem; }
+    .rx-topbar .rx-stats { gap: 0.75rem; }
 }
 
 /* A phone on its side (about 390 px tall, minus the tab bar): the page must fit the screen, or the map's lower

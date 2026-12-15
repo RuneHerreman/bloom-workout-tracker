@@ -20,6 +20,8 @@ export interface ChartSpec {
     color: string;
     values: Series;
     format: (v: number) => string;
+    /** The same value in a second unit, shown after the hovered one ("12.6 km/h" next to a pace). */
+    also?: (v: number) => string;
     /** Axis tick label; defaults to `format`. */
     formatAxis?: (v: number) => string;
     /** Draw as a filled area (elevation). */
@@ -251,7 +253,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
             <div data-testid={`${spec.key}-value`} aria-live="off">
                 <ChartReadout compact
                     rest={{ label: spec.title, value: spec.summary ?? "" }}
-                    hovered={cursor != null ? { label: at ? `${spec.title} · ${at}` : spec.title, value: cv != null ? spec.format(cv) : "no reading", unit: cv != null ? spec.unit : undefined } : null} />
+                    hovered={cursor != null ? { label: at ? `${spec.title} · ${at}` : spec.title, value: cv != null ? spec.format(cv) : "no reading", unit: cv != null ? (spec.also ? `${spec.unit} · ${spec.also(cv)}` : spec.unit) : undefined } : null} />
             </div>
             <div
                 ref={ref}

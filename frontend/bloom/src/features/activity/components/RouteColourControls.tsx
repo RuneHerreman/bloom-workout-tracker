@@ -1,3 +1,4 @@
+import Segmented from "../../../components/general/Segmented.tsx";
 import type { ColourScale, MetricInfo, RouteMetric, ValueRange } from "../routeColour.ts";
 import { ROUTE_METRICS } from "../routeColour.ts";
 
@@ -8,28 +9,12 @@ interface PickerProps {
     onChange: (m: RouteMetric | null) => void;
 }
 
-/** Choose what colours the route. Options the activity has no data for are disabled (and say why). */
+/** Choose what colours the route: the kit's segmented control, offering only what the activity has data for. */
 export function RouteMetricPicker({ infos, available, value, onChange }: PickerProps) {
+    const options = [{ value: "plain", label: "Plain" }, ...ROUTE_METRICS.filter(k => available.has(k)).map(k => ({ value: k as string, label: infos[k].label }))];
     return (
-        <div className="activity-toggle route-metric-picker" role="group" aria-label="Colour the route by">
-            <button type="button" aria-pressed={value == null} onClick={() => onChange(null)}>Plain</button>
-            {ROUTE_METRICS.map(key => {
-                const has = available.has(key);
-                const label = infos[key].label;
-                return (
-                    <button
-                        key={key}
-                        type="button"
-                        aria-pressed={value === key}
-                        disabled={!has}
-                        title={has ? undefined : `This activity has no ${label.toLowerCase()} data`}
-                        onClick={() => onChange(key)}
-                    >
-                        {label}
-                    </button>
-                );
-            })}
-        </div>
+        <Segmented label="Colour the route by" size="sm" className="route-metric-picker" options={options}
+            value={value ?? "plain"} onChange={v => onChange(v === "plain" ? null : v as RouteMetric)} />
     );
 }
 

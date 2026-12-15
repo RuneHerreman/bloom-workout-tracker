@@ -19,6 +19,8 @@ export interface MetricInfo {
     unit: string;
     /** Value → text ("5:12", "142"). */
     format: (v: number) => string;
+    /** The same value in a second unit, shown under it ("12.6 km/h" with a pace). */
+    also?: (v: number) => string;
 }
 
 export interface ValueRange { min: number; max: number }
@@ -108,7 +110,7 @@ export function metricInfo(key: RouteMetric, sport: string): MetricInfo {
     switch (key) {
         case "pace": return ride
             ? { key, label: "Speed", unit: "km/h", format: speedText }
-            : { key, label: "Pace", unit: "/km", format: v => formatPaceMinKm(paceMinKm(v)) };
+            : { key, label: "Pace", unit: "/km", format: v => formatPaceMinKm(paceMinKm(v)), also: v => `${speedText(v)} km/h` };
         case "hr": return { key, label: "Heart rate", unit: "bpm", format: v => String(Math.round(v)) };
         case "elevation": return { key, label: "Elevation", unit: "m", format: v => String(Math.round(v)) };
         case "grade": return { key, label: "Grade", unit: "%", format: v => v.toFixed(1) };
