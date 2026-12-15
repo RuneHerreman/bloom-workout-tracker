@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { checkPage } from "./helpers.ts";
+import { checkPage, pickDate } from "./helpers.ts";
 import { settle } from "./layout.ts";
 import { API_URL } from "../playwright.config.ts";
 
@@ -34,7 +34,7 @@ test.describe("offline logging", () => {
         await page.getByRole("button", { name: /^Push\b/ }).click();
         await page.getByRole("textbox", { name: "Workout name" }).fill(name);
         // Long ago, so these sessions never change the dashboard and insights numbers other tests look at in parallel.
-        await page.getByLabel("Workout date").fill("2019-03-04");
+        await pickDate(page, page.getByLabel("Workout date"), "2019-03-04");
     }
 
     /** What the grey placeholders of the first set of the first exercise show. */

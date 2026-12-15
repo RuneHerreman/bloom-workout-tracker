@@ -4,6 +4,7 @@ using Bloom.Application.Routes;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Shared;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 
@@ -14,23 +15,39 @@ namespace Bloom.Application.ActivitySources;
 /// connector puts an activity here, accepting turns it into a workout the same way (<see cref="ActivityWorkoutMapper"/>),
 /// with the external id <c>&lt;source&gt;:&lt;id&gt;</c> so it is never imported twice.
 /// </summary>
-public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes)
+public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes, InboxTracks tracks)
 {
     /// <summary>A workout logged by hand is stamped when it was logged, often after the session: look this far around it.</summary>
     public static readonly TimeSpan BeforeStart = TimeSpan.FromHours(2);
     public static readonly TimeSpan AfterEnd = TimeSpan.FromHours(3);
 
-    /// <summary>Workouts the person logged around the time of this activity: candidates for "that's the one I logged".</summary>
-    public static async Task<IReadOnlyList<LoggedWorkoutBrief>> Overlapping(IUnitOfWork uow, InboxActivity activity, CancellationToken ct) =>
-        await uow.Repo<ILoggedWorkoutRepository>().LoggedBetween(activity.UserId, activity.StartedAt - BeforeStart, activity.EndedAt + AfterEnd, ct);
+    /// <summary>Slack for clocks that differ a little between a watch and a phone.</summary>
+    public static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(10);
 
-    /// <summary>Logs the activity as a workout and marks it accepted. Callers save with <c>IUnitOfWork.Do</c>.</summary>
+    /// <summary>
+    /// Workouts the person logged around the time of this activity: candidates for "that's the one I logged". A workout
+    /// whose real start and end are known (a recording or a GPS track) only counts when it actually overlaps; a run
+    /// that ended before this ride started is not the same session.
+    /// </summary>
+    public static async Task<IReadOnlyList<LoggedWorkoutBrief>> Overlapping(IUnitOfWork uow, InboxActivity activity, CancellationToken ct)
+    {
+        var repo = uow.Repo<ILoggedWorkoutRepository>();
+        var around = await repo.LoggedBetween(activity.UserId, activity.StartedAt - BeforeStart, activity.EndedAt + AfterEnd, ct);
+        if (around.Count == 0) return around;
+        var workouts = await repo.ByIds(activity.UserId, [.. around.Select(b => EntityId.New<LoggedWorkoutId>(b.Id))], ct);
+        var spans = workouts.ToDictionary(w => w.Id.Value, w => w.KnownTimeSpan());
+        return [.. around.Where(b => spans.GetValueOrDefault(b.Id) is not { } span
+            || (span.Start < activity.EndedAt + ClockSlack && activity.StartedAt < span.End + ClockSlack))];
+    }
+
+    /// <summary>Logs the activity as a workout, with its route, and marks it accepted. Callers save with <c>IUnitOfWork.Do</c>.</summary>
     public async Task<Guid> Accept(IUnitOfWork uow, InboxActivity item, CancellationToken ct)
     {
         if (item.Status != InboxStatus.Pending) throw new InboxActivityConflictException("This activity was already decided.");
 
-        var activity = new SourceActivity(item.ActivityId, item.Name, item.Exercise, item.StartedAt, item.ElapsedSeconds, item.MovingSeconds, item.DistanceMeters);
-        var input = await mapper.Map(item.Source, activity, [], ct)
+        // Null: the source isn't answering. The workout is logged without its route, and AttachInboxTracks brings that later.
+        var track = await tracks.Fetch(uow, item, ct);
+        var input = await mapper.Map(item.Source, InboxTracks.ToActivity(item), track ?? [], ct)
             ?? throw new InboxActivityConflictException($"Bloom has no exercise for '{item.Exercise}', so this can't be logged.");
 
         List<LoggedExercise> exercises;
@@ -43,6 +60,7 @@ public class ActivityInbox(ActivityWorkoutMapper mapper, WorkoutRouteSync routes
         await routes.Sync(uow, log, ct);
 
         item.Accept(log.Id.Value);
+        if (track is not null) item.SettleTrack();
         await uow.Repo<IInboxActivityRepository>().Save(item);
         return log.Id.Value;
     }

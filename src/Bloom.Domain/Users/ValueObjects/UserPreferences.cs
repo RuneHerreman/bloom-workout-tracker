@@ -129,6 +129,8 @@ public record UserPreferences : ValueObject
     /// <summary>"Describe what you ate" on Add food fills the plate from a typed line (#135).</summary>
     public bool DescribeMeal { get; init; }
     public bool QuickLog { get; init; } = true;
+    /// <summary>A cardio exercise with a GPS track takes the track's distance instead of the typed one (its one cardio set).</summary>
+    public bool TrackDistance { get; init; } = true;
     public bool VoiceInput { get; init; } = true;
     /// <summary>The add-food sheet opens on the foods you logged lately, with last time's amount.</summary>
     public bool RecentFoodsFirst { get; init; } = true;
@@ -217,6 +219,7 @@ public record UserPreferences : ValueObject
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,
             QuickLog = changes.QuickLog ?? QuickLog,
+            TrackDistance = changes.TrackDistance ?? TrackDistance,
             VoiceInput = changes.VoiceInput ?? VoiceInput,
             RecentFoodsFirst = changes.RecentFoodsFirst ?? RecentFoodsFirst,
             DetailedNutrients = changes.DetailedNutrients ?? DetailedNutrients,

@@ -1,4 +1,5 @@
 import { effortDetail, effortRange, effortStart, effortValue, type BestEffort } from "../bestEfforts.ts";
+import Button from "../../../components/ui/Button.tsx";
 import { sameRange, type Range } from "../rangeStats.ts";
 import PrBadge from "../../../components/general/PrBadge.tsx";
 import "../../../assets/css/best-efforts.css";
@@ -44,11 +45,11 @@ function ActivityBestEfforts({ efforts, selected, onSelect }: Props) {
                                 <td>{effortDetail(e)}</td>
                                 <td>{effortStart(e)}</td>
                                 <td>
-                                    <button type="button" className="best-effort-show" aria-pressed={active}
+                                    <Button size="sm" variant={active ? "primary" : "soft"} aria-pressed={active}
                                         aria-label={`Show ${e.label} on the charts`}
                                         onClick={() => onSelect(active ? null : range)}>
                                         Show
-                                    </button>
+                                    </Button>
                                 </td>
                             </tr>
                         );

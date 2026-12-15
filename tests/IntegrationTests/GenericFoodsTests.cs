@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
 using Bloom.Infrastructure.GenericFoods;
@@ -18,7 +19,17 @@ namespace IntegrationTests;
 [Collection(PostgresCollection.Name)]
 public sealed class GenericFoodsTests(PostgresFixture db)
 {
-    private static string Sample => Path.Combine(AppContext.BaseDirectory, "Fixtures", "fdc-sample.json");
+    /// <summary>The fixture holds both datasets; a real download holds one, so each becomes a file of its own.</summary>
+    private static readonly Lazy<IReadOnlyList<string>> Samples = new(() =>
+    {
+        var fixture = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "fdc-sample.json")))!.AsObject();
+        return [.. fixture.Select(dataset =>
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", $"fdc-sample-{dataset.Key}.json");
+            File.WriteAllText(path, $"{{\"{dataset.Key}\": {dataset.Value!.ToJsonString()}}}");
+            return path;
+        })];
+    });
 
     private const string ChiquitaBarcode = "4012345678901";
 
@@ -39,7 +50,7 @@ public sealed class GenericFoodsTests(PostgresFixture db)
     private async Task Import(string? database = null)
     {
         await using var ctx = database is null ? db.NewDomainContext() : db.NewDomainContextOn(database);
-        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).ImportFdc([Sample]);
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).ImportFdc(Samples.Value);
     }
 
     private static async Task<HttpClient> LoggedIn(BloomApiFactory factory)

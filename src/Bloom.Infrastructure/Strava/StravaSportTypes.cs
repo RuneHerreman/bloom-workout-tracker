@@ -3,6 +3,18 @@ namespace Bloom.Infrastructure.Strava;
 /// <summary>Strava's sport types and the Bloom catalog exercise each one is imported as.</summary>
 public static class StravaSportTypes
 {
+    /// <summary>The kind of a sport type for inbox rules: running, cycling, walking, swimming, strength or other.</summary>
+    public static string Category(string sportType) => sportType switch
+    {
+        _ when sportType.EndsWith("Run", StringComparison.OrdinalIgnoreCase) => "running",
+        _ when sportType.EndsWith("Ride", StringComparison.OrdinalIgnoreCase)
+               || sportType is "Velomobile" or "Handcycle" => "cycling",
+        "Walk" or "Hike" => "walking",
+        "Swim" => "swimming",
+        "WeightTraining" or "Workout" or "Crossfit" or "CrossfitWorkout" => "strength",
+        _ => "other",
+    };
+
     /// <summary>What a sport type missing from <see cref="ExerciseNames"/> (one Strava added later) becomes.</summary>
     public const string Fallback = "Outdoor Run";
 

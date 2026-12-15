@@ -4,7 +4,8 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
 
 ## Routes (GPX/TCX processed on the server) **(tested: `RouteAnalyzerTests`, `WorkoutRoutesTests`, `RouteTests`)**
 - A workout's GPX/TCX stays on `LoggedExercise.GpxData` (the original, for download). What Bloom derives from it lives in
-  its own table, `ActivityRoute` (one per workout; a route is addressed by its **workout id**): summary stats, resampled
+  its own table, `ActivityRoute` (**one per exercise with a file**, addressed by its workout id plus `?exercise=<order>`;
+  left out = the workout's first route; the activity page is `/activities/{id}?exercise=N`): summary stats, resampled
   streams (jsonb, columnar, at most 1000 samples, same index = same moment) and a Douglas-Peucker polyline (Google encoded, at most 200 points).
 - Every path that saves a workout (create, update, import, Strava) calls `WorkoutRouteSync.Sync(uow, workout)` before it
   commits, so the route is stored in the same transaction. A corrupt file never fails the save: the route is stored as
@@ -14,6 +15,10 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   derived data), the workout and its file never are.
 - The distance, elevation gain and elapsed-time maths deliberately equals `frontend/bloom/src/features/logbook/gpxUtils.ts`;
   `tests/Fixtures/run-with-hr.gpx` is run through both (`RouteAnalyzerTests`, `gpxFixture.test.ts`) and must give the same numbers.
+- **Distance from the track** (`loggingAids.trackDistance`, default on) **(tested: `WorkoutRoutesTests`, `RouteTests`)**: when a
+  route is processed, its distance replaces the typed distance of the exercise's one cardio set (several cardio sets = intervals
+  sharing a track, left alone), in the set's own unit. Done in `WorkoutRouteSync`, so every save path and the backfill apply it;
+  the editor does the same when a file is attached (`prefillSetFromGpx`). Off: the typed distance is kept from then on.
 - Read side: `GET /api/routes/{workoutId}/streams` and `GET /api/routes/polylines?from&to&sport`.
 - **Heart-rate zones** **(tested: `ZoneTimeTests`, `HeartRateZonesTests`, `zones.test.ts`)**: `User.HeartRateZones` (value object: method,
   figures, the four upper bounds; jsonb) is set through `/api/users/me/heart-rate-zones`. Time in zone is stored per route

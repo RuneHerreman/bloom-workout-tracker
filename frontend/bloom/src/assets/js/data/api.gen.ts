@@ -717,6 +717,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/strava/inbox-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Set what happens to the activities Strava reports: wait in the inbox, log by rules, or don't fetch. */
+        put: operations["SetStravaInboxRulesController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/google-health/status": {
         parameters: {
             query?: never;
@@ -819,6 +836,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Bring every connected app up to date (workouts and health data), each only when it is due. The app calls this when it opens or comes back to the front. */
+        post: operations["SyncConnectedSourcesController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activity-inbox": {
         parameters: {
             query?: never;
@@ -881,6 +915,23 @@ export interface paths {
         put?: never;
         /** @description Leave the activity out; it is remembered, so syncing doesn't bring it back. */
         post: operations["DismissInboxActivityController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity-inbox/{Id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Bring a dismissed activity back: it waits for a decision again. */
+        post: operations["ReopenInboxActivityController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1275,6 +1326,23 @@ export interface paths {
         put?: never;
         /** @description Log a food and amount, or a quick add, on a day. A repeated clientId returns the entry already logged. */
         post: operations["LogFoodEntryController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/food/days/{Date}/entries/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Log a whole plate on a day: every item or none. Items get client ids derived from clientId, so a replay logs nothing twice. */
+        post: operations["LogFoodEntriesController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2276,6 +2344,8 @@ export interface components {
             startedAt: string;
             sport: string;
             effort: components["schemas"]["BestEffortData"];
+            /** Format: int32 */
+            exerciseOrder: number | string;
         };
         BestEffortRecordData: {
             key: string;
@@ -2460,6 +2530,7 @@ export interface components {
             date: string;
             entryIds?: null | string[];
             foods?: null | components["schemas"]["SavedMealFood"][];
+            icon?: null | string;
         };
         CreateWorkoutTemplateBody: {
             name: string;
@@ -2735,6 +2806,17 @@ export interface components {
             source?: null | string;
             amount?: null | string;
         };
+        FoodEntryItem: {
+            /** Format: uuid */
+            foodId?: null | string;
+            /** Format: double */
+            grams?: null | number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+            name?: null | string;
+            nutrients?: null | components["schemas"]["NutrientsData"];
+        };
         FoodEntryRecordBody: {
             /** Format: date-time */
             loggedAt: string;
@@ -2941,6 +3023,10 @@ export interface components {
             athleteName: null | string;
             /** Format: date-time */
             connectedAt: null | string;
+            inboxMode: components["schemas"]["InboxMode"];
+            /** Format: int32 */
+            inboxMinMinutes: number | string;
+            inboxCategories: string[];
         };
         GetTrainingLoadOutput: {
             load: null | components["schemas"]["TrainingLoadData"];
@@ -3428,10 +3514,7 @@ export interface components {
             /** @default false */
             hasRoute: boolean;
         };
-        /**
-         * @default Inbox
-         * @enum {unknown}
-         */
+        /** @enum {unknown} */
         InboxMode: "Inbox" | "Auto" | "Off";
         InboxOverlapData: {
             /** Format: uuid */
@@ -3584,6 +3667,17 @@ export interface components {
             /** @default false */
             clearBodyFat: boolean;
         };
+        LogFoodEntriesBody: {
+            items: components["schemas"]["FoodEntryItem"][];
+            /** Format: uuid */
+            clientId?: null | string;
+            /** Format: date-time */
+            loggedAt?: null | string;
+        };
+        LogFoodEntriesOutput: {
+            entries: components["schemas"]["FoodEntryData"][];
+            day: components["schemas"]["FoodDayData"];
+        };
         LogFoodEntryBody: {
             /** Format: uuid */
             clientId?: null | string;
@@ -3613,6 +3707,8 @@ export interface components {
             gear: string[];
             group: null | components["schemas"]["ExerciseGroup"];
             sets: components["schemas"]["LoggedSet"][];
+            /** @default false */
+            hasRoute: boolean;
         };
         LoggedExerciseBody: {
             /** Format: uuid */
@@ -3678,6 +3774,7 @@ export interface components {
         };
         LoggingAidPatch: {
             quickLog?: null | boolean;
+            trackDistance?: null | boolean;
             voiceInput?: null | boolean;
             recentFoodsFirst?: null | boolean;
             describeMeal?: null | boolean;
@@ -3701,6 +3798,7 @@ export interface components {
             /** Format: int32 */
             mealsPerDay: number | string;
             describeMeal: boolean;
+            trackDistance: boolean;
         };
         LoginUserBody: {
             email: string;
@@ -4173,7 +4271,9 @@ export interface components {
         };
         ProgramWeekData: {
             /** Format: int32 */
-            rirDelta: number | string;
+            rir: null | number | string;
+            /** Format: int32 */
+            repsDelta: number | string;
             /** Format: int32 */
             setDelta: number | string;
             deload: boolean;
@@ -4330,6 +4430,8 @@ export interface components {
             /** Format: double */
             distanceM: number | string;
             polyline: string;
+            /** Format: int32 */
+            exerciseOrder: number | string;
         };
         RouteStatsData: {
             /** Format: double */
@@ -4361,6 +4463,7 @@ export interface components {
             name: string;
             items: components["schemas"]["MealItemData"][];
             totals: components["schemas"]["NutrientsData"];
+            icon?: null | string;
         };
         SavedMealFood: {
             /** Format: uuid */
@@ -4478,6 +4581,12 @@ export interface components {
             /** Format: int32 */
             filledPoints: number | string;
         };
+        SetStravaInboxRulesBody: {
+            mode: components["schemas"]["InboxMode"];
+            /** Format: int32 */
+            minMinutes: number | string;
+            categories: string[];
+        };
         SharedCatalogExerciseBody: {
             /** Format: uuid */
             id: string;
@@ -4574,6 +4683,10 @@ export interface components {
             /** Format: int32 */
             endMin: number | string;
         };
+        SourceToReconnectResponse: {
+            source: string;
+            message: string;
+        };
         StepAdjustmentData: {
             /** Format: int32 */
             kcal: number | string;
@@ -4590,6 +4703,13 @@ export interface components {
         SuggestNextMealOutput: {
             budget: null | components["schemas"]["NutrientsData"];
             suggestions: components["schemas"]["MealSuggestionData"][];
+        };
+        SyncConnectedSourcesResponse: {
+            /** Format: int32 */
+            activities: number | string;
+            /** Format: int32 */
+            healthRecords: number | string;
+            reconnect: components["schemas"]["SourceToReconnectResponse"][];
         };
         SyncGoogleHealthResponse: {
             /** Format: int32 */
@@ -5856,6 +5976,7 @@ export interface operations {
                 From?: string;
                 To?: string;
                 Gear?: string;
+                Tracks?: boolean;
             };
             header?: never;
             path?: never;
@@ -6377,6 +6498,28 @@ export interface operations {
             };
         };
     };
+    SetStravaInboxRulesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStravaInboxRulesBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetGoogleHealthStatusController: {
         parameters: {
             query?: never;
@@ -6505,6 +6648,26 @@ export interface operations {
             };
         };
     };
+    SyncConnectedSourcesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConnectedSourcesResponse"];
+                };
+            };
+        };
+    };
     GetActivityInboxController: {
         parameters: {
             query?: never;
@@ -6572,6 +6735,26 @@ export interface operations {
         };
     };
     DismissInboxActivityController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReopenInboxActivityController: {
         parameters: {
             query?: never;
             header?: never;
@@ -7187,6 +7370,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogFoodEntryOutput"];
+                };
+            };
+        };
+    };
+    LogFoodEntriesController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFoodEntriesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogFoodEntriesOutput"];
                 };
             };
         };
@@ -8237,7 +8446,9 @@ export interface operations {
     };
     GetRouteBestEffortsController: {
         parameters: {
-            query?: never;
+            query?: {
+                Exercise?: number | string;
+            };
             header?: never;
             path: {
                 WorkoutId: string;
@@ -8259,7 +8470,9 @@ export interface operations {
     };
     GetRouteStreamsController: {
         parameters: {
-            query?: never;
+            query?: {
+                Exercise?: number | string;
+            };
             header?: never;
             path: {
                 WorkoutId: string;
@@ -8281,7 +8494,9 @@ export interface operations {
     };
     SetRouteHeartRateGapFillController: {
         parameters: {
-            query?: never;
+            query?: {
+                Exercise?: number | string;
+            };
             header?: never;
             path: {
                 WorkoutId: string;

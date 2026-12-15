@@ -12,6 +12,8 @@ public sealed record GetUserLoggedWorkoutsRequest(
     [FromQuery] DateTime? From,
     [FromQuery] DateTime? To,
     [FromQuery] string? Gear,
+    /// <summary>False leaves the GPS tracks out (megabytes each) and marks <c>hasRoute</c> instead; a log's own GET brings them.</summary>
+    [FromQuery] bool? Tracks,
     [FromServices] IUseCase<FindUserLoggedWorkoutsInput, FindUserLoggedWorkoutsOutput> UseCase
 );
 
@@ -31,7 +33,7 @@ public static class GetUserLoggedWorkoutsController
 
         return TypedResults.Ok(
             output.Logs
-                .Select(l => l.ToResponse())
+                .Select(l => l.ToResponse(tracks: request.Tracks ?? true))
                 .ToList()
         );
     }

@@ -46,6 +46,10 @@ public sealed class InMemoryInboxActivityRepository : IInboxActivityRepository
     public Task<InboxActivity?> ByIdFor(UserId userId, InboxActivityId id, CancellationToken ct = default) =>
         Task.FromResult(_store.TryGetValue(id, out var a) && a.UserId == userId ? a : null);
 
+    public Task<IReadOnlyList<InboxActivity>> OwedTracks(UserId userId, string source, int limit, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<InboxActivity>>([.. _store.Values.Where(a => a.UserId == userId && a.Source == source && a.TrackPending && a.LoggedWorkoutId != null)
+            .OrderByDescending(a => a.StartedAt).Take(limit)]);
+
     public Task<IReadOnlyList<InboxActivity>> BySource(UserId userId, string source, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<InboxActivity>>([.. _store.Values.Where(a => a.UserId == userId && a.Source == source)]);
 }

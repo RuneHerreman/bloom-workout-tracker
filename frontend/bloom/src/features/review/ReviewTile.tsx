@@ -8,7 +8,7 @@ interface TileProps {
     value: string;
     unit?: string;
     change?: number;
-    caption: ReactNode;
+    caption?: ReactNode;
     children?: ReactNode;
 }
 

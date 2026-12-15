@@ -15,7 +15,9 @@ public enum HealthData
     Body = 8,
     /// <summary>Workouts, which the source's activity side brings into the inbox.</summary>
     Exercise = 16,
-    All = Steps | Sleep | Heart | Body | Exercise,
+    /// <summary>Food another app logged (MacroFactor through Health Connect), into the food log as imported entries.</summary>
+    Nutrition = 64,
+    All = Steps | Sleep | Heart | Body | Exercise | Nutrition,
     /// <summary>A stretch of old raw heart-rate samples; only Bloom queues it, after a first import.</summary>
     HeartRateHistory = 32,
 }
@@ -51,6 +53,18 @@ public sealed record WeightSample(DateTimeOffset Time, decimal Kg);
 
 /// <summary>One body fat reading (percent), timed like <see cref="WeightSample"/>.</summary>
 public sealed record BodyFatSample(DateTimeOffset Time, decimal Percent);
+
+/// <summary>
+/// One food as another app logged it (a source's nutrition log): when, what, and what it held. Nutrients beyond the
+/// big four are by Bloom's catalog key in the catalog's unit (<c>NutrientCatalog</c>).
+/// </summary>
+/// <param name="Id">The record's id at the source, stable across edits.</param>
+/// <param name="Time">When it was eaten, with the person's UTC offset, so its date is the local day.</param>
+/// <param name="Name">The food's name, when the source has one.</param>
+/// <param name="ServingName">The unit as logged ("cup"), with <paramref name="ServingCount"/>, when the source says.</param>
+public sealed record NutritionRecord(
+    string Id, DateTimeOffset Time, string? Name, string? ServingName, decimal? ServingCount,
+    decimal Kcal, decimal? ProteinG, decimal? CarbsG, decimal? FatG, decimal? FibreG, IReadOnlyDictionary<string, decimal> Other);
 
 /// <summary>One heart-rate sample (beats per minute) at a moment.</summary>
 public sealed record HeartRateSample(DateTimeOffset Time, int Bpm);
@@ -97,6 +111,12 @@ public interface IHealthDataSource
 
     /// <summary>Heart-rate samples (a few seconds apart) taken in [from, to), oldest first.</summary>
     Task<IReadOnlyList<HeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
+
+    /// <summary>
+    /// Foods logged (by any app writing to the source) that were eaten in [from, to). Throws
+    /// <c>HealthSourceApiException</c> when the person didn't grant nutrition access; the import then skips food.
+    /// </summary>
+    Task<IReadOnlyList<NutritionRecord>> GetNutrition(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
 
     /// <summary>
     /// Subscribes this person to webhook notifications for the data Bloom reads. Returns the subscription id,

@@ -27,6 +27,7 @@ internal sealed class BloomApiFactory(PostgresFixture db, Action<IWebHostBuilder
         builder.UseSetting("Database:Password", "");
         builder.UseSetting("Jwt:Key", "integration-test-only-key-not-used-anywhere-else");
         builder.UseSetting("OpenFoodFacts:Enabled", "false");   // never call the real food database from tests
+        builder.UseSetting("GenericFoods:Seed", "false");       // never download the USDA datasets from tests
         configure?.Invoke(builder);
     }
 

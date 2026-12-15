@@ -18,7 +18,7 @@ export interface PageHeaderProps {
     shortcuts?: Shortcut[];
 }
 
-/** The page's serif title with an optional back button on its left, a subtitle, and actions on the right. */
+/** The page's title with an optional back button on its left, a subtitle, and actions on the right. */
 function PageHeader({ title, subtitle, back, actions, shortcuts }: PageHeaderProps) {
     return (
         <header className="page-header">

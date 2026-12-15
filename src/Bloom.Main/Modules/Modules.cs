@@ -27,7 +27,7 @@ public static class Modules
             .AddStravaModule(configuration)
             .AddGoogleHealthModule(configuration)
             .AddOpenFoodFactsModule(configuration)
-            .AddGenericFoodsModule()
+            .AddGenericFoodsModule(configuration)
             .AddMealTextModule()
             .AddWebApiModule(configuration);
     }

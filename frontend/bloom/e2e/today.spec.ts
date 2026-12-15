@@ -58,8 +58,9 @@ test.describe("today card", () => {
             signals: [signal("Hrv", null, 50, null)],
         }, { ...nothing, activity: day.activity });
         await checkPage(page, "/dashboard", info, async p => {
-            await expect(card(p)).toContainText("Baseline still building");
-            await expect(card(p)).toContainText("not in yet");
+            // While the baseline builds: one line, when readiness starts and what's in, no "not in yet" tiles.
+            await expect(card(p)).toContainText("Readiness in 5 days");
+            await expect(card(p)).not.toContainText("not in yet");
         });
     });
 

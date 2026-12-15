@@ -79,6 +79,17 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return loggedWorkout;
     }
 
+    /// <summary>
+    /// The exercise's GPS track measured <paramref name="km"/>: its one cardio set takes that distance. Several cardio sets
+    /// (intervals) share one track, so they are left alone. Returns whether anything changed.
+    /// </summary>
+    public bool TakeTrackDistance(int exerciseOrder, decimal km)
+    {
+        var exercise = _loggedExercises.FirstOrDefault(e => e.Order == exerciseOrder);
+        var cardio = exercise?.CardioSets.ToList() ?? [];
+        return cardio.Count == 1 && cardio[0].TakeTrackDistance(km);
+    }
+
     public void Update(string name, string? note, DateTime loggedAt, List<LoggedExercise> loggedExercises, SessionRpe? sessionRpe = null)
     {
         Name = name;
@@ -107,6 +118,19 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return true;
     }
 
+    /// <summary>
+    /// When the workout really started and ended, if that is known: from the device's recording, or from a GPS track
+    /// (it starts at <see cref="LoggedAt"/> and lasts its cardio time). Null for a workout logged by hand, which is
+    /// stamped when it was logged, often after the session.
+    /// </summary>
+    public (DateTime Start, DateTime End)? KnownTimeSpan()
+    {
+        if (Activity is { } a) return (a.StartedAtUtc, a.StartedAtUtc.AddSeconds(a.ElapsedSeconds));
+        if (!_loggedExercises.Any(e => e.GpxData is not null)) return null;
+        var length = _loggedExercises.SelectMany(e => e.CardioSets).Aggregate(TimeSpan.Zero, (t, set) => t + (set.Duration?.Value ?? TimeSpan.Zero));
+        return length > TimeSpan.Zero ? (LoggedAt, LoggedAt + length) : null;
+    }
+
     /// <summary>Links the device's recording of this workout (a merge from the inbox). Returns whether anything changed.</summary>
     public bool AttachActivity(WorkoutActivity activity)
     {
@@ -114,6 +138,24 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         Activity = activity;
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
         return true;
+    }
+
+    /// <summary>One cardio exercise without a file: the only case where it's clear which exercise a recorded track belongs to.</summary>
+    public bool CanTakeTrack => TrackExercise() is { GpxData: null };
+
+    /// <summary>Puts a recorded track on the workout's one cardio exercise; never over a file that is there. Returns whether it did.</summary>
+    public bool AttachTrack(string gpxData)
+    {
+        if (TrackExercise() is not { GpxData: null } exercise) return false;
+        exercise.AttachTrack(gpxData);
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return true;
+    }
+
+    private LoggedExercise? TrackExercise()
+    {
+        var cardio = _loggedExercises.Where(e => e.CardioSets.Any()).Take(2).ToList();
+        return cardio.Count == 1 ? cardio[0] : null;
     }
 
     /// <summary>Saves which moment of the recording each set peaked at; every set must exist. Returns whether anything changed.</summary>

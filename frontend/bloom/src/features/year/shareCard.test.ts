@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { YearInReview } from "./api.ts";
-import { buildShareCard } from "./shareCard.ts";
+import { biggestGains, buildShareCard } from "./shareCard.ts";
+import { isRecapSeason, recapYear } from "./api.ts";
 import { buildHeatmap } from "./heatmap.ts";
 
 const metrics = (weightKg: number | null) => ({
@@ -31,14 +32,15 @@ const year = (): YearInReview => ({
 });
 
 describe("share card", () => {
-    it("holds your totals and top three exercises", () => {
+    it("holds your totals, calendar, biggest gain and most trained exercise", () => {
         const card = buildShareCard(year(), { showCardio: true });
-        expect(card.title).toBe("My 2026 on Bloom");
+        expect(card.title).toBe("2026 in review");
+        expect(card.subtitle).toBe("120 workouts on 100 days");
         expect(Object.fromEntries(card.stats.map(s => [s.label, s.value]))).toMatchObject({
-            Workouts: "120", Lifted: "456 t", "Longest streak": "9 days", "Personal records": "1",
+            Lifted: "456 t", "Time trained": "about 50 h", "Longest streak": "9 days", Records: "1", "Best month": "March",
         });
-        expect(card.topExercises).toEqual(["Bench press", "Squat", "Deadlift"]);
-        expect(card.highlights).toContain("Best month: March");
+        expect(card.highlights).toEqual([{ label: "Biggest gain, +5 kg", value: "Bench press" }, { label: "Most trained", value: "Bench press" }]);
+        expect(card.weeks.flat().filter(l => l > 0)).toEqual([2]);
     });
 
     // Acceptance: the exported image contains no map and no home locations.
@@ -46,8 +48,8 @@ describe("share card", () => {
         const card = buildShareCard(year(), { showCardio: true });
         const everything = JSON.stringify(card);
 
-        expect(Object.keys(card).sort()).toEqual(["highlights", "stats", "title", "topExercises", "year"]);
-        for (const part of [...card.stats.flatMap(s => [s.label, s.value]), ...card.highlights, ...card.topExercises, card.title])
+        expect(Object.keys(card).sort()).toEqual(["highlights", "stats", "subtitle", "title", "weeks", "year"]);
+        for (const part of [...[...card.stats, ...card.highlights].flatMap(s => [s.label, s.value]), card.title, card.subtitle])
             expect(typeof part).toBe("string");
         expect(everything).not.toMatch(/map|route|gpx|lat(itude)?\b|lng|lon(gitude)?\b|location|address|home/i);
         expect(everything).not.toMatch(/-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}/);
@@ -77,9 +79,20 @@ describe("share card", () => {
         data.bestMonth = null;
         data.topExercises = [];
         const card = buildShareCard(data, { showCardio: false });
-        expect(card.stats.map(s => s.label)).toEqual(["Workouts", "Lifted"]);
-        expect(card.highlights).toEqual(["Trained on 100 days"]);
-        expect(card.topExercises).toEqual([]);
+        expect(card.stats.map(s => s.label)).toEqual(["Lifted"]);
+        expect(card.highlights).toEqual([]);
+    });
+
+    it("puts the biggest jump first and never a typo or a first weight", () => {
+        const pr = (exerciseName: string, weightKg: number, previousBestKg: number) => ({ exerciseId: exerciseName, exerciseName, weightKg, previousBestKg, date: "2026-03-10" });
+        expect(biggestGains([pr("Row", 80, 75), pr("Squat", 150, 130), pr("Typo", 9999, 100), pr("Leg raise", 64, 0)]).map(p => p.exerciseName)).toEqual(["Squat", "Row"]);
+    });
+});
+
+describe("recap season", () => {
+    it("runs from mid-December to mid-January and looks at the year that ends", () => {
+        expect([new Date(2026, 11, 14), new Date(2026, 11, 15), new Date(2027, 0, 15), new Date(2027, 0, 16)].map(isRecapSeason)).toEqual([false, true, true, false]);
+        expect([recapYear(new Date(2026, 11, 20)), recapYear(new Date(2027, 0, 5)), recapYear(new Date(2027, 1, 1))]).toEqual([2026, 2026, 2027]);
     });
 });
 

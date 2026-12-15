@@ -17,7 +17,7 @@ public class SaveProgram(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<S
     {
         var repo = uow.Repo<ITrainingProgramRepository>();
         var days = input.Days.Select(d => ProgramDay.Create(Weekday(d.Weekday), d.TemplateId)).ToList();
-        var weeks = input.Weeks.Select(w => ProgramWeek.Create(w.RirDelta, w.SetDelta, w.Deload)).ToList();
+        var weeks = input.Weeks.Select(w => ProgramWeek.Create(w.Rir, w.RepsDelta, w.SetDelta, w.Deload)).ToList();
 
         TrainingProgram program;
         if (input.Id is { } id)

@@ -27,7 +27,8 @@ public class TrainingProgramConfiguration : IEntityTypeConfiguration<TrainingPro
         builder.OwnsMany(p => p.Weeks, w =>
         {
             w.ToJson();
-            w.Property(x => x.RirDelta);
+            w.Property(x => x.Rir);
+            w.Property(x => x.RepsDelta);
             w.Property(x => x.SetDelta);
             w.Property(x => x.Deload);
         });

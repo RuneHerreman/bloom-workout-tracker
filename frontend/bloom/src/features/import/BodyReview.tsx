@@ -1,6 +1,8 @@
 import { AlertTriangle, Upload, ArrowLeft } from "lucide-react";
 import type { ParsedFile } from "../export/importData.ts";
 import type { ParsedBody } from "../export/bodyImport.ts";
+import Button from "../../components/ui/Button.tsx";
+import StatGrid from "../../components/ui/StatGrid.tsx";
 import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -28,18 +30,14 @@ function BodyReview({ parsed, fresh, already, onBack, onImport }: {
 
     return (
         <div className="imp-step">
-            <div className="imp-metrics">
-                <div className="imp-metric">
-                    <span>New weigh-ins</span><b>{fresh.length}</b>
-                    {fresh.length > 0 && <small>{fmtDay(fresh[0].date)} to {fmtDay(fresh[fresh.length - 1].date)}</small>}
-                </div>
-                <div className="imp-metric"><span>With body fat</span><b>{withFat}</b><small>{withFat ? "added to the same days" : "none in this file"}</small></div>
-                <div className="imp-metric">
-                    <span>Weight</span><b>{weights.length ? `${num1(Math.min(...weights))}–${kg(Math.max(...weights))}` : "—"}</b>
-                    <small>{unit === "lb" ? "converted from pounds" : "read as kilograms"}</small>
-                </div>
-                <div className="imp-metric"><span>Already in your log</span><b>{already}</b><small>kept as they are</small></div>
-            </div>
+            <Card as="section" aria-label="In this file">
+                <StatGrid stats={[
+                    { label: "New weigh-ins", value: fresh.length, note: fresh.length ? `${fmtDay(fresh[0].date)} to ${fmtDay(fresh[fresh.length - 1].date)}` : undefined },
+                    ...(withFat ? [{ label: "With body fat", value: withFat, note: "added to the same days" }] : []),
+                    { label: "Weight", value: weights.length ? `${num1(Math.min(...weights))}–${kg(Math.max(...weights))}` : "—", note: unit === "lb" ? "converted from pounds" : "read as kilograms" },
+                    ...(already ? [{ label: "Already in your log", value: already, note: "kept as they are" }] : []),
+                ]} />
+            </Card>
 
             {recent.length > 0 && (
                 <Card as="div" >
@@ -70,13 +68,11 @@ function BodyReview({ parsed, fresh, already, onBack, onImport }: {
             )}
 
             <div className="imp-footer" role="group" aria-label="Actions">
-                <button type="button" className="imp-btn ghost" onClick={onBack}><ArrowLeft size={15} /> Choose another file</button>
-                <div className="imp-footer-right">
-                    {fresh.length === 0 && <span className="imp-muted">Every day in this file is already in your log.</span>}
-                    <button type="button" className="imp-btn primary" disabled={fresh.length === 0} onClick={onImport}>
-                        <Upload size={15} /> Import {plural(fresh.length, "weigh-in")}
-                    </button>
-                </div>
+                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>Back</Button>
+                                {fresh.length === 0 && <span className="imp-muted imp-footer-note">Every day in this file is already in your log.</span>}
+                <Button variant="primary" disabled={fresh.length === 0} icon={<Upload aria-hidden />} onClick={onImport}>
+                    Import {plural(fresh.length, "weigh-in")}
+                </Button>
             </div>
         </div>
     );

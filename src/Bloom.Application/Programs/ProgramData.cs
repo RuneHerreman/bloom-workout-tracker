@@ -7,7 +7,8 @@ namespace Bloom.Application.Programs;
 /// <param name="Weekday">Monday to Sunday.</param>
 public sealed record ProgramDayData(string Weekday, Guid TemplateId);
 
-public sealed record ProgramWeekData(int RirDelta, int SetDelta, bool Deload);
+/// <param name="Rir">The RIR for every working set that week; null keeps the template's.</param>
+public sealed record ProgramWeekData(int? Rir, int RepsDelta, int SetDelta, bool Deload);
 
 /// <param name="Date">The day the workout was planned on (yyyy-MM-dd).</param>
 /// <param name="To">The day it moved to; null = skipped.</param>
@@ -22,7 +23,7 @@ internal static class ProgramMapping
     public static ProgramData ToData(this TrainingProgram p) => new(
         p.Id.Value, p.Name,
         [.. p.Days.Select(d => new ProgramDayData(d.Weekday.ToString(), d.TemplateId))],
-        [.. p.Weeks.Select(w => new ProgramWeekData(w.RirDelta, w.SetDelta, w.Deload))],
+        [.. p.Weeks.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload))],
         [.. p.Changes.OrderBy(c => c.Date).Select(c => new ProgramChangeData(c.Date, c.To))],
         p.StartDate, p.Repeats);
 

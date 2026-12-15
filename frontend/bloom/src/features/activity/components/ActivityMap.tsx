@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Polyline, CircleMarker, Tooltip, useMap } from "react-leaflet";
 import type { LatLngTuple, LeafletMouseEvent, Tooltip as LeafletTooltip } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { TILE_URL, TILE_ATTRIBUTION, tileClassName } from "../../../utils/mapTiles.ts";
+import BaseMap from "../../../components/map/BaseMap.tsx";
 import { useDarkModeContext } from "../../../context/DarkModeContext.tsx";
 import { nearestPointIndex, type Streams } from "../activityData.ts";
 import {
@@ -75,7 +75,7 @@ function ActivityMap({ streams, cursor, onCursor, selection }: Props) {
             </div>
             <div className="activity-route-map" data-testid="activity-map">
                 <MapContainer center={positions[0]} zoom={13} scrollWheelZoom={false} style={{ width: "100%", height: "100%" }}>
-                    <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} className={tileClassName(dark)} />
+                    <BaseMap />
                     {selection && (
                         <Polyline
                             positions={positions.slice(selection.start, selection.end + 1)}
@@ -103,10 +103,12 @@ function ActivityMap({ streams, cursor, onCursor, selection }: Props) {
                     <CircleMarker center={positions[positions.length - 1]} radius={6} className="activity-map-end" />
                     {at && (
                         <CircleMarker center={at} radius={8} className="activity-map-cursor">
-                            {metric && <Tooltip permanent direction="top" offset={[0, -8]} className="route-tooltip"
+                            {/* `auto`: beside the marker, towards the middle of the map, so its edge never cuts the value. */}
+                            {metric && <Tooltip permanent direction="auto" offset={[10, 0]} className="route-tooltip"
                                 // The same value is in the charts' cursor readout; a nameless role="tooltip" would only add noise (and fail axe).
                                 eventHandlers={{ add: e => (e.target as LeafletTooltip).getElement()?.setAttribute("aria-hidden", "true") }}>
                                 {describeValue(infos[metric], here)}
+                                {here != null && infos[metric].also && <><br />{infos[metric].also(here)}</>}
                             </Tooltip>}
                         </CircleMarker>
                     )}

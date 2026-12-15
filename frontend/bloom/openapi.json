@@ -1154,6 +1154,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Tracks",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1939,6 +1946,33 @@
         ]
       }
     },
+    "/api/strava/inbox-rules": {
+      "put": {
+        "tags": [
+          "Strava"
+        ],
+        "description": "Set what happens to the activities Strava reports: wait in the inbox, log by rules, or don\u0027t fetch.",
+        "operationId": "SetStravaInboxRulesController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStravaInboxRulesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/google-health/status": {
       "get": {
         "tags": [
@@ -2118,6 +2152,30 @@
         ]
       }
     },
+    "/api/sources/sync": {
+      "post": {
+        "tags": [
+          "Sources"
+        ],
+        "description": "Bring every connected app up to date (workouts and health data), each only when it is due. The app calls this when it opens or comes back to the front.",
+        "operationId": "SyncConnectedSourcesController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncConnectedSourcesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/activity-inbox": {
       "get": {
         "tags": [
@@ -2222,6 +2280,34 @@
         ],
         "description": "Leave the activity out; it is remembered, so syncing doesn\u0027t bring it back.",
         "operationId": "DismissInboxActivityController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/activity-inbox/{Id}/reopen": {
+      "post": {
+        "tags": [
+          "Activity inbox"
+        ],
+        "description": "Bring a dismissed activity back: it waits for a decision again.",
+        "operationId": "ReopenInboxActivityController",
         "parameters": [
           {
             "name": "Id",
@@ -3290,6 +3376,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LogFoodEntryOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/food/days/{Date}/entries/batch": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Log a whole plate on a day: every item or none. Items get client ids derived from clientId, so a replay logs nothing twice.",
+        "operationId": "LogFoodEntriesController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodEntriesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogFoodEntriesOutput"
                 }
               }
             }
@@ -5030,6 +5161,18 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Exercise",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -5065,6 +5208,18 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Exercise",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -5099,6 +5254,18 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Exercise",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
             }
           }
         ],
@@ -5916,7 +6083,8 @@
           "workoutId",
           "startedAt",
           "sport",
-          "effort"
+          "effort",
+          "exerciseOrder"
         ],
         "type": "object",
         "properties": {
@@ -5933,6 +6101,14 @@
           },
           "effort": {
             "$ref": "#/components/schemas/BestEffortData"
+          },
+          "exerciseOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -6675,6 +6851,12 @@
             "items": {
               "$ref": "#/components/schemas/SavedMealFood"
             }
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7955,6 +8137,58 @@
           }
         }
       },
+      "FoodEntryItem": {
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nutrients": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NutrientsData"
+              }
+            ]
+          }
+        }
+      },
       "FoodEntryRecordBody": {
         "required": [
           "loggedAt",
@@ -9037,7 +9271,10 @@
         "required": [
           "connected",
           "athleteName",
-          "connectedAt"
+          "connectedAt",
+          "inboxMode",
+          "inboxMinMinutes",
+          "inboxCategories"
         ],
         "type": "object",
         "properties": {
@@ -9056,6 +9293,23 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "inboxMode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "inboxMinMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "inboxCategories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -11179,8 +11433,7 @@
           "Inbox",
           "Auto",
           "Off"
-        ],
-        "default": "Inbox"
+        ]
       },
       "InboxOverlapData": {
         "required": [
@@ -11823,6 +12076,52 @@
           }
         }
       },
+      "LogFoodEntriesBody": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryItem"
+            }
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "loggedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "LogFoodEntriesOutput": {
+        "required": [
+          "entries",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodEntryData"
+            }
+          },
+          "day": {
+            "$ref": "#/components/schemas/FoodDayData"
+          }
+        }
+      },
       "LogFoodEntryBody": {
         "type": "object",
         "properties": {
@@ -11961,6 +12260,10 @@
             "items": {
               "$ref": "#/components/schemas/LoggedSet"
             }
+          },
+          "hasRoute": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -12285,6 +12588,12 @@
               "boolean"
             ]
           },
+          "trackDistance": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "voiceInput": {
             "type": [
               "null",
@@ -12354,7 +12663,8 @@
           "foodTimelineFrom",
           "foodTimelineTo",
           "mealsPerDay",
-          "describeMeal"
+          "describeMeal",
+          "trackDistance"
         ],
         "type": "object",
         "properties": {
@@ -12395,6 +12705,9 @@
             "format": "int32"
           },
           "describeMeal": {
+            "type": "boolean"
+          },
+          "trackDistance": {
             "type": "boolean"
           }
         }
@@ -14565,13 +14878,23 @@
       },
       "ProgramWeekData": {
         "required": [
-          "rirDelta",
+          "rir",
+          "repsDelta",
           "setDelta",
           "deload"
         ],
         "type": "object",
         "properties": {
-          "rirDelta": {
+          "rir": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "repsDelta": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -15207,7 +15530,8 @@
           "startedAt",
           "sport",
           "distanceM",
-          "polyline"
+          "polyline",
+          "exerciseOrder"
         ],
         "type": "object",
         "properties": {
@@ -15232,6 +15556,14 @@
           },
           "polyline": {
             "type": "string"
+          },
+          "exerciseOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -15370,6 +15702,12 @@
           },
           "totals": {
             "$ref": "#/components/schemas/NutrientsData"
+          },
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15857,6 +16195,35 @@
           }
         }
       },
+      "SetStravaInboxRulesBody": {
+        "required": [
+          "mode",
+          "minMinutes",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/InboxMode"
+          },
+          "minMinutes": {
+            "maximum": 600,
+            "minimum": 0,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SharedCatalogExerciseBody": {
         "required": [
           "id",
@@ -16251,6 +16618,21 @@
           }
         }
       },
+      "SourceToReconnectResponse": {
+        "required": [
+          "source",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "StepAdjustmentData": {
         "required": [
           "kcal",
@@ -16339,6 +16721,38 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MealSuggestionData"
+            }
+          }
+        }
+      },
+      "SyncConnectedSourcesResponse": {
+        "required": [
+          "activities",
+          "healthRecords",
+          "reconnect"
+        ],
+        "type": "object",
+        "properties": {
+          "activities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "healthRecords": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reconnect": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceToReconnectResponse"
             }
           }
         }
@@ -17811,6 +18225,9 @@
     },
     {
       "name": "Google Health"
+    },
+    {
+      "name": "Sources"
     },
     {
       "name": "Activity inbox"

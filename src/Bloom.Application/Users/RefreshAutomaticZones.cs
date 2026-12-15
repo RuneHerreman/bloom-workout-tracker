@@ -43,8 +43,11 @@ public sealed class RefreshAutomaticZones(IUnitOfWork uow, TimeProvider time, IL
 
             var zones = (await AutomaticZones.Figures(uow, user, today, ct)).Zones();
             if (zones.SameAs(user.HeartRateZones)) continue;
-            user.SetHeartRateZones(zones);
-            await users.Save(user);
+            // The list is read-only (untracked): change the user as loaded for writing, or saving it inserts a second one.
+            var tracked = await users.ById(user.Id);
+            if (!tracked.HasValue) continue;
+            tracked.Value.SetHeartRateZones(zones);
+            await users.Save(tracked.Value);
             changed++;
         }
         if (changed > 0) await uow.Do(ct);

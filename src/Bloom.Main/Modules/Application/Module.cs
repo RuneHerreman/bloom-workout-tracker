@@ -115,6 +115,9 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();
         services.AddScoped<IScheduledJob, AutoSyncActivities>();
+        services.AddScoped<IScheduledJob, AttachInboxTracks>();
+        services.AddScoped<IScheduledJob, AutoSyncHealthSources>();
+        services.AddScoped<IUseCase<SyncConnectedSourcesInput, SyncConnectedSourcesOutput>, SyncConnectedSources>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
@@ -204,6 +207,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ExportFoodLogInput, ExportFoodLogOutput>, ExportFoodLog>();
         services.AddScoped<IUseCase<IngestFoodEntriesInput, IngestFoodEntriesOutput>, IngestFoodEntries>();
         services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();
+        services.AddScoped<IUseCase<LogFoodEntriesInput, LogFoodEntriesOutput>, LogFoodEntries>();
         services.AddScoped<IUseCase<UpdateFoodEntryInput, UpdateFoodEntryOutput>, UpdateFoodEntry>();
         services.AddScoped<IUseCase<DeleteFoodEntryInput, DeleteFoodEntryOutput>, DeleteFoodEntry>();
         services.AddScoped<IUseCase<SetFoodDayStatusInput, SetFoodDayStatusOutput>, SetFoodDayStatus>();
@@ -250,11 +254,13 @@ public static class ApplicationModule
         // Activity sources (Strava, ...): one set of use cases for every connector behind IActivitySource.
         services.AddScoped<ActivityWorkoutMapper>();
         services.AddScoped<ActivityImporter>();
+        services.AddScoped<InboxTracks>();
         services.AddScoped<ActivityInbox>();
         services.AddScoped<IUseCase<GetActivityInboxInput, GetActivityInboxOutput>, GetActivityInbox>();
         services.AddScoped<IUseCase<AcceptInboxActivityInput, AcceptInboxActivityOutput>, AcceptInboxActivity>();
         services.AddScoped<IUseCase<MergeInboxActivityInput, MergeInboxActivityOutput>, MergeInboxActivity>();
         services.AddScoped<IUseCase<DismissInboxActivityInput, DismissInboxActivityOutput>, DismissInboxActivity>();
+        services.AddScoped<IUseCase<ReopenInboxActivityInput, ReopenInboxActivityOutput>, ReopenInboxActivity>();
         services.AddScoped<IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput>, SetSourceInboxRules>();
         services.AddScoped<IUseCase<GetActivitySourceStatusInput, GetActivitySourceStatusOutput>, GetActivitySourceStatus>();
         services.AddScoped<IUseCase<ConnectActivitySourceInput, ConnectActivitySourceOutput>, ConnectActivitySource>();
@@ -267,7 +273,6 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetHealthSourceStatusInput, GetHealthSourceStatusOutput>, GetHealthSourceStatus>();
         services.AddScoped<IUseCase<ConnectHealthSourceInput, ConnectHealthSourceOutput>, ConnectHealthSource>();
         services.AddScoped<IUseCase<SyncHealthSourceInput, SyncHealthSourceOutput>, SyncHealthSource>();
-        services.AddScoped<IUseCase<SyncAllHealthSourcesInput, SyncAllHealthSourcesOutput>, SyncAllHealthSources>();
         services.AddScoped<IUseCase<HandleHealthChangeInput, HandleHealthChangeOutput>, HandleHealthChange>();
         services.AddScoped<IUseCase<DisconnectHealthSourceInput, DisconnectHealthSourceOutput>, DisconnectHealthSource>();
 

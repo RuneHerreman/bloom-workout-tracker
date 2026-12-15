@@ -1,6 +1,6 @@
 import { Flame } from "lucide-react";
 import type { NutrientsData } from "../types.ts";
-import { formatGrams, formatKcal } from "../foodMath.ts";
+import { calmCaps, formatGrams, formatKcal } from "../foodMath.ts";
 
 /** Protein, fat, carbs: MacroFactor's order, and the order of the macro colours (--macro-protein, --macro-fat, --macro-carbs). */
 export const MACROS = [
@@ -47,5 +47,5 @@ export function MacroLine({ n }: { n: NutrientsData }) {
 
 /** A food's name with its brand after it, muted: "Penne by Barilla". Wraps as one phrase, no dangling separator. */
 export function FoodName({ name, brand }: { name: string; brand?: string | null }) {
-    return <>{name}{brand && <span className="food-brand"> by {brand}</span>}</>;
+    return <>{calmCaps(name)}{brand && <span className="food-brand"> by {calmCaps(brand)}</span>}</>;
 }

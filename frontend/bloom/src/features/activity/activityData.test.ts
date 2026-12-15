@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSplits, formatClock, formatPaceMinKm, hasValues, interpolate, nearestIndex, normalizeStreams, smooth, speedSeries } from "./activityData.ts";
+import { averageSpeedMps, computeSplits, formatClock, formatPaceMinKm, hasValues, interpolate, maxSpeedMps, nearestIndex, normalizeStreams, smooth, speedSeries } from "./activityData.ts";
 
 function wire(over: Record<string, unknown> = {}) {
     // 3 km at a steady 5:00/km, one sample per 100 m.
@@ -60,6 +60,44 @@ describe("series helpers", () => {
     it("derives speed from distance over time when none is recorded", () => {
         const speed = speedSeries(normalizeStreams(wire()))!;
         expect(speed[15]).toBeCloseTo(100 / 30, 3);
+    });
+});
+
+describe("average and top speed", () => {
+    /** A track from [seconds, metres] points. */
+    const track = (points: [number, number][], sport = "run") => {
+        const base = normalizeStreams(wire() as never);
+        return { ...base, sport, count: points.length, timeS: points.map(p => p[0]), distanceM: points.map(p => p[1]) };
+    };
+
+    it("averages over moving time, not over the samples", () => {
+        const s = track([[0, 0], [10, 100]]);
+        expect(averageSpeedMps({ ...s, stats: { ...s.stats, distanceM: 1000, movingSeconds: 250, elapsedSeconds: 400 } })).toBe(4);
+        expect(averageSpeedMps({ ...s, stats: { ...s.stats, distanceM: 1000, movingSeconds: null, elapsedSeconds: null } })).toBeNull();
+    });
+
+    it("takes the fastest ten seconds, also between samples", () => {
+        // 3 m/s, then 6 m/s for 12 s, then 3 m/s.
+        expect(maxSpeedMps(track([[0, 0], [20, 60], [32, 132], [52, 192]]))).toBeCloseTo(6);
+        // Only 5 s at 6 m/s: the other 5 s are at 3.
+        expect(maxSpeedMps(track([[0, 0], [20, 60], [25, 90], [45, 150]]))).toBeCloseTo(4.5);
+    });
+
+    it("leaves out a GPS jump and the windows around it", () => {
+        expect(maxSpeedMps(track([[0, 0], [20, 60], [21, 160], [41, 220]]))).toBeCloseTo(3);
+        // Distance without the clock moving is a jump too.
+        expect(maxSpeedMps(track([[0, 0], [20, 60], [20, 90], [40, 150]]))).toBeCloseTo(3);
+    });
+
+    it("allows a ride what it doesn't allow a run", () => {
+        const fast: [number, number][] = [[0, 0], [10, 150], [20, 300]];
+        expect(maxSpeedMps(track(fast, "Gravel Cycling"))).toBeCloseTo(15);
+        expect(maxSpeedMps(track(fast, "Outdoor Run"))).toBeNull();
+    });
+
+    it("has none without a clock or ten seconds of track", () => {
+        expect(maxSpeedMps({ ...track([[0, 0], [20, 60]]), timeS: null })).toBeNull();
+        expect(maxSpeedMps(track([[0, 0], [8, 40]]))).toBeNull();
     });
 });
 

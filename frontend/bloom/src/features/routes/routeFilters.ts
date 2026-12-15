@@ -20,7 +20,7 @@ export function activityMeta(logs: readonly LoggedWorkout[]): Map<string, Activi
         let minutes = 0;
         for (const ex of log.exercises) {
             const cardio = ex.sets.filter(s => s.type === "Cardio" || s.distance != null);
-            if (!cardio.length && !ex.gpxData) continue;
+            if (!cardio.length && !ex.gpxData && !ex.hasRoute) continue;
             for (const g of ex.gear ?? []) gear.add(g);
             for (const s of cardio) minutes += toMinutes(s.duration);
         }
@@ -81,7 +81,7 @@ export function applyFilters(routes: readonly ExplorerRoute[], f: RouteFilters, 
         }
         if (minKm !== null && !Number.isNaN(minKm) && r.distanceKm < minKm) return false;
         if (maxKm !== null && !Number.isNaN(maxKm) && r.distanceKm > maxKm) return false;
-        if (f.gear && !meta.get(r.id)?.gear.includes(f.gear)) return false;
+        if (f.gear && !meta.get(r.workoutId)?.gear.includes(f.gear)) return false;
         return true;
     });
 }
@@ -100,7 +100,7 @@ export function filterOptions(routes: readonly ExplorerRoute[], meta: ActivityMe
     for (const r of routes) {
         if (!sports.has(r.sport.toLowerCase())) sports.set(r.sport.toLowerCase(), r.sport);
         years.add(new Date(r.startedAt).getFullYear());
-        for (const g of meta.get(r.id)?.gear ?? []) gear.add(g);
+        for (const g of meta.get(r.workoutId)?.gear ?? []) gear.add(g);
     }
     return {
         sports: [...sports.values()].sort((a, b) => a.localeCompare(b)),

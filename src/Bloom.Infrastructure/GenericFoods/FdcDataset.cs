@@ -32,6 +32,22 @@ public static class FdcDataset
             .DistinctBy(f => f.Code)
             .ToDictionary(f => f.Code, f => f.Food!);
 
+    /// <summary>
+    /// The foods of a download one by one, without holding the whole file (SR Legacy is 205 MB of JSON): what the seeder
+    /// uses inside the API's memory limit.
+    /// </summary>
+    public static async IAsyncEnumerable<GenericFood> Stream(string path, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+    {
+        using var zip = path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? ZipFile.OpenRead(path) : null;
+        var source = zip is null
+            ? File.OpenRead(path)
+            : (zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+               ?? throw new InvalidDataException($"{path} has no JSON file in it.")).Open();
+        await using var json = new FdcArrayStream(source);
+        await foreach (var food in JsonSerializer.DeserializeAsyncEnumerable<FdcFood>(json, cancellationToken: ct))
+            if (food is not null && Map(food) is { } mapped) yield return mapped;
+    }
+
     private static IEnumerable<GenericFood> Map(IEnumerable<FdcFood> foods) => foods.Select(Map).OfType<GenericFood>().DistinctBy(f => f.Id);
 
     private static async Task<IEnumerable<FdcFood>> ReadRaw(string path, CancellationToken ct)

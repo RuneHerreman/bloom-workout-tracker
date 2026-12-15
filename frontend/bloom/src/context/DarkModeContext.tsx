@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 interface DarkModeContextValue {
@@ -8,8 +8,20 @@ interface DarkModeContextValue {
 
 const DarkModeContext = createContext<DarkModeContextValue | null>(null);
 
+const systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
+
 export function DarkModeProvider({ children }: { children: ReactNode }) {
-    const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
+    // Your own choice (the toggle) wins; without one, Bloom follows the system's light or dark setting, live.
+    const [dark, setDark] = useState(() => {
+        const stored = localStorage.getItem("theme");
+        return stored ? stored === "dark" : systemDark().matches;
+    });
+    useEffect(() => {
+        const media = systemDark();
+        const follow = (e: MediaQueryListEvent) => { if (!localStorage.getItem("theme")) setDark(e.matches); };
+        media.addEventListener("change", follow);
+        return () => media.removeEventListener("change", follow);
+    }, []);
 
     function toggle() {
         setDark(d => {

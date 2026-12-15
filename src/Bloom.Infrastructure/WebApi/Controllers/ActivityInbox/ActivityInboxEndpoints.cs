@@ -28,6 +28,10 @@ public static class ActivityInboxEndpoints
             .WithName(nameof(DismissInboxActivityController))
             .WithDescription("Leave the activity out; it is remembered, so syncing doesn't bring it back.");
 
+        group.MapPost("/{Id}/reopen", ReopenInboxActivityController.Invoke)
+            .WithName(nameof(ReopenInboxActivityController))
+            .WithDescription("Bring a dismissed activity back: it waits for a decision again.");
+
         return group;
     }
 }

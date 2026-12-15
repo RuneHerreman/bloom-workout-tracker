@@ -73,6 +73,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             NutritionModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
             GoalsModuleOffException e => (StatusCodes.Status409Conflict, e.Message),
 
+            ActivitySourceAccessRevokedException => (StatusCodes.Status409Conflict, exception.Message),
             ActivitySourceRateLimitedException => (StatusCodes.Status429TooManyRequests, "The connected app's rate limit was reached; try again later."),
 
             BloomGeneralException e => (StatusCodes.Status400BadRequest, e.Message),

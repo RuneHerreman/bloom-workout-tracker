@@ -154,6 +154,19 @@ export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: O
             return { status: "queued", entry: current ?? entry };
         },
 
+        /**
+         * Saves the request on the device and returns at once; sending happens in the background (optimistic UI: the
+         * caller shows the entry as on its way). A refusal leaves it in the outbox as `failed`, for the screen to offer.
+         */
+        async enqueue(request: R & { clientId: string }): Promise<Entry> {
+            await ensureLoaded();
+            const entry = { ...request, createdAt: now(), status: "pending", attempts: 0, kind } as Entry;
+            await store.put("outbox", entry.clientId, entry);
+            set([...entries, entry]);
+            if (deps.canTry?.() !== false) void flush().catch(() => {});
+            return entry;
+        },
+
         discard,
     };
 

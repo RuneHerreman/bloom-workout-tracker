@@ -3,6 +3,7 @@ import { formatTime } from "../goals/goalText.ts";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getRacePredictions } from "./api.ts";
 import { raceDetail, raceNote } from "./predictionText.ts";
+import MethodLink from "../methods/MethodLink.tsx";
 import DataTable, { type Columns } from "../../components/ui/DataTable.tsx";
 
 type Race = NonNullable<Awaited<ReturnType<typeof getRacePredictions>>>["races"][number];
@@ -21,6 +22,7 @@ function RacePredictions() {
             <h2 id="race-predictions" className="metric-section-title">Race predictions</h2>
             <DataTable label="Race predictions" columns={COLUMNS} data={data.races} getRowId={r => r.key} density="compact" />
             <p className="metric-note">{raceNote(data)}</p>
+            <MethodLink to="predictions" />
         </section>
     );
 }

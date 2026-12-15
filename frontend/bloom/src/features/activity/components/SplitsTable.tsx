@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { sameRange, type Range } from "../rangeStats.ts";
-import { computeSplits, formatClock, formatPaceMinKm, isSpeedSport, paceMinKm, speedKmh, type Streams } from "../activityData.ts";
+import { computeSplits, formatPaceMinKm, isSpeedSport, paceMinKm, speedKmh, type Streams } from "../activityData.ts";
 
 interface Props {
     streams: Streams;
@@ -31,7 +31,6 @@ function SplitsTable({ streams, onCursor, selection, onSelect }: Props) {
                         <th scope="col">Km</th>
                         <th scope="col">{ride ? "Speed" : "Pace"}</th>
                         <th scope="col" className="activity-split-bar-col"><span className="sr-only">Relative effort</span></th>
-                        <th scope="col">Time</th>
                         {hasEle && <th scope="col">Elev</th>}
                         {hasHr && <th scope="col">HR</th>}
                     </tr>
@@ -55,7 +54,6 @@ function SplitsTable({ streams, onCursor, selection, onSelect }: Props) {
                                 <td className="activity-split-bar-col" aria-hidden="true">
                                     <span className="activity-split-bar" style={{ width: `${(share * 100).toFixed(0)}%` }} />
                                 </td>
-                                <td>{formatClock(s.seconds)}</td>
                                 {hasEle && <td>{s.eleDeltaM == null ? "–" : `${s.eleDeltaM > 0 ? "+" : ""}${Math.round(s.eleDeltaM)}`}</td>}
                                 {hasHr && <td>{s.avgHr == null ? "–" : Math.round(s.avgHr)}</td>}
                             </tr>

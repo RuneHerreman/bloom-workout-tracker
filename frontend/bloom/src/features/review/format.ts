@@ -1,6 +1,6 @@
 // Number formatting for the review: counts and averages, deltas against the previous period.
 
-const trim = (n: number, digits: number) => Number(n.toFixed(digits)).toLocaleString("en-US", { maximumFractionDigits: digits });
+const trim = (n: number, digits: number) => Number(n.toFixed(digits)).toLocaleString("en-GB", { maximumFractionDigits: digits });
 
 /** 3 → "3", 2.5 → "2.5", 1234.56 → "1,234.6". */
 export const formatNumber = (n: number, digits = 1) => trim(n, digits);
@@ -23,7 +23,7 @@ export function against(previous: string, average: string | null, previousLabel 
 
 /** Tonnes from 10 t up, kilograms below. */
 export function formatKg(kg: number): string {
-    return kg >= 10_000 ? `${trim(kg / 1000, 1)} t` : `${Math.round(kg).toLocaleString("en-US")} kg`;
+    return kg >= 10_000 ? `${trim(kg / 1000, 1)} t` : `${Math.round(kg).toLocaleString("en-GB")} kg`;
 }
 
 /** Minutes as "7 h 30 m". */

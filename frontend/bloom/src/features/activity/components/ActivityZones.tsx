@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import InfoHint from "../../../components/general/InfoHint.tsx";
 import { HeartPulse } from "lucide-react";
 import { formatClock, type Streams } from "../activityData.ts";
 import { ZONE_NAMES, calculateBounds, formatRange, percentages, zoneColourVar, zoneRanges } from "../../zones/zones.ts";
@@ -53,6 +54,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                         <tr>
                             <th scope="col">Zone</th>
                             <th scope="col">HR (bpm)</th>
+                            <th scope="col" className="zones-bar-col"><span className="sr-only">Share of the time</span></th>
                             <th scope="col">Time</th>
                             <th scope="col">Share</th>
                         </tr>
@@ -65,6 +67,9 @@ function ActivityZones({ streams }: { streams: Streams }) {
                                     Zone {z + 1} <span className="zones-zone-name">{ZONE_NAMES[z]}</span>
                                 </th>
                                 <td>{formatRange(ranges[z])}</td>
+                                <td className="zones-bar-col" aria-hidden="true">
+                                    <span className="zones-bar" style={{ width: `${pct[z]}%`, background: zoneColourVar(z) }} />
+                                </td>
                                 <td>{formatClock(s)}</td>
                                 <td>{pct[z]}%</td>
                             </tr>
@@ -74,6 +79,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                         <tr>
                             <th scope="row">Moving time</th>
                             <td />
+                            <td className="zones-bar-col" />
                             <td>{formatClock(total)}</td>
                             <td>100%</td>
                         </tr>
@@ -81,7 +87,8 @@ function ActivityZones({ streams }: { streams: Streams }) {
                 </table>
             </div>
             <p className="zones-hint">
-                <Link to="/profile/body#zones">Change zones</Link>. Stopped time isn't counted, and every activity is recounted when you do.
+                <Link to="/profile/body#zones">Change zones</Link>
+                <InfoHint title="Time in zone">Stopped time isn't counted. Change your zones and every activity is recounted.</InfoHint>
             </p>
         </div>
     );

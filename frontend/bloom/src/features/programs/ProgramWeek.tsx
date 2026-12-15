@@ -3,74 +3,127 @@ import { useNavigate } from "react-router-dom";
 import { Check, PlayIcon } from "lucide-react";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
+import CardHeader from "../../components/ui/CardHeader.tsx";
 import Menu, { type MenuAction } from "../../components/ui/Menu.tsx";
-import Stepper from "../../components/ui/Stepper.tsx";
-import { mondayOf, shiftDate, atTime } from "../food/timeline.ts";
+import { atTime, mondayOf, shiftDate } from "../food/timeline.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 import { WEEKDAYS, weekOf, weekSlots, type Slot } from "./programMath.ts";
 import type { ProgramData } from "./types.ts";
 
-const STATUS = { planned: "Planned", done: "Done", missed: "Missed", skipped: "Skipped" } as const;
-const shortDate = (date: string) => atTime(date, 12).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const STATUS = { planned: "", done: "Done", missed: "Missed", skipped: "Skipped" } as const;
+const dayOfMonth = (date: string) => atTime(date, 12).getDate();
+const weekdayOf = (date: string) => atTime(date, 12).toLocaleDateString("en-GB", { weekday: "long" });
 
 interface ProgramWeekProps {
     program: ProgramData;
     templates: WorkoutTemplate[];
     logs: LoggedWorkout[];
     today: string;
+    /** Stop, edit, share: the page's actions for this program. */
+    actions: MenuAction[];
     onMove: (plannedOn: string, to: string | null) => void;
 }
 
-/** One week of the running program: what's planned, done and missed. A workout can move within its week or be skipped. */
-function ProgramWeek({ program, templates, logs, today, onMove }: ProgramWeekProps) {
+/** The running program: where you are in the block, today's workout to start, and the week (move or skip a day). */
+function ProgramWeek({ program, templates, logs, today, actions, onMove }: ProgramWeekProps) {
     const navigate = useNavigate();
-    const [monday, setMonday] = useState(() => mondayOf(today < program.startDate! ? program.startDate! : today));
+    const first = mondayOf(today < program.startDate! ? program.startDate! : today);
+    const current = weekOf(program, first);
+    // Week 1 of the cycle you're in, so a tile is a week of this run of the block.
+    const cycleStart = shiftDate(first, -7 * ((current?.number ?? 1) - 1));
+    const [monday, setMonday] = useState(first);
     const week = weekOf(program, monday);
     const slots = weekSlots(program, monday, logs, today);
     const dates = WEEKDAYS.map((name, i) => ({ name, date: shiftDate(monday, i) }));
+    const isThisWeek = monday === mondayOf(today);
+    const todays = isThisWeek ? slots.filter(s => s.date === today && s.status !== "skipped") : [];
+    // The next workout to come, into next week if this one is done.
+    const next = slots.find(s => s.date > today && s.status === "planned")
+        ?? weekSlots(program, shiftDate(mondayOf(today), 7), logs, today).find(s => s.status === "planned");
+    const nameOf = (slot: Slot) => templates.find(t => t.id === slot.templateId)?.name;
 
-    function actions(slot: Slot): MenuAction[] {
-        const moves = dates.filter(d => d.date !== slot.date && d.date !== slot.plannedOn && d.date >= program.startDate!)
+    function moves(slot: Slot): MenuAction[] {
+        const to = dates.filter(d => d.date !== slot.date && d.date !== slot.plannedOn && d.date >= program.startDate!)
             .map(d => ({ label: `Move to ${d.name}`, onSelect: () => onMove(slot.plannedOn, d.date) }));
         const back = slot.date !== slot.plannedOn || slot.status === "skipped"
             ? [{ label: "Put back", onSelect: () => onMove(slot.plannedOn, slot.plannedOn) }] : [];
-        return [...back, ...moves, ...(slot.status === "skipped" ? [] : [{ label: "Skip", onSelect: () => onMove(slot.plannedOn, null) }])];
+        return [...back, ...to, ...(slot.status === "skipped" ? [] : [{ label: "Skip", onSelect: () => onMove(slot.plannedOn, null) }])];
     }
 
+    const length = program.weeks.length;
+
     return (
-        <Card as="section" className="program-week" aria-label="Program week">
-            <h2 className="program-title">{program.name}</h2>
-            <Stepper unit="week" value={week ? `Week ${week.number} of ${program.weeks.length}${week.plan.deload ? " · Deload" : ""}` : shortDate(monday)}
-                onPrev={() => setMonday(m => shiftDate(m, -7))} onNext={() => setMonday(m => shiftDate(m, 7))}
-                prevDisabled={monday <= mondayOf(program.startDate!)} nextDisabled={!weekOf(program, shiftDate(monday, 7))} />
-            <ul className="program-days">
+        <Card as="section" className="program-run" aria-label={`${program.name}, running`}>
+            <CardHeader title={program.name} action={<Menu label={`${program.name} actions`} actions={actions} />}
+                subtitle={current ? `Week ${current.number} of ${length}${current.plan.deload ? " · Deload" : ""}` : `Starts ${atTime(program.startDate!, 12).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}`} />
+
+            {/* The block at a glance: one segment a week, the weeks behind you filled. A segment shows that week's days. */}
+            <div className="program-block" role="group" aria-label="Weeks of the block">
+                {program.weeks.map((w, i) => {
+                    const at = shiftDate(cycleStart, 7 * i);
+                    const label = w.deload ? "Deload" : `W${i + 1}`;
+                    const cls = ["program-block-week", at < first && "is-past", at === first && "is-now", w.deload && "is-deload", week?.number === i + 1 && "is-shown"].filter(Boolean).join(" ");
+                    return (
+                        <button key={i} type="button" className={cls} aria-pressed={week?.number === i + 1} disabled={!weekOf(program, at)}
+                            aria-label={`Week ${i + 1}${w.deload ? ", deload" : ""}${at === first ? ", this week" : ""}`} onClick={() => setMonday(at)}>
+                            <span className="program-block-bar" aria-hidden />
+                            <span className="program-block-label" aria-hidden>{label}</span>
+                        </button>
+                    );
+                })}
+            </div>
+
+            {isThisWeek && (
+                <div className="program-now">
+                    {todays.length === 0 ? (
+                        <p className="program-now-rest">
+                            <span className="program-now-name">Rest</span>
+                            {next && <span className="program-muted">{` · next: ${nameOf(next) ?? "a workout"}, ${weekdayOf(next.date)}`}</span>}
+                        </p>
+                    ) : todays.map(slot => {
+                        const template = templates.find(t => t.id === slot.templateId);
+                        return (
+                            <div key={slot.plannedOn} className="program-now-workout">
+                                <div className="program-now-title">
+                                    <p className="program-muted">Today · {weekdayOf(today)}</p>
+                                    <p className="program-now-name">{template?.name ?? "Template deleted"}</p>
+                                    <p className="program-muted">{slot.status === "done" ? "Done" : template ? `${template.exercises.length} exercises` : "Edit the program to pick another"}</p>
+                                </div>
+                                {template && slot.status !== "done" && (
+                                    <Button variant="primary" icon={<PlayIcon aria-hidden />}
+                                        onClick={() => navigate("/logbook", { state: { startTemplateId: template.id } })}>Start</Button>
+                                )}
+                                {slot.status === "done" && <Check className="program-done-icon" aria-label="Done" />}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* The week as seven days: a ring for a workout (filled when done), a dot for rest. Tap a workout to move or skip it. */}
+            <ul className="program-days" aria-label={week ? `Week ${week.number}` : "This week"}>
                 {dates.map(({ name, date }) => {
-                    const planned = slots.filter(s => s.date === date);
+                    const slot = slots.find(s => s.date === date);
+                    const workout = slot && nameOf(slot);
+                    const mark = (
+                        <span className={`program-day-mark is-${slot?.status ?? "rest"}`}>
+                            {slot?.status === "done" ? <Check size={16} aria-hidden /> : slot?.status === "missed" ? <span aria-hidden>!</span> : null}
+                        </span>
+                    );
+                    const body = (
+                        <>
+                            {mark}
+                            <span className="program-day-name">{slot ? workout ?? "Deleted" : "Rest"}</span>
+                            {slot && slot.status !== "planned" && <span className="sr-only">{STATUS[slot.status]}</span>}
+                        </>
+                    );
                     return (
                         <li key={date} className={date === today ? "is-today" : undefined}>
-                            <span className="program-day-name">{name.slice(0, 3)}<small>{shortDate(date)}</small></span>
-                            <div className="program-day-slots">
-                                {planned.length === 0 && <span className="program-muted">Rest</span>}
-                                {planned.map(slot => {
-                                    const template = templates.find(t => t.id === slot.templateId);
-                                    return (
-                                        <div key={slot.plannedOn} className="program-slot">
-                                            <span className="program-slot-name">
-                                                {template?.name ?? <span className="program-muted">Template deleted: edit the program</span>}
-                                                <span className={`program-status is-${slot.status}`}>
-                                                    {slot.status === "done" && <Check size={13} aria-hidden />}{STATUS[slot.status]}
-                                                </span>
-                                            </span>
-                                            {template && date === today && slot.status === "planned" && (
-                                                <Button size="sm" variant="primary" iconOnly label={`Start ${template.name}`} icon={<PlayIcon aria-hidden />}
-                                                    onClick={() => navigate("/logbook", { state: { startTemplateId: template.id } })} />
-                                            )}
-                                            {slot.status !== "done" && <Menu label={`Change ${name}'s workout`} actions={actions(slot)} />}
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                            <span className="program-day-label">{name.slice(0, 3)} <small>{dayOfMonth(date)}</small></span>
+                            {slot && slot.status !== "done"
+                                ? <Menu label={`Move or skip ${name}'s ${workout ?? "workout"}`} actions={moves(slot)} trigger={<span className="program-day-btn">{body}</span>} />
+                                : <span className="program-day-btn">{body}</span>}
                         </li>
                     );
                 })}

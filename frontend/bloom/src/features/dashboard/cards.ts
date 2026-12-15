@@ -39,7 +39,6 @@ export const CARDS: CardDef[] = [
     { key: "UpNext", label: "Today", hint: "Recovery, sleep, steps and the template you're most rested for", section: "training", size: "full" },
     { key: "Workouts", label: "Workouts", hint: "Sessions per week", section: "training", size: "metric" },
     { key: "Volume", label: "Volume", hint: "Weight lifted per week", section: "training", size: "metric" },
-    { key: "Records", label: "Records", hint: "New heaviest sets per month", section: "training", size: "metric" },
     { key: "WeekStreak", label: "Week streak", hint: "Weeks in a row at your goal", section: "training", size: "metric" },
     { key: "EstimatedOneRepMax", label: "Est. 1RM", hint: "Your most-trained lift's estimated max", section: "training", size: "metric" },
     { key: "Effort", label: "Effort", hint: "Average reps in reserve per week: lower is harder", section: "training", size: "metric" },

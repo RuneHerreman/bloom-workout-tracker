@@ -23,6 +23,7 @@ export const routeLoaders = {
     "/leaderboard": () => import("./features/leaderboard/LeaderboardPage.tsx"),
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),
+    "/docs/api":   () => import("./features/docs/ApiDocsPage.tsx"),
     "/methods":     () => import("./features/methods/MethodsPage.tsx"),
     "/import":      () => import("./features/import/ImportPage.tsx"),
     "/insights/routes": () => import("./features/routes/RouteExplorerPage.tsx"),
@@ -41,6 +42,18 @@ export function prefetchRoute(path: string): void {
     if (started.has(path) || !(path in routeLoaders)) return;
     started.add(path);
     routeLoaders[path as RoutePath]().catch(() => started.delete(path));
+}
+
+/**
+ * The chunk of the page the app opens on, right away: otherwise it only starts once the session check is done and the
+ * layout rendered, a third trip in a row on a slow connection. "/insights/weight" is the metric route, "/logbook/123" the logbook.
+ */
+export function prefetchOpeningRoute(pathname: string): void {
+    if (pathname.startsWith("/insights/") && !pathname.startsWith("/insights/routes")) { prefetchRoute("/insights/metric"); return; }
+    const match = (Object.keys(routeLoaders) as RoutePath[])
+        .filter(p => pathname === p || pathname.startsWith(`${p}/`))
+        .sort((a, b) => b.length - a.length)[0];
+    if (match) prefetchRoute(match);
 }
 
 /** Data shared by most pages; each call fills that module's promise cache. */

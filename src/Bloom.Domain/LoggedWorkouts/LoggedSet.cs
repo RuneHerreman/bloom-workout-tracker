@@ -87,6 +87,20 @@ public class LoggedSet : Entity<LoggedSetId>
         return set;
     }
 
+    /// <summary>
+    /// Takes a GPS track's distance (km) in the set's own unit. Returns whether it changed; a set that isn't cardio, or
+    /// already within 10 m of the track, is left alone.
+    /// </summary>
+    public bool TakeTrackDistance(decimal km)
+    {
+        if (Type != ExerciseType.Cardio || km <= 0) return false;
+        var unit = Distance?.Unit ?? DistanceUnit.Km;
+        var next = ValueObjects.Distance.Create(unit == DistanceUnit.Miles ? km / 1.609344m : km, unit);
+        if (Distance is { } now && Math.Abs(now.Value - next.Value) < 0.01m) return false;
+        Distance = next;
+        return true;
+    }
+
     public override void ValidateState()
     {
         Asserts.EnsureNotNegative(Order);

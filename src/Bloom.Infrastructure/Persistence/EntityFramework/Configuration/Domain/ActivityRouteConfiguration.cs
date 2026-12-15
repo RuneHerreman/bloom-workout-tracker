@@ -17,6 +17,7 @@ public class ActivityRouteConfiguration : IEntityTypeConfiguration<ActivityRoute
 
         builder.Property(r => r.UserId).IsRequired();
         builder.Property(r => r.LoggedWorkoutId).IsRequired();
+        builder.Property(r => r.ExerciseOrder).HasDefaultValue(0);
         builder.Property(r => r.Sport).HasMaxLength(200).IsRequired();
         builder.Property(r => r.StartedAt).IsRequired();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
@@ -54,7 +55,7 @@ public class ActivityRouteConfiguration : IEntityTypeConfiguration<ActivityRoute
         builder.ComplexProperty(r => r.BestEfforts, best => best.ToJson());
 
         // One route per workout: the guarantee behind re-runnable processing, even if two runs race.
-        builder.HasIndex(r => r.LoggedWorkoutId).IsUnique();
+        builder.HasIndex(r => new { r.LoggedWorkoutId, r.ExerciseOrder }).IsUnique();
         builder.HasIndex(r => new { r.UserId, r.StartedAt });
 
         builder.HasOne<LoggedWorkout>()

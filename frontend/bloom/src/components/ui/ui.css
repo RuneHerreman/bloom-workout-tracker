@@ -16,7 +16,7 @@
     color: var(--ink);
     transition: background var(--transition);
 }
-/* The serif title sits a touch above its line box centre: lift the whole button (so its hover circle stays centred on the chevron). */
+/* The title sits a touch above its line box centre: lift the whole button (so its hover circle stays centred on the chevron). */
 .ui-back { transform: translateY(-0.125rem); }
 .ui-back:hover { background: var(--surface-less-light); }
 .ui-back:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
@@ -24,7 +24,7 @@
     .ui-back { min-width: 2.75rem; min-height: 2.75rem; margin-left: -0.75rem; }
 }
 
-/* ── Section header: serif title, optional link, a faint hairline ─────────────────────────────────────────────── */
+/* ── Section header: title, optional link, a faint hairline ─────────────────────────────────────────────── */
 .ui-section-head {
     display: flex;
     align-items: baseline;
@@ -229,6 +229,19 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-chip.danger { border-color: transparent; background: var(--danger-lighter); color: var(--danger-text); }
 .ui-chip.selected { background: var(--surface-less-light); border-color: var(--ink-muted); font-weight: 600; }
 
+/* ── AddChip: plus · name · muted detail, on one line; the name gives way first ─────────────────────────────────────── */
+.ui-add-chip {
+    display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%; min-height: 2rem; padding: 0 0.75rem 0 0.55rem;
+    border: 0; border-radius: 999px; background: var(--surface-less-light); color: var(--ink);
+    font: inherit; font-size: var(--text-sm); white-space: nowrap; cursor: pointer; transition: background var(--transition);
+}
+.ui-add-chip:hover:not(:disabled) { background: var(--border-light); }
+.ui-add-chip:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.125rem; }
+.ui-add-chip:disabled { cursor: default; opacity: 0.6; }
+.ui-add-chip svg { flex: none; width: 0.875rem; height: 0.875rem; color: var(--ink-muted); }
+.ui-add-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+.ui-add-chip-detail { flex: none; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
 /* ── Sheet: the anchored popover (a bottom sheet at ≤768 is the Overlay) ──────────────────────────────────────────── */
 .ui-sheet-pop {
     position: fixed;
@@ -288,8 +301,13 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-table-wrap { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .ui-table-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: var(--btn-height); }
 .ui-table-bar-end { margin-left: auto; display: flex; gap: 0.5rem; }
-.ui-table-bar.bulk { flex-wrap: nowrap; gap: 0.25rem; padding: 0 0.25rem 0 0.75rem; border-radius: var(--btn-radius); background: color-mix(in srgb, var(--primary-light) 10%, transparent); }
-.ui-table-picked { margin-right: auto; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+/* Rows picked: the toolbar becomes one pill bar, the select-all box and count first, the actions at full size after it. */
+.ui-table-bar.bulk {
+    flex-wrap: nowrap; gap: 0.5rem; padding: 0.375rem 0.375rem 0.375rem 1rem;
+    border-radius: var(--btn-radius); background: var(--surface-less-light); box-shadow: var(--shadow-sm);
+}
+.ui-table-picked { margin-right: auto; min-width: 0; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.ui-table-picked .ui-check-label { gap: 0.625rem; }
 .ui-table-clear { display: flex; align-items: center; justify-content: center; width: 1.875rem; height: 1.875rem; padding: 0; border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink-muted); cursor: pointer; }
 .ui-table-clear:hover { color: var(--ink); background: var(--surface-less-light); }
 .ui-table-empty { padding: 1rem 0; }
@@ -438,6 +456,68 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
     .ui-input, .ui-select { height: 2.75rem; font-size: 1rem; }
     .ui-input.sm, .ui-select.sm { height: 2.5rem; font-size: 1rem; }
 }
+
+/* ── Drawn select and date field: a button in the field's box (where the native list can't be styled, and on desktops) ── */
+.ui-select-drawn, .ui-date-drawn { display: flex; align-items: center; gap: 0.5rem; text-align: left; cursor: pointer; }
+.ui-select-drawn { padding-right: 2.25rem; background-image: var(--select-chevron); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1rem; }
+.ui-select-drawn.quiet { padding-right: 2rem; }
+.ui-select-value, .ui-date-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-date-value.empty { color: var(--ink-muted); }
+.ui-date-icon { flex: none; width: 1rem; height: 1rem; color: var(--ink-muted); }
+.ui-select-drawn:focus-visible, .ui-date-drawn:focus-visible { border-color: var(--primary-light); }
+.ui-select-drawn[aria-expanded="true"], .ui-date-drawn[aria-expanded="true"] { border-color: var(--primary-light); }
+.ui-select-list { max-height: min(20rem, 60dvh); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--grey) transparent; }
+.ui-select-list .ui-menu-item[aria-selected="true"] { font-weight: 400; }
+.ui-select-check { flex: none; color: var(--primary-light); }
+
+/* ── Calendar (DatePicker, DateSheet): a month of days; the heading zooms out to months and years ───────────────────── */
+.ui-cal { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.25rem; }
+.ui-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ui-cal-title {
+    min-height: 2rem; padding: 0 0.5rem; border: 0; border-radius: 999px; background: none;
+    color: var(--ink); font: inherit; font-size: var(--text-base); font-weight: 600; cursor: pointer;
+}
+.ui-cal-title:hover:not(:disabled) { background: var(--surface-less-light); }
+.ui-cal-title:disabled { cursor: default; }
+.ui-cal-steps { display: inline-flex; gap: 0.125rem; }
+.ui-cal-step {
+    display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+    border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: pointer;
+}
+.ui-cal-step:hover { background: var(--surface-less-light); color: var(--ink); }
+.ui-cal-step svg { width: 1.125rem; height: 1.125rem; }
+.ui-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.125rem; }
+.ui-cal-weekday { display: flex; align-items: center; justify-content: center; height: 1.75rem; font-size: var(--text-xs); color: var(--ink-muted); }
+.ui-cal-day, .ui-cal-cell {
+    display: flex; align-items: center; justify-content: center; height: 2.25rem;
+    border: 0; border-radius: 999px; background: none; color: var(--ink);
+    font: inherit; font-size: var(--text-sm); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.ui-cal-day:hover:not(:disabled), .ui-cal-cell:hover:not(:disabled) { background: var(--surface-less-light); }
+/* A day is a circle, not the column's width (a pill on a wide sheet). */
+.ui-cal-day { width: 2.25rem; justify-self: center; }
+.ui-cal-day.is-today { box-shadow: inset 0 0 0 0.0625rem var(--grey); }
+/* Picked stays green under the pointer (a tap leaves hover on, on phones): never white on a light hover. */
+.ui-cal-day.picked, .ui-cal-cell.picked, .ui-cal-day.picked:hover:not(:disabled), .ui-cal-cell.picked:hover:not(:disabled) { background: var(--primary-light); color: white; font-weight: 600; }
+/* A picked or hovered week is one strip, round at Monday and Sunday; a week cut off by the month ends square, as it goes on. */
+.ui-cal-days.week { column-gap: 0; }
+.ui-cal-days.week .ui-cal-day { width: 100%; }
+.ui-cal-days.week .ui-cal-day:is(.picked, .hovered) { border-radius: 0; }
+.ui-cal-days.week .ui-cal-day.hovered:not(.picked) { background: var(--surface-less-light); }
+.ui-cal-days.week .ui-cal-day:is(.picked, .hovered):nth-child(7n + 1) { border-radius: 999px 0 0 999px; }
+.ui-cal-days.week .ui-cal-day:is(.picked, .hovered):nth-child(7n) { border-radius: 0 999px 999px 0; }
+.ui-cal-days.week .ui-cal-day:is(.picked, .hovered).is-today { box-shadow: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.ui-cal-day:disabled, .ui-cal-cell:disabled { color: var(--ink-muted); cursor: not-allowed; text-decoration: line-through; }
+.ui-cal-day:focus-visible, .ui-cal-cell:focus-visible, .ui-cal-title:focus-visible, .ui-cal-step:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.0625rem; }
+.ui-cal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; }
+.ui-cal-grid .ui-cal-cell { height: 2.75rem; }
+.ui-cal-foot { display: flex; justify-content: space-between; padding: 0.25rem 0.25rem 0; }
+.ui-cal-link {
+    min-height: 2rem; padding: 0 0.75rem; border: 0; border-radius: 999px; background: none;
+    color: var(--primary-light); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+}
+.ui-cal-link:hover { background: var(--surface-less-light); }
+.ui-cal-link:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: 0.0625rem; }
 
 /* ── Switch ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
 .ui-switch {
@@ -702,11 +782,15 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 @media (pointer: coarse) { .ui-check-label { min-height: 2.75rem; } }
 
 /* ── Optical centring ─────────────────────────────────────────────────────────────────────────────────────────────────
-   Archivo's ascent is taller than its descent, so a label centred by its line box sits ~1px high: labels shift down by
-   uneven padding (text-box trimming would clip descenders with the ellipsis), and boxes that hold a native value
-   (input, select) by padding-top.    */
-.ui-btn-label, .ui-stepper-value { padding-block: 0.17em 0.03em; }
-.ui-input, .ui-select { padding-top: 0.125rem; }
+   Archivo's ascent is taller than its descent, so a label centred by its line box sits ~0.5px high (at 14px: 2px of
+   line box above the capitals, 3px below the baseline). Labels shift down half that gap by uneven padding (text-box
+   trimming would clip descenders with the ellipsis), boxes that hold a native value (input, select) by padding-top.
+   Measured: capitals and baseline end up equally far from the box's edges. */
+.ui-btn-label, .ui-stepper-value { padding-block: 0.1em 0.03em; }
+.ui-input, .ui-select { padding-top: 0.0625rem; }
+/* The drawn select and date field hold a label and an icon: only the label moves, so the icon stays centred. */
+.ui-select-drawn, .ui-date-drawn { padding-top: 0; }
+.ui-select-value, .ui-date-value { padding-block: 0.1em 0.03em; }
 
 /* ── PasswordInput: the show/hide button inside the box ──────────────────────────────────────────────────────────── */
 .ui-input-reveal {
@@ -741,6 +825,19 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 @media (max-width: 768px) { .page-header-right { --header-btn: 2.75rem; } }
 .ui-menu-empty { margin: 0; padding: 0.5rem 0.625rem; font-size: var(--text-sm); color: var(--ink-muted); }
 .ui-menu-link { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
+
+/* ── PeriodSwitcher: arrows around the period on show, one pill as tall as the other header buttons ── */
+.ui-period { display: inline-flex; align-items: center; height: var(--header-btn, 2.25rem); border-radius: 999px; background: var(--surface-less-light); color: var(--ink); }
+.ui-period > span { min-width: 5rem; text-align: center; font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-period > button { display: grid; place-items: center; width: var(--header-btn, 2.25rem); height: 100%; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink); cursor: pointer; transition: background var(--transition); }
+.ui-period > button:hover:not(:disabled) { background: var(--border-light); }
+.ui-period > button:disabled { opacity: 0.35; cursor: default; }
+.ui-period-jump { position: relative; display: inline-flex; justify-content: center; height: 100%; }
+.ui-period-jump > button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; height: 100%; padding: 0 0.5rem; border: 0; border-radius: 999px; background: none; color: var(--ink); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background var(--transition); }
+.ui-period-jump > button:hover, .ui-period-jump > button[aria-expanded="true"] { background: var(--border-light); }
+/* Only there to open the phone's date wheel from. */
+.ui-period .ui-period-jump > input[type="date"] { position: absolute; inset: auto auto 0 0; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.ui-period-jump > button:focus-visible, .ui-period > button:focus-visible { outline: 0.125rem solid var(--primary-light); outline-offset: -0.125rem; }
 
 /* ── ReorderList: rows on a tinted surface, a grip to drag by, no lines ── */
 .ui-reorder { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
@@ -808,3 +905,11 @@ button.ui-chip:focus-visible { outline: 0.125rem solid var(--primary-light); out
 .ui-list-lead .ui-check { position: absolute; inset: 0; margin: auto; opacity: 0; }
 .ui-list-row:hover .ui-list-lead .ui-check, .ui-list-lead:focus-within .ui-check, .ui-list.picking .ui-list-lead .ui-check, .ui-list-lead .ui-check:checked { opacity: 1; }
 .ui-list-row:hover .ui-list-lead-icon, .ui-list-lead:focus-within .ui-list-lead-icon, .ui-list.picking .ui-list-lead-icon, .ui-list-row[data-state="selected"] .ui-list-lead-icon { visibility: hidden; }
+
+/* A phone: the selection bar takes two lines, the count with its box above, the actions below at full width. */
+@media (max-width: 640px) {
+    .ui-table-bar.bulk { flex-wrap: wrap; gap: 0.5rem; padding: 0.625rem 0.625rem 0.625rem 0.875rem; border-radius: var(--radius-lg); }
+    .ui-table-bar.bulk .ui-table-picked { flex: 1 1 calc(100% - 3rem); order: -2; }
+    .ui-table-bar.bulk > .ui-btn:not(.icon-only) { flex: 1 1 0; }
+    .ui-table-bar.bulk > .ui-tip-anchor { order: -1; }
+}

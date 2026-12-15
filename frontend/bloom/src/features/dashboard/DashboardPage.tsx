@@ -31,6 +31,7 @@ import MuscleFocusWidget from "./components/MuscleFocusWidget.tsx";
 import LogWidget from "./components/LogWidget.tsx";
 import TechnicalPointsWidget from "./components/TechnicalPointsWidget.tsx";
 import MetricTile from "../../components/ui/MetricTile.tsx";
+import YearRecapCard from "./components/YearRecapCard.tsx";
 import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { metricPath } from "../insights/metrics.ts";
 import DotGrid from "../../components/viz/DotGrid.tsx";
@@ -178,6 +179,8 @@ function DashboardPage() {
     // ── The cards ──
     const cardOn = (c: DashboardCard) => {
         const def = CARD_BY_KEY[c];
+        // A card Bloom no longer has (Records, now the PRs page) may still be in saved settings.
+        if (!def) return false;
         if (def.module && !modules[def.module]) return false;
         if (dashboard.hiddenCards.includes(c)) return false;
         // Health cards stay away until a source has sent something.
@@ -232,10 +235,6 @@ function DashboardPage() {
                     chart={<MiniBars values={series.weeks.map(w => w.volumeKg)} lastIsToday color="var(--cal-strength)" />}
                     value={v.value} unit={`${v.unit} this month`} />;
             }
-            case "Records":
-                return <MetricTile title="Records" period="Last 6 months" to={metricPath("records")}
-                    chart={<MiniBars values={series.recordsPerMonth} lastIsToday color="var(--trend-up)" />}
-                    value={stats.prsThisMonth} unit="this month" />;
             case "WeekStreak":
                 return <MetricTile title="Week streak" period="Last 8 weeks" to={metricPath("workouts")}
                     chart={<MiniBars values={series.weeks.map(w => (w.atGoal ? 1 : null))} lastIsToday color="var(--cal-strength)" />}
@@ -377,6 +376,7 @@ function DashboardPage() {
                         </p>
                     )}
 
+                    {stats?.lastWorkoutAt && <YearRecapCard now={now} />}
                     <InsightNotes max={1} />
 
                     {pinned.length > 0 && (

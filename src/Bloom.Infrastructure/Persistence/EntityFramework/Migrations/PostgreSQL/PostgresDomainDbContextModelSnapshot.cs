@@ -215,6 +215,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<bool>("TrackPending")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -1010,6 +1013,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Icon")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -1083,6 +1090,11 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("ExerciseOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("FailureReason")
                         .HasMaxLength(300)
@@ -1247,7 +1259,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LoggedWorkoutId")
+                    b.HasIndex("LoggedWorkoutId", "ExerciseOrder")
                         .IsUnique();
 
                     b.HasIndex("UserId", "StartedAt");
@@ -1438,6 +1450,23 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.HasIndex("Dataset");
 
                     b.ToTable("GenericFoods", (string)null);
+                });
+
+            modelBuilder.Entity("Bloom.Infrastructure.GenericFoods.GenericFoodImport", b =>
+                {
+                    b.Property<string>("File")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("File");
+
+                    b.ToTable("GenericFoodImports", (string)null);
                 });
 
             modelBuilder.Entity("Bloom.Infrastructure.MealIdeas.MealIdeaRow", b =>
@@ -2404,7 +2433,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<bool>("Deload");
 
-                            b1.Property<int>("RirDelta");
+                            b1.Property<int>("RepsDelta");
+
+                            b1.Property<int?>("Rir");
 
                             b1.Property<int>("SetDelta");
 

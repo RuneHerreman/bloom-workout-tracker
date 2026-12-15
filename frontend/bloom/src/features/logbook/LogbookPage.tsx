@@ -21,7 +21,8 @@ import StartSessionOverlay from "./components/StartSessionOverlay.tsx";
 import DetailSkeleton from "../../components/general/DetailSkeleton.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
-import { Plus, ChevronLeft, Download, Upload, ListChecks } from "lucide-react";
+import { Plus, CalendarDays, ChevronLeft, Download, Upload, ListChecks } from "lucide-react";
+import { recapYear } from "../year/api.ts";
 import { templateForToday } from "../programs/api.ts";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
@@ -462,8 +463,10 @@ const LogbookPage = () => {
                             { label: "Import workouts", icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: "Export workouts", icon: <Upload size={16} />, onSelect: () => setExportOpen(true) },
                             { label: "Select logs", icon: <ListChecks size={16} />, onSelect: () => setSelecting(true) },
+                            { label: `${recapYear(new Date())} in review`, icon: <CalendarDays size={16} />, onSelect: () => navigate(`/year/${recapYear(new Date())}`) },
                         ]} />
-                        <HeaderAddButton label="Log workout" onClick={() => setStartOpen(true)} />
+                        {/* On phones the tab bar's + is the one primary (it opens the same choice). */}
+                        <HeaderAddButton label="Log workout" className="hide-with-tab-bar" onClick={() => setStartOpen(true)} />
                     </div>
                 }
                 shortcuts={[

@@ -29,7 +29,9 @@ public record LoggedExercise(
     string? Note,
     IReadOnlyList<string> Gear,
     ExerciseGroup? Group,
-    IReadOnlyList<LoggedSet> Sets
+    IReadOnlyList<LoggedSet> Sets,
+    /// <summary>It has a GPS track, also when <see cref="GpxData"/> was left out of a list (<c>?tracks=false</c>).</summary>
+    bool HasRoute = false
 );
 
 public record LoggedSet(
@@ -48,7 +50,7 @@ public record LoggedSet(
 
 public static class LoggedWorkoutExtensions
 {
-    public static LoggedWorkout ToResponse(this LoggedWorkoutData data) =>
+    public static LoggedWorkout ToResponse(this LoggedWorkoutData data, bool tracks = true) =>
         new(
             data.Id,
             data.UserId,
@@ -56,22 +58,23 @@ public static class LoggedWorkoutExtensions
             data.Name,
             data.Note,
             data.SessionRpe,
-            data.LoggedExercises.Select(e => e.ToResponse()).ToList(),
+            data.LoggedExercises.Select(e => e.ToResponse(tracks)).ToList(),
             data.ExternalId is { } ext && ext.IndexOf(':') is > 0 and var colon ? ext[..colon] : null,
             data.Activity is { } a ? new WorkoutRecording(a.Source, DateTime.SpecifyKind(a.StartedAtUtc, DateTimeKind.Utc), a.ElapsedSeconds, a.AvgHeartRate, a.Kcal,
                 // A recording saved before peaks existed reads its lists back as null.
                 (a.PeakSeconds ?? []).Select((s, i) => new SetPeak(a.PeakExerciseOrders[i], a.PeakSetOrders[i], s)).ToList()) : null
         );
 
-    public static LoggedExercise ToResponse(this LoggedExerciseData data) =>
+    public static LoggedExercise ToResponse(this LoggedExerciseData data, bool tracks = true) =>
         new(
             data.ExerciseId,
             data.Order,
-            data.GpxData,
+            tracks ? data.GpxData : null,
             data.Note,
             data.Gear,
             data.Group?.ToResponse(),
-            data.Sets.Select(s => s.ToResponse()).ToList()
+            data.Sets.Select(s => s.ToResponse()).ToList(),
+            !string.IsNullOrEmpty(data.GpxData)
         );
 
     public static LoggedSet ToResponse(this LoggedSetData data) =>

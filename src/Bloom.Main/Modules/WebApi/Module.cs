@@ -86,7 +86,9 @@ public static class Module
                     .SetIsOriginAllowed(origin => new Uri(origin).IsLoopback)
                     .AllowAnyMethod()
                     .AllowAnyHeader()
-                    .AllowCredentials();
+                    .AllowCredentials()
+                    // Every authenticated GET is preflighted across origins (the dev setup): ask once per 10 minutes, not per request.
+                    .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
             });
         });
 

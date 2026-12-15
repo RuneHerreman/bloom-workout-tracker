@@ -1,3 +1,4 @@
+import { useRef, useState, type PointerEvent } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { LoggedSet } from "../api.ts";
@@ -37,10 +38,42 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
     const setLabel = number ? `set ${number}` : "warm-up set";
     const label = (field: string) => `${exerciseName}, ${setLabel}, ${field}`;
 
+    // Touch: swipe the row left to show Remove (like Hevy); the × is hidden on touch screens so a tap meant for RIR
+    // can't delete a set. A mouse keeps the ×.
+    const SWIPE_OPEN = 88;
+    const [swipe, setSwipe] = useState(0);
+    const [open, setOpen] = useState(false);
+    const start = useRef<{ x: number; y: number; dragging: boolean; at: number } | null>(null);
+    function onPointerDown(e: PointerEvent) {
+        if (e.pointerType !== "touch") return;
+        start.current = { x: e.clientX, y: e.clientY, dragging: false, at: 0 };
+    }
+    function onPointerMove(e: PointerEvent) {
+        const s0 = start.current;
+        if (!s0) return;
+        const dx = e.clientX - s0.x, dy = e.clientY - s0.y;
+        if (!s0.dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) s0.dragging = true;
+        if (!s0.dragging) return;
+        s0.at = Math.max(-SWIPE_OPEN, Math.min(0, (open ? -SWIPE_OPEN : 0) + dx));
+        setSwipe(s0.at);
+    }
+    function onPointerEnd() {
+        const s0 = start.current;
+        start.current = null;
+        if (!s0?.dragging) return;
+        setOpen(s0.at < -SWIPE_OPEN / 2);
+        setSwipe(0);
+    }
+    const reveal = swipe !== 0 ? swipe : open ? -SWIPE_OPEN : 0;
+
     return (
         <div
             ref={setNodeRef}
-            className={`set-row${short ? ` has-marker marker-${short.toLowerCase()}` : ""}`}
+            className={`set-row${short ? ` has-marker marker-${short.toLowerCase()}` : ""}${swipe !== 0 ? " swiping" : ""}`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerEnd}
+            onPointerCancel={onPointerEnd}
             style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
             onKeyDown={moveBetweenCells}
         >
@@ -54,19 +87,20 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                     <label className="distance-input">
                         <input
                             type="number"
-                            inputMode="numeric"
+                            inputMode="decimal"
                             enterKeyHint="next"
-                            min={1}
-                            aria-label={label("distance in metres")}
-                            value={item.set.distance != null ? Math.round(item.set.distance * 1000) : ""}
-                            placeholder={hint?.distance != null ? String(Math.round(hint.distance * 1000)) : "0"}
+                            min={0.01}
+                            step={0.01}
+                            aria-label={label("distance in km")}
+                            value={item.set.distance != null ? Math.round(item.set.distance * 100) / 100 : ""}
+                            placeholder={hint?.distance != null ? String(Math.round(hint.distance * 100) / 100) : "0"}
                             onFocus={e => e.target.select()}
                             onChange={e => {
-                                const meters = toNumber(e.target.value);
-                                onSetChange(item.id, { ...item.set, distance: meters == null || meters <= 0 ? null : meters / 1000, distanceUnit: "km" });
+                                const km = toNumber(e.target.value);
+                                onSetChange(item.id, { ...item.set, distance: km == null || km <= 0 ? null : km, distanceUnit: "km" });
                             }}
                         />
-                        <span className="unit-label" aria-hidden>m</span>
+                        <span className="unit-label" aria-hidden>km</span>
                     </label>
                     <DurationInput
                         value={item.set.duration ?? null}
@@ -117,6 +151,12 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                         onChange={e => onSetChange(item.id, { ...item.set, rir: toNumber(e.target.value) })}
                     />
                 </>
+            )}
+            {reveal !== 0 && (
+                <button type="button" className="set-swipe-remove" style={{ transform: `translateX(${SWIPE_OPEN + reveal}px)` }}
+                    aria-label={`Remove ${setLabel}`} onClick={() => { setOpen(false); onDelete(item.id); }}>
+                    Remove
+                </button>
             )}
             <span className="set-actions">
                 <button

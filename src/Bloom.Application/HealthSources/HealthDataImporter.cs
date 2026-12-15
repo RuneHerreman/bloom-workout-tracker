@@ -5,6 +5,8 @@ using Bloom.Application.Nutrition;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.Health;
+using Bloom.Domain.Nutrition;
+using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -16,10 +18,12 @@ namespace Bloom.Application.HealthSources;
 /// <param name="Heart">Days of heart metrics created or updated.</param>
 /// <param name="Body">Days of the body log (weight, body fat) created or updated.</param>
 /// <param name="Exercise">New workouts (logged by a rule, or waiting in the inbox).</param>
-public sealed record HealthImportResult(int Steps, int Sleep, int Heart, int Body = 0, int Exercise = 0)
+/// <param name="Food">Days of the food log filled or updated from the source's nutrition log.</param>
+public sealed record HealthImportResult(int Steps, int Sleep, int Heart, int Body = 0, int Exercise = 0, int Food = 0)
 {
-    public static readonly HealthImportResult None = new(0, 0, 0, 0, 0);
-    public HealthImportResult Plus(HealthImportResult o) => new(Steps + o.Steps, Sleep + o.Sleep, Heart + o.Heart, Body + o.Body, Exercise + o.Exercise);
+    public static readonly HealthImportResult None = new(0, 0, 0, 0, 0, 0);
+    public HealthImportResult Plus(HealthImportResult o) =>
+        new(Steps + o.Steps, Sleep + o.Sleep, Heart + o.Heart, Body + o.Body, Exercise + o.Exercise, Food + o.Food);
 }
 
 /// <summary>
@@ -151,6 +155,7 @@ public class HealthDataImporter(
         var heart = what.HasFlag(HealthData.Heart) ? await ImportHeart(client, conn.UserId, token, from, end, uow, ct) : 0;
         var body = what.HasFlag(HealthData.Body) ? await ImportBody(client, conn.UserId, token, from, end, uow, ct) : 0;
         var exercise = what.HasFlag(HealthData.Exercise) ? await ImportExercises(client, conn, uow, ct) : 0;
+        var food = what.HasFlag(HealthData.Nutrition) ? await ImportNutrition(client, conn.UserId, token, from, end, uow, ct) : 0;
 
         // Fresh heart data means the watch just synced, so activities waiting for heart rate may have it now.
         if (what.HasFlag(HealthData.Heart))
@@ -161,9 +166,9 @@ public class HealthDataImporter(
             await BorrowHeartRate(client, conn, token, uow, ct);
         }
 
-        logger.LogInformation("{Source} import {From}–{To} | User: {UserId} - Steps: {Steps} - Sleep: {Sleep} - Heart: {Heart}",
-            client.Name, from, to, conn.UserId, steps, sleep, heart);
-        return new HealthImportResult(steps, sleep, heart, body, exercise);
+        logger.LogInformation("{Source} import {From}–{To} | User: {UserId} - Steps: {Steps} - Sleep: {Sleep} - Heart: {Heart} - Food days: {Food}",
+            client.Name, from, to, conn.UserId, steps, sleep, heart, food);
+        return new HealthImportResult(steps, sleep, heart, body, exercise, food);
     }
 
     /// <summary>
@@ -182,6 +187,76 @@ public class HealthDataImporter(
             return 0;
         }
     }
+
+    /// <summary>
+    /// Food another app logged (MacroFactor → Health Connect → the source) goes in the food log as imported entries, the
+    /// way a MacroFactor export does: per local day, replacing what an earlier import put there; a day with food logged in
+    /// Bloom is left alone. Only while Nutrition is on (off = no background work), and never fails the import: without
+    /// nutrition access (an older connection) there's just no food.
+    /// </summary>
+    private async Task<int> ImportNutrition(
+        IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
+    {
+        var user = await uow.Repo<IUserRepository>().ById(userId);
+        if (!user.HasValue || !user.Value.Preferences.NutritionModule) return 0;
+
+        IReadOnlyList<NutritionRecord> records;
+        try
+        {
+            // A day either side: the records' own offsets decide their local date.
+            records = await client.GetNutrition(token, Midnight(from.AddDays(-1)), Midnight(end.AddDays(1)), ct);
+        }
+        catch (HealthSourceApiException ex)
+        {
+            logger.LogWarning("{Source} food not imported | User: {UserId} - {Reason}", client.Name, userId, ex.Message);
+            return 0;
+        }
+
+        var repo = uow.Repo<IFoodDayRepository>();
+        var days = 0;
+        foreach (var day in records.GroupBy(r => DateOnly.FromDateTime(r.Time.DateTime)).Where(g => g.Key >= from && g.Key < end))
+        {
+            if (day.Key < NutritionInput.EarliestAllowedDate || day.Key > NutritionInput.LatestAllowedDate()) continue;
+            var entries = day.OrderBy(r => r.Time).Take(FoodDay.MaxEntries).Select(ToImported).OfType<ImportedFoodEntry>().ToList();
+            if (entries.Count == 0) continue;
+
+            var existing = await repo.OnDate(userId, day.Key, ct);
+            if (existing is { HasOwnEntries: true }) continue;
+            // Unchanged since the last sync: leave the entries (and their ids) as they are.
+            if (existing is not null && SameEntries(existing, entries)) continue;
+            var foodDay = existing ?? FoodDay.Create(userId, day.Key);
+            foodDay.ReplaceImported(entries);
+            await repo.Save(foodDay);
+            days++;
+        }
+        return days;
+    }
+
+    private static DateTimeOffset Midnight(DateOnly date) => new(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
+    /// <summary>A record Bloom can't take (no energy, values out of range) is left out rather than failing its day.</summary>
+    private static ImportedFoodEntry? ToImported(NutritionRecord r)
+    {
+        try
+        {
+            var name = string.IsNullOrWhiteSpace(r.Name) ? "Logged elsewhere" : r.Name.Trim();
+            if (name.Length > FoodEntry.MaxNameLength) name = name[..FoodEntry.MaxNameLength];
+            var nutrients = Nutrients.Create(r.Kcal, r.ProteinG ?? 0, r.CarbsG ?? 0, r.FatG ?? 0, r.FibreG,
+                r.Other.Where(o => NutrientCatalog.IsOther(o.Key)).ToDictionary(o => o.Key, o => o.Value));
+            return new ImportedFoodEntry(name, nutrients, r.Time.UtcDateTime, ServingName: r.ServingName, ServingCount: r.ServingCount);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static bool SameEntries(FoodDay day, IReadOnlyList<ImportedFoodEntry> entries) =>
+        day.Entries.Count == entries.Count
+        && day.Entries.OrderBy(e => e.LoggedAt).Zip(entries.OrderBy(e => e.LoggedAt))
+            .All(p => p.First.Name == p.Second.Name && p.First.LoggedAt == p.Second.LoggedAt && p.First.Nutrients.Kcal == p.Second.Nutrients.Kcal
+               && p.First.Nutrients.ProteinG == p.Second.Nutrients.ProteinG && p.First.Nutrients.CarbsG == p.Second.Nutrients.CarbsG
+               && p.First.Nutrients.FatG == p.Second.Nutrients.FatG);
 
     /// <summary>
     /// Stores every heart-rate sample of <paramref name="dates"/>, one record per UTC day,

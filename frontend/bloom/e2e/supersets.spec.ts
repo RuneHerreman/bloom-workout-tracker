@@ -45,7 +45,7 @@ test.describe("supersets", () => {
             // The exercise above can join too (a circuit), and cutting the links makes everything normal again.
             await p.locator(".exercise-card").nth(0).getByRole("button", { name: linkName }).click();
             await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2", "A3"]);
-            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Unlink superset" }).click();
+            await p.locator(".exercise-card").nth(1).getByRole("button", { name: "Unlink circuit" }).click();
             await expect(p.locator(".exercise-group-label")).toHaveText(["A1", "A2"]);
             await p.locator(".exercise-card").nth(0).getByRole("button", { name: "Unlink superset" }).click();
             await expect(p.locator(".exercise-group-label")).toHaveCount(0);

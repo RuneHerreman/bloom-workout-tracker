@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LoggedWorkout } from "../../logbook/api.ts";
 import { getLogs, peekLogs } from "../../logbook/api.ts";
 import { searchExercises, peekExercises, type Exercise } from "../../exercises/api.ts";
@@ -10,12 +10,16 @@ import LiftPicker, { type LiftOption } from "./LiftPicker.tsx";
 import E1rmChart, { type RangeKey } from "./E1rmChart.tsx";
 import StepInput from "../StepInput.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
+import MethodLink from "../../methods/MethodLink.tsx";
 import "../../../assets/css/insights-shared.css";
 import "../../../assets/css/tools-shared.css";
 import "../tool-pages.css";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import Card from "../../../components/ui/Card.tsx";
+import Button from "../../../components/ui/Button.tsx";
+import StatGrid from "../../../components/ui/StatGrid.tsx";
+import Segmented from "../../../components/general/Segmented.tsx";
 
 const TABLE_REPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
 /** Rows most people rarely plan for: still shown, but quieter. */
@@ -50,6 +54,15 @@ function OneRepMaxPage() {
     const [rir, setRir] = useState(0);
     const [step, setStep] = useState<Step>(readStep);
     const [range, setRange] = useState<RangeKey>("6m");
+    /** The pinned answer only shows once the real one has scrolled off the top. */
+    const hero = useRef<HTMLDivElement>(null);
+    const [heroGone, setHeroGone] = useState(false);
+    useEffect(() => {
+        if (!hero.current) return;
+        const io = new IntersectionObserver(([e]) => setHeroGone(!e.isIntersecting && e.boundingClientRect.top < 0));
+        io.observe(hero.current);
+        return () => io.disconnect();
+    }, []);
     const [hover, setHover] = useState<{ row: number; col: number } | null>(null);
 
     useEffect(() => {
@@ -81,6 +94,13 @@ function OneRepMaxPage() {
         setRir(Math.min(4, h.recent.rir ?? 0));
     }
 
+    // Opens on your last lift; clearing it or typing your own set wins from then on.
+    const [started, setStarted] = useState(false);
+    if (!started && histories.length > 0 && Object.keys(exercises).length > 0) {
+        setStarted(true);
+        if (!exerciseId && !weight && !reps) pickExercise(histories[0].exerciseId);
+    }
+
     function changeStep(s: Step) {
         setStep(s);
         try { localStorage.setItem(STEP_KEY, String(s)); } catch { /* per-viewer convenience only */ }
@@ -93,15 +113,22 @@ function OneRepMaxPage() {
     const oneRm = est?.estimate ?? null;
     const halfRange = est ? (est.high - est.low) / 2 : 0;
     const newBest = est && history && est.estimate > history.allTime.e1rm + 0.05 ? est.estimate - history.allTime.e1rm : null;
+    const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
+    // Your records, when they say something the estimate above them doesn't already.
+    const bests = history ? [
+        { label: "Recent best", e1rm: history.recent.e1rm, note: `Last ${RECENT_DAYS / 7} weeks · ${fmtSet(history.recent)}` },
+        { label: "All-time best", e1rm: history.allTime.e1rm, note: `${fmtSet(history.allTime)}, ${fmtDate(history.allTime.date)}` },
+    ].filter((b, i) => !(oneRm !== null && same(b.e1rm, oneRm)) && !(i === 0 && same(b.e1rm, history.allTime.e1rm)))
+        .map(b => ({ label: b.label, value: fmtKg(b.e1rm), note: b.note })) : [];
     const liftName = history ? nameOf(history.exerciseId) : null;
     const suggestion = !exerciseId && !validInput ? histories[0] ?? null : null;
 
     return (
         <div className="insights-page tool-page">
-            <PageHeader title="One rep max" subtitle="Estimate your max from a set, and see what to lift for any rep count" />
+            <PageHeader title="1RM calculator" subtitle="Estimate your max from a set, and see what to lift for any rep count" />
 
             <div className="tool-body">
-                <div className="tool-peek" aria-hidden>
+                <div className={`tool-peek overlay${heroGone ? " shown" : ""}`} aria-hidden>
                     <span>Estimated 1RM{liftName ? ` · ${liftName}` : ""}</span>
                     <b>{est ? fmtKg(est.estimate) : "—"}</b>
                 </div>
@@ -132,18 +159,13 @@ function OneRepMaxPage() {
                                 <p>How many more reps you could have done. 0 means you went to failure.</p>
                             </InfoHint>
                         </span>
-                        <div className="segmented tool-segmented" role="radiogroup" aria-label="Reps in reserve">
-                            {RIR_CHOICES.map(x => (
-                                <button key={x} type="button" role="radio" aria-checked={rir === x}
-                                    className={`segmented-item${rir === x ? " active" : ""}`} onClick={() => setRir(x)}>
-                                    {x === 0 ? "Failure" : x === 4 ? "4+" : x}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented label="Reps in reserve" fill value={String(rir)} onChange={x => setRir(Number(x))}
+                            options={RIR_CHOICES.map(x => ({ value: String(x), label: x === 0 ? "Failure" : x === 4 ? "4+" : String(x) }))} />
                     </div>
                 </Card>
 
                 <div className="tool-main">
+                    <div ref={hero}>
                     <Card as="section" className="tool-hero" aria-live="polite" aria-label="Estimated one rep max">
                         <div className="tool-hero-main">
                             <span className="tool-result-label tool-label-hint">
@@ -152,6 +174,7 @@ function OneRepMaxPage() {
                                     <InfoHint title="How it's worked out" label="How is this estimated?">
                                         <p>The average of two standard formulas: Epley gives {round1(est.epley)} kg and Brzycki {round1(est.brzycki)} kg for this set. The ± is how far apart they are.</p>
                                         {rir > 0 && <p>With {rir} in reserve, it counts as {toFailure} reps to failure.</p>}
+                                        <MethodLink to="one-rep-max" />
                                     </InfoHint>
                                 )}
                             </span>
@@ -165,9 +188,11 @@ function OneRepMaxPage() {
                             )}
                             {newBest !== null && <p className="tool-new-best">A new best: {round1(newBest)} kg over your record, if you hit it.</p>}
                             {!est && suggestion && (
-                                <button type="button" className="tool-suggest" onClick={() => pickExercise(suggestion.exerciseId)}>
-                                    Use your last lift: <b>{nameOf(suggestion.exerciseId)}</b>, {fmtSet(suggestion.recent)} on {fmtShortDate(suggestion.recent.date)}
-                                </button>
+                                <div>
+                                    <Button variant="soft" onClick={() => pickExercise(suggestion.exerciseId)}>
+                                        Use {nameOf(suggestion.exerciseId)}, {fmtShortDate(suggestion.recent.date)}
+                                    </Button>
+                                </div>
                             )}
                             {!est && !suggestion && (
                                 <p className="tool-muted">
@@ -184,21 +209,9 @@ function OneRepMaxPage() {
                                 <p className="tool-note">You only log this lift above {RELIABLE_REPS} reps, so every estimate for it is rough.</p>
                             )}
                         </div>
-                        {history && (
-                            <dl className="tool-hero-stats">
-                                <div>
-                                    <dt>Recent best</dt>
-                                    <dd>{fmtKg(history.recent.e1rm)}</dd>
-                                    <span>Last {RECENT_DAYS / 7} weeks · {fmtSet(history.recent)}</span>
-                                </div>
-                                <div>
-                                    <dt>All-time best</dt>
-                                    <dd>{fmtKg(history.allTime.e1rm)}</dd>
-                                    <span>{fmtSet(history.allTime)}, {fmtDate(history.allTime.date)}</span>
-                                </div>
-                            </dl>
-                        )}
+                        {bests.length > 0 && <div className="tool-hero-stats"><StatGrid stats={bests} /></div>}
                     </Card>
+                    </div>
 
                     {history && history.sessions.length >= 2 && (
                         <Card as="section" aria-label={`${liftName} estimated 1RM over time`}>
@@ -208,16 +221,10 @@ function OneRepMaxPage() {
                     )}
 
                     <Card as="section" className="tool-table-panel" aria-label="What to lift">
-                        <CardHeader title="What to lift" subtitle={<>For a set of so many reps, leaving so many in reserve. Rounded down to {fmtStep(step)} kg.</>} action={<div className="segmented segmented-sm" role="radiogroup" aria-label="Round to">
-                                {STEPS.map(s => (
-                                    <button key={s} role="radio" aria-checked={step === s}
-                                        className={`segmented-item${step === s ? " active" : ""}`} onClick={() => changeStep(s)}>
-                                        {fmtStep(s)} kg
-                                    </button>
-                                ))}
-                            </div>} />
+                        <CardHeader title="What to lift" subtitle={<>For a set of so many reps, leaving so many in reserve. Rounded down to {fmtStep(step)} kg.</>} action={<Segmented label="Round to" size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
+                                options={STEPS.map(s => ({ value: String(s), label: `${fmtStep(s)} kg` }))} />} />
                         {oneRm ? (
-                            <div className="tool-table-scroll">
+                            <div className="tool-table-scroll" tabIndex={0} role="region" aria-label="Weight per rep count">
                                 <table className="history-table tool-table" onPointerLeave={() => setHover(null)}>
                                     <thead>
                                         <tr>

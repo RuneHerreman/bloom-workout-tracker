@@ -66,7 +66,6 @@
     --radius-extra-sm:      0.15rem;
 
     /* Typography */
-    --serif: 'Newsreader', 'Source Serif Pro', Georgia, serif;
     --sans:  "Archivo", Arial, Helvetica, sans-serif;
     /* Page and section titles: the UI's sans, semibold and a touch tighter (Linear, Vercel, Strava). */
     --title-font: var(--sans);
@@ -127,6 +126,13 @@
     --marker-failure: #b91c1c;
 
     /* Skeleton shimmer */
+    /* The base map (utils/mapStyle.ts): quiet land, water and green, white roads; the route on top is the colour. */
+    --map-land:       #efede8;
+    --map-water:      #d5dfe3;
+    --map-green:      #e3e9dc;
+    --map-building:   #e6e3dc;
+    --map-road:       #fbfaf7;
+    --map-road-major: #ffffff;
     --skeleton-base:  #ece7dd;
     --skeleton-shine: #f7f4ee;
 }
@@ -154,6 +160,12 @@
     /* Neutral greys. Three clear steps: the page sinks, cards and the sidebar
        lift above it, hover/fills lift again. Green is only an accent. */
     --surface-light:      #121212; /* page */
+    --map-land:       #1a1a1a;
+    --map-water:      #10181c;
+    --map-green:      #1c221d;
+    --map-building:   #222222;
+    --map-road:       #272727;
+    --map-road-major: #343434;
     --surface-lighter:    #1b1b1b; /* cards, sidebar */
     --surface-less-light: #262626; /* hover, form fills */
     --surface-dark:       #ececec; /* inverted tooltips */
@@ -467,7 +479,7 @@
     background: var(--primary-light);
 }
 
-.sidebar-card.active .sidebar-card-name { font-weight: 650; }
+.sidebar-card.active .sidebar-card-name { font-weight: 550; }
 
 /* The open row needs no line against it. Hovering leaves the lines alone, so nothing flickers as you pass. */
 .sidebar-card.active::after,

@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import DayNav from "./DayNav.tsx";
+import PeriodNav from "./PeriodNav.tsx";
 import TimeChart from "../../../components/charts/TimeChart.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import DataTable, { type Columns } from "../../../components/ui/DataTable.tsx";
@@ -30,6 +31,10 @@ interface MetricPageProps {
     today: string;
     /** Open one day in the 1D view. */
     onDay: (date: string) => void;
+    /** W, M, 3M, Y: the window shown, stepped through with the period arrows. */
+    window?: { from: string; to: string };
+    /** Show the window ending on this day; null = ending today. */
+    onWindowEnd?: (end: string | null) => void;
     /** Pick an exercise, a muscle, an activity. */
     picker?: ReactNode;
     /** Under the chart, before the legend (e.g. a Distance / Time / Pace switch). */
@@ -52,7 +57,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
  * One metric, MacroFactor-style: the range's average and change on top (a point's value while you scrub), the chart,
  * range and averaging, then what the marks mean, a few facts and the numbers themselves.
  */
-function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, picker, controls, children, chart }: MetricPageProps) {
+function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, children, chart }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     const select = useCallback((i: number | null) => setSelected(i), []);
 
@@ -86,6 +91,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                     </div>
 
                     {isDay && <DayNav day={shownDay} today={today} onDay={onDay} />}
+                    {!isDay && shown && onWindowEnd && <PeriodNav range={range} from={shown.from} to={shown.to} today={today} onEnd={onWindowEnd} />}
 
                     {model.error ? <p className="metric-empty">{model.error}</p>
                         : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label="Loading" />

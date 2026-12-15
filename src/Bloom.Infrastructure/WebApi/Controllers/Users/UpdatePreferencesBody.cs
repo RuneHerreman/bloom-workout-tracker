@@ -56,6 +56,7 @@ public sealed record PromptPatch(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record LoggingAidPatch(
     bool? QuickLog = null,
+    bool? TrackDistance = null,
     bool? VoiceInput = null,
     bool? RecentFoodsFirst = null,
     bool? DescribeMeal = null,

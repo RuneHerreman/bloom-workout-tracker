@@ -22,13 +22,15 @@ interface FilterMenuProps<T extends string> {
     look?: "tray";
     /** A setting that always has a value (sort order, rows per page): it says what is picked but isn't highlighted like an active filter. */
     setting?: boolean;
+    /** A trigger of the caller's own (a day tile that opens its picker): what it shows (also its name) and its class; `label` titles the sheet. */
+    trigger?: { content: ReactNode; className?: string };
 }
 
 /**
  * A button that opens a list to pick from: several (checkboxes) or one. The button says what is picked
  * ("Type: Strength", "Muscles · 3"). A bottom sheet on phones, a popover wider.
  */
-function FilterMenu<T extends string>({ label, options, selected, onChange, single, icon, plain, iconOnly, look, setting }: FilterMenuProps<T>) {
+function FilterMenu<T extends string>({ label, options, selected, onChange, single, icon, plain, iconOnly, look, setting, trigger }: FilterMenuProps<T>) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLButtonElement>(null);
     const picked = options.filter(o => selected.includes(o.value));
@@ -39,7 +41,11 @@ function FilterMenu<T extends string>({ label, options, selected, onChange, sing
     }
     return (
         <>
-            {iconOnly ? (
+            {trigger ? (
+                <button ref={ref} type="button" className={trigger.className} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                    {trigger.content}
+                </button>
+            ) : iconOnly ? (
                 <Tooltip text={picked.length ? `${label}: ${picked.map(p => p.label).join(", ")}` : `Filter by ${label.toLowerCase()}`}>
                     <button ref={ref} type="button" className={`ui-btn secondary icon-only ui-filter${picked.length ? " active" : ""}`}
                         aria-label={`Filter by ${label.toLowerCase()}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>

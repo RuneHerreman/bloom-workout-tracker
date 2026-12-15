@@ -3,10 +3,10 @@ import { RefreshCw } from "lucide-react";
 import Button from "../../components/ui/Button.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
-import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, syncGoogleHealth, type GoogleHealthStatus } from "../google-health/api.ts";
+import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, setGoogleExerciseRules, syncGoogleHealth, type GoogleHealthStatus } from "../google-health/api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import GoogleLogo from "./GoogleLogo.tsx";
-import GoogleWorkoutRules from "./GoogleWorkoutRules.tsx";
+import SourceInboxRules from "./SourceInboxRules.tsx";
 
 const RESULT_MESSAGES: Record<string, string> = {
     "missing-scope": "Google Health wasn't connected: allow access to activity, sleep and health metrics when approving.",
@@ -90,7 +90,7 @@ function GoogleHealthCard() {
             <SettingRow icon={<span className="app-logo google" aria-hidden><GoogleLogo /></span>}
                 label="Google Health"
                 hint={status.connected
-                    ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "live" : "syncs daily"}`
+                    ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "live" : "syncs every 15 min"}`
                     : "Steps, sleep, heart rate and weight"}
                 control={status.connected ? <>
                     <Button size="sm" icon={<RefreshCw aria-hidden />} busy={busy && !confirming} onClick={sync}>Sync now</Button>
@@ -99,7 +99,8 @@ function GoogleHealthCard() {
             {error && <div className="error-banner">{error}</div>}
 
             {status.connected && (
-                <GoogleWorkoutRules mode={status.exerciseMode ?? "Inbox"} minMinutes={status.exerciseMinMinutes ?? 20} categories={status.exerciseCategories ?? []} />
+                <SourceInboxRules id="google" mode={status.exerciseMode ?? "Inbox"} minMinutes={status.exerciseMinMinutes ?? 20}
+                    categories={status.exerciseCategories ?? []} onSave={setGoogleExerciseRules} />
             )}
 
             {confirming && (

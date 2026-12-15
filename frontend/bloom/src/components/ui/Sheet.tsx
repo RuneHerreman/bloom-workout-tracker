@@ -71,7 +71,9 @@ function Popover({ title, onClose, children, anchor, width, menu }: Pick<SheetPr
     useEffect(() => {
         function onDown(e: PointerEvent) {
             const t = e.target as Node;
-            if (!ref.current?.contains(t) && !anchor.current?.contains(t)) onClose();
+            // A popup opened from inside this one (a date field's calendar, a select's list) is part of it.
+            const nested = t instanceof Element && t.closest(".ui-sheet-pop, .overlay") && !t.closest(".ui-sheet-pop")?.isSameNode(ref.current);
+            if (!ref.current?.contains(t) && !anchor.current?.contains(t) && !nested) onClose();
         }
         document.addEventListener("pointerdown", onDown, true);
         return () => document.removeEventListener("pointerdown", onDown, true);

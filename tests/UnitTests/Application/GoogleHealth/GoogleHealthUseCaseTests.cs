@@ -1,3 +1,4 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
@@ -63,7 +64,18 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     }
     private HandleHealthChange Notify() => new(UnitOfWork, [_google], Import(), _inbox, CreateLogger<HandleHealthChange>());
     private DisconnectHealthSource Disconnect(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), [_google], CreateLogger<DisconnectHealthSource>());
-    private SyncAllHealthSources SyncAll() => new(UnitOfWork, [_google], Import(), CreateLogger<SyncAllHealthSources>());
+    private AutoSyncHealthSources AutoSync() => new(UnitOfWork, [_google], Import(), CreateLogger<AutoSyncHealthSources>());
+    private SyncConnectedSources SyncOnOpen(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), [], [_google],
+        CreateActivityImporter(), Import(), CreateLogger<SyncConnectedSources>());
+
+    /// <summary>A connection whose last catch-up was <paramref name="ago"/>.</summary>
+    private async Task<ActivitySourceConnection> Synced(User u, TimeSpan ago, DateTime? tokenExpires = null)
+    {
+        var conn = GoogleConnection(u.Id, $"acc-{Guid.NewGuid():N}", "t", "r", tokenExpires ?? DateTime.UtcNow.AddHours(1));
+        conn.MarkHealthSynced(DateTime.UtcNow - ago);
+        await ActivitySourceConnectionRepository.Save(conn);
+        return conn;
+    }
 
     private async Task<(int Activity, int Sleep, int Heart)> Stored(User u) => (
         (await DailyActivityRepository.BySource(u.Id, HealthDataSource.GoogleHealth)).Count,
@@ -246,19 +258,80 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task The_daily_sync_skips_people_with_health_data_off_and_survives_a_failure()
+    public async Task The_auto_sync_skips_people_with_health_data_off_and_survives_a_failure()
     {
-        var on = await SeedUser();
-        var off = await SeedUser(healthData: false);
-        var broken = await SeedUser();
-        await ActivitySourceConnectionRepository.Save(GoogleConnection(on.Id, "a", "t", "r", DateTime.UtcNow.AddHours(1)));
-        await ActivitySourceConnectionRepository.Save(GoogleConnection(off.Id, "b", "t", "r", DateTime.UtcNow.AddHours(1)));
-        await ActivitySourceConnectionRepository.Save(GoogleConnection(broken.Id, "c", "t", "r", DateTime.UtcNow.AddHours(-1)));
+        _google.WebhooksEnabled = false;
+        await Synced(await SeedUser(), TimeSpan.FromHours(1));
+        await Synced(await SeedUser(healthData: false), TimeSpan.FromHours(1));
+        await Synced(await SeedUser(), TimeSpan.FromHours(1), tokenExpires: DateTime.UtcNow.AddHours(-1));
         _google.RefreshFails = true; // only the expired one needs a refresh
 
-        var output = await SyncAll().Execute(new SyncAllHealthSourcesInput());
+        Assert.Equal(new HealthAutoSyncResult(1, 1, 1, 0), await AutoSync().SyncAll(CancellationToken.None));
+    }
 
-        Assert.Equal(new SyncAllHealthSourcesOutput(1, 1, 1), output);
+    [Theory]
+    [InlineData(false, 2, false)]   // polled: a few minutes apart
+    [InlineData(false, 10, true)]
+    [InlineData(true, 60, false)]   // pushed: only the 6-hour safety net
+    [InlineData(true, 7 * 60, true)]
+    public async Task The_auto_sync_follows_the_cooldown(bool pushed, int minutesAgo, bool synced)
+    {
+        _google.WebhooksEnabled = false;
+        var conn = await Synced(await SeedUser(), TimeSpan.FromMinutes(minutesAgo));
+        if (pushed) conn.SetSubscription("sub");
+
+        Assert.Equal(synced ? 1 : 0, (await AutoSync().SyncAll(CancellationToken.None)).Synced);
+    }
+
+    [Fact]
+    public async Task The_auto_sync_leaves_a_fresh_connection_to_its_backfill_but_redoes_one_that_was_lost()
+    {
+        _google.WebhooksEnabled = false;
+        var user = await SeedUser();
+        var conn = GoogleConnection(user.Id, "acc", "t", "r", DateTime.UtcNow.AddHours(1));
+        await ActivitySourceConnectionRepository.Save(conn);
+
+        Assert.True(HealthSync.Due(conn, DateTime.UtcNow + HealthSync.BackfillGrace));
+        Assert.Equal(0, (await AutoSync().SyncAll(CancellationToken.None)).Synced);
+    }
+
+    [Fact]
+    public async Task The_auto_sync_subscribes_a_connection_made_before_webhooks_were_on()
+    {
+        var user = await SeedUser();
+        var conn = await Synced(user, TimeSpan.FromMinutes(1));
+
+        var result = await AutoSync().SyncAll(CancellationToken.None);
+
+        Assert.Equal(1, result.Subscribed);
+        Assert.NotNull(conn.SubscriptionId);
+        Assert.Single(_google.Subscribed);
+        Assert.Equal(0, (await AutoSync().SyncAll(CancellationToken.None)).Subscribed);
+    }
+
+    [Fact]
+    public async Task Opening_the_app_catches_up_a_due_source_and_leaves_a_recent_one()
+    {
+        var user = await SeedUser();
+        var conn = await Synced(user, TimeSpan.FromHours(1));
+
+        await SyncOnOpen(user).Execute(new SyncConnectedSourcesInput());
+        Assert.True(conn.HealthSyncedAt > DateTime.UtcNow.AddMinutes(-1));
+
+        var again = await SyncOnOpen(user).Execute(new SyncConnectedSourcesInput());
+        Assert.Equal((0, 0, 0), (again.Activities, again.HealthRecords, again.Reconnect.Count));
+    }
+
+    [Fact]
+    public async Task Opening_the_app_names_a_source_that_refused_access()
+    {
+        var user = await SeedUser();
+        await Synced(user, TimeSpan.FromHours(1), tokenExpires: DateTime.UtcNow.AddHours(-1));
+        _google.RefreshFails = true;
+
+        var output = await SyncOnOpen(user).Execute(new SyncConnectedSourcesInput());
+
+        Assert.Equal(FakeGoogleHealth.SourceKey, Assert.Single(output.Reconnect).Source);
     }
 
     // ── Notifications ───────────────────────────────────────────────────────────
@@ -309,6 +382,70 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
         var output = await Notify().Execute(new(Change(healthUserId, false, dataType, null)));
 
         Assert.Equal(HealthChangeOutcome.Ignored, output.Outcome);
+    }
+
+    // ── Food (nutrition log) ────────────────────────────────────────────────────
+
+    private static NutritionRecord Eaten(string id, DateOnly day, int hour, string name, decimal kcal, decimal protein) =>
+        new(id, new DateTimeOffset(day.ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(1)), name, null, null,
+            kcal, protein, 10m, 5m, null, new Dictionary<string, decimal> { ["sodium"] = 300m });
+
+    [Fact]
+    public async Task Food_logged_in_another_app_lands_in_the_food_log_as_imported_entries()
+    {
+        var user = await SeedUser();
+        _google.Nutrition.Add(Eaten("a", Today.AddDays(-1), 8, "Skyr", 120m, 20m));
+        _google.Nutrition.Add(Eaten("b", Today.AddDays(-1), 13, "Tijger brood", 305m, 9m));
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        var day = await FoodDayRepository.OnDate(user.Id, Today.AddDays(-1));
+
+        Assert.NotNull(day);
+        Assert.Equal(["Skyr", "Tijger brood"], day.Entries.Select(e => e.Name));
+        Assert.All(day.Entries, e => Assert.True(e.Imported));
+        Assert.Equal(300m, day.Entries[0].Nutrients["sodium"]);
+    }
+
+    [Fact]
+    public async Task A_day_with_food_logged_in_bloom_is_left_alone_and_a_second_sync_duplicates_nothing()
+    {
+        var user = await SeedUser();
+        var own = Bloom.Domain.Nutrition.FoodDay.Create(user.Id, Today.AddDays(-2));
+        own.QuickAdd(null, "Mine", Bloom.Domain.Nutrition.ValueObjects.Nutrients.Create(500m, 30m, 50m, 10m), own.Date.ToDateTime(new TimeOnly(12, 0)));
+        await FoodDayRepository.Save(own);
+        _google.Nutrition.Add(Eaten("a", Today.AddDays(-2), 9, "Theirs", 200m, 10m));
+        _google.Nutrition.Add(Eaten("b", Today.AddDays(-1), 9, "Skyr", 120m, 20m));
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        await Sync(user).Execute(new SyncHealthSourceInput(FakeGoogleHealth.SourceKey));
+
+        Assert.Equal(["Mine"], (await FoodDayRepository.OnDate(user.Id, Today.AddDays(-2)))!.Entries.Select(e => e.Name));
+        Assert.Single((await FoodDayRepository.OnDate(user.Id, Today.AddDays(-1)))!.Entries);
+    }
+
+    [Fact]
+    public async Task With_nutrition_off_no_food_is_imported()
+    {
+        var user = await SeedUser();
+        user.UpdatePreferences(new PreferenceChanges { NutritionModule = false });
+        await UserRepository.Save(user);
+        _google.Nutrition.Add(Eaten("a", Today.AddDays(-1), 8, "Skyr", 120m, 20m));
+
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        Assert.Null(await FoodDayRepository.OnDate(user.Id, Today.AddDays(-1)));
+    }
+
+    [Fact]
+    public async Task Without_food_access_the_rest_still_imports()
+    {
+        var user = await SeedUser();
+        _google.WithDays(5, Today);
+        _google.NutritionFails = true;
+
+        await Connect(user).Execute(new ConnectHealthSourceInput(FakeGoogleHealth.SourceKey, "code"));
+
+        Assert.Equal((5, 5, 5), await Stored(user));
     }
 
     // ── Disconnect ──────────────────────────────────────────────────────────────

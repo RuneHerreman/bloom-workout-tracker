@@ -306,7 +306,9 @@ export function getLogs(): Promise<LoggedWorkout[]> {
         // Kept on the device for offline use without the GPX tracks (megabytes each): last session's sets are what's needed.
         const withoutTracks = (logs: LoggedWorkout[]) =>
             logs.map(l => ({ ...l, exercises: l.exercises.map(e => (e.gpxData ? { ...e, gpxData: null, hasRoute: true } : e)) }));
-        _logsCache = remember(offlineCache.withFallback("logs", () => fetchFromServer<LoggedWorkout[]>("logs", "GET"), withoutTracks)
+        // Without the tracks from the server too (?tracks=false): a year of rides is megabytes the list never draws. An open
+        // log fetches its own (getLog), export asks for them (getLogsWithTracks).
+        _logsCache = remember(offlineCache.withFallback("logs", () => fetchFromServer<LoggedWorkout[]>("logs?tracks=false", "GET"), withoutTracks)
             .then(logs => Promise.all(logs.map(decodeWorkout)))
             .then(logs => logStore.track(Promise.resolve(logs)))
             .catch(e => { _logsCache = null; throw e; }));
@@ -323,6 +325,12 @@ export function forgetLogs(): void {
 /** Logs already in memory, if any — lets a page skip its loading state. */
 export function peekLogs(): LoggedWorkout[] | undefined {
     return peek(_logsCache) ?? logStore.read();
+}
+
+/** Every log with its GPS tracks, for a backup that includes them. Not cached: it can be large. */
+export async function getLogsWithTracks(): Promise<LoggedWorkout[]> {
+    const logs = await fetchFromServer<LoggedWorkout[]>("logs", "GET");
+    return Promise.all(logs.map(decodeWorkout));
 }
 
 export async function getLog(logId: string): Promise<LoggedWorkout> {

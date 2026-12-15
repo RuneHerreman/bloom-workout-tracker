@@ -12,7 +12,7 @@ test.describe("route explorer", () => {
     const mock = async (page: Page, routes: FixtureRoute[]) => {
         await page.route(url => url.pathname.endsWith("/api/routes/polylines"), route => route.fulfill({ json: { routes } }));
         await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/streams`), route => route.fulfill({ json: streamsFixture() }));
-        await page.route(url => url.hostname.endsWith("tile.openstreetmap.org"), route => route.abort());
+        await page.route(url => url.hostname.endsWith("openfreemap.org"), route => route.abort());
     };
 
     test("/insights/routes (300 activities render in under 2 s)", async ({ page }, info) => {
@@ -84,7 +84,7 @@ test.describe("route explorer", () => {
         await expect(first.getByRole("button")).toHaveAttribute("aria-pressed", "true");
 
         await first.getByRole("link").click();
-        await expect(page).toHaveURL(new RegExp(`/activities/${ACTIVITY_ID}$`));
+        await expect(page).toHaveURL(new RegExp(`/activities/${ACTIVITY_ID}\\?exercise=0$`));
         await expect(page.locator(".activity-summary")).toBeVisible();
     });
 

@@ -20,34 +20,45 @@ namespace Bloom.Application.Routes;
 /// <item>Cardio &amp; routes module off: nothing is processed (and a stale route is dropped, it is derived data and the
 /// backfill rebuilds it when the module is switched on); the workout and its file are untouched.</item>
 /// </list>
-/// A workout has one route, built from its first exercise that carries a file. Scoped: it remembers the module
+/// Each exercise that carries a file has its own route (an analysis per track). Scoped: it remembers the module
 /// setting and zones and exercise names it looked up, so a bulk import asks once per user and exercise.
 /// </summary>
 public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync> logger)
 {
-    private readonly Dictionary<UserId, (bool CardioOn, HeartRateZones? Zones)> _users = [];
+    private readonly Dictionary<UserId, (bool CardioOn, HeartRateZones? Zones, bool TrackDistance)> _users = [];
     private readonly Dictionary<ExerciseId, string?> _sportNames = [];
 
     public async Task Sync(IUnitOfWork uow, LoggedWorkout workout, CancellationToken ct = default)
     {
         var routes = uow.Repo<IActivityRouteRepository>();
-        var exercise = workout.LoggedExercises.OrderBy(e => e.Order).FirstOrDefault(e => !string.IsNullOrEmpty(e.GpxData));
-        var existing = await routes.ByWorkout(workout.Id, ct);
+        var existing = await routes.AllOfWorkout(workout.Id, ct);
+        var withFile = (await UserSettings(uow, workout.UserId)).CardioOn
+            ? workout.LoggedExercises.Where(e => !string.IsNullOrEmpty(e.GpxData)).OrderBy(e => e.Order).ToList()
+            : [];
 
-        if (exercise is null || !(await UserSettings(uow, workout.UserId)).CardioOn)
+        // A route whose exercise lost its file (or moved, or the module is off) is derived data: drop it.
+        foreach (var stale in existing.Where(r => withFile.All(e => e.Order != r.ExerciseOrder)))
+            await routes.Remove(stale);
+
+        foreach (var exercise in withFile)
         {
-            if (existing.HasValue) await routes.Remove(existing.Value);
-            return;
+            var route = await SyncExercise(uow, routes, workout, exercise, existing.FirstOrDefault(r => r.ExerciseOrder == exercise.Order), ct);
+            // The track measured the distance: it replaces the typed one (logging aid, on by default).
+            if ((await UserSettings(uow, workout.UserId)).TrackDistance && route is { Status: RouteStatus.Processed, Stats.DistanceM: > 0 } r)
+                workout.TakeTrackDistance(exercise.Order, (decimal)r.Stats!.DistanceM / 1000m);
         }
+    }
 
+    private async Task<ActivityRoute> SyncExercise(IUnitOfWork uow, IActivityRouteRepository routes, LoggedWorkout workout, LoggedExercise exercise,
+        ActivityRoute? route, CancellationToken ct)
+    {
         var file = exercise.GpxData!;
         var hash = Hash(file);
         var zones = (await UserSettings(uow, workout.UserId)).Zones;
         var sport = await SportName(uow, exercise.ExerciseId, ct) ?? workout.Name;
 
-        if (existing.HasValue)
+        if (route is not null)
         {
-            var route = existing.Value;
             if (route.IsUpToDate(hash))
             {
                 route.Describe(sport, workout.LoggedAt);
@@ -55,25 +66,26 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
                 if (route is { Status: RouteStatus.Processed, Streams: { } streams } && BestEffortsStale(route, sport))
                     route.SetBestEfforts(BestEffortCalculator.Calculate(sport, streams));
                 await routes.Save(route);
-                return;
+                return route;
             }
 
             Apply(route, file, hash, sport, workout, zones);
             await routes.Save(route);
-            return;
+            return route;
         }
 
-        var created = Build(workout, file, hash, sport, zones);
-        await routes.Save(created);
+        var built = Build(workout, exercise.Order, file, hash, sport, zones);
+        await routes.Save(built);
+        return built;
     }
 
-    private ActivityRoute Build(LoggedWorkout workout, string file, string hash, string sport, HeartRateZones? zones)
+    private ActivityRoute Build(LoggedWorkout workout, int exerciseOrder, string file, string hash, string sport, HeartRateZones? zones)
     {
         var now = time.GetUtcNow().UtcDateTime;
         var outcome = Process(file, workout.Id.Value);
         if (outcome.Analysis is not { } a)
-            return ActivityRoute.CreateUnprocessable(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, outcome.Failure!);
-        var route = ActivityRoute.CreateProcessed(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, a.Stats, a.Polyline, a.Streams);
+            return ActivityRoute.CreateUnprocessable(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, outcome.Failure!, exerciseOrder);
+        var route = ActivityRoute.CreateProcessed(workout.UserId, workout.Id, sport, workout.LoggedAt, hash, now, a.Stats, a.Polyline, a.Streams, exerciseOrder);
         if (zones is not null) route.SetZoneTimes(ZoneTimeCalculator.Calculate(a.Streams, a.Stats, zones));
         route.SetBestEfforts(BestEffortCalculator.Calculate(sport, a.Streams));
         return route;
@@ -120,12 +132,14 @@ public sealed class WorkoutRouteSync(TimeProvider time, ILogger<WorkoutRouteSync
     }
 
     /// <summary>Whether the user has Cardio &amp; routes on, and their heart-rate zones; asked once per user.</summary>
-    private async Task<(bool CardioOn, HeartRateZones? Zones)> UserSettings(IUnitOfWork uow, UserId userId)
+    private async Task<(bool CardioOn, HeartRateZones? Zones, bool TrackDistance)> UserSettings(IUnitOfWork uow, UserId userId)
     {
         if (_users.TryGetValue(userId, out var settings)) return settings;
         var user = await uow.Repo<IUserRepository>().ById(userId);
         // Unknown user (deleted mid-run): nothing to build for.
-        settings = user.HasValue ? (user.Value.Preferences.CardioModule, user.Value.HeartRateZones) : (false, null);
+        settings = user.HasValue
+            ? (user.Value.Preferences.CardioModule, user.Value.HeartRateZones, user.Value.Preferences.TrackDistance)
+            : (false, null, false);
         _users[userId] = settings;
         return settings;
     }

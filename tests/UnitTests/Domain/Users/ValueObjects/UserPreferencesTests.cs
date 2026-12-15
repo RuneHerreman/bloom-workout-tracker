@@ -59,6 +59,15 @@ public sealed class UserPreferencesTests
     }
 
     [Fact]
+    public void Track_distance_is_on_by_default_and_can_be_turned_off()
+    {
+        Assert.True(UserPreferences.Default.TrackDistance);
+        var off = UserPreferences.Default.Apply(new PreferenceChanges { TrackDistance = false });
+        Assert.False(off.TrackDistance);
+        Assert.True(off.Apply(new PreferenceChanges()).TrackDistance is false);
+    }
+
+    [Fact]
     public void Voice_input_is_on_by_default_and_can_be_turned_off_and_on()
     {
         Assert.True(UserPreferences.Default.VoiceInput);

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, Download, Inbox } from "lucide-react";
 import { getActivityInbox } from "../activity-inbox/api.ts";
-import type { StravaStatus } from "../strava/api.ts";
+import { setStravaInboxRules, stravaReconnectReason, type StravaStatus } from "../strava/api.ts";
+import SourceInboxRules from "./SourceInboxRules.tsx";
 import StravaLogo from "./StravaLogo.tsx";
 import GoogleHealthCard from "./GoogleHealthCard.tsx";
 import Card from "../../components/ui/Card.tsx";
@@ -29,6 +30,8 @@ function AppsSection({
     // How many imported workouts still wait for a decision (null: unknown, the row still links there).
     const [waiting, setWaiting] = useState<number | null>(null);
     useEffect(() => { getActivityInbox().then(items => setWaiting(items.length)).catch(() => null); }, []);
+    // Strava refused Bloom's access at the last sync: say so, and offer to connect again.
+    const reconnect = strava?.connected ? stravaReconnectReason() : null;
     return (
         <Card as="section" className="profile-section" id="apps">
             <CardHeader title="Connected apps" />
@@ -36,11 +39,19 @@ function AppsSection({
             <div className="settings-rows">
                 <SettingRow icon={<span className="app-logo strava" aria-hidden><StravaLogo /></span>}
                     label={strava?.connected ? strava.athleteName ?? "Strava" : "Strava"}
-                    hint={strava?.connected ? `Connected${strava.connectedAt ? ` ${date(strava.connectedAt)}` : ""}` : "Runs, rides and routes"}
-                    control={strava?.connected ? <>
+                    hint={reconnect ? `Needs reconnecting: ${reconnect}`
+                        : strava?.connected ? `Connected${strava.connectedAt ? ` ${date(strava.connectedAt)}` : ""}` : "Runs, rides and routes"}
+                    control={reconnect ? <>
+                        <Button size="sm" variant="primary" onClick={handleStravaConnect}>Reconnect</Button>
+                        <Button size="sm" variant="danger-ghost" onClick={handleStravaDisconnect}>Disconnect</Button>
+                    </> : strava?.connected ? <>
                         <Button size="sm" icon={<Download aria-hidden />} busy={stravaImporting} onClick={handleStravaImport}>{stravaImporting ? "Importing…" : "Import history"}</Button>
                         <Button size="sm" variant="danger-ghost" onClick={handleStravaDisconnect}>Disconnect</Button>
                     </> : <Button size="sm" onClick={handleStravaConnect}>Connect</Button>} />
+                {strava?.connected && (
+                    <SourceInboxRules id="strava" mode={strava.inboxMode} minMinutes={strava.inboxMinMinutes} categories={strava.inboxCategories}
+                        onSave={setStravaInboxRules} />
+                )}
                 <GoogleHealthCard />
                 <SettingRow icon={<span className="app-logo inbox" aria-hidden><Inbox size={18} /></span>}
                     label="Workouts waiting"
