@@ -19,6 +19,8 @@ interface EntryDialogProps {
     dayTotals: NutrientsData;
     onClose: () => void;
     onChanged: (day: FoodDayData) => void;
+    /** After Remove: the day without it (the page offers Undo). */
+    onRemoved: (day: FoodDayData) => void;
     /** After "Duplicate": `synced` when the server has the copy, `queued` when it waits on the device. */
     onCopied: (status: "synced" | "queued") => void;
 }
@@ -31,7 +33,7 @@ const clock = (iso: string) => {
 };
 
 /** A logged food: what it holds and how much of the day's targets that is; change how much or when, or remove it. */
-function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onCopied }: EntryDialogProps) {
+function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRemoved, onCopied }: EntryDialogProps) {
     const [time, setTime] = useState(clock(entry.loggedAt));
     const quick = entry.foodId == null;
     const [error, setError] = useState<string | null>(null);
@@ -103,7 +105,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onCo
         if (busy) return;
         setBusy(true);
         try {
-            onChanged(await deleteFoodEntry(date, entry.id));
+            onRemoved(await deleteFoodEntry(date, entry.id));
         } catch (err) {
             setError((err as { error?: string })?.error ?? "Couldn't remove it, try again.");
             setBusy(false);

@@ -421,7 +421,7 @@ function MoreNutrients({ catalog, values, onChange }: { catalog: NutrientData[];
 }
 
 /** MacroFactor's icon picker: the pictures by group, one picked, then Select. */
-function IconPicker({ current, onPick, onCancel }: { current: string | null; onPick: (icon: string | null) => void; onCancel: () => void }) {
+export function IconPicker({ current, onPick, onCancel }: { current: string | null; onPick: (icon: string | null) => void; onCancel: () => void }) {
     const [group, setGroup] = useState<string>("All");
     const [chosen, setChosen] = useState<string | null>(current);
     const shown = group === "All" ? ICON_GROUPS.flatMap(g => g.icons) : ICON_GROUPS.find(g => g.name === group)?.icons ?? [];

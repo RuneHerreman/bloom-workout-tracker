@@ -16,6 +16,8 @@ public class SavedMeal : AggregateRoot<SavedMealId>
 
     public UserId UserId { get; private set; }
     public string Name { get; private set; } = string.Empty;
+    /// <summary>The picture you picked for it (an icon name, like a food's); null shows its first food's.</summary>
+    public string? Icon { get; private set; }
     public IReadOnlyList<MealItem> Items => _items.AsReadOnly();
     public DateTime CreatedAt { get; private set; }
 
@@ -29,11 +31,12 @@ public class SavedMeal : AggregateRoot<SavedMealId>
         CreatedAt = DateTime.UtcNow;
     }
 
-    public static SavedMeal Create(UserId userId, string name, IEnumerable<MealItem> items)
+    public static SavedMeal Create(UserId userId, string name, IEnumerable<MealItem> items, string? icon = null)
     {
         var meal = new SavedMeal(EntityId.New<SavedMealId>(), userId)
         {
             Name = name?.Trim() ?? string.Empty,
+            Icon = string.IsNullOrWhiteSpace(icon) ? null : icon.Trim(),
             _items = items.ToList(),
         };
         meal.ValidateState();
@@ -51,6 +54,7 @@ public class SavedMeal : AggregateRoot<SavedMealId>
         Asserts.EnsureNotEmpty(UserId);
         Asserts.EnsureNotEmpty(Name);
         Asserts.EnsureLessThan(Name.Length, MaxNameLength + 1);
+        if (Icon is not null) Asserts.EnsureLessThan(Icon.Length, Food.MaxIconLength + 1);
         Asserts.EnsureNotEmpty(_items);
         Asserts.EnsureLessThan(_items.Count, MaxItems + 1);
     }

@@ -90,16 +90,23 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     /// <list type="number">
     /// <item>every word is a whole word of the name, plurals included ("egg" in "Egg, whole"; "apple" in "Apples"),
     /// before a word that only starts one ("Eggnog"), before one inside another ("Peanut butter" for "nut");</item>
+    /// The last word is the one still being typed, so a name word it starts counts as a match too ("chick" finds
+    /// "Chicken" as well as "CHICK-FIL-A").</item>
     /// <item>plain foods before restaurant and branded ones, which USDA writes in capitals ("APPLEBEE'S, chili");</item>
+    /// <item>meat before offal ("Chicken, ground" before "Chicken, giblets"), unless the query asks for it;</item>
+    /// <item>every word typed in full before a word only started ("Egg, whole" before "Eggnog" for "egg");</item>
     /// <item>the first word leads the name, or follows a USDA category ("Bananas, raw", "Fish, salmon", "Cheese, cheddar"),
     /// before names where it comes later ("Babyfood, fruit, bananas", "Crackers, milk");</item>
     /// <item>raw before prepared ("Fish, salmon, chum, raw" before "Salmon nuggets, breaded").</item>
     /// </list>
     /// </summary>
-    public static (int Match, int Branded, int Lead, int NotRaw) Rank(string name, IReadOnlyList<string> words)
+    public static (int Match, int Branded, int Offal, int Partial, int Lead, int NotRaw) Rank(string name, IReadOnlyList<string> words)
     {
         var nameWords = Words(name);
-        var match = words.Max(w => nameWords.Count == 0 ? 3 : nameWords.Min(n => Fit(n, w)));
+        var fits = words.Select(w => nameWords.Count == 0 ? 3 : nameWords.Min(n => Fit(n, w))).ToList();
+        var match = fits.Count == 0 ? 3 : fits.Select((f, i) => i == fits.Count - 1 && f == 1 ? 0 : f).Max();
+        var partial = fits.Any(f => f > 0) ? 1 : 0;
+        var offal = nameWords.Any(n => Offal.Contains(n) && !words.Contains(n)) ? 1 : 0;
         var lead = nameWords.Count == 0 || words.Count == 0 ? 3
             : Fit(nameWords[0], words[0]) == 0 || (Categories.Contains(nameWords[0]) && nameWords.Count > 1 && Fit(nameWords[1], words[0]) == 0) ? 0
             : Fit(nameWords[0], words[0]) == 1 ? 1
@@ -107,8 +114,13 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
         var branded = name.Split(' ', ',', '(', ')').Any(w => w.Length >= 4 && w != "USDA" && w.Count(char.IsLetter) >= 3
                                                              && w.Where(char.IsLetter).All(char.IsUpper)) ? 1 : 0;
         var notRaw = nameWords.Contains("raw") ? 0 : 1;
-        return (match, branded, lead, notRaw);
+        return (match, branded, offal, partial, lead, notRaw);
     }
+
+    /// <summary>Parts most people don't mean when they type "chicken" or "beef".</summary>
+    private static readonly HashSet<string> Offal =
+        ["giblets", "liver", "livers", "heart", "hearts", "gizzard", "gizzards", "kidney", "kidneys", "tongue", "feet",
+         "brain", "brains", "lungs", "spleen", "pancreas", "tripe", "thymus", "sweetbreads", "chitterlings"];
 
     /// <summary>Words USDA puts before the food itself ("Fish, salmon, pink, raw").</summary>
     private static readonly HashSet<string> Categories =
