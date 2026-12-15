@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { LoggedWorkout, LoggedExercise, LoggedSet } from "../api.ts";
@@ -142,7 +142,8 @@ function LogDetail({
     const { preferences } = usePreferences();
     // The device recording's heart rate: the summary row, and with per-set heart rate on, each set's peak.
     const perSet = preferences.feedback.setHeartRate;
-    useEffect(() => {
+    // Before the paint, so the map takes its placeholder's place without a frame in between.
+    useLayoutEffect(() => {
         setLogExercises(prev => fillTracks(prev, withTracks.data?.exercises ?? log.exercises));
     }, [log.exercises, withTracks.data]);
     const hrFrom = heartRateLoad(log);

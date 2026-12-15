@@ -77,7 +77,7 @@ function TodayCard({ rings, style, week }: { rings: RingView[]; style: Dashboard
                 <div className="today-week">
                     <span className="today-week-text">
                         <span className="today-week-title">Training this week</span>
-                        <span className="today-week-line"><Skeleton width="9rem" height="1em" style={{ marginBlock: "0.15em" }} /></span>
+                        <span className="today-week-line"><Skeleton width="9rem" height="1em" /></span>
                     </span>
                     <ol className="week-days skeleton-pulse" aria-hidden>{WEEKDAYS.map((d, i) => <li key={i}>{d}</li>)}</ol>
                 </div>
