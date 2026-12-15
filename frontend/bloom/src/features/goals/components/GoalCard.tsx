@@ -137,7 +137,8 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
                     </>
                 )}
             </div>
-            {(open || missed) && actions}
+            {/* Missed says so in its chip; Extend and Archive wait until you open it, so the list stays short. */}
+            {open && actions}
         </Card>
     );
 }

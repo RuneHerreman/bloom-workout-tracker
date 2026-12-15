@@ -27,7 +27,7 @@ const hm = (min: number) => `${Math.floor(min / 60)}h ${String(Math.round(min % 
 /** The period each tile shows while it loads: the one it has when there is data, so only the chart and number arrive. */
 const LOADING_PERIOD: Record<string, string> = {
     lifts: "Est. 1RM, 6 months", workouts: "Last 8 weeks", volume: "Last 8 weeks", muscles: "Sets a week, 4 weeks", effort: "Avg RIR, 8 weeks",
-    load: "Fitness, 8 weeks", records: "Last 6 months", weight: "Last 30 days", "body-fat": "Last readings", calories: "Last 7 days", protein: "Last 7 days",
+    load: "Fitness, 8 weeks", weight: "Last 30 days", "body-fat": "Last readings", calories: "Last 7 days", protein: "Last 7 days",
     macros: "Avg, last 7 days", "protein-per-kg": "Last 7 days", expenditure: "Last 8 weeks", "energy-balance": "Per day, 8 weeks", sleep: "Last 7 nights",
     hrv: "Last 7 days", "resting-hr": "Last 7 days", "heart-rate": "Last 7 days", "vo2-max": "Last 90 days", spo2: "Last 7 days", "respiratory-rate": "Last 7 days", steps: "Last 7 days", cardio: "Distance, 8 weeks", routes: "Every GPS track", gear: "Shoes, bike, belt",
     "best-efforts": "From your GPS activities",
@@ -72,9 +72,6 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
             return fitness.length ? { period: "Fitness, 8 weeks", chart: <Sparkline values={fitness} color="var(--chart-1)" />, value: one(fitness.at(-1)!), unit: "a day" }
                 : { period: "Last 8 weeks", chart: null, empty: "Rate a session's effort" };
         }
-        case "records":
-            return { period: "Last 6 months", chart: <MiniBars values={training.monthlyRecords} lastIsToday color="var(--chart-2)" />,
-                value: training.monthlyRecords.at(-1) ?? 0, unit: "this month" };
         case "weight":
             return trendKg != null ? { period: "Last 30 days", chart: <Sparkline values={body.weightLine} dots={body.weightDots} color="var(--chart-1)" />, value: hide ? "Hidden" : one(trendKg, 1), unit: hide ? undefined : "kg" }
                 : { period: "Last 30 days", chart: null, empty: "No weigh-ins yet" };
@@ -175,7 +172,6 @@ function InsightsIndexPage() {
         <div className="insights-index">
             <HeaderComponent title="Insights" />
             <div className="insights-index-body">
-                {preferences.modules.goals && <GoalsSection />}
                 {sections.map(s => (
                     <section key={s.key} className="dash-section" aria-labelledby={`ins-${s.key}`}>
                         <SectionHeader id={`ins-${s.key}`} title={s.title} />
@@ -192,6 +188,8 @@ function InsightsIndexPage() {
                         </TileGrid>
                     </section>
                 ))}
+                {/* Goals come after the charts: they're checked now and then, the charts every visit. */}
+                {preferences.modules.goals && <GoalsSection />}
             </div>
         </div>
     );

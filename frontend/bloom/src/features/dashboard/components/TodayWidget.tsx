@@ -53,6 +53,26 @@ function TodayHealth() {
         );
     }
 
+    // While the baseline builds there's nothing to judge yet: one line with when it starts and what's in, not four
+    // tiles of "baseline: day 10 of 14" and "not in yet".
+    if (readiness?.state === "Building") {
+        const most = Math.max(0, ...readiness.signals.filter(s => s.baseline === "Building").map(s => s.days ?? 0));
+        const left = Math.max(1, 14 - most);
+        const known = facts.filter(f => f.value != null);
+        return (
+            <div className="today-health">
+                <p className="today-building">
+                    <span className="today-building-when">Readiness in {left} {left === 1 ? "day" : "days"}</span>
+                    {known.map(f => (
+                        <span key={f.label} className="today-building-fact">
+                            {f.label === "Resting heart rate" ? "Resting HR" : f.label} <b>{f.value}</b>
+                        </span>
+                    ))}
+                </p>
+            </div>
+        );
+    }
+
     return (
         <div className="today-health">
             {readiness && (
