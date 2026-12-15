@@ -140,6 +140,24 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return true;
     }
 
+    /// <summary>One cardio exercise without a file: the only case where it's clear which exercise a recorded track belongs to.</summary>
+    public bool CanTakeTrack => TrackExercise() is { GpxData: null };
+
+    /// <summary>Puts a recorded track on the workout's one cardio exercise; never over a file that is there. Returns whether it did.</summary>
+    public bool AttachTrack(string gpxData)
+    {
+        if (TrackExercise() is not { GpxData: null } exercise) return false;
+        exercise.AttachTrack(gpxData);
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return true;
+    }
+
+    private LoggedExercise? TrackExercise()
+    {
+        var cardio = _loggedExercises.Where(e => e.CardioSets.Any()).Take(2).ToList();
+        return cardio.Count == 1 ? cardio[0] : null;
+    }
+
     /// <summary>Saves which moment of the recording each set peaked at; every set must exist. Returns whether anything changed.</summary>
     public bool ConfirmSetPeaks(IEnumerable<SetHeartRatePeak> peaks)
     {

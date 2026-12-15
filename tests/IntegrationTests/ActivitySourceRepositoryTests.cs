@@ -1,4 +1,6 @@
 using Bloom.Domain.ActivitySources;
+using Bloom.Domain.LoggedWorkouts;
+using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,6 +97,34 @@ public sealed class ActivitySourceRepositoryTests(PostgresFixture db)
         await ctx.SaveChangesAsync();
         await using var after = db.NewDomainContext();
         Assert.Equal(0, await new InboxActivityRepository(after).CountPending(user.Id));
+    }
+
+    [SkippableFact]
+    public async Task An_owed_track_is_found_until_it_is_settled_and_stays_on_the_workout()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var workout = LoggedWorkout.Create(user.Id, "Run", [LoggedExercise.Create(exercise.Id, 0,
+            [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(30), 5m, DistanceUnit.Km)])], null, DateTime.UtcNow);
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
+        var item = InboxActivity.Create(user.Id, "strava", "owed-1", "Run", "Outdoor Run", "running", DateTime.UtcNow, 1800, 1800, 5000, null, null, true);
+        item.Accept(workout.Id.Value);
+        await TestData.Save(db, ctx => new InboxActivityRepository(ctx).Save(item));
+
+        await using (var ctx = db.NewDomainContext())
+        {
+            var owed = Assert.Single(await new InboxActivityRepository(ctx).OwedTracks(user.Id, "strava", 20));
+            var loaded = (await new LoggedWorkoutRepository(ctx).ById(workout.Id)).Value;
+            Assert.True(loaded.AttachTrack("gpx"));
+            owed.SettleTrack();
+            await new LoggedWorkoutRepository(ctx).Save(loaded);
+            await new InboxActivityRepository(ctx).Save(owed);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using var after = db.NewDomainContext();
+        Assert.Empty(await new InboxActivityRepository(after).OwedTracks(user.Id, "strava", 20));
+        Assert.Equal("gpx", (await new LoggedWorkoutRepository(after).ById(workout.Id)).Value.LoggedExercises.Single().GpxData);
     }
 
     [SkippableFact]

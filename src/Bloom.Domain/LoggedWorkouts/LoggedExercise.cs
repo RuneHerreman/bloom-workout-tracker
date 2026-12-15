@@ -31,6 +31,8 @@ public class LoggedExercise : Entity<LoggedExerciseId>
 
     private LoggedExercise() { }
 
+    internal void AttachTrack(string gpxData) => GpxData = gpxData;
+
     /// <summary>Renames a gear item used on this exercise. Returns whether anything changed.</summary>
     internal bool RenameGear(string from, string to)
     {

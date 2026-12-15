@@ -114,6 +114,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();
         services.AddScoped<IScheduledJob, AutoSyncActivities>();
+        services.AddScoped<IScheduledJob, AttachInboxTracks>();
         services.AddScoped<IScheduledJob, AutoSyncHealthSources>();
         services.AddScoped<IUseCase<SyncConnectedSourcesInput, SyncConnectedSourcesOutput>, SyncConnectedSources>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
@@ -252,6 +253,7 @@ public static class ApplicationModule
         // Activity sources (Strava, ...): one set of use cases for every connector behind IActivitySource.
         services.AddScoped<ActivityWorkoutMapper>();
         services.AddScoped<ActivityImporter>();
+        services.AddScoped<InboxTracks>();
         services.AddScoped<ActivityInbox>();
         services.AddScoped<IUseCase<GetActivityInboxInput, GetActivityInboxOutput>, GetActivityInbox>();
         services.AddScoped<IUseCase<AcceptInboxActivityInput, AcceptInboxActivityOutput>, AcceptInboxActivity>();
