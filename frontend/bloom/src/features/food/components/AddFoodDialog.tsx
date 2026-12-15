@@ -65,7 +65,8 @@ type Step =
     | { kind: "quick-edit"; item: PlateItem }
     | { kind: "edit"; food: FoodData }
     | { kind: "recipe"; food?: FoodData }
-    | { kind: "plate" };
+    | { kind: "plate" }
+    | { kind: "meal" };
 
 /** Something on the plate: what to send, and how it shows meanwhile. Logged together, at the sheet's time. */
 export interface PlateItem {
@@ -197,8 +198,12 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const [mealIcon, setMealIcon] = useState<string | null>(null);
     const [pickingMealIcon, setPickingMealIcon] = useState(false);
     const [plateNote, setPlateNote] = useState<string | null>(null);
-    /** "Create meal" from the top: the foods picked go on the plate, which then opens straight on naming the meal. */
-    const [buildingMeal, setBuildingMeal] = useState(false);
+    /** The meal builder (Create meal): its foods, name and icon. While `forMeal`, foods picked go here, not on the plate. */
+    const [forMeal, setForMeal] = useState(false);
+    const [mealItems, setMealItems] = useState<PlateItem[]>([]);
+    const [draftName, setDraftName] = useState("");
+    const [draftIcon, setDraftIcon] = useState<string | null>(null);
+    const [draftBusy, setDraftBusy] = useState(false);
     const [recent, setRecent] = useState<RecentFoodData[] | null>(null);
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const { recentFoodsFirst: recentFirst, describeMeal } = usePreferences().preferences.loggingAids;
@@ -251,7 +256,34 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         if (logged) onLogged("queued", { ...logged, date });
     }
 
-    const addToPlate = (item: PlateItem) => { setPlate(list => [...list, item]); setStep({ kind: "pick" }); setQuery(""); };
+    const addToPlate = (item: PlateItem) => {
+        if (forMeal) {
+            // A meal holds foods; a quick add has none.
+            if (!item.body.foodId) { setPickError("A meal holds foods, not quick adds."); return; }
+            setMealItems(list => [...list, item]);
+            setStep({ kind: "meal" });
+            setQuery("");
+            return;
+        }
+        setPlate(list => [...list, item]); setStep({ kind: "pick" }); setQuery("");
+    };
+    function closeBuilder() { setForMeal(false); setMealItems([]); setDraftName(""); setDraftIcon(null); setPickingMealIcon(false); setPickError(null); setStep({ kind: "pick" }); }
+    /** The builder's meal saved (Library → Meals), and logged at the sheet's time too when `logToo`. */
+    async function saveDraft(logToo: boolean) {
+        const name = draftName.trim();
+        if (!name || mealItems.length === 0) return;
+        setDraftBusy(true);
+        setPickError(null);
+        try {
+            const meal = await createSavedMeal({ name, date, icon: draftIcon, foods: mealItems.map(i => ({ foodId: i.body.foodId!, grams: i.body.grams ?? 0 })) });
+            setSavedMeals(list => [...list, meal]);
+            closeBuilder();
+            if (logToo) await logMeal(meal);
+            else { setTab("library"); setLibKind("meals"); }
+        } catch (err) {
+            setPickError((err as { error?: string })?.error ?? "Couldn't save the meal, try again.");
+        } finally { setDraftBusy(false); }
+    }
     /** A plate item changed from the plate keeps its place. */
     const updateOnPlate = (key: string, item: PlateItem) => setPlate(list => list.map(i => (i.key === key ? { ...item, key } : i)));
 
@@ -379,7 +411,6 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             setTab("library");
             setLibKind("meals");
             setPlateNote(null);
-            setBuildingMeal(false);
         } catch (err) {
             setPlateError((err as { error?: string })?.error ?? "Couldn't save the meal, try again.");
         }
@@ -448,10 +479,12 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         : step.kind === "edit" ? `Edit ${step.food.name}`
         : step.kind === "amount" ? step.food.name
         : step.kind === "plate" ? "Your plate"
+        : step.kind === "meal" ? "New meal"
         : step.kind === "quick-edit" ? "Quick add"
         : "Add food";
     const typedBarcode = isBarcode(q);
-    const back = step.kind === "quick-edit" ? () => setStep({ kind: "plate" })
+    const back = step.kind === "meal" ? closeBuilder
+        : step.kind === "quick-edit" ? () => setStep({ kind: "plate" })
         : step.kind === "amount" || step.kind === "plate" ? () => setStep({ kind: "pick" }) : undefined;
     const plateSum = { count: plate.length, kcal: plateTotals.kcal };
 
@@ -491,10 +524,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     <span className="sr-only">{`The day with this plate: ${formatKcal(withPlate.kcal)}${targets ? ` of ${formatKcal(targets.kcal)}` : ""} kcal`}</span>
                 </span>
                 <button type="button" className={`food-sheet-plate${plate.length ? " has-food" : ""}`} disabled={plate.length === 0}
-                    aria-pressed={step.kind === "plate"} onClick={() => {
-                        if (step.kind !== "plate" && buildingMeal) setMealName("");
-                        setStep(s => (s.kind === "plate" ? { kind: "pick" } : { kind: "plate" }));
-                    }}>
+                    aria-pressed={step.kind === "plate"} onClick={() => setStep(s => (s.kind === "plate" ? { kind: "pick" } : { kind: "plate" }))}>
                     <UtensilsCrossed size={15} aria-hidden /> <span className="food-sheet-plate-word">Plate</span> <span className="food-sheet-count">{plate.length}</span>
                 </button>
             </div>
@@ -515,27 +545,6 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             )}
 
             {step.kind === "pick" && (
-                buildingMeal ? (
-                    <div className="food-build-meal" role="status">
-                        <CookingPot size={16} aria-hidden />
-                        <span>Building a meal: add its foods, then open your plate to name and save it.</span>
-                        <Button variant="ghost" onClick={() => setBuildingMeal(false)}>Cancel</Button>
-                    </div>
-                ) : (
-                    <div className="food-build-meal-row">
-                        <Button variant="ghost" onClick={() => {
-                            setBuildingMeal(true);
-                            setTab("foods");
-                            // Foods already on the plate are the start of the meal: go straight to naming it.
-                            if (plate.length > 0 && plate.every(i => i.body.foodId)) { setMealName(""); setStep({ kind: "plate" }); }
-                        }}>
-                            <CookingPot size={16} aria-hidden /> Create meal
-                        </Button>
-                    </div>
-                )
-            )}
-
-            {step.kind === "pick" && (
                 <div className="food-tabs" role="tablist" aria-label="How to add">
                     {scanning && (
                         <button type="button" role="tab" aria-selected={tab === "scan"} className="food-tab" onClick={() => setTab("scan")}>
@@ -550,6 +559,11 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     </button>
                     <button type="button" role="tab" aria-selected={tab === "library"} className="food-tab" onClick={() => setTab("library")}>
                         <BookOpen size={16} aria-hidden /> Library
+                    </button>
+                    {/* Not a tab: it opens the meal builder (or goes back to it while foods are being picked for it). */}
+                    <button type="button" className="food-tab food-tab-action"
+                        onClick={() => { if (forMeal) { setStep({ kind: "meal" }); } else { setForMeal(true); setStep({ kind: "meal" }); } }}>
+                        <CookingPot size={16} aria-hidden /> <span className="food-tab-action-text">{forMeal ? "Back to meal" : "Create meal"}</span>
                     </button>
                 </div>
             )}
@@ -664,8 +678,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                             options={[{ value: "recipes", label: "Recipes" }, { value: "foods", label: "Foods" }, { value: "meals", label: "Meals" }]} />
                         <button type="button" className="food-round-add" aria-label={libKind === "recipes" ? "New recipe" : libKind === "meals" ? "New meal" : "New food"}
                             title={libKind === "recipes" ? "New recipe" : libKind === "meals" ? "New meal" : "New food"}
-                            // A meal is built on the plate: search its foods, then Save as meal there.
-                            onClick={() => (libKind === "meals" ? setTab("foods") : setStep(libKind === "recipes" ? { kind: "recipe" } : { kind: "new" }))}>
+                            onClick={() => (libKind === "meals" ? (setForMeal(true), setStep({ kind: "meal" })) : setStep(libKind === "recipes" ? { kind: "recipe" } : { kind: "new" }))}>
                             <Plus size={20} aria-hidden />
                         </button>
                     </div>
@@ -709,6 +722,51 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                 // Keyed on the plate so the form starts empty again once its food is on the plate.
                 <QuickAddForm key={plate.length} plate={plateSum} error={plateError} busy={logging}
                     onAdd={addToPlate} onLog={item => logAll(item ? [item] : [])} />
+            )}
+
+            {step.kind === "meal" && pickingMealIcon && (
+                <IconPicker current={draftIcon ?? iconFor(draftName)} onCancel={() => setPickingMealIcon(false)}
+                    onPick={i => { setDraftIcon(i); setPickingMealIcon(false); }} />
+            )}
+
+            {step.kind === "meal" && !pickingMealIcon && (
+                <div className="food-plate">
+                    <form id="food-meal-form" className="food-save-meal" onSubmit={e => { e.preventDefault(); void saveDraft(false); }}>
+                        <button type="button" className="food-meal-icon" aria-label="Choose icon" onClick={() => setPickingMealIcon(true)}>
+                            <FoodIcon name={draftName || "meal"} icon={draftIcon} size={22} />
+                        </button>
+                        <label className="sr-only" htmlFor="food-meal-name">Meal name</label>
+                        <Input id="food-meal-name" type="text" value={draftName} maxLength={60} autoFocus
+                            placeholder="Meal name, e.g. Chicken rice bowl" onChange={e => setDraftName(e.target.value)} />
+                    </form>
+                    {mealItems.length > 0 && (
+                        <ul className="food-plate-items">
+                            {mealItems.map(i => (
+                                <PlateRow key={i.key} item={i} onEditQuick={() => {}}
+                                    onChange={item => setMealItems(list => list.map(x => (x.key === i.key ? { ...item, key: i.key } : x)))}
+                                    onRemove={() => setMealItems(list => list.filter(x => x.key !== i.key))} />
+                            ))}
+                        </ul>
+                    )}
+                    <div className="food-foot-actions food-meal-add">
+                        <Button variant="ghost" icon={<Plus size={16} aria-hidden />} onClick={() => { setPickError(null); setStep({ kind: "pick" }); setTab("foods"); }}>
+                            Add food
+                        </Button>
+                    </div>
+                </div>
+            )}
+
+            {step.kind === "meal" && !pickingMealIcon && (
+                <div className="food-sheet-foot">
+                    {pickError && <p className="food-error" role="alert">{pickError}</p>}
+                    <div className="food-foot-actions">
+                        <Button variant="ghost" disabled={draftBusy || !draftName.trim() || mealItems.length === 0} onClick={() => void saveDraft(true)}>Save and log</Button>
+                        <button type="submit" form="food-meal-form" className="button-component green food-primary food-foot-wide"
+                            disabled={draftBusy || !draftName.trim() || mealItems.length === 0}>
+                            {mealItems.length === 0 ? "Save meal" : `Save meal · ${formatKcal(sumNutrients(mealItems.map(i => i.preview.nutrients)).kcal)} kcal`}
+                        </button>
+                    </div>
+                </div>
             )}
 
             {step.kind === "plate" && pickingMealIcon && (
@@ -823,9 +881,9 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             )}
 
             {step.kind === "amount" && (
-                <AmountForm key={step.food.id} food={step.food} last={step.last} busy={logging}
+                <AmountForm key={step.food.id} food={step.food} last={step.last} busy={logging} forMeal={forMeal}
                     plate={plateSum} error={plateError} targets={targets} date={date} day={withPlate} onBack={() => setStep({ kind: "pick" })}
-                    onAdd={addToPlate} onLog={item => logAll([item])}
+                    onAdd={addToPlate} onLog={item => (forMeal ? addToPlate(item) : logAll([item]))}
                     onAddPortion={step.food.recipe ? undefined : portion => addPortion(step.food, portion)}
                     onEdit={() => setStep(step.food.recipe ? { kind: "recipe", food: step.food } : { kind: "edit", food: step.food })} />
             )}
@@ -880,10 +938,12 @@ interface AmountFormProps {
     onBack: () => void;
     /** The day the food goes on (yyyy-MM-dd). */
     date: string;
+    /** Picking for the meal builder: one action, "Add to meal", instead of plate and log. */
+    forMeal?: boolean;
 }
 
 /** A food: its numbers for the amount picked, what that does to the day, and a bottom bar with the amount and the two actions. */
-function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onAddPortion, onEdit, onBack }: AmountFormProps) {
+function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onAddPortion, onEdit, onBack, forMeal }: AmountFormProps) {
     const first = food.servings[0];
     const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
     const [unit, setUnit] = useState<AmountUnit>(
@@ -931,12 +991,16 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
                     setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
                 }} servings={food.servings} onNewPortion={onAddPortion && (() => setAddingPortion(true))} />
                 <div className="food-foot-buttons">
-                    <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
-                        Add to plate
-                    </button>
-                    <button type="submit" className="button-component green food-primary" disabled={busy}>
-                        {busy ? "Logging…" : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
-                    </button>
+                    {forMeal ? (
+                        <button type="submit" className="button-component green food-primary" disabled={busy}>Add to meal</button>
+                    ) : <>
+                        <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
+                            Add to plate
+                        </button>
+                        <button type="submit" className="button-component green food-primary" disabled={busy}>
+                            {busy ? "Logging…" : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
+                        </button>
+                    </>}
                 </div>
             </>} />
     );

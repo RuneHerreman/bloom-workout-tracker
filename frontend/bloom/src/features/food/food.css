@@ -1612,6 +1612,9 @@
 .food-offer-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 
-.food-build-meal-row { display: flex; justify-content: flex-end; margin-top: -0.25rem; }
-.food-build-meal { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--radius-md, 0.75rem); background: var(--primary-faded); font-size: var(--text-sm); }
-.food-build-meal > span { flex: 1; min-width: 0; }
+/* Create meal sits on the tabs' line, at the right; it's an action, not a tab, so no underline. */
+.food-tabs .food-tab-action { margin-left: auto; border-bottom-color: transparent; color: var(--ink); }
+.food-meal-add { justify-content: flex-start; }
+@media (max-width: 480px) {
+    .food-tab-action-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
