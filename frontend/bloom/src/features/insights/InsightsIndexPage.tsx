@@ -35,6 +35,9 @@ const LOADING_PERIOD: Record<string, string> = {
 
 /** What each metric's tile shows: a mini chart of its recent past and one number. Undefined while it loads. */
 function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | undefined {
+    // Doors to a page of their own: nothing to wait for.
+    if (m.key === "routes") return { period: "Every GPS track", chart: null, empty: "Open the map" };
+    if (m.key === "gear") return { period: "Shoes, bike, belt", chart: null, empty: "See what each item did" };
     if (!o) return undefined;
     const { training, body, food, health, cardio, expenditure } = o;
     const logged = food?.days.filter(d => d.logged) ?? [];
@@ -151,10 +154,6 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
             return vals.length ? { period, chart: <Sparkline values={vals} color="var(--chart-1)" />, value: one(vals.at(-1)!, decimals), unit }
                 : { period, chart: null, empty: "No data from a health source" };
         }
-        case "routes":
-            return { period: "Every GPS track", chart: null, empty: "Open the map" };
-        case "gear":
-            return { period: "Shoes, bike, belt", chart: null, empty: "See what each item did" };
         case "best-efforts": {
             if (!cardio) return undefined;
             const best = cardio.best;

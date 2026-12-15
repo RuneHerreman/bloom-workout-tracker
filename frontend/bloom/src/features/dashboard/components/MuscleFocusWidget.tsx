@@ -18,7 +18,7 @@ function MuscleFocusWidget({ focus, loading }: { focus: MuscleFocus; loading?: b
     return (
         <Card className="muscle-widget" aria-busy={loading || undefined}>
             <CardHeader title="Training focus" subtitle={loading ? "\u00a0" : `Last 4 weeks${sessions ? ` · ${sessions}` : ""}`} />
-            {loading ? <Skeleton delayed height="17rem" radius="var(--radius-md)" />
+            {loading ? <Skeleton height="17rem" radius="var(--radius-md)" />
                 : focus.muscles.length === 0
                     ? <p className="widget-empty">No strength training in the last four weeks.</p>
                     : (

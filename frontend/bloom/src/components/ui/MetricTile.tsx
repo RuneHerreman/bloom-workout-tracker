@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import Skeleton from "../general/Skeleton.tsx";
+import Skeleton, { SkeletonBars } from "../general/Skeleton.tsx";
 import Card from "./Card.tsx";
 import "./ui.css";
 
@@ -37,12 +37,12 @@ function MetricTile({ title, period, chart, value, unit, empty, to, state, compa
                 <span className="ui-tile-period">{period}</span>
             </span>
             <span className="ui-tile-chart">
-                {loading ? <Skeleton delayed height="100%" radius="var(--radius-md)" />
+                {loading ? (compact ? <Skeleton height="0.5rem" radius="999px" /> : <SkeletonBars />)
                     : empty ? <span className="ui-tile-empty">{empty}</span> : chart}
             </span>
             <span className="ui-tile-foot">
                 <span className={`ui-tile-value${word ? " is-word" : ""}`}>
-                    {loading ? <Skeleton delayed width="4.5rem" height="1.2em" />
+                    {loading ? <Skeleton width="4.5rem" height="1.2em" />
                         : <>{empty ? "–" : value}{!empty && unit && <span className="ui-tile-unit"> {unit}</span>}</>}
                 </span>
                 <ChevronRight size={18} className="ui-tile-chevron" aria-hidden />

@@ -165,12 +165,9 @@
 
 /* ── Skeletons ────────────────────────────────────────────────────────────────────────────────────────────────── */
 .skeleton-text { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
-@keyframes skeleton-appear { from { opacity: 0; } to { opacity: 1; } }
-/* Invisible for the first 200 ms: a load that is quicker than that never shows a placeholder. */
-.skeleton-delayed { opacity: 0; animation: skeleton-shimmer 1.6s ease-in-out infinite, skeleton-appear 0.01s linear 0.2s forwards; }
-@media (prefers-reduced-motion: reduce) {
-    .skeleton.skeleton-delayed { animation: skeleton-appear 0.01s linear 0.2s forwards; }
-}
+/* A tile's mini chart on its way: bars, like most of them have. */
+.skeleton-bars { display: flex; align-items: flex-end; gap: 6%; height: 100%; }
+.skeleton-bars > .skeleton { flex: 1; min-width: 0; }
 
 /* ── List card: every row its own small card ──────────────────────────────────────────────────────────────────── */
 .ui-list-card { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }

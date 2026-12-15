@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "../../assets/css/insights-shared.css";
 import "../../assets/css/dashboard-shared.css";
 import "../../components/viz/viz.css";
-import { getMe, peekMe, updateTechnicalPoints } from "../auth/api.ts";
+import { getMe, lastUser, peekMe, updateTechnicalPoints } from "../auth/api.ts";
 import type { User } from "../auth/api.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
@@ -40,6 +40,7 @@ import DivergingBars from "../../components/viz/DivergingBars.tsx";
 import DashSection from "./components/DashSection.tsx";
 import TodayCard, { type RingView } from "./components/TodayCard.tsx";
 import DashboardSettings from "./components/DashboardSettings.tsx";
+import { readLast, writeLast } from "../../utils/lastSeen.ts";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import { fill, formatGrams, formatKcal } from "../food/foodMath.ts";
 import type { DashboardCard, DashboardRing } from "../settings/types.ts";
@@ -64,6 +65,17 @@ const clock = (min: number) => `${Math.floor(Math.round(min) / 60)}:${String(Mat
 /** Cards whose tile is the short one: a number over a bar. */
 const COMPACT = new Set<DashboardCard>(["Calories", "Protein", "Fat", "Carbs"]);
 
+interface HealthKinds { sleep: boolean; steps: boolean; restingHr: boolean; hrv: boolean }
+const NO_HEALTH: HealthKinds = { sleep: false, steps: false, restingHr: false, hrv: false };
+
+/** The period a tile shows while it loads: the one it has with data, so only the chart and number arrive. */
+const LOADING_PERIOD: Partial<Record<DashboardCard, string>> = {
+    Workouts: "Last 8 weeks", Volume: "Last 8 weeks", WeekStreak: "Last 8 weeks", EstimatedOneRepMax: "Est. 1RM, 12 weeks", Effort: "Avg RIR, 8 weeks",
+    TrainingDays: "Last 30 days", FoodLogging: "Last 30 days", WeighIns: "Last 30 days", WeightTrend: "Last 30 days",
+    Calories: "Today", Protein: "Today", Fat: "Today", Carbs: "Today", ProteinPerKg: "Last 7 days",
+    Expenditure: "Last 8 weeks", EnergyBalance: "Per day, 8 weeks", Sleep: "Last 7 nights", Steps: "Last 7 days", RestingHeartRate: "Last 7 days", Hrv: "Last 14 days",
+};
+
 function DashboardPage() {
     const navigate = useNavigate();
     const location = useLocation();
@@ -73,7 +85,7 @@ function DashboardPage() {
     const [user, setUser] = useState<User | null>(() => peekMe() ?? null);
     const [logs, setLogs] = useState<LoggedWorkout[] | null>(() => peekLogs() ?? null);
     const [exerciseList, setExerciseList] = useState<Exercise[] | null>(() => peekExercises() ?? null);
-    const [templates, setTemplates] = useState<WorkoutTemplate[]>(() => peekTemplates() ?? []);
+    const [templates, setTemplates] = useState<WorkoutTemplate[] | null>(() => peekTemplates() ?? null);
     const goalsOn = useFeature("goals");
     const [error, setError] = useState<string | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -86,17 +98,17 @@ function DashboardPage() {
 
     useEffect(() => {
         getMe().then(setUser).catch(() => null);
-        getTemplates().then(setTemplates).catch(() => null);
+        getTemplates().then(setTemplates).catch(() => setTemplates(prev => prev ?? []));
         Promise.all([getLogs(), searchExercises()])
             .then(([l, e]) => { setLogs(l); setExerciseList(e); })
             .catch(e => setError(e instanceof Error ? e.message : "Failed to load dashboard"));
     }, []);
 
-    const data = useDashboardData(user?.id, { nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate, goals: goalsOn });
+    const data = useDashboardData(user?.id ?? lastUser()?.id, { nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate, goals: goalsOn });
     const goals = data.goals ?? null;
     const goalsFailed = data.goals === null && goalsOn;
 
-    const goal = user?.activeDays || 3;
+    const goal = (user ?? lastUser())?.activeDays || 3;
     const exercises = useMemo(() => Object.fromEntries((exerciseList ?? []).map(e => [e.id, e])), [exerciseList]);
     const titleOf = (g: GoalData) => (hideNumbers ? privateTitle : goalTitle)(g, exercises[g.exerciseId ?? ""]?.name);
     const stats = useMemo(() => (logs && exerciseList ? calculateDashboardStats(logs, goal) : null), [logs, exerciseList, goal]);
@@ -104,7 +116,7 @@ function DashboardPage() {
     const lifts = useMemo(() => buildKeyLifts(logs ?? [], exercises, 3), [logs, exercises]);
     const focus = useMemo(() => buildMuscleFocus(logs ?? [], exercises), [logs, exercises]);
     const recent = useMemo(() => buildRecentWorkouts(logs ?? []), [logs]);
-    const next = useMemo(() => suggestNext(templates, logs ?? [], exercises), [templates, logs, exercises]);
+    const next = useMemo(() => suggestNext(templates ?? [], logs ?? [], exercises), [templates, logs, exercises]);
     const weight = useMemo(() => (data.body ? summarizeWeight(data.body) : null), [data.body]);
     const series = useMemo(() => buildTrainingSeries(logs ?? [], goal), [logs, goal]);
     const oneRepMax = useMemo(() => estimatedOneRepMax(logs ?? []), [logs]);
@@ -118,6 +130,16 @@ function DashboardPage() {
     const stepsByDay = new Map((health?.activity ?? []).filter(a => a.steps != null).map(a => [a.date, a.steps!]));
     const hrByDay = new Map((health?.heart ?? []).filter(h => h.restingHr != null).map(h => [h.date, h.restingHr!]));
     const hrvByDay = new Map((health?.heart ?? []).filter(h => h.hrvRmssdMs != null).map(h => [h.date, h.hrvRmssdMs!]));
+    // Which health cards and rings there are follows from the data; until it's here, from what there was last time.
+    const has = useMemo((): HealthKinds => (health === undefined ? readLast<HealthKinds>("health-kinds") ?? NO_HEALTH : {
+        sleep: !!health?.sleep.length,
+        steps: !!health?.activity.some(a => a.steps != null),
+        restingHr: !!health?.heart.some(h => h.restingHr != null),
+        hrv: !!health?.heart.some(h => h.hrvRmssdMs != null),
+    }), [health]);
+    useEffect(() => { if (health) writeLast("health-kinds", has); }, [health, has]);
+    const trained = stats ? !!stats.lastWorkoutAt : readLast<boolean>("trained") ?? false;
+    useEffect(() => { if (stats) writeLast("trained", !!stats.lastWorkoutAt); }, [stats]);
     const lastNight = sleepByDay.get(today) ?? sleepByDay.get(lastDays(2, today)[0]) ?? null;
     const latestHr = [...week].reverse().map(d => hrByDay.get(d)).find(v => v != null) ?? null;
 
@@ -130,8 +152,8 @@ function DashboardPage() {
     const food = data.food;
     const ringAvailable = (r: DashboardRing) => {
         if (r === "Calories" || r === "Protein") return modules.nutrition;
-        if (r === "Sleep") return modules.healthData && sleepByDay.size > 0;
-        if (r === "Steps") return modules.healthData && stepsByDay.size > 0;
+        if (r === "Sleep") return modules.healthData && has.sleep;
+        if (r === "Steps") return modules.healthData && has.steps;
         return true;
     };
     const ring = (r: DashboardRing): RingView => {
@@ -174,7 +196,9 @@ function DashboardPage() {
             }
         }
     };
-    const rings = ringsToShow(dashboard.rings, ringAvailable).map(ring);
+    const ringLoading = (r: DashboardRing) =>
+        r === "Training" ? !stats : r === "Sleep" || r === "Steps" ? health === undefined : food === undefined;
+    const rings = ringsToShow(dashboard.rings, ringAvailable).map(r => ({ ...ring(r), loading: ringLoading(r) }));
 
     // ── The cards ──
     const cardOn = (c: DashboardCard) => {
@@ -184,10 +208,10 @@ function DashboardPage() {
         if (def.module && !modules[def.module]) return false;
         if (dashboard.hiddenCards.includes(c)) return false;
         // Health cards stay away until a source has sent something.
-        if (c === "Sleep") return sleepByDay.size > 0;
-        if (c === "Steps") return stepsByDay.size > 0;
-        if (c === "RestingHeartRate") return hrByDay.size > 0;
-        if (c === "Hrv") return hrvByDay.size > 0;
+        if (c === "Sleep") return has.sleep;
+        if (c === "Steps") return has.steps;
+        if (c === "RestingHeartRate") return has.restingHr;
+        if (c === "Hrv") return has.hrv;
         if (c === "EnergyBalance") return feedback.expenditureEstimate && data.expenditure !== null;
         if (c === "Expenditure") return feedback.expenditureEstimate && data.expenditure !== null;
         return true;
@@ -215,15 +239,31 @@ function DashboardPage() {
             case "RecentWorkouts": return <LogWidget loading />;
             case "KeyLifts": return <KeyLiftsWidget lifts={[]} loading />;
             case "TrainingFocus": return <MuscleFocusWidget focus={{ muscles: [], untrained: [], strengthSessions: 0, cardioSessions: 0 }} loading />;
-            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title="Technique notes" subtitle="Cues to keep in mind while you train" /><Skeleton delayed height="13.4rem" radius="var(--radius-md)" /></Card>;
-            default: return <SkeletonTile title={CARD_BY_KEY[c].label} compact={COMPACT.has(c)} />;
+            case "TechniqueNotes": return <Card className="notes-widget" aria-busy="true"><CardHeader title="Technique notes" subtitle="Cues to keep in mind while you train" /><Skeleton height="13.4rem" radius="var(--radius-md)" /></Card>;
+            default: return <SkeletonTile title={CARD_BY_KEY[c].label} period={LOADING_PERIOD[c]} compact={COMPACT.has(c)} />;
+        }
+    };
+
+    /** The data a card draws hasn't arrived; each card waits for its own only. */
+    const isLoading = (c: DashboardCard): boolean => {
+        if (!stats) return true;
+        switch (c) {
+            case "UpNext": return templates === null;
+            case "Calories": case "Protein": case "Fat": case "Carbs": return food === undefined;
+            case "FoodLogging": return data.foodDays === undefined;
+            case "WeighIns": case "WeightTrend": return data.body === undefined;
+            case "ProteinPerKg": return data.foodDays === undefined || data.body === undefined || food === undefined;
+            case "Expenditure": case "EnergyBalance": return data.expenditure === undefined;
+            case "Sleep": case "Steps": case "RestingHeartRate": case "Hrv": return health === undefined;
+            case "TechniqueNotes": return !user;
+            default: return false;
         }
     };
 
     const renderCard = (c: DashboardCard): ReactNode => {
-        if (!stats) return skeletonCard(c);
+        if (!stats || isLoading(c)) return skeletonCard(c);
         switch (c) {
-            case "UpNext": return <TodayWidget next={next} hasTemplates={templates.length > 0} />;
+            case "UpNext": return <TodayWidget next={next} hasTemplates={!!templates?.length} />;
             case "Goals": return <GoalsWidget goals={goals} failed={goalsFailed} titleOf={titleOf} hideNumbers={hideNumbers} />;
             case "Workouts":
                 return <MetricTile title="Workouts" period="Last 8 weeks" to={metricPath("workouts")}
@@ -366,7 +406,7 @@ function DashboardPage() {
                         </Card>
                     )}
 
-                    <TodayCard rings={rings} style={dashboard.todayStyle} loading={!stats}
+                    <TodayCard rings={rings} style={dashboard.todayStyle}
                         week={stats && { days: stats.weekDays, todayIndex: stats.todayIndex, trained: stats.weekDays.filter(Boolean).length, goal }} />
                     {stats && stats.workoutsThisMonth === 0 && stats.lastWorkoutAt && (
                         <p className="dash-nudge">
@@ -376,7 +416,7 @@ function DashboardPage() {
                         </p>
                     )}
 
-                    {stats?.lastWorkoutAt && <YearRecapCard now={now} />}
+                    {trained && <YearRecapCard now={now} />}
                     <InsightNotes max={1} />
 
                     {pinned.length > 0 && (

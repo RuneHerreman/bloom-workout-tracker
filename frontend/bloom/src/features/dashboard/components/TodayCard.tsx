@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Card from "../../../components/ui/Card.tsx";
 import ProgressRing from "../../../components/viz/ProgressRing.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
 import type { DashboardTodayStyle } from "../../settings/types.ts";
 
 export interface RingView {
@@ -16,6 +17,8 @@ export interface RingView {
     to: string;
     state?: unknown;
     color?: string;
+    /** Its number is still on its way: the ring is there, empty. */
+    loading?: boolean;
 }
 
 export interface WeekView {
@@ -36,56 +39,19 @@ function weekLine({ trained, goal, todayIndex }: WeekView): string {
     return `${left} more ${left === 1 ? "day" : "days"} to reach ${goal}${left > daysLeft ? " (not this week)" : ""}`;
 }
 
-/** The same card with empty rings (or bars) and an empty week: its final height, no numbers to be wrong. */
-function TodayCardSkeleton({ rings, bars }: { rings: number; bars: boolean }) {
+/** The top of the dashboard: today's rings (or bars), then this week's training days against the goal; `week` is null while it loads. */
+function TodayCard({ rings, style, week }: { rings: RingView[]; style: DashboardTodayStyle; week: WeekView | null }) {
     return (
-        <Card as="section" className="today-card" aria-label="Today" aria-busy="true">
-            {bars ? (
-                <ul className="today-bars">
-                    {Array.from({ length: rings }, (_, i) => (
-                        <li key={i} className="today-bar">
-                            <span className="today-bar-label">{"\u00a0"}</span>
-                            <span className="today-bar-track" aria-hidden />
-                        </li>
-                    ))}
-                </ul>
-            ) : (
-                <ul className="today-rings" data-count={rings}>
-                    {Array.from({ length: rings }, (_, i) => (
-                        <li key={i}>
-                            <span className="today-ring">
-                                <ProgressRing value={0} size="lg" />
-                                <span className="today-ring-label">{"\u00a0"}</span>
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <div className="today-week">
-                <span className="today-week-text">
-                    <span className="today-week-title">{"\u00a0"}</span>
-                    <span className="today-week-line">{"\u00a0"}</span>
-                </span>
-                <ol className="week-days" aria-hidden>{WEEKDAYS.map((_, i) => <li key={i} />)}</ol>
-            </div>
-        </Card>
-    );
-}
-
-/** The top of the dashboard: today's rings (or bars), then this week's training days against the goal. */
-function TodayCard({ rings, style, week, loading }: { rings: RingView[]; style: DashboardTodayStyle; week: WeekView | null; loading?: boolean }) {
-    if (loading) return <TodayCardSkeleton rings={rings.length} bars={style === "Bars"} />;
-    return (
-        <Card as="section" className="today-card" aria-labelledby="today-title">
+        <Card as="section" className="today-card" aria-labelledby="today-title" aria-busy={!week || rings.some(r => r.loading) || undefined}>
             <h2 id="today-title" className="sr-only">Today</h2>
             {rings.length > 0 && (style === "Rings" ? (
                 <ul className="today-rings" data-count={rings.length}>
                     {rings.map(r => (
                         <li key={r.key}>
                             <Link to={r.to} state={r.state} className="today-ring">
-                                <ProgressRing value={r.share} color={r.color} size="lg">
-                                    <b>{r.main}</b>
-                                    <span>{r.sub}</span>
+                                <ProgressRing value={r.loading ? 0 : r.share} color={r.color} size="lg" loading={r.loading}>
+                                    {r.loading ? <span className="today-ring-bones"><Skeleton width="2.5rem" height="1rem" /><Skeleton width="1.75rem" height="0.5rem" /></span>
+                                        : <><b>{r.main}</b><span>{r.sub}</span></>}
                                 </ProgressRing>
                                 <span className="today-ring-label">{r.label}</span>
                             </Link>
@@ -98,16 +64,24 @@ function TodayCard({ rings, style, week, loading }: { rings: RingView[]; style: 
                         <li key={r.key}>
                             <Link to={r.to} state={r.state} className="today-bar">
                                 <span className="today-bar-label">{r.label}</span>
-                                <span className="today-bar-value"><b>{r.main}</b> {r.sub}</span>
-                                <span className="today-bar-track" aria-hidden>
-                                    <span style={{ width: `${Math.min(1, r.share) * 100}%`, background: r.color }} />
+                                <span className="today-bar-value">{r.loading ? <Skeleton width="5rem" height="1em" /> : <><b>{r.main}</b> {r.sub}</>}</span>
+                                <span className={`today-bar-track${r.loading ? " skeleton-pulse" : ""}`} aria-hidden>
+                                    <span style={{ width: `${r.loading ? 0 : Math.min(1, r.share) * 100}%`, background: r.color }} />
                                 </span>
                             </Link>
                         </li>
                     ))}
                 </ul>
             ))}
-            {week && (
+            {!week ? (
+                <div className="today-week">
+                    <span className="today-week-text">
+                        <span className="today-week-title">Training this week</span>
+                        <span className="today-week-line"><Skeleton width="9rem" height="1em" /></span>
+                    </span>
+                    <ol className="week-days skeleton-pulse" aria-hidden>{WEEKDAYS.map((d, i) => <li key={i}>{d}</li>)}</ol>
+                </div>
+            ) : (
                 <Link to="/review/week" className="today-week">
                     <span className="today-week-text">
                         <span className="today-week-title">Training this week</span>

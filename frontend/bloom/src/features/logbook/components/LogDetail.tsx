@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { LoggedWorkout, LoggedExercise, LoggedSet } from "../api.ts";
@@ -15,10 +15,10 @@ import LogExerciseCard from "./LogExerciseCard.tsx";
 import HeartRateRow from "./HeartRateRow.tsx";
 import { WorkoutHrContext, type WorkoutHr } from "../workoutHeartRate.ts";
 import { bpmNear, type SetPeak } from "../setPeaks.ts";
-import { getLog, getWorkoutHeartRate, saveSetPeaks } from "../api.ts";
+import { saveSetPeaks } from "../api.ts";
+import { heartRateLoad, routeLoad, trackLoad } from "../logLoads.ts";
 import { useLoad } from "../../insights/metric/useLoad.ts";
 import LogSummary from "./LogSummary.tsx";
-import { getRouteStreams } from "../../activity/api.ts";
 import { summaryTiles } from "../../activity/summaryTiles.ts";
 import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
@@ -78,6 +78,19 @@ interface LogDetailProps {
     onSessionRpeChange?: (id: string, sessionRpe: number | null) => void;
 }
 
+/** `exercises` with the GPS tracks they miss taken from `source`; the same array when there is nothing to take. */
+function fillTracks(exercises: LoggedExercise[], source: LoggedExercise[] = []): LoggedExercise[] {
+    let changed = false;
+    const next = exercises.map(ex => {
+        if (ex.gpxData || !ex.hasRoute) return ex;
+        const gpxData = source.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData;
+        if (!gpxData) return ex;
+        changed = true;
+        return { ...ex, gpxData };
+    });
+    return changed ? next : exercises;
+}
+
 function LogDetail({
     log, exercises, onSave, onDelete, onCreateTemplate, onDirtyChange, onExerciseCreated,
     userGear, autoFocusTitle, isDraft = false, onDraftChange, onDraftSaved, syncState, previousSets, history = NO_LOGS,
@@ -92,9 +105,12 @@ function LogDetail({
     // Stable list for the exercise library, so it doesn't re-filter on every render of this view.
     const exerciseList = useMemo(() => Object.values(exercises), [exercises]);
     const recentIds = useMemo(() => recentExerciseIds(history), [history]);
-    const [logExercises, setLogExercises] = useState<LoggedExercise[]>(() =>
-        [...log.exercises].sort((a, b) => a.order - b.order)
-    );
+    // The log list leaves the GPS tracks out (megabytes each); this log's own answer brings them. Take them in, or the
+    // log looks edited and saving it would drop the route.
+    const saved = !isDraft && !unsynced;
+    const tracksFrom = saved ? trackLoad(log) : null;
+    const withTracks = useLoad(tracksFrom?.key ?? null, () => tracksFrom!.load());
+    const [logExercises, setLogExercises] = useState<LoggedExercise[]>(() => fillTracks([...log.exercises].sort((a, b) => a.order - b.order), withTracks.data?.exercises));
     const [name, setName] = useState(log.name);
     const [date, setDate] = useState(initialDate);
     const [time, setTime] = useState(initialTime);
@@ -126,30 +142,16 @@ function LogDetail({
     const { preferences } = usePreferences();
     // The device recording's heart rate: the summary row, and with per-set heart rate on, each set's peak.
     const perSet = preferences.feedback.setHeartRate;
-    // The log list leaves the GPS tracks out (megabytes each); this log's own answer brings them. Take them in, or the
-    // log looks edited and saving it would drop the route.
-    const missingTracks = !isDraft && !unsynced && log.exercises.some(e => e.hasRoute && !e.gpxData);
-    const withTracks = useLoad(missingTracks ? `log-tracks:${log.id}` : null, () => getLog(log.id));
-    useEffect(() => {
-        const source = withTracks.data?.exercises ?? log.exercises;
-        setLogExercises(prev => {
-            let changed = false;
-            const next = prev.map(ex => {
-                if (ex.gpxData || !ex.hasRoute) return ex;
-                const fresh = source.find(e => e.order === ex.order && e.exerciseId === ex.exerciseId)?.gpxData;
-                if (!fresh) return ex;
-                changed = true;
-                return { ...ex, gpxData: fresh };
-            });
-            return changed ? next : prev;
-        });
+    // Before the paint, so the map takes its placeholder's place without a frame in between.
+    useLayoutEffect(() => {
+        setLogExercises(prev => fillTracks(prev, withTracks.data?.exercises ?? log.exercises));
     }, [log.exercises, withTracks.data]);
-    const hr = useLoad(log.recording ? `log-hr:${log.id}` : null, () => getWorkoutHeartRate(log.id));
+    const hrFrom = heartRateLoad(log);
+    const hr = useLoad(hrFrom?.key ?? null, () => hrFrom!.load());
     // Each track shows as a map in its exercise's card, with its own analysis once saved. With only one track its numbers
     // also lead the summary, like a Strava activity.
-    const saved = !isDraft && !unsynced;
-    const tracks = log.exercises.filter(e => e.gpxData || e.hasRoute);
-    const route = useLoad(saved && tracks.length === 1 ? `log-route:${log.id}` : null, () => getRouteStreams(log.id, tracks[0]?.order));
+    const routeFrom = saved ? routeLoad(log) : null;
+    const route = useLoad(routeFrom?.key ?? null, () => routeFrom!.load());
     const routeTiles = useMemo(() => (route.data ? summaryTiles(route.data) : undefined), [route.data]);
     const [peaks, setPeaks] = useState<SetPeak[]>(log.recording?.peaks ?? []);
     const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
@@ -537,6 +539,7 @@ function LogDetail({
 
                     <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
                         routeTiles={routeTiles}
+                        routeLoading={route.loading}
                         extraStat={rpeEnabled ? (
                             <SessionEffortStat
                                 value={sessionRpe}
@@ -587,6 +590,7 @@ function LogDetail({
                                     userGear={userGear}
                                     autoFocus={ex.order === lastAddedOrder}
                                     activityId={saved ? log.id : undefined}
+                                    trackLoading={!!ex.hasRoute && !ex.gpxData && withTracks.loading}
                                     analysisTo={saved && (ex.gpxData || ex.hasRoute) ? `/activities/${log.id}?exercise=${ex.order}` : undefined}
                                     groupFlags={groupFlags(logExercises, i)}
                                     onLinkNext={handleLinkNext}

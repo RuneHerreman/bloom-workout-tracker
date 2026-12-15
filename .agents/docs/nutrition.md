@@ -35,7 +35,8 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   MacroFactor export: imported entries per local day (`FoodDay.ReplaceImported`), a day with food logged in Bloom is left
   alone, an unchanged day isn't rewritten. Only while Nutrition is on; a refused read (no nutrition consent) logs and skips.
 - Google's nutrition scope is in `OptionalScopes`: asked for, not required, so connections made before keep working;
-  connecting again grants it. Nutrients arrive in grams and are converted to the catalog's units (`NutrientKeys`).
+  connecting again grants it. `nutrition-log` is a session type like `exercise`: filter on `interval.civil_start_time` (local
+  date), Google answers 400 to `start_time`. Nutrients arrive in grams and are converted to the catalog's units (`NutrientKeys`).
 - A food deleted at the source stays in Bloom (only days with records are replaced).
 
 ## MacroFactor import **(tested: `MacroFactorImportTests`, `MacroFactorImportApiTests`, `macroFactorImport.test.ts`, `e2e/macrofactor.spec.ts`)**

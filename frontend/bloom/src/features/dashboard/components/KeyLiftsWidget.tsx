@@ -76,7 +76,7 @@ function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolea
                 subtitle="Your most-trained lifts, heaviest set per session over 6 months"
                 action={<MoreLink to={metricPath("lifts")}>All lifts</MoreLink>}
             />
-            {loading ? <div className="lift-table"><Skeleton delayed height="1.5rem" /><Skeleton delayed height={`${LIFT_ROWS * 3.75}rem`} radius="var(--radius-md)" /></div>
+            {loading ? <div className="lift-table"><Skeleton height="1.5rem" /><Skeleton height={`${LIFT_ROWS * 3.75}rem`} radius="var(--radius-md)" /></div>
                 : lifts.length === 0
                     ? <p className="widget-empty">Log a lift a couple of times and its progress shows up here.</p>
                     : (

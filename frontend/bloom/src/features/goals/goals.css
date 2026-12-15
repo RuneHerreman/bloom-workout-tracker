@@ -88,6 +88,7 @@
 
 /* ── Dashboard ── */
 
+.goal-bones { display: flex; flex-direction: column; gap: 0.45rem; }
 .goal-rows { display: flex; flex-direction: column; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
 .goal-rows li { display: flex; flex-direction: column; gap: 0.3rem; }
 .goal-row-head, .goal-row-foot { display: flex; justify-content: space-between; gap: 0.75rem; }

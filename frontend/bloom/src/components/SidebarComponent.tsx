@@ -4,10 +4,10 @@ import { Moon, Sun, LogOut, UserRound } from "lucide-react";
 import { visibleGroups } from "./navigation.ts";
 import "../assets/css/sidebar.css";
 import { prefetchRoute } from "../routePrefetch.ts";
-import { getMe } from "../features/auth/api.ts";
-import type { User } from "../features/auth/api.ts";
+import { getMe, lastUser, type LastUser } from "../features/auth/api.ts";
 import { useDarkModeContext } from "../context/DarkModeContext.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
+import Skeleton from "./general/Skeleton.tsx";
 import { usePreferences } from "../context/PreferencesContext.tsx";
 
 
@@ -16,7 +16,7 @@ function navClass({ isActive }: { isActive: boolean }) {
 }
 
 function SidebarComponent() {
-    const [user, setUser] = useState<User | null>(null);
+    const [user, setUser] = useState<LastUser | null>(() => lastUser() ?? null);
     const { dark, toggle } = useDarkModeContext();
     const { logout } = useAuth();
     const { preferences } = usePreferences();
@@ -29,7 +29,7 @@ function SidebarComponent() {
     return (
         <aside className="sidebar">
             <NavLink to="/dashboard" className="sidebar-logo">
-                <img src="/media/bloom_logo.png" alt="Bloom"/>
+                <img src="/media/bloom_logo.png" alt="Bloom" width={523} height={142}/>
             </NavLink>
 
             {groups.map((g, i) => (
@@ -46,7 +46,7 @@ function SidebarComponent() {
             <div className="sidebar-user">
                 <NavLink to="/profile" className={navClass} title="Profile and settings" onPointerEnter={() => prefetchRoute("/profile")} onFocus={() => prefetchRoute("/profile")}>
                     <UserRound size={14} aria-hidden />
-                    <span className="sidebar-username">{user?.username ?? "—"}</span>
+                    <span className="sidebar-username">{user?.username ?? <Skeleton width="6rem" height="0.75rem" />}</span>
                 </NavLink>
                 <div className="sidebar-user-actions">
                     <button type="button" className="sidebar-theme-toggle" onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>

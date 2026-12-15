@@ -2,6 +2,8 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
+import { useRememberedHeight } from "../../../hooks/useRememberedHeight.ts";
 import { saveInsightFeedback, type InsightData } from "../api.ts";
 import { evidence, headline } from "../insightText.ts";
 import { useInsights } from "../useInsights.ts";
@@ -12,10 +14,14 @@ const TOPIC_NAME: Record<string, string> = { Sleep: "sleep", Hrv: "HRV and resti
 
 /** What goes together with how you perform (#91), at most `max` at once; nothing at all without an insight. */
 function InsightNotes({ outcome, max }: { outcome?: "Strength" | "Volume" | "RunningPace"; max: number }) {
-    const insights = useInsights(outcome).slice(0, max);
+    const { insights: all, loading } = useInsights(outcome);
+    const insights = all.slice(0, max);
+    const { ref, height } = useRememberedHeight<HTMLElement>(`insights.${outcome ?? "all"}.${max}`, !loading);
+    // Keeps the room it took last time; nothing when there was no insight.
+    if (loading && height > 0) return <Skeleton height={height} radius="var(--widget-border-radius)" />;
     if (insights.length === 0) return null;
     return (
-        <section className="insight-notes" aria-label="What goes together with your performance">
+        <section ref={ref} className="insight-notes" aria-label="What goes together with your performance">
             {insights.map(i => <InsightNote key={`${i.outcome}.${i.predictor}`} insight={i} />)}
         </section>
     );

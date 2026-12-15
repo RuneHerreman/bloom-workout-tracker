@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlayIcon } from "lucide-react";
 import Button from "../../components/ui/Button.tsx";
@@ -8,34 +8,45 @@ import { localToday } from "../body/api.ts";
 import { getLogs } from "../logbook/api.ts";
 import { getTemplates, type WorkoutTemplate } from "../templates/api.ts";
 import { getPrograms } from "./api.ts";
+import { lastUser } from "../auth/api.ts";
+import { createSwrCache } from "../../utils/swrCache.ts";
+import { useSwr } from "../../utils/useSwr.ts";
 import { activeProgram, weekOf, weekSlots, type Slot } from "./programMath.ts";
 import type { ProgramData } from "./types.ts";
 import "./programs.css";
 
+/** `on`: the day it was worked out for; `today` is null without a running program. */
+interface ProgramDay { on: string; today: Today | null }
+
+/** The last answer, so a return to the dashboard shows the program at once; any write drops it. */
+const programCache = createSwrCache<ProgramDay>("dashboard-program");
+
 interface Today { program: ProgramData; week: number; deload: boolean; slots: Slot[]; templates: WorkoutTemplate[] }
 
-/** The Today card's workout while a program runs (#156); without one, `children` ("Up next") as before. */
-function ProgramToday({ children }: { children: ReactNode }) {
+/** The Today card's workout while a program runs (#156); without one, `children` ("Up next") as before. `placeholder` until that's known. */
+function ProgramToday({ children, placeholder, onReady }: { children: ReactNode; placeholder: ReactNode; onReady: () => void }) {
     const on = useFeature("programs");
     const navigate = useNavigate();
-    const [today, setToday] = useState<Today | null>(null);
+    const date = localToday();
+    const { data, failed } = useSwr(programCache, on ? lastUser()?.id : undefined, async (): Promise<ProgramDay> => {
+        const [programs, templates, logs] = await Promise.all([getPrograms(), getTemplates(), getLogs()]);
+        const program = activeProgram(programs), week = program && weekOf(program, date);
+        if (!program || !week) return { on: date, today: null };
+        const slots = weekSlots(program, date, logs, date).filter(s => s.date === date && s.status !== "skipped");
+        return { on: date, today: {
+            program, week: week.number, deload: week.plan.deload, slots,
+            templates: templates.filter(t => slots.some(s => s.templateId === t.id)),
+        } };
+    }, [date]);
+    // Yesterday's answer, kept by a tab that stayed open, says nothing about today.
+    const known = data?.on === date ? data : undefined;
+    const ready = !!known || failed;
+    useEffect(() => { if (ready) onReady(); }, [ready, onReady]);
 
-    useEffect(() => {
-        if (!on) return;
-        let live = true;
-        Promise.all([getPrograms(), getTemplates(), getLogs()]).then(([programs, templates, logs]) => {
-            const program = activeProgram(programs), date = localToday();
-            const week = program && weekOf(program, date);
-            if (!live || !program || !week) return;
-            setToday({
-                program, templates, week: week.number, deload: week.plan.deload,
-                slots: weekSlots(program, date, logs, date).filter(s => s.date === date && s.status !== "skipped"),
-            });
-        }).catch(() => {});
-        return () => { live = false; };
-    }, [on]);
-
-    if (!on || !today) return children;
+    if (!on) return children;
+    if (!ready) return placeholder;
+    const today = known?.today;
+    if (!today) return children;
     const length = today.program.weeks.length;
     return (
         <section className="up-next program-today" aria-label="Today's program">
