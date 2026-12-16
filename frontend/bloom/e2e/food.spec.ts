@@ -49,6 +49,52 @@ test.describe("food search", () => {
         });
     });
 
+    test("/food (search: the last results stay while the next ones load)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        let release = () => {};
+        const held = new Promise<void>(resolve => { release = resolve; });
+        await page.route(url => url.pathname.endsWith("/api/food/search"), async route => {
+            if (new URL(route.request().url()).searchParams.get("q") !== "skyr") await held;
+            await route.fulfill({ json: searchAnswer });
+        });
+        await page.goto("/food");
+        await page.getByRole("button", { name: "Search for a food" }).click();
+        const search = page.getByRole("searchbox", { name: "Search foods or type a barcode" });
+        await search.fill("skyr");
+        await expect(page.getByRole("button", { name: /Skyr nature 0%/ })).toBeVisible();
+        await search.fill("skyr n");
+        await expect(page.getByText("Searching Open Food Facts…")).toBeVisible();
+        await expect(page.getByRole("button", { name: /Skyr nature 0%/ })).toBeVisible();
+        release();
+        await expect(page.getByText("Searching Open Food Facts…")).toBeHidden();
+    });
+
+    for (const theme of ["light", "dark"]) {
+        test(`/food (search: nothing found offers a new food or a description${theme === "dark" ? ", dark" : ""})`, async ({ page }, info) => {
+            test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+            if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+            await page.route(url => url.pathname.endsWith("/api/food/search"),
+                route => route.fulfill({ json: { foods: [], products: [], onlineUnavailable: false } }));
+            // "Describe a meal" is off by default; its button only shows with it on.
+            await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+                const response = await route.fetch();
+                const json = await response.json();
+                json.loggingAids.describeMeal = true;
+                await route.fulfill({ response, json });
+            });
+            await checkPage(page, "/food", info, async p => {
+                await p.getByRole("button", { name: "Search for a food" }).click();
+                await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("zzqx nothing");
+                await expect(p.getByText("No food matches “zzqx nothing”.")).toBeVisible();
+                await expect(p.getByRole("button", { name: "Add as a new food" })).toBeVisible();
+                await p.getByRole("button", { name: "Describe it" }).click();
+                await expect(p.getByRole("textbox", { name: "Describe what you ate" })).toHaveValue("zzqx nothing");
+                await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("zzqx nothing");
+                await expect(p.getByRole("button", { name: "Add as a new food" })).toBeVisible();
+            });
+        });
+    }
+
     test("/food (search: a product without calories asks for them)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await checkPage(page, "/food", info, async p => {

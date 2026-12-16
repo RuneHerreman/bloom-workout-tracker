@@ -12,11 +12,13 @@ interface DescribeMealProps {
     onParse: (text: string) => Promise<void>;
     /** Looks a part with no match up in the search. */
     onSearch: (name: string) => void;
+    /** Filled in to start with: what a search found nothing for. */
+    initial?: string;
 }
 
 /** "Describe what you ate" (#135): a typed line fills the plate, with what each part matched. */
-function DescribeMeal({ parts, onParse, onSearch }: DescribeMealProps) {
-    const [text, setText] = useState("");
+function DescribeMeal({ parts, onParse, onSearch, initial = "" }: DescribeMealProps) {
+    const [text, setText] = useState(initial);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +40,7 @@ function DescribeMeal({ parts, onParse, onSearch }: DescribeMealProps) {
         <div className="food-describe">
             <form className="food-describe-form" onSubmit={e => void submit(e)}>
                 <Input icon={<MessageSquareText size={16} />} value={text} maxLength={500} enterKeyHint="done"
-                    aria-label="Describe what you ate" placeholder="Describe what you ate"
+                    aria-label="Describe what you ate" placeholder="Describe what you ate" autoFocus={!!initial}
                     onChange={e => setText(e.target.value)} />
                 <Button type="submit" variant="secondary" disabled={busy || !text.trim()}>Add</Button>
             </form>

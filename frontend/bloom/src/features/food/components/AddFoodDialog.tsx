@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowDownWideNarrow, BookOpen, ListFilter, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
+import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput } from "../types.ts";
@@ -23,6 +23,7 @@ import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm, { IconPicker } from "./FoodForm.tsx";
 import { iconFor } from "../foodIcons.ts";
+import { matchTier, rankFoods, searchWords, TYPO } from "../foodSearch.ts";
 import NewPortionFields from "./NewPortionFields.tsx";
 import NumberField from "./NumberField.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
@@ -104,8 +105,8 @@ const RECENT_SHOWN = 10;
 const SEARCH_DELAY_MS = 350;
 const NUTRIENT_NAMES = { kcal: "calories", proteinG: "protein", carbsG: "carbs", fatG: "fat" } as const;
 
-const matches = (f: FoodData, q: string) =>
-    isBarcode(q) ? f.externalId === q : f.name.toLowerCase().includes(q) || (f.brand?.toLowerCase().includes(q) ?? false);
+/** Whether every word typed is in the name or the brand, in any order; shown at once, before the server answers. */
+const matches = (f: FoodData, q: string) => (isBarcode(q) ? f.externalId === q : matchTier(f, q) < TYPO);
 
 /** A product's values as a request; only called for complete products or after the user filled in the gaps. */
 function productBody(p: ProductData): DatabaseFoodBody {
@@ -126,15 +127,6 @@ function productNotice(p: ProductData): string {
     if (missing.length === 0) return `Some values from ${sourceName(p)} look off. Check them against the label before saving.`;
     const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}`;
     return `${sourceName(p)} has no ${list} for this ${p.source === "Generic" ? "food" : "product"}. Fill in what's missing from the label.`;
-}
-
-/** Foods in the order of `usual` (yours around this hour, most usual first); foods not in it keep their order, after. */
-function byUsual(list: FoodData[], usual: RecentFoodData[]): FoodData[] {
-    const place = new Map(usual.map((r, i) => [r.food.id, i]));
-    return list
-        .map((f, i) => ({ f, i, at: place.get(f.id) ?? usual.length + i }))
-        .sort((a, b) => a.at - b.at)
-        .map(x => x.f);
 }
 
 /** Products grouped by source, keeping the server's order: the source of the best match comes first. */
@@ -190,6 +182,8 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const [loadError, setLoadError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [online, setOnline] = useState<OnlineSearch | null>(null);
+    /** A search that found nothing, handed to "Describe what you ate". */
+    const [toDescribe, setToDescribe] = useState("");
     const [saving, setSaving] = useState<string | null>(null);
     const [pickError, setPickError] = useState<string | null>(null);
     const [savedMeals, setSavedMeals] = useState<SavedMealData[]>([]);
@@ -310,6 +304,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         });
         setPlate(list => [...list, ...items]);
         setDescribed(parts);
+        setToDescribe("");
     }
 
     // Open Food Facts (through the server) once typing pauses. Offline, own foods are all there is.
@@ -328,19 +323,24 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const current = q.length >= 2 && online?.query === q ? online : null;
     const searching = q.length >= 2 && !current;
     const unavailable = !!current && (current.result === null || current.result.onlineUnavailable);
-    const products = current?.result?.products ?? [];
+    // While the next answer is on its way the last one stays, so the list doesn't blink empty between keystrokes.
+    const answer = q.length >= 2 ? (current ?? online)?.result : null;
+    const products = answer?.products ?? [];
 
-    // Your foods in the order you usually eat them at this hour (the empty search's picks), the rest after.
+    // Your foods: best match first, then the ones you usually eat at this hour.
     const own = useMemo(() => {
         const local = (foods ?? []).filter(f => !q || matches(f, q));
-        const fromServer = (current?.result?.foods ?? []).filter(f => !local.some(l => l.id === f.id));
-        return byUsual([...local, ...fromServer], recent ?? []);
-    }, [foods, q, current, recent]);
+        const fromServer = (answer?.foods ?? []).filter(f => !local.some(l => l.id === f.id));
+        const all = [...local, ...fromServer];
+        return isBarcode(q) ? all : rankFoods(all, q, recent ?? []);
+    }, [foods, q, answer, recent]);
+    // Yours come first, unless they're only guesses at a typo you never logged and a database has what was typed.
+    const ownFirst = !q || isBarcode(q) || own.some(f => matchTier(f, q) < TYPO || recent?.some(r => r.food.id === f.id));
 
     const recents = recentFirst && !q ? (recent ?? []).slice(0, RECENT_SHOWN) : [];
     /** How much of a food you had last time, so picking it from the search or the library starts there too. */
     const lastAmount = (food: FoodData) => recent?.find(r => r.food.id === food.id);
-    const meals = savedMeals.filter(m => !q || m.name.toLowerCase().includes(q));
+    const meals = savedMeals.filter(m => !q || searchWords(q).every(w => searchWords(m.name).join(" ").includes(w)));
     const lf = libFilter.trim().toLowerCase();
     // Library: what you made yourself (your own foods, your recipes), not every food you once logged from a database.
     const libFoods = sortLibrary((foods ?? []).filter(f => (libKind === "recipes" ? !!f.recipe : f.source === "Manual" && !f.recipe) && (!lf || matches(f, lf))), libSort);
@@ -483,6 +483,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         : step.kind === "quick-edit" ? "Quick add"
         : "Add food";
     const typedBarcode = isBarcode(q);
+    const nothingFound = !!q && own.length === 0 && products.length === 0 && meals.length === 0 && !searching;
     const back = step.kind === "meal" ? closeBuilder
         : step.kind === "quick-edit" ? () => setStep({ kind: "plate" })
         : step.kind === "amount" || step.kind === "plate" ? () => setStep({ kind: "pick" }) : undefined;
@@ -574,7 +575,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                 <div className="food-pick">
                     {loadError && <p className="food-error" role="alert">{loadError}</p>}
                     {pickError && <p className="food-error" role="alert">{pickError}</p>}
-                    {describeMeal && !q && <DescribeMeal parts={described} onParse={describe} onSearch={setQuery} />}
+                    {describeMeal && !q && <DescribeMeal parts={described} onParse={describe} onSearch={setQuery} initial={toDescribe} />}
 
                     {foods === null ? (
                         <p className="tool-hint">Loading your foods…</p>
@@ -601,7 +602,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                             )}
 
                             {q && meals.length > 0 && mealSection(meals)}
-                            {q && own.length > 0 && foodSection(own, products.length > 0 || meals.length > 0)}
+                            {q && ownFirst && own.length > 0 && foodSection(own, products.length > 0 || meals.length > 0)}
 
                             {bySource(products).map(group => (
                                 <section key={group.source} aria-label={group.source === "Generic" ? "Common" : "Open Food Facts"}>
@@ -622,12 +623,27 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                                 </section>
                             ))}
 
-                            {own.length === 0 && products.length === 0 && meals.length === 0 && !searching && (
-                                <p className="tool-hint food-pick-empty">
-                                    {!q ? (foods.length === 0 ? "You have no foods yet. Search Open Food Facts, or add one with its label values." : "")
-                                        : typedBarcode && current && !unavailable ? `No product with barcode ${q}. Add it with its label values.`
-                                        : `No food matches “${query.trim()}”.`}
-                                </p>
+                            {q && !ownFirst && own.length > 0 && foodSection(own, true)}
+
+                            {!q && own.length === 0 && meals.length === 0 && foods.length === 0 && (
+                                <p className="tool-hint food-pick-empty">You have no foods yet. Search Open Food Facts, or add one with its label values.</p>
+                            )}
+                            {nothingFound && (
+                                <div className="food-no-match">
+                                    <p className="tool-hint">
+                                        {typedBarcode && current && !unavailable ? `No product with barcode ${q}. Add it with its label values.`
+                                            : `No food matches “${query.trim()}”.`}
+                                    </p>
+                                    <div className="food-no-match-actions">
+                                        <Button variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setStep({ kind: "new" })}>Add as a new food</Button>
+                                        {describeMeal && !forMeal && !typedBarcode && (
+                                            <Button variant="ghost" icon={<MessageSquareText size={16} aria-hidden />}
+                                                onClick={() => { setToDescribe(query.trim()); setQuery(""); setOnline(null); }}>
+                                                Describe it
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
                             )}
                         </div>
                     )}
@@ -640,9 +656,11 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     </p>
 
                     <div className="food-new-row">
-                        <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "new" })}>
-                            <Plus size={14} aria-hidden /> New food{q && !typedBarcode && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}
-                        </button>
+                        {!nothingFound && (
+                            <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "new" })}>
+                                <Plus size={14} aria-hidden /> New food{q && !typedBarcode && foods?.every(f => f.name.toLowerCase() !== q) ? ` “${query.trim()}”` : ""}
+                            </button>
+                        )}
                         <button type="button" className="food-text-btn food-new-btn" onClick={() => setStep({ kind: "recipe" })}>
                             <CookingPot size={14} aria-hidden /> New recipe
                         </button>
@@ -655,7 +673,12 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                             <Search size={17} aria-hidden />
                             <label className="sr-only" htmlFor="food-search-input">Search foods or type a barcode</label>
                             <input id="food-search-input" type="search" value={query} placeholder="Search for a food" autoFocus
-                                onChange={e => { setQuery(e.target.value); setPickError(null); }} />
+                                onChange={e => {
+                                    setQuery(e.target.value);
+                                    setPickError(null);
+                                    // A new search shouldn't open with the last one's results.
+                                    if (e.target.value.trim().length < 2) setOnline(null);
+                                }} />
                             {scanning && (
                                 <button type="button" className="food-scan-btn" aria-label="Scan" title="Scan a barcode" onClick={() => setTab("scan")}>
                                     <ScanBarcode size={19} aria-hidden />

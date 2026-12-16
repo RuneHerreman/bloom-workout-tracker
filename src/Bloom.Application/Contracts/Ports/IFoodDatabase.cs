@@ -39,7 +39,8 @@ public sealed record FoodCandidate(
 
 /// <summary>What a search found.</summary>
 /// <param name="Incomplete">Part of the databases behind the search couldn't be reached; <paramref name="Found"/> holds what the rest had.</param>
-public sealed record FoodSearchResult(IReadOnlyList<FoodCandidate> Found, bool Incomplete = false);
+/// <param name="Guessed">Nothing matched what was typed; <paramref name="Found"/> is what was probably meant.</param>
+public sealed record FoodSearchResult(IReadOnlyList<FoodCandidate> Found, bool Incomplete = false, bool Guessed = false);
 
 /// <summary>
 /// Public food databases: Open Food Facts (branded products, live) and generic foods (USDA FoodData Central, a local
