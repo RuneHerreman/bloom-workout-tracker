@@ -545,21 +545,23 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             )}
 
             {step.kind === "pick" && (
-                <div className="food-tabs" role="tablist" aria-label="How to add">
-                    {scanning && (
-                        <button type="button" role="tab" aria-selected={tab === "scan"} className="food-tab" onClick={() => setTab("scan")}>
-                            <ScanBarcode size={16} aria-hidden /> Scan
+                <div className="food-tabs food-tabs-row">
+                    <div className="food-tabs-list" role="tablist" aria-label="How to add">
+                        {scanning && (
+                            <button type="button" role="tab" aria-selected={tab === "scan"} className="food-tab" onClick={() => setTab("scan")}>
+                                <ScanBarcode size={16} aria-hidden /> Scan
+                            </button>
+                        )}
+                        <button type="button" role="tab" aria-selected={tab === "foods"} className="food-tab" onClick={() => setTab("foods")}>
+                            <Search size={16} aria-hidden /> Search
                         </button>
-                    )}
-                    <button type="button" role="tab" aria-selected={tab === "foods"} className="food-tab" onClick={() => setTab("foods")}>
-                        <Search size={16} aria-hidden /> Search
-                    </button>
-                    <button type="button" role="tab" aria-selected={tab === "quick"} className="food-tab" onClick={() => setTab("quick")}>
-                        <Rocket size={16} aria-hidden /> Quick add
-                    </button>
-                    <button type="button" role="tab" aria-selected={tab === "library"} className="food-tab" onClick={() => setTab("library")}>
-                        <BookOpen size={16} aria-hidden /> Library
-                    </button>
+                        <button type="button" role="tab" aria-selected={tab === "quick"} className="food-tab" onClick={() => setTab("quick")}>
+                            <Rocket size={16} aria-hidden /> Quick add
+                        </button>
+                        <button type="button" role="tab" aria-selected={tab === "library"} className="food-tab" onClick={() => setTab("library")}>
+                            <BookOpen size={16} aria-hidden /> Library
+                        </button>
+                    </div>
                     {/* Not a tab: it opens the meal builder (or goes back to it while foods are being picked for it). */}
                     <button type="button" className="food-tab food-tab-action"
                         onClick={() => { if (forMeal) { setStep({ kind: "meal" }); } else { setForMeal(true); setStep({ kind: "meal" }); } }}>

@@ -165,6 +165,7 @@ that run every route as a user with everything off.
   colours) and the shared button system in `screen.css`. Don't hard-code colours or sizes in components.
 
 ### Touch and accessibility **(tested: axe-core WCAG 2.2 AA + custom checks)**
+- On touch screens every text field and select is at least 16px, or iOS Safari zooms into it (`components.css`).
 - Every control has at least a 24×24 px hit box (WCAG 2.5.8); primary actions aim for 44 px on touch. Small text
   links/buttons grow their hit box with padding + equal negative margin inside `@media (pointer: coarse)`
   (see the TOUCH TARGETS section at the end of `components.css`).
