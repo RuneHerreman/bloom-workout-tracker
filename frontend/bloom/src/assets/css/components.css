@@ -688,6 +688,13 @@
     }
 }
 
+/* iOS Safari zooms the page into a focused field whose text is under 16px, and stays zoomed. Every field on a touch
+   screen is therefore at least 16px; !important because feature stylesheets set their own smaller sizes (#224). The
+   session and template title is already bigger, so it keeps its own size. */
+@media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"], .template-title-input), select, textarea { font-size: max(1rem, 1em) !important; }
+}
+
 /* ── Module turned off ───────────────────────────────────────────────────────── */
 
 

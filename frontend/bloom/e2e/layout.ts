@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 export interface LayoutIssue {
-    rule: "page-scrolls-sideways" | "element-off-screen" | "text-clipped" | "tap-target-too-small";
+    rule: "page-scrolls-sideways" | "element-off-screen" | "text-clipped" | "tap-target-too-small" | "field-zooms-on-ios";
     element: string;
     detail: string;
 }
@@ -115,6 +115,13 @@ export async function findLayoutIssues(page: Page, opts: { touch: boolean }): Pr
                 const r = target.getBoundingClientRect();
                 if (r.width < 24 - TOL || r.height < 24 - TOL)
                     issues.push({ rule: "tap-target-too-small", element: describe(el), detail: `${Math.round(r.width)}×${Math.round(r.height)}px` });
+            }
+
+            // 5. fields iOS would zoom into
+            for (const el of document.body.querySelectorAll('input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea')) {
+                if (!isShown(el)) continue;
+                const size = parseFloat(getComputedStyle(el).fontSize);
+                if (size < 16) issues.push({ rule: "field-zooms-on-ios", element: describe(el), detail: `font-size ${size}px, needs 16px` });
             }
         }
 
