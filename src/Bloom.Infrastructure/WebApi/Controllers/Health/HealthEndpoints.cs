@@ -1,6 +1,7 @@
 using Bloom.Infrastructure.Auth;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 
@@ -37,6 +38,16 @@ public static class HealthEndpoints
         healthGroup.MapPut("/check-in", SaveWellnessCheckInController.Invoke)
             .WithName(nameof(SaveWellnessCheckInController))
             .WithDescription("Stores the readiness check-in of a day; a second one replaces the first. 409 when the check-in is switched off.");
+
+        healthGroup.MapPost("/imports", ImportHealthArchiveController.Invoke)
+            .WithName(nameof(ImportHealthArchiveController))
+            .Accepts<Stream>("application/zip")
+            .WithMetadata(new RequestSizeLimitAttribute(ImportHealthArchiveController.MaxBytes))
+            .WithDescription("Upload an Apple Health export.zip or a Google Takeout zip (the raw file as the body). Uploading it again changes nothing. 409 while Health data is off.");
+
+        healthGroup.MapDelete("/imports/{Source}", RemoveHealthArchiveDataController.Invoke)
+            .WithName(nameof(RemoveHealthArchiveDataController))
+            .WithDescription("Remove everything stored as coming from apple-health or google-takeout (Fitbit).");
 
         return healthGroup;
     }

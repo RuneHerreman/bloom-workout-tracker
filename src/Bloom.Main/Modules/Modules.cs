@@ -1,8 +1,10 @@
+using Bloom.Main.Modules.AppleHealth;
 using Bloom.Main.Modules.Application;
 using Bloom.Main.Modules.Auth;
 using Bloom.Main.Modules.Emailing;
 using Bloom.Main.Modules.GenericFoods;
 using Bloom.Main.Modules.GoogleHealth;
+using Bloom.Main.Modules.GoogleTakeout;
 using Bloom.Main.Modules.MealText;
 using Bloom.Main.Modules.OpenFoodFacts;
 using Bloom.Main.Modules.OpenMeteo;
@@ -27,6 +29,8 @@ public static class Modules
             .AddEmailModule(configuration)
             .AddStravaModule(configuration)
             .AddGoogleHealthModule(configuration)
+            .AddAppleHealthModule()
+            .AddGoogleTakeoutModule()
             .AddOpenFoodFactsModule(configuration)
             .AddOpenMeteoModule(configuration)
             .AddGenericFoodsModule(configuration)

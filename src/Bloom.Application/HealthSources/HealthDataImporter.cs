@@ -316,32 +316,8 @@ public class HealthDataImporter(
         return true;
     }
 
-    private static async Task<int> ImportSteps(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
-    {
-        var days = await client.GetDailySteps(token, from, end, ct);
-        var repo = uow.Repo<IDailyActivityRepository>();
-        var known = (await repo.BySourceAndExternalIds(userId, client.Origin, [.. days.Select(d => HealthMapping.StepsId(d.Date))], ct))
-            .ToDictionary(a => a.ExternalId);
-        var count = 0;
-        foreach (var day in days.Where(d => d.Steps > 0 && d.Steps <= int.MaxValue))
-        {
-            var id = HealthMapping.StepsId(day.Date);
-            if (known.TryGetValue(id, out var existing))
-            {
-                if (existing.Steps == day.Steps) continue;
-                existing.Update((int)day.Steps, null, null, null, null);
-                await repo.Save(existing);
-            }
-            else
-            {
-                var created = DailyActivity.Create(userId, day.Date, client.Origin, id, steps: (int)day.Steps);
-                known[id] = created;
-                await repo.Save(created);
-            }
-            count++;
-        }
-        return count;
-    }
+    private static async Task<int> ImportSteps(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct) =>
+        await HealthRecordStore.Steps(client.Origin, userId, await client.GetDailySteps(token, from, end, ct), uow, ct);
 
     private async Task<int> ImportSleep(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
     {
@@ -349,34 +325,7 @@ public class HealthDataImporter(
         var records = await client.GetSleep(token,
             new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddHours(-14),
             new DateTimeOffset(end.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddHours(14), ct);
-        var mapped = records.Select(HealthMapping.ToSleep).OfType<MappedSleep>().ToList();
-        var repo = uow.Repo<ISleepSessionRepository>();
-        var known = (await repo.BySourceAndExternalIds(userId, client.Origin, [.. mapped.Select(m => m.ExternalId)], ct)).ToDictionary(s => s.ExternalId);
-        var count = 0;
-        foreach (var m in mapped)
-        {
-            try
-            {
-                if (known.TryGetValue(m.ExternalId, out var existing))
-                {
-                    existing.Update(m.StartUtc, m.EndUtc, m.UtcOffsetMinutes, m.AsleepMin, m.AwakeMin, m.LightMin, m.DeepMin, m.RemMin, stages: m.Stages);
-                    await repo.Save(existing);
-                }
-                else
-                {
-                    var created = SleepSession.Create(userId, client.Origin, m.ExternalId, m.StartUtc, m.EndUtc, m.UtcOffsetMinutes,
-                        m.AsleepMin, m.AwakeMin, m.LightMin, m.DeepMin, m.RemMin, stages: m.Stages);
-                    known[m.ExternalId] = created;
-                    await repo.Save(created);
-                }
-                count++;
-            }
-            catch (ArgumentException ex)
-            {
-                logger.LogWarning("Skipping {Source} sleep {ExternalId}: {Reason}", client.Name, m.ExternalId, ex.Message);
-            }
-        }
-        return count;
+        return await HealthRecordStore.Sleep(client.Origin, userId, records, uow, logger, ct);
     }
 
     private async Task<int> ImportHeart(IHealthDataSource client, UserId userId, string token, DateOnly from, DateOnly end, IUnitOfWork uow, CancellationToken ct)
@@ -387,30 +336,7 @@ public class HealthDataImporter(
             await Extra(() => client.GetDailyOxygenSaturation(token, from, end, ct), "oxygen saturation"),
             await Extra(() => client.GetDailyRespiratoryRate(token, from, end, ct), "respiratory rate"),
             await Extra(() => client.GetDailyVo2Max(token, from, end, ct), "VO2 max"));
-        var repo = uow.Repo<IHeartMetricsRepository>();
-        var known = (await repo.BySourceAndExternalIds(userId, client.Origin, [.. days.Select(d => HealthMapping.HeartId(d.Date))], ct))
-            .ToDictionary(h => h.ExternalId);
-        var count = 0;
-        static decimal? R(decimal? v, int d) => v is { } x ? Math.Round(x, d) : null;
-        foreach (var (date, rhr, hrv, spO2, resp, vo2) in days)
-        {
-            var id = HealthMapping.HeartId(date);
-            if (known.TryGetValue(id, out var existing))
-            {
-                if (existing.RestingHr == rhr && existing.HrvRmssdMs == R(hrv, 1) && existing.SpO2Pct == R(spO2, 1)
-                    && existing.RespiratoryRate == R(resp, 1) && existing.Vo2Max == R(vo2, 1)) continue;
-                existing.Update(rhr, hrv, spO2, resp, existing.SkinTempDeltaC, vo2);
-                await repo.Save(existing);
-            }
-            else
-            {
-                var created = HeartMetrics.Create(userId, date, client.Origin, id, restingHr: rhr, hrvRmssdMs: hrv, spO2Pct: spO2, respiratoryRate: resp, vo2Max: vo2);
-                known[id] = created;
-                await repo.Save(created);
-            }
-            count++;
-        }
-        return count;
+        return await HealthRecordStore.Heart(client.Origin, userId, days, uow, ct);
     }
 
     /// <summary>The optional daily types: one that fails (or that the source doesn't answer as expected) only leaves its numbers out.</summary>
@@ -448,43 +374,6 @@ public class HealthDataImporter(
             return 0;
         }
 
-        var wanted = HealthMapping.BodyDays(weights, fat).Where(d => d.Date >= from && d.Date < end).ToList();
-        if (wanted.Count == 0) return 0;
-
-        var repo = uow.Repo<IBodyMeasurementRepository>();
-        var days = (await repo.ForUser(userId, ct: ct)).ToDictionary(m => m.Date);
-        var saved = new HashSet<DateOnly>();
-        foreach (var (date, kg, pct) in wanted)
-        {
-            if (days.TryGetValue(date, out var existing))
-            {
-                if (existing.Source != client.Origin.BodyOrigin()) continue;
-                if (existing.WeightKg == Math.Round(kg, 2) && (pct is null || existing.BodyFatPct == Math.Round(pct.Value, 1))) continue;
-                existing.Update(kg, pct);
-                await repo.Save(existing);
-            }
-            else
-            {
-                var created = BodyMeasurement.Create(userId, date, kg, pct, client.Origin.BodyOrigin());
-                days[date] = created;
-                await repo.Save(created);
-            }
-            saved.Add(date);
-        }
-        if (saved.Count == 0) return 0;
-
-        var newest = days.Values.MaxBy(m => m.Date)!;
-        if (saved.Contains(newest.Date))
-        {
-            var users = uow.Repo<IUserRepository>();
-            var user = await users.ById(userId);
-            if (user.HasValue)
-            {
-                user.Value.SyncWeight(newest.WeightKg);
-                await users.Save(user.Value);
-            }
-        }
-        await ExpenditureSync.MarkStale(uow, userId, ct);
-        return saved.Count;
+        return await HealthRecordStore.Body(client.Origin, userId, HealthMapping.BodyDays(weights, fat).Where(d => d.Date >= from && d.Date < end).ToList(), uow, ct);
     }
 }
