@@ -5071,6 +5071,83 @@
         ]
       }
     },
+    "/api/health/imports": {
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "description": "Upload an Apple Health export.zip or a Google Takeout zip (the raw file as the body). Uploading it again changes nothing. 409 while Health data is off.",
+        "operationId": "ImportHealthArchiveController",
+        "parameters": [
+          {
+            "name": "TimeZone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "$ref": "#/components/schemas/Stream"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportHealthArchiveOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/health/imports/{Source}": {
+      "delete": {
+        "tags": [
+          "Health"
+        ],
+        "description": "Remove everything stored as coming from apple-health or google-takeout (Fitbit).",
+        "operationId": "RemoveHealthArchiveDataController",
+        "parameters": [
+          {
+            "name": "Source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveHealthArchiveDataOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/routes/polylines": {
       "get": {
         "tags": [
@@ -10732,6 +10809,57 @@
           }
         }
       },
+      "ImportHealthArchiveOutput": {
+        "required": [
+          "source",
+          "displayName",
+          "steps",
+          "sleep",
+          "heart",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "steps": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sleep": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "heart": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "body": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ImportedExercise": {
         "required": [
           "name",
@@ -15512,6 +15640,22 @@
           }
         }
       },
+      "RemoveHealthArchiveDataOutput": {
+        "required": [
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "removed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RenameUserGearBody": {
         "required": [
           "from",
@@ -16776,6 +16920,10 @@
             "type": "boolean"
           }
         }
+      },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
       },
       "SuggestionItemData": {
         "required": [
