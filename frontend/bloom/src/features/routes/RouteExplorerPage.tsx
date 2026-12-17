@@ -8,7 +8,7 @@ import InfoHint from "../../components/general/InfoHint.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
-import { useFeature } from "../../context/PreferencesContext.tsx";
+import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import { useDarkModeContext } from "../../context/DarkModeContext.tsx";
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import { below } from "../../utils/breakpoints.ts";
@@ -232,6 +232,7 @@ function RouteExplorer() {
 
 export default function RouteExplorerPage() {
     const cardioOn = useFeature("cardio");
+    const { settled } = usePreferences();
     // Off = hidden and no fetching: the explorer component (which loads the data) never mounts.
     if (!cardioOn) return <ModuleOffPage title={t("Route explorer")} />;
     return (
@@ -241,7 +242,8 @@ export default function RouteExplorerPage() {
                 subtitle={t("Everywhere you've been, brightest where you go most.")}
                 back={{ to: "/insights", label: t("Insights") }}
             />
-            <RouteExplorer />
+            {/* A new device starts on the defaults, so wait for the user's own settings before fetching anything. */}
+            {settled ? <RouteExplorer /> : <PageLoader />}
         </div>
     );
 }
