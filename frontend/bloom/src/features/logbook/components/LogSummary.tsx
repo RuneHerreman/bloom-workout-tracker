@@ -13,6 +13,7 @@ import BodyMap from "./BodyMap.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import type { Tile } from "../../activity/summaryTiles.ts";
 import { ChevronDown } from "lucide-react";
+import { locale } from "../../../i18n/index.ts";
 
 const OPEN_KEY = "bloom.logSummary.musclesOpen";
 function readOpen(): boolean {
@@ -55,7 +56,7 @@ const MUSCLE_ROWS = 6;
 
 const sets = (n: number) => `${n} working set${n !== 1 ? "s" : ""}`;
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })} kg`;
 
 /**

@@ -8,6 +8,7 @@ import {
     exerciseUsage, rankExercises, workoutProblems,
     type Decision, type ImportPlan, type ParsedWorkout,
 } from "../export/importData.ts";
+import { locale } from "../../i18n/index.ts";
 
 /** Suggestions at least this close start out pre-selected (still marked "to check"). */
 export const STRONG_MATCH = 0.8;
@@ -66,7 +67,7 @@ export interface Evidence {
     muscles: string[];
 }
 
-const fmtDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+const fmtDay = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 const num = (n: number) => String(Math.round(n * 10) / 10);
 
 /** What the file contains for each exercise name, for the detail panel. */

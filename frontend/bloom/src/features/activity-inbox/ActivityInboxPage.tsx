@@ -13,10 +13,11 @@ import { acceptInboxActivity, dismissInboxActivity, getActivityInbox, mergeInbox
 import { sourceLabel, KIND_LABELS } from "./inboxFilters.ts";
 import "../../assets/css/insights-shared.css";
 import "./activity-inbox.css";
+import { locale } from "../../i18n/index.ts";
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const day = (iso: string) => new Date(iso).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 const kind = (a: InboxActivityData) => KIND_LABELS[a.category] ?? a.category;
 const KIND_ICON: Record<string, React.ReactNode> = {
     running: <Footprints />, walking: <PersonStanding />, cycling: <Bike />, swimming: <Waves />, strength: <Dumbbell />,

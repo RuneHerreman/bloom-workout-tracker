@@ -1,5 +1,6 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import { invalidateMe } from "../auth/api.ts";
+import { locale } from "../../i18n/index.ts";
 
 export interface BodyEntry {
     /** yyyy-MM-dd */
@@ -63,7 +64,7 @@ export function localToday(now = new Date()): string {
 export function formatEntryDate(date: string, now = new Date()): string {
     const [y, m, d] = date.split("-").map(Number);
     const at = new Date(y, m - 1, d);
-    return at.toLocaleDateString("en-GB", {
+    return at.toLocaleDateString(locale(), {
         weekday: "short", day: "numeric", month: "short", ...(y !== now.getFullYear() ? { year: "numeric" } : {}),
     });
 }

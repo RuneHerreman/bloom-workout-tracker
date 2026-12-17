@@ -7,13 +7,14 @@ import { disconnectGoogleHealth, getGoogleHealthAuthUrl, getGoogleHealthStatus, 
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import GoogleLogo from "./GoogleLogo.tsx";
 import SourceInboxRules from "./SourceInboxRules.tsx";
+import { locale } from "../../i18n/index.ts";
 
 const RESULT_MESSAGES: Record<string, string> = {
     "missing-scope": "Google Health wasn't connected: allow access to activity, sleep and health metrics when approving.",
     denied: "Google Health wasn't connected: the request was cancelled.",
 };
 
-const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const when = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * Steps, sleep, resting heart rate and HRV from Google Health. Only shown when this instance has a Google client

@@ -166,6 +166,12 @@ that run every route as a user with everything off.
 - Use `rem` for sizes (root stays 16px), the CSS custom properties in `shared.css` (`--text-*`, `--radius-*`,
   colours) and the shared button system in `screen.css`. Don't hard-code colours or sizes in components.
 
+### Text and languages **(tested: `i18n.test.ts`)**
+- Text the user reads goes through `t("English text")` (`src/i18n`); the English is the key. Add the Dutch, French and
+  German line to `src/i18n/locales/*.json` in the same change. Data kept as constants (nav, settings) is translated
+  where it's shown. Dates use `locale()`, never a hard-coded `"en-GB"`.
+- Not every screen is converted yet; convert a screen when you work on it.
+
 ### Touch and accessibility **(tested: axe-core WCAG 2.2 AA + custom checks)**
 - On touch screens every text field and select is at least 16px, or iOS Safari zooms into it (`components.css`).
 - Every control has at least a 24×24 px hit box (WCAG 2.5.8); primary actions aim for 44 px on touch. Small text

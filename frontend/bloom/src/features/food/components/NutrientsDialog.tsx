@@ -5,6 +5,7 @@ import { getNutrientSummary, getNutrientTargets } from "../api.ts";
 import NutrientTargetsEditor from "./NutrientTargetsEditor.tsx";
 import NutrientBreakdown from "./NutrientBreakdown.tsx";
 import { ScopeSwitch } from "./FoodFacts.tsx";
+import { locale } from "../../../i18n/index.ts";
 
 const SPANS = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }] as const;
 
@@ -82,6 +83,6 @@ function addDays(iso: string, days: number): string {
     return d.toISOString().slice(0, 10);
 }
 
-const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale(), { day: "numeric", month: "short", timeZone: "UTC" });
 
 export default NutrientsDialog;

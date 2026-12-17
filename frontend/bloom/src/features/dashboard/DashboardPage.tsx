@@ -54,6 +54,7 @@ import {
     buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, buildTrainingSeries, calculateDashboardStats, effortPerWeek, estimatedOneRepMax, formatVolume, suggestNext,
 } from "./transforms.ts";
 import "./dashboard.css";
+import { locale } from "../../i18n/index.ts";
 
 const SLEEP_GOAL_MIN = 8 * 60;
 const STEPS_GOAL = 10_000;
@@ -145,8 +146,8 @@ function DashboardPage() {
 
     const startLog = () => navigate("/logbook", { state: { openStart: true } });
     const now = new Date();
-    const monthName = now.toLocaleDateString("en-GB", { month: "long" });
-    const lastMonthName = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString("en-GB", { month: "long" });
+    const monthName = now.toLocaleDateString(locale(), { month: "long" });
+    const lastMonthName = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString(locale(), { month: "long" });
 
     // ── Today: the rings ──
     const food = data.food;

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { FoodDaySummaryData } from "../types.ts";
 import { fill, formatKcal } from "../foodMath.ts";
 import { atTime, shiftDate } from "../timeline.ts";
+import { locale } from "../../../i18n/index.ts";
 
 interface WeekStripProps {
     /** The Monday of the week shown. */
@@ -68,7 +69,7 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
                                         )}
                                     </svg>
                                     <span className="food-week-num">{at.getDate()}</span>
-                                    <span className="food-week-name">{at.toLocaleDateString("en-GB", { weekday: "short" }).slice(0, 2)}</span>
+                                    <span className="food-week-name">{at.toLocaleDateString(locale(), { weekday: "short" }).slice(0, 2)}</span>
                                 </span>
                             </button>
                         </li>
@@ -84,7 +85,7 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
 }
 
 function fmt(date: string, options: Intl.DateTimeFormatOptions) {
-    return atTime(date, 12).toLocaleDateString("en-GB", options);
+    return atTime(date, 12).toLocaleDateString(locale(), options);
 }
 
 export default WeekStrip;
