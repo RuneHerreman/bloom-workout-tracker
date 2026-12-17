@@ -81,6 +81,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetVo2MaxEstimateInput, GetVo2MaxEstimateOutput>, GetVo2MaxEstimate>();
         services.AddScoped<IUseCase<GetTrainingSeriesInput, GetTrainingSeriesOutput>, GetTrainingSeries>();
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
+        services.AddScoped<IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput>, ListWorkoutSummaries>();
+        services.AddScoped<IUseCase<GetExerciseHistoryInput, GetExerciseHistoryOutput>, GetExerciseHistory>();
         services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();
         services.AddScoped<IUseCase<GetCardioSeriesInput, GetCardioSeriesOutput>, GetCardioSeries>();
         services.AddScoped<IUseCase<GetAssociationsInput, GetAssociationsOutput>, GetAssociations>();

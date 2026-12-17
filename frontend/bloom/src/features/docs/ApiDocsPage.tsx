@@ -107,6 +107,7 @@ const SECTIONS: readonly DocsSection[] = [
     ["values", "Allowed values"],
     ["api", "Import workouts"],
     ["ingest", "Push health data"],
+    ["mcp", "AI assistants (MCP)"],
 ];
 
 /** For scripts: the backup format and the endpoints that take data. The guide for files is `ImportDocsPage`. */
@@ -290,6 +291,30 @@ curl -X POST https://your-bloom/api/ingest/body \\
                     <li><b>409</b>: <i>Health data</i> is turned off in your preferences; nothing is stored until you turn it back on. (Weigh-ins are always accepted.) Food follows <i>Nutrition</i> instead.</li>
                     <li>A weigh-in for a day you logged by hand in Bloom is <b>skipped</b>: what you typed wins. The newest day becomes your current weight.</li>
                 </ul>
+            </section>
+
+            <section id="mcp">
+                <SectionHeader title="AI assistants (MCP)" />
+                <p>
+                    Bloom is an MCP server, so an assistant such as Claude can answer questions about your training and health. Make a
+                    <b> personal access token</b> with the <code>read</code> scope in your profile. Add <code>write</code> only if the assistant may log for you.
+                </p>
+                <Code label="Claude Code" text={`claude mcp add --transport http bloom https://your-bloom/api/mcp \\
+  --header "Authorization: Bearer bloom_pat_…"`} />
+                <p>Claude Desktop: add this to <code>claude_desktop_config.json</code> (it needs Node.js) and restart the app.</p>
+                <Code label="Claude Desktop configuration" text={`{
+  "mcpServers": {
+    "bloom": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://your-bloom/api/mcp", "--header", "Authorization:\${BLOOM_AUTH}"],
+      "env": { "BLOOM_AUTH": "Bearer bloom_pat_…" }
+    }
+  }
+}`} />
+                <p className="docs-note">
+                    It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. A module you've turned
+                    off in your settings is not shared. Over plain <code>http</code> (a server on your own network), add <code>"--allow-http"</code> to the arguments.
+                </p>
             </section>
         </DocsPage>
     );

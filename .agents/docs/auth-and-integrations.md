@@ -10,11 +10,15 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`)**
+## MCP server **(tested: `McpFoodTests`, `McpReadToolsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateless), with a personal access token only. Tools are driving
-  adapters: they call use cases, never repositories. Reading needs `read`; a tool that writes checks for `write` itself.
-- So far: `get_food_day`, `search_my_foods`, `log_food` (#132); hidden while Nutrition is off.
-- Add it to Claude Code: `claude mcp add --transport http bloom <your Bloom URL>/api/mcp --header "Authorization: Bearer bloom_pat_…"`.
+  adapters: they call use cases, never repositories or queries. Reading needs `read`; a tool that writes checks for `write` itself.
+- Reads: workouts, exercise history, records, exercise search (`WorkoutTools`), body log, health data, weekly summary
+  (`HealthTools`), food (`FoodTools`, which also has `log_food`, #132).
+- A tool of a module that can be off goes in `BloomMcp.Gated`: hidden and refused. Figures inside a summary follow the
+  module and "hide sensitive numbers" settings like the review page does.
+- Answers are compact (summaries first, `get_workout` for the sets) and never carry GPS tracks.
+- How to connect a client is on the in-app API reference (`/docs/api`, "AI assistants").
 
 ## Signing in and resetting a password **(tested: `PasswordResetTests`, `PasswordResetApiTests`, `e2e/password-reset.spec.ts`)**
 - A reset link's secret sits in the URL's fragment, so it reaches no server log; only its hash is stored
