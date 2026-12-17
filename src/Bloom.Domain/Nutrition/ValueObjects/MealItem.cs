@@ -42,7 +42,7 @@ public record MealItem : ValueObject
     }
 
     /// <summary>An amount of one of your foods, not taken from a logged entry.</summary>
-    public static MealItem Of(Food food, decimal grams)
+    public static MealItem Of(Food food, decimal grams, string? servingName = null, decimal? servingCount = null)
     {
         var item = new MealItem
         {
@@ -51,11 +51,20 @@ public record MealItem : ValueObject
             Brand = food.Brand,
             Per100G = food.Per100G with { },
             Grams = grams,
+            ServingName = servingCount is > 0 ? servingName : null,
+            ServingCount = string.IsNullOrWhiteSpace(servingName) || servingCount is not > 0 ? null : servingCount,
             Nutrients = food.For(grams),
         };
         item.Validate();
         return item;
     }
+
+    /// <summary>The same item as its own copy, for a meal that is rewritten: EF tracks owned values by instance.</summary>
+    public MealItem Copy() => this with
+    {
+        Per100G = Per100G is null ? null : Per100G with { },
+        Nutrients = Nutrients with { },
+    };
 
     private void Validate()
     {

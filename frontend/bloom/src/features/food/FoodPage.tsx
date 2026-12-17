@@ -38,7 +38,7 @@ import WaterCard from "./components/WaterCard.tsx";
 import { locale } from "../../i18n/index.ts";
 
 type Dialog =
-    | { kind: "add"; at: Date; scan?: boolean }
+    | { kind: "add"; at: Date; scan?: boolean; library?: "recipes" | "meals" }
     | { kind: "edit"; entry: FoodEntryData }
     | { kind: "targets" }
     | { kind: "goal" }
@@ -69,7 +69,12 @@ function FoodContent() {
     const [result, setResult] = useState<{ date: string; day?: FoodDayData; error?: string } | null>(null);
     const [targets, setTargetsState] = useState<NutritionTargetsData | null>(null);
     // `/food?targets=set` opens the targets dialog straight away.
-    const [dialog, setDialog] = useState<Dialog>(() => params.get("targets") === "set" ? { kind: "targets" } : null);
+    // `/food?library=meals` opens the add sheet on that part of the library: where the recipe and meal editor returns to.
+    const [dialog, setDialog] = useState<Dialog>(() => {
+        const library = params.get("library");
+        if (library === "recipes" || library === "meals") return { kind: "add", at: new Date(), library };
+        return params.get("targets") === "set" ? { kind: "targets" } : null;
+    });
     const [statusBusy, setStatusBusy] = useState(false);
     const [expenditure, setExpenditure] = useState<ExpenditureData | null>(null);
     // Phones: the goal sits behind the ⋯ menu, so the pinned totals stay short above the log.
@@ -107,7 +112,8 @@ function FoodContent() {
     useEffect(() => { loadTargets(date); }, [date, loadTargets]);
     // The dialog is open now; drop the query so a reload or Back doesn't open it again.
     useEffect(() => {
-        if (params.has("targets")) setParams(p => { p.delete("targets"); return p; }, { replace: true });
+        if (params.has("targets") || params.has("library"))
+            setParams(p => { p.delete("targets"); p.delete("library"); return p; }, { replace: true });
     }, [params, setParams]);
     useEffect(() => {
         if (!showCheckIn) return;
@@ -440,7 +446,7 @@ function FoodContent() {
             </div>
 
             {dialog?.kind === "add" && (
-                <AddFoodDialog date={date} at={dialog.at} scan={dialog.scan} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
+                <AddFoodDialog date={date} at={dialog.at} scan={dialog.scan} library={dialog.library} targets={targets} dayTotals={totals} onClose={() => setDialog(null)}
                     onLogged={logged} />
             )}
             {dialog?.kind === "edit" && (

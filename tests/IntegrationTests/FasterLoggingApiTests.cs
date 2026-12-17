@@ -105,4 +105,46 @@ public class FasterLoggingApiTests(PostgresFixture db)
         Assert.Equal(HttpStatusCode.BadRequest, nested.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, asFood.StatusCode);
     }
+
+    [SkippableFact]
+    public async Task Recipe_steps_and_an_edited_meal_are_read_back_from_the_database()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = await LoggedIn(factory);
+        var oats = await NewFood(client, "Oats", 370);
+        var milk = await NewFood(client, "Milk", 50);
+
+        var recipe = await Json(await client.PostAsJsonAsync("/api/food/recipes", new
+        {
+            name = "Porridge",
+            description = "Warm",
+            steps = new[] { "Boil", "Stir" },
+            ingredients = new[] { new { foodId = oats, grams = 80, servingName = "cup", servingCount = 1 } },
+        }));
+        var recipeId = recipe.GetProperty("id").GetGuid();
+        (await client.PutAsJsonAsync($"/api/food/recipes/{recipeId}", new
+        {
+            name = "Porridge",
+            steps = new[] { "Stir", "Boil", "Serve" },
+            ingredients = new[] { new { foodId = oats, grams = 100 } },
+        })).EnsureSuccessStatusCode();
+        var meal = await Json(await client.PostAsJsonAsync("/api/food/saved-meals",
+            new { name = "Breakfast", date = "2025-04-01", description = "Weekdays", foods = new[] { new { foodId = oats, grams = 100 } } }));
+        var mealId = meal.GetProperty("id").GetGuid();
+        await Json(await client.PutAsJsonAsync($"/api/food/saved-meals/{mealId}", new
+        {
+            name = "Big breakfast",
+            items = new object[] { new { foodId = milk, grams = 200 }, new { keep = 0 } },
+        }));
+        var foods = await client.GetFromJsonAsync<JsonElement>("/api/food/foods");
+        var meals = await client.GetFromJsonAsync<JsonElement>("/api/food/saved-meals");
+
+        var stored = foods.EnumerateArray().Single(f => f.GetProperty("id").GetGuid() == recipeId).GetProperty("recipe");
+        Assert.Equal(["Stir", "Boil", "Serve"], stored.GetProperty("steps").EnumerateArray().Select(s => s.GetString()));
+        var changed = meals.GetProperty("meals").EnumerateArray().Single(m => m.GetProperty("id").GetGuid() == mealId);
+        Assert.Equal("Big breakfast", changed.GetProperty("name").GetString());
+        Assert.Equal(2, changed.GetProperty("items").GetArrayLength());
+        Assert.Equal(470m, changed.GetProperty("totals").GetProperty("kcal").GetDecimal());
+    }
 }

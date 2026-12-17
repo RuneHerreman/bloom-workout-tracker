@@ -37,6 +37,10 @@ export interface RecipeIngredientData {
     foodId: string;
     name: string;
     grams: number;
+    /** The ingredient's values when the recipe was last saved or logged. */
+    per100G: NutrientsData;
+    servingName?: string | null;
+    servingCount?: number | null;
 }
 
 export interface RecipeData {
@@ -47,11 +51,16 @@ export interface RecipeData {
     servings: number | null;
     /** The weight the values per 100 g are spread over. */
     totalGrams: number;
+    description: string | null;
+    steps: string[];
 }
 
 export interface RecipeIngredientInput {
     foodId: string;
     grams: number;
+    /** The portion the amount was entered in. */
+    servingName?: string | null;
+    servingCount?: number | null;
 }
 
 export interface RecipeBody {
@@ -59,6 +68,10 @@ export interface RecipeBody {
     ingredients: RecipeIngredientInput[];
     cookedGrams?: number | null;
     servings?: number | null;
+    description?: string | null;
+    steps?: string[] | null;
+    /** The recipe's picture (an icon name). */
+    icon?: string | null;
 }
 
 /** One thing in a saved meal: a food and amount, or a quick add (no foodId). */
@@ -79,6 +92,7 @@ export interface SavedMealData {
     totals: NutrientsData;
     /** The picture picked for it; null shows one from its name. */
     icon?: string | null;
+    description?: string | null;
 }
 
 export interface ListSavedMealsOutput {
@@ -95,6 +109,23 @@ export interface CreateSavedMealBody {
     foods?: SavedMealFood[] | null;
     /** The meal's picture (an icon name). */
     icon?: string | null;
+    description?: string | null;
+}
+
+/** One line of an edited meal: an amount of a food, or `keep`: the place of an item to leave as it was. */
+export interface SavedMealLine {
+    foodId?: string | null;
+    grams?: number | null;
+    servingName?: string | null;
+    servingCount?: number | null;
+    keep?: number | null;
+}
+
+export interface UpdateSavedMealBody {
+    name: string;
+    items: SavedMealLine[];
+    icon?: string | null;
+    description?: string | null;
 }
 
 export interface LogSavedMealBody {
@@ -679,6 +710,8 @@ export interface CompletePlateOutput {
 export interface SavedMealFood {
     foodId: string;
     grams: number;
+    servingName?: string | null;
+    servingCount?: number | null;
 }
 
 /** Water drunk on a day, in millilitres, and the daily goal. */

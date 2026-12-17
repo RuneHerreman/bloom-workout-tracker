@@ -10,6 +10,8 @@ export const appRoutes = [
     "/logbook/inbox",
     "/logbook/00000000-0000-4000-8000-000000000000",
     "/food",
+    "/food/recipes/new",
+    "/food/meals/new",
     "/insights",
     "/insights/routes",
     "/insights/workouts",

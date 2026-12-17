@@ -6,11 +6,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Nutrition;
 
-public sealed record RecipeIngredientInput(Guid FoodId, decimal Grams);
+/// <param name="ServingName">The portion the amount was entered in, to show it that way again.</param>
+public sealed record RecipeIngredientInput(Guid FoodId, decimal Grams, string? ServingName = null, decimal? ServingCount = null);
 
 /// <param name="CookedGrams">The weight once made; leave it out to use the ingredients' weight together.</param>
 /// <param name="Servings">How many servings it makes, to log it by the serving.</param>
-public sealed record CreateRecipeInput(string Name, IReadOnlyList<RecipeIngredientInput> Ingredients, decimal? CookedGrams = null, int? Servings = null);
+public sealed record CreateRecipeInput(
+    string Name, IReadOnlyList<RecipeIngredientInput> Ingredients, decimal? CookedGrams = null, int? Servings = null,
+    string? Description = null, IReadOnlyList<string>? Steps = null, string? Icon = null);
 
 public sealed record CreateRecipeOutput(FoodData Food);
 
@@ -22,8 +25,11 @@ public class CreateRecipe(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Cre
     {
         var repo = uow.Repo<IFoodRepository>();
         var ingredients = await RecipeInput.Ingredients(repo, currentUser, input.Name, input.Ingredients, input.CookedGrams, input.Servings, null, ct);
+        RecipeInput.Texts(input.Description, input.Steps, input.Icon);
 
         var recipe = Food.CreateRecipe(currentUser.UserId, input.Name, ingredients, input.CookedGrams, input.Servings);
+        recipe.SetInstructions(input.Description, input.Steps);
+        recipe.SetIcon(input.Icon);
         await repo.Save(recipe);
         await uow.Do(ct);
 
@@ -34,10 +40,22 @@ public class CreateRecipe(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Cre
 
 internal static class RecipeInput
 {
+    public static void Texts(string? description, IReadOnlyList<string>? steps, string? icon)
+    {
+        if (description?.Trim().Length > Food.MaxDescriptionLength)
+            throw new InvalidNutritionException($"A description is at most {Food.MaxDescriptionLength} characters.");
+        if (steps?.Any(s => s is null || s.Trim().Length > Food.MaxStepLength) == true)
+            throw new InvalidNutritionException($"A step is at most {Food.MaxStepLength} characters.");
+        if (steps?.Count(s => !string.IsNullOrWhiteSpace(s)) > Food.MaxSteps)
+            throw new InvalidNutritionException($"A recipe has at most {Food.MaxSteps} steps.");
+        if (icon?.Trim().Length > Food.MaxIconLength) throw new InvalidNutritionException("That icon name is too long.");
+    }
+
     /// <summary>Checks a recipe as sent and returns its ingredients, so a bad recipe is a 400 with a reason.</summary>
     public static async Task<List<RecipeIngredient>> Ingredients(
         IFoodRepository repo, ICurrentUser currentUser, string name, IReadOnlyList<RecipeIngredientInput>? input,
-        decimal? cookedGrams, int? servings, FoodId? recipeId, CancellationToken ct)
+        decimal? cookedGrams, int? servings, FoodId? recipeId, CancellationToken ct,
+        IReadOnlyList<RecipeIngredient>? existing = null)
     {
         NutritionInput.FoodNameAndBrand(name, null);
         var list = input ?? [];
@@ -56,11 +74,19 @@ internal static class RecipeInput
         var ingredients = new List<RecipeIngredient>(list.Count);
         foreach (var i in list)
         {
+            if (i.ServingName?.Length > ServingSize.MaxNameLength)
+                throw new InvalidNutritionException("That portion name is too long.");
             if (!foods.TryGetValue(new FoodId(i.FoodId), out var food))
-                throw new FoodNotFoundException($"Ingredient not found | User: {currentUser.UserId.Value} - Food: {i.FoodId}");
+            {
+                // Deleted since it went in: the recipe keeps it with the values it had.
+                var kept = existing?.FirstOrDefault(e => e.FoodId.Value == i.FoodId)
+                    ?? throw new FoodNotFoundException($"Ingredient not found | User: {currentUser.UserId.Value} - Food: {i.FoodId}");
+                ingredients.Add(kept.Of(i.Grams, i.ServingName, i.ServingCount));
+                continue;
+            }
             if (food.IsRecipe || food.Id == recipeId)
                 throw new InvalidNutritionException("A recipe can't be an ingredient of another recipe.");
-            ingredients.Add(RecipeIngredient.Create(food, i.Grams));
+            ingredients.Add(RecipeIngredient.Create(food, i.Grams, i.ServingName, i.ServingCount));
         }
 
         if (servings is { } s && (cookedGrams ?? ingredients.Sum(i => i.Grams)) / s > ServingSize.MaxGrams)

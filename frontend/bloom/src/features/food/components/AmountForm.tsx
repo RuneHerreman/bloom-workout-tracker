@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Pencil } from "lucide-react";
-import type { FoodData, NutrientsData, NutritionTargetsData, RecentFoodData, ServingSizeData } from "../types.ts";
+import type { FoodData, NutrientsData, NutritionTargetsData, RecentFoodData, RecipeData, ServingSizeData } from "../types.ts";
 import { gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
 import AmountFields from "./AmountFields.tsx";
 import NewPortionFields from "./NewPortionFields.tsx";
 import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
+import { t } from "../../../i18n/index.ts";
 import { foodItem, logLabel, type PlateItem, type PlateSum } from "./plate.ts";
 
 interface AmountFormProps {
@@ -24,17 +25,17 @@ interface AmountFormProps {
     onLog: (item: PlateItem) => void;
     /** Adds a portion to the food and returns it as saved; a recipe's portions come from its ingredients. */
     onAddPortion?: (portion: ServingSizeData) => Promise<ServingSizeData>;
-    /** Open the food (or recipe) itself to change its values. */
-    onEdit: () => void;
+    /** Open the food (or recipe) itself to change its values; left out, there's no Edit. */
+    onEdit?: () => void;
     onBack: () => void;
     /** The day the food goes on (yyyy-MM-dd). */
     date: string;
-    /** Picking for the meal builder: one action, "Add to meal", instead of plate and log. */
-    forMeal?: boolean;
+    /** Picking for the recipe or meal editor: one action, "Add", instead of plate and log. */
+    picking?: boolean;
 }
 
 /** A food: its numbers for the amount picked, what that does to the day, and a bottom bar with the amount and the two actions. */
-function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onAddPortion, onEdit, onBack, forMeal }: AmountFormProps) {
+function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onAddPortion, onEdit, onBack, picking }: AmountFormProps) {
     const first = food.servings[0];
     const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
     const [unit, setUnit] = useState<AmountUnit>(
@@ -72,7 +73,8 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
     return (
         <FoodDetail name={food.name} brand={food.brand} onBack={onBack} n={shown} day={day} targets={targets} date={date} onSubmit={submit}
             breakdownId="food-detail-nutrients"
-            actions={<RoundAction icon={<Pencil size={18} />} label={food.recipe ? "Edit recipe" : "Edit food"} onClick={onEdit} />}
+            actions={onEdit && <RoundAction icon={<Pencil size={18} />} label={food.recipe ? "Edit recipe" : "Edit food"} onClick={onEdit} />}
+            after={food.recipe && <RecipeInstructions recipe={food.recipe} />}
             foot={addingPortion && onAddPortion ? (
                 <NewPortionFields existing={food.servings} onSave={addPortion} onCancel={() => setAddingPortion(false)} />
             ) : <>
@@ -82,8 +84,8 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
                     setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
                 }} servings={food.servings} onNewPortion={onAddPortion && (() => setAddingPortion(true))} />
                 <div className="food-foot-buttons">
-                    {forMeal ? (
-                        <button type="submit" className="button-component green food-primary" disabled={busy}>Add to meal</button>
+                    {picking ? (
+                        <button type="submit" className="button-component green food-primary" disabled={busy}>{t("Add")}</button>
                     ) : <>
                         <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
                             Add to plate
@@ -94,6 +96,22 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
                     </>}
                 </div>
             </>} />
+    );
+}
+
+/** A recipe's own words: what it is and how to make it. */
+function RecipeInstructions({ recipe }: { recipe: RecipeData }) {
+    if (!recipe.description && (recipe.steps ?? []).length === 0) return null;
+    return (
+        <section className="food-recipe-steps" aria-label={t("Steps")}>
+            {recipe.description && <p>{recipe.description}</p>}
+            {(recipe.steps ?? []).length > 0 && (
+                <>
+                    <h3 className="food-section-title">{t("Steps")}</h3>
+                    <ol>{recipe.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
+                </>
+            )}
+        </section>
     );
 }
 
