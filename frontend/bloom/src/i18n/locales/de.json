@@ -253,5 +253,13 @@
   "Weekly recap email": "Wöchentliche Rückblick-E-Mail",
   "Monthly recap email": "Monatliche Rückblick-E-Mail",
   "Every Monday morning.": "Jeden Montagmorgen.",
-  "On the 1st of each month.": "Am 1. jedes Monats."
+  "On the 1st of each month.": "Am 1. jedes Monats.",
+  "With HRV over the week {value}% higher against your normal": "Bei einer HFV über die Woche, die {value} % höher gegenüber deinem Normalwert lag",
+  "HRV higher than usual": "HFV höher als gewöhnlich",
+  "HRV lower": "HFV niedriger",
+  "HRV against your normal, compared with your usual, in %": "HFV gegenüber deinem Normalwert, verglichen mit deinem Üblichen, in %",
+  "With resting heart rate over the week {value} bpm higher against your normal": "Bei einem Ruhepuls über die Woche, der {value} bpm höher gegenüber deinem Normalwert lag",
+  "Resting HR higher than usual": "Ruhepuls höher als gewöhnlich",
+  "Resting HR lower": "Ruhepuls niedriger",
+  "Resting heart rate against your normal, compared with your usual, in bpm": "Ruhepuls gegenüber deinem Normalwert, verglichen mit deinem Üblichen, in bpm"
 }

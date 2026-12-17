@@ -155,7 +155,7 @@ function MethodsPage() {
                 <p>How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.</p>
                 <h3>What it's compared with</h3>
                 <ul>
-                    <li><b>HRV and resting heart rate:</b> days when your 7-day mean was above your normal range, against the other days.</li>
+                    <li><b>HRV and resting heart rate:</b> how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.</li>
                     <li><b>Sleep:</b> per hour more, last night and on average over three nights.</li>
                     <li><b>Check-in:</b> per point more, for each of the five questions.</li>
                     <li><b>Training load:</b> your fatigue of the day before, per one standard deviation more.</li>

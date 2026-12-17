@@ -1,4 +1,5 @@
 import type { InsightData, InsightPoint, WorkoutInsightData } from "./api.ts";
+import {t} from "../../i18n/index.ts";
 
 // Every sentence about an insight. They are associations in someone's own data: the wording never says that one thing
 // brings about the other (insightText.test.ts checks).
@@ -18,8 +19,8 @@ const checkIn = (what: string, more: string, less: string): PredictorText => ({
 });
 
 const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
-    HrvAboveNormal: () => ({ when: "On days with HRV above your normal", more: "HRV above normal", less: "Other days", axis: null }),
-    RestingHrAboveNormal: () => ({ when: "On days with a resting heart rate above your normal", more: "Resting HR above normal", less: "Other days", axis: null }),
+    HrvVsNormal: step => ({ when: t("With HRV over the week {value}% higher against your normal", { value: num(step ?? 5) }), more: t("HRV higher than usual"), less: t("HRV lower"), axis: t("HRV against your normal, compared with your usual, in %") }),
+    RestingHrVsNormal: step => ({ when: t("With resting heart rate over the week {value} bpm higher against your normal", { value: num(step ?? 2) }), more: t("Resting HR higher than usual"), less: t("Resting HR lower"), axis: t("Resting heart rate against your normal, compared with your usual, in bpm") }),
     LaterThanUsual: () => ({ when: "On days you trained later than usual", more: "Later than usual", less: "Other days", axis: null }),
     SleepLastNight: () => ({ when: "With each extra hour of sleep the night before", more: "More sleep than usual", less: "Less sleep", axis: "Sleep compared with your usual, in hours" }),
     SleepThreeNights: () => ({ when: "With each extra hour of sleep a night over three nights", more: "More sleep than usual", less: "Less sleep", axis: "Sleep over three nights compared with your usual, in hours" }),

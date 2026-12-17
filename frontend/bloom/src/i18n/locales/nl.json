@@ -253,5 +253,13 @@
   "Weekly recap email": "Wekelijkse overzichtsmail",
   "Monthly recap email": "Maandelijkse overzichtsmail",
   "Every Monday morning.": "Elke maandagochtend.",
-  "On the 1st of each month.": "Op de 1e van elke maand."
+  "On the 1st of each month.": "Op de 1e van elke maand.",
+  "With HRV over the week {value}% higher against your normal": "Met een HRV over de week die {value}% hoger lag tegenover je normaal",
+  "HRV higher than usual": "HRV hoger dan gewoonlijk",
+  "HRV lower": "HRV lager",
+  "HRV against your normal, compared with your usual, in %": "HRV tegenover je normaal, vergeleken met gewoonlijk, in %",
+  "With resting heart rate over the week {value} bpm higher against your normal": "Met een rusthartslag over de week die {value} bpm hoger lag tegenover je normaal",
+  "Resting HR higher than usual": "Rusthartslag hoger dan gewoonlijk",
+  "Resting HR lower": "Rusthartslag lager",
+  "Resting heart rate against your normal, compared with your usual, in bpm": "Rusthartslag tegenover je normaal, vergeleken met gewoonlijk, in bpm"
 }

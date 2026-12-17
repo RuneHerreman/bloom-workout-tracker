@@ -3,17 +3,17 @@ import type { InsightData } from "./api.ts";
 import { CAVEAT, evidence, EXPLANATION, groups, headline, knows, outcomeAxis, predictorText, workoutNote } from "./insightText.ts";
 
 const insight = (o: Partial<InsightData> = {}): InsightData => ({
-    outcome: "Strength", predictor: "HrvAboveNormal", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
+    outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
     days: 60, groupDays: 24, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "Hrv", useful: null,
     points: [{ date: "2026-12-01", x: 1, y: 3 }, { date: "2026-12-04", x: 1, y: 1 }, { date: "2026-12-07", x: 0, y: -1 }], ...o,
 });
 
-const PREDICTORS = ["HrvAboveNormal", "RestingHrAboveNormal", "SleepLastNight", "SleepThreeNights", "CheckInFatigue", "CheckInSleepQuality",
+const PREDICTORS = ["HrvVsNormal", "RestingHrVsNormal", "SleepLastNight", "SleepThreeNights", "CheckInFatigue", "CheckInSleepQuality",
     "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "LaterThanUsual", "Temperature"];
 
 describe("insight copy", () => {
     it("shows the effect, the interval and the days", () => {
-        expect(headline(insight())).toBe("On days with HRV above your normal, your lifts were 4% stronger on average.");
+        expect(headline(insight())).toBe("On days you trained later than usual, your lifts were 4% stronger on average.");
         expect(evidence(insight())).toBe("90% interval 2.1 to 5.8% stronger · 60 training days");
     });
     it("turns a negative interval the right way round", () =>
@@ -22,6 +22,12 @@ describe("insight copy", () => {
         const run = insight({ outcome: "RunningPace", predictor: "SleepLastNight", effect: -6.4, low: -9, high: -3, step: 1, stepUnit: "Hours", unit: "SecondsPerKm" });
         expect(headline(run)).toBe("With each extra hour of sleep the night before, you ran 6.4 s/km faster at the same heart rate on average.");
         expect(evidence(run)).toBe("90% interval 3 to 9 s/km faster · 60 training days");
+    });
+    it("gives HRV per % and resting heart rate per bpm", () => {
+        expect(headline(insight({ predictor: "HrvVsNormal", step: 6, stepUnit: "Percent" })))
+            .toBe("With HRV over the week 6% higher against your normal, your lifts were 4% stronger on average.");
+        expect(headline(insight({ predictor: "RestingHrVsNormal", step: 2, stepUnit: "Bpm", effect: -3, better: false })))
+            .toBe("With resting heart rate over the week 2 bpm higher against your normal, your lifts were 3% weaker on average.");
     });
     it("leaves out what it has no words for", () => {
         expect(knows(insight({ predictor: "Moon" }))).toBe(false);
@@ -44,7 +50,7 @@ describe("insight copy", () => {
 describe("groups", () => {
     it("compares the two kinds of days", () =>
         expect(groups(insight())).toEqual([
-            { label: "HRV above normal", days: 2, q1: 1.5, median: 2, q3: 2.5 },
+            { label: "Later than usual", days: 2, q1: 1.5, median: 2, q3: 2.5 },
             { label: "Other days", days: 1, q1: -1, median: -1, q3: -1 },
         ]));
 });
