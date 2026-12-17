@@ -102,6 +102,10 @@ public static class NutritionEndpoints
             .WithName(nameof(GetExpenditureController))
             .WithDescription("Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off.");
 
+        food.MapGet("/energy-balance", GetEnergyBalanceController.Invoke)
+            .WithName(nameof(GetEnergyBalanceController))
+            .WithDescription("Burn, intake and balance per day with a verdict per week (date=any day of the last week, weeks=1-12). Null when switched off.");
+
         food.MapPost("/days/{Date}/copy", CopyFoodEntriesController.Invoke)
             .WithName(nameof(CopyFoodEntriesController))
             .WithDescription("Copy entries (or a whole day) from fromDate to this day, as new entries with the foods' current values. A repeated clientId copies nothing twice.");

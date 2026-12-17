@@ -3968,6 +3968,64 @@
         ]
       }
     },
+    "/api/food/energy-balance": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Burn, intake and balance per day with a verdict per week (date=any day of the last week, weeks=1-12). Null when switched off.",
+        "operationId": "GetEnergyBalanceController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "Weeks",
+            "in": "query",
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetEnergyBalanceOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/days/{Date}/copy": {
       "post": {
         "tags": [
@@ -7519,6 +7577,156 @@
           }
         }
       },
+      "EnergyBalanceData": {
+        "required": [
+          "missing",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnergyWeekData"
+            }
+          }
+        }
+      },
+      "EnergyDayData": {
+        "required": [
+          "date",
+          "burnKcal",
+          "intakeKcal",
+          "balanceKcal",
+          "estimated",
+          "inProgress"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "burnKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "intakeKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "balanceKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "estimated": {
+            "type": "boolean"
+          },
+          "inProgress": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EnergyWeekData": {
+        "required": [
+          "weekStart",
+          "days",
+          "countedDays",
+          "burnKcal",
+          "intakeKcal",
+          "balanceKcal",
+          "verdict",
+          "weeklyKg",
+          "anchored"
+        ],
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnergyDayData"
+            }
+          },
+          "countedDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "burnKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "intakeKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "balanceKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "verdict": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "weeklyKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "anchored": {
+            "type": "boolean"
+          }
+        }
+      },
       "Exercise": {
         "required": [
           "id",
@@ -7936,6 +8144,12 @@
               "null",
               "boolean"
             ]
+          },
+          "energyBalance": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -7959,7 +8173,8 @@
           "stepAdjustedTargets",
           "fillHeartRateGaps",
           "setHeartRate",
-          "vo2MaxEstimate"
+          "vo2MaxEstimate",
+          "energyBalance"
         ],
         "type": "object",
         "properties": {
@@ -8018,6 +8233,9 @@
             "type": "boolean"
           },
           "vo2MaxEstimate": {
+            "type": "boolean"
+          },
+          "energyBalance": {
             "type": "boolean"
           }
         }
@@ -8616,6 +8834,24 @@
             "items": {
               "$ref": "#/components/schemas/CardioSession"
             }
+          }
+        }
+      },
+      "GetEnergyBalanceOutput": {
+        "required": [
+          "balance"
+        ],
+        "type": "object",
+        "properties": {
+          "balance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnergyBalanceData"
+              }
+            ]
           }
         }
       },

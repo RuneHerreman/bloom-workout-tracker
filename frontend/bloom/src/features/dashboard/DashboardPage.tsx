@@ -106,7 +106,7 @@ function DashboardPage() {
             .catch(e => setError(e instanceof Error ? e.message : t("Failed to load dashboard")));
     }, []);
 
-    const data = useDashboardData(user?.id ?? lastUser()?.id, { nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate, goals: goalsOn });
+    const data = useDashboardData(user?.id ?? lastUser()?.id, { nutrition: modules.nutrition, healthData: modules.healthData, expenditure: feedback.expenditureEstimate, energy: feedback.energyBalance, goals: goalsOn });
     const goals = data.goals ?? null;
     const goalsFailed = data.goals === null && goalsOn;
 
@@ -214,7 +214,7 @@ function DashboardPage() {
         if (c === "Steps") return has.steps;
         if (c === "RestingHeartRate") return has.restingHr;
         if (c === "Hrv") return has.hrv;
-        if (c === "EnergyBalance") return feedback.expenditureEstimate && data.expenditure !== null;
+        if (c === "EnergyBalance") return feedback.energyBalance && data.energy !== null;
         if (c === "Expenditure") return feedback.expenditureEstimate && data.expenditure !== null;
         return true;
     };
@@ -255,7 +255,8 @@ function DashboardPage() {
             case "FoodLogging": return data.foodDays === undefined;
             case "WeighIns": case "WeightTrend": return data.body === undefined;
             case "ProteinPerKg": return data.foodDays === undefined || data.body === undefined || food === undefined;
-            case "Expenditure": case "EnergyBalance": return data.expenditure === undefined;
+            case "Expenditure": return data.expenditure === undefined;
+            case "EnergyBalance": return data.energy === undefined;
             case "Sleep": case "Steps": case "RestingHeartRate": case "Hrv": return health === undefined;
             case "TechniqueNotes": return !user;
             default: return false;
@@ -325,11 +326,10 @@ function DashboardPage() {
                     value={!e ? "–" : hideNumbers ? "Hidden" : formatKcal(e.kcal)} unit={e && !hideNumbers ? "kcal" : undefined} />;
             }
             case "EnergyBalance": {
-                const balance = (data.expenditure?.weeks ?? []).map(w =>
-                    w.intakeKcal != null && w.expenditureKcal != null && w.completeDays > 0 ? w.intakeKcal - w.expenditureKcal : null);
+                const balance = (data.energy?.weeks ?? []).map(w => w.balanceKcal);
                 const last = [...balance].reverse().find((v): v is number => v != null);
                 return <MetricTile title={t("Energy balance")} period={t("Per day, 8 weeks")} to={metricPath("energy-balance")}
-                    empty={data.expenditure && last == null ? t("Log a full week") : undefined}
+                    empty={data.energy && last == null ? t("Log a full week") : undefined}
                     chart={<DivergingBars values={balance} />}
                     value={last == null ? "–" : hideNumbers ? (last >= 0 ? "Surplus" : "Deficit") : `${last >= 0 ? "+" : "−"}${formatKcal(Math.abs(last))}`}
                     unit={last != null && !hideNumbers ? "kcal" : undefined} />;

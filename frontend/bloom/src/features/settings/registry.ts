@@ -56,6 +56,8 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "readinessCard", label: t("Readiness card"), kind: "switch", available: true },
     { group: "feedback", key: "expenditureEstimate", label: t("Expenditure estimate"), kind: "switch", available: true,
       hint: t("What you burn, from intake and weight trend.") },
+    { group: "feedback", key: "energyBalance", label: t("Energy balance"), kind: "switch", available: true,
+      hint: t("What you burned and ate, per day and week.") },
     { group: "feedback", key: "weeklyCheckIn", label: t("Weekly check-in"), kind: "switch", available: true,
       hint: t("A weekly suggestion for new targets.") },
     { group: "feedback", key: "nutrientTargets", label: t("Nutrient targets"), kind: "switch", available: true },

@@ -11,6 +11,15 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   `RecalculateExpenditure` (an `IScheduledJob`, toggle-aware) stores the daily estimates for stale users and nightly.
   `GET /api/food/expenditure` works it out on the spot with the same maths and never writes.
 
+## Energy balance **(tested: `EnergyBurnTests`, `GetEnergyBalanceTests`, `e2e/food.spec.ts`)**
+- What each day burned against what was eaten (#260), on `/insights/energy-balance`, the dashboard card and its index
+  tile; `GET /api/food/energy-balance?today=&date=&weeks=` (`GetEnergyBalance`), computed on read, off with
+  `feedback.energyBalance` or Nutrition.
+- Pure maths in `Application/Nutrition/EnergyBurn.cs`: resting energy + 10 % of intake + activity. A wearable's active
+  calories win and hold the workouts; else steps plus each workout (Keytel with heart rate, else MET), a run's or walk's
+  steps taken off the count. With a medium or high quality estimate (and `feedback.expenditureEstimate` on), each week's
+  days are shifted so their 21-day average over complete days matches it. Today and incomplete days get no balance.
+
 ## Goal and weekly check-in **(tested: `CheckInMathTests`, `WeeklyCheckInTests`, `CheckInApiTests`, `e2e/food.spec.ts`)**
 - `NutritionTargets` keeps a dated **history** (`DailyTargets`, JSON column): every set applies from a day on and
   replaces anything from that day or later; `On(date)` is what a day shows. Clients send their date (`from`), so

@@ -714,6 +714,46 @@ export interface SavedMealFood {
     servingCount?: number | null;
 }
 
+/** One day of the energy balance (#260). */
+export interface EnergyDayData {
+    date: string;
+    /** Null for a day still to come. */
+    burnKcal: number | null;
+    /** What is logged, complete or not; null with nothing logged. */
+    intakeKcal: number | null;
+    /** Only on a day that counts: a complete food log, today not included. */
+    balanceKcal: number | null;
+    /** A workout without heart rate went into the burn. */
+    estimated: boolean;
+    inProgress: boolean;
+}
+
+/** One week (Monday to Sunday): totals over the counted days, and the average daily balance. */
+export interface EnergyWeekData {
+    weekStart: string;
+    days: EnergyDayData[];
+    countedDays: number;
+    burnKcal: number | null;
+    intakeKcal: number | null;
+    balanceKcal: number | null;
+    /** "Deficit", "Maintenance" or "Surplus"; null with too few counted days. */
+    verdict: string | null;
+    weeklyKg: number | null;
+    /** The burns were shifted to match what food and weight say. */
+    anchored: boolean;
+}
+
+export interface EnergyBalanceData {
+    /** "weight", "height" or "birthDate": what resting energy can't be worked out without. */
+    missing: string[];
+    weeks: EnergyWeekData[];
+}
+
+export interface GetEnergyBalanceOutput {
+    /** Null when Nutrition or Energy balance is switched off. */
+    balance: EnergyBalanceData | null;
+}
+
 /** Water drunk on a day, in millilitres, and the daily goal. */
 export interface WaterDayData {
     date: string;

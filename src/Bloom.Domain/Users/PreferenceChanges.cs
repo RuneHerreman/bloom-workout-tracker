@@ -23,6 +23,7 @@ public sealed record PreferenceChanges
     public bool? LastSessionPlaceholders { get; init; }
     public bool? AdjustedWeightSuggestions { get; init; }
     public bool? ExpenditureEstimate { get; init; }
+    public bool? EnergyBalance { get; init; }
     public bool? WeeklyCheckIn { get; init; }
     public bool? NutrientTargets { get; init; }
     public bool? SubstituteHeartRate { get; init; }

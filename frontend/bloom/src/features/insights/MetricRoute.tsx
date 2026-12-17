@@ -5,11 +5,12 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { METRIC_BY_KEY, type MetricDef, type MetricKey } from "./metrics.ts";
 import { EffortMetric, LiftsMetric, MusclesMetric, VolumeMetric, WorkoutsMetric } from "./pages/training.tsx";
 import { BodyFatMetric, WeightMetric } from "./pages/body.tsx";
-import { CaloriesMetric, EnergyBalanceMetric, ExpenditureMetric, MacrosMetric, ProteinMetric, ProteinPerKgMetric } from "./pages/nutrition.tsx";
+import { CaloriesMetric, ExpenditureMetric, MacrosMetric, ProteinMetric, ProteinPerKgMetric } from "./pages/nutrition.tsx";
 import { HeartRateMetric, HrvMetric, RespiratoryRateMetric, RestingHrMetric, SleepMetric, Spo2Metric, StepsMetric, Vo2MaxMetric } from "./pages/recovery.tsx";
 import { BestEffortsMetric, CardioMetric } from "./pages/cardio.tsx";
 import { LoadMetric } from "./pages/load.tsx";
 import { GearMetric } from "./pages/gear.tsx";
+import EnergyBalancePage from "./pages/energyBalance.tsx";
 import { DayPage } from "./pages/day.tsx";
 
 const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
@@ -25,7 +26,7 @@ const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
     protein: ProteinMetric,
     "protein-per-kg": ProteinPerKgMetric,
     expenditure: ExpenditureMetric,
-    "energy-balance": EnergyBalanceMetric,
+    "energy-balance": EnergyBalancePage,
     sleep: SleepMetric,
     hrv: HrvMetric,
     "resting-hr": RestingHrMetric,

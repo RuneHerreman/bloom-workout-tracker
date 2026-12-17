@@ -37,6 +37,7 @@ internal static class PreferencesJson
         LastSessionPlaceholders = p.LastSessionPlaceholders,
         AdjustedWeightSuggestions = p.AdjustedWeightSuggestions,
         ExpenditureEstimate = p.ExpenditureEstimate,
+        EnergyBalance = p.EnergyBalance,
         WeeklyCheckIn = p.WeeklyCheckIn,
         TrainingDayTargets = p.TrainingDayTargets,
         StepAdjustedTargets = p.StepAdjustedTargets,
