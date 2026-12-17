@@ -1032,6 +1032,25 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("SavedMeals", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Nutrition.WaterDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Ml")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("WaterDays");
+                });
+
             modelBuilder.Entity("Bloom.Domain.PasswordResets.PasswordReset", b =>
                 {
                     b.Property<Guid>("Id")

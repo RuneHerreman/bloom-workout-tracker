@@ -53,6 +53,8 @@ public static class UpdateUserPreferencesController
             FoodTimelineFrom = b.LoggingAids?.FoodTimelineFrom,
             FoodTimelineTo = b.LoggingAids?.FoodTimelineTo,
             MealsPerDay = b.LoggingAids?.MealsPerDay,
+            WaterTracking = b.LoggingAids?.WaterTracking,
+            WaterGoalMl = b.LoggingAids?.WaterGoalMl,
             FoodSuggestions = b.Feedback?.FoodSuggestions,
             MealIdeas = b.Feedback?.MealIdeas,
             WeeklyRecapEmail = b.Notifications?.WeeklyRecapEmail,

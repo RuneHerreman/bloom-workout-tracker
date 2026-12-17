@@ -98,6 +98,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(activityRouteRepository);
                 uow.RegisterRepository(foodRepository);
                 uow.RegisterRepository(foodDayRepository);
+                uow.RegisterRepository(sp.GetRequiredService<IWaterDayRepository>());
                 uow.RegisterRepository(nutritionTargetsRepository);
                 uow.RegisterRepository(savedMealRepository);
                 uow.RegisterRepository(trainingProgramRepository);
@@ -133,6 +134,7 @@ public static class EFCoreServices
             .AddScoped<IActivityRouteRepository, ActivityRouteRepository>()
             .AddScoped<IFoodRepository, FoodRepository>()
             .AddScoped<IFoodDayRepository, FoodDayRepository>()
+            .AddScoped<IWaterDayRepository, WaterDayRepository>()
             .AddScoped<INutritionTargetsRepository, NutritionTargetsRepository>()
             .AddScoped<ISavedMealRepository, SavedMealRepository>()
             .AddScoped<ITrainingProgramRepository, TrainingProgramRepository>()

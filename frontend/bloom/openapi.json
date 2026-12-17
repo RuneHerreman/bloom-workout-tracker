@@ -3572,6 +3572,84 @@
         ]
       }
     },
+    "/api/food/days/{Date}/water": {
+      "get": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Water drunk on a day and the daily goal. Null when Nutrition or Water tracking is off.",
+        "operationId": "GetWaterDayController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWaterDayOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "put": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Set the total water drunk on a day, in millilitres.",
+        "operationId": "SetWaterDayController",
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWaterDayBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetWaterDayOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/recent": {
       "get": {
         "tags": [
@@ -9427,6 +9505,24 @@
           }
         }
       },
+      "GetWaterDayOutput": {
+        "required": [
+          "water"
+        ],
+        "type": "object",
+        "properties": {
+          "water": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WaterDayData"
+              }
+            ]
+          }
+        }
+      },
       "GetWeeklyCheckInOutput": {
         "required": [
           "enabled",
@@ -12660,6 +12756,23 @@
               "string"
             ],
             "format": "int32"
+          },
+          "waterTracking": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "waterGoalMl": {
+            "maximum": 6000,
+            "minimum": 500,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -12674,7 +12787,9 @@
           "foodTimelineTo",
           "mealsPerDay",
           "describeMeal",
-          "trackDistance"
+          "trackDistance",
+          "waterTracking",
+          "waterGoalMl"
         ],
         "type": "object",
         "properties": {
@@ -12719,6 +12834,17 @@
           },
           "trackDistance": {
             "type": "boolean"
+          },
+          "waterTracking": {
+            "type": "boolean"
+          },
+          "waterGoalMl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -16339,6 +16465,43 @@
           }
         }
       },
+      "SetWaterDayBody": {
+        "required": [
+          "ml"
+        ],
+        "type": "object",
+        "properties": {
+          "ml": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SetWaterDayOutput": {
+        "required": [
+          "date",
+          "ml"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "ml": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SharedCatalogExerciseBody": {
         "required": [
           "id",
@@ -17998,6 +18161,36 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "WaterDayData": {
+        "required": [
+          "date",
+          "ml",
+          "goalMl"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "ml": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "goalMl": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

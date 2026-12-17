@@ -156,6 +156,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["PlateOfferData"]>, Loose<T7.PlateOfferData>>>,
     Assert<Fits<Wire<S["CompletePlateOutput"]>, Loose<T7.CompletePlateOutput>>>,
     Assert<Fits<Wire<S["SavedMealFood"]>, Loose<T7.SavedMealFood>>>,
+    Assert<Fits<Wire<S["WaterDayData"]>, Loose<T7.WaterDayData>>>,
     Assert<Fits<Wire<S["GoalPointData"]>, Loose<T8.GoalPointData>>>,
     Assert<Fits<Wire<S["GoalProgressData"]>, Loose<T8.GoalProgressData>>>,
     Assert<Fits<Wire<S["GoalEtaData"]>, Loose<T8.GoalEtaData>>>,

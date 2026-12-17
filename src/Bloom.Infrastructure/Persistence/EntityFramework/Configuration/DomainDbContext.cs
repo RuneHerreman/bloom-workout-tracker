@@ -47,6 +47,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<ActivityRoute> ActivityRoutes { get; set; } = null!;
     public DbSet<Food> Foods { get; set; } = null!;
     public DbSet<FoodDay> FoodDays { get; set; } = null!;
+    public DbSet<WaterDay> WaterDays { get; set; } = null!;
     public DbSet<NutritionTargets> NutritionTargets { get; set; } = null!;
     public DbSet<SavedMeal> SavedMeals { get; set; } = null!;
     public DbSet<TrainingProgram> TrainingPrograms { get; set; } = null!;
