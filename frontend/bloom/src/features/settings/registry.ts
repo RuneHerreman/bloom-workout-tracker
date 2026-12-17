@@ -103,8 +103,8 @@ export const SETTINGS: SettingDef[] = [
       options: [1500, 2000, 2500, 3000, 3500].map(ml => ({ value: ml, label: `${ml / 1000} L` })) },
 
     // Notifications
-    { group: "notifications", key: "weeklyRecapEmail", label: t("Weekly recap email"), kind: "switch", available: false, hint: t("Every Monday morning.") },
-    { group: "notifications", key: "monthlyRecapEmail", label: t("Monthly recap email"), kind: "switch", available: false, hint: t("On the 1st of each month.") },
+    { group: "notifications", key: "weeklyRecapEmail", label: t("Weekly recap email"), kind: "switch", available: true, hint: t("Every Monday morning.") },
+    { group: "notifications", key: "monthlyRecapEmail", label: t("Monthly recap email"), kind: "switch", available: true, hint: t("On the 1st of each month.") },
     { group: "notifications", key: "yearInReviewEmail", label: t("Year in review email"), kind: "switch", available: true, hint: t("On 1 January, with a link to your year.") },
     { group: "notifications", key: "checkInEmail", label: t("Check-in email"), kind: "switch", available: true },
     { group: "notifications", key: "goalReached", label: t("Goal reached"), kind: "switch", available: true },

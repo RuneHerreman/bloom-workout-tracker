@@ -93,6 +93,11 @@ export async function resetPassword(token: string, newPassword: string): Promise
     await fetchFromServer<void>("users/password-reset/complete", "POST", { token, newPassword });
 }
 
+/** Switches both recap emails off with the link from one; works without signing in. */
+export async function unsubscribeFromRecapEmails(token: string): Promise<void> {
+    await fetchFromServer<void>("users/recap-emails/unsubscribe", "POST", { token });
+}
+
 export async function register(
     email: string,
     password: string,

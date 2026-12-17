@@ -44,7 +44,7 @@ export function onServerContact(listener: () => void): () => void {
 }
 
 // Pages where a 401 is expected (not logged in yet) and must not trigger a redirect.
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/unsubscribe"];
 
 export interface FetchOptions {
     /**
@@ -52,15 +52,18 @@ export interface FetchOptions {
      * (a background sync): the caller invalidates itself when it did change something.
      */
     invalidates?: boolean;
+    /** Extra request headers, on top of the JSON content type. */
+    headers?: Record<string, string>;
 }
 
 export async function fetchFromServer<T>(
     path: string,
     httpVerb: string,
     requestBody?: unknown,
-    { invalidates = true }: FetchOptions = {}
+    { invalidates = true, headers }: FetchOptions = {}
 ): Promise<T> {
     const options = constructOptions(httpVerb, requestBody);
+    if (headers) options.headers = { ...(options.headers as Record<string, string>), ...headers };
     let response: Response;
     try {
         response = await fetch(`${API_BASE_URL}${path}`, options);

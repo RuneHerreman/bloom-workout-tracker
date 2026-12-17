@@ -9,7 +9,8 @@ namespace Bloom.Infrastructure.WebApi.Controllers.Users;
 
 public sealed record UpdateUserPreferencesRequest(
     [FromBody] UpdatePreferencesBody Body,
-    [FromServices] IUseCase<UpdateUserPreferencesInput, UpdateUserPreferencesOutput> UseCase);
+    [FromServices] IUseCase<UpdateUserPreferencesInput, UpdateUserPreferencesOutput> UseCase,
+    HttpContext Context);
 
 public static class UpdateUserPreferencesController
 {
@@ -69,7 +70,8 @@ public static class UpdateUserPreferencesController
             DashboardRings = b.Dashboard?.Rings,
             DashboardTodayStyle = b.Dashboard?.TodayStyle,
         };
-        var output = await request.UseCase.Execute(new UpdateUserPreferencesInput(changes, b.Privacy?.ShowOnLeaderboard), ct);
+        var output = await request.UseCase.Execute(new UpdateUserPreferencesInput(
+            changes, b.Privacy?.ShowOnLeaderboard, request.Context.Request.Headers["X-Time-Zone"].FirstOrDefault()), ct);
         return TypedResults.Ok(PreferencesMapping.ToResponse(output.Preferences, output.ShowOnLeaderboard));
     }
 }

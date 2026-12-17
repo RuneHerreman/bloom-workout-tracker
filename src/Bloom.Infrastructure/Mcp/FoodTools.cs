@@ -24,7 +24,7 @@ public sealed class FoodTools
         [Description("yyyy-MM-dd, the user's local date.")] string date,
         CancellationToken ct)
     {
-        var on = Date(date);
+        var on = McpArguments.Date(date);
         return new FoodDayResult(
             (await day.Execute(new GetFoodDayInput(on), ct)).Day,
             (await targets.Execute(new GetNutritionTargetsInput(on), ct)).Targets);
@@ -56,13 +56,8 @@ public sealed class FoodTools
             eaten = DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed)
                 ? parsed
                 : throw new McpException("'at' must be an ISO 8601 date and time.");
-        var on = date is not null ? Date(date) : DateOnly.FromDateTime((eaten ?? DateTimeOffset.UtcNow).DateTime);
+        var on = date is not null ? McpArguments.Date(date) : DateOnly.FromDateTime((eaten ?? DateTimeOffset.UtcNow).DateTime);
 
         return log.Execute(new LogFoodItemsInput(items, on, eaten?.UtcDateTime), ct);
     }
-
-    private static DateOnly Date(string value) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? date
-            : throw new McpException("Dates are yyyy-MM-dd.");
 }

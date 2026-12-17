@@ -11,7 +11,7 @@ const SEEN_ATTRIBUTES = /^(aria-label|aria-description|aria-valuetext|alt|title|
 
 /** The same in every language: names, units, formats and examples of what to type or send. */
 const SAME_EVERYWHERE = new Set<string>([
-    "Bloom", "Strava", "HRV", "km", "kg", "bpm", "kcal",
+    "Bloom", "Strava", "Claude Code", "HRV", "km", "kg", "bpm", "kcal",
     // API and import docs: a standard, the values of a field and a column header, as written in a file.
     "ISO 8601:", "Strength, Cardio, Plyometric", "Duration (s)", ", Warm-up (", "), Drop set (", "), Failure (",
 ]);

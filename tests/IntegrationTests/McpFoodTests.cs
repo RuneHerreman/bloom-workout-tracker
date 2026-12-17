@@ -1,51 +1,15 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace IntegrationTests;
 
+using static McpTestClient;
+
 /// <summary>The MCP food tools (#132) through the real HTTP pipeline.</summary>
 [Collection(PostgresCollection.Name)]
 public class McpFoodTests(PostgresFixture db)
 {
-    private static async Task<HttpClient> SignedIn(BloomApiFactory factory)
-    {
-        var client = factory.NewClient();
-        var login = await client.PostAsJsonAsync("/api/users/login",
-            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword });
-        login.EnsureSuccessStatusCode();
-        return client;
-    }
-
-    private static async Task<HttpClient> WithToken(BloomApiFactory factory, HttpClient session, params string[] scopes)
-    {
-        var response = await session.PostAsJsonAsync("/api/users/me/access-tokens", new { name = $"mcp {Guid.NewGuid():N}", scopes });
-        response.EnsureSuccessStatusCode();
-        var secret = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("secret").GetString();
-        var client = factory.NewClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secret);
-        return client;
-    }
-
-    /// <summary>One JSON-RPC call; the answer comes as JSON or as one server-sent event.</summary>
-    private static async Task<JsonElement> Call(HttpClient client, string method, object parameters)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/mcp")
-        {
-            Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1, method, @params = parameters }),
-        };
-        request.Headers.Accept.ParseAdd("application/json");
-        request.Headers.Accept.ParseAdd("text/event-stream");
-        var response = await client.SendAsync(request);
-        var text = await response.Content.ReadAsStringAsync();
-        Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}: {text}");
-        var json = text.TrimStart().StartsWith('{') ? text : text.Split('\n').Last(l => l.StartsWith("data:", StringComparison.Ordinal))[5..];
-        return JsonElement.Parse(json).GetProperty("result");
-    }
-
-    private static Task<JsonElement> Tools(HttpClient client) => Call(client, "tools/list", new { });
-
     [SkippableFact]
     public async Task A_read_token_reads_a_day_but_cannot_log()
     {
@@ -55,8 +19,8 @@ public class McpFoodTests(PostgresFixture db)
         using var reader = await WithToken(factory, session, "read");
 
         var tools = (await Tools(reader)).GetProperty("tools").EnumerateArray().ToList();
-        Assert.Equal(["get_food_day", "log_food", "search_my_foods"],
-            tools.Select(t => t.GetProperty("name").GetString()!).Order());
+        Assert.Superset(new HashSet<string> { "get_food_day", "log_food", "search_my_foods" },
+            tools.Select(t => t.GetProperty("name").GetString()!).ToHashSet());
         // Services and the signed-in user are not arguments the assistant fills in.
         var arguments = tools.Single(t => t.GetProperty("name").GetString() == "log_food")
             .GetProperty("inputSchema").GetProperty("properties").EnumerateObject().Select(p => p.Name).Order();
@@ -95,7 +59,11 @@ public class McpFoodTests(PostgresFixture db)
         (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { nutrition = false } })).EnsureSuccessStatusCode();
         try
         {
-            Assert.Empty((await Tools(reader)).GetProperty("tools").EnumerateArray());
+            var names = (await Tools(reader)).GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()!).ToList();
+            Assert.DoesNotContain("get_food_day", names);
+            Assert.DoesNotContain("log_food", names);
+            Assert.DoesNotContain("search_my_foods", names);
+            Assert.Contains("list_workouts", names);
         }
         finally
         {

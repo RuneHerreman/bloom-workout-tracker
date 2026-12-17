@@ -33,6 +33,9 @@ public class User : AggregateRoot<UserId>
     /// <summary>The five heart-rate zones; null until the user sets them. Time in zone per activity follows them.</summary>
     public HeartRateZones? HeartRateZones { get; private set; }
 
+    /// <summary>The IANA time zone ("Europe/Brussels") of the device that last changed the settings; null means UTC.</summary>
+    public string? TimeZone { get; private set; }
+
     private User() { }
 
     private User(
@@ -158,6 +161,16 @@ public class User : AggregateRoot<UserId>
     {
         if (zones is null ? HeartRateZones is null : zones.SameAs(HeartRateZones)) return;
         HeartRateZones = zones;
+        RaiseDomainEvent(new UserUpdated(Id));
+    }
+
+    public const int MaxTimeZoneLength = 64;
+
+    /// <summary>Remembers where the user is, for emails due at a local time. Blank or oversized ids are ignored.</summary>
+    public void SetTimeZone(string? timeZone)
+    {
+        if (string.IsNullOrWhiteSpace(timeZone) || timeZone.Length > MaxTimeZoneLength || TimeZone == timeZone) return;
+        TimeZone = timeZone;
         RaiseDomainEvent(new UserUpdated(Id));
     }
 

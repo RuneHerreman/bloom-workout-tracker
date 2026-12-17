@@ -108,6 +108,7 @@ const SECTIONS: readonly DocsSection[] = [
     ["values", "Allowed values"],
     ["api", "Import workouts"],
     ["ingest", "Push health data"],
+    ["mcp", t("AI assistants (MCP)")],
 ];
 
 /** For scripts: the backup format and the endpoints that take data. The guide for files is `ImportDocsPage`. */
@@ -223,6 +224,30 @@ function ApiDocsPage() {
                     <li><b>409</b>: <i>{t("Health data")}</i>{" "}{t("is turned off in your preferences; nothing is stored until you turn it back on. (Weigh-ins are always accepted.) Food follows")}{" "}<i>{t("Nutrition")}</i>{" "}{t("instead.")}</li>
                     <li>{t("A weigh-in for a day you logged by hand in Bloom is")}{" "}<b>{t("skipped")}</b>{t(": what you typed wins. The newest day becomes your current weight.")}</li>
                 </ul>
+            </section>
+
+            <section id="mcp">
+                <SectionHeader title={t("AI assistants (MCP)")} />
+                <p>
+                    {t("Bloom is an MCP server, so an assistant such as Claude can answer questions about your training and health. In your profile, make a")}{" "}
+                    <b>{t("personal access token")}</b> {t("with this scope:")} <code>read</code>. {t("Only if the assistant may log for you, also add:")} <code>write</code>
+                </p>
+                <Code label="Claude Code" text={`claude mcp add --transport http bloom https://your-bloom/api/mcp \\
+  --header "Authorization: Bearer bloom_pat_…"`} />
+                <p>{t("Claude Desktop: add the configuration below to this file, then restart the app (it needs Node.js):")} <code>claude_desktop_config.json</code></p>
+                <Code label={t("Claude Desktop configuration")} text={`{
+  "mcpServers": {
+    "bloom": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://your-bloom/api/mcp", "--header", "Authorization:\${BLOOM_AUTH}"],
+      "env": { "BLOOM_AUTH": "Bearer bloom_pat_…" }
+    }
+  }
+}`} />
+                <p className="docs-note">
+                    {t("It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. A module you've turned off in your settings is not shared.")}{" "}
+                    {t("For a server on your own network over plain HTTP, add this to the arguments:")} <code>"--allow-http"</code>
+                </p>
             </section>
         </DocsPage>
     );
