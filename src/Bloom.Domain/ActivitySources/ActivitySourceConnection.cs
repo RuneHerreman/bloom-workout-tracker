@@ -38,11 +38,13 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     /// <summary>The kinds of activity a rule can pick (see <see cref="InboxActivity.Category"/>).</summary>
     public static readonly IReadOnlyList<string> InboxCategories = ["running", "cycling", "walking", "swimming", "strength", "other"];
     public const int MaxInboxMinutes = 600;
+    /// <summary>With <see cref="InboxMode.Auto"/>: what a new connection suggests as the shortest activity logged at once.</summary>
+    public const int DefaultInboxMinutes = 20;
 
     /// <summary>What happens to activities the source reports: wait in the inbox, be logged by the rules, or not be fetched.
-    /// Connecting sets <see cref="InboxMode.Inbox"/> (20 minutes, every kind) for every source; this default (log everything)
-    /// is only what connections stored before the inbox existed carry.</summary>
-    public InboxMode InboxMode { get; private set; } = InboxMode.Auto;
+    /// A new connection, from any source, starts in <see cref="InboxMode.Inbox"/> (see <see cref="Create"/>): nothing is
+    /// logged until the person says so.</summary>
+    public InboxMode InboxMode { get; private set; } = InboxMode.Inbox;
     /// <summary>With <see cref="InboxMode.Auto"/>: shorter activities wait in the inbox.</summary>
     public int InboxMinMinutes { get; private set; }
     /// <summary>With <see cref="InboxMode.Auto"/>: only these kinds are logged at once; empty means every kind. Comma separated.</summary>
@@ -87,7 +89,7 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         DateTime expiresAt,
         string accountName)
     {
-        return new ActivitySourceConnection(
+        var connection = new ActivitySourceConnection(
             EntityId.New<ActivitySourceConnectionId>(),
             userId,
             source,
@@ -98,6 +100,11 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
             accountName,
             DateTime.UtcNow
         );
+        // The default for every source: activities wait in the inbox ("Ask me"), and so does one that overlaps a workout
+        // the person logged, should they switch to logging automatically later.
+        connection.SetInboxRules(InboxMode.Inbox, DefaultInboxMinutes, []);
+        connection.ReviewOverlaps(true);
+        return connection;
     }
 
     public void MarkSynced(DateTime syncedAt, DateTime? newestActivityStart)
