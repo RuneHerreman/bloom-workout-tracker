@@ -95,6 +95,45 @@ test.describe("food search", () => {
         });
     }
 
+    test("/food (describe a meal: a generic match can be swapped and is saved on Log)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const generic = (name: string, kcal: number) => ({ grams: 200, servingName: null, servingCount: null,
+            food: { externalId: `usda:${kcal}`, source: "Generic", dataset: "USDA", name, brand: null, complete: true, servings: [],
+                per100G: { kcal, proteinG: 3, carbsG: 28, fatG: 1, fibreG: 1 } } });
+        const white = "Rice, white, long-grain, regular, enriched, cooked";
+        const brown = "Rice, brown, long-grain, cooked";
+        let saved: { externalId: string } | null = null;
+        await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+            const response = await route.fetch();
+            const json = await response.json();
+            json.loggingAids.describeMeal = true;
+            await route.fulfill({ response, json });
+        });
+        await page.route(url => url.pathname.endsWith("/api/food/parse"), route => route.fulfill({ json: { parts: [
+            { text: "200 g rijst", name: "rijst", match: white, items: [], generic: [generic(white, 130), generic(brown, 123)] },
+        ] } }));
+        // Refused, so nothing lands on the seed user's day.
+        await page.route(url => url.pathname.endsWith("/api/food/foods/from-database"), async route => {
+            saved = route.request().postDataJSON();
+            await route.fulfill({ status: 503, json: { failure: true, error: "Not now." } });
+        });
+        await checkPage(page, "/food", info, async p => {
+            await p.getByRole("button", { name: "Search for a food" }).click();
+            const field = p.getByRole("textbox", { name: "Describe what you ate" });
+            await field.fill("200 g rijst");
+            await field.press("Enter");
+            await p.getByRole("button", { name: /Plate 1/ }).click();
+            await p.getByRole("button", { name: /rijst.*Rice, white/ }).click();
+            await p.getByRole("button", { name: brown }).click();
+            await expect(p.getByRole("button", { name: /rijst.*Rice, brown/ })).toBeVisible();
+            await expect(p.getByRole("textbox", { name: /Amount of/ })).toHaveValue("200");
+            expect(saved).toBeNull();
+        });
+        await page.getByRole("button", { name: /^Log 1 food/ }).click();
+        await expect(page.getByRole("alert")).toContainText("Not now.");
+        expect(saved).toMatchObject({ externalId: "usda:123" });
+    });
+
     test("/food (search: a product without calories asks for them)", async ({ page }, info) => {
         test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
         await checkPage(page, "/food", info, async p => {

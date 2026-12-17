@@ -62,6 +62,7 @@ public static class EuropeanFoodWords
         ("spinach", ["spinazie", "epinards"]),
         ("mushroom", ["champignon", "champignons"]),
         ("peppers sweet", ["poivron", "poivrons"]),
+        ("broccoli", ["brocoli", "brocolis"]),
         ("cauliflower", ["bloemkool", "chou fleur"]),
         ("leek", ["prei", "poireau", "poireaux"]),
         ("brussels sprouts", ["spruitjes", "choux de bruxelles"]),

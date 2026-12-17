@@ -14220,6 +14220,43 @@
           }
         }
       },
+      "ParsedGenericData": {
+        "required": [
+          "food",
+          "grams",
+          "servingName",
+          "servingCount"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "$ref": "#/components/schemas/ProductData"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "servingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "servingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ParsedItemData": {
         "required": [
           "food",
@@ -14284,7 +14321,8 @@
           "text",
           "name",
           "match",
-          "items"
+          "items",
+          "generic"
         ],
         "type": "object",
         "properties": {
@@ -14304,6 +14342,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ParsedItemData"
+            }
+          },
+          "generic": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParsedGenericData"
             }
           }
         }

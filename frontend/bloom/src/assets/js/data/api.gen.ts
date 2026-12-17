@@ -4121,6 +4121,14 @@ export interface components {
             /** Format: double */
             avgRir: null | number | string;
         };
+        ParsedGenericData: {
+            food: components["schemas"]["ProductData"];
+            /** Format: double */
+            grams: number | string;
+            servingName: null | string;
+            /** Format: double */
+            servingCount: null | number | string;
+        };
         ParsedItemData: {
             food: null | components["schemas"]["FoodData"];
             name: string;
@@ -4136,6 +4144,7 @@ export interface components {
             name: string;
             match: null | string;
             items: components["schemas"]["ParsedItemData"][];
+            generic: components["schemas"]["ParsedGenericData"][];
         };
         ParseMealTextBody: {
             text: string;

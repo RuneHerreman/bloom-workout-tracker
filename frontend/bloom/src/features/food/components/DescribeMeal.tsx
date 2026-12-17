@@ -59,6 +59,9 @@ function DescribeMeal({ parts, onParse, onSearch, initial = "" }: DescribeMealPr
                                     {part.items.length === 1 && part.items[0].food && (
                                         <span className="food-muted">, {describeAmount({ ...part.items[0], foodId: part.items[0].food.id })}</span>
                                     )}
+                                    {part.generic.length > 0 && (
+                                        <span className="food-muted">, {describeAmount({ ...part.generic[0], foodId: "" })}</span>
+                                    )}
                                 </span>
                             )}
                         </li>
