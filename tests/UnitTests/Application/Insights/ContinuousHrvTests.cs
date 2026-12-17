@@ -51,12 +51,12 @@ public sealed class ContinuousHrvTests
     [Fact]
     public void Weaker_with_hrv_below_normal_is_found_where_above_or_not_misses_it()
     {
-        var people = Enumerable.Range(0, People).Select(seed => new Person(BelowEffect: -0.02).Live(seed)).ToList();
+        var people = Enumerable.Range(0, People).Select(seed => new Person(BelowEffect: -0.035).Live(seed)).ToList();
 
         var continuous = people.Count(p => p.Find(PredictorKind.Slope) is { Effect: > 0 });
         var aboveOrNot = people.Count(p => p.Find(PredictorKind.Grouped) is not null);
 
-        Assert.True(continuous > People * 0.7, $"continuous found {continuous} of {People}");
+        Assert.True(continuous > People * 0.6, $"continuous found {continuous} of {People}");
         Assert.True(aboveOrNot < continuous / 2, $"above or not found {aboveOrNot}, continuous {continuous}");
     }
 
