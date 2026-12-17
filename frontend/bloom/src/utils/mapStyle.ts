@@ -4,7 +4,7 @@ import type { StyleSpecification } from "maplibre-gl";
 // Bloom's own minimal style. Land, water, green and roads only: no labels, icons or borders, so the route is the
 // focus. Colours come from the --map-* tokens in shared.css, so dark mode is its own style, not an inverted image.
 
-const SOURCE = "https://tiles.openfreemap.org/planet";
+export const MAP_SOURCE = "https://tiles.openfreemap.org/planet";
 
 export const MAP_ATTRIBUTION =
     '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> ' +
@@ -24,7 +24,7 @@ export function mapStyle(): StyleSpecification {
     const token = (name: string) => css.getPropertyValue(`--map-${name}`).trim();
     return {
         version: 8,
-        sources: { omt: { type: "vector", url: SOURCE } },
+        sources: { omt: { type: "vector", url: MAP_SOURCE } },
         layers: [
             { id: "land", type: "background", paint: { "background-color": token("land") } },
             {
