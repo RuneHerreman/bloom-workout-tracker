@@ -163,6 +163,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/bloom/package-lock.json') }}
 
+      # The runner image lists Microsoft's apt repositories, which Chromium needs nothing from. When one
+      # answers 403, `apt-get update` fails and takes the whole job with it.
+      - name: Drop unused apt repositories
+        run: grep -l packages.microsoft.com /etc/apt/sources.list.d/* | xargs -r sudo rm
+
       - name: Install Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
