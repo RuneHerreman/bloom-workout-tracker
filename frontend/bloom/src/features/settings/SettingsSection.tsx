@@ -81,11 +81,11 @@ function TimelineSetting({ from, to }: { from: SettingDef; to: SettingDef }) {
     );
 }
 
-/** Weather joins once Bloom has weather data. */
-const INSIGHT_TOPICS: { topic: InsightTopic; label: string; health?: boolean; nutrition?: boolean }[] = [
+const INSIGHT_TOPICS: { topic: InsightTopic; label: string; health?: boolean; nutrition?: boolean; cardio?: boolean }[] = [
     { topic: "Sleep", label: "Sleep", health: true },
     { topic: "Hrv", label: "HRV and resting heart rate", health: true },
     { topic: "CheckIn", label: "Readiness check-in" },
+    { topic: "Weather", label: "Weather", cardio: true },
     { topic: "Load", label: "Training load" },
     { topic: "Nutrition", label: "Nutrition", nutrition: true },
 ];
@@ -113,7 +113,7 @@ function InsightTopics() {
 
     return (
         <div className="settings-sub" role="group" aria-label="Insights about">
-            {INSIGHT_TOPICS.filter(t => (!t.health || preferences.modules.healthData) && (!t.nutrition || preferences.modules.nutrition)).map(t => (
+            {INSIGHT_TOPICS.filter(t => (!t.health || preferences.modules.healthData) && (!t.nutrition || preferences.modules.nutrition) && (!t.cardio || preferences.modules.cardio)).map(t => (
                 <Chip key={t.topic} icon={!muted.includes(t.topic) ? <Check size={13} aria-hidden /> : undefined} selected={!muted.includes(t.topic)} disabled={!loaded || saving} onClick={() => toggle(t.topic)}>{t.label}</Chip>
             ))}
             {error && <p className="ui-field-hint error" role="alert">{error}</p>}

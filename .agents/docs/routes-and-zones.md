@@ -39,3 +39,9 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
 - Toggle `feedback.substituteHeartRate` (default on) for replacing; both only with Health data and Cardio on. Off = nothing new stored; what was borrowed stays. Every change drops the zone times so `RecalculateZoneTimes` recounts them. A route is looked at once, again after 6 h while samples can still arrive (3 days) or while its gaps wait for the setting.
 - `RouteStats.StartedAtUtc` (first track timestamp) exists for this; routes built before it were rebuilt by the version bump.
 - Separately, `HeartRateDay` stores every raw sample per UTC day (last 14 days on connect, then kept current), summarised in `GET /api/health` as `heartRate` and shown in Insights → Recovery.
+
+## Weather (#94) **(tested: `OpenMeteoClientTests`, `RouteWeatherTests`, `RouteTests`)**
+- `FetchRouteWeather` (an `IScheduledJob`, module-aware) asks `IWeatherProvider` for the weather in the hour each outdoor route started, after processing, never during a save. Stored once on `ActivityRoute.Weather`; a new file forgets it. A failed lookup ends the run and is retried after an hour.
+- No clock in the file, or an indoor sport (`ActivityRoute.IndoorSportWords`) = nothing asked.
+- **Privacy**: the Open-Meteo adapter sends coordinates rounded to 0.1° (about 10 km), never the exact start. `OpenMeteo__Enabled=false` stops every request (tests and e2e run that way).
+- Shown under the activity's summary tiles with the Open-Meteo attribution (CC BY 4.0); the insight engine compares running pace with how warm it felt (topic Weather).

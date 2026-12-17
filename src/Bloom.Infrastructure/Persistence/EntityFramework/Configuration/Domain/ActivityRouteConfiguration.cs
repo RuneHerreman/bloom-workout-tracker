@@ -54,6 +54,9 @@ public class ActivityRouteConfiguration : IEntityTypeConfiguration<ActivityRoute
         // The fastest stretches (a handful of small records), kept with the algorithm version that found them.
         builder.ComplexProperty(r => r.BestEfforts, best => best.ToJson());
 
+        builder.ComplexProperty(r => r.Weather, weather => weather.ToJson());
+        builder.Property(r => r.WeatherLookedUpAt).IsRequired(false);
+
         // One route per workout: the guarantee behind re-runnable processing, even if two runs race.
         builder.HasIndex(r => new { r.LoggedWorkoutId, r.ExerciseOrder }).IsUnique();
         builder.HasIndex(r => new { r.UserId, r.StartedAt });

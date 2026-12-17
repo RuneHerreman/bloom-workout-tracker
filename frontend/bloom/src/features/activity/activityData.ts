@@ -6,6 +6,17 @@ import { normalizeZones, type HeartRateZones } from "../zones/zones.ts";
 
 export type Series = (number | null)[];
 
+/** The weather in the hour the activity started (#94), at its start to about 10 km. */
+export interface Weather {
+    temperatureC: number;
+    apparentTemperatureC: number;
+    humidityPct: number;
+    windSpeedMps: number;
+    /** Where the wind comes from, in degrees from north. */
+    windFromDeg: number;
+    precipitationMm: number;
+}
+
 export interface Streams {
     workoutId: string;
     /** Which exercise of the workout this route belongs to (each exercise with a file has its own); undefined: the first. */
@@ -45,6 +56,8 @@ export interface Streams {
     hrHasGaps?: boolean;
     /** This activity's choice for filling gaps; null follows the setting. */
     hrGapFill?: boolean | null;
+    /** Null indoors, without a clock, or until the server has fetched it. */
+    weather?: Weather | null;
 }
 
 type Num = number | string;
@@ -73,6 +86,7 @@ interface StreamsWire {
     hrFilled?: readonly boolean[] | null;
     hrHasGaps?: boolean;
     hrGapFill?: boolean | null;
+    weather?: { [K in keyof Weather]: Num } | null;
 }
 
 export function normalizeStreams(o: StreamsWire): Streams {
@@ -85,6 +99,11 @@ export function normalizeStreams(o: StreamsWire): Streams {
     }
     return {
         workoutId: o.workoutId,
+        weather: o.weather ? {
+            temperatureC: num(o.weather.temperatureC), apparentTemperatureC: num(o.weather.apparentTemperatureC),
+            humidityPct: num(o.weather.humidityPct), windSpeedMps: num(o.weather.windSpeedMps),
+            windFromDeg: num(o.weather.windFromDeg), precipitationMm: num(o.weather.precipitationMm),
+        } : null,
         sport: o.sport,
         startedAt: o.startedAt,
         stats: {

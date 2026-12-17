@@ -32,6 +32,7 @@ export function streamsFixture(opts: { hr?: boolean; zones?: boolean } = {}) {
         powerW: null,
         speedMps,
         polyline: "",
+        weather: { temperatureC: 18.4, apparentTemperatureC: 16.2, humidityPct: 70, windSpeedMps: 4, windFromDeg: 225, precipitationMm: 1.2 },
         // The user's zones (max HR 190, % of max) and the 1620 s of moving time spread over them.
         zones: opts.zones && hr ? { method: "MaxHr", maxHr: 190, restingHr: null, lthr: null, upperBounds: [114, 133, 152, 171] } : null,
         zoneSeconds: opts.zones && hr ? [180, 520, 480, 300, 140] : null,

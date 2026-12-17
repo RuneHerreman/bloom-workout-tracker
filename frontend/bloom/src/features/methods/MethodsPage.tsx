@@ -152,13 +152,14 @@ function MethodsPage() {
                 <h3 id="insights-volume">Volume</h3>
                 <p>For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.</p>
                 <h3 id="insights-running">Running</h3>
-                <p>How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills, heat and wind aren't accounted for.</p>
+                <p>How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.</p>
                 <h3>What it's compared with</h3>
                 <ul>
                     <li><b>HRV and resting heart rate:</b> days when your 7-day mean was above your normal range, against the other days.</li>
                     <li><b>Sleep:</b> per hour more, last night and on average over three nights.</li>
                     <li><b>Check-in:</b> per point more, for each of the five questions.</li>
                     <li><b>Training load:</b> your fatigue of the day before, per one standard deviation more.</li>
+                    <li><b>Weather:</b> per 5 °C warmer it felt at the start of your runs (from Open-Meteo).</li>
                     <li><b>Time of day:</b> sessions later than your usual time, against earlier ones.</li>
                     <li><b>Food:</b> carbs and kcal of the day before, protein per kg over the week before, and weeks eating below your expenditure. Only complete food days count.</li>
                 </ul>
