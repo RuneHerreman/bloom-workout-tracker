@@ -1,7 +1,7 @@
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useLocation, useBlocker, useNavigate, useParams } from "react-router-dom";
-import { getLogs, createLog, deleteLog, deleteLogs, peekLogs } from "./api.ts";
+import { getLogs, createLog, deleteLog, deleteLogs, peekLogs, logHasRoute } from "./api.ts";
 import type { LoggedWorkout, SessionAdvice } from "./api.ts";
 import type { LoggedExercise } from "./api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
@@ -9,7 +9,7 @@ import type { Exercise } from "../exercises/api.ts";
 import type { WorkoutTemplate, PlannedSet, TemplateExercise } from "../templates/api.ts";
 import { createTemplate, getTemplates } from "../templates/api.ts";
 import { getMe, peekMe } from "../auth/api.ts";
-import { insightLoad, preloadLog, savesData } from "./logLoads.ts";
+import { insightLoad, preloadLog, routeLinesLoad, savesData } from "./logLoads.ts";
 import { preload } from "../insights/metric/useLoad.ts";
 import { useInsightsOn } from "../insights/useInsights.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
@@ -119,6 +119,11 @@ const LogbookPage = () => {
     // What a log shows besides its sets, fetched before it opens: for the newest few once the page is quiet, for any other
     // when the pointer rests on it (or the finger lands on it).
     const insightsOn = useInsightsOn();
+    const cardioOn = useFeature("cardio");
+    const hasRoutes = cardioOn && logs.some(logHasRoute);
+    useEffect(() => {
+        if (hasRoutes && !savesData()) void preload(routeLinesLoad);
+    }, [hasRoutes]);
     useEffect(() => {
         if (loading || savesData()) return;
         let live = true;

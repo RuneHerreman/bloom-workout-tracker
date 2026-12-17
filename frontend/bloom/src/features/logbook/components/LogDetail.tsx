@@ -16,14 +16,14 @@ import HeartRateRow from "./HeartRateRow.tsx";
 import { WorkoutHrContext, type WorkoutHr } from "../workoutHeartRate.ts";
 import { bpmNear, type SetPeak } from "../setPeaks.ts";
 import { saveSetPeaks } from "../api.ts";
-import { heartRateLoad, routeLoad, trackLoad } from "../logLoads.ts";
+import { heartRateLoad, routeLoad, trackLoad, routeLinesLoad } from "../logLoads.ts";
 import { useLoad } from "../../insights/metric/useLoad.ts";
 import LogSummary from "./LogSummary.tsx";
 import { summaryTiles } from "../../activity/summaryTiles.ts";
 import WorkoutNote from "../../insights/components/WorkoutNote.tsx";
 import SessionEffortStat from "./SessionEffortStat.tsx";
 import { isSessionRpeEnabled } from "../sessionRpe.ts";
-import { usePreferences } from "../../../context/PreferencesContext.tsx";
+import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import { assistanceProblem, withLoads } from "../../../utils/bodyweight.ts";
 import { useBodyWeight } from "../../body/useBodyWeight.ts";
 import { adviceLines, buildSuggester, withSuggestion } from "../suggestions.ts";
@@ -111,6 +111,9 @@ function LogDetail({
     const saved = !isDraft && !unsynced;
     const tracksFrom = saved ? trackLoad(log) : null;
     const withTracks = useLoad(tracksFrom?.key ?? null, () => tracksFrom!.load());
+    // Until they are in, each map draws its route's simplified line.
+    const cardioOn = useFeature("cardio");
+    const lines = useLoad(cardioOn && tracksFrom ? routeLinesLoad.key : null, routeLinesLoad.load);
     const [logExercises, setLogExercises] = useState<LoggedExercise[]>(() => fillTracks([...log.exercises].sort((a, b) => a.order - b.order), withTracks.data?.exercises));
     const [name, setName] = useState(log.name);
     const [date, setDate] = useState(initialDate);
@@ -592,6 +595,9 @@ function LogDetail({
                                     autoFocus={ex.order === lastAddedOrder}
                                     activityId={saved ? log.id : undefined}
                                     trackLoading={!!ex.hasRoute && !ex.gpxData && withTracks.loading}
+                                    trackLine={saved && ex.hasRoute && !ex.gpxData
+                                        ? lines.data?.find(r => r.workoutId === log.id && r.exerciseOrder === ex.order)?.polyline
+                                        : undefined}
                                     analysisTo={saved && (ex.gpxData || ex.hasRoute) ? `/activities/${log.id}?exercise=${ex.order}` : undefined}
                                     groupFlags={groupFlags(logExercises, i)}
                                     onLinkNext={handleLinkNext}

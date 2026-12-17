@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { ChevronRight } from "lucide-react";
 import BaseMap from "../../../components/map/BaseMap.tsx";
 import { parseGpxTrackPoints } from "../gpxUtils.ts";
+import { decodePolyline } from "../../routes/routeGeometry.ts";
 
 function FitBounds({ positions }: { positions: LatLngTuple[] }) {
     const map = useMap();
@@ -16,8 +17,10 @@ function FitBounds({ positions }: { positions: LatLngTuple[] }) {
 }
 
 interface RoutePreviewProps {
-    /** The exercise's GPX/TCX file. */
-    gpx: string;
+    /** The exercise's GPX/TCX file, once it is in. */
+    gpx?: string | null;
+    /** The route's stored simplified line (encoded polyline), drawn until the file is in. */
+    line?: string;
     /** The route's analysis page, once the saved workout has one. */
     analysisTo?: string;
 }
@@ -26,8 +29,12 @@ interface RoutePreviewProps {
  * An exercise's GPS track as a still map in its card, like the map on a Strava activity: it doesn't pan or zoom here,
  * the Analysis pill opens the full page.
  */
-function RoutePreview({ gpx, analysisTo }: RoutePreviewProps) {
-    const positions = useMemo<LatLngTuple[]>(() => parseGpxTrackPoints(gpx).map(p => [p.lat, p.lon]), [gpx]);
+function RoutePreview({ gpx, line, analysisTo }: RoutePreviewProps) {
+    const positions = useMemo<LatLngTuple[]>(() => {
+        if (gpx) return parseGpxTrackPoints(gpx).map(p => [p.lat, p.lon]);
+        const flat = line ? decodePolyline(line) : [];
+        return Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]);
+    }, [gpx, line]);
     if (positions.length < 2) return null;
 
     return (
