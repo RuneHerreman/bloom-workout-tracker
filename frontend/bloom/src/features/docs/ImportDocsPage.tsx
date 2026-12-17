@@ -61,6 +61,7 @@ function ImportDocsPage() {
                         <tbody>
                             <tr><td><b>Strong</b></td><td><code>.csv</code></td><td>Workouts, sets and notes. Newer exports don't say kg or lb, so Bloom asks. Rest timers are left out.</td></tr>
                             <tr><td><b>Hevy</b></td><td><code>.csv</code></td><td>Workouts, sets, set types and notes.</td></tr>
+                            <tr><td><b>FitNotes</b></td><td><code>.csv</code></td><td>Sets, cardio and comments. It has no workout names or times, so each day becomes one workout.</td></tr>
                             <tr><td><b>MacroFactor</b></td><td><code>.xlsx</code></td><td>Food, weigh-ins and expenditure, from the full or the quick export.</td></tr>
                             <tr><td><b>A scale or health app</b></td><td><code>.csv</code> <code>.xlsx</code></td><td>Your weight, and body fat if it's there: any table with a date and a weight column.</td></tr>
                             <tr><td><b>Your own spreadsheet</b></td><td><code>.csv</code> <code>.xlsx</code></td><td>Workouts, <a href="#csv">one row per set</a>.</td></tr>

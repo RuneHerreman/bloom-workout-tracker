@@ -1,15 +1,16 @@
 // Workout exports of other apps, rewritten as rows in Bloom's own columns so the one table parser reads them all.
 // Strong has two layouts: iOS (comma, no units in the header) and Android (semicolon, units in the header).
+// FitNotes names no workouts and no time of day, and its "Time" column is how long a set took.
 
 import type { BodyUnit } from "./bodyImport.ts";
 
 type Cell = string | number;
 
 export interface ForeignTable {
-    app: "Strong" | "Hevy";
+    app: "Strong" | "Hevy" | "FitNotes";
     /** A header and rows in Bloom's columns. */
     rows: Cell[][];
-    /** Strong on iOS doesn't say whether its numbers are kg or lb: `median` is a typical one, to ask about. */
+    /** Strong on iOS (and some FitNotes files) doesn't say whether its numbers are kg or lb: `median` is a typical one, to ask about. */
     unit: { used: BodyUnit; ambiguous: boolean; median: number };
 }
 
@@ -42,12 +43,13 @@ function splitDateTime(v: Cell | undefined): [Cell, string] {
     return [text.split(/[ T]/)[0] ?? "", time];
 }
 
-/** The file as Bloom rows when the header is Strong's or Hevy's, else null. `unit` answers the kg or lb question. */
+/** The file as Bloom rows when the header is Strong's, Hevy's or FitNotes', else null. `unit` answers the kg or lb question. */
 export function readForeignTable(table: Cell[][], unit?: BodyUnit): ForeignTable | null {
     const header = (table[0] ?? []).map(h => String(h).trim().toLowerCase());
     const has = (...names: string[]) => names.every(n => header.includes(n));
     if (has("title", "start_time", "exercise_title")) return readHevy(table, header);
     if (has("date", "workout name", "exercise name", "set order")) return readStrong(table, header, unit);
+    if (has("date", "exercise", "category", "reps", "distance unit", "time")) return readFitNotes(table, header, unit);
     return null;
 }
 
@@ -110,4 +112,52 @@ function readStrong(table: Cell[][], header: string[], asked?: BodyUnit): Foreig
         });
     const weights = rows.map(r => r[6]).filter((w): w is number => typeof w === "number" && w > 0);
     return { app: "Strong", rows: [HEADER, ...rows], unit: { used: unit, ambiguous: !headerUnit && !asked && weights.length > 0, median: median(weights) } };
+}
+
+/** "0:25:00" or "25:00" as seconds. */
+const clockSeconds = (v: Cell | undefined) => positive(String(v ?? "").split(":").reduce((total, part) => total * 60 + Number(part || 0), 0));
+
+/** A distance in kilometres or miles, whichever is closest to the unit it was logged in. */
+function fitNotesDistance(value: number | null, unit: string): [number | "", "Km" | "Miles"] {
+    if (value === null) return ["", "Km"];
+    if (unit.startsWith("mi")) return [value, "Miles"];
+    if (unit === "ft") return [value / 5280, "Miles"];
+    return [unit === "m" ? value / 1000 : value, "Km"];
+}
+
+function readFitNotes(table: Cell[][], header: string[], asked?: BodyUnit): ForeignTable {
+    const weightCol = header.findIndex(h => /^weight( \((kgs?|lbs?)\))?$/.test(h));
+    const named = /\((kgs?|lbs?)\)/.exec(header[weightCol] ?? "")?.[1];
+    const unitCol = header.indexOf("weight unit");
+    const at = (r: Cell[], name: string) => r[header.indexOf(name)];
+    const unitOf = (r: Cell[]): BodyUnit | null => {
+        const own = String(r[unitCol] ?? "").trim().toLowerCase() || named;
+        return own ? (own.startsWith("l") ? "lb" : "kg") : null;
+    };
+    const data = table.slice(1);
+    const used = data.map(unitOf).find(u => u !== null) ?? asked ?? "kg";
+
+    // Comments are per set, Bloom's notes per exercise: an exercise's comments go together on its first row.
+    const comments = new Map<string, Set<string>>();
+    const keyOf = (r: Cell[]) => `${at(r, "date")}|${at(r, "exercise")}`;
+    for (const r of data) {
+        const comment = String(at(r, "comment") ?? "").trim();
+        if (comment) comments.set(keyOf(r), (comments.get(keyOf(r)) ?? new Set()).add(comment));
+    }
+
+    const rows = data.map(r => {
+        const [day] = splitDateTime(at(r, "date"));
+        const reps = positive(at(r, "reps"));
+        const [distance, distanceUnit] = fitNotesDistance(reps ? null : positive(at(r, "distance")), String(at(r, "distance unit") ?? "").trim().toLowerCase());
+        const note = [...(comments.get(keyOf(r)) ?? [])].join(" · ");
+        return [
+            // Midday, so the day stays the day in every time zone.
+            day, "12:00", "Workout", at(r, "exercise") ?? "", "",
+            reps ?? "", num(r[weightCol]) || (reps ? 0 : ""), (unitOf(r) ?? used) === "lb" ? "Lbs" : "Kg", "",
+            distance, distanceUnit, reps ? "" : clockSeconds(at(r, "time")) ?? "", note, "", "",
+        ];
+    });
+    const weights = rows.map(r => r[6]).filter((w): w is number => typeof w === "number" && w > 0);
+    const ambiguous = !asked && weights.length > 0 && !data.some(r => unitOf(r) !== null);
+    return { app: "FitNotes", rows: [HEADER, ...rows], unit: { used, ambiguous, median: median(weights) } };
 }

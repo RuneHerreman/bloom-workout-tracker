@@ -82,7 +82,7 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
             ["Quick export", "Scale weights and expenditure. Import it too, in any order."],
         ]
         : [
-            ["Strong and Hevy", "The CSV you export from the app's settings."],
+            ["Strong, Hevy and FitNotes", "The CSV you export from the app's settings."],
             ["CSV or Excel", "One row per set, with at least the columns Date, Workout and Exercise."],
             ["Bloom backup", "The JSON file from Export data: templates, set types, GPS tracks and your body log."],
             ["Weight log", "A Date and a Weight column, body fat optional."],
@@ -100,7 +100,7 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
                 <span className="imp-drop-icon"><Upload size={24} aria-hidden /></span>
                 <h2>{macroFactor ? "Choose your MacroFactor export" : "Choose a file to import"}</h2>
                 <p className="imp-muted imp-formats">
-                    {macroFactor ? "Food log or quick export (.xlsx)" : `Strong, Hevy, CSV, Excel, Bloom backup${nutrition ? ", weight log or MacroFactor" : " or weight log"}`}
+                    {macroFactor ? "Food log or quick export (.xlsx)" : `Strong, Hevy, FitNotes, CSV, Excel, Bloom backup${nutrition ? ", weight log or MacroFactor" : " or weight log"}`}
                     <InfoHint title="What you can import" label="What each file needs">
                         {formats.map(([name, hint]) => <p key={name}><b>{name}</b><br />{hint}</p>)}
                     </InfoHint>
