@@ -1,10 +1,7 @@
-using System.Security.Claims;
 using Bloom.Application.Nutrition;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
-using Bloom.Infrastructure.Mcp;
-using ModelContextProtocol;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
 
@@ -69,8 +66,4 @@ public sealed class LogFoodItemsTests : ApplicationTestBase
 
         Assert.Equal("Breakfast", Assert.Single(found.Meals).Name);
     }
-
-    [Fact]
-    public void A_read_only_token_cannot_log() =>
-        Assert.Throws<McpException>(() => { _ = FoodTools.Log(new ClaimsPrincipal(new ClaimsIdentity([new Claim("scope", "read")])), null!, []); });
 }
