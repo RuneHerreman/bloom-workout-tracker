@@ -44,6 +44,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<AccessToken> AccessTokens { get; set; } = null!;
     public DbSet<PasswordReset> PasswordResets { get; set; } = null!;
     public DbSet<YearInReviewDelivery> YearInReviewDeliveries { get; set; } = null!;
+    public DbSet<RecapDelivery> RecapDeliveries { get; set; } = null!;
     public DbSet<ActivityRoute> ActivityRoutes { get; set; } = null!;
     public DbSet<Food> Foods { get; set; } = null!;
     public DbSet<FoodDay> FoodDays { get; set; } = null!;
@@ -92,6 +93,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new AccessTokenConfiguration())
             .ApplyConfiguration(new PasswordResetConfiguration())
             .ApplyConfiguration(new YearInReviewDeliveryConfiguration())
+            .ApplyConfiguration(new RecapDeliveryConfiguration())
             .ApplyConfiguration(new ActivityRouteConfiguration())
             .ApplyConfiguration(new FoodConfiguration())
             .ApplyConfiguration(new FoodDayConfiguration())

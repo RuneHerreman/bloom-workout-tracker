@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Infrastructure.Auth;
 using Bloom.Infrastructure.Emailing;
 using Bloom.Infrastructure.Links;
 using Bloom.Infrastructure.Scheduling;
@@ -16,6 +17,7 @@ public static class Module
         // Links back to the app inside emails.
         services.Configure<AppOptions>(configuration.GetSection(AppOptions.SectionName));
         services.AddSingleton<IAppLinks, AppLinks>();
+        services.AddSingleton<IUnsubscribeTokens, DataProtectedUnsubscribeTokens>();
 
         // Scheduled work: any scoped IScheduledJob registered anywhere is picked up by this host.
         services.TryAddSingleton(TimeProvider.System);

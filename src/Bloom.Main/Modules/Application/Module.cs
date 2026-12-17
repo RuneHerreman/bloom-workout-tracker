@@ -106,6 +106,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();
         services.AddScoped<IScheduledJob, SendYearInReviewEmails>();
+        services.AddScoped<IScheduledJob, SendRecapEmails>();
+        services.AddScoped<IUseCase<UnsubscribeFromRecapEmailsInput, UnsubscribeFromRecapEmailsOutput>, UnsubscribeFromRecapEmails>();
         //      ROUTES
         services.AddScoped<WorkoutRouteSync>();
         services.AddScoped<IScheduledJob, BackfillRoutes>();

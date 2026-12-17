@@ -229,5 +229,17 @@
   "Weight once cooked": "Poids après cuisson",
   "With that cooked weight 100 g would hold more than 900 kcal or 100 g of macros. Check the cooked weight.": "Avec ce poids, 100 g contiendraient plus de 900 kcal ou 100 g de macros. Vérifiez le poids après cuisson.",
   "Yield": "Rendement",
-  "Delete": "Supprimer"
+  "Delete": "Supprimer",
+  "This link doesn't work.": "Ce lien ne fonctionne pas.",
+  "Couldn't switch the emails off. Try again.": "Impossible de désactiver les e-mails. Réessayez.",
+  "Recap emails are off": "Les e-mails récapitulatifs sont désactivés",
+  "Stop recap emails?": "Arrêter les e-mails récapitulatifs ?",
+  "You can switch them on again in your settings.": "Vous pouvez les réactiver dans vos réglages.",
+  "This stops the weekly and monthly recap emails.": "Cela arrête les e-mails récapitulatifs hebdomadaires et mensuels.",
+  "Stop recap emails": "Arrêter les e-mails récapitulatifs",
+  "Go to Bloom": "Aller sur Bloom",
+  "Weekly recap email": "E-mail récapitulatif hebdomadaire",
+  "Monthly recap email": "E-mail récapitulatif mensuel",
+  "Every Monday morning.": "Chaque lundi matin.",
+  "On the 1st of each month.": "Le 1er de chaque mois."
 }

@@ -48,6 +48,12 @@ public static class UsersEndpoints
             .AllowAnonymous()
             .RequireRateLimiting(AuthRateLimit.PolicyName);
 
+        // Only reached from the link in a recap email, so it stays out of the published API.
+        userGroup.MapPost("/recap-emails/unsubscribe", UnsubscribeFromRecapEmailsController.Invoke)
+            .ExcludeFromDescription()
+            .AllowAnonymous()
+            .RequireRateLimiting(AuthRateLimit.PolicyName);
+
         userGroup.MapPost("/logout", LogoutUserController.Invoke)
             .WithName(nameof(LogoutUserController))
             .WithDescription("Clear the auth cookie and end the session.")

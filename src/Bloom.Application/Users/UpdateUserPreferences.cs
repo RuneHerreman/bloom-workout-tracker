@@ -7,7 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace Bloom.Application.Users;
 
 /// <param name="ShowOnLeaderboard">Null keeps the current visibility.</param>
-public sealed record UpdateUserPreferencesInput(PreferenceChanges Changes, bool? ShowOnLeaderboard);
+/// <param name="TimeZone">The device's IANA time zone, so recap emails arrive in the person's morning; null keeps it.</param>
+public sealed record UpdateUserPreferencesInput(PreferenceChanges Changes, bool? ShowOnLeaderboard, string? TimeZone = null);
 
 public sealed record UpdateUserPreferencesOutput(UserPreferences Preferences, bool ShowOnLeaderboard);
 
@@ -28,6 +29,7 @@ public class UpdateUserPreferences(
             throw new UserNotFoundException($"User not found | Id: {userId.Value}");
 
         user.Value.UpdatePreferences(input.Changes);
+        user.Value.SetTimeZone(input.TimeZone);
         if (input.ShowOnLeaderboard is { } show)
             user.Value.SetLeaderboardVisibility(show);
 
