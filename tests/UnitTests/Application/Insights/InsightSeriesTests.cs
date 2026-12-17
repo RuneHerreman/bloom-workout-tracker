@@ -135,4 +135,12 @@ public sealed class InsightSeriesTests
         Assert.Equal(300m, o.Points[1].PaceSecPerKm); // 25 min over 5 km
         Assert.Single(o.Sessions);
     }
+
+    /// <summary>Goals keep their own copy of the formula: the two have to give the same number while it holds.</summary>
+    [Fact]
+    public void The_goals_one_rep_max_agrees_up_to_the_reliable_reps()
+    {
+        for (var reps = 1; reps <= Bloom.Application.Goals.OneRepMax.ReliableReps; reps++)
+            Assert.Equal((double)InsightSeries.E1rm(100, reps, null), Bloom.Application.Goals.OneRepMax.Estimate(100, reps, null)!.Value, 0.001);
+    }
 }

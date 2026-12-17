@@ -1,17 +1,1 @@
-[
-  "exports src/features/exercises/api.ts getExercise",
-  "exports src/features/exercises/muscles.ts areasOf",
-  "exports src/features/export/importData.ts suggestExercise",
-  "exports src/features/logbook/api.ts createCardioSet",
-  "exports src/features/logbook/api.ts createPlyometricSet",
-  "exports src/features/logbook/api.ts createStrengthSet",
-  "exports src/features/logbook/api.ts getPRs",
-  "exports src/features/logbook/api.ts getVolume",
-  "exports src/features/logbook/api.ts peekVolume",
-  "exports src/features/logbook/sessionSummary.ts tapToggle",
-  "exports src/features/templates/api.ts createCardioPlannedSet",
-  "exports src/features/templates/api.ts createPlyometricPlannedSet",
-  "exports src/features/templates/api.ts createStrengthPlannedSet",
-  "types src/features/auth/api.ts LoginUserResponse",
-  "types src/features/auth/api.ts RegisterUserResponse"
-]
+[]

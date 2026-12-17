@@ -67,10 +67,6 @@ export function forgetExercises(): void {
     _allExercises = null;
 }
 
-export async function getExercise(exerciseId: string): Promise<Exercise> {
-    return fetchFromServer<Exercise>(`exercises/${exerciseId}`, "GET");
-}
-
 // ── Custom exercises ──────────────────────────────────────────────────────────
 
 export async function createCustomExercise(body: CustomExerciseBody): Promise<Exercise> {

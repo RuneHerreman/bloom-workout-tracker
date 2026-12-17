@@ -57,49 +57,6 @@ export interface WorkoutTemplate {
     exercises: TemplateExercise[];
 }
 
-// ── Set factory functions ─────────────────────────────────────────────────────
-
-// Cardio planned set — requires target duration and distance
-export function createCardioPlannedSet(
-    order: number,
-    duration: string,       // "HH:mm:ss"
-    distance: number,
-    distanceUnit: DistanceUnit
-): PlannedSet {
-    return {
-        type: "Cardio",
-        order,
-        duration,
-        distance,
-        distanceUnit,
-        reps: null,
-    };
-}
-
-// Strength planned set — target reps (an RIR target is optional, a weight is never planned)
-export function createStrengthPlannedSet(order: number, reps: number): PlannedSet {
-    return {
-        type: "Strength",
-        order,
-        reps,
-        duration: null,
-        distance: null,
-        distanceUnit: null,
-    };
-}
-
-// Plyometric planned set — only target reps
-export function createPlyometricPlannedSet(order: number, reps: number): PlannedSet {
-    return {
-        type: "Plyometric",
-        order,
-        reps,
-        duration: null,
-        distance: null,
-        distanceUnit: null,
-    };
-}
-
 // ── API functions ─────────────────────────────────────────────────────────────
 
 const templateStore = persistedPeek<WorkoutTemplate[]>("templates");

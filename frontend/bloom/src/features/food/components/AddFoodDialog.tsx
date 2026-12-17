@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X, Check, ChevronDown } from "lucide-react";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput, ParsedGenericData } from "../types.ts";
+import type { DatabaseFoodBody, FoodData, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput, ParsedGenericData } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Input from "../../../components/ui/Input.tsx";
@@ -18,24 +18,23 @@ import { logPlateItems, logSavedMeal } from "../outbox.ts";
 import { addNutrients, describeAmount, fill, formatGrams, formatKcal, gramsFor, nutrientsFor, parseAmount, sumNutrients, type AmountUnit } from "../foodMath.ts";
 import { atTime, hourLabel } from "../timeline.ts";
 import RecipeForm from "./RecipeForm.tsx";
+import AmountForm from "./AmountForm.tsx";
+import QuickAddForm from "./QuickAddForm.tsx";
+import { foodItem, logLabel, plateItem, type PlateItem } from "./plate.ts";
 import DescribeMeal from "./DescribeMeal.tsx";
 import Menu from "../../../components/ui/Menu.tsx";
 import InlineArrow from "../../../components/ui/InlineArrow.tsx";
-import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm, { IconPicker } from "./FoodForm.tsx";
 import { iconFor } from "../foodIcons.ts";
 import { matchTier, rankFoods, searchWords, TYPO } from "../foodSearch.ts";
-import NewPortionFields from "./NewPortionFields.tsx";
-import NumberField from "./NumberField.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
 import { ScopeSwitch } from "./FoodFacts.tsx";
 import NutrientBreakdown from "./NutrientBreakdown.tsx";
 import { MealOffers, PlateExtras } from "./Recommendations.tsx";
-import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
+import Select from "../../../components/ui/Select.tsx";
 import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
-import Select from "../../../components/ui/Select.tsx";
 
 interface AddFoodDialogProps {
     date: string;
@@ -70,28 +69,6 @@ type Step =
     | { kind: "recipe"; food?: FoodData }
     | { kind: "plate" }
     | { kind: "meal" };
-
-/** Something on the plate: what to send, and how it shows meanwhile. Logged together, at the sheet's time. */
-export interface PlateItem {
-    key: string;
-    body: Omit<LogFoodEntryBody, "clientId" | "loggedAt">;
-    preview: Omit<FoodEntryData, "id" | "clientId" | "loggedAt">;
-    /** The food it's an amount of, to change that amount from the plate; quick adds have none. */
-    food?: FoodData;
-    /** A generic food from a description (#218): the others it could have been. It's saved to your foods on Log. */
-    generic?: { said: string; matches: ParsedGenericData[]; index: number };
-}
-
-let plateKeys = 0;
-const plateItem = (body: PlateItem["body"], preview: PlateItem["preview"], food?: FoodData): PlateItem => ({ key: `p${++plateKeys}`, body, preview, food });
-
-/** An amount of a food as a plate item: grams, or a count of one of its servings. */
-function foodItem(food: FoodData, quantity: number, unit: AmountUnit): PlateItem {
-    const grams = gramsFor(quantity, unit);
-    const serving = unit.kind === "serving" ? { servingName: unit.serving.name, servingCount: quantity } : { servingName: null, servingCount: null };
-    return plateItem({ foodId: food.id, grams, ...serving },
-        { name: food.name, brand: food.brand, foodId: food.id, grams, ...serving, nutrients: nutrientsFor(food.per100G, grams), per100G: food.per100G }, food);
-}
 
 /** A database food as it sits on the plate before it's saved: no id yet. */
 function unsavedFood(p: ProductData): FoodData {
@@ -960,11 +937,6 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     );
 }
 
-/** "Log 2 foods · 594 kcal": what the log button will do, counted with the food in the form when it's filled in. */
-function logLabel(count: number, kcal: number): string {
-    return count === 0 ? "Log food" : `Log ${count} ${count === 1 ? "food" : "foods"} · ${formatKcal(kcal)} kcal`;
-}
-
 const RING = 2 * Math.PI * 8;
 
 /** The day's calories against the target as a small ring, in the bar's kcal pill. */
@@ -974,219 +946,6 @@ function KcalRing({ share }: { share: number }) {
             <circle className="food-kcal-ring-track" cx="10" cy="10" r="8" />
             {share > 0 && <circle className="food-kcal-ring-fill" cx="10" cy="10" r="8" strokeDasharray={`${RING * share} ${RING}`} transform="rotate(-90 10 10)" />}
         </svg>
-    );
-}
-
-/** How many items are on the plate and their calories. */
-interface PlateSum { count: number; kcal: number }
-
-interface AmountFormProps {
-    food: FoodData;
-    /** Last time's amount, to start from. */
-    last?: RecentFoodData;
-    /** Something on the plate is being logged. */
-    busy: boolean;
-    plate: PlateSum;
-    /** Why logging the plate failed. */
-    error: string | null;
-    /** The day so far with the plate: where it ends up with this food too. */
-    day: NutrientsData;
-    targets: NutritionTargetsData | null;
-    onAdd: (item: PlateItem) => void;
-    /** Log this with whatever is on the plate. */
-    onLog: (item: PlateItem) => void;
-    /** Adds a portion to the food and returns it as saved; a recipe's portions come from its ingredients. */
-    onAddPortion?: (portion: ServingSizeData) => Promise<ServingSizeData>;
-    /** Open the food (or recipe) itself to change its values. */
-    onEdit: () => void;
-    onBack: () => void;
-    /** The day the food goes on (yyyy-MM-dd). */
-    date: string;
-    /** Picking for the meal builder: one action, "Add to meal", instead of plate and log. */
-    forMeal?: boolean;
-}
-
-/** A food: its numbers for the amount picked, what that does to the day, and a bottom bar with the amount and the two actions. */
-function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onAddPortion, onEdit, onBack, forMeal }: AmountFormProps) {
-    const first = food.servings[0];
-    const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
-    const [unit, setUnit] = useState<AmountUnit>(
-        lastServing ? { kind: "serving", serving: lastServing } : last ? { kind: "grams" } : first ? { kind: "serving", serving: first } : { kind: "grams" });
-    const [quantity, setQuantity] = useState(
-        lastServing && last?.servingCount ? String(last.servingCount) : last ? String(last.grams) : first ? "1" : "100");
-    const [tried, setTried] = useState(false);
-    const [addingPortion, setAddingPortion] = useState(false);
-
-    async function addPortion(portion: ServingSizeData) {
-        const serving = await onAddPortion!(portion);
-        setUnit({ kind: "serving", serving });
-        setQuantity("1");
-        setAddingPortion(false);
-    }
-
-    const q = parseAmount(quantity);
-    const grams = q !== null && !Number.isNaN(q) && q > 0 ? gramsFor(q, unit) : null;
-    const preview = grams !== null ? nutrientsFor(food.per100G, grams) : null;
-    const amountError = grams === null || grams > 10_000 ? "Enter how much you had." : null;
-    const shown = preview ?? nutrientsFor(food.per100G, 0);
-
-    function item(): PlateItem | null {
-        if (amountError || grams === null || q === null) { setTried(true); return null; }
-        return foodItem(food, q, unit);
-    }
-
-    function submit(e: FormEvent) {
-        e.preventDefault();
-        const it = item();
-        if (it) onLog(it);
-    }
-
-    const count = plate.count + (amountError ? 0 : 1);
-    return (
-        <FoodDetail name={food.name} brand={food.brand} onBack={onBack} n={shown} day={day} targets={targets} date={date} onSubmit={submit}
-            breakdownId="food-detail-nutrients"
-            actions={<RoundAction icon={<Pencil size={18} />} label={food.recipe ? "Edit recipe" : "Edit food"} onClick={onEdit} />}
-            foot={addingPortion && onAddPortion ? (
-                <NewPortionFields existing={food.servings} onSave={addPortion} onCancel={() => setAddingPortion(false)} />
-            ) : <>
-                {plateError && <p className="food-error" role="alert">{plateError}</p>}
-                <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} error={tried ? amountError : null} onUnit={u => {
-                    setUnit(u);
-                    setQuantity(u.kind === "grams" ? String(grams ?? 100) : "1");
-                }} servings={food.servings} onNewPortion={onAddPortion && (() => setAddingPortion(true))} />
-                <div className="food-foot-buttons">
-                    {forMeal ? (
-                        <button type="submit" className="button-component green food-primary" disabled={busy}>Add to meal</button>
-                    ) : <>
-                        <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
-                            Add to plate
-                        </button>
-                        <button type="submit" className="button-component green food-primary" disabled={busy}>
-                            {busy ? "Logging…" : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
-                        </button>
-                    </>}
-                </div>
-            </>} />
-    );
-}
-
-/** The label lines beyond the macros that quick add takes, by nutrient catalog key. */
-const QUICK_EXTRAS = [
-    { key: "sugars", label: "Sugars", unit: "g" }, { key: "saturated", label: "Sat. fat", unit: "g" }, { key: "sodium", label: "Sodium", unit: "mg" },
-];
-
-interface QuickAddFormProps {
-    /** A quick add on the plate to change: its values to start from, and the bar has only Update (through `onAdd`). */
-    initial?: PlateItem;
-    busy: boolean;
-    plate: PlateSum;
-    error: string | null;
-    onAdd: (item: PlateItem) => void;
-    /** Log this (or, with the form left empty, just the plate). */
-    onLog: (item: PlateItem | null) => void;
-}
-
-/**
- * Calories and macros without a food, MacroFactor's quick add: calories first and big, what the macros add up to right
- * under it, the macros in three columns, a name; "Add to plate" and "Log" at the bottom. Errors sit on their field.
- */
-function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }: QuickAddFormProps) {
-    const start = initial?.preview.nutrients;
-    const [name, setName] = useState(initial?.body.name ?? "");
-    const [kcal, setKcal] = useState(start ? String(start.kcal) : "");
-    const [protein, setProtein] = useState(start ? String(start.proteinG) : "");
-    const [fat, setFat] = useState(start ? String(start.fatG) : "");
-    const [carbs, setCarbs] = useState(start ? String(start.carbsG) : "");
-    const [tried, setTried] = useState(false);
-    const detailed = usePreferences().preferences.loggingAids.detailedNutrients;
-    const [extra, setExtra] = useState<Record<string, string>>(
-        () => Object.fromEntries(QUICK_EXTRAS.map(x => [x.key, String(start?.other?.[x.key] ?? "")])));
-    // Energy as the label says it: kcal, or kJ (European labels list both), kept in kcal.
-    const [unit, setUnit] = useState<"kcal" | "kJ">("kcal");
-
-    const typed = parseAmount(kcal);
-    const k = typed === null || Number.isNaN(typed) || unit === "kcal" ? typed : Math.round(typed / 4.184);
-    const kcalError = k === null || Number.isNaN(k) ? "Enter the energy." : null;
-    const macro = (v: string) => parseAmount(v) ?? 0;
-    const macroError = (v: string) => (tried && Number.isNaN(macro(v)) ? "Enter a number." : null);
-    const [p, f, c] = [macro(protein), macro(fat), macro(carbs)];
-    const extras = QUICK_EXTRAS.map(x => [x.key, parseAmount(extra[x.key] ?? "")] as const);
-    const macrosOk = ![p, f, c, ...extras.map(([, v]) => v ?? 0)].some(Number.isNaN);
-    const macroKcal = macrosOk ? Math.round(p * 4 + f * 9 + c * 4) : 0;
-    const valid = !kcalError && macrosOk;
-    const empty = [name, kcal, protein, fat, carbs, ...Object.values(extra)].every(v => !v.trim());
-
-    function build(): PlateItem {
-        // What the form doesn't show stays as it was; an emptied field is unknown again.
-        const other = { ...start?.other };
-        for (const [key, v] of extras) if (v === null) delete other[key]; else other[key] = v;
-        const nutrients = { kcal: k ?? 0, proteinG: p, carbsG: c, fatG: f, fibreG: start?.fibreG ?? null, other };
-        return plateItem({ name: name.trim() || null, nutrients }, {
-            name: name.trim() || "Quick add", brand: null, foodId: null, grams: null,
-            servingName: null, servingCount: null, nutrients, per100G: null,
-        });
-    }
-
-    function submit(e: FormEvent) {
-        e.preventDefault();
-        if (initial) { if (valid) onAdd(build()); else setTried(true); return; }
-        if (valid) onLog(build());
-        else if (empty && plate.count > 0) onLog(null);
-        else setTried(true);
-    }
-
-    return (
-        <form className="food-form food-sheet-form food-quick" onSubmit={submit} noValidate>
-            <div className="food-energy-row">
-                {/* In kJ the field shows what that is in kcal, where the unit would sit. */}
-                <NumberField big label="Energy" value={kcal} onChange={setKcal} error={tried ? kcalError : null}
-                    unit={unit === "kJ" && k != null && !Number.isNaN(k) && kcal.trim() ? `${formatKcal(k)} kcal` : ""}
-                    hint={`Macro sum is ${formatKcal(macroKcal)} kcal`} />
-                <span className="food-energy-unit">
-                    <Select bare aria-label="Energy unit" value={unit} onChange={v => setUnit(v as "kcal" | "kJ")}
-                        options={[{ value: "kcal", label: "kcal" }, { value: "kJ", label: "kJ" }]} />
-                </span>
-            </div>
-            <div className="food-macro-fields">
-                <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
-                <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
-                <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
-            </div>
-            <label className="tool-field">
-                <span>Name</span>
-                <input type="text" value={name} maxLength={120} placeholder="Optional, e.g. Restaurant dinner" onChange={e => setName(e.target.value)} />
-            </label>
-            {detailed && (
-                <details className="food-quick-more" open={QUICK_EXTRAS.some(x => start?.other?.[x.key] != null) || undefined}>
-                    <summary>More nutrients</summary>
-                    <div className="food-macro-fields">
-                        {QUICK_EXTRAS.map(x => (
-                            <NumberField key={x.key} label={x.label} unit={x.unit} value={extra[x.key] ?? ""} placeholder="—"
-                                onChange={v => setExtra(o => ({ ...o, [x.key]: v }))}
-                                error={tried && Number.isNaN(parseAmount(extra[x.key] ?? "") ?? 0) ? "Enter a number." : null} />
-                        ))}
-                    </div>
-                </details>
-            )}
-            <div className="food-sheet-foot">
-                {plateError && <p className="food-error" role="alert">{plateError}</p>}
-                <div className="food-foot-buttons food-foot-stack">
-                    {initial ? (
-                        <button type="submit" className="button-component green food-primary">Update</button>
-                    ) : (
-                        <>
-                            <button type="button" className="button-component modern food-primary" disabled={busy}
-                                onClick={() => { if (valid) onAdd(build()); else setTried(true); }}>
-                                Add to plate
-                            </button>
-                            <button type="submit" className="button-component green food-primary" disabled={busy}>
-                                {busy ? "Logging…" : logLabel(plate.count + (valid ? 1 : 0), plate.kcal + (valid ? k ?? 0 : 0))}
-                            </button>
-                        </>
-                    )}
-                </div>
-            </div>
-        </form>
     );
 }
 
