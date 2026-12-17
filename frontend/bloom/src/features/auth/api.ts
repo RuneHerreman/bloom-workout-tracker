@@ -37,17 +37,9 @@ export interface RegisterUserBody {
     birthDate: string;
 }
 
-export interface RegisterUserResponse {
-    token: string;
-}
-
 export interface LoginUserBody {
     email: string;
     password: string;
-}
-
-export interface LoginUserResponse {
-    token: string;
 }
 
 export interface UpdateUserInfoBody {

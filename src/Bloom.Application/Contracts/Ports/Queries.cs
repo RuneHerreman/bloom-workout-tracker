@@ -20,7 +20,14 @@ public interface IFindWorkoutTemplatesQuery
 
 public interface IFindLoggedWorkoutsQuery
 {
+    /// <summary>Without the GPS files (megabytes each): <see cref="LoggedExerciseData.HasTrack"/> says which have one.</summary>
     Task<IReadOnlyList<LoggedWorkoutData>> Fetch(
+        Expression<Func<LoggedWorkoutData, bool>> filter,
+        CancellationToken ct = default
+    );
+
+    /// <summary>The same, GPS files included: for a single workout or a backup.</summary>
+    Task<IReadOnlyList<LoggedWorkoutData>> FetchWithTracks(
         Expression<Func<LoggedWorkoutData, bool>> filter,
         CancellationToken ct = default
     );

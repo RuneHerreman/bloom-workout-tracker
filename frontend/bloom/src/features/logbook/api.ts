@@ -5,7 +5,7 @@ import { API_BASE_URL, fetchFromServer, remember, peek } from "../../assets/js/d
 import { newId } from "../../utils/id.ts";
 import { forgetExercises } from "../exercises/api.ts";
 import { forgetTemplates } from "../templates/api.ts";
-import type { ExerciseType, WeightUnit, DistanceUnit } from "../../types.ts";
+import type { DistanceUnit } from "../../types.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
 import { forgetSeries } from "../insights/api.ts";
 
@@ -153,59 +153,6 @@ export interface UpdateLoggedWorkoutResponse {
 
 
 // ── Filter types ──────────────────────────────────────────────────────────────
-
-export interface ExerciseFilters {
-    name?: string;
-    targetMuscleGroups?: string[];
-    exerciseTypes?: ExerciseType[];
-}
-
-export interface VolumeFilters extends ExerciseFilters {
-    fromYear?: number;
-    fromMonth?: number;
-    toYear?: number;
-    toMonth?: number;
-}
-
-// ── Set factory functions ─────────────────────────────────────────────────────
-
-export function createCardioSet(
-    order: number,
-    duration: string,
-    distance: number,
-    distanceUnit: DistanceUnit
-): LoggedSet {
-    return {
-        type: "Cardio", order, duration, distance, distanceUnit,
-        reps: null, weight: null, weightUnit: null, rir: null,
-    };
-}
-
-export function createStrengthSet(
-    order: number,
-    reps: number,
-    weight: number,
-    weightUnit: WeightUnit,
-    rir: number
-): LoggedSet {
-    return {
-        type: "Strength", order, reps, weight, weightUnit, rir,
-        duration: null, distance: null, distanceUnit: null,
-    };
-}
-
-export function createPlyometricSet(
-    order: number,
-    reps: number,
-    weight: number,
-    weightUnit: WeightUnit,
-    rir: number
-): LoggedSet {
-    return {
-        type: "Plyometric", order, reps, weight, weightUnit, rir,
-        duration: null, distance: null, distanceUnit: null,
-    };
-}
 
 // ── GPX encoding ─────────────────────────────────────────────────────────────
 // GPX XML is gzip-compressed then base64-encoded before sending. This reduces
@@ -377,7 +324,6 @@ export async function buildCreateLogRequest(
 export async function sendCreateLog(request: Pick<CreateLogRequest, "path" | "body">): Promise<string> {
     const response = await fetchFromServer<{ loggedWorkoutId: string }>(request.path, "POST", request.body);
     forgetLogs();
-    _volumeCache = null;
     return response.loggedWorkoutId;
 }
 
@@ -427,7 +373,6 @@ export async function importLogs(workouts: ImportWorkoutBody[], meta: ImportMeta
     const encoded = await Promise.all(workouts.map(async w => ({ ...w, exercises: await encodeExercises(w.exercises) })));
     const result = await fetchFromServer<ImportResult>("logs/import", "POST", { workouts: encoded, ...meta });
     forgetLogs();
-    _volumeCache = null;
     if (meta.body?.length) forgetBody();
     return result;
 }
@@ -457,7 +402,6 @@ export interface UndoImportResult { workouts: number; templates: number; exercis
 export async function undoImportBatch(batchId: string): Promise<UndoImportResult> {
     const result = await fetchFromServer<UndoImportResult>(`logs/imports/${batchId}/undo`, "POST");
     forgetLogs();
-    _volumeCache = null;
     if (result.bodyEntries) forgetBody();
     forgetExercises();
     forgetTemplates();
@@ -480,7 +424,6 @@ export async function updateLog(
         ...(sessionRpe != null ? { sessionRpe } : {}),
     });
     forgetLogs();
-    _volumeCache = null;
     return response.loggedWorkoutId;
 }
 
@@ -493,7 +436,6 @@ export async function rateLogSession(logId: string, sessionRpe: number | null): 
 export async function deleteLog(logId: string): Promise<void> {
     await fetchFromServer<unknown>(`logs/${logId}`, "DELETE");
     forgetLogs();
-    _volumeCache = null;
 }
 
 export interface WorkoutRecording {
@@ -538,54 +480,6 @@ export async function deleteLogs(logIds: string[]): Promise<number> {
         }
     } finally {
         forgetLogs();
-        _volumeCache = null;
     }
     return deleted;
-}
-
-export async function getPRs(filters?: ExerciseFilters): Promise<ExercisePrResponse[]> {
-    return fetchFromServer<ExercisePrResponse[]>(`logs/pr${buildExerciseParams(filters)}`, "GET");
-}
-
-let _volumeCache: Promise<ExerciseVolumeResponse[]> | null = null;
-
-export function getVolume(filters?: VolumeFilters): Promise<ExerciseVolumeResponse[]> {
-    if (!filters) {
-        if (!_volumeCache) {
-            _volumeCache = remember(fetchFromServer<ExerciseVolumeResponse[]>("logs/volume", "GET")
-                .catch(e => { _volumeCache = null; throw e; }));
-        }
-        return _volumeCache;
-    }
-    return fetchFromServer<ExerciseVolumeResponse[]>(`logs/volume${buildVolumeParams(filters)}`, "GET");
-}
-
-// ── Query param helpers ───────────────────────────────────────────────────────
-
-function buildExerciseParams(filters?: ExerciseFilters): string {
-    if (!filters) return "";
-    const p = new URLSearchParams();
-    if (filters.name) p.set("Name", filters.name);
-    filters.targetMuscleGroups?.forEach(m => p.append("TargetMuscleGroups", m));
-    filters.exerciseTypes?.forEach(t => p.append("ExerciseTypes", t));
-    const s = p.toString();
-    return s ? `?${s}` : "";
-}
-
-function buildVolumeParams(filters?: VolumeFilters): string {
-    if (!filters) return "";
-    const p = new URLSearchParams();
-    if (filters.name) p.set("Name", filters.name);
-    filters.targetMuscleGroups?.forEach(m => p.append("TargetMuscleGroups", m));
-    filters.exerciseTypes?.forEach(t => p.append("ExerciseTypes", t));
-    if (filters.fromYear !== undefined) p.set("FromYear", String(filters.fromYear));
-    if (filters.fromMonth !== undefined) p.set("FromMonth", String(filters.fromMonth));
-    if (filters.toYear !== undefined) p.set("ToYear", String(filters.toYear));
-    if (filters.toMonth !== undefined) p.set("ToMonth", String(filters.toMonth));
-    const s = p.toString();
-    return s ? `?${s}` : "";
-}
-
-export function peekVolume(): ExerciseVolumeResponse[] | undefined {
-    return peek(_volumeCache);
 }

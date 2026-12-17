@@ -74,7 +74,7 @@ public static class LoggedWorkoutExtensions
             data.Gear,
             data.Group?.ToResponse(),
             data.Sets.Select(s => s.ToResponse()).ToList(),
-            !string.IsNullOrEmpty(data.GpxData)
+            data.HasTrack ?? !string.IsNullOrEmpty(data.GpxData)
         );
 
     public static LoggedSet ToResponse(this LoggedSetData data) =>

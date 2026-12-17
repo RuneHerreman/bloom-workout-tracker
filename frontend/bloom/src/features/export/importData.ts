@@ -706,12 +706,6 @@ export function rankExercises(query: string, catalog: Exercise[]): { exercise: E
     return catalog.map(exercise => ({ exercise, score: nameSimilarity(query, exercise.name) })).sort((x, y) => y.score - x.score || x.exercise.name.localeCompare(y.exercise.name));
 }
 
-/** The closest existing exercise, if it's close enough to be worth suggesting. */
-export function suggestExercise(name: string, catalog: Exercise[]): Exercise | null {
-    const best = rankExercises(name, catalog)[0];
-    return best && best.score >= 0.62 ? best.exercise : null;
-}
-
 /** How often each exercise name is used in what would be imported. */
 export function exerciseUsage(workouts: ParsedWorkout[], templates: ParsedTemplate[]): Map<string, { name: string; sets: number; workouts: number; templates: number; type: ExerciseType | null; muscles: string[] }> {
     const usage = new Map<string, { name: string; sets: number; workouts: number; templates: number; type: ExerciseType | null; muscles: string[] }>();

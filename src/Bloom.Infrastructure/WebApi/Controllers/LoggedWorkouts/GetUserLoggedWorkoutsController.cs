@@ -28,7 +28,8 @@ public static class GetUserLoggedWorkoutsController
             request.Name,
             request.From,
             request.To,
-            request.Gear
+            request.Gear,
+            request.Tracks ?? true
         ), ct);
 
         return TypedResults.Ok(

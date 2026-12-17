@@ -25,9 +25,10 @@ const isCardioOnly = (w: LoggedWorkout) => {
     return sets.length > 0 && sets.every(s => s.type === "Cardio");
 };
 
+/** Weight moved by the working sets; warm-ups don't count, as in Insights, the reviews and the session summary. */
 export function workoutVolumeKg(w: LoggedWorkout): number {
     return w.exercises.reduce((t, ex) =>
-        t + ex.sets.reduce((s, set) => s + (set.type === "Cardio" ? 0 : totalKg(set) * (set.reps ?? 0)), 0), 0);
+        t + ex.sets.reduce((s, set) => s + (set.type === "Cardio" || set.marker === "WarmUp" ? 0 : totalKg(set) * (set.reps ?? 0)), 0), 0);
 }
 
 export function formatVolume(kg: number): { value: string; unit: string } {
@@ -42,7 +43,7 @@ export interface DashboardStats {
     todayIndex: number;
     workoutsThisWeek: number;
     goal: number;
-    /** Consecutive weeks reaching the goal (this week counts once it's reached). */
+    /** Consecutive weeks reaching the goal in days trained (this week counts once it's reached). */
     weekStreak: number;
     bestWeekStreak: number;
 
@@ -62,24 +63,29 @@ export function calculateDashboardStats(workouts: LoggedWorkout[], goal: number,
     const weekStart = startOfWeek(now);
 
     const weekDays = Array.from({ length: 7 }, () => false);
-    const perWeek = new Map<number, number>();
+    // The goal is days a week: two sessions on one day are one day.
+    const perWeek = new Map<number, Set<string>>();
+    let workoutsThisWeek = 0;
     for (const w of workouts) {
         const d = new Date(w.loggedAt);
         const ws = startOfWeek(d).getTime();
-        perWeek.set(ws, (perWeek.get(ws) ?? 0) + 1);
-        if (ws === weekStart.getTime()) weekDays[(d.getDay() + 6) % 7] = true;
+        perWeek.set(ws, (perWeek.get(ws) ?? new Set()).add(dayKey(d)));
+        if (ws === weekStart.getTime()) {
+            weekDays[(d.getDay() + 6) % 7] = true;
+            workoutsThisWeek++;
+        }
     }
-    const workoutsThisWeek = perWeek.get(weekStart.getTime()) ?? 0;
+    const daysIn = (week: Date) => perWeek.get(week.getTime())?.size ?? 0;
 
-    let weekStreak = workoutsThisWeek >= goal ? 1 : 0;
-    for (let w = addDays(weekStart, -7); (perWeek.get(w.getTime()) ?? 0) >= goal; w = addDays(w, -7)) weekStreak++;
+    let weekStreak = daysIn(weekStart) >= goal ? 1 : 0;
+    for (let w = addDays(weekStart, -7); daysIn(w) >= goal; w = addDays(w, -7)) weekStreak++;
 
     let bestWeekStreak = 0;
     const weeks = [...perWeek.keys()].sort((a, b) => a - b);
     if (weeks.length) {
         let run = 0;
         for (let w = new Date(weeks[0]); w <= weekStart; w = addDays(w, 7)) {
-            run = (perWeek.get(w.getTime()) ?? 0) >= goal ? run + 1 : 0;
+            run = daysIn(w) >= goal ? run + 1 : 0;
             bestWeekStreak = Math.max(bestWeekStreak, run);
         }
     }
