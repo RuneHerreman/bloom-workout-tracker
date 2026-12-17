@@ -30,7 +30,7 @@ public sealed record AssociationsData(string State, int Days, int NeededDays, in
 /// <param name="Outcome">Strength, Volume or RunningPace.</param>
 /// <param name="Predictor">
 /// HrvAboveNormal, RestingHrAboveNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
-/// CheckInSoreness, CheckInStress, CheckInMood, TrainingFatigue, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
+/// CheckInSoreness, CheckInStress, CheckInMood, Temperature (runs only), TrainingFatigue, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
 /// DeficitWeek.
 /// </param>
 /// <param name="Effect">How much the outcome differs, in <see cref="Unit"/>.</param>
@@ -39,7 +39,7 @@ public sealed record AssociationsData(string State, int Days, int NeededDays, in
 /// <param name="Unit">Percent (of the estimated one rep max) or SecondsPerKm (negative is faster).</param>
 /// <param name="Better">The effect is an improvement.</param>
 /// <param name="Step">What the effect is for: this much more of the predictor; null when it compares two groups of days.</param>
-/// <param name="StepUnit">Hours, Points, Load, Grams, Kcal or GramsPerKg; null when it compares two groups of days.</param>
+/// <param name="StepUnit">Hours, Points, Load, Grams, Kcal, GramsPerKg or Degrees; null when it compares two groups of days.</param>
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those the predictor is true for; null without groups.</param>
 /// <param name="From">The first of those days.</param>
@@ -75,6 +75,9 @@ public class GetAssociations(
     private const string Strength = "Strength";
     private const string RunningPace = "RunningPace";
     private const string Volume = "Volume";
+    private const string Temperature = "Temperature";
+    /// <summary>The effect of temperature is given per this many degrees.</summary>
+    private const double DegreeStep = 5;
 
     /// <summary>The one rep max estimate is only good for sets up to this many reps.</summary>
     private const int MaxReps = 10;
@@ -113,17 +116,20 @@ public class GetAssociations(
         // Volume is only compared with what was eaten.
         Outcome volume = new(Volume, food.Count > 0 ? VolumeSeries(sets) : []);
 
+        // Heat only matters to what is done outside: the runs' own weather (#94).
+        List<Predictor> heat = p.MutedInsightTopics.Contains(InsightTopic.Weather) ? [] : [ApparentTemperature(runs)];
+
         // The usual time differs between lifting and running, so each outcome has its own.
         var result = InsightEngine.Find(
         [
             (strength, [.. shared, .. food, LaterThanUsual(liftedAt)]),
-            (running, [.. shared, LaterThanUsual(runs.Select(r => r.StartedAt))]),
+            (running, [.. shared, .. heat, LaterThanUsual(runs.Select(r => r.StartedAt))]),
             (volume, [.. food.Where(f => f.Key != NutritionPredictors.ProteinWeek)]),
         ]);
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
-            result.Associations.Select(a => Describe(a, [.. shared, .. food], pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
+            result.Associations.Select(a => Describe(a, [.. shared, .. food, .. heat], pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
         return new GetAssociationsOutput(new AssociationsData(
             result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
             result.MostDays, InsightEngine.MinDays, result.Tested, insights));
@@ -149,6 +155,7 @@ public class GetAssociations(
         ["CheckInStress"] = InsightTopic.CheckIn,
         ["CheckInMood"] = InsightTopic.CheckIn,
         ["TrainingFatigue"] = InsightTopic.Load,
+        [Temperature] = InsightTopic.Weather,
         ["LaterThanUsual"] = null,
         [NutritionPredictors.CarbsDayBefore] = InsightTopic.Nutrition,
         [NutritionPredictors.KcalDayBefore] = InsightTopic.Nutrition,
@@ -268,6 +275,11 @@ public class GetAssociations(
         return new Predictor(key, PredictorKind.Grouped, byDay);
     }
 
+    /// <summary>How warm it felt during the day's runs.</summary>
+    private static Predictor ApparentTemperature(IEnumerable<RouteEffort> runs) =>
+        new(Temperature, PredictorKind.Slope, runs.Where(r => r.Weather is not null).GroupBy(r => InsightSeries.Day(r.StartedAt))
+            .ToDictionary(g => g.Key, g => g.Average(r => r.Weather!.ApparentTemperatureC)), DegreeStep);
+
     /// <summary>Whether a day's first session was later than half of them are. Exactly midnight is an import without a time.</summary>
     private static Predictor LaterThanUsual(IEnumerable<DateTime> sessions)
     {
@@ -301,6 +313,7 @@ public class GetAssociations(
         NutritionPredictors.KcalDayBefore => "Kcal",
         NutritionPredictors.ProteinWeek => "GramsPerKg",
         "TrainingFatigue" => "Load",
+        Temperature => "Degrees",
         _ when predictor.StartsWith("Sleep", StringComparison.Ordinal) => "Hours",
         _ => "Points",
     };

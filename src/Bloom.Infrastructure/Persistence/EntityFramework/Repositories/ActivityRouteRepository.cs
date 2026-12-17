@@ -59,6 +59,25 @@ public class ActivityRouteRepository(DomainDbContext context)
             .Take(take)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ActivityRoute>> NeedingWeather(
+        UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default)
+    {
+        var query = Context.ActivityRoutes
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather == null
+                        && r.Stats!.StartedAtUtc != null && r.Stats.StartedAtUtc < startedBefore
+                        && (r.WeatherLookedUpAt == null || r.WeatherLookedUpAt < retryBefore));
+        foreach (var word in ActivityRoute.IndoorSportWords)
+        {
+            var pattern = $"%{word}%";
+            query = query.Where(r => !EF.Functions.ILike(r.Sport, pattern));
+        }
+
+        return await query
+            .OrderBy(r => r.WeatherLookedUpAt != null).ThenBy(r => r.WeatherLookedUpAt).ThenByDescending(r => r.StartedAt)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>
         await Context.ActivityRoutes
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.BestEfforts == null || r.BestEfforts.Version < version))
@@ -90,7 +109,7 @@ public class ActivityRouteRepository(DomainDbContext context)
     public async Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
         await Context.ActivityRoutes.AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
-            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)

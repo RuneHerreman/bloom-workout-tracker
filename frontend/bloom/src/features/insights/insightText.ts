@@ -32,6 +32,7 @@ const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
     KcalDayBefore: step => ({ when: `With ${num(step ?? 250)} kcal more the day before`, more: "More kcal than usual", less: "Fewer kcal", axis: "Energy the day before compared with your usual, in kcal" }),
     ProteinWeek: step => ({ when: `With ${num(step ?? 0.2)} g per kg more protein a day over the week before`, more: "More protein than usual", less: "Less protein", axis: "Protein over the week before compared with your usual, in g per kg" }),
     DeficitWeek: () => ({ when: "After a week of eating below your expenditure", more: "After a week in a deficit", less: "Other days", axis: null }),
+    Temperature: step => ({ when: `With runs that felt ${num(step ?? 5)} °C warmer`, more: "Warmer than usual", less: "Cooler", axis: "How warm it felt compared with your usual, in °C" }),
     TrainingFatigue: step => ({ when: `With training fatigue ${num(step ?? 1)} points higher`, more: "More fatigue than usual", less: "Less fatigue", axis: "Training fatigue compared with your usual" }),
 };
 

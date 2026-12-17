@@ -1143,6 +1143,9 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<int>("Version")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("WeatherLookedUpAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "BestEfforts", "Bloom.Domain.Routes.ActivityRoute.BestEfforts#BestEfforts", b1 =>
                         {
                             b1.Property<string>("Basis")
@@ -1241,6 +1244,25 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1
                                 .ToJson("Streams")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Weather", "Bloom.Domain.Routes.ActivityRoute.Weather#RouteWeather", b1 =>
+                        {
+                            b1.Property<double>("ApparentTemperatureC");
+
+                            b1.Property<double>("HumidityPct");
+
+                            b1.Property<double>("PrecipitationMm");
+
+                            b1.Property<double>("TemperatureC");
+
+                            b1.Property<double>("WindDirectionDeg");
+
+                            b1.Property<double>("WindSpeedMps");
+
+                            b1
+                                .ToJson("Weather")
                                 .HasColumnType("jsonb");
                         });
 

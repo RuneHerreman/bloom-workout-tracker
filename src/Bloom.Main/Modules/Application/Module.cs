@@ -110,6 +110,7 @@ public static class ApplicationModule
         services.AddScoped<WorkoutRouteSync>();
         services.AddScoped<IScheduledJob, BackfillRoutes>();
         services.AddScoped<IScheduledJob, RecalculateZoneTimes>();
+        services.AddScoped<IScheduledJob, FetchRouteWeather>();
         services.AddScoped<IScheduledJob, RefreshAutomaticZones>();
         services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();

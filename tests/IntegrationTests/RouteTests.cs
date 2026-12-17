@@ -340,6 +340,37 @@ public sealed class RouteTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Weather_round_trips_and_only_outdoor_routes_without_it_are_listed()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var analysis = RouteAnalyzer.Analyze(TrackParser.Parse(Fixture));
+        var workouts = Enumerable.Range(0, 3).Select(i => LoggedWorkout.Create(user.Id, $"W{i}",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, DistanceUnit.Km)], Fixture)])).ToList();
+        ActivityRoute Route(LoggedWorkout w, string sport) => ActivityRoute.CreateProcessed(user.Id, w.Id, sport, w.LoggedAt,
+            WorkoutRouteSync.Hash(Fixture), DateTime.UtcNow, analysis.Stats, analysis.Polyline, analysis.Streams);
+        var done = Route(workouts[0], "Outdoor Run");
+        var weather = RouteWeather.Create(18.4, 16.2, 70, 4.2, 225, 0.3);
+        done.RecordWeather(weather, DateTime.UtcNow);
+        await TestData.Save(db, async ctx =>
+        {
+            foreach (var w in workouts) await new LoggedWorkoutRepository(ctx).Save(w);
+            var repo = new ActivityRouteRepository(ctx);
+            await repo.Save(done);
+            await repo.Save(Route(workouts[1], "Outdoor Run"));
+            await repo.Save(Route(workouts[2], "Indoor Cycling"));
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var routes = new ActivityRouteRepository(ctx);
+
+        Assert.Equal(weather, (await routes.ByWorkout(workouts[0].Id)).Value.Weather);
+        Assert.Equal(weather, (await routes.EffortsOf(user.Id)).Single(e => e.WorkoutId == workouts[0].Id.Value).Weather);
+        var needing = await routes.NeedingWeather(user.Id, DateTime.UtcNow, DateTime.UtcNow.AddHours(-1), 10);
+        Assert.Equal(workouts[1].Id, Assert.Single(needing).LoggedWorkoutId);
+    }
+
+    [SkippableFact]
     public async Task Time_in_zone_round_trips_and_only_routes_counted_with_other_bounds_need_a_recount()
     {
         db.SkipIfUnavailable();

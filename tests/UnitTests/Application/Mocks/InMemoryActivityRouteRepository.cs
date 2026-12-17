@@ -61,6 +61,15 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .OrderBy(r => r.HeartRateLookedUpAt is not null).ThenBy(r => r.HeartRateLookedUpAt).ThenByDescending(r => r.StartedAt)
             .Take(take)]);
 
+    public Task<IReadOnlyList<ActivityRoute>> NeedingWeather(UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather is null
+                        && r.Stats!.StartedAtUtc is { } at && at < startedBefore
+                        && (r.WeatherLookedUpAt is null || r.WeatherLookedUpAt < retryBefore)
+                        && !ActivityRoute.IsIndoorSport(r.Sport))
+            .OrderBy(r => r.WeatherLookedUpAt is not null).ThenBy(r => r.WeatherLookedUpAt).ThenByDescending(r => r.StartedAt)
+            .Take(take)]);
+
     public Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.BestEfforts is null || r.BestEfforts.Version < version))
@@ -81,7 +90,7 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
     public Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<RouteEffort>>([.. _store.Values
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
-            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))]);
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather))]);
 
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {

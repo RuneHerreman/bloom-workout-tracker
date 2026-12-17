@@ -13,7 +13,7 @@ public sealed record RoutePolyline(Guid WorkoutId, int ExerciseOrder, DateTime S
 public sealed record RouteBestEfforts(Guid WorkoutId, int ExerciseOrder, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
 
 /// <summary>How far, how long and how hard one processed route was, without its streams.</summary>
-public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes);
+public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes, RouteWeather? Weather = null);
 
 public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
 {
@@ -49,6 +49,12 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
     /// and haven't been looked up since <paramref name="retryBefore"/> (never looked up counts). At most <paramref name="take"/>, newest first.
     /// </summary>
     Task<IReadOnlyList<ActivityRoute>> NeedingHeartRate(UserId userId, DateTime retryBefore, int take, CancellationToken ct = default);
+
+    /// <summary>
+    /// The user's processed outdoor routes with a clock and no weather yet, that started before <paramref name="startedBefore"/> and
+    /// weren't asked about since <paramref name="retryBefore"/>. At most <paramref name="take"/>: never asked first (newest first).
+    /// </summary>
+    Task<IReadOnlyList<ActivityRoute>> NeedingWeather(UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default);
 
     /// <summary>The best efforts of every processed route of the user that has any, oldest first, without loading the streams.</summary>
     Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default);

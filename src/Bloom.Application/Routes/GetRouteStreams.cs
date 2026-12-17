@@ -44,7 +44,17 @@ public sealed record GetRouteStreamsOutput(
     HeartRateSource? HrSource = null,
     bool[]? HrFilled = null,
     bool HrHasGaps = false,
-    bool? HrGapFill = null);
+    bool? HrGapFill = null,
+    RouteWeatherData? Weather = null);
+
+/// <summary>The weather at the start (#94). <c>windFromDeg</c> is where the wind comes from, from north.</summary>
+public sealed record RouteWeatherData(
+    double TemperatureC,
+    double ApparentTemperatureC,
+    double HumidityPct,
+    double WindSpeedMps,
+    double WindFromDeg,
+    double PrecipitationMm);
 
 public sealed record RouteStatsData(
     double DistanceM,
@@ -109,6 +119,9 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
                 stats.AvgHr, stats.MaxHr, stats.AvgCadence, stats.AvgPowerW),
             s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource,
             s.HrFilled, route.HeartRateSource is null && HeartRateQuality.IsUsable(s.Hr) && (s.HrFilled is not null || HeartRateQuality.HasGaps(s.Hr)),
-            route.HeartRateGapFill);
+            route.HeartRateGapFill,
+            user.HasValue && user.Value.Preferences.CardioModule && route.Weather is { } w
+                ? new RouteWeatherData(w.TemperatureC, w.ApparentTemperatureC, w.HumidityPct, w.WindSpeedMps, w.WindDirectionDeg, w.PrecipitationMm)
+                : null);
     }
 }

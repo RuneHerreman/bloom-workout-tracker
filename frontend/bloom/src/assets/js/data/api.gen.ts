@@ -3004,6 +3004,7 @@ export interface components {
             /** @default false */
             hrHasGaps: boolean;
             hrGapFill?: null | boolean;
+            weather?: null | components["schemas"]["RouteWeatherData"];
         };
         GetSessionReadinessOutput: {
             low: boolean;
@@ -4461,6 +4462,20 @@ export interface components {
             avgCadence: null | number | string;
             /** Format: double */
             avgPowerW: null | number | string;
+        };
+        RouteWeatherData: {
+            /** Format: double */
+            temperatureC: number | string;
+            /** Format: double */
+            apparentTemperatureC: number | string;
+            /** Format: double */
+            humidityPct: number | string;
+            /** Format: double */
+            windSpeedMps: number | string;
+            /** Format: double */
+            windFromDeg: number | string;
+            /** Format: double */
+            precipitationMm: number | string;
         };
         SaveDatabaseFoodOutput: {
             food: components["schemas"]["FoodData"];
