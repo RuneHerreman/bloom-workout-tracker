@@ -16,9 +16,15 @@ public sealed class StravaEventPipelineTests : ActivitySourceTestBase
 
     private readonly FakeActivitySource _strava = new(StravaActivitySource.SourceName);
 
-    private async Task ConnectStrava() =>
-        await ActivitySourceConnectionRepository.Save(Bloom.Domain.ActivitySources.ActivitySourceConnection.Create(
-            User.Id, StravaActivitySource.SourceName, Athlete.ToString(), "access", "refresh", DateTime.UtcNow.AddHours(1), "Athlete"));
+    private async Task ConnectStrava()
+    {
+        var connection = Bloom.Domain.ActivitySources.ActivitySourceConnection.Create(
+            User.Id, StravaActivitySource.SourceName, Athlete.ToString(), "access", "refresh", DateTime.UtcNow.AddHours(1), "Athlete");
+        // Log everything, so an event shows up as a workout.
+        connection.SetInboxRules(Bloom.Domain.ActivitySources.InboxMode.Auto, 0, []);
+        connection.ReviewOverlaps(false);
+        await ActivitySourceConnectionRepository.Save(connection);
+    }
 
     private ServiceProvider Services()
     {

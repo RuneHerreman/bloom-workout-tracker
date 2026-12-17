@@ -2396,8 +2396,6 @@
   "Clearly not zero:": "Duidelijk niet nul:",
   "the 90% confidence interval, from resampling your training days 2,000 times, is entirely on one side of zero.": "het 90%-betrouwbaarheidsinterval, uit 2000 keer herbemonsteren van je trainingsdagen, ligt volledig aan één kant van nul.",
   "Not a lucky find:": "Geen toevalstreffer:",
-  "who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 10 insights is expected to be a fluke.": "wie veel vergelijkingen probeert, vindt altijd iets. Met de Benjamini-Hochberg-procedure is naar verwachting hoogstens 1 op 10 inzichten toeval.",
-  "Nothing is stored. Every insight is worked out again from your latest data, so it can change or disappear.": "Er wordt niets opgeslagen. Elk inzicht wordt opnieuw berekend uit je nieuwste gegevens, dus het kan veranderen of verdwijnen.",
   "References": "Referenties",
   "Race predictions": "Racevoorspellingen",
   "Too far to say. Run a {value} first.": "Te ver om te zeggen. Loop eerst een {value}.",
@@ -3196,5 +3194,11 @@
   "On the same route": "Op dezelfde route",
   "Time gap": "Tijdsverschil",
   "{title} by {xLabel}. Left and right arrow keys move the cursor on every chart.": "{title} per {xLabel}. Pijltjes links en rechts verplaatsen de cursor in elke grafiek.",
-  "Drag across the chart to select a stretch; Escape clears it.": "Sleep over de grafiek om een stuk te selecteren; Escape wist het."
+  "Drag across the chart to select a stretch; Escape clears it.": "Sleep over de grafiek om een stuk te selecteren; Escape wist het.",
+  "who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.": "wie veel vergelijkingen doet, vindt altijd iets. Met de Benjamini–Hochberg-procedure is naar verwachting hoogstens 1 op de 20 inzichten van een week toeval.",
+  "Twice in a row:": "Twee keer na elkaar:",
+  "it passed last week as well, and pointed the same way.": "vorige week slaagde het ook, in dezelfde richting.",
+  "Once a week": "Eén keer per week",
+  "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Inzichten worden berekend uit je gegevens tot en met vorige zondag, dus ze blijven de hele week gelijk. Elke week is een nieuwe kans dat er toeval door glipt, daarom zijn de twee regels hierboven streng: in simulaties met mensen zonder echt patroon zag minder dan 1 op de 10 in een heel jaar ooit een inzicht.",
+  "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Er wordt niets opgeslagen. Elk inzicht wordt opnieuw uit je gegevens berekend en kan dus veranderen of verdwijnen."
 }

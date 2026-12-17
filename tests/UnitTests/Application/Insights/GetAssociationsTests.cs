@@ -25,14 +25,16 @@ namespace UnitTests.Application.Insights;
 public sealed class GetAssociationsTests : ApplicationTestBase
 {
     private static readonly DateOnly Today = new(2026, 12, 10);
+    /// <summary>The last training day before this week: later ones don't count until Monday.</summary>
+    private static readonly DateOnly LastDay = new(2026, 12, 4);
     private static readonly Guid Squat = Guid.NewGuid();
     private readonly User _user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
     private readonly FakeTrainingSetsQuery _sets = new();
     private readonly FakeTrainingSessionsQuery _sessions = new();
     private readonly Dictionary<DateOnly, bool> _hrvAbove = [];
 
-    /// <summary>Training days, every third day up to today.</summary>
-    private static IEnumerable<DateOnly> Days(int count) => Enumerable.Range(0, count).Select(i => Today.AddDays(-3 * (count - 1 - i)));
+    /// <summary>Training days, every third day up to last week.</summary>
+    private static IEnumerable<DateOnly> Days(int count) => Enumerable.Range(0, count).Select(i => LastDay.AddDays(-3 * (count - 1 - i)));
 
     private static double Wobble(int i) => (i * 7 % 5 - 2) * 0.004;
 
@@ -62,12 +64,12 @@ public sealed class GetAssociationsTests : ApplicationTestBase
             Lift(date, 100 * (1 + i * 0.002) * (_hrvAbove[date] ? 1.04 : 1) * (1 + Wobble(i)));
     }
 
-    private async Task<AssociationsData?> Get()
+    private async Task<AssociationsData?> Get(DateOnly? today = null)
     {
         await UserRepository.Save(_user);
         var currentUser = StubCurrentUser.With(_user.Id);
         return (await new GetAssociations(UnitOfWork, currentUser, _sets, new GetTrainingLoad(UnitOfWork, currentUser, _sessions, new TrainingLoadOptions()), new ReadinessOptions())
-            .Execute(new GetAssociationsInput(Today))).Associations;
+            .Execute(new GetAssociationsInput(today ?? Today))).Associations;
     }
 
     [Fact]
@@ -82,8 +84,21 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.Equal(("Strength", "HrvAboveNormal", "Percent", true), (i.Outcome, i.Predictor, i.Unit, i.Better));
         Assert.InRange(4, i.Low, i.High);
         Assert.Equal((null, null), (i.Step, i.StepUnit));
-        Assert.Equal((60, Days(60).First(), Today), (i.Days, i.From, i.To));
+        Assert.Equal((60, Days(60).First(), LastDay), (i.Days, i.From, i.To));
         Assert.InRange(i.GroupDays!.Value, 8, 52);
+    }
+
+    [Fact]
+    public async Task Insights_stay_the_same_all_week()
+    {
+        await StrongerWithHrv();
+        var thursday = await Get();
+        // Logged this week: counts from next Monday on.
+        Lift(Today.AddDays(-3), 40);
+        Lift(Today, 250);
+
+        Assert.Equivalent(thursday, await Get(Today.AddDays(-3)), strict: true);
+        Assert.Equivalent(thursday, await Get(Today.AddDays(3)), strict: true);
     }
 
     [Fact]
@@ -95,7 +110,7 @@ public sealed class GetAssociationsTests : ApplicationTestBase
 
         foreach (var name in (string[])["effect", "low", "high", "days"])
             Assert.Equal(JsonValueKind.Number, json.GetProperty(name).ValueKind);
-        Assert.Equal("2026-12-10", json.GetProperty("to").GetString());
+        Assert.Equal("2026-12-04", json.GetProperty("to").GetString());
         Assert.Equal(JsonValueKind.String, json.GetProperty("from").ValueKind);
         Assert.Equal("insights-strength", json.GetProperty("method").GetString());
     }
@@ -186,7 +201,7 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         await StrongerWithHrv();
         var before = (await Get())!.Insights;
         foreach (var date in Days(60)) Lift(date, 200, reps: 11);
-        Lift(Today.AddDays(-1), 40);
+        Lift(LastDay.AddDays(-1), 40);
 
         Assert.Equivalent(before, (await Get())!.Insights);
     }

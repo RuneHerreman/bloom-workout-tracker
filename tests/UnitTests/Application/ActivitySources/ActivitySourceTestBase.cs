@@ -34,6 +34,9 @@ public abstract class ActivitySourceTestBase : ApplicationTestBase
     protected async Task<ActivitySourceConnection> Connect()
     {
         var connection = ActivitySourceConnection.Create(User.Id, Source.Name, AccountId, "access", "refresh", DateTime.UtcNow.AddHours(1), "Athlete");
+        // A new connection asks first; these tests are about importing, so log everything unless a test sets its own rules.
+        connection.SetInboxRules(InboxMode.Auto, 0, []);
+        connection.ReviewOverlaps(false);
         await ActivitySourceConnectionRepository.Save(connection);
         return connection;
     }

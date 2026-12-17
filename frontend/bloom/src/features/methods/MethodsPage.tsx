@@ -173,9 +173,12 @@ function MethodsPage() {
                     <li><b>{t("Enough data:")}</b>{" "}{t("at least 20 training days, and at least 8 in each group. All lifts of a day count as one.")}</li>
                     <li><b>{t("Big enough to matter:")}</b>{" "}{t("more than the smallest worthwhile change, 0.2 times how much you vary from day to day. For amounts, such as hours of sleep, that's the difference between a typical low and a typical high day (Hopkins et al. 2009).")}</li>
                     <li><b>{t("Clearly not zero:")}</b>{" "}{t("the 90% confidence interval, from resampling your training days 2,000 times, is entirely on one side of zero.")}</li>
-                    <li><b>{t("Not a lucky find:")}</b>{" "}{t("who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 10 insights is expected to be a fluke.")}</li>
+                    <li><b>{t("Not a lucky find:")}</b>{" "}{t("who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.")}</li>
+                    <li><b>{t("Twice in a row:")}</b>{" "}{t("it passed last week as well, and pointed the same way.")}</li>
                 </ul>
-                <p>{t("Nothing is stored. Every insight is worked out again from your latest data, so it can change or disappear.")}</p>
+                <h3>{t("Once a week")}</h3>
+                <p>{t("Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.")}</p>
+                <p>{t("Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.")}</p>
             </section>}
             <section id="references">
                 <SectionHeader title={t("References")} />

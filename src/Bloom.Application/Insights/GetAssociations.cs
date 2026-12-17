@@ -60,7 +60,8 @@ public sealed record InsightPoint(DateOnly Date, double X, double Y);
 
 /// <summary>
 /// What goes together with how someone performs (#90): gathers the last year and hands it to <see cref="InsightEngine"/>.
-/// Worked out when asked and never stored, so insights change and disappear along with the data.
+/// Worked out when asked and never stored, so insights change and disappear along with the data. Only data from before this
+/// week's Monday counts, so they stay the same all week, and an insight has to pass with last week's data too (#247).
 /// </summary>
 public class GetAssociations(
     IUnitOfWork uow, ICurrentUser currentUser, ITrainingSetsQuery setsQuery,
@@ -98,8 +99,25 @@ public class GetAssociations(
         var p = user.Preferences;
         if (!p.TrainingScienceModule || !p.Insights) return new GetAssociationsOutput(null);
 
-        // A day of slack: a session's date is UTC, the client's today isn't.
-        var (from, to) = (input.Today.AddDays(-WindowDays), input.Today.AddDays(1));
+        var monday = input.Today.AddDays(-(((int)input.Today.DayOfWeek + 6) % 7));
+        var thisWeek = await Analyse(user, monday.AddDays(-1), ct);
+        // Without anything this week there is nothing to confirm.
+        var result = thisWeek.Result.Associations.Count == 0
+            ? thisWeek.Result
+            : InsightEngine.Confirmed(thisWeek.Result, (await Analyse(user, monday.AddDays(-8), ct)).Result);
+
+        List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
+            result.Associations.Select(a => Describe(a, thisWeek.Predictors, thisWeek.Pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
+        return new GetAssociationsOutput(new AssociationsData(
+            result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
+            result.MostDays, InsightEngine.MinDays, result.Tested, insights));
+    }
+
+    /// <summary>The engine on the year up to and including <paramref name="to"/>, as if nothing came after.</summary>
+    private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace)> Analyse(User user, DateOnly to, CancellationToken ct)
+    {
+        var p = user.Preferences;
+        var from = to.AddDays(-WindowDays);
         var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
             .Where(s => InsightSeries.Day(s.LoggedAt) <= to).ToList();
         var runs = p.CardioModule ? await Runs(user.Id, from, to, ct) : [];
@@ -128,11 +146,7 @@ public class GetAssociations(
         ]);
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
-        List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
-            result.Associations.Select(a => Describe(a, [.. shared, .. food, .. heat], pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
-        return new GetAssociationsOutput(new AssociationsData(
-            result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
-            result.MostDays, InsightEngine.MinDays, result.Tested, insights));
+        return (result, [.. shared, .. food, .. heat], pace);
     }
 
     private static List<InsightData> WithFeedback(IEnumerable<InsightData> insights, IReadOnlyList<InsightFeedback> feedback) =>

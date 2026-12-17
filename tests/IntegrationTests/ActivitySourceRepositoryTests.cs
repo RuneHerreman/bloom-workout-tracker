@@ -128,12 +128,12 @@ public sealed class ActivitySourceRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
-    public async Task Inbox_rules_round_trip_on_the_connection_and_new_connections_log_everything()
+    public async Task Inbox_rules_round_trip_on_the_connection_and_new_connections_ask_first()
     {
         db.SkipIfUnavailable();
         var (user, _) = await TestData.SeedUserWithExercise(db);
         var conn = ActivitySourceConnection.Create(user.Id, "google-health", Guid.NewGuid().ToString("N"), "a", "r", DateTime.UtcNow.AddHours(1), "Google Health");
-        Assert.Equal((InboxMode.Auto, 0), (conn.InboxMode, conn.InboxMinMinutes));
+        Assert.Equal((InboxMode.Inbox, 20, true), (conn.InboxMode, conn.InboxMinMinutes, conn.InboxReviewOverlaps));
         conn.SetInboxRules(InboxMode.Auto, 25, ["strength", "running"]);
         await TestData.Save(db, ctx => new ActivitySourceConnectionRepository(ctx).Save(conn));
 

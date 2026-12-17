@@ -2396,8 +2396,6 @@
   "Clearly not zero:": "Clairement différent de zéro :",
   "the 90% confidence interval, from resampling your training days 2,000 times, is entirely on one side of zero.": "l'intervalle de confiance à 90 %, par 2 000 rééchantillonnages de vos jours, est entièrement d'un côté de zéro.",
   "Not a lucky find:": "Pas un coup de chance :",
-  "who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 10 insights is expected to be a fluke.": "qui essaie beaucoup de comparaisons trouve toujours quelque chose. Avec la procédure de Benjamini-Hochberg, au plus 1 analyse sur 10 devrait être fortuite.",
-  "Nothing is stored. Every insight is worked out again from your latest data, so it can change or disappear.": "Rien n'est stocké. Chaque analyse est recalculée à partir de vos données récentes, elle peut donc changer ou disparaître.",
   "References": "Références",
   "Race predictions": "Pronostics de course",
   "Too far to say. Run a {value} first.": "Trop loin pour le dire. Courez d'abord un {value}.",
@@ -3196,5 +3194,11 @@
   "On the same route": "Sur le même parcours",
   "Time gap": "Écart de temps",
   "{title} by {xLabel}. Left and right arrow keys move the cursor on every chart.": "{title} par {xLabel}. Les flèches gauche et droite déplacent le curseur sur chaque graphique.",
-  "Drag across the chart to select a stretch; Escape clears it.": "Glissez sur le graphique pour sélectionner un tronçon ; Échap l'efface."
+  "Drag across the chart to select a stretch; Escape clears it.": "Glissez sur le graphique pour sélectionner un tronçon ; Échap l'efface.",
+  "who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.": "qui multiplie les comparaisons trouve toujours quelque chose. Avec la procédure de Benjamini–Hochberg, au plus 1 constat sur 20 par semaine devrait être dû au hasard.",
+  "Twice in a row:": "Deux fois de suite :",
+  "it passed last week as well, and pointed the same way.": "il passait aussi la semaine dernière, dans le même sens.",
+  "Once a week": "Une fois par semaine",
+  "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Les constats sont calculés avec vos données jusqu'à dimanche dernier et restent donc les mêmes toute la semaine. Chaque semaine offre au hasard une nouvelle chance de passer, d'où la sévérité des deux règles ci-dessus : dans des simulations de personnes sans aucun vrai schéma, moins d'1 sur 10 a vu un constat en une année entière.",
+  "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Rien n'est enregistré. Chaque constat est recalculé à partir de vos données, il peut donc changer ou disparaître."
 }
