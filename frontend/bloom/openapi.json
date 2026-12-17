@@ -16472,8 +16472,6 @@
         "type": "object",
         "properties": {
           "ml": {
-            "maximum": 10000,
-            "minimum": 0,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
