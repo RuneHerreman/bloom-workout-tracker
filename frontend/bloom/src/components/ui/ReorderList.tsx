@@ -1,8 +1,9 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { GripVertical, X } from "lucide-react";
 import "./ui.css";
 
-export interface ReorderItem { key: string; label: ReactNode }
+/** `name` names the row's buttons when the label isn't plain text. */
+export interface ReorderItem { key: string; label: ReactNode; name?: string }
 
 interface ReorderListProps {
     label: string;
@@ -14,11 +15,14 @@ interface ReorderListProps {
     min?: number;
 }
 
+const nameOf = (item: ReorderItem) => item.name ?? (typeof item.label === "string" ? item.label : item.key);
+
 /**
  * A short list you put in order by dragging a row's grip (mouse or touch); with the keyboard, focus the grip and use
  * the arrow keys. The order is the list's own: no numbers next to it.
  */
 function ReorderList({ label, items, onReorder, onRemove, min = 0 }: ReorderListProps) {
+    const help = useId();
     const list = useRef<HTMLOListElement>(null);
     const [drag, setDrag] = useState<{ key: string; to: number } | null>(null);
 
@@ -67,8 +71,8 @@ function ReorderList({ label, items, onReorder, onRemove, min = 0 }: ReorderList
         <ol ref={list} className="ui-reorder" aria-label={label}>
             {shown.map((item, i) => (
                 <li key={item.key} className={`ui-reorder-row${drag?.key === item.key ? " dragging" : ""}`}>
-                    <button type="button" className="ui-reorder-grip" aria-label={`Move ${typeof item.label === "string" ? item.label : item.key}, ${i + 1} of ${items.length}`}
-                        aria-describedby="ui-reorder-help"
+                    <button type="button" className="ui-reorder-grip" aria-label={`Move ${nameOf(item)}, ${i + 1} of ${items.length}`}
+                        aria-describedby={help}
                         onPointerDown={onDown(item.key)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)}
                         onKeyDown={onKey(i)}>
                         <GripVertical size={16} aria-hidden />
@@ -76,14 +80,14 @@ function ReorderList({ label, items, onReorder, onRemove, min = 0 }: ReorderList
                     <span className="ui-reorder-label">{item.label}</span>
                     {onRemove && (
                         <button type="button" className="ui-reorder-remove" disabled={items.length <= min}
-                            aria-label={`Remove ${typeof item.label === "string" ? item.label : item.key}`} onClick={() => onRemove(item.key)}>
+                            aria-label={`Remove ${nameOf(item)}`} onClick={() => onRemove(item.key)}>
                             <X size={15} aria-hidden />
                         </button>
                     )}
                 </li>
             ))}
         </ol>
-        <span id="ui-reorder-help" hidden>Drag, or use the up and down arrow keys</span>
+        <span id={help} hidden>Drag, or use the up and down arrow keys</span>
         </>
     );
 }

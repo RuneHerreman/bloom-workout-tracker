@@ -17,7 +17,8 @@ public static class UpdateRecipeController
     public static async Task<Ok<FoodData>> Invoke([AsParameters] UpdateRecipeRequest request, CancellationToken ct)
     {
         var b = request.Body;
-        var output = await request.UseCase.Execute(new UpdateRecipeInput(request.FoodId, b.Name, b.Ingredients, b.CookedGrams, b.Servings), ct);
+        var output = await request.UseCase.Execute(new UpdateRecipeInput(
+            request.FoodId, b.Name, b.Ingredients, b.CookedGrams, b.Servings, b.Description, b.Steps, b.Icon), ct);
         return TypedResults.Ok(output.Food);
     }
 }

@@ -549,8 +549,6 @@
 .food-serving-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.5rem; align-items: center; }
 .food-fieldset > .food-text-btn { align-self: flex-start; margin-left: -0.6rem; }
 
-.food-preview { margin: 0; min-height: 1.25rem; font-size: var(--text-sm); }
-.food-preview .food-nutrient-line { gap: 0.8rem; }
 
 .food-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; }
 .food-actions > .food-danger:first-child { margin-right: auto; }
@@ -820,6 +818,8 @@
 .food-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Generic foods (USDA): curated, lab-derived values. Only the icon carries the colour; the text stays muted ink. */
 .food-pick-empty { padding: 0.5rem 0; }
+.food-saved-delete { flex-shrink: 0; min-width: 2rem; justify-content: center; }
+.food-saved-delete.is-confirming { color: var(--danger-text); }
 .food-no-match { display: grid; justify-items: center; gap: 0.75rem; padding: 1rem 0; text-align: center; overflow-wrap: anywhere; }
 .food-no-match-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 .food-online-status { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
@@ -861,13 +861,7 @@
 .food-new-row .food-new-btn { margin-left: -0.6rem; }
 .food-new-row .food-new-btn + .food-new-btn { margin-left: 0; }
 
-.food-saved-delete { flex-shrink: 0; min-width: 2rem; justify-content: center; }
-.food-saved-delete.is-confirming { color: var(--danger-text); }
 
-.food-ingredients { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.food-ingredient { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.5rem; align-items: center; }
-.food-ingredient-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--ink); }
-.food-recipe-serving { font-size: var(--text-xs); }
 
 .food-action-row { display: flex; align-items: flex-end; gap: 0.75rem; }
 .food-action-row .tool-field { flex: 1; min-width: 0; }
@@ -1251,7 +1245,7 @@
     .food-entry { grid-template-columns: 3.2rem minmax(0, 1fr); gap: 0.4rem; }
     .food-entry-card { padding-right: 0.75rem; gap: 0.6rem; }
     .food-badges { gap: 0.5rem; font-size: var(--text-xs); }
-    .food-serving-row, .food-ingredient { grid-template-columns: minmax(0, 1fr) 5.5rem auto; }
+    .food-serving-row { grid-template-columns: minmax(0, 1fr) 5.5rem auto; }
     .food-action-row { flex-direction: column; align-items: stretch; }
     /* The sheet's bar: the plate shows its count; "Plate" stays its name for screen readers. Tighter pills, so the
        day's kcal against its target fits beside the full time. */
@@ -1282,7 +1276,6 @@
     .food-check { min-height: 2.75rem; }
     .food-scan-btn { width: 2.5rem; height: 2.5rem; }
     .food-tab { min-height: 2.75rem; }
-    .food-saved-delete { min-height: 2.75rem; min-width: 2.75rem; }
     .food-new-btn, .food-copy-day, .food-timeline-head .food-text-btn { min-height: 2.75rem; }
     .food-hour-add { width: 2.3rem; height: 2.3rem; margin: -0.45rem -0.45rem -0.45rem -0.2rem; padding: 0.45rem; }
     .food-hour-row { min-height: 2.75rem; }
@@ -1636,9 +1629,30 @@
 .food-tabs.food-tabs-row { overflow: visible; }
 .food-tabs-list { display: flex; flex: 1; gap: inherit; min-width: 0; margin-bottom: -0.125rem; overflow-x: auto; scrollbar-width: none; }
 .food-tabs-list .food-tab { margin-bottom: 0; }
-.food-tabs .food-tab-action { margin-left: auto; border-bottom-color: transparent; color: var(--ink); }
-.food-meal-add { justify-content: flex-start; }
-@media (max-width: 480px) {
-    .food-tabs .food-tab-action { flex: none; justify-content: center; min-width: 2.75rem; padding-inline: 0; }
-    .food-tab-action-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
+
+/* The recipe and meal editor: one column of cards. */
+.food-editor { display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 44rem; margin: 0 auto; }
+.food-editor-card { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.food-editor-name { display: flex; align-items: flex-end; gap: 0.75rem; }
+.food-editor-name > .ui-field { flex: 1; min-width: 0; }
+.food-editor .ui-reorder-label { overflow: visible; white-space: normal; }
+.food-editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+.food-editor-row-text { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.food-editor-amount { display: flex; align-items: center; gap: 0.5rem; max-width: 100%; }
+.food-editor-amount > .ui-input { width: 5rem; }
+.food-editor-amount > .ui-select { max-width: 9rem; }
+.food-editor-step { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.4rem 0; }
+.food-editor-step > .ui-textarea { flex: 1; min-width: 0; }
+.food-editor-step-number { min-width: 1.25rem; padding-top: 0.5rem; color: var(--ink-muted); text-align: right; }
+.food-editor-add { display: flex; }
+.food-editor-per:empty { display: none; }
+.food-editor-per { display: flex; flex-direction: column; gap: 0.25rem; }
+.food-editor-per p, .food-editor-totals p { margin: 0; }
+.food-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.food-editor-delete { margin-right: auto; }
+.food-recipe-steps { display: flex; flex-direction: column; gap: 0.5rem; overflow-wrap: anywhere; }
+.food-recipe-steps p, .food-recipe-steps ol { margin: 0; }
+.food-recipe-steps ol { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.25rem; }
+
+.food-sheet-bar[hidden] { display: none; }
+@media (pointer: coarse) { .food-saved-delete { min-height: 2.75rem; min-width: 2.75rem; } }

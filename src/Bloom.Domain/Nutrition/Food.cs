@@ -29,6 +29,9 @@ public class Food : AggregateRoot<FoodId>
     public const int MaxServings = 10;
     public const int MaxIngredients = 50;
     public const int MaxRecipeServings = 100;
+    public const int MaxDescriptionLength = 1000;
+    public const int MaxSteps = 30;
+    public const int MaxStepLength = 500;
     public const string RecipeServingName = "serving";
     /// <summary>An icon is one emoji (a few code units for flags and joined sequences).</summary>
     public const int MaxIconLength = 16;
@@ -38,6 +41,7 @@ public class Food : AggregateRoot<FoodId>
     private List<ServingSize> _servings = [];
     private List<RecipeIngredient> _ingredients = [];
     private List<Barcode> _barcodes = [];
+    private List<string> _steps = [];
 
     public UserId UserId { get; private set; }
     public string Name { get; private set; } = string.Empty;
@@ -56,6 +60,10 @@ public class Food : AggregateRoot<FoodId>
     public int? RecipeServings { get; private set; }
     /// <summary>The picture you chose for it (an emoji); null = guessed from the name when shown.</summary>
     public string? Icon { get; private set; }
+    /// <summary>A recipe's own words about itself; null = none.</summary>
+    public string? Description { get; private set; }
+    /// <summary>How to make a recipe, in order.</summary>
+    public IReadOnlyList<string> Steps => _steps.AsReadOnly();
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -130,6 +138,19 @@ public class Food : AggregateRoot<FoodId>
         return total.Scale(100m / weight);
     }
 
+    /// <summary>A recipe's description and steps; blank ones are dropped. Not a change to its values.</summary>
+    public void SetInstructions(string? description, IEnumerable<string>? steps)
+    {
+        if (!IsRecipe) throw new InvalidOperationException("Only a recipe has steps.");
+        var text = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        var next = (steps ?? []).Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+        if (text == Description && next.SequenceEqual(_steps)) return;
+        Description = text;
+        _steps = next;
+        UpdatedAt = DateTime.UtcNow;
+        ValidateState();
+    }
+
     /// <summary>Sets or clears the food's picture. Not a change to its values, so days logged before stay as they are.</summary>
     public void SetIcon(string? icon)
     {
@@ -197,6 +218,9 @@ public class Food : AggregateRoot<FoodId>
         Asserts.EnsureLessThan(_servings.Count, MaxServings + 1);
         Asserts.EnsureLessThan(_ingredients.Count, MaxIngredients + 1);
         Asserts.EnsureLessThan(_barcodes.Count, MaxBarcodes + 1);
+        if (Description is not null) Asserts.EnsureLessThan(Description.Length, MaxDescriptionLength + 1);
+        Asserts.EnsureLessThan(_steps.Count, MaxSteps + 1);
+        foreach (var step in _steps) Asserts.EnsureLessThan(step.Length, MaxStepLength + 1);
         if (IsRecipe && _barcodes.Count > 0)
             throw new ArgumentException("A recipe has no barcode.", nameof(Barcodes));
         if (IsRecipe != (_ingredients.Count > 0))

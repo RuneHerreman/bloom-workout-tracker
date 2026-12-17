@@ -83,6 +83,8 @@ export type ApiContract = [
     Assert<Fits<Wire<S["SavedMealData"]>, Loose<T7.SavedMealData>>>,
     Assert<Fits<Wire<S["ListSavedMealsOutput"]>, Loose<T7.ListSavedMealsOutput>>>,
     Assert<Fits<T7.CreateSavedMealBody, Wire<S["CreateSavedMealBody"]>>>,
+    Assert<Fits<Wire<S["SavedMealLine"]>, Loose<T7.SavedMealLine>>>,
+    Assert<Fits<T7.UpdateSavedMealBody, Wire<S["UpdateSavedMealBody"]>>>,
     Assert<Fits<T7.LogSavedMealBody, Wire<S["LogSavedMealBody"]>>>,
     Assert<Fits<Wire<S["LogSavedMealOutput"]>, Loose<T7.LogSavedMealOutput>>>,
     Assert<Fits<Wire<S["RecentFoodData"]>, Loose<T7.RecentFoodData>>>,

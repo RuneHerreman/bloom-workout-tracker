@@ -74,6 +74,13 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   the bars and rings: no red.
 - The dashboard's "Today's food" card is hidden when Nutrition is off.
 
+## Recipe and meal editor **(tested: `RecipeAndMealEditorTests`, `FasterLoggingApiTests`, `editorRows.test.ts`, `e2e/food.spec.ts`)**
+- One page for both (`/food/recipes/:id`, `/food/meals/:id`, `new` for a new one; `RecipeEditorPage.tsx`). Its food search is
+  `AddFoodDialog` with `picker` (no plate, nothing logged). `/food?library=recipes|meals` is where it returns.
+- A recipe is a `Food` (description, steps, portion per ingredient); a saved meal is changed with
+  `PUT /api/food/saved-meals/{id}`, where `keep: n` leaves the nth item as it was (quick adds, deleted foods).
+  A recipe keeps an ingredient whose food was deleted with the values it had.
+
 ## Food search and generic foods **(tested: `FoodSearchTests`, `FuzzyWordsTests`, `foodSearch.test.ts`, `GenericFoodSearchTests`, `CombinedFoodDatabaseTests`, `FdcDatasetTests`, `GenericFoodsTests`, `e2e/food.spec.ts`)**
 - `IFoodDatabase` is one port with three adapters, composed in `Main/Modules/GenericFoods`: `CombinedFoodDatabase` over
   `GenericFoodDatabase` (the local `GenericFoods` table) and the cached Open Food Facts client. A plain query lists

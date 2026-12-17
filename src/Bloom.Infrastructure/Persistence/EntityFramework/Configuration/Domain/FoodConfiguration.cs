@@ -21,6 +21,10 @@ public class FoodConfiguration : IEntityTypeConfiguration<Food>
         builder.Property(f => f.Source).HasConversion<string>().HasMaxLength(16).IsRequired();
         builder.Property(f => f.ExternalId).HasMaxLength(64).IsRequired(false);
         builder.Property(f => f.Icon).HasMaxLength(Food.MaxIconLength).IsRequired(false);
+        builder.Property(f => f.Description).HasMaxLength(Food.MaxDescriptionLength).IsRequired(false);
+        // A text[] column over the private list; the property is its read-only view.
+        builder.Ignore(f => f.Steps);
+        builder.Property<List<string>>("_steps").HasColumnName("Steps").IsRequired();
         builder.Property(f => f.CreatedAt).IsRequired();
         builder.Property(f => f.UpdatedAt).IsRequired();
 
@@ -44,6 +48,8 @@ public class FoodConfiguration : IEntityTypeConfiguration<Food>
             i.Property(p => p.FoodId);
             i.Property(p => p.Name);
             i.Property(p => p.Grams);
+            i.Property(p => p.ServingName);
+            i.Property(p => p.ServingCount);
             i.Ignore(p => p.Total);
             i.OwnsOne(p => p.Per100G, n => NutrientColumns.Map(n, json: true));
         });

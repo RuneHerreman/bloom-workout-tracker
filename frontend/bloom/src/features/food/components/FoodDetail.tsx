@@ -39,6 +39,8 @@ interface FoodDetailProps {
     /** Id for the nutrient list's heading; leave out to skip the list (a quick add has no nutrients beyond the macros). */
     breakdownId?: string;
     onSubmit: (e: FormEvent) => void;
+    /** Under the nutrients (a recipe's steps). */
+    after?: ReactNode;
     /** Fields under the numbers and rings (a quick add's values). */
     children?: ReactNode;
     /** The bottom bar: amount, time, and the step's buttons. */
@@ -50,7 +52,7 @@ interface FoodDetailProps {
  * name, calories and macros, the round actions, the impact on the day's targets, every nutrient as a bar, and a
  * bottom bar to log or save.
  */
-function FoodDetail({ name, brand, onBack, actions, n, day, targets, date, breakdownId, onSubmit, children, foot }: FoodDetailProps) {
+function FoodDetail({ name, brand, onBack, actions, n, day, targets, date, breakdownId, onSubmit, children, after, foot }: FoodDetailProps) {
     return (
         <form className="food-form food-sheet-form food-detail" onSubmit={onSubmit} noValidate>
             <div className="food-detail-title">
@@ -66,6 +68,7 @@ function FoodDetail({ name, brand, onBack, actions, n, day, targets, date, break
             <TargetImpact n={n} day={day} targets={targets} />
             {breakdownId && <NutrientBreakdown n={n} targets={targets} date={date} headingId={breakdownId} />}
             {children}
+            {after}
             <div className="food-sheet-foot food-amount-foot">{foot}</div>
         </form>
     );
