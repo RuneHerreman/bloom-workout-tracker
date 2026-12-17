@@ -93,23 +93,28 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
-  # The suite split over parallel jobs, each with its own database and servers. It is split by viewport
-  # project, not with `--shard`: that cuts the test list in equal counts, but the all-off projects skip most
-  # of their tests, so one part ended up with a fraction of the real work (10 vs 22 minutes). Every project
-  # must appear in exactly one part. Each part leaves a piece of the report.
+  # The suite split over parallel jobs, one per viewport project, each with its own database and servers.
+  # Not `--shard`: that cuts the test list in equal counts, but the all-off projects skip most of their
+  # tests, so one part ended up with a fraction of the real work (10 vs 22 minutes). Every project in
+  # playwright.config.ts must appear here exactly once. Each job leaves a piece of the report.
   e2e-shard:
-    name: Layout and accessibility, part ${{ matrix.part }}
+    name: Layout and accessibility, ${{ matrix.project }}
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { part: 1, projects: "--project=phone-small --project=phone" }
-          - { part: 2, projects: "--project=phone-landscape --project=tablet" }
-          - { part: 3, projects: "--project=tablet-landscape --project=laptop" }
-          - { part: 4, projects: "--project=desktop --project=wide" }
-          - { part: 5, projects: "--project=phone-all-off --project=desktop-all-off" }
+        project:
+          - phone-small
+          - phone
+          - phone-landscape
+          - tablet
+          - tablet-landscape
+          - laptop
+          - desktop
+          - wide
+          - phone-all-off
+          - desktop-all-off
 
     services:
       postgres:
@@ -182,13 +187,13 @@ jobs:
 
       # Playwright starts the API (Development: migrates + seeds the dev user) and Vite itself.
       - name: Layout and accessibility suite
-        run: npm run e2e -- ${{ matrix.projects }}
+        run: npm run e2e -- --project=${{ matrix.project }}
 
       - name: Upload this part of the report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-blob-${{ matrix.part }}
+          name: playwright-blob-${{ matrix.project }}
           path: frontend/bloom/blob-report
           retention-days: 1
 
