@@ -16,6 +16,7 @@ public class SavedMealConfiguration : IEntityTypeConfiguration<SavedMeal>
 
         builder.Property(m => m.UserId).IsRequired();
         builder.Property(m => m.Name).HasMaxLength(SavedMeal.MaxNameLength).IsRequired();
+        builder.Property(m => m.Icon).HasMaxLength(Food.MaxIconLength).IsRequired(false);
         builder.Property(m => m.CreatedAt).IsRequired();
         builder.Ignore(m => m.Totals);
 

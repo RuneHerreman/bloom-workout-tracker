@@ -1,4 +1,7 @@
 import { useMemo } from "react";
+import PageHeader from "../../../components/ui/PageHeader.tsx";
+import Vo2EstimateCard from "../components/Vo2EstimateCard.tsx";
+import { getVo2MaxEstimate } from "../api.ts";
 import { getHealth, peekHealth, type HealthData } from "../../health/api.ts";
 import { shiftDate } from "../../food/timeline.ts";
 import MetricPage from "../metric/MetricPage.tsx";
@@ -196,15 +199,32 @@ export function HeartRateMetric({ def }: { def: MetricDef }) {
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
 }
 
+/** A run of 5 km is the shortest best effort of 3 km and up that Bloom times. */
+const noEstimate = "No estimate yet. It needs a run of at least 5 km, recorded with GPS in the last 90 days. A health source that measures VO2 max works too.";
+
 export function Vo2MaxMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { data, loading, error, from } = useHealth(p);
-    const model = useMemo(() => dailyModel(p, data, loading, error, from, {
+    const today = p.realToday;
+    const asked = useLoad(`vo2-estimate|${today}`, () => getVo2MaxEstimate(today));
+    const estimate = asked.data?.estimate;
+    const needsRun = !!asked.data?.enabled && !asked.data.hasWatchValue;
+    const model = useMemo(() => dailyModel(p, data, loading || asked.loading, error, from, {
         days: h => h.heart.filter(x => x.vo2Max != null).map(x => ({ date: x.date, value: x.vo2Max! })),
         kind: "line", format: v => fmt(v, 1), unit: "ml/kg/min", upIsGood: true,
-        legend: "VO2 max", note: "Your watch's estimate of how much oxygen you can use; higher is fitter.", empty: noSource,
-    }), [p, data, loading, error, from]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+        legend: "VO2 max", note: "Your watch's estimate of how much oxygen you can use; higher is fitter.",
+        empty: needsRun ? noEstimate : noSource,
+    }), [p, data, loading, asked.loading, error, from, needsRun]);
+    const card = estimate && <Vo2EstimateCard estimate={estimate} />;
+    // Without watch readings in the range there's no chart to draw: the estimate is the page.
+    if (card && !model.loading && !model.error && model.empty)
+        return (
+            <div className="metric-page">
+                <PageHeader title={def.title} back={{ to: "/insights", label: "Insights" }} />
+                <div className="metric-body">{card}</div>
+            </div>
+        );
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)}>{card}</MetricPage>;
 }
 
 export function Spo2Metric({ def }: { def: MetricDef }) {

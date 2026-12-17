@@ -3,7 +3,28 @@ import { onSwrInvalidated } from "../../../utils/swrCache.ts";
 
 /** Every answer this session by key, so going back to a range already seen (1W, 1M, 1W) never asks again. Any write empties it. */
 const seen = new Map<string, unknown>();
-onSwrInvalidated(() => seen.clear());
+/** Requests still on their way by key: a preload and the page that opens meanwhile share one. */
+const pending = new Map<string, Promise<unknown>>();
+let generation = 0;
+onSwrInvalidated(() => { seen.clear(); pending.clear(); generation++; });
+
+function fetchOnce<T>(key: string, load: () => Promise<T>): Promise<T> {
+    const running = pending.get(key);
+    if (running) return running as Promise<T>;
+    const started = generation;
+    const request = load().then(data => {
+        // Asked before a write: fine to show to whoever waits for it, not to keep.
+        if (started === generation) seen.set(key, data);
+        return data;
+    }).finally(() => { if (pending.get(key) === request) pending.delete(key); });
+    pending.set(key, request);
+    return request;
+}
+
+/** Loads something a page is about to need, under the key its `useLoad` uses. A failure is left for the page to report. */
+export async function preload(what: { key: string; load: () => Promise<unknown> } | null): Promise<void> {
+    if (what && !seen.has(what.key)) await fetchOnce(what.key, what.load).catch(() => {});
+}
 
 interface Loaded<T> { key: string; data?: T; error?: string }
 
@@ -17,8 +38,8 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>, initial?:
     useEffect(() => {
         if (!key || seen.has(key)) return;
         let live = true;
-        load().then(
-            data => { seen.set(key, data); if (live) setState({ key, data }); },
+        fetchOnce(key, load).then(
+            data => { if (live) setState({ key, data }); },
             e => { if (live) setState({ key, error: e instanceof Error ? e.message : "Couldn't load this." }); });
         return () => { live = false; };
         // `load` is rebuilt every render; the key says when it means something new.

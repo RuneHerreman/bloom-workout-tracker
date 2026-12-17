@@ -33,8 +33,9 @@ public class GetWorkoutHeartRate(IUnitOfWork uow, ICurrentUser currentUser) : IU
         var start = rec.StartedAtUtc;
         var seconds = rec.ElapsedSeconds;
         // The activity's own heart rate (a chest strap) counts before the watch's samples, gaps filled and all.
-        var route = await uow.Repo<IActivityRouteRepository>().ByWorkout(workout.Value.Id, ct);
-        if (route.HasValue && FromRoute(route.Value, start, seconds) is { Count: > 0 } own) return Output(start, seconds, own);
+        var routes = await uow.Repo<IActivityRouteRepository>().AllOfWorkout(workout.Value.Id, ct);
+        var own = routes.Select(r => FromRoute(r, start, seconds)).FirstOrDefault(s => s.Count > 0);
+        if (own is not null) return Output(start, seconds, own);
         var repo = uow.Repo<IHeartRateDayRepository>();
         var days = new List<HeartRateDay>();
         for (var d = DateOnly.FromDateTime(start); d <= DateOnly.FromDateTime(rec.EndedAtUtc); d = d.AddDays(1))

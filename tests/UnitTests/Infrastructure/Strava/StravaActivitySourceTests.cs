@@ -7,14 +7,14 @@ namespace UnitTests.Infrastructure.Strava;
 
 public sealed class StravaActivitySourceTests
 {
-    private sealed class StubStrava(string activitiesJson) : HttpMessageHandler
+    private sealed class StubStrava(string activitiesJson, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         public List<string> Urls { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Urls.Add(request.RequestUri!.ToString());
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(activitiesJson, Encoding.UTF8, "application/json") });
+            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(activitiesJson, Encoding.UTF8, "application/json") });
         }
     }
 
@@ -36,5 +36,16 @@ public sealed class StravaActivitySourceTests
         Assert.Equal("Road Cycling", activities[0].Exercise);
         Assert.Equal(StravaSportTypes.Fallback, activities[1].Exercise);
         Assert.Contains("after=1777593600", Assert.Single(stub.Urls));
+    }
+
+    [Fact]
+    public async Task A_missing_track_is_empty_but_a_failed_request_throws_so_it_is_tried_again()
+    {
+        var activity = new Bloom.Application.Contracts.Ports.SourceActivity("1", "Run", "Outdoor Run", DateTime.UtcNow, 600, 600, 2000);
+        StravaActivitySource Answering(HttpStatusCode status) =>
+            new(new HttpClient(new StubStrava("{}", status)), Options.Create(new StravaOptions()), new StravaWebhookState(), new TestLogger<StravaActivitySource>());
+
+        Assert.Empty(await Answering(HttpStatusCode.NotFound).GetTrack("token", activity));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Answering(HttpStatusCode.BadGateway).GetTrack("token", activity));
     }
 }

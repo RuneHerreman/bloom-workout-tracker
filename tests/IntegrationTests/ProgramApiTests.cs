@@ -21,7 +21,7 @@ public class ProgramApiTests(PostgresFixture db)
         {
             name = $"Block {Guid.NewGuid():N}",
             days = new[] { new { weekday = "Monday", templateId } },
-            weeks = new[] { new { rirDelta = -1, setDelta = 0, deload = false } },
+            weeks = new[] { new { rir = 2, repsDelta = -1, setDelta = 0, deload = false } },
         });
         created.EnsureSuccessStatusCode();
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("program").GetProperty("id").GetGuid();
@@ -33,7 +33,8 @@ public class ProgramApiTests(PostgresFixture db)
             .EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == id);
         Assert.Equal("2026-12-07", program.GetProperty("startDate").GetString());
         Assert.Equal(templateId, program.GetProperty("days")[0].GetProperty("templateId").GetGuid());
-        Assert.Equal(-1, program.GetProperty("weeks")[0].GetProperty("rirDelta").GetInt32());
+        Assert.Equal(2, program.GetProperty("weeks")[0].GetProperty("rir").GetInt32());
+        Assert.Equal(-1, program.GetProperty("weeks")[0].GetProperty("repsDelta").GetInt32());
         Assert.Equal("2026-12-09", program.GetProperty("changes")[0].GetProperty("to").GetString());
 
         (await client.DeleteAsync($"/api/programs/{id}")).EnsureSuccessStatusCode();

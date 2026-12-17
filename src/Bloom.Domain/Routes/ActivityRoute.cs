@@ -23,6 +23,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
 
     public UserId UserId { get; private set; }
     public LoggedWorkoutId LoggedWorkoutId { get; private set; }
+    /// <summary>The exercise of the workout whose file this route is built from: each exercise with a file has its own route.</summary>
+    public int ExerciseOrder { get; private set; }
     /// <summary>The exercise the track belongs to (e.g. "Outdoor Run"), for filtering.</summary>
     public string Sport { get; private set; } = string.Empty;
     public DateTime StartedAt { get; private set; }
@@ -47,28 +49,41 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
     /// <summary>The fastest stretches inside the activity (see <see cref="ValueObjects.BestEfforts"/>); null until calculated.</summary>
     public BestEfforts? BestEfforts { get; private set; }
 
+    /// <summary>The weather when it started; null until fetched, and for activities indoors or without a clock.</summary>
+    public RouteWeather? Weather { get; private set; }
+    /// <summary>When the weather was last asked for; throttles retries.</summary>
+    public DateTime? WeatherLookedUpAt { get; private set; }
+
+    /// <summary>Exercise names with one of these words happen indoors (or nowhere real): no weather for them.</summary>
+    public static readonly IReadOnlyList<string> IndoorSportWords =
+        ["indoor", "treadmill", "virtual", "stationary", "spinning", "rowing machine", "elliptical", "stair"];
+
+    public static bool IsIndoorSport(string sport) => IndoorSportWords.Any(w => sport.Contains(w, StringComparison.OrdinalIgnoreCase));
+
     private ActivityRoute() { }
 
-    private ActivityRoute(ActivityRouteId id, UserId userId, LoggedWorkoutId workoutId) : base(id)
+    private ActivityRoute(ActivityRouteId id, UserId userId, LoggedWorkoutId workoutId, int exerciseOrder) : base(id)
     {
         UserId = userId;
         LoggedWorkoutId = workoutId;
+        ExerciseOrder = exerciseOrder;
     }
 
     public static ActivityRoute CreateProcessed(
         UserId userId, LoggedWorkoutId workoutId, string sport, DateTime startedAt, string sourceHash, DateTime now,
-        RouteStats stats, string polyline, RouteStreams streams)
+        RouteStats stats, string polyline, RouteStreams streams, int exerciseOrder = 0)
     {
-        var route = new ActivityRoute(EntityId.New<ActivityRouteId>(), userId, workoutId);
+        var route = new ActivityRoute(EntityId.New<ActivityRouteId>(), userId, workoutId, exerciseOrder);
         route.Describe(sport, startedAt);
         route.MarkProcessed(sourceHash, now, stats, polyline, streams);
         return route;
     }
 
     public static ActivityRoute CreateUnprocessable(
-        UserId userId, LoggedWorkoutId workoutId, string sport, DateTime startedAt, string sourceHash, DateTime now, string reason)
+        UserId userId, LoggedWorkoutId workoutId, string sport, DateTime startedAt, string sourceHash, DateTime now, string reason,
+        int exerciseOrder = 0)
     {
-        var route = new ActivityRoute(EntityId.New<ActivityRouteId>(), userId, workoutId);
+        var route = new ActivityRoute(EntityId.New<ActivityRouteId>(), userId, workoutId, exerciseOrder);
         route.Describe(sport, startedAt);
         route.MarkUnprocessable(sourceHash, now, reason);
         return route;
@@ -91,6 +106,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         HeartRateLookedUpAt = null;
         ZoneTimes = null; // counted from the old streams
         BestEfforts = null;
+        Weather = null; // the new track may start elsewhere or at another time
+        WeatherLookedUpAt = null;
         ValidateState();
     }
 
@@ -110,6 +127,8 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         HeartRateLookedUpAt = null;
         ZoneTimes = null;
         BestEfforts = null;
+        Weather = null;
+        WeatherLookedUpAt = null;
         ValidateState();
     }
 
@@ -206,6 +225,14 @@ public class ActivityRoute : AggregateRoot<ActivityRouteId>
         if (bestEfforts is not null && Status != RouteStatus.Processed)
             throw new InvalidOperationException("Only a processed route has best efforts.");
         BestEfforts = bestEfforts;
+    }
+
+    /// <summary>Stores what was found when the weather was asked for; null (nothing yet) is asked again later.</summary>
+    public void RecordWeather(RouteWeather? weather, DateTime now)
+    {
+        if (Status != RouteStatus.Processed) throw new InvalidOperationException("Only a processed route has weather.");
+        Weather = weather ?? Weather;
+        WeatherLookedUpAt = now;
     }
 
     /// <summary>The workout was renamed to another exercise or moved in time; the track itself is unchanged.</summary>

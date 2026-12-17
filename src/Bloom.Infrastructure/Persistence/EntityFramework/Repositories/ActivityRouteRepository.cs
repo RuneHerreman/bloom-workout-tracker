@@ -10,11 +10,16 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 public class ActivityRouteRepository(DomainDbContext context)
     : EfCoreGenericRepository<ActivityRoute, ActivityRouteId>(context), IActivityRouteRepository
 {
-    public async Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default)
+    public async Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, int? exerciseOrder = null, CancellationToken ct = default)
     {
-        var route = await Context.ActivityRoutes.FirstOrDefaultAsync(r => r.LoggedWorkoutId == workoutId, ct);
+        var query = Context.ActivityRoutes.Where(r => r.LoggedWorkoutId == workoutId);
+        if (exerciseOrder is { } order) query = query.Where(r => r.ExerciseOrder == order);
+        var route = await query.OrderBy(r => r.ExerciseOrder).FirstOrDefaultAsync(ct);
         return Optional.Of(route);
     }
+
+    public async Task<IReadOnlyList<ActivityRoute>> AllOfWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default) =>
+        await Context.ActivityRoutes.Where(r => r.LoggedWorkoutId == workoutId).OrderBy(r => r.ExerciseOrder).ToListAsync(ct);
 
     public async Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default)
     {
@@ -30,7 +35,7 @@ public class ActivityRouteRepository(DomainDbContext context)
         // Project to the few columns a heatmap needs, so the streams document is never read.
         return await query
             .OrderBy(r => r.StartedAt)
-            .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))
+            .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))
             .ToListAsync(ct);
     }
 
@@ -54,6 +59,25 @@ public class ActivityRouteRepository(DomainDbContext context)
             .Take(take)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ActivityRoute>> NeedingWeather(
+        UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default)
+    {
+        var query = Context.ActivityRoutes
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather == null
+                        && r.Stats!.StartedAtUtc != null && r.Stats.StartedAtUtc < startedBefore
+                        && (r.WeatherLookedUpAt == null || r.WeatherLookedUpAt < retryBefore));
+        foreach (var word in ActivityRoute.IndoorSportWords)
+        {
+            var pattern = $"%{word}%";
+            query = query.Where(r => !EF.Functions.ILike(r.Sport, pattern));
+        }
+
+        return await query
+            .OrderBy(r => r.WeatherLookedUpAt != null).ThenBy(r => r.WeatherLookedUpAt).ThenByDescending(r => r.StartedAt)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>
         await Context.ActivityRoutes
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.BestEfforts == null || r.BestEfforts.Version < version))
@@ -67,10 +91,10 @@ public class ActivityRouteRepository(DomainDbContext context)
         var rows = await Context.ActivityRoutes.AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.BestEfforts != null)
             .OrderBy(r => r.StartedAt)
-            .Select(r => new { r.LoggedWorkoutId, r.StartedAt, r.Sport, r.BestEfforts })
+            .Select(r => new { r.LoggedWorkoutId, r.ExerciseOrder, r.StartedAt, r.Sport, r.BestEfforts })
             .ToListAsync(ct);
         return [.. rows.Where(r => r.BestEfforts!.Efforts.Count > 0)
-            .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))];
+            .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))];
     }
 
     public async Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default)
@@ -85,16 +109,17 @@ public class ActivityRouteRepository(DomainDbContext context)
     public async Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
         await Context.ActivityRoutes.AsNoTracking()
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
-            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {
-        var upToDate = Context.ActivityRoutes.Where(r => r.UserId == userId && r.Version >= version).Select(r => r.LoggedWorkoutId);
+        var upToDate = Context.ActivityRoutes.Where(r => r.UserId == userId && r.Version >= version);
+        // A workout needs work when any of its exercises with a file has no up-to-date route of its own.
         return await Context.LoggedWorkouts.AsNoTracking()
             .Where(w => w.UserId == userId
-                        && w.LoggedExercises.Any(e => e.GpxData != null && e.GpxData != "")
-                        && !upToDate.Contains(w.Id))
+                        && w.LoggedExercises.Any(e => e.GpxData != null && e.GpxData != ""
+                                                      && !upToDate.Any(r => r.LoggedWorkoutId == w.Id && r.ExerciseOrder == e.Order)))
             .OrderBy(w => w.LoggedAt)
             .Select(w => w.Id)
             .Take(take)

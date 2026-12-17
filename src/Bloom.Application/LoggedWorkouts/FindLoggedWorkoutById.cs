@@ -18,7 +18,7 @@ public class FindLoggedWorkoutById(
 {
     public async Task<FindLoggedWorkoutByIdOutput> Execute(FindLoggedWorkoutByIdInput input, CancellationToken ct = default)
     {
-        var logs = await query.Fetch(
+        var logs = await query.FetchWithTracks(
             LoggedWorkoutDataFilters.ById(EntityId.New<LoggedWorkoutId>(input.LoggedWorkoutId)), ct
         );
 

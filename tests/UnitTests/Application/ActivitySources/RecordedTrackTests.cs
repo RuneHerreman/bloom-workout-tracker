@@ -23,16 +23,6 @@ public sealed class RecordedTrackTests : ActivitySourceTestBase
             new ActivityTrackPoint(Start.AddSeconds(i * 450), 50 + i * 0.005, 4, HeartRate: 140 + i * 4))];
     }
 
-    private async Task<LoggedWorkout> LoggedByHand(string name = "My run", DateTime? at = null)
-    {
-        var run = (await ExerciseRepository.ByName("Outdoor Run")).Value;
-        var set = new LoggedSetInput("Cardio", 0, TimeSpan.FromMinutes(30), 5m, "Km", null, null, null, null);
-        var workout = LoggedWorkout.Create(User.Id, name, [new LoggedExerciseInput(run.Id.Value, 0, [set], null).ToLoggedExercise()],
-            loggedAt: at ?? Start.AddMinutes(40));
-        await LoggedWorkoutRepository.Save(workout);
-        return workout;
-    }
-
     private Task<int> CatchUp(ActivitySourceConnection connection) => Importer().CatchUp(Source, connection, UnitOfWork, default);
 
     private Task<HandleActivityEventOutput> Handle(ActivityChange change) =>
@@ -40,30 +30,6 @@ public sealed class RecordedTrackTests : ActivitySourceTestBase
             .Execute(new HandleActivityEventInput(Source.Name, AccountId, ActivityId, change));
 
     private Task Backfill() => new BackfillActivityTracks(UnitOfWork, Sources, Importer(), CreateLogger<BackfillActivityTracks>()).Run(default);
-
-    private int Workouts => LoggedWorkoutRepository.All.Count;
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_workout_you_logged_yourself_gets_the_file_and_recording_instead_of_a_second_one(bool webhook)
-    {
-        var connection = await Connect();
-        var mine = await LoggedByHand();
-        SourceHasRun();
-
-        if (webhook) await Handle(ActivityChange.Created);
-        else await CatchUp(connection);
-
-        Assert.Equal(1, Workouts);
-        Assert.NotNull(mine.LoggedExercises.Single().GpxData);
-        Assert.Equal((Source.Name, 148), (mine.Activity!.Source, mine.Activity.AvgHeartRate));
-        Assert.Equal(InboxStatus.Merged, InboxActivityRepository.All.Single().Status);
-        Assert.Equal("My run", mine.Name);
-
-        await Handle(ActivityChange.Updated); // a rename at the source never makes the second workout after all
-        Assert.Equal(1, Workouts);
-    }
 
     [Fact]
     public async Task Merging_by_hand_keeps_the_track_even_when_you_logged_it_under_another_exercise()
@@ -78,26 +44,10 @@ public sealed class RecordedTrackTests : ActivitySourceTestBase
         SourceHasRun();
         await CatchUp(connection);
 
-        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(User.Id), CreateActivityInbox(), Importer(), Sources)
+        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(User.Id), CreateInboxTracks(Source))
             .Execute(new MergeInboxActivityInput(InboxActivityRepository.All.Single().Id.Value, mine.Id.Value));
 
         Assert.NotNull(mine.LoggedExercises.Single().GpxData);
-    }
-
-    [Fact]
-    public async Task With_two_candidates_it_waits_in_the_inbox()
-    {
-        await Connect();
-        await LoggedByHand("Morning");
-        await LoggedByHand("Also morning", Start.AddMinutes(90));
-        SourceHasRun();
-
-        await Handle(ActivityChange.Created);
-
-        Assert.Equal(2, Workouts);
-        Assert.Equal(InboxStatus.Pending, InboxActivityRepository.All.Single().Status);
-        await Handle(ActivityChange.Updated);
-        Assert.Equal(2, Workouts);
     }
 
     [Fact]
@@ -109,7 +59,7 @@ public sealed class RecordedTrackTests : ActivitySourceTestBase
         await CatchUp(connection);
         var item = InboxActivityRepository.All.Single();
 
-        await new AcceptInboxActivity(UnitOfWork, StubCurrentUser.With(User.Id), CreateActivityInbox(), Importer(), Sources)
+        await new AcceptInboxActivity(UnitOfWork, StubCurrentUser.With(User.Id), CreateActivityInbox(Source))
             .Execute(new AcceptInboxActivityInput(item.Id.Value));
 
         var workout = (await ImportedWorkout())!;

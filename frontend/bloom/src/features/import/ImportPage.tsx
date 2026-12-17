@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
     ArrowLeft, ArrowRight, BookOpen, Check, FileText, Loader2,
 } from "lucide-react";
@@ -29,6 +29,7 @@ import {
     choiceProblem, evidenceByKey, initialChoices, keyOf, prepareWorkouts, timesLogged, type Choice, type Fixes,
 } from "./importSession.ts";
 import "./import.css";
+import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 
 type Step = "file" | "exercises" | "review" | "importing" | "done";
@@ -131,6 +132,8 @@ function ImportPage() {
             setDateOrder(order);
             setBodyUnit(unit);
             setChoices(initialChoices(pl, catalog));
+            // A file without a single weight more likely has a column Bloom missed than only bodyweight sets: don't decide that for them.
+            setFixes({ fillReps: true, zeroWeight: p.workouts.some(w => w.exercises.some(e => e.sets.some(x => x.type !== "Cardio" && x.weight != null))) });
             const datesOk = !!order || !p.dateOrder.ambiguous;
             const unitOk = !!unit || !p.bodyUnit?.ambiguous;
             setDateConfirmed(datesOk);
@@ -244,8 +247,7 @@ function ImportPage() {
         <div className="imp">
             <HeaderComponent
                 title={macroFactor ? "Import from MacroFactor" : "Import"}
-                
-                action={<Link className="imp-btn ghost" to="/docs/import" target="_blank"><BookOpen size={15} /> Import format</Link>}
+                action={<Button variant="soft" to="/docs/import" newTab icon={<BookOpen aria-hidden />}>Import guide</Button>}
             />
 
             <div className="imp-body">
@@ -284,8 +286,8 @@ function ImportPage() {
                         <Card as="div" className="imp-center">
                             <p>{plan.newWorkouts.length === 0 ? "Everything in this file is already in your account." : "No exercises to match."}</p>
                             <div className="imp-row">
-                                <button className="imp-btn ghost" onClick={reset}><ArrowLeft size={15} /> Choose another file</button>
-                                {plan.newWorkouts.length > 0 && <button className="imp-btn primary" onClick={() => setStep("review")}>Review import <ArrowRight size={15} /></button>}
+                                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={reset}>Choose another file</Button>
+                                {plan.newWorkouts.length > 0 && <Button variant="primary" iconEnd={<ArrowRight aria-hidden />} onClick={() => setStep("review")}>Review import</Button>}
                             </div>
                         </Card>
                     ) : (

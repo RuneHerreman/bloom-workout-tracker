@@ -17,13 +17,15 @@ public sealed record HandleActivityEventInput(string Source, string ExternalAcco
 
 public enum ActivityEventOutcome
 {
-    /// <summary>Unknown account, the source switched off, or the person has Cardio &amp; routes off: nothing was done.</summary>
+    /// <summary>Unknown account, or the person has Cardio &amp; routes off: nothing was done.</summary>
     Ignored,
     Imported,
     Updated,
     Deleted,
     /// <summary>Nothing to do: the activity is gone from the source, or there was no workout to delete.</summary>
     NothingToDo,
+    /// <summary>The person's rules want to see it first: it waits in the inbox.</summary>
+    Queued,
 }
 
 public sealed record HandleActivityEventOutput(ActivityEventOutcome Outcome);
@@ -78,7 +80,21 @@ public class HandleActivityEvent(
             return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
         }
 
-        var result = await importer.Upsert(source, token, activity, conn.UserId, uow, ct, conn);
+        // A new activity goes through the same inbox rules as a sync. One the inbox already has stays as it is there:
+        // waiting, or dismissed for good.
+        var logged = await uow.Repo<ILoggedWorkoutRepository>().ByExternalId(conn.UserId, ActivityWorkoutMapper.ExternalId(input.Source, activity.Id), ct);
+        if (!logged.HasValue)
+        {
+            if ((await uow.Repo<IInboxActivityRepository>().KnownIds(conn.UserId, input.Source, [activity.Id], ct)).Count > 0)
+                return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
+            if (await ActivityImporter.WaitsInInbox(source, activity, conn, uow, ct))
+            {
+                await uow.Do(ct);
+                return new HandleActivityEventOutput(ActivityEventOutcome.Queued);
+            }
+        }
+
+        var result = await importer.Upsert(source, token, activity, conn.UserId, uow, ct);
         return new HandleActivityEventOutput(result switch
         {
             UpsertResult.Created => ActivityEventOutcome.Imported,

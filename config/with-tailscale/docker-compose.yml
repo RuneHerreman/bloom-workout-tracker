@@ -31,6 +31,10 @@ services:
       - DataProtection__KeysPath=/keys
     volumes:
       - tailscale-dataprotection-keys:/keys
+    # Google Health webhooks: the service account key (README, "Public webhooks"). Uncomment these and the top-level
+    # `secrets:` block below once google-health-sa.json is next to this file.
+    # secrets:
+    #   - google-health-sa
     depends_on:
       bloom-db:
         condition: service_healthy
@@ -102,3 +106,7 @@ volumes:
 networks:
   bloom-network:
     driver: bridge
+
+# secrets:
+#   google-health-sa:
+#     file: ./google-health-sa.json

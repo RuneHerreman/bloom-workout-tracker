@@ -10,6 +10,8 @@ import { summarizeSession } from "../sessionSummary.ts";
 import { formatVolume } from "../../dashboard/transforms.ts";
 import { formatDuration } from "../../insights/analysis.ts";
 import BodyMap from "./BodyMap.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
+import type { Tile } from "../../activity/summaryTiles.ts";
 import { ChevronDown } from "lucide-react";
 
 const OPEN_KEY = "bloom.logSummary.musclesOpen";
@@ -33,7 +35,20 @@ interface LogSummaryProps {
     extraStat?: ReactNode;
     /** More rows under Muscles, in the same style (the recorded heart rate). */
     extraRows?: ReactNode;
+    /** A session still being logged: volume, sets and records count only the sets something was typed into. */
+    draft?: boolean;
+    /** The route's numbers (distance, pace, time, elevation, heart rate): they replace the typed distance and time. */
+    routeTiles?: Tile[];
+    /** Those numbers are still on their way: their tiles are there, empty. */
+    routeLoading?: boolean;
 }
+
+/** What nearly every route has besides distance and time. */
+const ROUTE_TILES = ["Avg pace", "Elevation", "Avg HR"];
+
+/** A set something was typed into (a grey number from last time alone doesn't count yet). */
+const typedIn = (set: LoggedExercise["sets"][number]) =>
+    set.reps != null || set.weight != null || set.rir != null || set.duration != null || set.distance != null;
 
 /** Muscles listed before "Show all". */
 const MUSCLE_ROWS = 6;
@@ -48,7 +63,7 @@ const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 
  * with last time, and which muscles took the work. Follows the edits as you type
  * (empty fields count as last time's numbers, as they save).
  */
-function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat, extraRows }: LogSummaryProps) {
+function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat, extraRows, draft = false, routeTiles, routeLoading = false }: LogSummaryProps) {
     const [active, setActive] = useState<string | null>(null);
     const [showAll, setShowAll] = useState(false);
     // Closed until asked for, so the sets are near the top; stays how you left it.
@@ -66,14 +81,21 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
 
     const bodyWeight = useBodyWeight();
     const bodyKg = bodyWeight(loggedAt);
-    const s = useMemo(
+    // The plan (every set, grey numbers included) says which muscles; the numbers only count what was done.
+    const plan = useMemo(
         () => summarizeSession(name, loggedAt, withLoads(resolveHints(exercises), exerciseInfo, bodyKg), exerciseInfo, history),
         [bodyKg, name, loggedAt, exercises, exerciseInfo, history],
     );
+    const done = useMemo(() => {
+        if (!draft) return plan;
+        const typed = exercises.map(ex => ({ ...ex, sets: ex.sets.filter(typedIn) })).filter(ex => ex.sets.length > 0);
+        return summarizeSession(name, loggedAt, withLoads(resolveHints(typed), exerciseInfo, bodyKg), exerciseInfo, history);
+    }, [draft, plan, bodyKg, name, loggedAt, exercises, exerciseInfo, history]);
+    const s = { ...done, muscles: plan.muscles };
 
-    const hasStrength = s.workingSets > 0;
-    const hasCardio = s.distanceKm > 0 || s.minutes > 0;
-    if (!hasStrength && !hasCardio) return null;
+    const hasStrength = plan.workingSets > 0;
+    const hasCardio = plan.distanceKm > 0 || plan.minutes > 0;
+    if (!hasStrength && !hasCardio && !routeTiles && !routeLoading) return null;
 
     const volume = formatVolume(s.volumeKg);
     const change = s.previous && s.previous.volumeKg > 0 && s.volumeKg > 0
@@ -100,7 +122,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                 {hasStrength && (
                     <div className="ui-stat">
                         <dt>Volume</dt>
-                        <dd>{volume.value}<span className="ui-stat-unit"> {volume.unit === "tonnes" ? "t" : "kg"}</span>
+                        <dd>{s.volumeKg > 0 ? <>{volume.value}<span className="ui-stat-unit"> {volume.unit === "tonnes" ? "t" : "kg"}</span></> : "–"}
                             {change !== null && s.previous && (
                                 <span className="log-summary-delta" title={`Compared with ${shortDate(s.previous.loggedAt)}`}>
                                     <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
@@ -115,21 +137,33 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                 {hasStrength && (
                     <div className="ui-stat">
                         <dt>Sets</dt>
-                        <dd>{s.workingSets}</dd>
+                        <dd>{draft ? `${s.workingSets} / ${plan.workingSets}` : s.workingSets}</dd>
                     </div>
                 )}
-                {hasCardio && s.distanceKm > 0 && (
+                {routeTiles?.map(t => (
+                    <div key={t.label} className="ui-stat">
+                        <dt>{t.label}</dt>
+                        <dd>{t.value}{t.unit && <span className="ui-stat-unit"> {t.unit}</span>}</dd>
+                    </div>
+                ))}
+                {!routeTiles && hasCardio && plan.distanceKm > 0 && (
                     <div className="ui-stat">
                         <dt>Distance</dt>
                         <dd>{s.distanceKm.toLocaleString("en-GB", { maximumFractionDigits: 1 })}<span className="ui-stat-unit"> km</span></dd>
                     </div>
                 )}
-                {hasCardio && s.minutes > 0 && (
+                {!routeTiles && hasCardio && plan.minutes > 0 && (
                     <div className="ui-stat">
                         <dt>Time</dt>
                         <dd className="log-summary-text">{formatDuration(Math.round(s.minutes))}</dd>
                     </div>
                 )}
+                {routeLoading && ROUTE_TILES.map(label => (
+                    <div key={label} className="ui-stat" aria-busy="true">
+                        <dt>{label}</dt>
+                        <dd><Skeleton width="3rem" height="1.3em" /></dd>
+                    </div>
+                ))}
                 {s.records.length > 0 && (
                     <div className="ui-stat" title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n")}>
                         <dt>{s.records.length === 1 ? "Record" : "Records"}</dt>

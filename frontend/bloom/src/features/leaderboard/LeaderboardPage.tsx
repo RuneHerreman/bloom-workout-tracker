@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Trophy, Sprout, Flame, CalendarDays, Dumbbell, EyeOff } from "lucide-react";
+import { Trophy, Sprout, Flame, CalendarDays, Dumbbell, EyeOff } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
@@ -8,6 +8,13 @@ import Card from "../../components/ui/Card.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
+import Button from "../../components/ui/Button.tsx";
+import EmptyState from "../../components/ui/EmptyState.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
+import PeriodSwitcher from "../../components/ui/PeriodSwitcher.tsx";
+import Sheet from "../../components/ui/Sheet.tsx";
+import Segmented from "../../components/general/Segmented.tsx";
+import { formatKg, formatNumber } from "../review/format.ts";
 import { getLeaderboard, metricValue, METRICS, type Leaderboard, type LeaderboardEntry, type LeaderboardMetric } from "./api.ts";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
@@ -20,14 +27,35 @@ interface Ranked extends LeaderboardEntry {
 
 const METRIC_ICONS = { volume: Dumbbell, prs: Flame, days: CalendarDays } as const;
 
-function formatValue(value: number, metric: LeaderboardMetric): string {
-    if (metric !== "volume") return String(value);
-    if (value >= 10_000) return `${(value / 1000).toFixed(1)} t`;
-    return `${Math.round(value).toLocaleString("en-US")} kg`;
-}
+const PODIUM = 3;
+
+const formatValue = (value: number, metric: LeaderboardMetric) => metric === "volume" ? formatKg(value) : formatNumber(value, 0);
 
 function monthLabel(year: number, month: number): string {
-    return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+    return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+const monthOnly = (year: number, month: number) =>
+    new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+
+/** Everything the leaderboard shares about one person this month, with their place in each ranking. */
+function PersonStats({ person, entries }: { person: LeaderboardEntry; entries: LeaderboardEntry[] }) {
+    const place = (metric: LeaderboardMetric) => {
+        const { ranked } = rank(entries, metric);
+        const own = ranked.find(e => e.username === person.username);
+        return own && ranked.length > 1 ? `#${own.rank} of ${ranked.length}` : undefined;
+    };
+    return (
+        <div className="lb-person">
+            <StatGrid stats={[
+                { label: "Volume", value: formatValue(person.totalVolumeKg, "volume"), note: place("volume") },
+                { label: "New PRs", value: person.newPrs, note: place("prs") },
+                { label: "Active days", value: person.activeDays, note: place("days") },
+                { label: "Workouts", value: person.workouts },
+            ]} />
+            {person.isCurrentUser && <div className="lb-person-more"><Button variant="soft" to="/insights/lifts?show=heaviest">See your records</Button></div>}
+        </div>
+    );
 }
 
 /** Competition ranking (1, 1, 3) over users with activity; inactive users are split out. */
@@ -62,6 +90,14 @@ function LeaderboardContent() {
     const data = settled?.data ?? null;
     const error = settled?.error ?? null;
 
+    const [attempt, setAttempt] = useState(0);
+    const [open, setOpen] = useState<LeaderboardEntry | null>(null);
+    const anchor = useRef<HTMLElement | null>(null);
+    function show(e: LeaderboardEntry, from: HTMLElement) {
+        anchor.current = from;
+        setOpen(e);
+    }
+
     const isCurrentMonth = period.year === current.year && period.month === current.month;
 
     useEffect(() => {
@@ -71,7 +107,7 @@ function LeaderboardContent() {
             .then(d => { if (!cancelled) setResult({ key, data: d }); })
             .catch(() => { if (!cancelled) setResult({ key, error: "Couldn't load the leaderboard." }); });
         return () => { cancelled = true; };
-    }, [period.year, period.month]);
+    }, [period.year, period.month, attempt]);
 
     function shift(delta: number) {
         setPeriod(p => {
@@ -81,7 +117,9 @@ function LeaderboardContent() {
     }
 
     const { ranked, idle } = useMemo(() => rank(data?.entries ?? [], metric), [data, metric]);
-    const podium = ranked.slice(0, 3);
+    // A podium takes three people; with fewer the list says it all.
+    const podium = ranked.length >= PODIUM ? ranked.slice(0, PODIUM) : [];
+    const listed = ranked.slice(podium.length);
     const max = ranked[0]?.value ?? 0;
     const me = ranked.find(e => e.isCurrentUser);
     const meIdle = idle.find(e => e.isCurrentUser);
@@ -100,33 +138,16 @@ function LeaderboardContent() {
             <HeaderComponent
                 title="Leaderboard"
                 action={
-                    <div className="lb-month-switch" aria-label="Choose month">
-                        <button type="button" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
-                        <span className="lb-month-label" aria-live="polite">{monthLabel(period.year, period.month)}</span>
-                        <button type="button" onClick={() => shift(1)} disabled={isCurrentMonth} aria-label="Next month"><ChevronRight size={16} /></button>
-                    </div>
+                    <PeriodSwitcher unit="month" value={monthLabel(period.year, period.month)} onPrevious={() => shift(-1)} onNext={() => shift(1)} nextDisabled={isCurrentMonth} />
                 }
             />
 
             <div className="lb-body">
                 <div className="lb-toolbar">
-                    <div className="segmented" role="tablist" aria-label="Ranking metric">
-                        {METRICS.map(m => {
-                            const Icon = METRIC_ICONS[m.value];
-                            return (
-                                <button
-                                    key={m.value}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={metric === m.value}
-                                    className={`segmented-item lb-tab${metric === m.value ? " active" : ""}`}
-                                    onClick={() => setMetric(m.value)}
-                                >
-                                    <Icon size={14} /> {m.label}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <Segmented label="Ranking metric" value={metric} onChange={setMetric} options={METRICS.map(m => {
+                        const Icon = METRIC_ICONS[m.value];
+                        return { value: m.value, label: <span className="lb-tab"><Icon size={14} aria-hidden /> {m.label}</span> };
+                    })} />
                     <span className="lb-toolbar-hint">
                         {metricInfo.describe}
                         <InfoHint title="How it's scored" label="How the leaderboard is scored">
@@ -135,12 +156,12 @@ function LeaderboardContent() {
                                 <li><b>New PRs</b> beat your best from any earlier month</li>
                                 <li><b>Active days</b> distinct days you logged a workout</li>
                             </ul>
-                            <p>Months run on UTC. Only usernames and totals are shared.</p>
+                            <p>Sets over 1,000 kg count as a typo and don't score. Only usernames and totals are shared.</p>
                         </InfoHint>
                     </span>
                 </div>
 
-                {error && <div className="error-banner">{error}</div>}
+                {error && <LoadFailed onRetry={() => { setResult(null); setAttempt(a => a + 1); }}>{error}</LoadFailed>}
 
                 {hidden && (
                     <Card className="lb-hidden-hint" role="note">
@@ -166,44 +187,39 @@ function LeaderboardContent() {
                         {[0, 1, 2, 3].map(i => <Skeleton key={i} height="3.25rem" radius="var(--radius-lg)" />)}
                     </div>
                 ) : data && ranked.length === 0 ? (
-                    <Card className="lb-empty">
-                        <Sprout size={36} className="lb-empty-icon" />
-                        <p className="lb-empty-title">Nothing has bloomed yet</p>
-                        <p className="lb-empty-sub">
-                            {isCurrentMonth
-                                ? `No one has scored any ${metricInfo.label.toLowerCase()} in ${monthLabel(period.year, period.month)} — log a workout to take first place.`
-                                : `No ${metricInfo.label.toLowerCase()} were recorded in ${monthLabel(period.year, period.month)}.`}
-                        </p>
-                    </Card>
+                    <EmptyState variant="block" icon={<Sprout size={20} />} action={isCurrentMonth && <Button variant="soft" to="/logbook">Log a workout</Button>}>
+                        {metricInfo.none} in {monthOnly(period.year, period.month)}{isCurrentMonth ? " yet" : ""}.
+                    </EmptyState>
                 ) : data && (
                     <>
-                        <Card as="section" aria-label="This month together">
+                        {ranked.length > 1 && <Card as="section" aria-label="This month together">
                             <StatGrid stats={[
                                 { label: "Lifted together", value: formatValue(totals.volume, "volume") },
                                 { label: "New PRs", value: totals.prs },
                                 { label: "Workouts", value: totals.workouts },
                             ]} />
-                        </Card>
+                        </Card>}
 
-                        <ol className="lb-podium" aria-label="Top three">
+                        {podium.length > 0 && <ol className="lb-podium" aria-label="Top three">
                             {[1, 0, 2].map(i => {
                                 const e = podium[i];
-                                if (!e) return <li key={i} className={`lb-podium-slot place-${i + 1} empty`} aria-hidden />;
                                 return (
-                                    <li key={e.username} className={`lb-podium-slot place-${i + 1}${e.isCurrentUser ? " me" : ""}`}>
-                                        {i === 0 && <Trophy size={18} className="lb-crown" aria-hidden />}
-                                        <Initial name={e.username} size="lg" />
-                                        <span className="lb-podium-name">{e.username}{e.isCurrentUser && <em> (you{e.isHidden ? ", hidden" : ""})</em>}</span>
-                                        <span className="lb-podium-value">{formatValue(e.value, metric)}</span>
-                                        <div className="lb-podium-block">
-                                            <span className="lb-podium-rank">{e.rank}</span>
-                                        </div>
+                                    <li key={e.username} className={`lb-podium-place place-${i + 1}${e.isCurrentUser ? " me" : ""}`}>
+                                        <button type="button" className="lb-podium-slot" aria-haspopup="dialog" onClick={ev => show(e, ev.currentTarget)}>
+                                            {i === 0 && <Trophy size={18} className="lb-crown" aria-hidden />}
+                                            <Initial name={e.username} size="lg" />
+                                            <span className="lb-podium-name">{e.username}{e.isCurrentUser && <em> (you{e.isHidden ? ", hidden" : ""})</em>}</span>
+                                            <span className="lb-podium-value">{formatValue(e.value, metric)}{metric !== "volume" && <small> {metricInfo.unit}</small>}</span>
+                                            <span className="lb-podium-block">
+                                                <span className="lb-podium-rank">{e.rank}</span>
+                                            </span>
+                                        </button>
                                     </li>
                                 );
                             })}
-                        </ol>
+                        </ol>}
 
-                        {me && me.rank > 3 && (
+                        {me && listed.includes(me) && ranked.length > PODIUM && (
                             <Card className="lb-you">
                                 <span>You're <b>#{me.rank}</b> of {ranked.length}</span>
                                 {ahead && (
@@ -215,14 +231,15 @@ function LeaderboardContent() {
                         )}
                         {meIdle && (
                             <Card className="lb-you">
-                                <span>You haven't scored any {metricInfo.label.toLowerCase()} this month yet.</span>
+                                <span>{metricInfo.none} from you in {monthOnly(period.year, period.month)}{isCurrentMonth ? " yet" : ""}.</span>
                             </Card>
                         )}
 
-                        <ListCard label="Ranking">
-                            {ranked.map(e => (
+                        {listed.length > 0 && <ListCard label="Ranking">
+                            {listed.map(e => (
                                 <ListCardItem
                                     key={e.username}
+                                    onClick={ev => show(e, ev.currentTarget)}
                                     className={e.isCurrentUser ? "lb-row me" : "lb-row"}
                                     leading={<><span className={`lb-rank${e.rank <= 3 ? ` top-${e.rank}` : ""}`}>{e.rank}</span><Initial name={e.username} /></>}
                                     trailing={<span className="lb-row-value">{formatValue(e.value, metric)}{metric !== "volume" && <small> {metricInfo.unit}</small>}</span>}
@@ -243,16 +260,21 @@ function LeaderboardContent() {
                                     </span>
                                 </ListCardItem>
                             ))}
-                        </ListCard>
+                        </ListCard>}
 
                         {idle.length > 0 && (
                             <p className="lb-idle">
-                                <Sprout size={13} /> Yet to sprout: {idle.map(e => e.isCurrentUser ? `${e.username} (you${e.isHidden ? ", hidden" : ""})` : e.username).join(", ")}
+                                Nothing yet: {idle.map(e => e.isCurrentUser ? `${e.username} (you${e.isHidden ? ", hidden" : ""})` : e.username).join(", ")}
                             </p>
                         )}
                     </>
                 )}
             </div>
+            {open && data && (
+                <Sheet title={open.isCurrentUser ? "You" : open.username} subtitle={monthLabel(period.year, period.month)} anchor={anchor} onClose={() => setOpen(null)} width={22}>
+                    <PersonStats person={open} entries={data.entries} />
+                </Sheet>
+            )}
         </div>
     );
 }

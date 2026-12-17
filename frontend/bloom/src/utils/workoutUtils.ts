@@ -31,9 +31,11 @@ export function displayDuration(raw: string | null): string {
     return `${s ?? 0}s`;
 }
 
+/** "5 Dec 2026": day first, like every other date in Bloom; the year is left out when it's this year. */
 export function formatDate(isoString: string): string {
-    return new Date(isoString).toLocaleDateString("en-US", {
-        month: "short", day: "numeric", year: "numeric",
+    const d = new Date(isoString);
+    return d.toLocaleDateString("en-GB", {
+        day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}),
     });
 }
 

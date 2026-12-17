@@ -12,9 +12,15 @@ public static class Module
     public const string ImportIdeasCommand = "import-meal-ideas";
 
     /// <summary>Generic foods (USDA) next to Open Food Facts behind one <see cref="IFoodDatabase"/>. Needs the Open Food Facts module.</summary>
-    public static IServiceCollection AddGenericFoodsModule(this IServiceCollection services)
+    public static IServiceCollection AddGenericFoodsModule(this IServiceCollection services, IConfiguration configuration)
     {
+        // Seed data: the USDA downloads are fetched and imported in the background when they're not all there.
+        services.Configure<GenericFoodSeedOptions>(configuration.GetSection(GenericFoodSeedOptions.SectionName));
+        services.AddHttpClient(GenericFoodSeeder.HttpClientName, c => c.Timeout = TimeSpan.FromMinutes(10));
+        services.AddHostedService<GenericFoodSeeder>();
+
         services.AddScoped<GenericFoodDatabase>();
+        services.AddScoped<IGenericFoods>(sp => sp.GetRequiredService<GenericFoodDatabase>());
         services.AddScoped<GenericFoodImporter>();
         services.AddScoped<MealIdeaImporter>();
         services.AddScoped<IMealIdeas, StoredMealIdeas>();

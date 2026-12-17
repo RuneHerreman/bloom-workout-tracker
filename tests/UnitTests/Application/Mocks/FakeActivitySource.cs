@@ -18,6 +18,9 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
     /// <summary>Makes every track request fail, like a rate limit or an outage.</summary>
     public bool TracksFail { get; set; }
 
+    /// <summary>The GPS track every activity has.</summary>
+    public IReadOnlyList<ActivityTrackPoint> Track { get; set; } = [];
+
     /// <summary>Awaited before every track fetch: lets a test hold an import between its "already there?" check and its save.</summary>
     public Func<Task>? BeforeTrack { get; set; }
 
@@ -56,6 +59,6 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
     {
         if (BeforeTrack is not null) await BeforeTrack();
         if (TracksFail) throw new HttpRequestException("no streams right now");
-        return Tracks.GetValueOrDefault(activity.Id, []);
+        return Tracks.GetValueOrDefault(activity.Id, Track);
     }
 }

@@ -6,8 +6,11 @@ import PwaStatus from './components/general/PwaStatus.tsx'
 import RouteError from './components/general/RouteError.tsx'
 import { trackKeyboard } from './utils/keyboard.ts'
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { prefetchOpeningRoute } from './routePrefetch.ts'
 
 trackKeyboard();
+// The opening page's code downloads alongside the session check instead of after it.
+prefetchOpeningRoute(window.location.pathname);
 
 const router = createBrowserRouter([{ path: "*", element: <App />, errorElement: <RouteError /> }]);
 

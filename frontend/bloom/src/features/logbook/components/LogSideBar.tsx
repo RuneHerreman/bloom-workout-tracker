@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useDeferredValue, memo, type PointerEvent as ReactPointerEvent } from "react";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import Button from "../../../components/ui/Button.tsx";
@@ -29,6 +29,8 @@ interface LogSideBarProps {
     syncStates?: ReadonlyMap<string, SyncState>;
     loading: boolean;
     onSelect: (id: string) => void;
+    /** The pointer rests on a card, or a finger lands on it: it is probably opened next. */
+    onPreload?: (id: string) => void;
     /** Selection mode, for deleting many logs at once (e.g. what a source logged by mistake). */
     selecting?: boolean;
     onStopSelecting?: () => void;
@@ -39,7 +41,7 @@ interface LogSideBarProps {
  * Memoised, with pages of cards: with a few hundred logs, rendering every card
  * on each keystroke, filter click or logbook update made the page stutter.
  */
-function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
+function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, onPreload, selecting = false, onStopSelecting, onDeleteMany }: LogSideBarProps) {
     const [activeFilters, setActiveFilters] = useState<Set<LogFilterType>>(new Set());
     const [sources, setSources] = useState<string[]>([]);
     const [routes, setRoutes] = useState<("with" | "without")[]>([]);
@@ -56,6 +58,14 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, se
     const latestSelect = useRef(onSelect);
     const selectingRef = useRef(selecting);
     useLayoutEffect(() => { latestSelect.current = onSelect; selectingRef.current = selecting; });
+    // Passing over the list on the way elsewhere asks for nothing; resting on a card does.
+    const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(hintTimer.current), []);
+    function hint(e: ReactPointerEvent, delay: number) {
+        clearTimeout(hintTimer.current);
+        const id = (e.target as Element).closest<HTMLElement>("[data-id]")?.dataset.id;
+        if (id && !selecting && (delay === 0 || e.pointerType === "mouse")) hintTimer.current = setTimeout(() => onPreload?.(id), delay);
+    }
     const select = useCallback((id: string) => {
         if (!selectingRef.current) { latestSelect.current(id); return; }
         setConfirming(false);
@@ -168,7 +178,8 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, se
                     )}
                 </div>
             </div>
-            <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label="Workouts">
+            <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label="Workouts"
+                onPointerOver={e => hint(e, 80)} onPointerDown={e => hint(e, 0)} onPointerLeave={() => clearTimeout(hintTimer.current)}>
                 {draft && !selecting && (
                     <LogSidebarCard
                         log={draft}
@@ -179,7 +190,7 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, se
                     />
                 )}
                 {loading ? (
-                    <SidebarSkeleton />
+                    <SidebarSkeleton count={12} />
                 ) : visible.length === 0 ? (
                     <p className="feature-sidebar-empty">
                         {logs.length === 0 ? "No logs yet — start your first workout." : "No logs match your search."}

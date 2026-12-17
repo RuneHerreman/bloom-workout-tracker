@@ -28,8 +28,12 @@ import StatGrid from "../../components/ui/StatGrid.tsx";
 import Legend from "../../components/ui/Legend.tsx";
 import ChartReadout from "../../components/ui/ChartReadout.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
+import PeriodSwitcher from "../../components/ui/PeriodSwitcher.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import Chip from "../../components/ui/Chip.tsx";
+import AddChip from "../../components/ui/AddChip.tsx";
+import DatePicker from "../../components/ui/DatePicker.tsx";
 import ReorderList from "../../components/ui/ReorderList.tsx";
 import MoreLink from "../../components/ui/MoreLink.tsx";
 import InlineArrow from "../../components/ui/InlineArrow.tsx";
@@ -138,9 +142,9 @@ const FOODS: DemoFood[] = [
 const LOG_MONTHS: { label: string; count: number; logs: { name: string; meta: string; type: string; active?: boolean }[] }[] = [
     { label: "December", count: 1, logs: [{ name: "First day back ouleh", meta: "6d ago · 4 ex · 9 sets", type: "strength", active: true }] },
     { label: "November", count: 3, logs: [
-        { name: "Legs", meta: "Nov 18, 2026 · 5 ex · 15 sets", type: "strength" },
-        { name: "Pull", meta: "Nov 6, 2026 · 4 ex · 12 sets", type: "strength" },
-        { name: "Walk", meta: "Sep 11, 2026 · 1 ex · 1 set", type: "cardio" },
+        { name: "Legs", meta: "18 Nov · 5 ex · 15 sets", type: "strength" },
+        { name: "Pull", meta: "6 Nov · 4 ex · 12 sets", type: "strength" },
+        { name: "Walk", meta: "11 Sep · 1 ex · 1 set", type: "cardio" },
     ] },
 ];
 
@@ -254,6 +258,7 @@ function FormsDemo() {
     const [on, setOn] = useState(true);
     const [off, setOff] = useState(false);
     const [unit, setUnit] = useState("kg");
+    const [galleryDate, setGalleryDate] = useState("");
     const [lift, setLift] = useState("");
     const [q, setQ] = useState("");
     const [types, setTypes] = useState<string[]>(["strength"]);
@@ -268,7 +273,7 @@ function FormsDemo() {
                         <Field label="First name"><Input defaultValue="Frans" /></Field>
                         <Field label="Body weight" info="Used for relative strength and calorie estimates."><Input inputMode="decimal" defaultValue="80" suffix="kg" /></Field>
                         <Field label="Goal type"><Select value={unit} onChange={setUnit} options={[{ value: "kg", label: "Lift a weight" }, { value: "reps", label: "Do more reps" }, { value: "time", label: "Run a distance faster" }]} /></Field>
-                        <Field label="Target date" hint="Optional"><Input type="date" /></Field>
+                        <Field label="Target date" hint="Optional"><DatePicker value={galleryDate} onChange={setGalleryDate} /></Field>
                         <Field label="Email" error="That isn't an email address"><Input defaultValue="frans@" /></Field>
                         <Field label="Disabled"><Input disabled defaultValue="Can't touch this" /></Field>
                         <Field label="Exercise (Combobox: a long list, type to search)" wide>
@@ -301,6 +306,8 @@ function FormsDemo() {
                         <FilterMenu label="Muscles" options={MUSCLES} selected={muscles} onChange={setMuscles} />
                         <Button icon={<Plus aria-hidden />}>New</Button>
                         <FilterMenu label="Sort" single options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }, { value: "vol", label: "Most volume" }]} selected={sort} onChange={setSort} />
+                        <FilterMenu label="Sort" single trigger={{ content: "Own trigger", className: "ui-btn soft" }}
+                            options={[{ value: "new", label: "Newest first" }, { value: "old", label: "Oldest first" }]} selected={sort} onChange={setSort} />
                     </Toolbar>
                 </Card>
                 <div className="gallery-row">
@@ -357,7 +364,14 @@ function UiGalleryPage() {
                     <PageHeader title="Hiking" subtitle="Sat 12 Dec, 19.72 km" back={{ to: "/logbook", label: "Logbook" }} actions={<button type="button" className="gallery-btn">Edit</button>} />
                 </Demo>
 
-                <Demo name="SectionHeader" note="serif title, faint hairline, optional more link">
+                <Demo name="PeriodSwitcher" note="weeks, months or years, in the page header">
+                    <PeriodSwitcher unit="month" value="December 2026" onPrevious={() => undefined} onNext={() => undefined} nextDisabled />
+                    <PeriodSwitcher unit="week" value="2026 W51" onPrevious={() => undefined} onNext={() => undefined} jump={{ date: "2026-12-14", onPick: () => undefined }} />
+                </Demo>
+                <Demo name="LoadFailed" note="data that didn't load: one line and a way to try again">
+                    <LoadFailed onRetry={() => undefined}>Couldn't load the leaderboard.</LoadFailed>
+                </Demo>
+                <Demo name="SectionHeader" note="title, faint hairline, optional more link">
                     <SectionHeader title="Training" more={{ to: "/logbook", label: "Logbook" }} />
                     <SectionHeader title="Body" />
                     <SectionHeader title="A section title that is far too long to fit on one line of a narrow phone screen at all" more={{ to: "/insights", label: "All insights" }} />
@@ -472,7 +486,12 @@ function UiGalleryPage() {
                         <Chip tone="danger">No match: bnech</Chip>
                     </div>
                     <div className="gallery-row">
+                        <AddChip detail="690 g · +76 g protein" onClick={() => {}}>Skyr</AddChip>
+                        <AddChip detail="80 g · +13 g fat" onClick={() => {}}>Leerdammer lightlife</AddChip>
+                    </div>
+                    <div className="gallery-row">
                         <Segmented label="Range" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M" }, { value: "3m", label: "3M" }, { value: "all", label: "All" }]} />
+                        <Segmented label="Suggested" size="sm" value={range} onChange={setRange} options={[{ value: "1w", label: "1W" }, { value: "1m", label: "1M", suggested: true }, { value: "3m", label: "3M" }]} />
                     </div>
                 </Demo>
 

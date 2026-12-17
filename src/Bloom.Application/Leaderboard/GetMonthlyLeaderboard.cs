@@ -31,7 +31,8 @@ public sealed record GetMonthlyLeaderboardOutput(int Year, int Month, IReadOnlyL
 /// <summary>
 /// Monthly comparison across users who opted in. Only usernames and aggregate numbers are
 /// exposed — never individual workouts, names, or emails. A user who opted out is left out
-/// for everyone else but still sees their own (hidden) standing.
+/// for everyone else but still sees their own (hidden) standing. A set heavier than <see cref="MaxCredibleKg"/> is
+/// taken for a typo and doesn't score, so one extra zero can't win the month.
 /// </summary>
 public class GetMonthlyLeaderboard(
     ICurrentUser currentUser,
@@ -39,6 +40,8 @@ public class GetMonthlyLeaderboard(
     IFindLoggedWorkoutsQuery logsQuery
 ) : IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>
 {
+    /// <summary>Above any barbell record, with room for a heavy leg press.</summary>
+    public const decimal MaxCredibleKg = 1000m;
 
     public async Task<GetMonthlyLeaderboardOutput> Execute(GetMonthlyLeaderboardInput input, CancellationToken ct = default)
     {
@@ -74,7 +77,7 @@ public class GetMonthlyLeaderboard(
         var volume = inMonth
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets)
-            .Where(s => s.Marker != SetMarker.WarmUp && s.Reps is > 0 && s.Weight is not null)
+            .Where(s => s.Marker != SetMarker.WarmUp && s.Reps is > 0 && s.Weight is not null && s.TotalKg <= MaxCredibleKg)
             .Sum(s => s.Reps!.Value * s.TotalKg!.Value);
 
         var bestBefore = BestWeightPerExercise(before);
@@ -99,7 +102,7 @@ public class GetMonthlyLeaderboard(
         logs
             .SelectMany(l => l.LoggedExercises)
             .SelectMany(e => e.Sets
-                .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp)
+                .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp && s.TotalKg <= MaxCredibleKg)
                 .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value)))
             .GroupBy(x => x.ExerciseId)
             .ToDictionary(g => g.Key, g => g.Max(x => x.Kg));

@@ -8,12 +8,16 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Queries;
 
 public class FindLoggedWorkoutsQuery(QueryDbContext context) : IFindLoggedWorkoutsQuery
 {
-    public async Task<IReadOnlyList<LoggedWorkoutData>> Fetch(
-        Expression<Func<LoggedWorkoutData, bool>> filter,
-        CancellationToken ct = default
-    )
+    public Task<IReadOnlyList<LoggedWorkoutData>> Fetch(Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default) =>
+        Read(context.LoggedWorkoutsWithoutTracks(), filter, ct);
+
+    public Task<IReadOnlyList<LoggedWorkoutData>> FetchWithTracks(Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default) =>
+        Read(context.LoggedWorkouts, filter, ct);
+
+    private async Task<IReadOnlyList<LoggedWorkoutData>> Read(
+        IQueryable<LoggedWorkoutData> source, Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct)
     {
-        var workouts = await context.LoggedWorkouts
+        var workouts = await source
             .Where(filter)
             .OrderByDescending(l => l.LoggedAt)
             .ToListAsync(ct);

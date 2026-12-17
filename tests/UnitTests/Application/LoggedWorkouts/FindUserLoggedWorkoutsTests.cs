@@ -33,6 +33,9 @@ public sealed class FindUserLoggedWorkoutsTests
 
 public sealed class MockFindLoggedWorkoutsQuery(IEnumerable<LoggedWorkoutData> data) : IFindLoggedWorkoutsQuery
 {
+    public Task<IReadOnlyList<LoggedWorkoutData>> FetchWithTracks(
+        System.Linq.Expressions.Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default) => Fetch(filter, ct);
+
     private readonly List<LoggedWorkoutData> _data = data.ToList();
 
     public Task<IReadOnlyList<LoggedWorkoutData>> Fetch(Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default)

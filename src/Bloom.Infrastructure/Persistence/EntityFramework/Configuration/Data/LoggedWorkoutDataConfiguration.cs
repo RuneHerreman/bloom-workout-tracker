@@ -30,6 +30,7 @@ public class LoggedWorkoutDataConfiguration : IEntityTypeConfiguration<LoggedWor
             exercises.Property(e => e.ExerciseId).IsRequired();
             exercises.Property(e => e.Order).IsRequired();
             exercises.Property(e => e.GpxData).IsRequired(false);
+            exercises.Property(e => e.HasTrack);
             exercises.Property(e => e.Note).IsRequired(false);
             exercises.Property(e => e.Gear);
             exercises.OwnsOne(e => e.Group, g =>

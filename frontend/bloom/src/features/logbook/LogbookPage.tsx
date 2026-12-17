@@ -9,6 +9,9 @@ import type { Exercise } from "../exercises/api.ts";
 import type { WorkoutTemplate, PlannedSet, TemplateExercise } from "../templates/api.ts";
 import { createTemplate, getTemplates } from "../templates/api.ts";
 import { getMe, peekMe } from "../auth/api.ts";
+import { insightLoad, preloadLog, savesData } from "./logLoads.ts";
+import { preload } from "../insights/metric/useLoad.ts";
+import { useInsightsOn } from "../insights/useInsights.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
@@ -21,7 +24,8 @@ import StartSessionOverlay from "./components/StartSessionOverlay.tsx";
 import DetailSkeleton from "../../components/general/DetailSkeleton.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
-import { Plus, ChevronLeft, Download, Upload, ListChecks } from "lucide-react";
+import { Plus, CalendarDays, ChevronLeft, Download, Upload, ListChecks } from "lucide-react";
+import { recapYear } from "../year/api.ts";
 import { templateForToday } from "../programs/api.ts";
 import { useShortcut } from "../../hooks/useShortcut.ts";
 import { buildPreviousSetsLookup, type PreviousSetsLookup, newestFirst, templateToExercises, toDateInputValue } from "./logbookUtils.ts";
@@ -47,6 +51,9 @@ function readinessToday(): Promise<GetSessionReadinessOutput | null> {
         new Promise<null>(resolve => setTimeout(() => resolve(null), 2500)),
     ]);
 }
+
+/** Logs whose tracks, heart rate and route are fetched ahead: the ones you most likely open. */
+const PRELOADED = 5;
 
 const LogbookPage = () => {
     const location = useLocation();
@@ -85,6 +92,10 @@ const LogbookPage = () => {
     }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const [loading, setLoading] = useState(() => peekLogs() === undefined);
+    // A log opens once its exercises have their names and muscles too, not as "Unknown exercise" first.
+    const [exercisesReady, setExercisesReady] = useState(() => peekExercises() !== undefined);
+    // Counts the times the open log turned out newer on the server than the copy it opened with.
+    const [refreshed, setRefreshed] = useState(0);
     const [startOpen, setStartOpen] = useState(() => !!navState?.openStart);
     const [newlyCreatedId, setNewlyCreatedId] = useState<string | null>(null);
     const [userGear, setUserGear] = useState<string[]>(() => peekMe()?.gear ?? []);
@@ -92,14 +103,38 @@ const LogbookPage = () => {
 
     useEffect(() => {
         getLogs().then(fetchedLogs => {
+            const id = selectedIdRef.current;
+            const shown = selectedLogRef.current, fresh = fetchedLogs.find(l => l.id === id);
+            // It opened from the last visit's copy and was changed elsewhere since: show (and edit) the new one.
+            if (shown?.id === id && fresh && !dirtyRef.current && JSON.stringify(shown) !== JSON.stringify(fresh)) setRefreshed(n => n + 1);
             setLogs([...fetchedLogs].sort(newestFirst));
             setLoading(false);
         }).catch(() => setLoading(false));
         searchExercises().then(exs => {
             setExercises(Object.fromEntries(exs.map(e => [e.id, e])));
-        });
+        }).catch(() => null).finally(() => setExercisesReady(true));
         getMe().then(u => setUserGear(u.gear ?? [])).catch(() => null);
     }, []);
+
+    // What a log shows besides its sets, fetched before it opens: for the newest few once the page is quiet, for any other
+    // when the pointer rests on it (or the finger lands on it).
+    const insightsOn = useInsightsOn();
+    useEffect(() => {
+        if (loading || savesData()) return;
+        let live = true;
+        const timer = setTimeout(async () => {
+            for (const log of logs.slice(0, PRELOADED)) if (live) await preloadLog(log, insightsOn);
+        }, 400);
+        return () => { live = false; clearTimeout(timer); };
+    }, [loading, logs, insightsOn]);
+    const preloadById = useCallback((id: string) => {
+        const log = logs.find(l => l.id === id);
+        if (log) void preloadLog(log, insightsOn);
+    }, [logs, insightsOn]);
+    // Opened by its address: the insight line only needs the id, so it doesn't wait for the list.
+    useEffect(() => {
+        if (insightsOn && selectedIdRef.current && !isDraftId(selectedIdRef.current)) void preload(insightLoad(selectedIdRef.current));
+    }, [insightsOn]);
 
     const bodyWeight = useBodyWeight();
     // The server works out what bodyweight sets really moved; a session it hasn't seen yet needs that done here.
@@ -462,8 +497,10 @@ const LogbookPage = () => {
                             { label: "Import workouts", icon: <Download size={16} />, onSelect: () => navigate("/import") },
                             { label: "Export workouts", icon: <Upload size={16} />, onSelect: () => setExportOpen(true) },
                             { label: "Select logs", icon: <ListChecks size={16} />, onSelect: () => setSelecting(true) },
+                            { label: `${recapYear(new Date())} in review`, icon: <CalendarDays size={16} />, onSelect: () => navigate(`/year/${recapYear(new Date())}`) },
                         ]} />
-                        <HeaderAddButton label="Log workout" onClick={() => setStartOpen(true)} />
+                        {/* On phones the tab bar's + is the one primary (it opens the same choice). */}
+                        <HeaderAddButton label="Log workout" className="hide-with-tab-bar" onClick={() => setStartOpen(true)} />
                     </div>
                 }
                 shortcuts={[
@@ -481,6 +518,7 @@ const LogbookPage = () => {
                     syncStates={syncStates}
                     loading={loading}
                     onSelect={showLog}
+                    onPreload={preloadById}
                     selecting={selecting}
                     onStopSelecting={() => setSelecting(false)}
                     onDeleteMany={handleDeleteMany}
@@ -489,9 +527,9 @@ const LogbookPage = () => {
                     <button className="panel-back-btn" onClick={leaveLog}>
                         <ChevronLeft size={16} /> Logbook
                     </button>
-                    {selectedLog ? (
+                    {selectedLog && (exercisesReady || isDraftId(selectedLog.id)) ? (
                         <LogDetail
-                            key={isDraftId(selectedLog.id) ? newlyCreatedId ?? DRAFT_ID : selectedLog.id}
+                            key={isDraftId(selectedLog.id) ? newlyCreatedId ?? DRAFT_ID : `${selectedLog.id}-${refreshed}`}
                             log={selectedLog}
                             exercises={exercises}
                             onSave={handleSave}
@@ -511,7 +549,7 @@ const LogbookPage = () => {
                             onSessionRpePromptDone={() => setRpePromptId(null)}
                             onSessionRpeChange={handleSessionRpeChange}
                         />
-                    ) : selectedId && loading ? (
+                    ) : selectedId && (loading || !exercisesReady) ? (
                         <DetailSkeleton />
                     ) : selectedId ? (
                         <div className="panel-empty">

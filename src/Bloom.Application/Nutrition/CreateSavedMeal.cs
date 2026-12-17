@@ -10,8 +10,9 @@ public sealed record SavedMealFood(Guid FoodId, decimal Grams);
 
 /// <summary>Saves entries logged on <paramref name="Date"/> (all of them without <paramref name="EntryIds"/>) as a meal called <paramref name="Name"/>.</summary>
 /// <param name="Foods">Save these amounts of your foods instead (a usual meal, #180); the day's entries are then not read.</param>
+/// <param name="Icon">The meal's picture (an icon name); null shows its first food's.</param>
 public sealed record CreateSavedMealInput(
-    string Name, DateOnly Date, IReadOnlyList<Guid>? EntryIds = null, IReadOnlyList<SavedMealFood>? Foods = null);
+    string Name, DateOnly Date, IReadOnlyList<Guid>? EntryIds = null, IReadOnlyList<SavedMealFood>? Foods = null, string? Icon = null);
 
 public sealed record CreateSavedMealOutput(SavedMealData Meal);
 
@@ -33,7 +34,8 @@ public class CreateSavedMeal(IUnitOfWork uow, ICurrentUser currentUser, ILogger<
         if (items.Count > SavedMeal.MaxItems)
             throw new InvalidNutritionException($"A saved meal holds at most {SavedMeal.MaxItems} foods.");
 
-        var saved = SavedMeal.Create(currentUser.UserId, input.Name, items);
+        if (input.Icon is { Length: > Food.MaxIconLength }) throw new InvalidNutritionException("That icon name is too long.");
+        var saved = SavedMeal.Create(currentUser.UserId, input.Name, items, input.Icon);
         await uow.Repo<ISavedMealRepository>().Save(saved);
         await uow.Do(ct);
 

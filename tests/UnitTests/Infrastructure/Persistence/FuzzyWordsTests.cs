@@ -20,6 +20,7 @@ public class FuzzyWordsTests
     [Theory]
     [InlineData("egg", "Eel")]                // under 4 letters: exact only
     [InlineData("skyr", "Pizza")]
+    [InlineData("skyr", "Syrup, maple")]      // a short word isn't a typo of another word's start
     [InlineData("banana bread", "Bananas, raw")] // every word has to match
     public void Too_far_off_is_no_match(string query, string text) => Assert.Null(Match(query, text));
 

@@ -104,9 +104,3 @@ export function summarizeSession(
         previous: prev ? { name: prev.name, loggedAt: prev.loggedAt, volumeKg: workingVolumeKg(prev.exercises) } : null,
     };
 }
-
-/** A tap on the selected muscle clears it; a mouse click keeps what hovering already picked. */
-export function tapToggle(e: Event, active: string | null, muscle: string): string | null {
-    const isMouse = (e as PointerEvent).pointerType === "mouse";
-    return !isMouse && active === muscle ? null : muscle;
-}

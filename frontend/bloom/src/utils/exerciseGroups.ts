@@ -76,6 +76,8 @@ export function unlinkAfter<T extends Groupable>(list: T[], index: number): T[] 
 }
 
 export interface GroupFlags {
+    /** How many exercises are in this one's group (0 outside a group): two make a superset, more a circuit. */
+    groupSize: number;
     /** Linked with the exercise above / below it. */
     linkedPrev: boolean;
     linkedNext: boolean;
@@ -89,6 +91,7 @@ export function groupFlags<T extends Groupable>(list: T[], index: number): Group
         linkedPrev: !!letter && list[index - 1]?.group?.letter === letter,
         linkedNext: !!letter && list[index + 1]?.group?.letter === letter,
         canLinkNext: canLinkWithNext(list, index),
+        groupSize: letter ? list.filter(e => e.group?.letter === letter).length : 0,
     };
 }
 

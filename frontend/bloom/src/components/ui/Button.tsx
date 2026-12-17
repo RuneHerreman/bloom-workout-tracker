@@ -20,6 +20,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     label?: string;
     /** A route: renders a link that looks like the button. */
     to?: string;
+    /** With `to`: open it in a new tab (a guide next to work in progress). */
+    newTab?: boolean;
     /** Stretch to the container's width. */
     block?: boolean;
     busy?: boolean;
@@ -27,12 +29,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 /** Every button in Bloom: one height per size, the label centred on its line, icons scaled with the text. */
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-    { variant = "secondary", size = "md", icon, iconEnd, iconOnly, label, to, block, busy, className, children, type = "button", disabled, ...rest }, ref) {
+    { variant = "secondary", size = "md", icon, iconEnd, iconOnly, label, to, newTab, block, busy, className, children, type = "button", disabled, ...rest }, ref) {
     const cls = ["ui-btn", variant, size === "sm" && "sm", iconOnly && "icon-only", block && "block", busy && "busy", className].filter(Boolean).join(" ");
     const content = <>{icon}{!iconOnly && children != null && <span className="ui-btn-label">{children}</span>}{iconEnd}</>;
     const name = iconOnly ? label ?? (typeof children === "string" ? children : undefined) : undefined;
     const el = to && !disabled
-        ? <Link to={to} className={cls} aria-label={name}>{content}</Link>
+        ? <Link to={to} className={cls} aria-label={name} target={newTab ? "_blank" : undefined} rel={newTab ? "noreferrer" : undefined}>{content}</Link>
         : <button ref={ref} type={type} className={cls} aria-label={name} aria-busy={busy || undefined} disabled={disabled || busy} {...rest}>{content}</button>;
     return iconOnly && name ? <Tooltip text={name}>{el}</Tooltip> : el;
 });

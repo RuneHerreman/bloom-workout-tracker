@@ -22,5 +22,6 @@ export function fakeRoute(i: number, origin: LatLon = [51.05, 3.72], points = 20
         sport: i % 4 === 0 ? "Ride" : "Run",
         distanceM: 5000 + i * 10,
         polyline: encodePolyline(fakeTrack(origin, points, i)),
+        exerciseOrder: 0,
     };
 }

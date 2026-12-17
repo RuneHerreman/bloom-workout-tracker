@@ -98,6 +98,16 @@ public sealed class FakeGoogleHealth : IHealthDataSource, IGoogleExerciseReader
     public Task<IReadOnlyList<BodyFatSample>> GetBodyFat(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<BodyFatSample>>([.. BodyFat.Where(b => b.Time >= from && b.Time < to)]);
 
+    public List<NutritionRecord> Nutrition { get; } = [];
+    /// <summary>The person didn't grant nutrition access (a connection made before Bloom read food).</summary>
+    public bool NutritionFails { get; set; }
+
+    public Task<IReadOnlyList<NutritionRecord>> GetNutrition(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+    {
+        if (NutritionFails) throw new HealthSourceApiException("Google Health nutrition-log request failed with 403.");
+        return Task.FromResult<IReadOnlyList<NutritionRecord>>([.. Nutrition.Where(r => r.Time >= from && r.Time < to)]);
+    }
+
     public Task<IReadOnlyList<HeartRateSample>> GetHeartRate(string accessToken, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
     {
         if (HeartRateFails) throw new HealthSourceApiException("Google Health heart-rate request failed with 500.");

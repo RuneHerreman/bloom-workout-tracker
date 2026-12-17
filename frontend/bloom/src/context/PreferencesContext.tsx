@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { applyPatch, getPreferences, updatePreferences } from "../features/settings/api.ts";
+import { applyPatch, getPreferences, updatePreferences, withDefaults } from "../features/settings/api.ts";
 import { DEFAULT_PREFERENCES } from "../features/settings/defaults.ts";
 import type { Preferences, PreferencesPatch } from "../features/settings/types.ts";
+import { readLast, writeLast } from "../utils/lastSeen.ts";
 
 interface PreferencesContextType {
     preferences: Preferences;
-    /** False until the user's own settings arrived; until then the defaults apply. */
+    /** False until the user's own settings arrived; until then the ones from the last visit apply (the defaults on a new device). */
     loaded: boolean;
     /** Saves `patch` (optimistically); rejects and rolls back when the server refuses. */
     update: (patch: PreferencesPatch) => Promise<void>;
@@ -15,7 +16,10 @@ interface PreferencesContextType {
 const PreferencesContext = createContext<PreferencesContextType | null>(null);
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
-    const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
+    const [preferences, setPreferences] = useState<Preferences>(() => {
+        const last = readLast<Preferences>("preferences");
+        return last ? withDefaults(last) : DEFAULT_PREFERENCES;
+    });
     const [loaded, setLoaded] = useState(false);
 
     useEffect(() => {
@@ -25,6 +29,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             .catch(() => { /* keep the defaults; the next page load tries again */ });
         return () => { alive = false; };
     }, []);
+
+    // The next visit starts with these, so the menu and the dashboard don't rearrange once the server answers.
+    useEffect(() => { if (loaded) writeLast("preferences", preferences); }, [loaded, preferences]);
 
     const update = useCallback(async (patch: PreferencesPatch) => {
         let before: Preferences = DEFAULT_PREFERENCES;

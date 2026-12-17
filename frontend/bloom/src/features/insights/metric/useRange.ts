@@ -29,6 +29,7 @@ export function useRange(def: MetricDef) {
         next.set("range", r);
         next.delete("avg");
         next.delete("day");
+        next.delete("end");
         return next;
     }, { replace: true }), [setParams]);
     const setBucket = useCallback((b: Bucket) => setParams(p => {
@@ -47,5 +48,14 @@ export function useRange(def: MetricDef) {
         return next;
     }, { replace: true }), [setParams]);
 
-    return { range, bucket, buckets, day, setRange, setBucket, setDay };
+    /** W, M, 3M, Y: a window that ends before today (?end=yyyy-MM-dd), stepped through with the period arrows. */
+    const end = range !== "1D" && range !== "All" && /^\d{4}-\d{2}-\d{2}$/.test(params.get("end") ?? "") ? params.get("end") : null;
+    /** Show the window ending on `e`; null = ending today. */
+    const setEnd = useCallback((e: string | null) => setParams(p => {
+        const next = new URLSearchParams(p);
+        if (e) next.set("end", e); else next.delete("end");
+        return next;
+    }, { replace: true }), [setParams]);
+
+    return { range, bucket, buckets, day, end, setRange, setBucket, setDay, setEnd };
 }

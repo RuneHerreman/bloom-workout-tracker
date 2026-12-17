@@ -7,14 +7,13 @@ import Skeleton from "../../components/general/Skeleton.tsx";
 import { peekExercises, searchExercises, type Exercise } from "../exercises/api.ts";
 import { getLogs, peekLogs, type LoggedWorkout } from "../logbook/api.ts";
 import { getGoals, type GoalData } from "./api.ts";
-import { goalTitle, sortGoals } from "./goalText.ts";
+import { sortGoals } from "./goalText.ts";
 import GoalCard from "./components/GoalCard.tsx";
 import GoalDialog from "./components/GoalDialog.tsx";
-import GoalNotice from "./components/GoalNotice.tsx";
 import "../../assets/css/tools-shared.css";
 import "./goals.css";
 
-/** Your goals, as the first section of Insights: progress per goal, open one for its chart and what to do next. */
+/** Your goals, as the last section of Insights: progress per goal, open one for its chart and what to do next. */
 function GoalsSection() {
     const [goals, setGoals] = useState<GoalData[] | null>(null);
     const [exercises, setExercises] = useState<Exercise[]>(() => peekExercises() ?? []);
@@ -34,7 +33,9 @@ function GoalsSection() {
 
     const names = useMemo(() => new Map(exercises.map(e => [e.id, e.name])), [exercises]);
     const nameOf = (g: GoalData) => names.get(g.exerciseId ?? "");
-    const open = useMemo(() => sortGoals((goals ?? []).filter(g => g.status !== "Archived")), [goals]);
+    // What you're working toward stays in view; reached goals fold away like archived ones (the dashboard says "Goal reached").
+    const open = useMemo(() => sortGoals((goals ?? []).filter(g => g.status !== "Archived" && g.status !== "Achieved")), [goals]);
+    const reached = (goals ?? []).filter(g => g.status === "Achieved");
     const archived = (goals ?? []).filter(g => g.status === "Archived");
 
     return (
@@ -44,14 +45,21 @@ function GoalsSection() {
             <div className="goals-body">
                 {failed && <div className="error-banner" role="alert">Couldn't load your goals.</div>}
                 {!goals && !failed && <div role="status" aria-label="Loading goals"><Skeleton height="7rem" radius="var(--widget-border-radius)" /></div>}
-                <GoalNotice goals={goals ?? []} titleOf={g => goalTitle(g, nameOf(g))} />
-                {goals && open.length === 0 && (
+                {goals && open.length === 0 && reached.length === 0 && (
                     <Card><p className="goals-empty">No goals yet. Try "squat 140 kg by June".</p></Card>
                 )}
                 {open.length > 0 && (
                     <ul className="goal-list">
                         {open.map(g => <GoalCard key={g.id} goal={g} exercise={nameOf(g)} onChanged={load} />)}
                     </ul>
+                )}
+                {reached.length > 0 && (
+                    <details className="goals-archived">
+                        <summary>Reached ({reached.length})</summary>
+                        <ul className="goal-list">
+                            {reached.map(g => <GoalCard key={g.id} goal={g} exercise={nameOf(g)} onChanged={load} />)}
+                        </ul>
+                    </details>
                 )}
                 {archived.length > 0 && (
                     <details className="goals-archived">

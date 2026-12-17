@@ -3,6 +3,7 @@ import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { FoodEntryData } from "../types.ts";
 import { createSavedMeal } from "../api.ts";
 import { copyFoodEntries } from "../outbox.ts";
+import DatePicker from "../../../components/ui/DatePicker.tsx";
 
 interface CopySaveDialogProps {
     /** The day shown (yyyy-MM-dd). */
@@ -61,10 +62,10 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
             onClose={onClose} panelClassName="food-dialog">
             <form className="food-form" onSubmit={copy} noValidate>
                 <div className="food-action-row">
-                    <label className="tool-field">
-                        <span>Copy {all ? "the day" : `the ${what}`} to</span>
-                        <input type="date" value={to} onChange={e => setTo(e.target.value)} />
-                    </label>
+                    <div className="tool-field">
+                        <span aria-hidden>Copy {all ? "the day" : `the ${what}`} to</span>
+                        <DatePicker value={to} required onChange={setTo} aria-label={`Copy ${all ? "the day" : `the ${what}`} to`} />
+                    </div>
                     <button type="submit" className="button-component green food-primary" disabled={!!busy}>
                         {busy === "copy" ? "Copying…" : "Copy"}
                     </button>

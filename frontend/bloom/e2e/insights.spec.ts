@@ -241,7 +241,8 @@ test.describe("predictions", () => {
             test.skip(off(info.project.name), "predictions are off");
             await mock(page);
             if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
-            await checkPage(page, "/insights/lifts", info, async p => {
+            // The projection is on the Est. 1RM view; the PRs page opens on PR.
+            await checkPage(page, "/insights/lifts?show=e1rm", info, async p => {
                 await expect(p.locator(".tchart-band")).toHaveAttribute("d", /^M.+Z$/);
                 await expect(p.locator(".tchart-dashed")).toHaveAttribute("d", /^M.+L/);
                 await p.getByRole("button", { name: "About Projection" }).click();
@@ -265,7 +266,7 @@ test.describe("predictions", () => {
             return route.fulfill({ json: prefs });
         });
         const asked = await mock(page);
-        await page.goto("/insights/lifts");
+        await page.goto("/insights/lifts?show=e1rm");
         await expect(page.getByRole("region", { name: "Insights" })).toContainText("Records");
         await expect(page.locator(".tchart-band")).toHaveCount(0);
         // The cached preferences may say otherwise for a moment; from here on nothing may ask.
@@ -347,5 +348,52 @@ test.describe("insight notes", () => {
             await expect(p.getByRole("button", { name: "Undo" })).toBeVisible();
             expect(JSON.parse(asked[asked.length - 1])).toMatchObject({ predictor: "HrvAboveNormal", dismissal: { low: 2.1, high: 5.8 } });
         });
+    });
+});
+
+// #211: VO2 max estimated from a run, with the API's answers mocked.
+test.describe("VO2 max estimate", () => {
+    const off = (name: string) => name.endsWith("-all-off");
+    const run = "00000000-0000-4000-8000-000000000211";
+
+    async function mock(page: Page, answer: { estimate?: boolean; watch?: number } = { estimate: true }) {
+        const today = new Date().toISOString().slice(0, 10);
+        await page.route(url => url.pathname.endsWith("/api/health"), route => route.fulfill({ json: {
+            sleep: [], activity: [], heartRate: [], heart: answer.watch ? [{ date: today, vo2Max: answer.watch }] : [],
+        } }));
+        await page.route(url => url.pathname.endsWith("/api/insights/vo2-max-estimate"), route => route.fulfill({ json: {
+            enabled: true, hasWatchValue: !!answer.watch,
+            estimate: answer.estimate ? { value: 38.3, workoutId: run, date: today, label: "5 km", durationS: 1500 } : null,
+        } }));
+    }
+
+    for (const theme of ["light", "dark"]) {
+        test(`/insights/vo2-max (estimate, ${theme})`, async ({ page }, info) => {
+            test.skip(off(info.project.name), "health data is hidden with the module off");
+            await mock(page);
+            if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+            await checkPage(page, "/insights/vo2-max", info, async p => {
+                const card = p.locator(".vo2-estimate");
+                await expect(card).toContainText("38.3");
+                await expect(card).toContainText("all-out");
+                await expect(card.getByRole("link", { name: "View the run" })).toHaveAttribute("href", `/logbook/${run}`);
+            });
+        });
+    }
+
+    test("without a long enough run the page says what is needed", async ({ page }, info) => {
+        test.skip(off(info.project.name), "health data is hidden with the module off");
+        await mock(page, {});
+        await page.goto("/insights/vo2-max");
+        await expect(page.getByText("a run of at least 5 km")).toBeVisible();
+        await expect(page.locator(".vo2-estimate")).toHaveCount(0);
+    });
+
+    test("a watch value is shown on its own", async ({ page }, info) => {
+        test.skip(off(info.project.name), "health data is hidden with the module off");
+        await mock(page, { watch: 46 });
+        await page.goto("/insights/vo2-max");
+        await expect(page.getByText("46.0").first()).toBeVisible();
+        await expect(page.locator(".vo2-estimate")).toHaveCount(0);
     });
 });

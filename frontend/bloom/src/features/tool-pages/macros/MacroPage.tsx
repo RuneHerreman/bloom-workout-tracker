@@ -1,10 +1,10 @@
 import ActivityPicker from "./ActivityPicker.tsx";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { BodyEntry } from "../../body/api.ts";
 import type { LoggedWorkout } from "../../logbook/api.ts";
 import type { Sex, User } from "../../auth/api.ts";
-import { getMe, peekMe, updateSex } from "../../auth/api.ts";
+import { getMe, peekMe, updateMe, updateSex } from "../../auth/api.ts";
 import { getBody, peekBody, localToday, formatEntryDate } from "../../body/api.ts";
 import { getLogs, peekLogs } from "../../logbook/api.ts";
 import { buildSeries, dayIndex } from "../../insights/bodySeries.ts";
@@ -14,10 +14,11 @@ import {
 import {
     DEFAULT_RATE, MACRO_STORE, PROTEIN_OPTIONS, RATES, arrivalDate, formatArrival, macroPlan, targetProblem, weeksToTarget,
 } from "./macroPlan.ts";
-import { getWeeklyCheckIn } from "../../food/api.ts";
+import { getExpenditure, getTargets, getWeeklyCheckIn } from "../../food/api.ts";
 import PlanChart from "./PlanChart.tsx";
 import LogWeightButton from "../../body/LogWeightButton.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
+import MethodLink from "../../methods/MethodLink.tsx";
 import "../../../assets/css/insights-shared.css";
 import "../../../assets/css/tools-shared.css";
 import "../tool-pages.css";
@@ -41,6 +42,7 @@ const STALE_WEIGHT_DAYS = 14;
 const HISTORY_DAYS = 56;
 const STORE = MACRO_STORE;
 const MEALS = [3, 4, 5];
+const QUALITY: Record<string, string> = { Low: "an early estimate", Medium: "a fair estimate", High: "a good estimate", Imported: "from your MacroFactor import" };
 /** How far ahead the plan looks: far enough to mean something, short enough that 7700 kcal/kg still holds. */
 const PROJECTION_WEEKS = 12;
 
@@ -127,13 +129,27 @@ function MacroPage() {
     const [body, setBody] = useState<BodyEntry[]>(() => peekBody() ?? []);
     const [logs, setLogs] = useState<LoggedWorkout[]>(() => peekLogs() ?? []);
 
-    const [weight, setWeight] = useState("");
-    const [height, setHeight] = useState("");
-    const [bodyFat, setBodyFat] = useState("");
+    // What you typed here; null = the number Bloom already has.
+    const [typedWeight, setWeight] = useState<string | null>(null);
+    const [typedHeight, setHeight] = useState<string | null>(null);
+    const [typedBodyFat, setBodyFat] = useState<string | null>(null);
     const [activity, setActivity] = useState<ActivityKey | null>(null);
     const [saved, setSaved] = useState<Saved>(readSaved);
     const [target, setTarget] = useState(() => (saved.target ? num(saved.target) : ""));
-    const [sexSaving, setSexSaving] = useState(false);
+    /** The pinned answer is for while the real one is off screen. */
+    const hero = useRef<HTMLDivElement>(null);
+    const [heroShown, setHeroShown] = useState(false);
+    useEffect(() => {
+        if (!hero.current) return;
+        const io = new IntersectionObserver(([e]) => setHeroShown(e.isIntersecting), { threshold: 0.5 });
+        io.observe(hero.current);
+        return () => io.disconnect();
+    }, []);
+    /** Picked here; null = what your profile says. Nothing on this page changes your profile until you save it. */
+    const [pickedSex, setPickedSex] = useState<Sex | null>(null);
+    const [profileSaving, setProfileSaving] = useState<"busy" | "failed" | null>(null);
+    const [measured, setMeasured] = useState<{ kcal: number; quality: string } | null>(null);
+    const [currentKcal, setCurrentKcal] = useState<number | null>(null);
     const [editingYou, setEditingYou] = useState(false);
 
     useEffect(() => {
@@ -160,23 +176,31 @@ function MacroPage() {
         return weeklyRate(weightSeries.filter(p => p.day >= since).map(p => ({ day: p.day, kg: p.raw })));
     }, [weightSeries]);
     const recentWeights = useMemo(() => weightSeries.filter(p => p.day >= today - HISTORY_DAYS), [weightSeries, today]);
+    const birthDate = user?.birthDate;
     const age = useMemo(() => {
-        if (!user?.birthDate) return null;
-        const [y, m, d] = user.birthDate.split("-").map(Number);
+        if (!birthDate) return null;
+        const [y, m, d] = birthDate.split("-").map(Number);
         const t = new Date();
         return ageInYears([y, m, d], [t.getFullYear(), t.getMonth() + 1, t.getDate()]);
-    }, [user?.birthDate]);
+    }, [birthDate]);
     const sessions = useMemo(() => recentSessionsPerWeek(logs), [logs]);
     const suggestedActivity: ActivityKey = activityFromSessions(sessions ?? user?.activeDays ?? 0);
 
-    // Prefill once the numbers arrive; what you type afterwards wins.
-    useEffect(() => { if (!weight && trendWeight) setWeight(num(trendWeight)); }, [trendWeight]); // eslint-disable-line react-hooks/exhaustive-deps
-    useEffect(() => { if (!height && user?.height) setHeight(String(user.height)); }, [user?.height]); // eslint-disable-line react-hooks/exhaustive-deps
-    useEffect(() => { if (!bodyFat && recentBodyFat) setBodyFat(num(recentBodyFat.value)); }, [recentBodyFat]); // eslint-disable-line react-hooks/exhaustive-deps
+    const weight = typedWeight ?? (trendWeight ? num(trendWeight) : "");
+    const height = typedHeight ?? (user?.height ? String(user.height) : "");
+    const bodyFat = typedBodyFat ?? (recentBodyFat ? num(recentBodyFat.value) : "");
 
     const nutritionOn = useFeature("nutrition");
     const checkInOn = usePreferences().preferences.feedback.weeklyCheckIn;
     const canPlan = nutritionOn && checkInOn;
+
+    // What you really burn, and what you eat to now: the plan is only worth as much as the maintenance it starts from.
+    useEffect(() => {
+        if (!nutritionOn) return;
+        const day = localToday();
+        getExpenditure(day).then(e => setMeasured(e && e.quality !== "Formula" ? { kcal: e.kcal, quality: e.quality } : null)).catch(() => {});
+        getTargets(day).then(t => setCurrentKcal(t.targets?.kcal ?? null)).catch(() => {});
+    }, [nutritionOn]);
 
     function save(next: Partial<Saved>) {
         const merged = { ...saved, ...next };
@@ -189,20 +213,29 @@ function MacroPage() {
         save({ target: parse(text) });
     }
 
-    async function pickSex(sex: Sex) {
-        setSexSaving(true);
+    async function saveToProfile() {
+        if (!user) return;
+        setProfileSaving("busy");
         try {
-            await updateSex(sex);
-            setUser(u => (u ? { ...u, sex } : u));
-        } finally {
-            setSexSaving(false);
+            if (heightChanged) {
+                await updateMe({
+                    email: user.email, username: user.username, firstName: user.firstName, lastName: user.lastName,
+                    weight: user.weight, height: h!, activeDays: user.activeDays, birthDate: user.birthDate,
+                });
+            }
+            if (sexChanged) await updateSex(sex);
+            setUser(await getMe());
+            setPickedSex(null);
+            setProfileSaving(null);
+        } catch {
+            setProfileSaving("failed");
         }
     }
 
     /** A new weigh-in: add it, and let the weight refill from the new trend. */
     function handleLogged(entry: BodyEntry) {
         setBody(prev => [...prev.filter(e => e.date !== entry.date), entry]);
-        setWeight("");
+        setWeight(null);
     }
 
     // Editing your plan: start from its target weight when this device has none.
@@ -214,7 +247,7 @@ function MacroPage() {
         }).catch(() => {});
     }, [canPlan]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const sex = user?.sex ?? null;
+    const sex = pickedSex ?? user?.sex ?? null;
     const recommendedProtein = saved.goal === "lose" ? 2.2 : 1.6;
     const proteinPerKg = saved.protein ?? recommendedProtein;
     const activeKey = activity ?? suggestedActivity;
@@ -230,7 +263,10 @@ function MacroPage() {
         goal: saved.goal,
         ratePct: saved.rate,
         proteinPerKg,
+        measuredKcal: measured?.kcal ?? null,
     });
+    const sexChanged = !!user && sex !== (user.sex ?? null);
+    const heightChanged = !!user && h !== null && h >= 50 && h <= 300 && h !== user.height;
 
     const missing = !w ? "your weight" : !h ? "your height" : !age ? "your date of birth" : !plan ? "your sex, or a body fat reading" : null;
     const macroRows = plan ? [
@@ -242,7 +278,8 @@ function MacroPage() {
 
     const realKgPerWeek = plan ? (plan.capped ? ((plan.kcal - plan.maintenance) * 7) / KCAL_PER_KG : plan.kgPerWeek) : 0;
     const change = plan ? plan.kcal - plan.maintenance : 0;
-    const check = plan && trendRate ? planCheck(realKgPerWeek, trendRate.kgPerWeek) : null;
+    // With a measured maintenance the target already corrects for your trend: no second advice next to it.
+    const check = plan && !measured && trendRate ? planCheck(realKgPerWeek, trendRate.kgPerWeek) : null;
     const staleWeight = weighInAge !== null && weighInAge > STALE_WEIGHT_DAYS;
     const showChart = plan && recentWeights.length >= 2 && !staleWeight;
 
@@ -255,18 +292,16 @@ function MacroPage() {
         ? `Around ${formatArrival(arrival)}, in ${Math.max(1, Math.round(targetWeeks))} ${Math.round(targetWeeks) === 1 ? "week" : "weeks"}`
         : "Optional. Bloom moves you to maintenance once you're there.";
 
-    const youMissing = !w || !h || !sex;
-    // Opened because sex isn't set: stay open until "Done", so picking it doesn't
-    // collapse the rail under your pointer. (Weight and height are prefilled.)
-    if (user && !sex && !editingYou) setEditingYou(true);
+    // Only open by itself when a number is missing that the target can't do without.
+    const youMissing = !!user && !plan;
     const showYouFields = editingYou || youMissing;
 
     return (
         <div className="insights-page tool-page">
-            <PageHeader title="Macros" subtitle="A daily calorie and macro target, worked out from your own numbers" />
+            <PageHeader title="Macro calculator" subtitle="A daily calorie and macro target, worked out from your own numbers" />
 
             <div className="tool-body">
-                <div className="tool-peek" aria-hidden>
+                <div className={`tool-peek${heroShown ? " away" : ""}`} aria-hidden>
                     <span>{plan ? `P ${plan.macros.proteinG} · F ${plan.macros.fatG} · C ${plan.macros.carbsG} g` : "Daily target"}</span>
                     <b>{plan ? `${kcal(plan.kcal)} kcal` : "—"}</b>
                 </div>
@@ -296,9 +331,15 @@ function MacroPage() {
                                 <Field label="Height"><Input inputMode="numeric" value={height} placeholder="0" suffix="cm" onChange={e => setHeight(e.target.value)} /></Field>
                                 <Field label="Body fat" hint="Optional"><Input inputMode="decimal" value={bodyFat} placeholder="—" suffix="%" onChange={e => setBodyFat(e.target.value)} /></Field>
                                 <Field label="Sex">
-                                    <Segmented label="Sex" fill value={sex ?? ""} onChange={v => v !== sex && !sexSaving && pickSex(v as Sex)}
+                                    <Segmented label="Sex" fill value={sex ?? ""} onChange={v => setPickedSex(v as Sex)}
                                         options={[{ value: "Male", label: "Male" }, { value: "Female", label: "Female" }]} />
                                 </Field>
+                            </div>
+                        )}
+                        {(sexChanged || heightChanged) && (
+                            <div className="tool-you-save">
+                                {profileSaving === "failed" && <span className="ui-field-hint error" role="alert">Couldn't save. Try again.</span>}
+                                <Button variant="link" busy={profileSaving === "busy"} onClick={saveToProfile}>Save to profile</Button>
                             </div>
                         )}
                         {age === null && <p className="tool-hint">Add your date of birth in your <Link to="/profile/body">profile</Link>.</p>}
@@ -306,27 +347,17 @@ function MacroPage() {
 
                     <div className="tool-field">
                         <span>Goal</span>
-                        <div className="segmented tool-segmented" role="radiogroup" aria-label="Goal">
-                            {GOALS.map(g => (
-                                <button key={g.value} type="button" role="radio" aria-checked={saved.goal === g.value}
-                                    className={`segmented-item${saved.goal === g.value ? " active" : ""}`} onClick={() => pickGoal(g.value)}>
-                                    {g.label}
-                                </button>
-                            ))}
-                        </div>
+                        <Segmented label="Goal" fill value={saved.goal} onChange={pickGoal} options={GOALS} />
                     </div>
 
                     {saved.goal !== "maintain" && (
                         <div className="tool-field">
                             <span>Rate <em>per week</em></span>
-                            <div className="segmented tool-segmented two-line" role="radiogroup" aria-label="Rate per week">
-                                {RATES[saved.goal].map(r => (
-                                    <button key={r} type="button" role="radio" aria-checked={saved.rate === r}
-                                        className={`segmented-item${saved.rate === r ? " active" : ""}`} onClick={() => save({ rate: r })}>
-                                        {w ? <>{signed((w * (saved.goal === "lose" ? -r : r)) / 100, 1)} kg<small>{num(r, 2)}%</small></> : `${num(r, 2)}%`}
-                                    </button>
-                                ))}
-                            </div>
+                            <Segmented label="Rate per week" fill className="two-line" value={String(saved.rate)} onChange={r => save({ rate: Number(r) })}
+                                options={RATES[saved.goal].map(r => ({
+                                    value: String(r),
+                                    label: w ? <>{signed((w * (saved.goal === "lose" ? -r : r)) / 100, 1)} kg<small>{num(r, 2)}%</small></> : `${num(r, 2)}%`,
+                                }))} />
                         </div>
                     )}
 
@@ -343,27 +374,21 @@ function MacroPage() {
                                 <p>1.4–2.0 g per kg covers muscle building for most people who lift (ISSN). In a deficit, around 2.2 g per kg helps keep muscle while you lose fat.</p>
                             </InfoHint>
                         </span>
-                        <div className="segmented tool-segmented" role="radiogroup" aria-label="Protein per kg">
-                            {PROTEIN_OPTIONS.map(p => (
-                                <button key={p} type="button" role="radio" aria-checked={proteinPerKg === p}
-                                    aria-description={p === recommendedProtein ? "Suggested" : undefined}
-                                    className={`segmented-item${proteinPerKg === p ? " active" : ""}${p === recommendedProtein ? " suggested" : ""}`}
-                                    onClick={() => save({ protein: p })}>
-                                    {num(p)}
-                                </button>
-                            ))}
-                        </div>
-                        {w && <p className="tool-hint"><b>{Math.round(w * proteinPerKg)} g</b> a day</p>}
+                        <Segmented label="Protein per kg" fill value={String(proteinPerKg)} onChange={p => save({ protein: Number(p) })}
+                            options={PROTEIN_OPTIONS.map(p => ({ value: String(p), label: num(p), suggested: p === recommendedProtein }))} />
                     </div>
 
-                    <div className="tool-field">
-                        <span>Activity</span>
-                        <ActivityPicker value={activeKey} suggested={suggestedActivity} onChange={k => setActivity(k as ActivityKey)}
-                            options={ACTIVITY_LEVELS.map(a => ({ key: a.key, label: a.label, desc: ACTIVITY_DESC[a.key] }))} />
-                    </div>
+                    {!measured && (
+                        <div className="tool-field">
+                            <span>Activity</span>
+                            <ActivityPicker value={activeKey} suggested={suggestedActivity} onChange={k => setActivity(k as ActivityKey)}
+                                options={ACTIVITY_LEVELS.map(a => ({ key: a.key, label: a.label, desc: ACTIVITY_DESC[a.key] }))} />
+                        </div>
+                    )}
                 </Card>
 
                 <div className="tool-main">
+                    <div ref={hero}>
                     <Card as="section" className="tool-hero" aria-live="polite" aria-label="Daily target">
                         <div className="tool-hero-main">
                             <span className="tool-result-label">Daily target</span>
@@ -374,18 +399,26 @@ function MacroPage() {
                                         <span className="tool-label-hint">
                                             Maintenance {kcal(plan.maintenance)}
                                             <InfoHint title="Maintenance" label="How is maintenance worked out?">
-                                                <p>
-                                                    Resting energy {kcal(plan.bmr)} kcal ({plan.formula === "katch" ? "Katch-McArdle, from your lean mass" : "Mifflin-St Jeor, from weight, height, age and sex"}),
-                                                    times {activityFactor(activeKey)} for {activeLevel.label.toLowerCase()} activity.
-                                                </p>
+                                                {measured ? (
+                                                    <p>
+                                                        Measured from your food log and weight, {QUALITY[measured.quality] ?? "an estimate"}. The weekly check-in starts from the same number.
+                                                    </p>
+                                                ) : (
+                                                    <p>
+                                                        Resting energy {kcal(plan.bmr)} kcal ({plan.formula === "katch" ? "Katch-McArdle, from your lean mass" : "Mifflin-St Jeor, from weight, height, age and sex"}),
+                                                        times {activityFactor(activeKey)} for {activeLevel.label.toLowerCase()} activity.
+                                                    </p>
+                                                )}
+                                                <MethodLink to="expenditure" />
                                             </InfoHint>
                                         </span>
                                         {change !== 0 && <> {change < 0 ? "−" : "+"} {kcal(Math.abs(change))} {change < 0 ? "deficit" : "surplus"}</>}
                                         {realKgPerWeek !== 0 && <span className="tool-sum-rate"> · {signed(realKgPerWeek, 1)} kg a week</span>}
                                         {arrival && targetKg !== null && <span className="tool-sum-rate"> · {num(targetKg)} kg by {formatArrival(arrival)}</span>}
                                     </p>
+                                    {canPlan && currentKcal !== null && currentKcal !== plan.kcal && <p className="tool-muted">Your target now is {kcal(currentKcal)} kcal.</p>}
                                     {plan.capped && (
-                                        <p className="tool-note">That rate would put you under 1.1 × your resting energy, so this is the lowest target Bloom gives. Pick a slower rate.</p>
+                                        <p className="tool-note">{saved.goal === "lose" ? "That rate" : "Your maintenance"} would put you under 1.1 × your resting energy, so this is the lowest target Bloom gives. {saved.goal === "lose" ? "Pick a slower rate." : "Days you didn't log in full can make it read too low."}</p>
                                     )}
                                 </>
                             ) : (
@@ -398,16 +431,11 @@ function MacroPage() {
                         {plan && canPlan && <UsePlanButton goal={saved.goal} rate={saved.rate} protein={proteinPerKg}
                             targetKg={targetError ? null : targetKg} disabled={!!targetError} />}
                     </Card>
+                    </div>
 
                     <Card as="section" aria-label="Macros per day">
-                        <CardHeader title="Macros per day" action={<div className="segmented segmented-sm" role="radiogroup" aria-label="Meals a day">
-                                {MEALS.map(m => (
-                                    <button key={m} type="button" role="radio" aria-checked={saved.meals === m}
-                                        className={`segmented-item${saved.meals === m ? " active" : ""}`} onClick={() => save({ meals: m })}>
-                                        {m} meals
-                                    </button>
-                                ))}
-                            </div>} />
+                        <CardHeader title="Macros per day" action={<Segmented label="Meals a day" size="sm" value={String(saved.meals)} onChange={m => save({ meals: Number(m) })}
+                            options={MEALS.map(m => ({ value: String(m), label: `${m} meals` }))} />} />
                         {plan ? (
                             <>
                                 <ul className="macro-figures">

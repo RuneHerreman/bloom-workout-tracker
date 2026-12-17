@@ -117,4 +117,25 @@ public class GoalsApiTests(PostgresFixture db)
         Assert.Single(sets, s => s is { Weight: null, Distance: null, Duration: null });
         Assert.Empty(await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, at.AddSeconds(1)));
     }
+
+    [SkippableFact]
+    public async Task The_sets_are_read_once_per_scope()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var at = new DateTime(2026, 11, 1, 18, 0, 0, DateTimeKind.Utc);
+        LoggedWorkout Session(DateTime when) => LoggedWorkout.Create(user.Id, "Lift",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 5, 100m, WeightUnit.Kg, 1, null)])], loggedAt: when);
+        await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(Session(at)));
+
+        await using var ctx = db.NewQueryContext();
+        var query = new TrainingSetsQuery(ctx);
+        var first = await query.Fetch(user.Id.Value, null);
+        await TestData.Save(db, c => new LoggedWorkoutRepository(c).Save(Session(at.AddDays(1))));
+
+        // The Insights overview asks five times in one request: the same answer, without going back to the database.
+        Assert.Same(first, await query.Fetch(user.Id.Value, null));
+        // The next request (a new scope) sees what was logged since.
+        Assert.Equal(2, (await new TrainingSetsQuery(ctx).Fetch(user.Id.Value, null)).Count);
+    }
 }

@@ -21,8 +21,10 @@ public class SyncActivities(
     public static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan CooldownWhilePushed = TimeSpan.FromHours(6);
 
+    /// <remarks>Pushed: the source has one subscription for the whole app (Strava), or this person has their own (Google Health).</remarks>
     public static bool Due(IActivitySource source, ActivitySourceConnection conn, DateTime now) =>
-        conn.LastSyncedAt is not { } last || now - last >= (source.PushesActivities ? CooldownWhilePushed : Cooldown);
+        conn.LastSyncedAt is not { } last
+        || now - last >= (source.PushesActivities || conn.SubscriptionId is not null ? CooldownWhilePushed : Cooldown);
 
     public async Task<SyncActivitiesOutput> Execute(SyncActivitiesInput input, CancellationToken ct = default)
     {

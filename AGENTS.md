@@ -120,6 +120,8 @@ Clean Architecture / ports & adapters with a DDD core. Dependencies point inward
   and are raised with `RaiseDomainEvent`; EF publishes them after save.
 - Writes go through repositories + `IUnitOfWork.Do()`. Reads for screens can go through query ports
   (`I…Query` → `QueryDbContext` + `*Data` records); integration tests check both sides map the same tables.
+- GPS files sit inside the exercises JSON and are megabytes each: read workouts through
+  `LoggedWorkoutsWithoutTracks()` (or project the columns you need) unless the file itself is the point.
 
 ### Feature notes (read the one you need)
 Feature-specific rules live in `.agents/docs/`, so they're only loaded when you work on that area:
@@ -165,6 +167,7 @@ that run every route as a user with everything off.
   colours) and the shared button system in `screen.css`. Don't hard-code colours or sizes in components.
 
 ### Touch and accessibility **(tested: axe-core WCAG 2.2 AA + custom checks)**
+- On touch screens every text field and select is at least 16px, or iOS Safari zooms into it (`components.css`).
 - Every control has at least a 24×24 px hit box (WCAG 2.5.8); primary actions aim for 44 px on touch. Small text
   links/buttons grow their hit box with padding + equal negative margin inside `@media (pointer: coarse)`
   (see the TOUCH TARGETS section at the end of `components.css`).
@@ -175,6 +178,12 @@ that run every route as a user with everything off.
 - `<dl>` contains only `dt`/`dd` (optionally wrapped in `div`); ARIA roles get their required children
   (don't put `role="table"` around a real `<table>`).
 - Respect `prefers-reduced-motion`; keyboard: popups trap Tab and close on Escape (existing pattern).
+
+### Fetching data
+- A list the app shares between pages and keeps offline: a cached `get…()`/`peek…()` pair in the feature `api.ts`
+  (`getLogs`); every write there calls its `forget…()`.
+- Numbers or a graph for one page or range: `useLoad` (`features/insights/metric/useLoad.ts`).
+- Don't add another caching mechanism.
 
 ### Adding a page
 Add it to `App.tsx` **and** `e2e/routes.ts` so the layout suite covers it at every viewport.

@@ -339,7 +339,7 @@ public sealed class BestEffortTests : ApplicationTestBase
 
     // ── Reading and PR flags ─────────────────────────────────────────────────
 
-    private static RouteBestEfforts Of(Guid id, int day, string key, double seconds) => new(id, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(day), "Outdoor Run",
+    private static RouteBestEfforts Of(Guid id, int day, string key, double seconds) => new(id, 0, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(day), "Outdoor Run",
         [BestEffort.Create(key, 0, 10, 0, 0, 5000, seconds, 5000 / seconds, null)]);
 
     [Fact]

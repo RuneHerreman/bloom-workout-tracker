@@ -17,11 +17,47 @@ public sealed class GenericFoodImporter(DomainDbContext context, ILogger<Generic
         var total = 0;
         foreach (var path in paths)
         {
-            var foods = await FdcDataset.Read(path, ct);
-            total += await Upsert(foods, ct);
-            logger.LogInformation("Generic foods imported | File: {File} - Foods: {Count}", Path.GetFileName(path), foods.Count);
+            var count = await ImportFdcFile(path, ct: ct);
+            total += count;
+            logger.LogInformation("Generic foods imported | File: {File} - Foods: {Count}", Path.GetFileName(path), count);
         }
         return total;
+    }
+
+    /// <summary>
+    /// Streams one download into the table a batch at a time (never the whole file in memory) and records it in
+    /// <see cref="GenericFoodImport"/>, so the seeder knows it's there.
+    /// </summary>
+    public async Task<int> ImportFdcFile(string path, string? file = null, CancellationToken ct = default)
+    {
+        var count = 0;
+        var batch = new List<GenericFood>(Batch);
+        await foreach (var food in FdcDataset.Stream(path, ct))
+        {
+            batch.Add(food);
+            if (batch.Count < Batch) continue;
+            count += await UpsertBatch(batch, ct);
+            batch.Clear();
+        }
+        if (batch.Count > 0) count += await UpsertBatch(batch, ct);
+
+        var name = file ?? Path.GetFileName(path);
+        await context.GenericFoodImports.Where(i => i.File == name).ExecuteDeleteAsync(ct);
+        context.GenericFoodImports.Add(new GenericFoodImport { File = name, ImportedAt = DateTimeOffset.UtcNow, Count = count });
+        await context.SaveChangesAsync(ct);
+        context.ChangeTracker.Clear();
+        return count;
+    }
+
+    private async Task<int> UpsertBatch(List<GenericFood> foods, CancellationToken ct)
+    {
+        var distinct = foods.DistinctBy(f => f.Id).ToList();
+        var ids = distinct.Select(f => f.Id).ToList();
+        await context.GenericFoods.Where(f => ids.Contains(f.Id)).ExecuteDeleteAsync(ct);
+        context.GenericFoods.AddRange(distinct);
+        await context.SaveChangesAsync(ct);
+        context.ChangeTracker.Clear();
+        return distinct.Count;
     }
 
     public async Task<int> Upsert(IReadOnlyList<GenericFood> foods, CancellationToken ct = default)

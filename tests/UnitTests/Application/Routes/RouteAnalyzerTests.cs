@@ -198,7 +198,7 @@ public sealed class RouteAnalyzerTests
             }
 
             var analysis = RouteAnalyzer.Analyze(points);
-            routes.Add(new RoutePolylineData(Guid.NewGuid(), new DateTime(2026, 1, 1).AddHours(i * 29), "Road Cycling", analysis.Stats.DistanceM, analysis.Polyline));
+            routes.Add(new RoutePolylineData(Guid.NewGuid(), new DateTime(2026, 1, 1).AddHours(i * 29), "Road Cycling", analysis.Stats.DistanceM, analysis.Polyline, 0));
         }
 
         var json = JsonSerializer.Serialize(new GetRoutePolylinesOutput(routes), JsonSerializerOptions.Web);

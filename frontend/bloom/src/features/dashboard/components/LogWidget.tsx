@@ -17,7 +17,7 @@ function LogWidget({ entries = [], loading }: { entries?: LogEntryData[]; loadin
     return (
         <Card className="log-widget-card" aria-busy={loading || undefined}>
             <CardHeader title="Recent workouts" action={<MoreLink to="/logbook">View all</MoreLink>} />
-            {loading ? <Skeleton delayed height={`${RECENT_ROWS * 3.6}rem`} radius="var(--radius-md)" />
+            {loading ? <Skeleton height={`${RECENT_ROWS * 3.6}rem`} radius="var(--radius-md)" />
                 : entries.length === 0
                     ? <p className="widget-empty">Your logged workouts show up here.</p>
                     : (

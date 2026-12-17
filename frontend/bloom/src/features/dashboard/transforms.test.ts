@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoggedWorkout } from "../logbook/api.ts";
-import { effortPerWeek, estimatedOneRepMax } from "./transforms.ts";
+import { calculateDashboardStats, effortPerWeek, estimatedOneRepMax, workoutVolumeKg } from "./transforms.ts";
 
 const NOW = new Date(2026, 11, 10, 12); // Thursday 10 December 2026
 
@@ -51,5 +51,30 @@ describe("effortPerWeek", () => {
             session(8, "squat", [{ kg: 100, reps: 5, rir: 3 }]),
         ];
         expect(effortPerWeek(logs, NOW, 3)).toEqual([null, 3, 1.5]);
+    });
+});
+
+describe("workoutVolumeKg", () => {
+    it("leaves warm-up sets out", () => {
+        const log = session(1, "squat", [{ kg: 60, reps: 5, warmUp: true }, { kg: 100, reps: 5 }]);
+        expect(workoutVolumeKg(log)).toBe(500);
+    });
+});
+
+describe("week streak", () => {
+    const set = [{ kg: 100, reps: 5 }];
+
+    it("counts days trained, not sessions", () => {
+        const logs = [session(1, "squat", set), session(1, "bench", set)];
+        const stats = calculateDashboardStats(logs, 2, NOW);
+        expect(stats.workoutsThisWeek).toBe(2);
+        expect(stats.weekStreak).toBe(0);
+        expect(stats.bestWeekStreak).toBe(0);
+    });
+
+    it("counts a week with enough days", () => {
+        const stats = calculateDashboardStats([session(1, "squat", set), session(2, "bench", set)], 2, NOW);
+        expect(stats.weekStreak).toBe(1);
+        expect(stats.bestWeekStreak).toBe(1);
     });
 });

@@ -25,6 +25,7 @@ public sealed class UserPreferencesTests
         Assert.True(d.NutrientTargets);
         Assert.True(d.TrainingDayTargets);
         Assert.True(d.SubstituteHeartRate);
+        Assert.True(d.Vo2MaxEstimate);
 
         // The opt-in ones.
         Assert.False(d.WeeklyRecapEmail);
@@ -55,6 +56,15 @@ public sealed class UserPreferencesTests
         Assert.True(next.WeeklyRecapEmail);
         Assert.True(next.CardioModule);
         Assert.False(next.MonthlyRecapEmail);
+    }
+
+    [Fact]
+    public void Track_distance_is_on_by_default_and_can_be_turned_off()
+    {
+        Assert.True(UserPreferences.Default.TrackDistance);
+        var off = UserPreferences.Default.Apply(new PreferenceChanges { TrackDistance = false });
+        Assert.False(off.TrackDistance);
+        Assert.True(off.Apply(new PreferenceChanges()).TrackDistance is false);
     }
 
     [Fact]

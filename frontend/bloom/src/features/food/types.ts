@@ -77,6 +77,8 @@ export interface SavedMealData {
     name: string;
     items: MealItemData[];
     totals: NutrientsData;
+    /** The picture picked for it; null shows one from its name. */
+    icon?: string | null;
 }
 
 export interface ListSavedMealsOutput {
@@ -91,6 +93,8 @@ export interface CreateSavedMealBody {
     entryIds?: string[] | null;
     /** Save these amounts of your foods instead of logged entries. */
     foods?: SavedMealFood[] | null;
+    /** The meal's picture (an icon name). */
+    icon?: string | null;
 }
 
 export interface LogSavedMealBody {
@@ -261,11 +265,21 @@ export interface ParsedItemData {
     nutrients?: NutrientsData | null;
 }
 
+/** A generic food not saved to your foods yet, with the amount written worked out for its portions. */
+export interface ParsedGenericData {
+    food: ProductData;
+    grams: number;
+    servingName: string | null;
+    servingCount: number | null;
+}
+
 export interface ParsedPartData {
     text: string;
     name: string;
     match: string | null;
     items: ParsedItemData[];
+    /** For a part none of your own foods match: the best generic foods, the first goes on the plate. */
+    generic: ParsedGenericData[];
 }
 
 export interface ParseMealTextOutput {
@@ -387,6 +401,14 @@ export interface LogFoodEntryBody {
     name?: string | null;
     nutrients?: NutrientsData | null;
     /** When it was eaten (ISO 8601); now when left out. */
+    loggedAt?: string | null;
+}
+
+/** A whole plate in one request (POST food/days/{date}/entries/batch): every item or none. */
+export interface LogFoodEntriesBody {
+    items: Omit<LogFoodEntryBody, "clientId" | "loggedAt">[];
+    /** The items get ids derived from it ({@link itemClientId} in outbox.ts). */
+    clientId?: string | null;
     loggedAt?: string | null;
 }
 

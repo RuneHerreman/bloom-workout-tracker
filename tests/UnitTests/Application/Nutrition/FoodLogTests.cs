@@ -20,6 +20,7 @@ public sealed class FoodLogTests : ApplicationTestBase
     private UpdateFood Update(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<UpdateFood>());
     private DeleteFood Delete(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<DeleteFood>());
     private ListFoods List(UserId user) => new(UnitOfWork, StubCurrentUser.With(user));
+    private LogFoodEntries LogPlate(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<LogFoodEntries>());
     private LogFoodEntry Log(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<LogFoodEntry>());
     private UpdateFoodEntry UpdateEntry(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<UpdateFoodEntry>());
     private DeleteFoodEntry DeleteEntry(UserId user) => new(UnitOfWork, StubCurrentUser.With(user), CreateLogger<DeleteFoodEntry>());
@@ -278,4 +279,32 @@ public sealed class FoodLogTests : ApplicationTestBase
     [Fact]
     public async Task Status_Unknown_ShouldBeRefused() =>
         await Assert.ThrowsAsync<InvalidNutritionException>(() => Status(_alice).Execute(new SetFoodDayStatusInput(Day, "Done")));
+
+    // ── A whole plate ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task LogFoodEntries_ShouldLogEveryItem_AndAReplayNothingTwice()
+    {
+        var bread = await Bread(_alice);
+        var clientId = Guid.NewGuid();
+        var input = new LogFoodEntriesInput(Day, [new FoodEntryItem(bread.Id, 60), new FoodEntryItem(Name: "Coffee", Nutrients: new NutrientsData(5, 0, 1, 0))], clientId);
+
+        var first = await LogPlate(_alice).Execute(input);
+        var again = await LogPlate(_alice).Execute(input);
+
+        Assert.Equal(2, first.Entries.Count);
+        Assert.Equal(FoodLogging.ItemClientId(clientId, 0), first.Entries[0].ClientId);
+        Assert.Equal(2, again.Day.Entries.Count);
+    }
+
+    [Fact]
+    public async Task LogFoodEntries_OneBadItem_ShouldLogNothing()
+    {
+        var bread = await Bread(_alice);
+        var input = new LogFoodEntriesInput(Day, [new FoodEntryItem(bread.Id, 60), new FoodEntryItem(Guid.NewGuid(), 50)], Guid.NewGuid());
+
+        await Assert.ThrowsAnyAsync<Exception>(() => LogPlate(_alice).Execute(input));
+
+        Assert.Empty((await Get(_alice).Execute(new GetFoodDayInput(Day))).Day.Entries);
+    }
 }

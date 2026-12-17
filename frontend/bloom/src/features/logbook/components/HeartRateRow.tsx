@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Crosshair } from "lucide-react";
+import { Check, ChevronDown, Crosshair } from "lucide-react";
 import TimeChart, { type ChartPoint } from "../../../components/charts/TimeChart.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Button from "../../../components/ui/Button.tsx";
+import Skeleton, { SkeletonChart } from "../../../components/general/Skeleton.tsx";
 import { useLoad } from "../../insights/metric/useLoad.ts";
 import { getZones } from "../../zones/api.ts";
 import { ZONE_NAMES, zoneColourVar, zoneOf } from "../../zones/zones.ts";
@@ -63,13 +64,17 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
     const peakOf = (s: SetRef) => shown.find(p => p.exerciseOrder === s.exerciseOrder && p.setOrder === s.setOrder);
     // The editor, opened on a set (an index into the tiles).
     const [editing, setEditing] = useState<number | null>(null);
+    // The per-set tiles take a lot of room: folded once confirmed, open while there's still something to check.
+    const [setsOpen, setSetsOpen] = useState<boolean | null>(null);
+    const tilesShown = setsOpen ?? !confirmed;
 
     const closed = [avg != null && `avg ${avg}`, hr?.maxBpm != null && `max ${hr.maxBpm}`].filter(Boolean).join(" · ");
     return (
         <>
             <button type="button" className="log-summary-disclosure" aria-expanded={open} onClick={toggle}>
                 <span>Heart rate</span>
-                <span className="log-summary-disclosure-names">{closed ? `${closed} bpm` : facts}</span>
+                {/* Open, the readout under it says the same in big: the summary only names it while closed. */}
+                <span className="log-summary-disclosure-names">{open ? "" : loading ? <Skeleton width="9rem" height="0.75rem" /> : closed ? `${closed} bpm` : facts}</span>
                 <ChevronDown size={16} aria-hidden />
             </button>
             {open && (
@@ -81,19 +86,22 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                     {points.length > 1 ? (
                         <TimeChart points={points} span={step} selected={selected} onSelect={setSelected} label="Heart rate during the workout" height={placing ? 190 : 160}
                             ticks={points.filter((_, i) => i % tickEvery === 0).map(p => ({ t: p.t, label: clock(p.t) }))}
-                            markers={placing ? tiles.flatMap((s, i) => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(i + 1) }] : []; }) : undefined}
+                            markers={placing ? tiles.flatMap(s => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(s.number) }] : []; }) : undefined}
                             series={[{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
                                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
-                    ) : !loading && (
+                    ) : loading ? <SkeletonChart height={perSet && tiles.length > 0 ? 190 : 160} /> : (
                         <p className="log-hr-note">No heart-rate readings stored for this session.</p>
                     )}
                     {placing && (
                         <div className="log-hr-sets">
-                            <p className="log-hr-note">
-                                {confirmed ? "Each set's peak is confirmed." : "Bloom matched the peaks to your sets in order. Check them before they count."}
-                            </p>
+                            {!confirmed && <p className="log-hr-note">Bloom matched the peaks to your sets in order. Check them before they count.</p>}
+                            <button type="button" className="log-summary-disclosure log-hr-sets-toggle" aria-expanded={tilesShown} onClick={() => setSetsOpen(!tilesShown)}>
+                                <span>Set peaks</span>
+                                <span className="log-summary-disclosure-names">{tiles.length} sets{confirmed ? " · confirmed" : ""}</span>
+                                <ChevronDown size={16} aria-hidden />
+                            </button>
                             {/* Grouped per exercise, numbered within it like the exercise card: "Bench Press", Set 1, Set 2… */}
-                            {[...new Set(tiles.map(t => t.exerciseOrder))].map(order => (
+                            {tilesShown && [...new Set(tiles.map(t => t.exerciseOrder))].map(order => (
                                 <section key={order} className="peak-editor-group" aria-label={tiles.find(t => t.exerciseOrder === order)!.name}>
                                     <h3>{tiles.find(t => t.exerciseOrder === order)!.name}</h3>
                                     <div className="hr-set-tiles">
@@ -111,9 +119,12 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                                     </div>
                                 </section>
                             ))}
-                            <Button size="sm" variant={confirmed ? "ghost" : "soft"} icon={<Crosshair aria-hidden />} onClick={() => setEditing(0)}>
-                                {confirmed ? "Edit peaks" : "Check set peaks"}
-                            </Button>
+                            <div className="log-hr-actions">
+                                {confirmed && <span className="log-hr-confirmed"><Check size={14} aria-hidden /> Confirmed</span>}
+                                <Button size="sm" variant={confirmed ? "ghost" : "soft"} icon={<Crosshair aria-hidden />} onClick={() => setEditing(0)}>
+                                    {confirmed ? "Edit peaks" : "Check set peaks"}
+                                </Button>
+                            </div>
                         </div>
                     )}
                     {editing != null && placing && (

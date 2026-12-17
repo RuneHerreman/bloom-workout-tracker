@@ -4,7 +4,10 @@ using Bloom.Application.Contracts.Ports;
 
 namespace Bloom.Infrastructure.MealText;
 
-/// <summary>Splits on commas, "and", "with" and "+" and reads English amounts. Runs here; nothing is sent anywhere.</summary>
+/// <summary>
+/// Splits on commas, "+" and "and"/"with", and reads amounts written the English or European way ("1,5 l", "1.000 g",
+/// Dutch and French units). Runs here; nothing is sent anywhere.
+/// </summary>
 public sealed partial class RuleBasedMealTextParser : IMealTextParser
 {
     private static readonly Dictionary<string, decimal> Words = new()
@@ -22,6 +25,19 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
         ["nine"] = 9,
         ["ten"] = 10,
         ["half"] = 0.5m,
+        ["een"] = 1,
+        ["twee"] = 2,
+        ["drie"] = 3,
+        ["vier"] = 4,
+        ["vijf"] = 5,
+        ["halve"] = 0.5m,
+        ["un"] = 1,
+        ["une"] = 1,
+        ["deux"] = 2,
+        ["trois"] = 3,
+        ["quatre"] = 4,
+        ["cinq"] = 5,
+        ["demi"] = 0.5m,
     };
 
     /// <summary>Unit words and what they're called here; kg and l are turned into g and ml.</summary>
@@ -36,6 +52,8 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
         ["l"] = ("ml", 1000),
         ["liter"] = ("ml", 1000),
         ["litre"] = ("ml", 1000),
+        ["cl"] = ("ml", 10),
+        ["dl"] = ("ml", 100),
         ["slice"] = ("slice", 1),
         ["slices"] = ("slice", 1),
         ["cup"] = ("cup", 1),
@@ -52,14 +70,43 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
         ["servings"] = ("serving", 1),
         ["tbsp"] = ("tbsp", 1),
         ["tsp"] = ("tsp", 1),
+        // Dutch and French, as the English words the portions are named with.
+        ["sneetje"] = ("slice", 1),
+        ["sneetjes"] = ("slice", 1),
+        ["snede"] = ("slice", 1),
+        ["sneden"] = ("slice", 1),
+        ["tranche"] = ("slice", 1),
+        ["tranches"] = ("slice", 1),
+        ["kopje"] = ("cup", 1),
+        ["kopjes"] = ("cup", 1),
+        ["tasse"] = ("cup", 1),
+        ["tasses"] = ("cup", 1),
+        ["glas"] = ("glass", 1),
+        ["glazen"] = ("glass", 1),
+        ["verre"] = ("glass", 1),
+        ["verres"] = ("glass", 1),
+        ["kom"] = ("bowl", 1),
+        ["kommen"] = ("bowl", 1),
+        ["bol"] = ("bowl", 1),
+        ["stuk"] = ("piece", 1),
+        ["stuks"] = ("piece", 1),
+        ["eetlepel"] = ("tbsp", 1),
+        ["eetlepels"] = ("tbsp", 1),
+        ["el"] = ("tbsp", 1),
+        ["theelepel"] = ("tsp", 1),
+        ["theelepels"] = ("tsp", 1),
+        ["tl"] = ("tsp", 1),
     };
 
-    [GeneratedRegex(@"[,;+\n]|\band\b|\bwith\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<!\d),|,(?!\d)|[;+\n]|\b(?:and|with|en|met|et|avec)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Separators();
 
     /// <summary>A leading number ("2", "1.5", "1/2"), possibly glued to its unit ("150g").</summary>
-    [GeneratedRegex(@"^(?<n>\d+/\d+|\d+(\.\d+)?)\s*(x\s+)?")]
+    [GeneratedRegex(@"^(?<n>\d+/\d+|\d+([.,]\d+)?)\s*(x\s+)?")]
     private static partial Regex Number();
+
+    [GeneratedRegex(@"^\d{1,3}[.,]000$|^\d{1,3}\.\d{3}$")]
+    private static partial Regex Thousands();
 
     public IReadOnlyList<MealTextPart> Parse(string text) =>
         [.. Separators().Split(text).Select(p => p.Trim(' ', '.', '!')).Where(p => p.Length > 0).Select(Read)];
@@ -68,9 +115,11 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
     {
         var rest = part.ToLowerInvariant();
         decimal? quantity = null;
+        var digits = "";
         if (Number().Match(rest) is { Success: true } number)
         {
-            var written = number.Groups["n"].Value.Split('/');
+            digits = number.Groups["n"].Value;
+            var written = digits.Replace(',', '.').Split('/');
             var value = decimal.Parse(written[0], CultureInfo.InvariantCulture);
             if (written.Length == 2 && decimal.Parse(written[1], CultureInfo.InvariantCulture) is > 0 and var under) value /= under;
             quantity = value;
@@ -91,10 +140,13 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
         if (words.Count > 1 && Units.TryGetValue(words[0], out var known))
         {
             unit = known.Unit;
+            // "1.000 g" is a thousand: nobody weighs to a thousandth of a gram or millilitre.
+            if (words[0] is "g" or "gr" or "gram" or "grams" or "ml" && Thousands().IsMatch(digits)) quantity *= 1000;
             quantity = (quantity ?? 1) * known.Factor;
             words.RemoveAt(0);
         }
-        if (words.Count > 1 && words[0] == "of") words.RemoveAt(0);
+        if (words.Count > 1 && words[0] is "of" or "van" or "de") words.RemoveAt(0);
+        if (words.Count > 0 && words[0].Length > 2 && words[0].StartsWith("d'", StringComparison.Ordinal)) words[0] = words[0][2..];
 
         return new MealTextPart(part, string.Join(' ', words), quantity is > 0 ? quantity : null, unit);
     }

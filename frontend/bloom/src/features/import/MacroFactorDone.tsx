@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { AlertTriangle, Check, RotateCcw, Undo2 } from "lucide-react";
+import { AlertTriangle, Check, RotateCcw } from "lucide-react";
 import type { ImportMacroFactorOutput } from "../food/types.ts";
+import Button from "../../components/ui/Button.tsx";
+import UndoImport from "./UndoImport.tsx";
 import Card from "../../components/ui/Card.tsx";
 
 const plural = (n: number, w: string) => `${n.toLocaleString("en-GB")} ${w}${n === 1 ? "" : "s"}`;
@@ -13,7 +14,6 @@ export interface MacroFactorImportDone { result: ImportMacroFactorOutput; undone
 
 /** After a MacroFactor import: what changed, where to see it, and undo. */
 function MacroFactorDone({ done, onUndo, onAgain, onOpen }: { done: MacroFactorImportDone; onUndo: () => void; onAgain: () => void; onOpen: (path: string) => void }) {
-    const [confirming, setConfirming] = useState(false);
     const { result } = done;
     const foodDays = result.foodDays.added + result.foodDays.updated;
     const weighIns = result.weights.added + result.weights.updated;
@@ -24,7 +24,7 @@ function MacroFactorDone({ done, onUndo, onAgain, onOpen }: { done: MacroFactorI
                 <span className="imp-done-icon muted"><RotateCcw size={24} /></span>
                 <h2>Import undone</h2>
                 <p className="imp-muted">The food, weigh-ins and expenditure from this import were removed. What you logged in Bloom is still there.</p>
-                <button className="imp-btn primary" onClick={onAgain}>Import a file</button>
+                <Button variant="primary" onClick={onAgain}>Import a file</Button>
             </Card>
         );
     }
@@ -51,20 +51,12 @@ function MacroFactorDone({ done, onUndo, onAgain, onOpen }: { done: MacroFactorI
                 </details>
             )}
             <div className="imp-row">
-                <button className="imp-btn primary" onClick={() => onOpen("/food")}>Open food log</button>
-                {weighIns > 0 && <button className="imp-btn secondary" onClick={() => onOpen("/insights/weight")}>See your trend</button>}
+                <Button variant="primary" onClick={() => onOpen("/food")}>Open food log</Button>
+                {weighIns > 0 && <Button variant="secondary" onClick={() => onOpen("/insights/weight")}>See your trend</Button>}
             </div>
             {result.batchId && (
                 <div className="imp-undo">
-                    {confirming ? (
-                        <>
-                            <span>Remove everything this import added?</span>
-                            <button className="imp-btn danger" onClick={onUndo}><Undo2 size={14} /> Yes, undo import</button>
-                            <button className="imp-btn ghost" onClick={() => setConfirming(false)}>Keep it</button>
-                        </>
-                    ) : (
-                        <button className="imp-link" onClick={() => setConfirming(true)}><Undo2 size={14} /> Undo this import</button>
-                    )}
+                    <UndoImport label="Undo this import" onUndo={onUndo} />
                 </div>
             )}
         </Card>

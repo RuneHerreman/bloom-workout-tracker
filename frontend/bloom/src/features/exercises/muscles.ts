@@ -72,10 +72,6 @@ export function normalizeMuscles(names: string[]): string[] {
 export const musclesOf = (ex: { targetMuscles: string[] } | undefined): string[] =>
     ex ? normalizeMuscles(ex.targetMuscles) : [];
 
-/** The areas an exercise touches, each once. */
-export const areasOf = (ex: { targetMuscles: string[] } | undefined): string[] =>
-    [...new Set(musclesOf(ex).map(areaOf))];
-
 /**
  * True when work listed as `trained` counts for `name`: the same name, a muscle in
  * that area, or that muscle's area in general.

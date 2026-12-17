@@ -4,7 +4,8 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
 
 ## Routes (GPX/TCX processed on the server) **(tested: `RouteAnalyzerTests`, `WorkoutRoutesTests`, `RouteTests`)**
 - A workout's GPX/TCX stays on `LoggedExercise.GpxData` (the original, for download). What Bloom derives from it lives in
-  its own table, `ActivityRoute` (one per workout; a route is addressed by its **workout id**): summary stats, resampled
+  its own table, `ActivityRoute` (**one per exercise with a file**, addressed by its workout id plus `?exercise=<order>`;
+  left out = the workout's first route; the activity page is `/activities/{id}?exercise=N`): summary stats, resampled
   streams (jsonb, columnar, at most 1000 samples, same index = same moment) and a Douglas-Peucker polyline (Google encoded, at most 200 points).
 - Every path that saves a workout (create, update, import, Strava) calls `WorkoutRouteSync.Sync(uow, workout)` before it
   commits, so the route is stored in the same transaction. A corrupt file never fails the save: the route is stored as
@@ -14,6 +15,10 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   derived data), the workout and its file never are.
 - The distance, elevation gain and elapsed-time maths deliberately equals `frontend/bloom/src/features/logbook/gpxUtils.ts`;
   `tests/Fixtures/run-with-hr.gpx` is run through both (`RouteAnalyzerTests`, `gpxFixture.test.ts`) and must give the same numbers.
+- **Distance from the track** (`loggingAids.trackDistance`, default on) **(tested: `WorkoutRoutesTests`, `RouteTests`)**: when a
+  route is processed, its distance replaces the typed distance of the exercise's one cardio set (several cardio sets = intervals
+  sharing a track, left alone), in the set's own unit. Done in `WorkoutRouteSync`, so every save path and the backfill apply it;
+  the editor does the same when a file is attached (`prefillSetFromGpx`). Off: the typed distance is kept from then on.
 - Read side: `GET /api/routes/{workoutId}/streams` and `GET /api/routes/polylines?from&to&sport`.
 - **Heart-rate zones** **(tested: `ZoneTimeTests`, `HeartRateZonesTests`, `zones.test.ts`)**: `User.HeartRateZones` (value object: method,
   figures, the four upper bounds; jsonb) is set through `/api/users/me/heart-rate-zones`. Time in zone is stored per route
@@ -28,8 +33,7 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   Zone colours live in `--zone-1..5` (`shared.css`) and `features/zones/zones.ts` (`zoneColour`, `zoneColourVar`, `zoneOf`); a test keeps them equal.
 
 ## Tracks from a recording app **(tested: `RecordedTrackTests`)**
-- Every way in keeps the track (and so the strap's heart rate): automatic import, webhook, inbox accept and merge. Imported workouts carry a `WorkoutActivity` recording.
-- A new activity goes **onto a workout the person logged** when exactly one of the same exercise, without a file, lies around that time (`RecordedTrack.FindLogged`); several candidates wait in the inbox. `InboxReviewOverlaps` on keeps the person deciding.
+- Every way in keeps the track (and so the strap's heart rate): automatic import, webhook, inbox accept and merge. Imported workouts carry a `WorkoutActivity` recording. The inbox side is `InboxTracks` / `AttachInboxTracks`.
 - A failed stream request never removes a file, and `BackfillActivityTracks` (an `IScheduledJob`, 5 per run for Strava's rate limit) asks again. `WorkoutActivity.TrackChecked` says it was answered, so each is asked once.
 
 ## Heart rate borrowed from the watch **(tested: `SubstituteHeartRateTests`)**
@@ -40,3 +44,9 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
 - `RouteStats.StartedAtUtc` (first track timestamp) exists for this; routes built before it were rebuilt by the version bump.
 - `GetWorkoutHeartRate` (the log's heart chart and set peaks) reads the route's own heart rate first and the stored samples only without it.
 - Separately, `HeartRateDay` stores every raw sample per UTC day (last 14 days on connect, then kept current), summarised in `GET /api/health` as `heartRate` and shown in Insights → Recovery.
+
+## Weather (#94) **(tested: `OpenMeteoClientTests`, `RouteWeatherTests`, `RouteTests`)**
+- `FetchRouteWeather` (an `IScheduledJob`, module-aware) asks `IWeatherProvider` for the weather in the hour each outdoor route started, after processing, never during a save. Stored once on `ActivityRoute.Weather`; a new file forgets it. A failed lookup ends the run and is retried after an hour.
+- No clock in the file, or an indoor sport (`ActivityRoute.IndoorSportWords`) = nothing asked.
+- **Privacy**: the Open-Meteo adapter sends coordinates rounded to 0.1° (about 10 km), never the exact start. `OpenMeteo__Enabled=false` stops every request (tests and e2e run that way).
+- Shown under the activity's summary tiles with the Open-Meteo attribution (CC BY 4.0); the insight engine compares running pace with how warm it felt (topic Weather).

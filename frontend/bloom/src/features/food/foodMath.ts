@@ -140,3 +140,15 @@ export function suggestTargets(p: { kcal: number; weightKg: number; goal?: Sugge
     });
     return { kcal: target.kcal, proteinG, carbsG, fatG, deltaKcal: Math.round(target.kcal - Math.round(p.kcal / 10) * 10), floored: target.capped };
 }
+
+/**
+ * Names the databases shout ("CHICK-FIL-A, hash browns", "APPLEBEE'S") in normal case: a word in capitals with four or
+ * more letters becomes Title case, each part after a hyphen too ("Chick-Fil-A"). Short acronyms (BBQ, UK) stay.
+ */
+export function calmCaps(name: string): string {
+    return name.replace(/[\p{L}'’-]+/gu, word => {
+        const letters = word.replace(/[^\p{L}]/gu, "");
+        if (letters.length < 4 || letters !== letters.toUpperCase() || letters === letters.toLowerCase() || word === "USDA") return word;
+        return word.toLowerCase().replace(/(^|-)(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+    });
+}

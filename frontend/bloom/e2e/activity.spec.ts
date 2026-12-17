@@ -10,7 +10,7 @@ test.describe("activity page", () => {
     const mock = async (page: Page, hr = true, zones = false) => {
         await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/streams`), route => route.fulfill({ json: streamsFixture({ hr, zones }) }));
         await page.route(url => url.pathname.endsWith(`/routes/${ACTIVITY_ID}/best-efforts`), route => route.fulfill({ json: bestEffortsFixture() }));
-        await page.route(url => url.hostname.endsWith("tile.openstreetmap.org"), route => route.abort());
+        await page.route(url => url.hostname.endsWith("openfreemap.org"), route => route.abort());
     };
     const allOff = (info: TestInfo) => info.project.name.endsWith("-all-off");
 
@@ -46,9 +46,9 @@ test.describe("activity page", () => {
             await expect(p.getByTestId("zone-row-5")).toContainText("≥ 172");
             await expect(p.getByRole("row", { name: /Moving time/ })).toContainText("27:00");
             await expect(p.getByTestId("zones-prompt")).toHaveCount(0);
-            // The zones also show as bands behind the heart-rate chart.
-            await expect(p.locator('[data-chart="hr"] .activity-band')).not.toHaveCount(0);
-            await expect(p.locator('[data-chart="pace"] .activity-band')).toHaveCount(0);
+            // The zones also colour the heart-rate trace (not the pace one).
+            await expect(p.locator('[data-chart="hr"] linearGradient stop')).not.toHaveCount(0);
+            await expect(p.locator('[data-chart="pace"] linearGradient')).toHaveCount(0);
         });
     });
 
@@ -85,16 +85,16 @@ test.describe("activity page", () => {
         });
     });
 
-    test("route colouring: the picker, the legend, and metrics without data are disabled", async ({ page }, info) => {
+    test("route colouring: the picker, the legend, and metrics without data are left out", async ({ page }, info) => {
         test.skip(allOff(info), "the page is hidden with the module off");
         await mock(page);
         await page.goto(path);
         await settle(page);
-        const picker = page.getByRole("group", { name: "Colour the route by" });
-        await expect(picker.getByRole("button", { name: "Pace" })).toHaveAttribute("aria-pressed", "true");
-        await expect(picker.getByRole("button", { name: "Power" })).toBeDisabled();
-        await expect(picker.getByRole("button", { name: "Heart rate" })).toBeEnabled();
-        await picker.getByRole("button", { name: "Heart rate" }).click();
+        const picker = page.getByRole("radiogroup", { name: "Colour the route by" });
+        await expect(picker.getByRole("radio", { name: "Pace" })).toHaveAttribute("aria-checked", "true");
+        await expect(picker.getByRole("radio", { name: "Power" })).toHaveCount(0);
+        await expect(picker.getByRole("radio", { name: "Heart rate" })).toBeEnabled();
+        await picker.getByRole("radio", { name: "Heart rate" }).click();
         const legend = page.getByTestId("route-legend");
         await expect(legend).toContainText("Heart rate (bpm)");
         await expect(legend.locator(".route-legend-end")).toHaveCount(2);   // no zones set: a range
@@ -107,7 +107,7 @@ test.describe("activity page", () => {
         await mock(page, true, true);
         await page.goto(path);
         await settle(page);
-        await page.getByRole("group", { name: "Colour the route by" }).getByRole("button", { name: "Heart rate" }).click();
+        await page.getByRole("radiogroup", { name: "Colour the route by" }).getByRole("radio", { name: "Heart rate" }).click();
         const legend = page.getByTestId("route-legend");
         await expect(legend.locator(".route-legend-swatch")).toHaveCount(5);
         await expect(legend).toContainText("Maximum");
@@ -118,7 +118,7 @@ test.describe("activity page", () => {
         await mock(page, false);
         await page.goto(path);
         await settle(page);
-        await expect(page.getByRole("group", { name: "Colour the route by" }).getByRole("button", { name: "Heart rate" })).toBeDisabled();
+        await expect(page.getByRole("radiogroup", { name: "Colour the route by" }).getByRole("radio", { name: "Heart rate" })).toHaveCount(0);
     });
 
     test("hovering a chart moves the cursor on every chart and the map", async ({ page }, info) => {
@@ -222,7 +222,7 @@ test.describe("activity page", () => {
         await expect(row.getByRole("button")).toHaveAttribute("aria-pressed", "true");
         await expect(page.locator(".activity-selection")).toHaveCount(4);
         await expect(page.locator(".activity-map-selection")).toHaveCount(1);
-        const km = Number((await page.getByTestId("selection-stats").locator(".activity-stat", { hasText: "Distance" }).locator("dd").innerText()).replace(/[^\d.]/g, ""));
+        const km = Number((await page.getByTestId("selection-stats").locator(".ui-stat", { hasText: "Distance" }).locator("dd").innerText()).replace(/[^\d.]/g, ""));
         expect(km).toBeGreaterThan(0.9);
         expect(km).toBeLessThan(1.1);
 
@@ -282,7 +282,7 @@ test.describe("activity page", () => {
             await expect(card.getByText(label, { exact: true })).toBeVisible();
         }
         // About a third of the 5.2 km run.
-        const km = Number((await card.locator(".activity-stat", { hasText: "Distance" }).locator("dd").innerText()).replace(/[^\d.]/g, ""));
+        const km = Number((await card.locator(".ui-stat", { hasText: "Distance" }).locator("dd").innerText()).replace(/[^\d.]/g, ""));
         expect(km).toBeGreaterThan(1.2);
         expect(km).toBeLessThan(2.4);
 
@@ -326,7 +326,7 @@ test.describe("activity page", () => {
         const card = page.getByTestId("selection-stats");
         await expect(card).toBeVisible();
         await expect(card).toContainText(/(1\.9\d|2\.0\d) – (2\.9\d|3\.0\d) km/);
-        await expect(card.locator(".activity-stat", { hasText: "Distance" })).toContainText(/0\.9\d|1\.0\d/);
+        await expect(card.locator(".ui-stat", { hasText: "Distance" })).toContainText(/0\.9\d|1\.0\d/);
         await row.locator("td").first().click();
         await expect(page.getByTestId("selection-stats")).toHaveCount(0);
     });

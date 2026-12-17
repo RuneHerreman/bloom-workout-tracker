@@ -12,7 +12,9 @@ export function usePeriod(def: MetricDef) {
     const r = useRange(def);
     const realToday = localToday();
     // 1D on a metric with one value a day: the month ending on that day, so the day has something to stand against.
-    const today = r.day && r.day < realToday ? r.day : realToday;
+    // A window in the past (the period arrows) ends on its own day, like a day in 1D does.
+    const asked = r.day ?? r.end;
+    const today = asked && asked < realToday ? asked : realToday;
     const from = r.range === "1D" ? shiftDate(today, -30) : rangeStart(r.range, today);
     return { ...r, today, from, realToday };
 }
@@ -23,6 +25,7 @@ export type Period = ReturnType<typeof usePeriod>;
 export const rangeProps = (p: Period) => ({
     range: p.range as RangeKey, onRange: p.setRange, buckets: p.buckets, onBucket: p.setBucket,
     day: p.day, today: p.realToday, onDay: p.setDay,
+    window: p.range !== "1D" && p.range !== "All" && p.from ? { from: p.from, to: p.today } : undefined, onWindowEnd: p.setEnd,
 });
 
 /** One value per bucket start → chart points. */

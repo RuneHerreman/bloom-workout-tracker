@@ -29,11 +29,12 @@ export interface PreferencesResponse {
         substituteHeartRate: boolean;
         fillHeartRateGaps: boolean;
         setHeartRate: boolean;
+        vo2MaxEstimate: boolean;
         foodSuggestions: boolean;
         mealIdeas: boolean;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
-    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; describeMeal: boolean };
+    loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; describeMeal: boolean; trackDistance: boolean };
     notifications: { weeklyRecapEmail: boolean; monthlyRecapEmail: boolean; yearInReviewEmail: boolean; checkInEmail: boolean; goalReached: boolean; connectionProblems: boolean };
     privacy: { hideSensitiveNumbers: boolean; showOnLeaderboard: boolean };
     /** Set from the dashboard's own settings sheet, not the settings page. */

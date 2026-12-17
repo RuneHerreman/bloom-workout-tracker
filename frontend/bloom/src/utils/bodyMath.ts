@@ -254,3 +254,6 @@ export function weeklyRate(points: WeighIn[], min: { entries: number; days: numb
     const kgPerWeek = (num / den) * 7;
     return { kgPerWeek, pctPerWeek: (kgPerWeek / my) * 100 };
 }
+
+/** Above any barbell record, with room for a heavy leg press: heavier than this is a typo (the leaderboard skips it too). */
+export const MAX_CREDIBLE_KG = 1000;

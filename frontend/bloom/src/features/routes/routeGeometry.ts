@@ -7,7 +7,10 @@ export interface Bounds { south: number; west: number; north: number; east: numb
 
 /** A route ready to draw and hit-test: positions flattened to [lat0, lon0, lat1, lon1, ...]. */
 export interface ExplorerRoute {
+    /** One per track: a workout has a route per exercise with a file. */
     id: string;
+    workoutId: string;
+    exercise: number;
     startedAt: string;
     sport: string;
     distanceKm: number;
@@ -76,7 +79,9 @@ export function toExplorerRoute(r: RoutePolylineData): ExplorerRoute | null {
     const coords = decodePolyline(r.polyline);
     if (coords.length < 4) return null;
     return {
-        id: r.workoutId,
+        id: `${r.workoutId}:${r.exerciseOrder}`,
+        workoutId: r.workoutId,
+        exercise: Number(r.exerciseOrder),
         startedAt: r.startedAt,
         sport: r.sport,
         distanceKm: Number(r.distanceM) / 1000,

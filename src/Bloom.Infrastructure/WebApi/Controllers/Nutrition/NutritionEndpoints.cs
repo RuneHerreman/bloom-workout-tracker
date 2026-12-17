@@ -50,6 +50,10 @@ public static class NutritionEndpoints
             .WithName(nameof(LogFoodEntryController))
             .WithDescription("Log a food and amount, or a quick add, on a day. A repeated clientId returns the entry already logged.");
 
+        food.MapPost("/days/{Date}/entries/batch", LogFoodEntriesController.Invoke)
+            .WithName(nameof(LogFoodEntriesController))
+            .WithDescription("Log a whole plate on a day: every item or none. Items get client ids derived from clientId, so a replay logs nothing twice.");
+
         food.MapPut("/days/{Date}/entries/{EntryId:guid}", UpdateFoodEntryController.Invoke)
             .WithName(nameof(UpdateFoodEntryController))
             .WithDescription("Change a logged entry's amount, or a quick add's totals.");

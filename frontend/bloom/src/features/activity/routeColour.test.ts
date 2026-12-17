@@ -137,6 +137,8 @@ describe("scales and labels", () => {
     it("labels pace per km, speed for rides", () => {
         expect(describeValue(metricInfo("pace", "run"), 1000 / 5.5 / 60)).toBe("5:30 /km");
         expect(describeValue(metricInfo("pace", "ride"), 10)).toBe("36.0 km/h");
+        expect(metricInfo("pace", "run").also?.(1000 / 5.5 / 60)).toBe("10.9 km/h");
+        expect(metricInfo("pace", "ride").also).toBeUndefined();
         expect(describeValue(metricInfo("hr", "run"), 141.6)).toBe("142 bpm");
         expect(describeValue(metricInfo("grade", "run"), 3.24)).toBe("3.2 %");
         expect(describeValue(metricInfo("hr", "run"), null)).toBe("no data");

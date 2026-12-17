@@ -31,6 +31,8 @@ public class LoggedExercise : Entity<LoggedExerciseId>
 
     private LoggedExercise() { }
 
+    internal void AttachTrack(string gpxData) => GpxData = gpxData;
+
     /// <summary>Renames a gear item used on this exercise. Returns whether anything changed.</summary>
     internal bool RenameGear(string from, string to)
     {
@@ -38,8 +40,6 @@ public class LoggedExercise : Entity<LoggedExerciseId>
         Gear = Gear.Select(g => g == from ? to : g).Distinct().ToList();
         return true;
     }
-
-    internal void SetTrack(string gpxData) => GpxData = gpxData;
 
     private LoggedExercise(
         LoggedExerciseId id,

@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
 using Bloom.Infrastructure.GenericFoods;
@@ -18,7 +19,17 @@ namespace IntegrationTests;
 [Collection(PostgresCollection.Name)]
 public sealed class GenericFoodsTests(PostgresFixture db)
 {
-    private static string Sample => Path.Combine(AppContext.BaseDirectory, "Fixtures", "fdc-sample.json");
+    /// <summary>The fixture holds both datasets; a real download holds one, so each becomes a file of its own.</summary>
+    private static readonly Lazy<IReadOnlyList<string>> Samples = new(() =>
+    {
+        var fixture = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "fdc-sample.json")))!.AsObject();
+        return [.. fixture.Select(dataset =>
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", $"fdc-sample-{dataset.Key}.json");
+            File.WriteAllText(path, $"{{\"{dataset.Key}\": {dataset.Value!.ToJsonString()}}}");
+            return path;
+        })];
+    });
 
     private const string ChiquitaBarcode = "4012345678901";
 
@@ -39,7 +50,7 @@ public sealed class GenericFoodsTests(PostgresFixture db)
     private async Task Import(string? database = null)
     {
         await using var ctx = database is null ? db.NewDomainContext() : db.NewDomainContextOn(database);
-        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).ImportFdc([Sample]);
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).ImportFdc(Samples.Value);
     }
 
     private static async Task<HttpClient> LoggedIn(BloomApiFactory factory)
@@ -48,6 +59,22 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         (await client.PostAsJsonAsync("/api/users/login",
             new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword })).EnsureSuccessStatusCode();
         return client;
+    }
+
+    [SkippableFact]
+    public async Task A_described_meal_only_gets_foods_that_lead_with_the_whole_word()
+    {
+        db.SkipIfUnavailable();
+        await Import();
+
+        await using var ctx = db.NewDomainContext();
+        var foods = new GenericFoodDatabase(ctx);
+
+        Assert.StartsWith("Rice, white", (await foods.ForMeal("rijst", 5))[0].Name, StringComparison.Ordinal);
+        Assert.StartsWith("Bananas", (await foods.ForMeal("banana", 5))[0].Name, StringComparison.Ordinal);
+        Assert.Empty(await foods.ForMeal("yoplait skyr", 5));
+        Assert.Empty(await foods.ForMeal("banan", 0));
+        Assert.Empty(await foods.ForMeal("ric", 5));
     }
 
     [SkippableFact]
@@ -71,6 +98,29 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         Assert.Contains(new FoodCandidatePortion("1 medium (7\" to 7-7/8\" long)", 118), found[0].Portions!);
         Assert.Empty(nothing);
         Assert.Equal("Bananas, raw", typo[0].Name);   // nothing as typed: typos forgiven, the plain food first
+    }
+
+    [SkippableFact]
+    public async Task A_typo_or_a_half_typed_word_finds_the_food()
+    {
+        db.SkipIfUnavailable();
+        await Import();
+        await using var ctx = db.NewDomainContext();
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert(
+        [
+            new GenericFood { Id = "usda:9100001", Dataset = "USDA", Name = "Broccoli, raw", Kcal = 34 },
+            new GenericFood { Id = "usda:9100002", Dataset = "USDA", Name = "Soup, broccoli", Kcal = 40 },
+            new GenericFood { Id = "usda:9100003", Dataset = "USDA", Name = "Chicken, ground, raw", Kcal = 143 },
+        ]);
+        var database = new GenericFoodDatabase(ctx);
+
+        var typo = (await database.Search("brocoli", 10)).Found;
+        var half = (await database.Search("chick", 10)).Found;
+        await ctx.GenericFoods.Where(f => f.Id.StartsWith("usda:91000")).ExecuteDeleteAsync();
+
+        // The plain food first, though "Soup, broccoli" is the shorter name in the same number of edits.
+        Assert.Equal(["Broccoli, raw", "Soup, broccoli"], typo.Select(f => f.Name));
+        Assert.Contains("Chicken, ground, raw", half.Select(f => f.Name));
     }
 
     [SkippableFact]

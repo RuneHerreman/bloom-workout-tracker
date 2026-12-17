@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Bike, Check, Dumbbell, Footprints, Inbox, PersonStanding, Waves, X } from "lucide-react";
+import { Activity, Bike, Check, Dumbbell, Footprints, GitMerge, Inbox, PersonStanding, Plus, Waves, X } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import Card from "../../components/ui/Card.tsx";
 import DataTable, { type Columns } from "../../components/ui/DataTable.tsx";
-import Tooltip from "../../components/ui/Tooltip.tsx";
 import Button from "../../components/ui/Button.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
-import { acceptInboxActivity, dismissInboxActivity, getActivityInbox, mergeInboxActivity, type InboxActivityData } from "./api.ts";
+import Menu from "../../components/ui/Menu.tsx";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext.tsx";
+import { acceptInboxActivity, dismissInboxActivity, getActivityInbox, mergeInboxActivity, reopenInboxActivity, type InboxActivityData } from "./api.ts";
 import { sourceLabel, KIND_LABELS } from "./inboxFilters.ts";
 import "../../assets/css/insights-shared.css";
 import "./activity-inbox.css";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const kind = (a: InboxActivityData) => KIND_LABELS[a.category] ?? a.category;
 const KIND_ICON: Record<string, React.ReactNode> = {
@@ -24,6 +27,10 @@ function ActivityInboxPage() {
     const [items, setItems] = useState<InboxActivityData[] | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    /** A failure that belongs to one row (it can't be logged): shown on that row, not at the top of the page. */
+    const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
+    const { showToast } = useToast();
+    const navigate = useNavigate();
 
     useEffect(() => {
         getActivityInbox().then(setItems).catch(() => { setItems([]); setError("Couldn't load your workouts."); });
@@ -31,9 +38,10 @@ function ActivityInboxPage() {
 
     const all = useMemo(() => items ?? [], [items]);
 
-    async function run(ids: string[], action: (a: InboxActivityData) => Promise<void>) {
+    async function run(ids: string[], action: (a: InboxActivityData) => Promise<void>): Promise<string[]> {
         setBusy(true);
         setError(null);
+        setRowError(null);
         const done: string[] = [];
         for (const id of ids) {
             const a = all.find(x => x.id === id);
@@ -42,12 +50,14 @@ function ActivityInboxPage() {
                 await action(a);
                 done.push(id);
             } catch (e) {
-                setError((e as { error?: string })?.error ?? "That didn't work for every workout. The rest are still here.");
+                const message = (e as { error?: string })?.error ?? "That didn't work for every workout. The rest are still here.";
+                if (ids.length === 1) setRowError({ id, message }); else setError(message);
                 break;
             }
         }
         setItems(cur => (cur ?? []).filter(a => !done.includes(a.id)));
         setBusy(false);
+        return done;
     }
 
     // Columns only feed search, filters and the Sort menu; each row is drawn by `row` (a list, not a grid).
@@ -61,34 +71,62 @@ function ActivityInboxPage() {
         { id: "hr", accessorFn: a => (a.avgHeartRate ? "With heart rate" : "No heart rate"), header: "Heart rate", enableSorting: false, meta: { hidden: true } },
     ];
 
-    function row(a: InboxActivityData) {
+    // Two lines like a training feed: the name, then when and the numbers. A third, quiet one when it ran at the same
+    // time as a logged workout, which makes Merge the row's action instead of Log.
+    function row(a: InboxActivityData, { grouped }: { grouped: boolean }) {
         const o = a.overlaps[0];
         const facts = [
+            // Under a day heading the time is enough; sorted another way the row says its own day.
+            grouped ? time(a.startedAt) : `${shortDay(a.startedAt)}, ${time(a.startedAt)}`,
             `${a.durationMinutes} min`,
             a.distanceKm > 0 && `${a.distanceKm.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km`,
             a.avgHeartRate && `${a.avgHeartRate} bpm`,
-            sourceLabel(a.source),
         ].filter(Boolean).join(" · ");
+        const failed = rowError?.id === a.id ? rowError.message : null;
         return (
             <div className="inbox-row">
                 <span className="inbox-text">
-                    <span className="inbox-name">{a.name} <span className="inbox-time">{time(a.startedAt)}</span></span>
+                    <span className="inbox-name">{a.name}</span>
                     <span className="inbox-facts">{facts}</span>
-                    {o && (
-                        <span className="inbox-overlap">
-                            <span className="inbox-overlap-dot" aria-hidden />Matches {o.name} at {time(o.loggedAt)}
-                            <Tooltip text={`Adds this activity's heart rate and time to ${o.name}; no second workout`}>
-                                <Button variant="link" size="sm" disabled={busy} onClick={() => run([a.id], x => mergeInboxActivity(x.id, o.workoutId))}>Merge</Button>
-                            </Tooltip>
-                        </span>
-                    )}
+                    <span className="inbox-facts">{`${a.exercise} · ${sourceLabel(a.source)}`}</span>
+                    {o && <span className="inbox-overlap">{`Same time as ${o.name}, logged ${shortDay(o.loggedAt)} ${time(o.loggedAt)}`}</span>}
+                    {failed && <span className="inbox-row-error" role="alert">{failed}</span>}
                 </span>
             </div>
         );
     }
 
-    const log = (ids: string[]) => run(ids, a => acceptInboxActivity(a.id));
-    const dismiss = (ids: string[]) => run(ids, a => dismissInboxActivity(a.id));
+    async function logOne(a: InboxActivityData) {
+        let workoutId: string | null = null;
+        await run([a.id], async x => { workoutId = await acceptInboxActivity(x.id); });
+        if (workoutId) {
+            const id: string = workoutId;
+            showToast({ message: `Logged ${a.name}`, actionLabel: "View", onAction: () => navigate(`/logbook/${id}`) });
+        }
+    }
+    async function mergeOne(a: InboxActivityData, workoutId: string, name: string) {
+        await run([a.id], x => mergeInboxActivity(x.id, workoutId));
+        showToast({ message: `Added to ${name}`, actionLabel: "View", onAction: () => navigate(`/logbook/${workoutId}`) });
+    }
+
+    const log = (ids: string[]) => run(ids, async a => { await acceptInboxActivity(a.id); });
+    // Dismissing hides the rows at once; Undo brings back the ones that went.
+    async function dismiss(ids: string[]) {
+        const gone = all.filter(a => ids.includes(a.id));
+        const done = await run(ids, a => dismissInboxActivity(a.id));
+        const back = gone.filter(a => done.includes(a.id));
+        if (back.length === 0) return;
+        showToast({
+            message: back.length === 1 ? `Dismissed ${back[0].name}` : `Dismissed ${back.length} workouts`,
+            actionLabel: "Undo",
+            onAction: async () => {
+                const restored = await Promise.all(back.map(a => reopenInboxActivity(a.id).then(() => a, () => null)));
+                const ok = restored.filter((a): a is InboxActivityData => a !== null);
+                setItems(cur => [...(cur ?? []), ...ok].sort((x, y) => y.startedAt.localeCompare(x.startedAt)));
+                if (ok.length < back.length) setError("Some couldn't be brought back.");
+            },
+        });
+    }
 
     return (
         <div className="insights-page inbox-page">
@@ -121,14 +159,22 @@ function ActivityInboxPage() {
                             initialSort={[{ id: "when", desc: true }]}
                             pageSize={10}
                             bulkActions={(rows, clear) => <>
-                                <Button size="sm" variant="soft" icon={<Check aria-hidden />} disabled={busy} onClick={() => { void log(rows.map(a => a.id)); clear(); }}>Log {rows.length}</Button>
-                                <Button size="sm" variant="ghost" icon={<X aria-hidden />} disabled={busy} onClick={() => { void dismiss(rows.map(a => a.id)); clear(); }}>Dismiss {rows.length}</Button>
+                                <Button variant="primary" icon={<Check aria-hidden />} disabled={busy} onClick={() => { void log(rows.map(a => a.id)); clear(); }}>Log {rows.length}</Button>
+                                <Button variant="soft" icon={<X aria-hidden />} disabled={busy} onClick={() => { void dismiss(rows.map(a => a.id)); clear(); }}>Dismiss {rows.length}</Button>
                             </>}
                             actionsAlways
-                            rowActions={a => <>
-                                <Button variant="soft" size="sm" icon={<Check aria-hidden />} disabled={busy} onClick={() => log([a.id])}>Log</Button>
-                                <Button variant="ghost" size="sm" iconOnly label={`Dismiss ${a.name}`} icon={<X aria-hidden />} disabled={busy} onClick={() => dismiss([a.id])} />
-                            </>}
+                            rowActions={a => {
+                                const o = a.overlaps[0];
+                                return <>
+                                    {o
+                                        ? <Button variant="soft" size="sm" icon={<GitMerge aria-hidden />} disabled={busy} onClick={() => mergeOne(a, o.workoutId, o.name)}>Merge</Button>
+                                        : <Button variant="soft" size="sm" icon={<Check aria-hidden />} disabled={busy} onClick={() => logOne(a)}>Log</Button>}
+                                    <Menu label={`More for ${a.name}`} actions={[
+                                        ...(o ? [{ label: "Log as a new workout", icon: <Plus size={16} />, onSelect: () => void logOne(a) }] : []),
+                                        { label: "Dismiss", icon: <X size={16} />, danger: true, onSelect: () => void dismiss([a.id]) },
+                                    ]} />
+                                </>;
+                            }}
                         />
                     </Card>
                 )}

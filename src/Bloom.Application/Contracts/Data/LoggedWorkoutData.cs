@@ -39,7 +39,10 @@ public sealed record LoggedExerciseData
     public Guid Id { get; init; }
     public Guid ExerciseId { get; init; }
     public int Order { get; init; }
+    /// <summary>The GPS file; only filled when the query was asked for tracks.</summary>
     public string? GpxData { get; init; }
+    /// <summary>Set when <see cref="GpxData"/> was left out: whether there is a file. Not stored.</summary>
+    public bool? HasTrack { get; init; }
     public string? Note { get; init; }
     public List<string> Gear { get; init; } = [];
     public ExerciseGroupData? Group { get; init; }

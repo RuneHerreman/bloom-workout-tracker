@@ -44,6 +44,8 @@ export const SETTINGS: SettingDef[] = [
       hint: "Photos and side-by-side comparison." },
 
     // Feedback
+    { group: "feedback", key: "vo2MaxEstimate", label: "VO2 max estimate", kind: "switch", available: true, // gitleaks:allow (a setting name, not a key)
+      hint: "From your best runs, without a watch value. Needs Cardio." },
     { group: "feedback", key: "lastSessionPlaceholders", label: "Last session as placeholders", kind: "switch", available: true,
       hint: "New sets show last time's numbers." },
     { group: "feedback", key: "insights", label: "Insights", kind: "switch", available: true },
@@ -80,6 +82,8 @@ export const SETTINGS: SettingDef[] = [
     // Logging aids
     { group: "loggingAids", key: "quickLog", label: "Quick-log", kind: "switch", available: true,
       hint: "Type \"bench 3x8 80\" to log." },
+    { group: "loggingAids", key: "trackDistance", label: "Distance from GPS track", kind: "switch", available: true,
+      hint: "A track's distance replaces the one you typed." },
     { group: "loggingAids", key: "voiceInput", label: "Voice input", kind: "switch", available: true },
     { group: "loggingAids", key: "recentFoodsFirst", label: "Recent foods first", kind: "switch", available: true },
     { group: "loggingAids", key: "describeMeal", label: "Describe a meal", kind: "switch", available: true,

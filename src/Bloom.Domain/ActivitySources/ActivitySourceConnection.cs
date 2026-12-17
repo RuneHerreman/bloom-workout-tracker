@@ -40,7 +40,8 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     public const int MaxInboxMinutes = 600;
 
     /// <summary>What happens to activities the source reports: wait in the inbox, be logged by the rules, or not be fetched.
-    /// New connections log everything (<see cref="InboxMode.Auto"/> with no limits); a source can start in the inbox instead.</summary>
+    /// Connecting sets <see cref="InboxMode.Inbox"/> (20 minutes, every kind) for every source; this default (log everything)
+    /// is only what connections stored before the inbox existed carry.</summary>
     public InboxMode InboxMode { get; private set; } = InboxMode.Auto;
     /// <summary>With <see cref="InboxMode.Auto"/>: shorter activities wait in the inbox.</summary>
     public int InboxMinMinutes { get; private set; }

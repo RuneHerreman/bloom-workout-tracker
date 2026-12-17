@@ -1,0 +1,33 @@
+using System.ComponentModel.DataAnnotations;
+using Bloom.Application.Contracts.Ports;
+using Bloom.Application.HealthSources;
+using Bloom.Domain.ActivitySources;
+using Bloom.Infrastructure.Strava;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Bloom.Infrastructure.WebApi.Controllers.Strava;
+
+/// <param name="Mode">Inbox: every activity waits for a decision. Auto: the ones matching the rules are logged at once. Off: activities aren't fetched.</param>
+/// <param name="MinMinutes">With Auto: shorter activities wait in the inbox.</param>
+/// <param name="Categories">With Auto: the kinds logged at once (running, cycling, walking, swimming, strength, other); empty means all.</param>
+public sealed record SetStravaInboxRulesBody(
+    InboxMode Mode,
+    [property: Range(0, ActivitySourceConnection.MaxInboxMinutes)] int MinMinutes,
+    IReadOnlyList<string> Categories
+);
+
+public sealed record SetStravaInboxRulesRequest(
+    [FromBody] SetStravaInboxRulesBody Body,
+    [FromServices] IUseCase<SetSourceInboxRulesInput, SetSourceInboxRulesOutput> UseCase
+);
+
+public static class SetStravaInboxRulesController
+{
+    public static async Task<NoContent> Invoke([AsParameters] SetStravaInboxRulesRequest request, CancellationToken ct)
+    {
+        await request.UseCase.Execute(new SetSourceInboxRulesInput(StravaActivitySource.SourceName, request.Body.Mode, request.Body.MinMinutes, request.Body.Categories), ct);
+        return TypedResults.NoContent();
+    }
+}

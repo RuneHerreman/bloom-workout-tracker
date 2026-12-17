@@ -22,6 +22,30 @@ public sealed class FdcDatasetTests
         Assert.Equal((89m, 1.09m, 22.8m, 0.33m, 2.6m), (banana.Kcal!.Value, banana.ProteinG!.Value, banana.CarbsG!.Value, banana.FatG!.Value, banana.FibreG!.Value));
     }
 
+    [Theory]
+    [InlineData("SRLegacyFoods")]
+    [InlineData("FoundationFoods")]
+    public async Task Streaming_reads_the_same_foods_as_reading_the_whole_file(string dataset)
+    {
+        // A real download holds one dataset; the fixture holds both, so each gets a file of its own here.
+        var fixture = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "fdc-sample.json")))!;
+        var path = Path.Combine(Path.GetTempPath(), $"fdc-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, $"{{\n  \"{dataset}\": {fixture[dataset]!.ToJsonString()}\n}}\n");
+        try
+        {
+            var whole = await FdcDataset.Read(path);
+            var streamed = new List<GenericFood>();
+            await foreach (var food in FdcDataset.Stream(path)) streamed.Add(food);
+
+            Assert.NotEmpty(streamed);
+            Assert.Equal(whole.Select(f => (f.Id, f.Name, f.Kcal)), streamed.Select(f => (f.Id, f.Name, f.Kcal)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public async Task Other_nutrients_are_kept_by_catalog_key_in_the_datasets_units()
     {
@@ -131,6 +155,10 @@ public sealed class FdcDatasetTests
     [InlineData("rice cooked", "Rice, white, long-grain, regular, enriched, cooked", "Rice, brown, parboiled, cooked, UNCLE BENS")]
     [InlineData("eggs", "Egg, whole, raw, fresh", "Eggplant, raw")]
     [InlineData("cherry", "Cherries, sweet, raw", "Cherry tomatoes")]
+    [InlineData("chick", "Chicken, ground, raw", "CHICK-FIL-A, hash browns")]
+    [InlineData("chick", "Chicken, ground, raw", "Chicken, capons, giblets, raw")]
+    [InlineData("chicken", "Chicken, broilers or fryers, breast, meat only, raw", "Chicken, liver, all classes, raw")]
+    [InlineData("chicken liver", "Chicken, liver, all classes, raw", "Chicken, ground, raw")]
     public void Ranks_plain_foods_named_after_the_query_first(string query, string better, string worse)
     {
         var words = GenericFoodDatabase.Words(query);

@@ -33,6 +33,7 @@ public sealed record PreferenceChanges
     public PromptFrequency? SessionRpePrompt { get; init; }
     public PromptFrequency? ReadinessCheckIn { get; init; }
     public bool? QuickLog { get; init; }
+    public bool? TrackDistance { get; init; }
     public bool? VoiceInput { get; init; }
     public bool? RecentFoodsFirst { get; init; }
     public bool? DescribeMeal { get; init; }
@@ -41,6 +42,7 @@ public sealed record PreferenceChanges
     public int? FoodTimelineTo { get; init; }
     public int? MealsPerDay { get; init; }
     public bool? FoodSuggestions { get; init; }
+    public bool? Vo2MaxEstimate { get; init; }
     public bool? MealIdeas { get; init; }
     public bool? WeeklyRecapEmail { get; init; }
     public bool? MonthlyRecapEmail { get; init; }

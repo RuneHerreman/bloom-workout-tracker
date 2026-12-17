@@ -3,7 +3,7 @@ import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { METRIC_BY_KEY, type MetricDef, type MetricKey } from "./metrics.ts";
-import { EffortMetric, LiftsMetric, MusclesMetric, RecordsMetric, VolumeMetric, WorkoutsMetric } from "./pages/training.tsx";
+import { EffortMetric, LiftsMetric, MusclesMetric, VolumeMetric, WorkoutsMetric } from "./pages/training.tsx";
 import { BodyFatMetric, WeightMetric } from "./pages/body.tsx";
 import { CaloriesMetric, EnergyBalanceMetric, ExpenditureMetric, MacrosMetric, ProteinMetric, ProteinPerKgMetric } from "./pages/nutrition.tsx";
 import { HeartRateMetric, HrvMetric, RespiratoryRateMetric, RestingHrMetric, SleepMetric, Spo2Metric, StepsMetric, Vo2MaxMetric } from "./pages/recovery.tsx";
@@ -16,7 +16,6 @@ const PAGES: Partial<Record<MetricKey, ComponentType<{ def: MetricDef }>>> = {
     workouts: WorkoutsMetric,
     volume: VolumeMetric,
     effort: EffortMetric,
-    records: RecordsMetric,
     lifts: LiftsMetric,
     muscles: MusclesMetric,
     weight: WeightMetric,
@@ -49,6 +48,8 @@ function MetricRoute() {
     const { metric } = useParams();
     const { preferences } = usePreferences();
     const oneDay = useSearchParams()[0].get("range") === "1D";
+    // Records per month became the PRs page (the lifts page showing PRs).
+    if (metric === "records") return <Navigate to="/insights/lifts?show=heaviest" replace />;
     const def = metric ? METRIC_BY_KEY[metric as MetricKey] : undefined;
     const Page = def ? (oneDay && DAY_METRICS.has(def.key) ? DayPage : PAGES[def.key]) : undefined;
     if (!def || !Page) return <Navigate to="/insights" replace />;

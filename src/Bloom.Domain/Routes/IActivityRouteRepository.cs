@@ -7,23 +7,27 @@ using Bloom.Domain.Users;
 namespace Bloom.Domain.Routes;
 
 /// <summary>One processed route as a heatmap needs it: when, what and the simplified track, without the heavy streams.</summary>
-public sealed record RoutePolyline(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, string Polyline);
+public sealed record RoutePolyline(Guid WorkoutId, int ExerciseOrder, DateTime StartedAt, string Sport, double DistanceM, string Polyline);
 
 /// <summary>The best efforts of one processed route, without its streams.</summary>
-public sealed record RouteBestEfforts(Guid WorkoutId, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
+public sealed record RouteBestEfforts(Guid WorkoutId, int ExerciseOrder, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
 
 /// <summary>How far, how long and how hard one processed route was, without its streams.</summary>
-public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes);
+public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes, RouteWeather? Weather = null);
 
 public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
 {
-    Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default);
+    /// <summary>The route of one exercise of the workout; without <paramref name="exerciseOrder"/>, its first route.</summary>
+    Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, int? exerciseOrder = null, CancellationToken ct = default);
+
+    /// <summary>Every route of the workout, one per exercise with a file.</summary>
+    Task<IReadOnlyList<ActivityRoute>> AllOfWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default);
 
     /// <summary>The user's processed routes started in [from, to), oldest first; <paramref name="sport"/> (case-insensitive) narrows them to one exercise.</summary>
     Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default);
 
     /// <summary>
-    /// Ids of the user's workouts that carry a GPX/TCX file but have no route built by <paramref name="version"/> or newer.
+    /// Ids of the user's workouts with an exercise that carries a GPX/TCX file but has no route built by <paramref name="version"/> or newer.
     /// Oldest first, at most <paramref name="take"/>. Workouts whose file failed are not listed again (their failure is a route too).
     /// </summary>
     Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default);
@@ -45,6 +49,12 @@ public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityR
     /// and haven't been looked up since <paramref name="retryBefore"/> (never looked up counts). At most <paramref name="take"/>, newest first.
     /// </summary>
     Task<IReadOnlyList<ActivityRoute>> NeedingHeartRate(UserId userId, DateTime retryBefore, int take, CancellationToken ct = default);
+
+    /// <summary>
+    /// The user's processed outdoor routes with a clock and no weather yet, that started before <paramref name="startedBefore"/> and
+    /// weren't asked about since <paramref name="retryBefore"/>. At most <paramref name="take"/>: never asked first (newest first).
+    /// </summary>
+    Task<IReadOnlyList<ActivityRoute>> NeedingWeather(UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default);
 
     /// <summary>The best efforts of every processed route of the user that has any, oldest first, without loading the streams.</summary>
     Task<IReadOnlyList<RouteBestEfforts>> BestEffortsOf(UserId userId, CancellationToken ct = default);

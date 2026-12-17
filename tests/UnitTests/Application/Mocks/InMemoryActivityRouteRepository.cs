@@ -32,15 +32,19 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
         return Task.CompletedTask;
     }
 
-    public Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default) =>
-        Task.FromResult(Optional.Of(_store.Values.FirstOrDefault(r => r.LoggedWorkoutId == workoutId)));
+    public Task<Optional<ActivityRoute>> ByWorkout(LoggedWorkoutId workoutId, int? exerciseOrder = null, CancellationToken ct = default) =>
+        Task.FromResult(Optional.Of(_store.Values.Where(r => r.LoggedWorkoutId == workoutId && (exerciseOrder is null || r.ExerciseOrder == exerciseOrder))
+            .OrderBy(r => r.ExerciseOrder).FirstOrDefault()));
+
+    public Task<IReadOnlyList<ActivityRoute>> AllOfWorkout(LoggedWorkoutId workoutId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values.Where(r => r.LoggedWorkoutId == workoutId).OrderBy(r => r.ExerciseOrder)]);
 
     public Task<IReadOnlyList<RoutePolyline>> Polylines(UserId userId, DateTime from, DateTime to, string? sport, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<RoutePolyline>>([.. _store.Values
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.StartedAt >= from && r.StartedAt < to)
             .Where(r => sport is null || string.Equals(r.Sport, sport, StringComparison.OrdinalIgnoreCase))
             .OrderBy(r => r.StartedAt)
-            .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))]);
+            .Select(r => new RoutePolyline(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Polyline!))]);
 
     public Task<IReadOnlyList<ActivityRoute>> NeedingZoneTimes(UserId userId, string? fingerprint, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
@@ -57,6 +61,15 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
             .OrderBy(r => r.HeartRateLookedUpAt is not null).ThenBy(r => r.HeartRateLookedUpAt).ThenByDescending(r => r.StartedAt)
             .Take(take)]);
 
+    public Task<IReadOnlyList<ActivityRoute>> NeedingWeather(UserId userId, DateTime startedBefore, DateTime retryBefore, int take, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
+            .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.Weather is null
+                        && r.Stats!.StartedAtUtc is { } at && at < startedBefore
+                        && (r.WeatherLookedUpAt is null || r.WeatherLookedUpAt < retryBefore)
+                        && !ActivityRoute.IsIndoorSport(r.Sport))
+            .OrderBy(r => r.WeatherLookedUpAt is not null).ThenBy(r => r.WeatherLookedUpAt).ThenByDescending(r => r.StartedAt)
+            .Take(take)]);
+
     public Task<IReadOnlyList<ActivityRoute>> NeedingBestEfforts(UserId userId, int version, int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ActivityRoute>>([.. _store.Values
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && (r.BestEfforts is null || r.BestEfforts.Version < version))
@@ -67,7 +80,7 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
         Task.FromResult<IReadOnlyList<RouteBestEfforts>>([.. _store.Values
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed && r.BestEfforts is { Efforts.Count: > 0 })
             .OrderBy(r => r.StartedAt)
-            .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))]);
+            .Select(r => new RouteBestEfforts(r.LoggedWorkoutId.Value, r.ExerciseOrder, r.StartedAt, r.Sport, r.BestEfforts!.Efforts))]);
 
     public Task<IReadOnlyList<HeartRatePeak>> HeartRatePeaks(UserId userId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<HeartRatePeak>>([.. _store.Values
@@ -77,13 +90,13 @@ public sealed class InMemoryActivityRouteRepository(InMemoryLoggedWorkoutReposit
     public Task<IReadOnlyList<RouteEffort>> EffortsOf(UserId userId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<RouteEffort>>([.. _store.Values
             .Where(r => r.UserId == userId && r.Status == RouteStatus.Processed)
-            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes))]);
+            .Select(r => new RouteEffort(r.LoggedWorkoutId.Value, r.StartedAt, r.Sport, r.Stats!.DistanceM, r.Stats.MovingSeconds, r.Stats.ElapsedSeconds, r.Stats.AvgHr, r.ZoneTimes, r.Weather))]);
 
     public async Task<IReadOnlyList<LoggedWorkoutId>> WorkoutsNeedingRoute(UserId userId, int version, int take, CancellationToken ct = default)
     {
-        var done = _store.Values.Where(r => r.Version >= version).Select(r => r.LoggedWorkoutId).ToHashSet();
+        var done = _store.Values.Where(r => r.Version >= version).Select(r => (r.LoggedWorkoutId, r.ExerciseOrder)).ToHashSet();
         return [.. workouts.All
-            .Where(w => w.UserId == userId && w.LoggedExercises.Any(e => !string.IsNullOrEmpty(e.GpxData)) && !done.Contains(w.Id))
+            .Where(w => w.UserId == userId && w.LoggedExercises.Any(e => !string.IsNullOrEmpty(e.GpxData) && !done.Contains((w.Id, e.Order))))
             .OrderBy(w => w.LoggedAt)
             .Select(w => w.Id)
             .Take(take)];

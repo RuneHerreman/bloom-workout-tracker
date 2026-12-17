@@ -8,7 +8,7 @@ import { useFoodIcons } from "../foodIcons.ts";
 import { FoodName, KcalMark, MacroBadges, MacroLine } from "./Macro.tsx";
 
 /** An entry as the day shows it: from the server, or still waiting on this device. */
-export type DayEntry = FoodEntryData & { pending?: "pending" | "failed"; outboxId?: string };
+export type DayEntry = FoodEntryData & { pending?: "sending" | "pending" | "failed"; outboxId?: string };
 
 interface FoodTimelineProps {
     /** The day shown: the log opens at its first food (or now) once per day. */
@@ -28,13 +28,15 @@ interface FoodTimelineProps {
     onDiscard: (clientId: string) => void;
     /** Copy or save entries: the whole day (`all`) or the ones picked. */
     onActions: (entries: FoodEntryData[], all: boolean) => void;
+    /** Client ids of what was just logged: scrolled into view and flashed once. */
+    highlight?: readonly string[];
 }
 
 /**
  * The day hour by hour: each hour can take food (+), and the hours you ate in show their totals and foods. Select
  * picks entries to copy or save.
  */
-function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, onRemove, onDiscard, onActions }: FoodTimelineProps) {
+function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, onRemove, onDiscard, onActions, highlight }: FoodTimelineProps) {
     const [selecting, setSelecting] = useState(false);
     const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
     const known = entries.filter(e => !e.pending);
@@ -60,6 +62,18 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
         opened.current = day;
         if (target && window.matchMedia("(max-width: 768px)").matches) target.scrollIntoView({ block: "start" });
     }, [day, entries.length, nowHour]);
+
+    // Just logged: bring the first new row into view (under the pinned totals), once per batch.
+    const shown = useRef<readonly string[] | undefined>(undefined);
+    useEffect(() => {
+        if (!highlight?.length || shown.current === highlight || !list.current) return;
+        const row = list.current.querySelector<HTMLElement>(highlight.map(id => `[data-entry="${id}"]`).join(","));
+        if (!row) return;
+        shown.current = highlight;
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        row.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    }, [highlight, entries]);
+    const isNew = (e: DayEntry) => !!highlight?.some(id => id === e.clientId || id === e.id);
 
     function stopSelecting() { setSelecting(false); setPicked(new Set()); }
 
@@ -121,14 +135,17 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                                     const time = e.loggedAt ? clockLabel(new Date(e.loggedAt)) : "";
                                     const prev = i > 0 && h.entries[i - 1].loggedAt ? clockLabel(new Date(h.entries[i - 1].loggedAt)) : null;
                                     return (
-                                        <li key={e.id} className={`food-entry${e.pending ? " is-pending" : ""}`}>
+                                        <li key={e.clientId ?? e.id} data-entry={e.clientId ?? e.id}
+                                            className={`food-entry${e.pending && e.pending !== "sending" ? " is-pending" : ""}${isNew(e) ? " is-new" : ""}`}>
                                             <span className="food-entry-time">{time === prev ? "" : time}</span>
                                             {e.pending ? (
                                                 <div className="food-entry-card">
                                                     <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
-                                                    <span className={`food-sync-tag${e.pending === "failed" ? " failed" : ""}`}>
-                                                        <CloudOff size={13} aria-hidden /> {e.pending === "failed" ? "Couldn't sync" : "Saved on device"}
-                                                    </span>
+                                                    {e.pending !== "sending" && (
+                                                        <span className={`food-sync-tag${e.pending === "failed" ? " failed" : ""}`}>
+                                                            <CloudOff size={13} aria-hidden /> {e.pending === "failed" ? "Couldn't sync" : "Saved on device"}
+                                                        </span>
+                                                    )}
                                                     {e.pending === "failed" && (
                                                         <button type="button" className="food-text-btn" onClick={() => onDiscard(e.outboxId ?? e.id)}>Discard</button>
                                                     )}

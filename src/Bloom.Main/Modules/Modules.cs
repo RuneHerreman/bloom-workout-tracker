@@ -5,6 +5,7 @@ using Bloom.Main.Modules.GenericFoods;
 using Bloom.Main.Modules.GoogleHealth;
 using Bloom.Main.Modules.MealText;
 using Bloom.Main.Modules.OpenFoodFacts;
+using Bloom.Main.Modules.OpenMeteo;
 using Bloom.Main.Modules.Persistence.EntityFramework;
 using Bloom.Main.Modules.Strava;
 using Bloom.Main.Modules.WebApi;
@@ -27,7 +28,8 @@ public static class Modules
             .AddStravaModule(configuration)
             .AddGoogleHealthModule(configuration)
             .AddOpenFoodFactsModule(configuration)
-            .AddGenericFoodsModule()
+            .AddOpenMeteoModule(configuration)
+            .AddGenericFoodsModule(configuration)
             .AddMealTextModule()
             .AddWebApiModule(configuration);
     }

@@ -5,7 +5,9 @@ export interface ProgramDayData {
 }
 
 export interface ProgramWeekData {
-    rirDelta: number;
+    /** The RIR for every working set that week; null keeps the template's. */
+    rir: number | null;
+    repsDelta: number;
     setDelta: number;
     deload: boolean;
 }

@@ -1,6 +1,6 @@
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
-import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, GetWeeklyProteinOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import type { NextMealData } from "./types.ts";
 import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
@@ -134,10 +134,6 @@ export async function getTargets(date: string): Promise<GetNutritionTargetsOutpu
 }
 
 /** Protein a day per kg over the past week; null without data or with insights off. */
-export async function getWeeklyProtein(today: string): Promise<number | null> {
-    return (await fetchFromServer<GetWeeklyProteinOutput>(`food/protein?today=${today}`, "GET")).gramsPerKg;
-}
-
 /** What a typed description of a meal matches; nothing is logged (#135). */
 export async function parseMealText(body: ParseMealTextBody): Promise<ParsedPartData[]> {
     return (await fetchFromServer<ParseMealTextOutput>("food/parse", "POST", body)).parts;

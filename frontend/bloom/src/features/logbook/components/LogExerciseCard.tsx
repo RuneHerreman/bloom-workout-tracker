@@ -1,9 +1,11 @@
 import { newId } from "../../../utils/id.ts";
-import { useState, useRef } from "react";
+import { useToast } from "../../../context/ToastContext.tsx";
+import { useMemo, useState, useRef } from "react";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { LoggedExercise, LoggedSet } from "../api.ts";
+import { peekLogs, type LoggedExercise, type LoggedSet } from "../api.ts";
+import { bestLoggedKg, weightDoubt } from "../weightDoubt.ts";
 import type { Exercise } from "../../exercises/api.ts";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import LogSortableSetRow, { type LogRowItem } from "./LogSortableSetRow.tsx";
@@ -14,12 +16,13 @@ import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
-import { Link } from "react-router-dom";
-import { PlusIcon, GripVertical, X, MapPin, StickyNote, ChevronRight, Link2, ArrowLeftRight } from "lucide-react";
+import { PlusIcon, GripVertical, X, MapPin, StickyNote, Link2, ArrowLeftRight } from "lucide-react";
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
-import { useFeature } from "../../../context/PreferencesContext.tsx";
+import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
+import RoutePreview from "./RoutePreview.tsx";
+import Skeleton from "../../../components/general/Skeleton.tsx";
 
 interface LogExerciseCardProps {
     id: string;
@@ -33,8 +36,12 @@ interface LogExerciseCardProps {
     /** The user's gear closet, offered in the gear picker. */
     userGear?: string[];
     autoFocus?: boolean;
-    /** Id of the saved workout; when set, the route links to its full activity page. */
+    /** Id of the saved workout. */
     activityId?: string;
+    /** The analysis page of this exercise's route, when the saved workout has one for it. */
+    analysisTo?: string;
+    /** It has a GPS track that is still on its way: the map's place is kept. */
+    trackLoading?: boolean;
     /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseOrder: number) => void;
@@ -92,7 +99,8 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, analysisTo, trackLoading = false, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
+    const { showToast } = useToast();
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -107,6 +115,12 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     const [gpxStats, setGpxStats] = useState<GpxStats | null>(() =>
         exercise.gpxData ? parseGpx(exercise.gpxData) : null
     );
+    // The track can arrive after the card (cached logs leave it out until the fresh answer).
+    const [seenGpx, setSeenGpx] = useState(exercise.gpxData);
+    if (seenGpx !== exercise.gpxData && exercise.gpxData) {
+        setSeenGpx(exercise.gpxData);
+        setGpxStats(parseGpx(exercise.gpxData));
+    }
     const [noteOpen, setNoteOpen] = useState(() => !!exercise.note);
     const [noteAutoFocus, setNoteAutoFocus] = useState(false);
 
@@ -137,16 +151,23 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
     }
 
     function handleDeleteSet(itemId: string) {
+        const before = items;
         const updated = items.filter(item => item.id !== itemId);
         setItems(updated);
         pushChange(updated);
+        // A set gone by a slip of the thumb comes back with one tap.
+        showToast({ message: "Set removed", actionLabel: "Undo", onAction: () => { setItems(before); pushChange(before); } });
     }
 
     const exerciseType = exerciseInfo?.type ?? "Strength";
     const exerciseName = exerciseInfo?.name ?? "Unknown exercise";
     const isCardio = exerciseType === "Cardio";
     const bodyweight = !!exerciseInfo?.bodyweightShare;
+    const bestKg = useMemo(() => bestLoggedKg(peekLogs() ?? [], exercise.exerciseId, activityId), [exercise.exerciseId, activityId]);
+    // Bodyweight exercises only log the difference, so there twice as much is normal.
+    const doubt = isCardio || bodyweight ? null : weightDoubt(items.map(i => i.set), bestKg);
     const cardioModule = useFeature("cardio");
+    const { preferences } = usePreferences();
     const bodyClass = `log-body ${isCardio ? "is-cardio" : "is-strength"}${bodyweight ? " is-bodyweight" : ""}`;
     const numbers = workingSetNumbers(items.map(i => i.set));
     const gear = exercise.gear ?? [];
@@ -162,10 +183,11 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             const stats = parseGpx(xml);
             setGpxStats(stats);
             onGpxChange?.(exercise.order, xml);
-            // A track is one session: fill the first set's empty distance/duration from it.
+            // A track is one session: fill the first set's empty distance/duration from it. With "Distance from GPS track"
+            // its distance replaces a typed one too, for a lone set (intervals share one track, as on the server).
             const first = items[0];
             if (isCardio && stats && first) {
-                const filled = prefillSetFromGpx(first.set, stats);
+                const filled = prefillSetFromGpx(first.set, stats, preferences.loggingAids.trackDistance && items.length === 1);
                 if (filled.distance !== first.set.distance || filled.duration !== first.set.duration) {
                     handleSetChange(first.id, filled);
                 }
@@ -215,6 +237,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     )}
                     <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseName}`} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
                 </div>
+                {/* The track as a map under the exercise's name: one track or three, each sits with its exercise. */}
+                {isCardio && cardioModule && exercise.gpxData && <RoutePreview gpx={exercise.gpxData} analysisTo={analysisTo} />}
+                {isCardio && cardioModule && trackLoading && <div className="log-route-preview" aria-busy="true"><Skeleton height="100%" /></div>}
             </header>
             {noteOpen && onNoteChange && (
                 <ExerciseNote
@@ -251,6 +276,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     </SortableContext>
                 </DndContext>
             </section>
+            {doubt && <p className="log-weight-doubt" role="status">{doubt}</p>}
             <section className="exercise-footer">
                 <Button text="Add set" style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
                 {!noteOpen && onNoteChange && (
@@ -272,20 +298,15 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                         onChange={g => onGearChange?.(exercise.order, g)}
                     />
                 )}
-                {isCardio && cardioModule && (
+                {isCardio && cardioModule && !trackLoading && (
                     gpxStats ? (
-                        // A saved workout opens its analysis page; a draft has no route on the server yet, so it only shows the numbers.
-                        <div className={`gpx-stats${activityId ? " gpx-stats-clickable" : ""}`}>
-                            {activityId ? (
-                                <Link to={`/activities/${activityId}`} className="gpx-stats-link">
-                                    <GpxSummary stats={gpxStats} />
-                                    <span className="gpx-activity-link"><span className="gpx-activity-text">Analysis</span><ChevronRight size={16} aria-hidden /></span>
-                                </Link>
-                            ) : (
+                        // A draft has no analysis yet: the track's numbers, and the file can still go.
+                        !activityId ? (
+                            <div className="gpx-stats">
                                 <GpxSummary stats={gpxStats} />
-                            )}
-                            <button className="gpx-remove" onClick={handleRemoveGpx} aria-label="Remove GPX"><X size={11} /></button>
-                        </div>
+                                <button className="gpx-remove" onClick={handleRemoveGpx} aria-label="Remove GPX"><X size={11} /></button>
+                            </div>
+                        ) : null
                     ) : (
                         <>
                             <input ref={fileInputRef} type="file" accept=".gpx,.tcx" style={{ display: "none" }} onChange={handleGpxFile} />
@@ -297,6 +318,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             {groupFlags && onLinkNext && onUnlink && (groupFlags.linkedNext || groupFlags.canLinkNext) && (
                 <SupersetLink
                     linked={groupFlags.linkedNext}
+                    circuit={groupFlags.groupSize >= 3}
                     onLink={() => onLinkNext(exercise.order)}
                     onUnlink={() => onUnlink(exercise.order)}
                 />

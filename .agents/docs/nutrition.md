@@ -29,6 +29,16 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   `UserId, WeekStart`); "check in now" (`POST /api/food/check-in`) shares `CheckIns.Prepare`. The email goes out after
   the check-in is committed; email or `App:BaseUrl` missing only logs a warning.
 
+## Food from health sources **(tested: `GoogleHealthUseCaseTests` "Food", `GoogleHealthApiClientTests` "Food")**
+- `HealthData.Nutrition` (part of `All`): `IHealthDataSource.GetNutrition` reads what any app logged (MacroFactor →
+  Health Connect → Google Health's `nutrition-log`). `HealthDataImporter.ImportNutrition` puts it in the food log like the
+  MacroFactor export: imported entries per local day (`FoodDay.ReplaceImported`), a day with food logged in Bloom is left
+  alone, an unchanged day isn't rewritten. Only while Nutrition is on; a refused read (no nutrition consent) logs and skips.
+- Google's nutrition scope is in `OptionalScopes`: asked for, not required, so connections made before keep working;
+  connecting again grants it. `nutrition-log` is a session type like `exercise`: filter on `interval.civil_start_time` (local
+  date), Google answers 400 to `start_time`. Nutrients arrive in grams and are converted to the catalog's units (`NutrientKeys`).
+- A food deleted at the source stays in Bloom (only days with records are replaced).
+
 ## MacroFactor import **(tested: `MacroFactorImportTests`, `MacroFactorImportApiTests`, `macroFactorImport.test.ts`, `e2e/macrofactor.spec.ts`)**
 - The browser reads the export (`export/macroFactorImport.ts`): the **food log** (one row per food; dates are Excel
   serials, times day fractions, the first header cell starts with a BOM stored as text) and the **quick export** (a row
@@ -64,7 +74,7 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   the bars and rings: no red.
 - The dashboard's "Today's food" card is hidden when Nutrition is off.
 
-## Food search and generic foods **(tested: `FoodSearchTests`, `GenericFoodSearchTests`, `CombinedFoodDatabaseTests`, `FdcDatasetTests`, `GenericFoodsTests`, `e2e/food.spec.ts`)**
+## Food search and generic foods **(tested: `FoodSearchTests`, `FuzzyWordsTests`, `foodSearch.test.ts`, `GenericFoodSearchTests`, `CombinedFoodDatabaseTests`, `FdcDatasetTests`, `GenericFoodsTests`, `e2e/food.spec.ts`)**
 - `IFoodDatabase` is one port with three adapters, composed in `Main/Modules/GenericFoods`: `CombinedFoodDatabase` over
   `GenericFoodDatabase` (the local `GenericFoods` table) and the cached Open Food Facts client. A plain query lists
   generic foods first (at most half the list), then products; a query that contains a whole brand of the products
@@ -73,11 +83,15 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - Open Food Facts down: the generic matches still come back with `FoodSearchResult.Incomplete`, which the use case turns
   into `OnlineUnavailable`; only when nothing generic matched does it throw as before.
 - The table is reference data, not a domain aggregate. `import-generic-foods <zip|json>...` (`GenericFoodImporter`,
-  `FdcDataset`) fills it from USDA FoodData Central downloads; never called live. Kcal falls back to the Atwater values
+  `FdcDataset`) fills it from USDA FoodData Central downloads, never called live per search. It's seed data: `GenericFoodSeeder` (a hosted service, `GenericFoods:Seed`, off in tests and e2e) downloads every file in `GenericFoods:Sources` that `GenericFoodImports` doesn't list (all of them when the table is empty) and streams it in (`FdcDataset.Stream`, batches of 1000; SR Legacy is 205 MB of JSON and the API runs in 512 MB). Kcal falls back to the Atwater values
   (Foundation Foods often has no published kcal); RACC portions are skipped. Ids are `usda:<fdcId>`, saved as the
   copy's `ExternalId` with `FoodSource.Generic`, so saving twice reuses the copy. Ranking (`GenericFoodDatabase.Rank`):
   whole words (plurals too) before prefixes, plain before ALL-CAPS restaurant/brand entries, the word leading the name
   (or after a USDA category like "Fish,") before later, raw before prepared. A word only found inside another ("kip" in "skipjack") doesn't match.
+- **Forgiving search**: only when the words as typed find nothing, own and generic foods are matched with typos
+  (`FuzzyWords`, in memory; no `pg_trgm`), ranked like the words that were probably meant. In the sheet your foods are
+  ordered whole word, prefix, inside, typo, then by what you usually eat (`food/foodSearch.ts`); typo-only guesses you
+  never logged go after the databases' results, and generic typo guesses after Open Food Facts' products. The last answer stays on screen while the next loads.
 - **One result per food** (`FoodIdentity`, Application; tested: `FoodIdentityTests`, `OffResultsTests`): same name and
   brand is the same food whatever its calories; pack sizes, capitals, accents and word order don't count. `OffResults`
   keeps the complete, local, most scanned Open Food Facts record; `GenericFoodDatabase` lists a USDA name once;
@@ -91,6 +105,13 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   `EuropeanFoodWords` (leave out words that are another food in English).
 - NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
   agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
+
+## Describe a meal **(tested: `ParseMealTextTests`, `MealRankTests`, `GenericFoodsTests`)**
+- `ParseMealText` matches saved meals, recent foods and own foods first; only a part none of them match asks `IGenericFoods`
+  (USDA only, never Open Food Facts or a typo guess) for names that lead with every word. `GenericFoodDatabase.MealRank`
+  prefers the plain food as eaten: meat, grains and pulses cooked, the rest raw.
+- Nothing is saved while it sits on the plate: the client saves the picked generic food (`foods/from-database`) on Log or
+  Save as meal, so logging such a plate needs a connection.
 
 ## Nutrient catalog **(tested: `NutrientCatalogTests`, `NutritionDomainTests`, `FoodLogTests`, `FoodRepositoryTests`, `e2e/food.spec.ts`)**
 - Every nutrient Bloom logs is one line in `Domain/Nutrition/NutrientCatalog.cs` (key, name, unit, group, parent for the

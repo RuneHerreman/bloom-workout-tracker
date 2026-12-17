@@ -6,8 +6,21 @@ import { normalizeZones, type HeartRateZones } from "../zones/zones.ts";
 
 export type Series = (number | null)[];
 
+/** The weather in the hour the activity started (#94), at its start to about 10 km. */
+export interface Weather {
+    temperatureC: number;
+    apparentTemperatureC: number;
+    humidityPct: number;
+    windSpeedMps: number;
+    /** Where the wind comes from, in degrees from north. */
+    windFromDeg: number;
+    precipitationMm: number;
+}
+
 export interface Streams {
     workoutId: string;
+    /** Which exercise of the workout this route belongs to (each exercise with a file has its own); undefined: the first. */
+    exercise?: number;
     sport: string;
     startedAt: string;
     stats: {
@@ -43,6 +56,8 @@ export interface Streams {
     hrHasGaps?: boolean;
     /** This activity's choice for filling gaps; null follows the setting. */
     hrGapFill?: boolean | null;
+    /** Null indoors, without a clock, or until the server has fetched it. */
+    weather?: Weather | null;
 }
 
 type Num = number | string;
@@ -71,6 +86,7 @@ interface StreamsWire {
     hrFilled?: readonly boolean[] | null;
     hrHasGaps?: boolean;
     hrGapFill?: boolean | null;
+    weather?: { [K in keyof Weather]: Num } | null;
 }
 
 export function normalizeStreams(o: StreamsWire): Streams {
@@ -83,6 +99,11 @@ export function normalizeStreams(o: StreamsWire): Streams {
     }
     return {
         workoutId: o.workoutId,
+        weather: o.weather ? {
+            temperatureC: num(o.weather.temperatureC), apparentTemperatureC: num(o.weather.apparentTemperatureC),
+            humidityPct: num(o.weather.humidityPct), windSpeedMps: num(o.weather.windSpeedMps),
+            windFromDeg: num(o.weather.windFromDeg), precipitationMm: num(o.weather.precipitationMm),
+        } : null,
         sport: o.sport,
         startedAt: o.startedAt,
         stats: {
@@ -152,6 +173,47 @@ export function speedSeries(s: Streams): Series | null {
     }
     const radius = Math.max(2, Math.round(s.count / 60));
     return smooth(raw.map(v => (v != null && v >= 0.3 ? v : null)), radius);
+}
+
+/** The activity's one average speed: distance over moving time. Averaging the samples instead reads too fast: they are evenly spaced by distance, not time. */
+export function averageSpeedMps(s: Streams): number | null {
+    const seconds = s.stats.movingSeconds ?? s.stats.elapsedSeconds;
+    return seconds && s.stats.distanceM > 0 ? s.stats.distanceM / seconds : null;
+}
+
+/** A single reading can be a GPS jump, so the top speed has to be held this long. */
+export const MAX_SPEED_WINDOW_S = 10;
+/** Faster than this between two samples is a glitch, on foot and otherwise (as in the server's BestEffortCalculator). */
+const GLITCH_FOOT_MPS = 12, GLITCH_MPS = 30;
+const isFootSport = (sport: string) => !isSpeedSport(sport) && /run|jog|walk|hik/i.test(sport);
+
+/** Top speed: the fastest `windowS` seconds, from distance over time (not the smoothed line). No window with a glitch in it counts. */
+export function maxSpeedMps(s: Streams, windowS = MAX_SPEED_WINDOW_S): number | null {
+    const t = s.timeS, d = s.distanceM;
+    if (!t) return null;
+    const limit = isFootSport(s.sport) ? GLITCH_FOOT_MPS : GLITCH_MPS;
+    const glitch = (i: number) => d[i] - d[i - 1] > limit * (t[i] - t[i - 1]);
+    let best: number | null = null;
+    /** The distance covered at a time that falls in the segment ending at sample `j`. */
+    const distanceAt = (j: number, time: number) => d[j - 1] + ((d[j] - d[j - 1]) * (time - t[j - 1])) / (t[j] - t[j - 1]);
+    const consider = (metres: number) => { if (metres > 0) best = Math.max(best ?? 0, metres / windowS); };
+
+    for (let from = 0; from < s.count - 1;) {
+        // A clean stretch: samples from..to without a glitch between them.
+        let to = from;
+        while (to < s.count - 1 && !glitch(to + 1)) to++;
+        // The fastest window always starts or ends on a sample, so trying those finds it exactly.
+        for (let i = from, ahead = from + 1, behind = from + 1; i <= to; i++) {
+            while (ahead <= to && t[ahead] < t[i] + windowS) ahead++;
+            if (ahead <= to) consider(distanceAt(ahead, t[i] + windowS) - d[i]);
+            if (t[i] - windowS >= t[from]) {
+                while (t[behind] < t[i] - windowS || t[behind] === t[behind - 1]) behind++;
+                consider(d[i] - distanceAt(behind, t[i] - windowS));
+            }
+        }
+        from = to + 1;
+    }
+    return best;
 }
 
 /** m/s → min/km. */

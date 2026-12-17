@@ -40,7 +40,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
 
     private Task<int> Import() => CreateActivityImporter().CatchUp(new GoogleHealthActivitySource(_google, _google), _conn, UnitOfWork, CancellationToken.None);
 
-    private AcceptInboxActivity Accept() => new(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox(), CreateActivityImporter(), [new GoogleHealthActivitySource(_google, _google)]);
+    private AcceptInboxActivity Accept() => new(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox());
 
     [Fact]
     public async Task By_default_sessions_wait_in_the_inbox_and_nothing_is_logged()
@@ -65,6 +65,25 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
 
         Assert.Equal(1, await InboxActivityRepository.CountPending(_user.Id));
         Assert.Equal(2, InboxActivityRepository.All.Count);
+    }
+
+    [Fact]
+    public async Task A_dismissed_activity_can_be_brought_back_once_and_a_logged_one_cannot()
+    {
+        _google.Exercises.AddRange([Run(), Lift()]);
+        await Import();
+        var first = InboxActivityRepository.All.First();
+        var me = StubCurrentUser.With(_user.Id);
+        await new DismissInboxActivity(UnitOfWork, me).Execute(new DismissInboxActivityInput(first.Id.Value));
+
+        await new ReopenInboxActivity(UnitOfWork, me).Execute(new ReopenInboxActivityInput(first.Id.Value));
+
+        Assert.Equal(2, await InboxActivityRepository.CountPending(_user.Id));
+        await Assert.ThrowsAsync<InboxActivityConflictException>(() =>
+            new ReopenInboxActivity(UnitOfWork, me).Execute(new ReopenInboxActivityInput(first.Id.Value)));
+        await Accept().Execute(new AcceptInboxActivityInput(first.Id.Value));
+        await Assert.ThrowsAsync<InboxActivityConflictException>(() =>
+            new ReopenInboxActivity(UnitOfWork, me).Execute(new ReopenInboxActivityInput(first.Id.Value)));
     }
 
     [Fact]
@@ -115,7 +134,7 @@ public sealed class GoogleExerciseInboxTests : ApplicationTestBase
         var shown = (await new GetActivityInbox(UnitOfWork, StubCurrentUser.With(_user.Id)).Execute(new GetActivityInboxInput())).Items.Single();
         Assert.Equal("Push day", Assert.Single(shown.Overlaps).Name);
 
-        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(_user.Id), CreateActivityInbox(), CreateActivityImporter(), [new GoogleHealthActivitySource(_google, _google)]).Execute(new MergeInboxActivityInput(item.Id.Value, mine.Id.Value));
+        await new MergeInboxActivity(UnitOfWork, StubCurrentUser.With(_user.Id), CreateInboxTracks()).Execute(new MergeInboxActivityInput(item.Id.Value, mine.Id.Value));
 
         Assert.Equal(InboxStatus.Merged, item.Status);
         Assert.Equal(mine.Id.Value, item.LoggedWorkoutId);

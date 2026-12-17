@@ -1,5 +1,5 @@
 import { useFeature } from "../../context/PreferencesContext.tsx";
-import { peekMe } from "../auth/api.ts";
+import { getMe, lastUser } from "../auth/api.ts";
 import { localToday } from "../body/api.ts";
 import { createSwrCache, lastingStorage } from "../../utils/swrCache.ts";
 import { useSwr } from "../../utils/useSwr.ts";
@@ -20,5 +20,13 @@ const overviewCache = createSwrCache<Overview>("insights-overview", lastingStora
 export function useOverview(): Overview | undefined {
     const nutrition = useFeature("nutrition"), health = useFeature("healthData"), cardio = useFeature("cardio"), science = useFeature("trainingScience");
     // The settings say which sections the server works out; a change of them asks again.
-    return useSwr(overviewCache, peekMe()?.id, () => getInsightsOverview(localToday()), [nutrition, health, cardio, science]).data;
+    return useSwr(overviewCache, lastUser()?.id, () => getInsightsOverview(localToday()), [nutrition, health, cardio, science]).data;
+}
+
+/** Gets the overview ready before Insights is opened; only when there is none yet (it takes the server a while). */
+export async function prefetchOverview(): Promise<void> {
+    const { id } = await getMe();
+    if (overviewCache.read(id)) return;
+    const token = overviewCache.begin();
+    overviewCache.write(id, await getInsightsOverview(localToday()), token);
 }

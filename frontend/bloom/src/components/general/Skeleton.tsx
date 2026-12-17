@@ -6,13 +6,11 @@ interface SkeletonProps {
     radius?: CSSProperties["borderRadius"];
     className?: string;
     style?: CSSProperties;
-    /** Invisible for the first ~200 ms, so a fast load never flashes a placeholder. */
-    delayed?: boolean;
 }
 
 /** Shimmering placeholder block. Purely decorative — hidden from assistive tech. */
-function Skeleton({ width = "100%", height = "0.875rem", radius, className, style, delayed }: SkeletonProps) {
-    const cls = ["skeleton", delayed && "skeleton-delayed", className].filter(Boolean).join(" ");
+function Skeleton({ width = "100%", height = "0.875rem", radius, className, style }: SkeletonProps) {
+    const cls = ["skeleton", className].filter(Boolean).join(" ");
     return <span aria-hidden className={cls} style={{ width, height, borderRadius: radius, ...style }} />;
 }
 
@@ -21,7 +19,7 @@ export function SkeletonText({ lines = 3, className }: { lines?: number; classNa
     return (
         <span aria-hidden className={`skeleton-text${className ? ` ${className}` : ""}`}>
             {Array.from({ length: lines }, (_, i) => (
-                <Skeleton key={i} delayed height="0.75rem" width={i === lines - 1 && lines > 1 ? "60%" : "100%"} />
+                <Skeleton key={i} height="0.75rem" width={i === lines - 1 && lines > 1 ? "60%" : "100%"} />
             ))}
         </span>
     );
@@ -29,7 +27,16 @@ export function SkeletonText({ lines = 3, className }: { lines?: number; classNa
 
 /** A chart's box at its final height, so nothing below moves when the chart arrives. */
 export function SkeletonChart({ height = "10rem", className }: { height?: CSSProperties["height"]; className?: string }) {
-    return <Skeleton delayed height={height} radius="var(--radius-md)" className={className} />;
+    return <Skeleton height={height} radius="var(--radius-md)" className={className} />;
+}
+
+/** Bars of different heights, for a tile's mini chart: it looks like a chart on its way, not like an empty box. */
+export function SkeletonBars() {
+    return (
+        <span aria-hidden className="skeleton-bars">
+            {[45, 70, 55, 85, 60, 100, 75, 50].map((h, i) => <Skeleton key={i} height={`${h}%`} />)}
+        </span>
+    );
 }
 
 export default Skeleton;

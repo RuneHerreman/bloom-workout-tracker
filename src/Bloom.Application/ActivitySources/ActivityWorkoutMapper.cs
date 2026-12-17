@@ -74,7 +74,8 @@ public class ActivityWorkoutMapper(IExerciseRepository exerciseRepository, ILogg
         return rounded is >= 1 and <= 10 ? rounded : null;
     }
 
-    private static async Task<string> BuildGpx(string name, IReadOnlyList<ActivityTrackPoint> track)
+    /// <summary>A recorded track as the GPX file Bloom stores on an exercise.</summary>
+    public static async Task<string> BuildGpx(string name, IReadOnlyList<ActivityTrackPoint> track)
     {
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");

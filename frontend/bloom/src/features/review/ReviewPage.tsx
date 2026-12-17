@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Sprout, Trophy } from "lucide-react";
+import { Sprout, Trophy } from "lucide-react";
 import ReviewTile, { ReviewTileSkeletons } from "./ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
+import PeriodSwitcher from "../../components/ui/PeriodSwitcher.tsx";
+import LoadFailed from "../../components/ui/LoadFailed.tsx";
 import InsightNotes from "../insights/components/InsightNotes.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { getPeriodSummary, type PeriodSummary } from "./api.ts";
@@ -237,13 +239,14 @@ function ReviewPage() {
 
     // The result remembers which week it belongs to, so switching weeks shows the skeleton at once.
     const [result, setResult] = useState<{ key: string; data?: PeriodSummary; error?: string } | null>(null);
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         let cancelled = false;
         getPeriodSummary(from, to)
             .then(data => { if (!cancelled) setResult({ key: from, data }); })
             .catch(() => { if (!cancelled) setResult({ key: from, error: "Couldn't load this review." }); });
         return () => { cancelled = true; };
-    }, [from, to]);
+    }, [from, to, attempt]);
     const settled = result?.key === from ? result : null;
 
     // A future week or a made-up one in the address bar lands on the week it stands for.
@@ -258,14 +261,11 @@ function ReviewPage() {
                 title="Weekly review"
                 subtitle={`${weekName(monday, now)} · ${formatWeekRange(monday)}`}
                 action={
-                    <div className="review-week-switch" role="group" aria-label="Choose week">
-                        <button type="button" onClick={() => go(-1)} aria-label="Previous week"><ChevronLeft size={16} /></button>
-                        <span className="review-week-label" aria-live="polite">{id.replace("-", " ")}</span>
-                        <button type="button" onClick={() => go(1)} disabled={isCurrentWeek} aria-label="Next week"><ChevronRight size={16} /></button>
-                    </div>
+                    <PeriodSwitcher unit="week" value={id.replace("-", " ")} onPrevious={() => go(-1)} onNext={() => go(1)} nextDisabled={isCurrentWeek}
+                        jump={{ date: from, max: toIsoDate(addDays(startOfWeek(now), 6)), onPick: d => navigate(`/review/week/${isoWeekId(weekFromParam(d, now))}`, { replace: true }) }} />
                 }
             />
-            {settled?.error && <div className="error-banner review-error">{settled.error}</div>}
+            {settled?.error && <LoadFailed onRetry={() => { setResult(null); setAttempt(a => a + 1); }}>{settled.error}</LoadFailed>}
             {settled?.data && loaded ? <ReviewContent data={settled.data} monday={monday} /> : !settled?.error && <ReviewSkeleton />}
         </div>
     );

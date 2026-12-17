@@ -20,6 +20,7 @@ take something away.
   | Any button | `Button` (`primary`, `secondary`, `ghost`, `soft`, `danger`, `danger-ghost`, `link`; `sm`; `iconOnly` + `label`) |
   | Text, number, password, long text | `Field` + `Input` / `PasswordInput` / `Textarea`, `FieldGrid` for rows of fields |
   | A choice from a list | `Select` (styled native); 2–5 options side by side: `Segmented`; filters: `Chip` |
+  | One tap adds a suggestion (a food to the plate) | `AddChip` (plus, name, muted detail, one line) |
   | A setting | `SettingRow` with `Switch`, `Select` or a `Button` as its control |
   | Any popup | `Sheet` (popover on desktop, bottom sheet ≤768, portalled to `body`) |
   | Actions under ⋯ | `Menu`; filters above a list: `Toolbar` + `SearchField` + `FilterMenu` (`iconOnly` in narrow sidebars) |
@@ -49,7 +50,7 @@ take something away.
 
 ## 4. Type and text
 - Only the scale in `shared.css`: `--text-2xs` 11 · `xs` 12 · `sm` 13 · `base` 14 · `md` 16 · `lg` 18 ·
-  `xl` 22 · `2xl` 28 · `3xl` 40. Page and big titles use the serif; everything else the sans.
+  `xl` 22 · `2xl` 28 · `3xl` 40. One font everywhere: the sans. No serif.
 - Labels sit **4 px above** their input (`.ui-field { gap: 0.25rem }`); fields in a grid are `1rem` apart vertically.
 - Focus on inputs is the border colour, not a glow.
 - **Helper text only where the control isn't clear on its own.** Otherwise leave it out, or put it behind an ⓘ

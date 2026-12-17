@@ -10,14 +10,9 @@ public class GoogleHealthOptions
     public string RedirectUri { get; set; } = string.Empty;
     public string FrontendUrl { get; set; } = "http://localhost:3000";
 
-    /// <summary>Catch every connection up once a day; the safety net when webhooks are off or a notification is lost.</summary>
-    public bool DailySyncEnabled { get; set; } = true;
-    /// <summary>Hour of the day (UTC) the daily sync runs.</summary>
-    public int DailySyncHourUtc { get; set; } = 4;
-
     /// <summary>
     /// Receive notifications for new data (needs Webhooks:PublicBaseUrl, <see cref="ProjectNumber"/>,
-    /// <see cref="WebhookSecret"/> and <see cref="ServiceAccountKeyPath"/>). Off by default: the daily sync then does the work.
+    /// <see cref="WebhookSecret"/> and <see cref="ServiceAccountKeyPath"/>). Off by default: the auto-sync then polls every 15 minutes.
     /// </summary>
     public bool WebhooksEnabled { get; set; }
     /// <summary>The Google Cloud project <b>number</b> (not its id) the subscriber lives in.</summary>

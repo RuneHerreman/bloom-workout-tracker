@@ -216,6 +216,9 @@ public sealed class RouteTests(PostgresFixture db)
             Assert.Equal(RouteStatus.Processed, (await routes.ByWorkout(w.Id)).Value.Status);
         Assert.Equal(RouteStatus.Unprocessable, (await routes.ByWorkout(broken.Id)).Value.Status);
         Assert.False((await routes.ByWorkout(noGpx.Id)).HasValue);
+        // The track's distance replaced the typed 1 km, and it was stored.
+        var workouts = verify.ServiceProvider.GetRequiredService<ILoggedWorkoutRepository>();
+        Assert.InRange((await workouts.ById(withGpx[0].Id)).Value.LoggedExercises[0].Sets[0].Distance!.Value, 10.4m, 10.5m);
     }
 
     [SkippableFact]
@@ -266,9 +269,11 @@ public sealed class RouteTests(PostgresFixture db)
         var second = await Created(await client.PostAsJsonAsync("/api/logs", Workout("Zones before 2", Fixture, at.AddDays(1))));
         try
         {
-            // Nothing saved yet: activities are already measured in the automatic zones.
+            // Nothing set by hand: activities are already measured in the automatic zones (the automatic-zones job may
+            // have saved them already, so "none yet" and "automatic" both count).
             var empty = await client.GetFromJsonAsync<JsonElement>("/api/users/me/heart-rate-zones");
-            Assert.Equal(JsonValueKind.Null, empty.GetProperty("zones").ValueKind);
+            var stored = empty.GetProperty("zones");
+            Assert.True(stored.ValueKind == JsonValueKind.Null || stored.GetProperty("method").GetString() == "Automatic", stored.ToString());
             Assert.True(empty.GetProperty("automatic").GetProperty("maxHr").GetInt32() >= 150);
             Assert.Equal(4, empty.GetProperty("automatic").GetProperty("upperBounds").GetArrayLength());
             var plain = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{first}/streams");
@@ -332,6 +337,37 @@ public sealed class RouteTests(PostgresFixture db)
             await client.DeleteAsync($"/api/logs/{first}");
             await client.DeleteAsync($"/api/logs/{second}");
         }
+    }
+
+    [SkippableFact]
+    public async Task Weather_round_trips_and_only_outdoor_routes_without_it_are_listed()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var analysis = RouteAnalyzer.Analyze(TrackParser.Parse(Fixture));
+        var workouts = Enumerable.Range(0, 3).Select(i => LoggedWorkout.Create(user.Id, $"W{i}",
+            [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateCardio(0, TimeSpan.FromMinutes(5), 1m, DistanceUnit.Km)], Fixture)])).ToList();
+        ActivityRoute Route(LoggedWorkout w, string sport) => ActivityRoute.CreateProcessed(user.Id, w.Id, sport, w.LoggedAt,
+            WorkoutRouteSync.Hash(Fixture), DateTime.UtcNow, analysis.Stats, analysis.Polyline, analysis.Streams);
+        var done = Route(workouts[0], "Outdoor Run");
+        var weather = RouteWeather.Create(18.4, 16.2, 70, 4.2, 225, 0.3);
+        done.RecordWeather(weather, DateTime.UtcNow);
+        await TestData.Save(db, async ctx =>
+        {
+            foreach (var w in workouts) await new LoggedWorkoutRepository(ctx).Save(w);
+            var repo = new ActivityRouteRepository(ctx);
+            await repo.Save(done);
+            await repo.Save(Route(workouts[1], "Outdoor Run"));
+            await repo.Save(Route(workouts[2], "Indoor Cycling"));
+        });
+
+        await using var ctx = db.NewDomainContext();
+        var routes = new ActivityRouteRepository(ctx);
+
+        Assert.Equal(weather, (await routes.ByWorkout(workouts[0].Id)).Value.Weather);
+        Assert.Equal(weather, (await routes.EffortsOf(user.Id)).Single(e => e.WorkoutId == workouts[0].Id.Value).Weather);
+        var needing = await routes.NeedingWeather(user.Id, DateTime.UtcNow, DateTime.UtcNow.AddHours(-1), 10);
+        Assert.Equal(workouts[1].Id, Assert.Single(needing).LoggedWorkoutId);
     }
 
     [SkippableFact]
@@ -511,6 +547,27 @@ public sealed class RouteTests(PostgresFixture db)
     }
 
     /// <summary>The API factory has its own database (bloom_api); put the legacy rows there, as if saved by an older version.</summary>
+    [SkippableFact]
+    public async Task The_automatic_zones_job_updates_a_user_without_inserting_them_again()
+    {
+        db.SkipIfUnavailable();
+        var user = TestData.NewUser();
+        var exercise = TestData.NewExercise(user.Id);
+        await using var factory = new BloomApiFactory(db);
+        _ = factory.Server;
+        await SaveInAppDatabase(factory, user, exercise, []);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var job = scope.ServiceProvider.GetServices<IScheduledJob>().OfType<Bloom.Application.Users.RefreshAutomaticZones>().Single();
+            Assert.True(await job.Process(CancellationToken.None) >= 1);
+        }
+
+        using var verify = factory.Services.CreateScope();
+        var saved = (await verify.ServiceProvider.GetRequiredService<IUserRepository>().ById(user.Id)).Value;
+        Assert.Equal(HeartRateZoneMethod.Automatic, saved.HeartRateZones!.Method);
+    }
+
     private static async Task SaveInAppDatabase(BloomApiFactory factory, User user, Exercise exercise, List<LoggedWorkout> workouts)
     {
         using var scope = factory.Services.CreateScope();

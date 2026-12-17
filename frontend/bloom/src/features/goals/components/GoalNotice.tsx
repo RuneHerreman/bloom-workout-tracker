@@ -6,10 +6,16 @@ import { markGoalSeen, type GoalData } from "../api.ts";
 import { formatGoalDate } from "../goalText.ts";
 import "../goals.css";
 
-/** "Goal reached" (Settings, Notifications): once per goal, until it's dismissed. */
+/** How long "Goal reached" stays up: a celebration from months ago only pushes today down. */
+const SHOWN_FOR_DAYS = 7;
+
+const recent = (achievedOn: string | null | undefined) =>
+    !!achievedOn && Date.now() - new Date(`${achievedOn}T00:00:00`).getTime() < SHOWN_FOR_DAYS * 86_400_000;
+
+/** "Goal reached" (Settings, Notifications): once per goal, for a week after it, until it's dismissed. */
 function GoalNotice({ goals, titleOf }: { goals: GoalData[]; titleOf: (g: GoalData) => string }) {
     const [gone, setGone] = useState<string[]>([]);
-    const shown = goals.filter(g => g.announce && !gone.includes(g.id));
+    const shown = goals.filter(g => g.announce && recent(g.achievedOn) && !gone.includes(g.id));
     if (shown.length === 0) return null;
 
     function dismiss(id: string) {

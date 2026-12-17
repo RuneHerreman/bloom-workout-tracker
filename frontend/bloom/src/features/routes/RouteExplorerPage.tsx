@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Crosshair, List, Map as MapIcon, Maximize2, SlidersHorizontal, X } from "lucide-react";
+import { Crosshair, Funnel, List, Map as MapIcon, Maximize2, X } from "lucide-react";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
@@ -168,7 +168,7 @@ function RouteExplorer() {
                     <div className="rx-topbar">
                         {statsBar}
                         <span className="rx-tool-wrap">
-                            <Button variant="soft" iconOnly label="Filters and areas" icon={<SlidersHorizontal aria-hidden />} onClick={() => setSheet(true)} />
+                            <Button variant="soft" iconOnly label="Filters and areas" icon={<Funnel aria-hidden />} onClick={() => setSheet(true)} />
                             {isFiltered(filters) && <span className="rx-dot" aria-label="Filters on" />}
                         </span>
                         <Button variant="soft" iconOnly label="List of activities" icon={<List aria-hidden />}

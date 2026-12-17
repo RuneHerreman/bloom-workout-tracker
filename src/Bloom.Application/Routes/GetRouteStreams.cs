@@ -10,7 +10,8 @@ using Bloom.Shared.Exceptions;
 namespace Bloom.Application.Routes;
 
 /// <param name="WorkoutId">A route is addressed by the id of the workout it belongs to.</param>
-public sealed record GetRouteStreamsInput(Guid WorkoutId);
+/// <param name="Exercise">Which exercise's route (its order in the workout); null: the first.</param>
+public sealed record GetRouteStreamsInput(Guid WorkoutId, int? Exercise = null);
 
 /// <summary>
 /// The resampled streams of one route, every channel <see cref="Count"/> long: <c>distanceM</c> and <c>lat</c>/<c>lon</c>
@@ -44,7 +45,17 @@ public sealed record GetRouteStreamsOutput(
     HeartRateSource? HrSource = null,
     bool[]? HrFilled = null,
     bool HrHasGaps = false,
-    bool? HrGapFill = null);
+    bool? HrGapFill = null,
+    RouteWeatherData? Weather = null);
+
+/// <summary>The weather at the start (#94). <c>windFromDeg</c> is where the wind comes from, from north.</summary>
+public sealed record RouteWeatherData(
+    double TemperatureC,
+    double ApparentTemperatureC,
+    double HumidityPct,
+    double WindSpeedMps,
+    double WindFromDeg,
+    double PrecipitationMm);
 
 public sealed record RouteStatsData(
     double DistanceM,
@@ -69,7 +80,7 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
     {
         var workoutId = EntityId.New<LoggedWorkoutId>(input.WorkoutId);
         var routes = uow.Repo<IActivityRouteRepository>();
-        var found = await routes.ByWorkout(workoutId, ct);
+        var found = await routes.ByWorkout(workoutId, input.Exercise, ct);
 
         if (!found.HasValue || found.Value.Version < ActivityRoute.CurrentVersion)
         {
@@ -78,7 +89,7 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
             {
                 await sync.Sync(uow, workout.Value, ct);
                 await uow.Do(ct);
-                found = await routes.ByWorkout(workoutId, ct);
+                found = await routes.ByWorkout(workoutId, input.Exercise, ct);
             }
         }
 
@@ -110,6 +121,9 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
                 stats.AvgHr, stats.MaxHr, stats.AvgCadence, stats.AvgPowerW),
             s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource,
             s.HrFilled, route.HeartRateSource is null && HeartRateQuality.IsUsable(s.Hr, minCoverage) && (s.HrFilled is not null || HeartRateQuality.HasGaps(s.Hr)),
-            route.HeartRateGapFill);
+            route.HeartRateGapFill,
+            user.HasValue && user.Value.Preferences.CardioModule && route.Weather is { } w
+                ? new RouteWeatherData(w.TemperatureC, w.ApparentTemperatureC, w.HumidityPct, w.WindSpeedMps, w.WindDirectionDeg, w.PrecipitationMm)
+                : null);
     }
 }

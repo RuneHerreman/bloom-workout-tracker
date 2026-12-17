@@ -16,6 +16,7 @@ function BodyweightCell({ set, label, onChange }: BodyweightCellProps) {
     const shown = set.weight ?? set.hint?.weight ?? 0;
     // Remembers the sign while there's no amount to carry it.
     const [minus, setMinus] = useState(shown < 0);
+    const [editing, setEditing] = useState(false);
     const assisted = shown === 0 ? minus : shown < 0;
     const signed = (amount: number, below: boolean) => (amount === 0 ? 0 : below ? -amount : amount);
 
@@ -56,13 +57,15 @@ function BodyweightCell({ set, label, onChange }: BodyweightCellProps) {
                 step="any"
                 min={0}
                 aria-label={label(assisted ? "assistance in kg" : "added weight in kg")}
-                value={set.weight == null ? "" : Math.abs(set.weight)}
-                placeholder={set.hint?.weight != null ? String(Math.abs(set.hint.weight)) : "0"}
-                onFocus={e => e.target.select()}
+                // Nothing added reads as body weight ("BW"), not as a load of 0 kg.
+                value={set.weight == null || (set.weight === 0 && !editing) ? "" : Math.abs(set.weight)}
+                placeholder={set.hint?.weight ? String(Math.abs(set.hint.weight)) : "BW"}
+                onFocus={e => { setEditing(true); e.target.select(); }}
+                onBlur={() => setEditing(false)}
                 onKeyDown={handleKey}
                 onChange={e => handleChange(e.target)}
             />
-            <span className="unit-label" aria-hidden>kg</span>
+            {(set.weight || set.hint?.weight) ? <span className="unit-label" aria-hidden>kg</span> : null}
         </div>
     );
 }

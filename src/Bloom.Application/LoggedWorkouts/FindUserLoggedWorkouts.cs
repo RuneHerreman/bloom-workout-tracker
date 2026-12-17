@@ -8,7 +8,8 @@ public sealed record FindUserLoggedWorkoutsInput(
     string? Name = null,
     DateTime? From = null,
     DateTime? To = null,
-    string? Gear = null
+    string? Gear = null,
+    bool Tracks = true
 );
 
 public sealed record FindUserLoggedWorkoutsOutput(IReadOnlyList<LoggedWorkoutData> Logs);
@@ -20,15 +21,8 @@ public class FindUserLoggedWorkouts(
 {
     public async Task<FindUserLoggedWorkoutsOutput> Execute(FindUserLoggedWorkoutsInput input, CancellationToken ct = default)
     {
-        var logs = await query.Fetch(
-            LoggedWorkoutDataFilters.ByProperty(
-                currentUser.UserId.Value,
-                input.Name,
-                input.From,
-                input.To,
-                input.Gear
-            ), ct
-        );
+        var filter = LoggedWorkoutDataFilters.ByProperty(currentUser.UserId.Value, input.Name, input.From, input.To, input.Gear);
+        var logs = input.Tracks ? await query.FetchWithTracks(filter, ct) : await query.Fetch(filter, ct);
 
         return new FindUserLoggedWorkoutsOutput(logs);
     }

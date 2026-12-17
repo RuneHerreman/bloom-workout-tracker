@@ -27,7 +27,7 @@ export default function RouteActivityList({ routes, meta, selectedId, onSelect, 
         <>
             <ul className="rx-list" aria-label={label}>
                 {visible.map(r => {
-                    const m = meta.get(r.id);
+                    const m = meta.get(r.workoutId);
                     const pace = formatPace(m?.minutes ?? null, r.distanceKm);
                     const selected = r.id === selectedId;
                     return (
@@ -46,7 +46,7 @@ export default function RouteActivityList({ routes, meta, selectedId, onSelect, 
                             <Tooltip text="Open activity">
                                 <Link
                                     className="rx-item-open"
-                                    to={`/activities/${r.id}`}
+                                    to={`/activities/${r.workoutId}?exercise=${r.exercise}`}
                                     aria-label={`Open activity ${m?.name || r.sport}, ${fmtDate(r.startedAt)}`}
                                 >
                                     <ArrowUpRight size={16} aria-hidden />

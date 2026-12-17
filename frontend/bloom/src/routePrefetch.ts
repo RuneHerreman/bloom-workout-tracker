@@ -9,6 +9,7 @@ import { getMe } from "./features/auth/api.ts";
 import { getLogs } from "./features/logbook/api.ts";
 import { getTemplates } from "./features/templates/api.ts";
 import { searchExercises } from "./features/exercises/api.ts";
+import { prefetchOverview } from "./features/insights/useOverview.ts";
 
 export const routeLoaders = {
     "/dashboard":   () => import("./features/dashboard/DashboardPage.tsx"),
@@ -23,6 +24,7 @@ export const routeLoaders = {
     "/leaderboard": () => import("./features/leaderboard/LeaderboardPage.tsx"),
     "/profile":     () => import("./features/profile/ProfilePage.tsx"),
     "/docs/import": () => import("./features/docs/ImportDocsPage.tsx"),
+    "/docs/api":   () => import("./features/docs/ApiDocsPage.tsx"),
     "/methods":     () => import("./features/methods/MethodsPage.tsx"),
     "/import":      () => import("./features/import/ImportPage.tsx"),
     "/insights/routes": () => import("./features/routes/RouteExplorerPage.tsx"),
@@ -43,6 +45,18 @@ export function prefetchRoute(path: string): void {
     routeLoaders[path as RoutePath]().catch(() => started.delete(path));
 }
 
+/**
+ * The chunk of the page the app opens on, right away: otherwise it only starts once the session check is done and the
+ * layout rendered, a third trip in a row on a slow connection. "/insights/weight" is the metric route, "/logbook/123" the logbook.
+ */
+export function prefetchOpeningRoute(pathname: string): void {
+    if (pathname.startsWith("/insights/") && !pathname.startsWith("/insights/routes")) { prefetchRoute("/insights/metric"); return; }
+    const match = (Object.keys(routeLoaders) as RoutePath[])
+        .filter(p => pathname === p || pathname.startsWith(`${p}/`))
+        .sort((a, b) => b.length - a.length)[0];
+    if (match) prefetchRoute(match);
+}
+
 /** Data shared by most pages; each call fills that module's promise cache. */
 export function prefetchCoreData(): void {
     const quiet = (p: Promise<unknown>) => { p.catch(() => {}); };
@@ -57,6 +71,7 @@ export function prefetchAppInBackground(): void {
     const run = () => {
         prefetchCoreData();
         (Object.keys(routeLoaders) as RoutePath[]).forEach(prefetchRoute);
+        prefetchOverview().catch(() => {});
     };
     const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
     if (idle) idle(run, { timeout: 2000 });

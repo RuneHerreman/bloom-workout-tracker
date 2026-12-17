@@ -7,7 +7,9 @@ import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
-import { setGoogleExerciseRules, type InboxMode } from "../google-health/api.ts";
+import type { InboxMode } from "../google-health/api.ts";
+
+export interface InboxRules { mode: InboxMode; minMinutes: number; categories: string[] }
 
 const MODES: { value: InboxMode; label: string }[] = [
     { value: "Inbox", label: "Ask me" },
@@ -24,11 +26,11 @@ const CATEGORIES = [
     { value: "other", label: "Other" },
 ];
 
-/** What happens to the workouts Google Health reports. Saved as soon as it changes. */
-function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, categories: initialCategories }: {
-    mode: InboxMode;
-    minMinutes: number;
-    categories: string[];
+/** What happens to the workouts a connected app reports (Google Health, Strava). Saved as soon as it changes. */
+function SourceInboxRules({ id, mode: initialMode, minMinutes: initialMinutes, categories: initialCategories, onSave }: InboxRules & {
+    /** Tells the rows of several apps apart. */
+    id: string;
+    onSave: (rules: InboxRules) => Promise<void>;
 }) {
     const [mode, setMode] = useState(initialMode);
     const [minMinutes, setMinMinutes] = useState(initialMinutes);
@@ -42,7 +44,7 @@ function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, cat
         setCategories(rules.categories);
         setError(null);
         try {
-            await setGoogleExerciseRules(rules);
+            await onSave(rules);
         } catch {
             setError("Couldn't save that. Try again.");
         }
@@ -70,15 +72,15 @@ function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, cat
                 </>} />
             {rulesOpen && mode === "Auto" && (
                 <Sheet title="Log automatically" subtitle="Others, and any that overlap a workout you logged, wait for you." anchor={rulesButton} width={20} onClose={() => setRulesOpen(false)}>
-                    <div className="google-workout-rules">
+                    <div className="source-inbox-rules">
                         <Field label="Shortest workout">
                             <Input type="number" inputMode="numeric" min={0} max={600} suffix="min" value={minMinutes}
                                 onChange={e => setMinMinutes(Math.max(0, Math.min(600, Number(e.target.value) || 0)))}
                                 onBlur={() => save({ minMinutes })} />
                         </Field>
                         <div className="ui-field">
-                            <span className="ui-field-label" id="google-rule-kinds">Kinds (none picked: all)</span>
-                            <div className="google-workout-rules-kinds" role="group" aria-labelledby="google-rule-kinds">
+                            <span className="ui-field-label" id={`${id}-rule-kinds`}>Kinds (none picked: all)</span>
+                            <div className="source-inbox-rules-kinds" role="group" aria-labelledby={`${id}-rule-kinds`}>
                                 {CATEGORIES.map(c => <Chip key={c.value} selected={categories.includes(c.value)} onClick={() => toggle(c.value)}>{c.label}</Chip>)}
                             </div>
                         </div>
@@ -90,4 +92,4 @@ function GoogleWorkoutRules({ mode: initialMode, minMinutes: initialMinutes, cat
     );
 }
 
-export default GoogleWorkoutRules;
+export default SourceInboxRules;

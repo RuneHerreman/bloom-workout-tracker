@@ -8,3 +8,8 @@ Worked out when asked; nothing is stored. Feedback → **Predictions** off: noth
   within 4), with an 80% band from the median deviation; never past 12 weeks. The backtest predicts four weeks ahead from every
   week of the past year. The band is for a session; a goal's dates use the narrower one of the line itself.
 - **Goal dates**: lift goals use `TrendProjection` (`GoalProgressData.Eta`); other goals keep the straight line in `GoalMath`.
+
+## VO2 max estimate (#211) **(tested: `GetVo2MaxEstimateTests`, `e2e/insights.spec.ts`)**
+Daniels–Gilbert (`Vo2MaxFormula`) on run best efforts of 3 km and up (in practice 5 km, the shortest one timed) from the last
+90 days; the highest counts. A watch value in the same 90 days replaces it, and the two never share a line. Feedback →
+**VO2 max estimate** or Cardio off: nothing is calculated.

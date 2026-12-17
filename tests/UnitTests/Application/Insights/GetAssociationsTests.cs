@@ -259,6 +259,34 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.Empty((await Get())!.Insights);
     }
 
+    /// <summary>Runs every third day; fewer metres per heartbeat the warmer it felt.</summary>
+    private async Task SlowerInTheHeat(int sessions = 60)
+    {
+        foreach (var (date, i) in Days(sessions).Select((d, i) => (d, i)))
+        {
+            var feels = 10 + i * 7 % 11 * 2.0;
+            var metres = 10_000 * (1 - (feels - 20) * 0.004) * (1 + Wobble(i));
+            var stats = RouteStats.Create(metres, 3000, 3000, null, null, 150, 170, null, null, date.ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc));
+            var streams = RouteStreams.Create([0, metres], [0, 3000], [51, 51.01], [4, 4], null, null, null, null, null);
+            var route = ActivityRoute.CreateProcessed(_user.Id, EntityId.New<LoggedWorkoutId>(), "Outdoor Run",
+                date.ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc), $"h{i}", DateTime.UtcNow, stats, "abc", streams);
+            route.RecordWeather(RouteWeather.Create(feels, feels, 60, 2, 0, 0), DateTime.UtcNow);
+            await ActivityRouteRepository.Save(route);
+        }
+    }
+
+    [Fact]
+    public async Task Slower_runs_when_it_felt_warmer_are_found_unless_weather_is_muted()
+    {
+        await SlowerInTheHeat();
+
+        var i = (await Get())!.Insights.Single(x => x.Predictor == "Temperature");
+        Assert.Equal(("RunningPace", InsightTopic.Weather, 5.0, "Degrees", false), (i.Outcome, i.Topic, i.Step, i.StepUnit, i.Better));
+
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [InsightTopic.Weather] });
+        Assert.DoesNotContain((await Get())!.Insights, x => x.Predictor == "Temperature");
+    }
+
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
