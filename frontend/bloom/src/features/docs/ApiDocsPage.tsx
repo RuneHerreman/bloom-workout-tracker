@@ -246,6 +246,7 @@ function ApiDocsPage() {
 }`} />
                 <p className="docs-note">
                     {t("It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. A module you've turned off in your settings is not shared.")}{" "}
+                    {t("With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:")} <code>write</code>{" "}
                     {t("For a server on your own network over plain HTTP, add this to the arguments:")} <code>"--allow-http"</code>
                 </p>
             </section>

@@ -3200,5 +3200,6 @@
   "it passed last week as well, and pointed the same way.": "sie hat auch letzte Woche bestanden, in dieselbe Richtung.",
   "Once a week": "Einmal pro Woche",
   "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Erkenntnisse werden aus deinen Daten bis zum letzten Sonntag berechnet und bleiben die ganze Woche gleich. Jede Woche ist eine neue Chance für einen Zufallstreffer, deshalb sind die beiden Regeln oben streng: In Simulationen mit Menschen ohne echtes Muster sah in einem ganzen Jahr weniger als 1 von 10 je eine Erkenntnis.",
-  "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Nichts wird gespeichert. Jede Erkenntnis wird neu aus deinen Daten berechnet und kann sich ändern oder verschwinden."
+  "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Nichts wird gespeichert. Jede Erkenntnis wird neu aus deinen Daten berechnet und kann sich ändern oder verschwinden.",
+  "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Mit diesem Scope kann er auch Trainings, Körpergewicht, Trainingsnotizen und Essen eintragen; löschen kann er nichts:"
 }

@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace Bloom.Infrastructure.Mcp;
 
@@ -35,6 +36,7 @@ public static class BloomMcp
             .WithTools<FoodTools>()
             .WithTools<WorkoutTools>()
             .WithTools<HealthTools>()
+            .WithTools<WriteTools>()
             .WithRequestFilters(filters => filters
                 .AddListToolsFilter(next => async (request, ct) =>
                 {
@@ -48,6 +50,10 @@ public static class BloomMcp
                     if (request.Params?.Name is { } name && Gated.TryGetValue(name, out var gate)
                         && !gate.IsOn(await Preferences(request.Services!, ct)))
                         throw new McpException(gate.Off);
+                    // Whatever doesn't say it only reads needs the write scope, so a new tool can't forget to ask.
+                    if ((request.MatchedPrimitive as McpServerTool)?.ProtocolTool.Annotations?.ReadOnlyHint != true
+                        && request.User?.HasClaim(AuthSchemes.ScopeClaim, AccessTokenScopeNames.Write) != true)
+                        throw new McpException("This access token can only read. Logging needs a token with the write scope.");
                     try
                     {
                         return await next(request, ct);
@@ -72,7 +78,7 @@ public static class BloomMcp
                 .AddAuthenticationSchemes(AuthSchemes.PersonalAccessToken)
                 .RequireAuthenticatedUser()
                 .AddRequirements(new AccessTokenScopeRequirement()))
-            // Every MCP call is a POST; reading needs read, log_food checks for write itself.
+            // Every MCP call is a POST; reading needs read, and the call filter asks write of every tool that writes.
             .RequireScope(AccessTokenScopeNames.Read)
             .WithMetadata(new ExcludeFromDescriptionAttribute());
 

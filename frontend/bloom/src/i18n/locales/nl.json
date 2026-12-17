@@ -3200,5 +3200,6 @@
   "it passed last week as well, and pointed the same way.": "vorige week slaagde het ook, in dezelfde richting.",
   "Once a week": "Eén keer per week",
   "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Inzichten worden berekend uit je gegevens tot en met vorige zondag, dus ze blijven de hele week gelijk. Elke week is een nieuwe kans dat er toeval door glipt, daarom zijn de twee regels hierboven streng: in simulaties met mensen zonder echt patroon zag minder dan 1 op de 10 in een heel jaar ooit een inzicht.",
-  "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Er wordt niets opgeslagen. Elk inzicht wordt opnieuw uit je gegevens berekend en kan dus veranderen of verdwijnen."
+  "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Er wordt niets opgeslagen. Elk inzicht wordt opnieuw uit je gegevens berekend en kan dus veranderen of verdwijnen.",
+  "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Met deze scope kan hij ook trainingen, lichaamsgewicht, trainingsnotities en voeding loggen; verwijderen kan hij niets:"
 }
