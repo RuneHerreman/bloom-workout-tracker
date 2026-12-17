@@ -183,5 +183,17 @@
   "Training load": "Trainingsbelastung",
   "Water tracking": "Wasser erfassen",
   "Count what you drink on the food page.": "Zähle auf der Ernährungsseite, was du trinkst.",
-  "Water goal": "Wasserziel"
+  "Water goal": "Wasserziel",
+  "This link doesn't work.": "Dieser Link funktioniert nicht.",
+  "Couldn't switch the emails off. Try again.": "Die E-Mails konnten nicht abgeschaltet werden. Versuch es noch einmal.",
+  "Recap emails are off": "Rückblick-E-Mails sind aus",
+  "Stop recap emails?": "Rückblick-E-Mails abbestellen?",
+  "You can switch them on again in your settings.": "Du kannst sie in deinen Einstellungen wieder einschalten.",
+  "This stops the weekly and monthly recap emails.": "Damit werden die wöchentlichen und monatlichen Rückblick-E-Mails beendet.",
+  "Stop recap emails": "Rückblick-E-Mails abbestellen",
+  "Go to Bloom": "Zu Bloom",
+  "Weekly recap email": "Wöchentliche Rückblick-E-Mail",
+  "Monthly recap email": "Monatliche Rückblick-E-Mail",
+  "Every Monday morning.": "Jeden Montagmorgen.",
+  "On the 1st of each month.": "Am 1. jedes Monats."
 }

@@ -26,6 +26,12 @@ public class UserRepository(DomainDbContext context) : EfCoreGenericRepository<U
         return users.Where(u => u.Preferences.YearInReviewEmail).ToList();
     }
 
+    public async Task<IReadOnlyList<User>> OptedInToRecapEmail(CancellationToken ct = default)
+    {
+        var users = await Context.Users.AsNoTracking().ToListAsync(ct);
+        return users.Where(u => u.Preferences.WeeklyRecapEmail || u.Preferences.MonthlyRecapEmail).ToList();
+    }
+
     public async Task<IReadOnlyList<User>> WithCardioModuleOn(CancellationToken ct = default)
     {
         var users = await Context.Users.AsNoTracking().ToListAsync(ct);

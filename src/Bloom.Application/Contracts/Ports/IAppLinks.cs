@@ -17,4 +17,13 @@ public interface IAppLinks
 
     /// <summary>Absolute link to the food log, or null when <see cref="IsConfigured"/> is false.</summary>
     string? Food();
+
+    /// <summary>Absolute link to the weekly review page, or null when <see cref="IsConfigured"/> is false.</summary>
+    string? WeeklyReview();
+
+    /// <summary>
+    /// Absolute link to switch a recap email off without signing in, or null when <see cref="IsConfigured"/> is false.
+    /// The token is in the fragment, so it ends up in no server's log.
+    /// </summary>
+    string? Unsubscribe(string token);
 }

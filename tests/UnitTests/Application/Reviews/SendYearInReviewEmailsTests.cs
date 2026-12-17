@@ -21,6 +21,8 @@ public sealed class SendYearInReviewEmailsTests : ApplicationTestBase
         public bool IsConfigured => baseUrl is not null;
         public string? YearInReview(int year) => baseUrl is null ? null : $"{baseUrl}/year/{year}";
         public string? PasswordReset(string secret) => null;
+        public string? WeeklyReview() => null;
+        public string? Unsubscribe(string token) => null;
         public string? Food() => baseUrl is null ? null : $"{baseUrl}/food";
     }
 

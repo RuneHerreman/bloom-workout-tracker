@@ -8,6 +8,7 @@ import HomePage from "./features/home/HomePage.tsx";
 import LoginPage from "./features/auth/LoginPage.tsx";
 import ForgotPasswordPage from "./features/auth/ForgotPasswordPage.tsx";
 import ResetPasswordPage from "./features/auth/ResetPasswordPage.tsx";
+import UnsubscribePage from "./features/auth/UnsubscribePage.tsx";
 import SignUpPage from "./features/auth/SignUpPage.tsx";
 import PageLoader from "./components/general/PageLoader.tsx";
 import NotFoundPage from "./components/general/NotFoundPage.tsx";
@@ -64,6 +65,7 @@ function App() {
                 <Route path="/signup" element={<SignUpPage/>}/>
                 <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
                 <Route path="/reset-password" element={<ResetPasswordPage/>}/>
+                <Route path="/unsubscribe" element={<UnsubscribePage/>}/>
                 <Route element={<ProtectedLayout />}>
                     <Route path="/dashboard" element={<DashboardPage/>}/>
                     <Route path="/templates" element={<TemplatePage/>}/>

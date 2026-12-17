@@ -95,6 +95,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(wellnessCheckInRepository);
                 uow.RegisterRepository(accessTokenRepository);
                 uow.RegisterRepository(yearInReviewDeliveryRepository);
+                uow.RegisterRepository(sp.GetRequiredService<IRecapDeliveryRepository>());
                 uow.RegisterRepository(activityRouteRepository);
                 uow.RegisterRepository(foodRepository);
                 uow.RegisterRepository(foodDayRepository);
@@ -131,6 +132,7 @@ public static class EFCoreServices
             .AddScoped<IWellnessCheckInRepository, WellnessCheckInRepository>()
             .AddScoped<IAccessTokenRepository, AccessTokenRepository>()
             .AddScoped<IYearInReviewDeliveryRepository, YearInReviewDeliveryRepository>()
+            .AddScoped<IRecapDeliveryRepository, RecapDeliveryRepository>()
             .AddScoped<IActivityRouteRepository, ActivityRouteRepository>()
             .AddScoped<IFoodRepository, FoodRepository>()
             .AddScoped<IFoodDayRepository, FoodDayRepository>()

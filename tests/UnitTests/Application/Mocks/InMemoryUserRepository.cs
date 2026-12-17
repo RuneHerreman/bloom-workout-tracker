@@ -26,6 +26,9 @@ public sealed class InMemoryUserRepository : IUserRepository
         return Task.FromResult(Optional.Of(user));
     }
 
+    public Task<IReadOnlyList<User>> OptedInToRecapEmail(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<User>>(_store.Values.Where(u => u.Preferences.WeeklyRecapEmail || u.Preferences.MonthlyRecapEmail).ToList());
+
     public Task<IReadOnlyList<User>> OptedInToYearInReviewEmail(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<User>>(_store.Values.Where(u => u.Preferences.YearInReviewEmail).ToList());
 

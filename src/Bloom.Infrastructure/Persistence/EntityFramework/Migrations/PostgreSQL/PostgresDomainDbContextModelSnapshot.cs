@@ -763,6 +763,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<DateTime>("StartedAtUtc");
 
+                            b1.Property<bool?>("TrackChecked");
+
                             b1
                                 .ToJson("Activity")
                                 .HasColumnType("jsonb");
@@ -1083,6 +1085,33 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("PasswordResets", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.Reviews.RecapDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Kind", "PeriodStart")
+                        .IsUnique();
+
+                    b.ToTable("RecapDeliveries", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Reviews.YearInReviewDelivery", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1395,6 +1424,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<string>("TechnicalPoints")
                         .HasColumnType("text");
+
+                    b.Property<string>("TimeZone")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<string>("Username")
                         .IsRequired()
@@ -2379,6 +2412,15 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                 });
 
             modelBuilder.Entity("Bloom.Domain.PasswordResets.PasswordReset", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.Reviews.RecapDelivery", b =>
                 {
                     b.HasOne("Bloom.Domain.Users.User", null)
                         .WithMany()

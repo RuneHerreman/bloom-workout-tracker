@@ -5,6 +5,7 @@ using Bloom.Domain.Exercises;
 using Bloom.Domain.Health;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
+using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using ExerciseType = Bloom.Domain.Exercises.Enums.ExerciseType;
 
@@ -85,7 +86,12 @@ public class GetPeriodSummary(
     private const int AverageOver = 4;
     private const decimal MilesToKm = 1.609344m;
 
-    public async Task<GetPeriodSummaryOutput> Execute(GetPeriodSummaryInput input, CancellationToken ct = default)
+    public Task<GetPeriodSummaryOutput> Execute(GetPeriodSummaryInput input, CancellationToken ct = default) =>
+        Summarize(trainingQuery, uow, currentUser.UserId, input, ct);
+
+    /// <summary>The same summary for a given user, for work without a signed-in one (the recap emails).</summary>
+    internal static async Task<GetPeriodSummaryOutput> Summarize(
+        ITrainingHistoryQuery trainingQuery, IUnitOfWork uow, UserId userId, GetPeriodSummaryInput input, CancellationToken ct)
     {
         if (input.To < input.From)
             throw new BloomGeneralException("'to' must be on or after 'from'.");
@@ -93,7 +99,6 @@ public class GetPeriodSummary(
         if (days > MaxDays)
             throw new BloomGeneralException($"A period can span at most {MaxDays} days.");
 
-        var userId = currentUser.UserId;
         var earliest = input.From.AddDays(-AverageOver * days);
 
         var history = await trainingQuery.Fetch(userId.Value, ToUtc(input.To.AddDays(1)), ct);

@@ -25,7 +25,9 @@ export function withDefaults(prefs: Preferences): Preferences {
 
 /** Changes only the settings in `patch`; resolves with every setting as saved. */
 export async function updatePreferences(patch: PreferencesPatch): Promise<Preferences> {
-    return withDefaults(await fetchFromServer<Preferences>("users/me/preferences", "PATCH", patch));
+    // The time zone goes along so recap emails arrive in this device's morning.
+    const headers = { "X-Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone };
+    return withDefaults(await fetchFromServer<Preferences>("users/me/preferences", "PATCH", patch, { headers }));
 }
 
 /** `prefs` with `patch` applied, for optimistic updates. */

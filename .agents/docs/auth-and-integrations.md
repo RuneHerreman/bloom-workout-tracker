@@ -44,6 +44,10 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   memory, so a job makes its own work idempotent. Jobs must also honour the feature toggle (off = no background work).
 - Feature folders named `Email` clash with the `Email` value object, so the namespaces are `Emailing`.
 
+- Recap emails (`SendRecapEmails`, tested: `SendRecapEmailsTests`): due at 07:00 in `User.TimeZone`, which the app sends
+  as `X-Time-Zone` when settings change. Each period is marked in `RecapDelivery`, so it goes out once. Their unsubscribe
+  link is a signed token (`IUnsubscribeTokens`, data protection keys) posted to an endpoint kept out of OpenAPI.
+
 
 ## Activity sources (Strava, Garmin, ...)
 Apps that record activities share one port, `IActivitySource` (`Contracts/Ports`), and one set of use cases in

@@ -15,5 +15,9 @@ public sealed class AppLinks(IOptions<AppOptions> options) : IAppLinks
 
     public static string PasswordResetPath(string secret) => $"/reset-password#{secret}";
 
+    public string? WeeklyReview() => IsConfigured ? $"{options.Value.BaseUrl.TrimEnd('/')}/review/week" : null;
+
+    public string? Unsubscribe(string token) => IsConfigured ? $"{options.Value.BaseUrl.TrimEnd('/')}/unsubscribe#{token}" : null;
+
     public string? Food() => IsConfigured ? $"{options.Value.BaseUrl.TrimEnd('/')}/food" : null;
 }
