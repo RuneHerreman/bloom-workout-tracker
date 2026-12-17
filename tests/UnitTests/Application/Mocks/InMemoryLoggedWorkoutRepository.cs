@@ -37,6 +37,14 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
     public Task<Optional<LoggedWorkout>> ByExternalId(UserId userId, string externalId, CancellationToken ct = default)
         => Task.FromResult(Optional.Of(_store.Values.FirstOrDefault(lw => lw.UserId == userId && lw.ExternalId == externalId)));
 
+    public Task<IReadOnlyList<LoggedWorkout>> WithoutTrack(UserId userId, string source, int take, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<LoggedWorkout>>([.. _store.Values
+            .Where(lw => lw.UserId == userId
+                         && (lw.ExternalId?.StartsWith(source + ":", StringComparison.Ordinal) == true || lw.Activity?.Source == source)
+                         && lw.Activity?.TrackChecked != true && lw.LoggedExercises.All(e => e.GpxData is null))
+            .OrderByDescending(lw => lw.LoggedAt)
+            .Take(take)]);
+
     public Task<IReadOnlyList<LoggedWorkout>> ByIds(UserId userId, IReadOnlyCollection<LoggedWorkoutId> ids, CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<LoggedWorkout>>([.. _store.Values.Where(lw => lw.UserId == userId && ids.Contains(lw.Id))]);
 

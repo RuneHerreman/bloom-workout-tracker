@@ -119,6 +119,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, AttachInboxTracks>();
         services.AddScoped<IScheduledJob, AutoSyncHealthSources>();
         services.AddScoped<IUseCase<SyncConnectedSourcesInput, SyncConnectedSourcesOutput>, SyncConnectedSources>();
+        services.AddScoped<IScheduledJob, BackfillActivityTracks>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();

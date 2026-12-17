@@ -1,3 +1,4 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Users;
 using Bloom.Domain.LoggedWorkouts;
@@ -113,12 +114,13 @@ public class GetRouteStreams(IUnitOfWork uow, ICurrentUser currentUser, WorkoutR
             zoneSeconds = counted.IsEmpty ? null : counted.Seconds;
         }
 
+        var minCoverage = await RecordedTrack.IsFromRecordingApp(uow, workoutId) ? 0 : HeartRateQuality.MinCoverage;
         return new GetRouteStreamsOutput(
             input.WorkoutId, route.Sport, route.StartedAt,
             new RouteStatsData(stats.DistanceM, stats.ElapsedSeconds, stats.MovingSeconds, stats.ElevationGainM, stats.ElevationLossM,
                 stats.AvgHr, stats.MaxHr, stats.AvgCadence, stats.AvgPowerW),
             s.Count, s.DistanceM, s.TimeS, s.Lat, s.Lon, s.EleM, s.Hr, s.Cadence, s.PowerW, s.SpeedMps, polyline, HeartRateZonesData.From(zones), zoneSeconds, route.HeartRateSource,
-            s.HrFilled, route.HeartRateSource is null && HeartRateQuality.IsUsable(s.Hr) && (s.HrFilled is not null || HeartRateQuality.HasGaps(s.Hr)),
+            s.HrFilled, route.HeartRateSource is null && HeartRateQuality.IsUsable(s.Hr, minCoverage) && (s.HrFilled is not null || HeartRateQuality.HasGaps(s.Hr)),
             route.HeartRateGapFill,
             user.HasValue && user.Value.Preferences.CardioModule && route.Weather is { } w
                 ? new RouteWeatherData(w.TemperatureC, w.ApparentTemperatureC, w.HumidityPct, w.WindSpeedMps, w.WindDirectionDeg, w.PrecipitationMm)

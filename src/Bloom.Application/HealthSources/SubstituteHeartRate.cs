@@ -1,3 +1,4 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Routes;
 using Bloom.Domain.Users;
@@ -13,6 +14,8 @@ namespace Bloom.Application.HealthSources;
 /// replaced and marked with its source. Toggle: <c>feedback.substituteHeartRate</c> (default on).</item>
 /// <item>Own heart rate usable but with gaps: only the gaps are filled, and each filled point is marked so it can be taken
 /// out again. Toggle: <c>feedback.fillHeartRateGaps</c> (default off), overridden per activity by its own choice.</item>
+/// <item>A track a recording app delivered (Strava): its readings are kept however few, and its gaps are filled with
+/// either toggle on (<see cref="RecordedTrack.IsFromRecordingApp"/>).</item>
 /// <item>Only while the health data and cardio modules are on; off means nothing new is stored, what was borrowed stays.</item>
 /// <item>Re-runnable: a route is looked at again after <see cref="RetryAfter"/> only while its samples can still arrive
 /// (or while it has gaps the setting doesn't fill yet); otherwise once. At most <see cref="MaxPerRun"/> per run, any age.</item>
@@ -61,7 +64,10 @@ public class SubstituteHeartRate(TimeProvider time, ILogger<SubstituteHeartRate>
         if (route is not { Stats: { StartedAtUtc: { } start, ElapsedSeconds: { } elapsed }, Streams: { } streams }) return false;
         var end = start.AddSeconds(elapsed);
         var late = end + LateUploadWindow > now; // samples may still come in
-        var ownUsable = route.HeartRateSource is null && HeartRateQuality.IsUsable(streams.Hr);
+        // A recording app's readings count however few they are: the holes are filled, the readings stay.
+        var fromApp = await RecordedTrack.IsFromRecordingApp(uow, route.LoggedWorkoutId);
+        var minCoverage = fromApp ? 0 : HeartRateQuality.MinCoverage;
+        var ownUsable = route.HeartRateSource is null && HeartRateQuality.IsUsable(streams.Hr, minCoverage);
         var hasGaps = HeartRateQuality.HasGaps(streams.Hr);
 
         // Nothing to do (good own heart rate without gaps, or one already borrowed): never again, unless the file changes.
@@ -70,7 +76,7 @@ public class SubstituteHeartRate(TimeProvider time, ILogger<SubstituteHeartRate>
             route.MarkHeartRateLookedUp(now + Never);
             return false;
         }
-        var wantFill = route.HeartRateGapFill ?? fillGaps;
+        var wantFill = route.HeartRateGapFill ?? (fillGaps || (fromApp && substitute));
         if (ownUsable ? !wantFill : !substitute)
         {
             // Switched off for now; looked at again later in case the setting changes.
@@ -90,11 +96,11 @@ public class SubstituteHeartRate(TimeProvider time, ILogger<SubstituteHeartRate>
 
         if (ownUsable)
         {
-            var filled = route.FillHeartRateGaps(aligned, now) > 0;
+            var filled = route.FillHeartRateGaps(aligned, now, minCoverage) > 0;
             route.MarkHeartRateLookedUp(late ? now : now + Never);
             return filled;
         }
-        route.SubstituteHeartRate(aligned, stored!.Value.Source, now);
+        route.SubstituteHeartRate(aligned, stored!.Value.Source, now, minCoverage);
         route.MarkHeartRateLookedUp(late ? now : now + Never);
         return true;
     }

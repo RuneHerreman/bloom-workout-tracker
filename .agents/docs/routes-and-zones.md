@@ -32,12 +32,17 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   zones goes back to automatic.
   Zone colours live in `--zone-1..5` (`shared.css`) and `features/zones/zones.ts` (`zoneColour`, `zoneColourVar`, `zoneOf`); a test keeps them equal.
 
+## Tracks from a recording app **(tested: `RecordedTrackTests`)**
+- Every way in keeps the track (and so the strap's heart rate): automatic import, webhook, inbox accept and merge. Imported workouts carry a `WorkoutActivity` recording. The inbox side is `InboxTracks` / `AttachInboxTracks`.
+- A failed stream request never removes a file, and `BackfillActivityTracks` (an `IScheduledJob`, 5 per run for Strava's rate limit) asks again. `WorkoutActivity.TrackChecked` says it was answered, so each is asked once.
+
 ## Heart rate borrowed from the watch **(tested: `SubstituteHeartRateTests`)**
 - `SubstituteHeartRate` (run after every heart import) reads the heart rate Bloom already **stored** (`StoredHeartRate`, preferred source by `HealthSourcePriority`), never the source's API, for routes of any age. Samples are lined up with the resampled track (nearest within 20 s).
-- **Unusable own heart rate** (`HeartRateQuality.IsUsable`: missing, readings outside 30–230 bpm such as a strap reporting 0, under half the track covered, or a spread under 5 bpm) is replaced when the watch covers at least half the track, and marked `ActivityRoute.HeartRateSource`. Usable own heart rate is never replaced; reprocessing the file brings the original back.
+- **Unusable own heart rate** (`HeartRateQuality.IsUsable`: missing, readings outside 30–230 bpm such as a strap reporting 0, under half the track covered, or a spread under 5 bpm) is replaced when the watch covers at least half the track, and marked `ActivityRoute.HeartRateSource`. Usable own heart rate is never replaced; reprocessing the file brings the original back. An activity from a recording app (Strava, `RecordedTrack.IsFromRecordingApp`) keeps its readings however little of the track they cover, and its gaps are filled with either toggle on.
 - **Gaps** in usable own heart rate are filled only with `feedback.fillHeartRateGaps` (default off) or the activity's own choice (`HeartRateGapFill`, set by `PUT /routes/{id}/heart-rate/gap-fill`, the switch above the activity's charts). Filled points are marked in `Streams.HrFilled` so turning it off takes exactly them out again.
 - Toggle `feedback.substituteHeartRate` (default on) for replacing; both only with Health data and Cardio on. Off = nothing new stored; what was borrowed stays. Every change drops the zone times so `RecalculateZoneTimes` recounts them. A route is looked at once, again after 6 h while samples can still arrive (3 days) or while its gaps wait for the setting.
 - `RouteStats.StartedAtUtc` (first track timestamp) exists for this; routes built before it were rebuilt by the version bump.
+- `GetWorkoutHeartRate` (the log's heart chart and set peaks) reads the route's own heart rate first and the stored samples only without it.
 - Separately, `HeartRateDay` stores every raw sample per UTC day (last 14 days on connect, then kept current), summarised in `GET /api/health` as `heartRate` and shown in Insights → Recovery.
 
 ## Weather (#94) **(tested: `OpenMeteoClientTests`, `RouteWeatherTests`, `RouteTests`)**

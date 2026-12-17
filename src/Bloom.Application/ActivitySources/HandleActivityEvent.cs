@@ -67,6 +67,11 @@ public class HandleActivityEvent(
             return new HandleActivityEventOutput(ActivityEventOutcome.Deleted);
         }
 
+        // Not fetched at all: nothing new is asked for. What was logged before still follows its edits.
+        if (conn.InboxMode == InboxMode.Off
+            && !(await uow.Repo<ILoggedWorkoutRepository>().ByExternalId(conn.UserId, ActivityWorkoutMapper.ExternalId(input.Source, input.ActivityId), ct)).HasValue)
+            return new HandleActivityEventOutput(ActivityEventOutcome.Ignored);
+
         var token = await importer.EnsureValidToken(source, conn, uow, ct);
         var activity = await source.GetActivity(token, input.ActivityId, ct);
         if (activity is null)
@@ -80,7 +85,6 @@ public class HandleActivityEvent(
         var logged = await uow.Repo<ILoggedWorkoutRepository>().ByExternalId(conn.UserId, ActivityWorkoutMapper.ExternalId(input.Source, activity.Id), ct);
         if (!logged.HasValue)
         {
-            if (conn.InboxMode == InboxMode.Off) return new HandleActivityEventOutput(ActivityEventOutcome.Ignored);
             if ((await uow.Repo<IInboxActivityRepository>().KnownIds(conn.UserId, input.Source, [activity.Id], ct)).Count > 0)
                 return new HandleActivityEventOutput(ActivityEventOutcome.NothingToDo);
             if (await ActivityImporter.WaitsInInbox(source, activity, conn, uow, ct))
