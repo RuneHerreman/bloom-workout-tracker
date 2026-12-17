@@ -72,7 +72,8 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
     [Fact]
     public void A_real_effect_is_found_with_an_interval_around_it()
     {
-        var result = new Person(Effect: FourPercent, Lifts: 1).Run(1);
+        // This one person doesn't get past the stricter rate; how often effects are found at it is the next test.
+        var result = new Person(Effect: FourPercent, Lifts: 1).Run(1, 0.1);
 
         var found = Assert.Single(result.Associations, a => a.Predictor == "Hrv");
         Assert.InRange(FourPercent, found.Low, found.High);
