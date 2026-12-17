@@ -53,7 +53,7 @@ export const CARDS: CardDef[] = [
     { key: "Fat", label: t("Fat"), hint: t("Today against your target"), section: "nutrition", size: "metric", module: "nutrition" },
     { key: "Carbs", label: t("Carbs"), hint: t("Today against your target"), section: "nutrition", size: "metric", module: "nutrition" },
     { key: "Expenditure", label: t("Expenditure"), hint: t("What Bloom thinks you burn a day"), section: "nutrition", size: "metric", module: "nutrition" },
-    { key: "EnergyBalance", label: t("Energy balance"), hint: t("Intake minus expenditure, per week"), section: "nutrition", size: "metric", module: "nutrition" },
+    { key: "EnergyBalance", label: t("Energy balance"), hint: t("What you burned against what you ate"), section: "nutrition", size: "metric", module: "nutrition" },
     { key: "ProteinPerKg", label: t("Protein per kg"), hint: t("Grams per kg of body weight, 7-day average"), section: "nutrition", size: "metric", module: "nutrition" },
     { key: "WeightTrend", label: t("Weight trend"), hint: t("The smoothed trend of your weigh-ins"), section: "body", size: "metric" },
     { key: "Sleep", label: t("Sleep"), hint: t("Last night and the week"), section: "body", size: "metric", module: "healthData" },

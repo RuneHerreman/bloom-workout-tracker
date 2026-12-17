@@ -9,6 +9,10 @@ import MiniBars from "../../components/viz/MiniBars.tsx";
 import DivergingBars from "../../components/viz/DivergingBars.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { effortValue } from "../activity/bestEfforts.ts";
+import { useLoad } from "./metric/useLoad.ts";
+import { getEnergyBalance } from "../food/api.ts";
+import type { EnergyBalanceData } from "../food/types.ts";
+import { localToday } from "../body/api.ts";
 import { METRICS, SECTIONS, metricPath, type MetricDef } from "./metrics.ts";
 import { useOverview, type Overview } from "./useOverview.ts";
 import type { OverviewFoodDay } from "./api.ts";
@@ -35,7 +39,7 @@ const LOADING_PERIOD: Record<string, string> = {
 };
 
 /** What each metric's tile shows: a mini chart of its recent past and one number. Undefined while it loads. */
-function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | undefined {
+function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: EnergyBalanceData | null | undefined): Tile | undefined {
     // Doors to a page of their own: nothing to wait for.
     if (m.key === "routes") return { period: t("Every GPS track"), chart: null, empty: t("Open the map") };
     if (m.key === "gear") return { period: t("Shoes, bike, belt"), chart: null, empty: t("See what each item did") };
@@ -117,10 +121,11 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean): Tile | u
                 value: !e ? undefined : hide ? "Hidden" : one(e.kcal), unit: e && !hide ? "kcal" : undefined, empty: !e ? t("Turned off") : undefined };
         }
         case "energy-balance": {
-            const bal = expenditure?.balance ?? [];
+            const bal = (energy?.weeks ?? []).map(w => w.balanceKcal);
             const latest = last(bal);
             return { period: t("Per day, 8 weeks"), chart: <DivergingBars values={bal} up="var(--chart-2)" down="var(--chart-1)" />,
-                value: latest == null ? undefined : `${latest >= 0 ? "+" : "−"}${one(Math.abs(latest))}`, unit: "kcal", empty: latest == null ? t("Log a full week") : undefined };
+                value: latest == null ? undefined : hide ? (latest >= 0 ? t("Surplus") : t("Deficit")) : `${latest >= 0 ? "+" : "−"}${one(Math.abs(latest))}`,
+                unit: latest == null || hide ? undefined : "kcal", empty: latest == null ? t("Log a full week") : undefined };
         }
         case "sleep": {
             if (!health) return undefined;
@@ -169,6 +174,9 @@ function InsightsIndexPage() {
     const o = useOverview();
     const { preferences } = usePreferences();
     const hide = preferences.privacy.hideSensitiveNumbers;
+    const showEnergy = preferences.modules.nutrition && preferences.feedback.energyBalance;
+    const today = localToday();
+    const { data: balance } = useLoad(showEnergy ? `energy-balance:${today}:8` : null, () => getEnergyBalance(today, today, 8));
     const sections = SECTIONS.filter(s => !s.module || preferences.modules[s.module]);
 
     return (
@@ -179,8 +187,9 @@ function InsightsIndexPage() {
                     <section key={s.key} className="dash-section" aria-labelledby={`ins-${s.key}`}>
                         <SectionHeader id={`ins-${s.key}`} title={s.title} />
                         <TileGrid>
-                            {METRICS.filter(m => m.section === s.key && (!m.module || preferences.modules[m.module])).map(m => {
-                                const entry = tileFor(m, o, hide);
+                            {METRICS.filter(m => m.section === s.key && (!m.module || preferences.modules[m.module])
+                                && (m.key !== "energy-balance" || preferences.feedback.energyBalance)).map(m => {
+                                const entry = tileFor(m, o, hide, balance);
                                 return (
                                     <div key={m.key} className="ui-tile-cell ui-tile-cell-metric">
                                         {entry ? <MetricTile title={entry.title ?? m.title} period={entry.period} chart={entry.chart} value={entry.value} unit={entry.unit} empty={entry.empty} to={entry.to ?? metricPath(m.key)} />

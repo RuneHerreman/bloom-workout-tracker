@@ -33,6 +33,8 @@ function Formula({ text, label }: { text: string; label: string }) {
 const OWN_REFERENCES: typeof REFERENCES = [
     { text: "Epley B. (1985). Poundage chart. Boyd Epley Workout." },
     { text: "Brzycki M. (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. JOPERD 64:88–90." },
+    { text: "Keytel L.R. et al. (2005). Prediction of energy expenditure from heart rate monitoring during submaximal exercise. J Sports Sci 23:289–297.", url: "https://pubmed.ncbi.nlm.nih.gov/15966347/" },
+    { text: "Ainsworth B.E. et al. (2011). Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 43:1575–1581.", url: "https://pubmed.ncbi.nlm.nih.gov/21681120/" },
     { text: "Mifflin M.D. et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 51:241–247." },
     { text: "Plews D.J. et al. (2013). Training adaptation and heart rate variability in elite endurance athletes. Sports Med 43:773–781." },
     { text: "Riegel P.S. (1981). Athletic records and human endurance. American Scientist 69:285–290." },
@@ -54,7 +56,7 @@ function MethodsPage() {
         ["ramp", t("How fast it changes")],
         ["trimp", t("Cardio load (TRIMP)")],
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
-        ...(nutrition ? [["expenditure", "Expenditure"] as const] : []),
+        ...(nutrition ? [["expenditure", "Expenditure"] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
         ...(insights ? [["insights", "Insights"] as const] : []),
@@ -124,6 +126,17 @@ function MethodsPage() {
                     <li>{t("It looks at the last 21 days, and only at food days you logged in full.")}</li>
                     <li>{t("It needs 7 of those days and 6 weigh-ins. Until then it stays where it was.")}</li>
                     <li>{t("It moves at most 50 kcal a day, so one odd week doesn't swing it.")}</li>
+                </ul>
+            </section>}
+            {nutrition && <section id="energy-balance">
+                <SectionHeader title={t("Energy balance")} />
+                <p>{t("What each day burns is added up from three parts, then compared with what you ate.")}</p>
+                <Formula label={t("Daily burn formula")} text={t("burned = resting energy + 10% of what you ate + activity")} />
+                <ul>
+                    <li>{t("Activity is your wearable's active calories. Without them: your steps plus each logged workout, with a run's or walk's steps counted once.")}</li>
+                    <li>{t("A workout with heart rate uses Keytel's equation; without it, its type (MET), duration and your weight.")}</li>
+                    <li>{t("When the expenditure estimate is reliable enough, every day is shifted so the average matches it.")}</li>
+                    <li>{t("A week is a deficit below −100 kcal a day, a surplus above +100. It needs 4 days with complete food.")}</li>
                 </ul>
             </section>}
             {health && <section id="readiness">

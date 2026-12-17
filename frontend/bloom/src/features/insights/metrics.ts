@@ -52,7 +52,7 @@ export const METRICS: MetricDef[] = [
     { key: "protein", title: t("Protein"), hint: t("Grams per day against your target"), section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
     { key: "protein-per-kg", title: t("Protein per kg"), hint: t("Grams per kg of body weight"), section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
     { key: "expenditure", title: t("Expenditure"), hint: t("What Bloom thinks you burn a day"), section: "nutrition", module: "nutrition", defaultRange: "3M", daily: false, buckets: ["Week", "Month"] },
-    { key: "energy-balance", title: t("Energy balance"), hint: t("Intake minus expenditure, per day"), section: "nutrition", module: "nutrition", defaultRange: "3M", daily: false, buckets: ["Week", "Month"] },
+    { key: "energy-balance", title: t("Energy balance"), hint: t("What you burned against what you ate"), section: "nutrition", module: "nutrition", defaultRange: "1W", daily: false },
     { key: "sleep", title: t("Sleep"), hint: t("Time asleep per night"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "hrv", title: "HRV", hint: t("Heart rate variability overnight"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
     { key: "resting-hr", title: t("Resting heart rate"), hint: t("Beats per minute at rest"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },

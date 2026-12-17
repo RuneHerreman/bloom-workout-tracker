@@ -56,6 +56,12 @@ public interface ITrainingDaysQuery
     Task<IReadOnlySet<DateOnly>> Fetch(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default);
 }
 
+public interface IEnergyWorkoutsQuery
+{
+    /// <summary>The workouts logged from <paramref name="from"/> (inclusive) to <paramref name="to"/> (exclusive).</summary>
+    Task<IReadOnlyList<EnergyWorkoutData>> Fetch(Guid userId, DateTime from, DateTime to, CancellationToken ct = default);
+}
+
 public interface ITrainingSessionsQuery
 {
     /// <summary>Every session the user logged before <paramref name="before"/> (exclusive), oldest first.</summary>

@@ -1,6 +1,6 @@
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
-import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, UpdateSavedMealBody, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, EnergyBalanceData, GetEnergyBalanceOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, UpdateSavedMealBody, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import type { NextMealData } from "./types.ts";
 import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
@@ -294,4 +294,11 @@ export async function importMacroFactor(body: ImportMacroFactorBody): Promise<Im
     const out = await fetchFromServer<ImportMacroFactorOutput>("food/import/macrofactor", "POST", body);
     if (body.weights.length) forgetBody();
     return out;
+}
+
+/** Burn, intake and balance per day for the weeks ending with `date`'s (#260). Null when switched off. */
+export async function getEnergyBalance(today: string, date = today, weeks = 1): Promise<EnergyBalanceData | null> {
+    const out = await offlineCache.withFallback(`food:energy-balance:${date}:${weeks}`,
+        () => fetchFromServer<GetEnergyBalanceOutput>(`food/energy-balance?today=${today}&date=${date}&weeks=${weeks}`, "GET"));
+    return out.balance;
 }

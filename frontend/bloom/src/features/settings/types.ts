@@ -22,6 +22,7 @@ export interface PreferencesResponse {
         lastSessionPlaceholders: boolean;
         adjustedWeightSuggestions: boolean;
         expenditureEstimate: boolean;
+        energyBalance: boolean;
         weeklyCheckIn: boolean;
         nutrientTargets: boolean;
         trainingDayTargets: boolean;

@@ -160,7 +160,7 @@ function weeksFor(p: Period) {
     return Math.min(104, Math.max(1, Math.ceil((toMs(p.today) - toMs(from)) / (7 * 86_400_000)) + 1));
 }
 
-export function ExpenditureMetric({ def, balance = false }: { def: MetricDef; balance?: boolean }) {
+export function ExpenditureMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const hide = usePreferences().preferences.privacy.hideSensitiveNumbers;
     const weeks = weeksFor(p);
@@ -169,53 +169,36 @@ export function ExpenditureMetric({ def, balance = false }: { def: MetricDef; ba
     const model = useMemo((): MetricModel => {
         if (data === undefined) return { ...loadingModel(p.bucket), loading, error };
         if (data === null) return { ...loadingModel(p.bucket), loading: false, error, empty: t("The expenditure estimate is turned off in Settings.") };
-        const from = p.from ?? data.weeks.find(w => w.expenditureKcal != null || (!balance && w.importedKcal != null))?.weekStart ?? p.today;
+        const from = p.from ?? data.weeks.find(w => w.expenditureKcal != null || w.importedKcal != null)?.weekStart ?? p.today;
         const rows = data.weeks.filter(w => w.weekStart >= shiftDate(from, -6));
-        const pick = balance
-            ? (w: typeof rows[number]) => (w.intakeKcal != null && w.expenditureKcal != null && w.completeDays > 0 ? w.intakeKcal - w.expenditureKcal : null)
-            : (w: typeof rows[number]) => w.expenditureKcal;
+        const pick = (w: typeof rows[number]) => w.expenditureKcal;
         const b = bucketize(rows, w => w.weekStart, pick, from, p.today, p.bucket);
         const vals = present(rows.map(pick));
         // MacroFactor's own estimate, for the weeks it was imported (#127).
-        const mf = balance ? [] : bucketize(rows, w => w.weekStart, w => w.importedKcal ?? null, from, p.today, p.bucket);
+        const mf = bucketize(rows, w => w.weekStart, w => w.importedKcal ?? null, from, p.today, p.bucket);
         const hasImported = mf.some(x => x.value != null);
-        const f = (v: number) => (hide ? HIDDEN : balance ? `${v >= 0 ? "+" : "−"}${fmt(Math.abs(v))}` : fmt(v));
+        const f = (v: number) => (hide ? HIDDEN : fmt(v));
         const unit = hide ? undefined : "kcal";
         const first = vals[0], last = vals[vals.length - 1];
         return {
             loading: false, error, bucket: p.bucket, hideValues: hide,
-            empty: vals.length || hasImported ? null : balance ? t("Log a full week of food to see how intake compares with expenditure.") : t("Log food and weigh in for a week to get an estimate."),
+            empty: vals.length || hasImported ? null : t("Log food and weigh in for a week to get an estimate."),
             starts: b.map(x => x.start),
             points: toPoints(b.map(x => x.start), { v: b.map(x => x.value), ...(hasImported ? { mf: mf.map(x => x.value) } : {}) }),
-            series: balance
-                ? [{ key: "v", label: t("Energy balance"), kind: "bars", color: "var(--chart-2)", negativeColor: "var(--chart-1)" }]
-                : [{ key: "v", label: t("Expenditure"), kind: "line", color: "var(--chart-1)", area: true }, ...(hasImported ? [{ key: "mf", label: t("MacroFactor"), kind: "line" as const, color: "var(--chart-2)" }] : [])],
-            summary: balance
-                ? { label: t("Average per day"), value: avg(vals) == null ? "–" : f(avg(vals)!), unit, diff: { label: t("Now"), value: hide ? HIDDEN : last == null ? "–" : `${f(last)} kcal`, tone: "neutral" } }
-                : { label: t("Current estimate"), value: f(data.kcal), unit, diff: first != null && last != null && vals.length > 1 ? { label: t("Difference"), value: hide ? HIDDEN : `${signed(last - first, 0)} kcal`, tone: "neutral" } : null },
+            series: [{ key: "v", label: t("Expenditure"), kind: "line", color: "var(--chart-1)", area: true }, ...(hasImported ? [{ key: "mf", label: t("MacroFactor"), kind: "line" as const, color: "var(--chart-2)" }] : [])],
+            summary: { label: t("Current estimate"), value: f(data.kcal), unit, diff: first != null && last != null && vals.length > 1 ? { label: t("Difference"), value: hide ? HIDDEN : `${signed(last - first, 0)} kcal`, tone: "neutral" } : null },
             pointHeadline: i => ({ value: b[i].value == null ? "–" : f(b[i].value!), unit,
                 diff: hasImported && mf[i].value != null ? { label: t("MacroFactor"), value: `${f(mf[i].value!)}${unit ? ` ${unit}` : ""}`, tone: "neutral" as const } : null }),
-            legend: balance
-                ? [
-                    { label: t("Surplus"), color: "var(--chart-2)", kind: "bar", note: t("Ate more than you burned, per day on average.") },
-                    { label: t("Deficit"), color: "var(--chart-1)", kind: "bar", note: t("Burned more than you ate.") },
-                ]
-                : [
+            legend: [
                     { label: t("Expenditure"), color: "var(--chart-1)", kind: "line", note: data.quality === "Imported" ? t("Starting from your MacroFactor estimate.") : t("Estimated from what you ate and how your weight trend moved.") },
                     ...(hasImported ? [{ label: t("MacroFactor"), color: "var(--chart-2)", kind: "line" as const, note: t("Its own estimate, for the weeks you imported.") }] : []),
                 ],
-            facts: balance
-                ? [{ label: t("Weeks in surplus"), value: t("{count} of {count2}", { count: vals.filter(v => v > 0).length, count2: vals.length }) }, { label: t("Weeks in deficit"), value: t("{count} of {count2}", { count: vals.filter(v => v < 0).length, count2: vals.length }) }]
-                : [{ label: t("Confidence"), value: data.quality === "Imported" ? "From MacroFactor" : data.quality }, { label: t("Formula start"), value: hide ? HIDDEN : `${fmt(data.formulaKcal)} kcal` }],
+            facts: [{ label: t("Confidence"), value: data.quality === "Imported" ? "From MacroFactor" : data.quality }, { label: t("Formula start"), value: hide ? HIDDEN : `${fmt(data.formulaKcal)} kcal` }],
             rows: [...rows].reverse().filter(w => pick(w) != null).map(w => ({
                 key: w.weekStart, label: bucketLabel(w.weekStart, "Week"), value: `${f(pick(w)!)}${unit ? ` ${unit}` : ""}`,
-                sub: balance ? (w.completeDays === 1 ? t("{count} complete day", { count: w.completeDays }) : t("{count} complete days", { count: w.completeDays })) : w.intakeKcal != null && !hide ? t("Ate {value} kcal a day", { value: fmt(w.intakeKcal) }) : undefined,
+                sub: w.intakeKcal != null && !hide ? t("Ate {value} kcal a day", { value: fmt(w.intakeKcal) }) : undefined,
             })),
         };
-    }, [data, loading, error, p.bucket, p.from, p.today, hide, balance]);
+    }, [data, loading, error, p.bucket, p.from, p.today, hide]);
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
-}
-
-export function EnergyBalanceMetric({ def }: { def: MetricDef }) {
-    return <ExpenditureMetric def={def} balance />;
 }

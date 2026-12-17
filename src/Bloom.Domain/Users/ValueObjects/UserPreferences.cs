@@ -100,6 +100,8 @@ public record UserPreferences : ValueObject
     public bool AdjustedWeightSuggestions { get; init; }
     /// <summary>Bloom estimates what you burn from your intake and weight trend (#110).</summary>
     public bool ExpenditureEstimate { get; init; } = true;
+    /// <summary>Burn, intake and balance per day and week (#260).</summary>
+    public bool EnergyBalance { get; init; } = true;
     /// <summary>A weekly check-in suggests new calorie and macro targets from your expenditure and goal (#111).</summary>
     public bool WeeklyCheckIn { get; init; } = true;
     /// <summary>Each nutrient gets a goal or limit (reference values or your own) in the nutrient breakdown.</summary>
@@ -210,6 +212,7 @@ public record UserPreferences : ValueObject
             LastSessionPlaceholders = changes.LastSessionPlaceholders ?? LastSessionPlaceholders,
             AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
             ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
+            EnergyBalance = changes.EnergyBalance ?? EnergyBalance,
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
             TrainingDayTargets = changes.TrainingDayTargets ?? TrainingDayTargets,
             StepAdjustedTargets = changes.StepAdjustedTargets ?? StepAdjustedTargets,

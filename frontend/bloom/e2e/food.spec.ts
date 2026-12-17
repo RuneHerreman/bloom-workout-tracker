@@ -583,7 +583,7 @@ test.describe("faster food logging", () => {
     });
 });
 
-// #110: the expenditure estimate on the Food page and the energy balance chart on Insights → Body. The answers are
+// #110: the expenditure estimate on the Food page, and the energy balance page on Insights (#260). The answers are
 // supplied here so the screenshots show a full 12 weeks whatever other tests logged.
 test.describe("expenditure estimate", () => {
     const formula = { kcal: 2710, quality: "Formula", reason: "needs a week of logging", formulaKcal: 2710, weeks: [] };
@@ -624,18 +624,46 @@ test.describe("expenditure estimate", () => {
         });
     }
 
-    test("/insights/energy-balance (weekly surplus and deficit)", async ({ page }, info) => {
-        const allOff = info.project.name.endsWith("-all-off");
-        await mockExpenditure(page, { kcal: 2980, quality: "High", reason: null, formulaKcal: 2710, weeks: twelveWeeks() });
+    // #260: burn against intake per day, with the week's verdict.
+    const energyWeek = () => {
+        const weekStart = twelveWeeks()[11].weekStart;
+        const days = Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(`${weekStart}T12:00:00Z`);
+            d.setUTCDate(d.getUTCDate() + i);
+            const counted = i < 5;
+            return { date: d.toISOString().slice(0, 10), burnKcal: i < 6 ? 2850 : null, intakeKcal: i < 6 ? 2400 : null,
+                balanceKcal: counted ? -450 : null, estimated: i === 1, inProgress: i === 5 };
+        });
+        return { weekStart, days, countedDays: 5, burnKcal: 14250, intakeKcal: 12000, balanceKcal: -450,
+            verdict: "Deficit", weeklyKg: -0.41, anchored: false };
+    };
+
+    for (const theme of ["light", "dark"]) {
+        test(`/insights/energy-balance (a week, ${theme})`, async ({ page }, info) => {
+            const allOff = info.project.name.endsWith("-all-off");
+            if (theme === "dark") await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+            await page.route(url => url.pathname.endsWith("/api/food/energy-balance"),
+                route => route.fulfill({ json: { balance: { missing: [], weeks: [energyWeek()] } } }));
+            await checkPage(page, "/insights/energy-balance", info, async p => {
+                if (allOff) {
+                    // Nutrition off: the module-off page, and nothing is fetched or worked out for it.
+                    await expect(p.getByText("Energy balance is turned off")).toBeVisible();
+                    return;
+                }
+                await expect(p.getByRole("heading", { name: "Deficit" })).toBeVisible();
+                await expect(p.getByText("Based on 5 of 7 days")).toBeVisible();
+                await expect(p.getByText("These numbers aren't checked against your weight yet.")).toBeVisible();
+                await expect(p.getByText("In progress")).toBeVisible();
+            });
+        });
+    }
+
+    test("/insights/energy-balance (what is missing)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        await page.route(url => url.pathname.endsWith("/api/food/energy-balance"),
+            route => route.fulfill({ json: { balance: { missing: ["height"], weeks: [] } } }));
         await checkPage(page, "/insights/energy-balance", info, async p => {
-            if (allOff) {
-                // Nutrition off: the module-off page, and nothing is fetched or worked out for it.
-                await expect(p.getByText("Energy balance is turned off")).toBeVisible();
-                await expect(p.locator(".tchart")).toHaveCount(0);
-                return;
-            }
-            await expect(p.getByRole("heading", { name: "Energy balance", level: 1 })).toBeVisible();
-            await expect(p.locator('.tchart path[fill="var(--chart-1)"]').first()).toBeVisible();   // a deficit week's bar
+            await expect(p.getByText("Bloom needs your height.")).toBeVisible();
         });
     });
 
