@@ -8,6 +8,7 @@ import { forgetTemplates } from "../templates/api.ts";
 import type { DistanceUnit } from "../../types.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
 import { forgetSeries } from "../insights/api.ts";
+import { forgetRoutePolylines } from "../routes/api.ts";
 
 export interface MonthlyVolumeResponse {
     year: number;
@@ -266,6 +267,7 @@ export function getLogs(): Promise<LoggedWorkout[]> {
 /** Drops the cached logs, e.g. after gear was renamed across them on the server. */
 export function forgetLogs(): void {
     _logsCache = null;
+    forgetRoutePolylines();
     forgetSeries();
 }
 

@@ -11,6 +11,11 @@ const cache = new Map<string, Promise<RoutePolylineData[]>>();
  * optionally for one sport. The explorer asks once for everything and filters in the browser,
  * so changing a filter never waits on the server.
  */
+/** Drops the cached lines after a write to the logs. */
+export function forgetRoutePolylines(): void {
+    cache.clear();
+}
+
 /** `from` null: all of your history. */
 export function getRoutePolylines(from: string | null, to: string, sport?: string): Promise<RoutePolylineData[]> {
     const key = `${from}|${to}|${sport ?? ""}`;

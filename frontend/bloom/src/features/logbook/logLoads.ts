@@ -3,6 +3,7 @@
 
 import { getRouteStreams } from "../activity/api.ts";
 import { getWorkoutInsight } from "../insights/api.ts";
+import { getRoutePolylines } from "../routes/api.ts";
 import { preload } from "../insights/metric/useLoad.ts";
 import { getLog, getWorkoutHeartRate, type LoggedWorkout } from "./api.ts";
 
@@ -10,6 +11,9 @@ const tracksOf = (log: LoggedWorkout) => log.exercises.filter(e => e.gpxData || 
 
 export const trackLoad = (log: LoggedWorkout) =>
     log.exercises.some(e => e.hasRoute && !e.gpxData) ? { key: `log-tracks:${log.id}`, load: () => getLog(log.id) } : null;
+
+/** The simplified line of every route (small, one request for all), so a log's map draws before its full track is in. */
+export const routeLinesLoad = { key: "route-lines", load: () => getRoutePolylines(null, new Date().toLocaleDateString("sv-SE")) };
 
 export const heartRateLoad = (log: LoggedWorkout) =>
     log.recording ? { key: `log-hr:${log.id}`, load: () => getWorkoutHeartRate(log.id) } : null;

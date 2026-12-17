@@ -42,6 +42,8 @@ interface LogExerciseCardProps {
     analysisTo?: string;
     /** It has a GPS track that is still on its way: the map's place is kept. */
     trackLoading?: boolean;
+    /** Its simplified line, drawn in that place until the track is in. */
+    trackLine?: string;
     /** Where this exercise stands in a superset/circuit, and whether it can be linked with the next one. */
     groupFlags?: GroupFlags;
     onLinkNext?: (exerciseOrder: number) => void;
@@ -99,7 +101,7 @@ function SetHeader() {
     );
 }
 
-function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, analysisTo, trackLoading = false, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
+function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, onGpxChange, onNoteChange, onGearChange, userGear = [], autoFocus, activityId, analysisTo, trackLoading = false, trackLine, groupFlags, onLinkNext, onUnlink, onSwap }: LogExerciseCardProps) {
     const { showToast } = useToast();
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const cardRef = useRef<HTMLDivElement>(null);
@@ -238,8 +240,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                     <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseName}`} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
                 </div>
                 {/* The track as a map under the exercise's name: one track or three, each sits with its exercise. */}
-                {isCardio && cardioModule && exercise.gpxData && <RoutePreview gpx={exercise.gpxData} analysisTo={analysisTo} />}
-                {isCardio && cardioModule && trackLoading && <div className="log-route-preview" aria-busy="true"><Skeleton height="100%" /></div>}
+                {/* One map for both, so the full track takes over from the line without the map being rebuilt. */}
+                {isCardio && cardioModule && (exercise.gpxData || trackLine) && <RoutePreview gpx={exercise.gpxData} line={trackLine} analysisTo={analysisTo} />}
+                {isCardio && cardioModule && trackLoading && !trackLine && <div className="log-route-preview" aria-busy="true"><Skeleton height="100%" /></div>}
             </header>
             {noteOpen && onNoteChange && (
                 <ExerciseNote
