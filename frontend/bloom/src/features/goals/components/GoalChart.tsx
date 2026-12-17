@@ -3,6 +3,7 @@ import { AXIS_TICK, VizTooltip } from "../../insights/components/ChartParts.tsx"
 import { formatTick, niceAxis, timeTicks } from "../../insights/components/chartAxis.ts";
 import type { GoalData } from "../api.ts";
 import { formatGoalDate, formatValue, isPeriodic, periodWord } from "../goalText.ts";
+import {t} from "../../../i18n/index.ts";
 
 const DAY = 86_400_000;
 const at = (date: string) => { const [y, m, d] = date.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
@@ -34,7 +35,7 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
     return (
         <>
             <div className="viz-chart goal-chart" role="img"
-                aria-label={`${title}: ${bars ? `total per ${periodWord(goal.kind)}` : "trend"} and target${ahead ? `, projected for ${formatGoalDate(progress.projectedOn!)}` : ""}`}>
+                aria-label={[`${title}: ${bars ? t("total per {period} and target", { period: periodWord(goal.kind) }) : t("trend and target")}`, ahead ? t("projected for {date}", { date: formatGoalDate(progress.projectedOn!) }) : null].filter(Boolean).join(", ")}>
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
@@ -44,7 +45,7 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
                             scale="time"
                             domain={[first - pad, last + pad]}
                             ticks={xTicks}
-                            tickFormatter={(t: number, i: number) => formatTick(t, xTicks[i - 1], spanDays)}
+                            tickFormatter={(entry: number, i: number) => formatTick(entry, xTicks[i - 1], spanDays)}
                             tick={AXIS_TICK}
                             tickLine={false}
                             axisLine={false}
@@ -67,12 +68,12 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
                                 if (!active || !p) return null;
                                 const day = formatGoalDate(p.date);
                                 return p.value == null
-                                    ? <VizTooltip title={day} rows={[{ label: "Projected", value: formatValue(goal.kind, goal.target) }]} />
+                                    ? <VizTooltip title={day} rows={[{ label: t("Projected"), value: formatValue(goal.kind, goal.target) }]} />
                                     : <VizTooltip
-                                        title={bars ? `${goal.kind === "Frequency" ? "Week of" : "Month from"} ${day}` : day}
+                                        title={bars ? `${goal.kind === "Frequency" ? t("Week of") : t("Month from")} ${day}` : day}
                                         rows={[
-                                            { label: bars ? "Total" : "Logged", value: formatValue(goal.kind, p.value), color: bars ? "var(--viz-1)" : "var(--viz-axis)" },
-                                            ...(p.trend == null ? [] : [{ label: "Trend", value: formatValue(goal.kind, p.trend), color: "var(--viz-1)" }]),
+                                            { label: bars ? t("Total") : t("Logged"), value: formatValue(goal.kind, p.value), color: bars ? "var(--viz-1)" : "var(--viz-axis)" },
+                                            ...(p.trend == null ? [] : [{ label: t("Trend"), value: formatValue(goal.kind, p.trend), color: "var(--viz-1)" }]),
                                         ]}
                                     />;
                             }}
@@ -96,13 +97,13 @@ function GoalChart({ goal, title }: { goal: GoalData; title: string }) {
             </div>
             <ul className="trend-legend">
                 {bars
-                    ? <li><span className="trend-key goal-key-bar" aria-hidden />Total per {periodWord(goal.kind)}</li>
+                    ? <li><span className="trend-key goal-key-bar" aria-hidden />{t("Total per {value}", { value: periodWord(goal.kind) })}</li>
                     : <>
-                        <li><span className="trend-key body-key-raw" aria-hidden />Logged</li>
-                        <li><span className="trend-key trend-key-series plain" aria-hidden />Trend</li>
+                        <li><span className="trend-key body-key-raw" aria-hidden />{t("Logged")}</li>
+                        <li><span className="trend-key trend-key-series plain" aria-hidden />{t("Trend")}</li>
                     </>}
-                {ahead && <li><span className="trend-key trend-key-record" aria-hidden />If it goes on like this</li>}
-                <li><span className="trend-key goal-key-target" aria-hidden />Target</li>
+                {ahead && <li><span className="trend-key trend-key-record" aria-hidden />{t("If it goes on like this")}</li>}
+                <li><span className="trend-key goal-key-target" aria-hidden />{t("Target")}</li>
             </ul>
         </>
     );

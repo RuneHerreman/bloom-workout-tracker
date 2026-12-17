@@ -9,6 +9,7 @@ import {
     type Decision, type ImportPlan, type ParsedWorkout,
 } from "../export/importData.ts";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 /** Suggestions at least this close start out pre-selected (still marked "to check"). */
 export const STRONG_MATCH = 0.8;
@@ -91,7 +92,7 @@ export function evidenceByKey(workouts: ParsedWorkout[], templates: { exercises:
         const samples = sessions.slice(-3).reverse().map(s => {
             const top = [...s.sets].sort((a, b) => (b.weight ?? b.distance ?? 0) - (a.weight ?? a.distance ?? 0))[0];
             const what = !top ? "" : top.type === "Cardio"
-                ? `${top.distance ?? "?"} ${String(top.distanceUnit ?? "km").toLowerCase()} in ${(top.duration ?? "").replace(/^00:/, "")}`
+                ? t("{value} {value2} in {value3}", { value: top.distance ?? "?", value2: String(top.distanceUnit ?? "km").toLowerCase(), value3: (top.duration ?? "").replace(/^00:/, "") })
                 : `${top.weight ?? "?"} ${(top.weightUnit ?? "kg").toLowerCase()} × ${top.reps ?? "?"}`;
             return `${fmtDay(s.at)} · ${what}`;
         });
@@ -113,15 +114,15 @@ export function timesLogged(logs: LoggedWorkout[]): Map<string, number> {
 
 /** Why a choice can't be imported as-is, or null. */
 export function choiceProblem(choice: Choice | undefined, catalogNames: Set<string>, otherNewNames: Set<string>): string | null {
-    if (!choice) return "Choose what to do with this exercise.";
+    if (!choice) return t("Choose what to do with this exercise.");
     const d = choice.decision;
     if (d.kind === "skip") return null;
-    if (d.kind === "existing") return d.exerciseId ? null : "Pick an exercise.";
+    if (d.kind === "existing") return d.exerciseId ? null : t("Pick an exercise.");
     const name = d.name.trim().toLowerCase();
-    if (!name) return "Give the new exercise a name.";
-    if (name.length > 100) return "Use 100 characters at most.";
-    if (catalogNames.has(name)) return "You already have an exercise with this name. Match it instead.";
-    if (otherNewNames.has(name)) return "Another new exercise already has this name.";
+    if (!name) return t("Give the new exercise a name.");
+    if (name.length > 100) return t("Use 100 characters at most.");
+    if (catalogNames.has(name)) return t("You already have an exercise with this name. Match it instead.");
+    if (otherNewNames.has(name)) return t("Another new exercise already has this name.");
     return null;
 }
 
@@ -220,8 +221,8 @@ export function prepareWorkouts(
                 return { ...set, type, reps: r, weight, weightUnit: weight != null ? weightUnit ?? "Kg" : null, distance: null, distanceUnit: null, duration: null };
             });
             const added = [
-                notes.includes("reps") ? `Reps not recorded, assumed ${reps(key)}` : null,
-                notes.includes("weight") ? "Weight not recorded, logged as bodyweight" : null,
+                notes.includes("reps") ? t("Reps not recorded, assumed {value}", { value: reps(key) }) : null,
+                notes.includes("weight") ? t("Weight not recorded, logged as bodyweight") : null,
             ].filter(Boolean).join(". ");
             return [{ ...e, sets, note: [e.note, added].filter(Boolean).join(" · ") || null }];
         });

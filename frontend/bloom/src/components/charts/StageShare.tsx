@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react";
 import "./charts.css";
+import {t} from "../../i18n/index.ts";
 
 export interface StageShareSegment {
     key: string;
@@ -24,7 +25,7 @@ interface StageShareProps {
  * the arrow keys pick a stage; the page's header shows it.
  */
 function StageShare({ segments, from, to, selected, onSelect, label }: StageShareProps) {
-    const total = segments.reduce((t, s) => t + s.min, 0) || 1;
+    const total = segments.reduce((entry, s) => entry + s.min, 0) || 1;
     function onKey(e: KeyboardEvent<HTMLDivElement>) {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         e.preventDefault();
@@ -45,7 +46,7 @@ function StageShare({ segments, from, to, selected, onSelect, label }: StageShar
                 <span>{from ?? ""}</span>
                 <span>{to ?? ""}</span>
             </div>
-            <p className="stage-share-note">Your source sent this night's totals only, so the order of the stages isn't shown.</p>
+            <p className="stage-share-note">{t("Your source sent this night's totals only, so the order of the stages isn't shown.")}</p>
         </div>
     );
 }

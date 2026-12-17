@@ -1,4 +1,5 @@
-// Every training and body formula in Bloom lives here, so Insights, the dashboard
+
+import {t} from "../i18n/index.ts";// Every training and body formula in Bloom lives here, so Insights, the dashboard
 // and the calculators can never disagree about the same number. Pure functions:
 // plain numbers in, plain numbers out, no React and no Date parsing.
 //
@@ -113,11 +114,11 @@ export function bmrKatch(p: { weightKg: number; bodyFatPct: number }): number {
 }
 
 export const ACTIVITY_LEVELS = [
-    { key: "sedentary", label: "Sedentary", factor: 1.2 },
-    { key: "light", label: "Light", factor: 1.375 },
-    { key: "moderate", label: "Moderate", factor: 1.55 },
-    { key: "very", label: "Very active", factor: 1.725 },
-    { key: "extra", label: "Extra active", factor: 1.9 },
+    { key: "sedentary", label: t("Sedentary"), factor: 1.2 },
+    { key: "light", label: t("Light"), factor: 1.375 },
+    { key: "moderate", label: t("Moderate"), factor: 1.55 },
+    { key: "very", label: t("Very active"), factor: 1.725 },
+    { key: "extra", label: t("Extra active"), factor: 1.9 },
 ] as const;
 
 export type ActivityKey = (typeof ACTIVITY_LEVELS)[number]["key"];

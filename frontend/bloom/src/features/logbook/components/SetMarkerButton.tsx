@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import type { SetMarker } from "../api.ts";
 import { MARKERS, markerShort } from "../logbookUtils.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface SetMarkerButtonProps {
     marker: SetMarker | null | undefined;
@@ -25,8 +26,8 @@ function SetMarkerButton({ marker, number, onChange }: SetMarkerButtonProps) {
                 type="button"
                 tabIndex={-1}
                 className={`set-marker-btn${short ? ` marker-${short.toLowerCase()}` : ""}`}
-                title={`${current.label} — click to change set type`}
-                aria-label={`${short ?? number}, set type ${current.label}. Change set type`}
+                title={t("{label} — click to change set type", { label: current.label })}
+                aria-label={t("{value}, set type {label}. Change set type", { value: short ?? number, label: current.label })}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen(o => !o)}
@@ -34,8 +35,8 @@ function SetMarkerButton({ marker, number, onChange }: SetMarkerButtonProps) {
                 {short ?? number}
             </button>
             {open && (
-                <Sheet title="Set type" anchor={btnRef} width={15} onClose={() => setOpen(false)}>
-                    <div className="set-marker-list" role="radiogroup" aria-label="Set type">
+                <Sheet title={t("Set type")} anchor={btnRef} width={15} onClose={() => setOpen(false)}>
+                    <div className="set-marker-list" role="radiogroup" aria-label={t("Set type")}>
                         {MARKERS.map(m => {
                             const active = (marker ?? null) === m.value;
                             return (

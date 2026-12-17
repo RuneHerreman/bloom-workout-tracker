@@ -83,12 +83,12 @@ function TimelineSetting({ from, to }: { from: SettingDef; to: SettingDef }) {
 }
 
 const INSIGHT_TOPICS: { topic: InsightTopic; label: string; health?: boolean; nutrition?: boolean; cardio?: boolean }[] = [
-    { topic: "Sleep", label: "Sleep", health: true },
-    { topic: "Hrv", label: "HRV and resting heart rate", health: true },
-    { topic: "CheckIn", label: "Readiness check-in" },
-    { topic: "Weather", label: "Weather", cardio: true },
-    { topic: "Load", label: "Training load" },
-    { topic: "Nutrition", label: "Nutrition", nutrition: true },
+    { topic: "Sleep", label: t("Sleep"), health: true },
+    { topic: "Hrv", label: t("HRV and resting heart rate"), health: true },
+    { topic: "CheckIn", label: t("Readiness check-in") },
+    { topic: "Weather", label: t("Weather"), cardio: true },
+    { topic: "Load", label: t("Training load") },
+    { topic: "Nutrition", label: t("Nutrition"), nutrition: true },
 ];
 
 /** What insights may be about: a switch per topic, indented under the Insights switch. */

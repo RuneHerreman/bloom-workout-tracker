@@ -23,6 +23,7 @@ import ActivityBestEfforts from "./components/ActivityBestEfforts.tsx";
 import ActivityPrs from "./components/ActivityPrs.tsx";
 import { useRouteBestEfforts } from "./useRouteBestEfforts.ts";
 import "./activity.css";
+import { locale } from "../../i18n/index.ts";
 
 /** A titled block of the page. Later sections (best efforts #52) are added as more of these. */
 function ActivitySection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -34,7 +35,7 @@ function ActivitySection({ id, title, children }: { id: string; title: string; c
     );
 }
 
-const sportLabel = (sport: string) => (sport ? sport.charAt(0).toUpperCase() + sport.slice(1).toLowerCase() : "Activity");
+const sportLabel = (sport: string) => (sport ? sport.charAt(0).toUpperCase() + sport.slice(1).toLowerCase() : t("Activity"));
 
 function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
     // The result remembers which workout it belongs to, so another id shows the skeleton at once.
@@ -78,16 +79,16 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
     const logs = useLoad("logs", getLogs, peekLogs);
     const name = logs.data?.find(l => l.id === id)?.name?.trim();
     const when = streams
-        ? new Date(streams.startedAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+        ? new Date(streams.startedAt).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
         : undefined;
     const subtitle = streams ? [name ? sportLabel(streams.sport) : null, when].filter(Boolean).join(" · ") : undefined;
 
     return (
         <div className="activity-page">
             <PageHeader
-                title={name || (streams ? sportLabel(streams.sport) : "Activity")}
+                title={name || (streams ? sportLabel(streams.sport) : t("Activity"))}
                 subtitle={subtitle}
-                back={{ to: `/logbook/${id}`, label: "Logbook", onClick: goBack }}
+                back={{ to: `/logbook/${id}`, label: t("Logbook"), onClick: goBack }}
                 actions={streams && <Button variant="soft" icon={<GitCompareArrows size={14} />} to={`/activities/${id}/compare${exerciseQuery(exercise)}`}>{t("Compare")}</Button>}
             />
             <div className="activity-body">
@@ -101,18 +102,18 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
                 {settled && !streams && (
                     <div className="activity-empty" role={settled.missing ? undefined : "alert"}>
                         <MapPinOff size={28} aria-hidden />
-                        <p>{settled.missing ? "This workout has no route to analyse." : settled.error}</p>
-                        <Link to="/logbook">Back to the logbook</Link>
+                        <p>{settled.missing ? t("This workout has no route to analyse.") : settled.error}</p>
+                        <Link to="/logbook">{t("Back to the logbook")}</Link>
                     </div>
                 )}
                 {streams && (
                     <>
                         <ActivityPrs efforts={efforts} />
                         <ActivitySummary streams={streams} />
-                        <ActivitySection id="map" title="Route">
+                        <ActivitySection id="map" title={t("Route")}>
                             <ActivityMap streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} />
                         </ActivitySection>
-                        <ActivitySection id="charts" title="Analysis">
+                        <ActivitySection id="charts" title={t("Analysis")}>
                             <ActivityHrSource streams={streams} onChange={next => setResult({ id, streams: next })} />
                             <ActivityCharts streams={streams} cursor={cursor} onCursor={setCursor} selection={selection} onSelect={setSelection} />
                             <div ref={statsRef} className="activity-selection-slot">
@@ -120,13 +121,13 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
                             </div>
                         </ActivitySection>
                         {hasValues(streams.hr) && (
-                            <ActivitySection id="zones" title="Heart-rate zones">
+                            <ActivitySection id="zones" title={t("Heart-rate zones")}>
                                 <ActivityZones streams={streams} />
                             </ActivitySection>
                         )}
                         <SplitsSection streams={streams} onCursor={setCursor} selection={selection} onSelect={selectSplit} />
                         {efforts && efforts.length > 0 && (
-                            <ActivitySection id="best-efforts" title="Best efforts">
+                            <ActivitySection id="best-efforts" title={t("Best efforts")}>
                                 <ActivityBestEfforts efforts={efforts} selected={selection} onSelect={selectSplit} />
                             </ActivitySection>
                         )}
@@ -143,7 +144,7 @@ function SplitsSection({ streams, onCursor, selection, onSelect }: {
     // SplitsTable renders nothing without a clock; keep the heading out too.
     if (!streams.timeS) return null;
     return (
-        <ActivitySection id="splits" title="Splits">
+        <ActivitySection id="splits" title={t("Splits")}>
             <SplitsTable streams={streams} onCursor={onCursor} selection={selection} onSelect={onSelect} />
         </ActivitySection>
     );
@@ -156,7 +157,7 @@ function ActivityPage() {
     const raw = params.get("exercise");
     const exercise = raw !== null && /^\d+$/.test(raw) ? Number(raw) : undefined;
     const enabled = useFeature("cardio");
-    if (!enabled) return <ModuleOffPage title="Cardio & routes" />;
+    if (!enabled) return <ModuleOffPage title={t("Cardio & routes")} />;
     // Keyed by route: opening another activity starts with a clean cursor.
     return <ActivityContent key={`${id}:${exercise ?? ""}`} id={id ?? ""} exercise={exercise} />;
 }

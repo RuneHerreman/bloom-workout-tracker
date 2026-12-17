@@ -1,6 +1,7 @@
 import type { LoggedSet } from "./api.ts";
 import { setParts } from "./logbookUtils.ts";
 import { bodyweightLabel } from "../../utils/bodyweight.ts";
+import {t} from "../../i18n/index.ts";
 
 export interface SetGroup {
     /** The first set of the run; the others are equal to it. */
@@ -38,6 +39,6 @@ export function describeGroup({ set, count }: SetGroup, bodyweight: boolean): { 
     const reps = set.reps != null ? String(set.reps) : "—";
     const load = bodyweight && set.weight != null ? bodyweightLabel(set.weight, set.weightUnit)
         : set.weight != null && set.weight > 0 ? `${p.value} ${p.unit}` : null;
-    if (count > 1) return { main: `${count} × ${reps}`, side: load ? `· ${load}` : "reps" };
-    return { main: reps, side: load ? `× ${load}` : "reps" };
+    if (count > 1) return { main: `${count} × ${reps}`, side: load ? `· ${load}` : t("reps") };
+    return { main: reps, side: load ? `× ${load}` : t("reps") };
 }

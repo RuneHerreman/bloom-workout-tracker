@@ -13,6 +13,7 @@ import { matchExercises, type ExerciseMatch } from "./match.ts";
 import { buildSets, describeSet, FALLBACK_DEFAULTS, type BuiltSets, type SetDefaults } from "./buildSets.ts";
 import { cleanTranscript, useSpeechInput } from "./speech.ts";
 import "./quicklog.css";
+import {t} from "../../i18n/index.ts";
 
 interface QuickLogFieldProps {
     exercises: readonly Exercise[];
@@ -34,11 +35,11 @@ function QuickLogField(props: QuickLogFieldProps) {
 /** What the syntax sheet offers to try: tapping one fills the field. */
 const EXAMPLES: { text: string; what: string }[] = [
     { text: "bench 3x8 80", what: "3 sets of 8 at 80" },
-    { text: "bench 3 sets of 8 at 80 kg", what: "the same, in words" },
-    { text: "bench 3x8 60 80 40", what: "a weight per set" },
-    { text: "bench 80 kilos for 8 reps", what: "one set" },
-    { text: "run 5k 25:30", what: "distance and time" },
-    { text: "bench 3x8 80 and curls 3x12 14", what: "several exercises at once" },
+    { text: "bench 3 sets of 8 at 80 kg", what: t("the same, in words") },
+    { text: "bench 3x8 60 80 40", what: t("a weight per set") },
+    { text: "bench 80 kilos for 8 reps", what: t("one set") },
+    { text: "run 5k 25:30", what: t("distance and time") },
+    { text: "bench 3x8 80 and curls 3x12 14", what: t("several exercises at once") },
 ];
 
 interface Resolved {
@@ -81,9 +82,9 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
         };
         const built = exercise ? buildSets(parse.sets, exercise.type, defaults, !!exercise.bodyweightShare) : null;
         const unknown = parse.unrecognized;
-        const problem = !parse.name ? "Start with the exercise, for example \"bench 3x8 80\"."
-            : unknown.length ? <>Didn't understand {unknown.map((u, k) => <span key={k}>{k > 0 && ", "}<mark className="quicklog-unknown">{u.text}</mark></span>)}.</>
-            : !exercise ? `No exercise matches "${parse.name}".`
+        const problem = !parse.name ? t("Start with the exercise, for example \"bench 3x8 80\".")
+            : unknown.length ? <>{t("Didn't understand")}{" "}{unknown.map((u, k) => <span key={k}>{k > 0 && ", "}<mark className="quicklog-unknown">{u.text}</mark></span>)}.</>
+            : !exercise ? t("No exercise matches \"{name}\".", { name: parse.name })
             : built?.problem ?? null;
         return { parse, matches, exercise, built, problem };
     }), [entries, exercises, recentExerciseIds, picked, previousSets]);
@@ -107,7 +108,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
     const listening = speech.state === "listening";
     const showMic = voice && speech.supported;
     return (
-        <form className="quicklog" onSubmit={submit} role="search" aria-label="Quick-log">
+        <form className="quicklog" onSubmit={submit} role="search" aria-label={t("Quick-log")}>
             <div className="quicklog-row">
                 <Zap size={15} aria-hidden className="quicklog-icon" />
                 <input
@@ -116,8 +117,8 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                     type="text"
                     value={text}
                     onChange={e => { setText(e.target.value); setAttempted(false); }}
-                    placeholder={listening ? "Listening…" : "Quick-log: bench 3x8 80, run 5k 25:30"}
-                    aria-label="Quick-log"
+                    placeholder={listening ? t("Listening…") : t("Quick-log: bench 3x8 80, run 5k 25:30")}
+                    aria-label={t("Quick-log")}
                     aria-describedby={trimmed ? listId : undefined}
                     aria-invalid={attempted && !canAdd}
                     autoCapitalize="off"
@@ -125,7 +126,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                     spellCheck={false}
                     enterKeyHint="done"
                 />
-                <InfoHint title="Quick-log syntax" label="How quick-log works" size={15}>
+                <InfoHint title={t("Quick-log syntax")} label={t("How quick-log works")} size={15}>
                     {close => (
                         <>
                             <ul className="quicklog-examples">
@@ -141,8 +142,8 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                                 ))}
                             </ul>
                             <p className="quicklog-help-note">
-                                Tap one to try it. Also <code>rir 2</code>, <code>60s</code>, <code>+10</code>.
-                                {showMic && " Voice uses your browser's speech service."}
+                                {t("Tap one to try it. Also")}{" "}<code>rir 2</code>, <code>60s</code>, <code>+10</code>.
+                                {showMic && t(" Voice uses your browser's speech service.")}
                             </p>
                         </>
                     )}
@@ -152,7 +153,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                         type="button"
                         className={`quicklog-mic${listening ? " listening" : ""}`}
                         aria-pressed={listening}
-                        aria-label={listening ? "Stop listening" : "Speak your sets"}
+                        aria-label={listening ? t("Stop listening") : t("Speak your sets")}
                         onClick={listening ? speech.stop : speech.start}
                     >
                         <Mic size={18} aria-hidden />
@@ -160,7 +161,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                 )}
                 <button type="submit" className="quicklog-add" disabled={!trimmed}>
                     <CornerDownLeft size={14} aria-hidden />
-                    <span className="quicklog-add-text">Add</span>
+                    <span className="quicklog-add-text">{t("Add")}</span>
                 </button>
             </div>
 
@@ -180,13 +181,13 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                                         {others.length > 0 && (
                                             <button type="button" className="quicklog-change" aria-expanded={changing === i}
                                                 onClick={() => setChanging(c => c === i ? null : i)}>
-                                                {changing === i ? "Done" : "Not this?"}
+                                                {changing === i ? t("Done") : t("Not this?")}
                                             </button>
                                         )}
                                     </div>
                                 )}
                                 {changing === i && others.length > 0 && (
-                                    <div className="quicklog-chips" role="group" aria-label="Other matches">
+                                    <div className="quicklog-chips" role="group" aria-label={t("Other matches")}>
                                         {others.map(m => (
                                             <Chip key={m.exercise.id} sub
                                                 onClick={() => { setPicked(p => ({ ...p, [i]: { query: r.parse.name, id: m.exercise.id } })); setChanging(null); }}>
@@ -196,7 +197,7 @@ function QuickLogInner({ exercises, recentExerciseIds = [], previousSets, onAdd,
                                     </div>
                                 )}
                                 {ok && r.built && (r.built.sets.length === 0
-                                    ? <p className="quicklog-hint">Just the exercise; fill in the sets after.</p>
+                                    ? <p className="quicklog-hint">{t("Just the exercise; fill in the sets after.")}</p>
                                     : <div className="quicklog-chips">{groupSets(r.built.sets).map((g, gi) => <Chip key={gi}>{chipText(g, bodyweight)}</Chip>)}</div>)}
                                 {r.problem && (
                                     <p className={`quicklog-problem${attempted || r.parse.unrecognized.length ? " shown" : ""}`} role={attempted ? "alert" : undefined}>{r.problem}</p>

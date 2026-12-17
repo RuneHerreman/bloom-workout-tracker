@@ -1,5 +1,6 @@
 import type { MuscleSets } from "../sessionSummary.ts";
 import { BODY_BACK, BODY_FRONT, BODY_OUTLINE, type BodyPart } from "./bodyMapPaths.ts";
+import {t} from "../../../i18n/index.ts";
 
 /**
  * Front-and-back anatomy, each muscle shaded by how many working sets the
@@ -13,7 +14,7 @@ import { BODY_BACK, BODY_FRONT, BODY_OUTLINE, type BodyPart } from "./bodyMapPat
  */
 const GROUPS: Record<string, string[]> = {
     chest: ["Chest"],
-    deltoids: ["Front delts", "Shoulders"],
+    deltoids: [t("Front delts"), "Shoulders"],
     biceps: ["Biceps", "Arms"],
     triceps: ["Triceps", "Arms"],
     forearm: ["Forearms", "Arms"],
@@ -25,8 +26,8 @@ const GROUPS: Record<string, string[]> = {
     gluteal: ["Glutes", "Legs"],
     calves: ["Calves", "Legs"],
     trapezius: ["Traps", "Back"],
-    "upper-back": ["Lats", "Mid back", "Back"],
-    "lower-back": ["Lower back", "Back"],
+    "upper-back": ["Lats", t("Mid back"), "Back"],
+    "lower-back": [t("Lower back"), "Back"],
 };
 
 /**
@@ -34,7 +35,7 @@ const GROUPS: Record<string, string[]> = {
  * abductors have no shape of their own and show in the list only.
  */
 const BACK_GROUPS: Record<string, string[]> = {
-    deltoids: ["Rear delts", "Shoulders"],
+    deltoids: [t("Rear delts"), "Shoulders"],
 };
 
 type Side = "front" | "back";
@@ -44,8 +45,8 @@ const groupsOf = (p: BodyPart, side: Side) => (side === "back" ? BACK_GROUPS[p.s
 const NEUTRAL = new Set(["head", "hair", "neck", "hands", "feet", "knees", "ankles", "tibialis"]);
 
 const VIEWS = {
-    front: { parts: BODY_FRONT, outline: BODY_OUTLINE.front, viewBox: "0 0 724 1448", label: "Front" },
-    back: { parts: BODY_BACK, outline: BODY_OUTLINE.back, viewBox: "724 0 724 1448", label: "Back" },
+    front: { parts: BODY_FRONT, outline: BODY_OUTLINE.front, viewBox: "0 0 724 1448", label: t("Front") },
+    back: { parts: BODY_BACK, outline: BODY_OUTLINE.back, viewBox: "724 0 724 1448", label: t("Back") },
 } as const;
 
 interface BodyMapProps {
@@ -71,7 +72,7 @@ function BodyMap({ muscles, highlighted, onPick }: BodyMapProps) {
         // and the one with the most work is what a tap picks.
         const trained = groups.filter(g => sets.has(g)).sort((a, b) => sets.get(b)! - sets.get(a)!);
         const group = trained[0] ?? null;
-        const n = trained.reduce((t, g) => t + sets.get(g)!, 0);
+        const n = trained.reduce((entry, g) => entry + sets.get(g)!, 0);
         // One hue, light to dark, with a floor so a single set still reads as trained.
         const strength = n ? Math.round(30 + 70 * Math.min(1, n / max)) : 0;
         const isActive = isPicked(p, side);
@@ -85,7 +86,7 @@ function BodyMap({ muscles, highlighted, onPick }: BodyMapProps) {
                 onPointerLeave={e => e.pointerType === "mouse" && group && onPick(null, "hover")}
                 onClick={e => group && onPick(group, "click", e.nativeEvent)}
             >
-                <title>{group ? `${trained.join(" + ")}: ${n} working set${n !== 1 ? "s" : ""}` : groups[0] ?? p.slug}</title>
+                <title>{group ? `${trained.join(" + ")}: ${(n === 1 ? t("{n} working set", { n }) : t("{n} working sets", { n }))}` : groups[0] ?? p.slug}</title>
                 {p.paths.map((d, i) => <path key={i} d={d} />)}
             </g>
         );
@@ -97,7 +98,7 @@ function BodyMap({ muscles, highlighted, onPick }: BodyMapProps) {
                 const v = VIEWS[side];
                 return (
                     <figure key={side} className="bm-figure">
-                        <svg viewBox={v.viewBox} role="img" aria-label={`${v.label} of the body`}>
+                        <svg viewBox={v.viewBox} role="img" aria-label={t("{label} of the body", { label: v.label })}>
                             {/* The picked muscle is drawn last, so it grows over its neighbours, not under them. */}
                             {[...v.parts]
                                 .sort((a, b) => Number(isPicked(a, side)) - Number(isPicked(b, side)))

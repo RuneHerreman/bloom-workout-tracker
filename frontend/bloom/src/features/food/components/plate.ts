@@ -1,5 +1,6 @@
 import type { FoodData, FoodEntryData, LogFoodEntryBody, ParsedGenericData } from "../types.ts";
 import { formatKcal, gramsFor, nutrientsFor, type AmountUnit } from "../foodMath.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Something on the plate: what to send, and how it shows meanwhile. Logged together, at the sheet's time. */
 export interface PlateItem {
@@ -28,5 +29,5 @@ export function foodItem(food: FoodData, quantity: number, unit: AmountUnit): Pl
 
 /** "Log 2 foods · 594 kcal": what the log button will do, counted with the food in the form when it's filled in. */
 export function logLabel(count: number, kcal: number): string {
-    return count === 0 ? "Log food" : `Log ${count} ${count === 1 ? "food" : "foods"} · ${formatKcal(kcal)} kcal`;
+    return count === 0 ? t("Log food") : t("Log {count} {value} · {value2} kcal", { count, value: count === 1 ? "food" : "foods", value2: formatKcal(kcal) });
 }

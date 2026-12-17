@@ -5,6 +5,7 @@ import Button from "../../../components/general/ButtonComponent.tsx";
 import { markGoalSeen, type GoalData } from "../api.ts";
 import { formatGoalDate } from "../goalText.ts";
 import "../goals.css";
+import {t} from "../../../i18n/index.ts";
 
 /** How long "Goal reached" stays up: a celebration from months ago only pushes today down. */
 const SHOWN_FOR_DAYS = 7;
@@ -28,10 +29,10 @@ function GoalNotice({ goals, titleOf }: { goals: GoalData[]; titleOf: (g: GoalDa
         <Card key={g.id} className="goal-notice" role="status">
             <Trophy size={20} aria-hidden />
             <div>
-                <p className="goal-notice-title">Goal reached: {titleOf(g)}</p>
-                <p className="goal-notice-text">On {formatGoalDate(g.achievedOn!)}</p>
+                <p className="goal-notice-title">{t("Goal reached: {value}", { value: titleOf(g) })}</p>
+                <p className="goal-notice-text">{t("On {value}", { value: formatGoalDate(g.achievedOn!) })}</p>
             </div>
-            <Button text="Nice" style="green" onClick={() => dismiss(g.id)} />
+            <Button text={t("Nice")} style="green" onClick={() => dismiss(g.id)} />
         </Card>
     ));
 }

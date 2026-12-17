@@ -4,6 +4,7 @@ import { GripVertical, X } from "lucide-react";
 import type { PlannedSet } from "../api.ts";
 import DurationInput from "./DurationInput.tsx";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";
+import {t} from "../../../i18n/index.ts";
 
 export interface RowItem {
     id: string;
@@ -20,7 +21,7 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
     onDelete: (id: string) => void;
 }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
-    const setLabel = `set ${index + 1}`;
+    const setLabel = t("set {value}", { value: index + 1 });
     const label = (field: string) => `${exerciseName}, ${setLabel}, ${field}`;
 
     return (
@@ -45,7 +46,7 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
                             inputMode="decimal"
                             min={0.01}
                             step={0.01}
-                            aria-label={label("distance in km")}
+                            aria-label={label(t("distance in km"))}
                             value={item.set.distance != null ? Math.round(item.set.distance * 100) / 100 : ""}
                             placeholder="0"
                             onChange={e => {
@@ -78,7 +79,7 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
                     inputMode="numeric"
                     min={0}
                     max={10}
-                    aria-label={label("target reps in reserve")}
+                    aria-label={label(t("target reps in reserve"))}
                     placeholder="—"
                     value={item.set.rir ?? ""}
                     onChange={e => onSetChange(item.id, {
@@ -89,8 +90,8 @@ function SortableSetRow({ item, index, type, exerciseName, onSetChange, onDelete
                 </>
             )}
             <span className="set-actions">
-                <button type="button" className="set-delete" tabIndex={-1} aria-label={`Remove ${setLabel}`} onClick={() => onDelete(item.id)}><X size={12} /></button>
-                <span className="set-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${setLabel}`}><GripVertical size={14} /></span>
+                <button type="button" className="set-delete" tabIndex={-1} aria-label={t("Remove {setLabel}", { setLabel })} onClick={() => onDelete(item.id)}><X size={12} /></button>
+                <span className="set-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={t("Reorder {setLabel}", { setLabel })}><GripVertical size={14} /></span>
             </span>
         </div>
     );

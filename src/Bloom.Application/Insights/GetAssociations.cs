@@ -29,7 +29,7 @@ public sealed record AssociationsData(string State, int Days, int NeededDays, in
 /// <summary>Something that goes together with how this person performs; not necessarily its cause.</summary>
 /// <param name="Outcome">Strength, Volume or RunningPace.</param>
 /// <param name="Predictor">
-/// HrvAboveNormal, RestingHrAboveNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
+/// HrvVsNormal, RestingHrVsNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
 /// CheckInSoreness, CheckInStress, CheckInMood, Temperature (runs only), TrainingFatigue, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
 /// DeficitWeek.
 /// </param>
@@ -39,7 +39,7 @@ public sealed record AssociationsData(string State, int Days, int NeededDays, in
 /// <param name="Unit">Percent (of the estimated one rep max) or SecondsPerKm (negative is faster).</param>
 /// <param name="Better">The effect is an improvement.</param>
 /// <param name="Step">What the effect is for: this much more of the predictor; null when it compares two groups of days.</param>
-/// <param name="StepUnit">Hours, Points, Load, Grams, Kcal, GramsPerKg or Degrees; null when it compares two groups of days.</param>
+/// <param name="StepUnit">Percent (HRV), Bpm, Hours, Points, Load, Grams, Kcal, GramsPerKg or Degrees; null when it compares two groups of days.</param>
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those the predictor is true for; null without groups.</param>
 /// <param name="From">The first of those days.</param>
@@ -77,6 +77,8 @@ public class GetAssociations(
     private const string RunningPace = "RunningPace";
     private const string Volume = "Volume";
     private const string Temperature = "Temperature";
+    private const string HrvVsNormal = "HrvVsNormal";
+    private const string RestingHrVsNormal = "RestingHrVsNormal";
     /// <summary>The effect of temperature is given per this many degrees.</summary>
     private const double DegreeStep = 5;
 
@@ -159,8 +161,8 @@ public class GetAssociations(
     /// <summary>The insights there can be, each with the topic that switches it off.</summary>
     private static readonly Dictionary<string, InsightTopic?> Topics = new()
     {
-        ["HrvAboveNormal"] = InsightTopic.Hrv,
-        ["RestingHrAboveNormal"] = InsightTopic.Hrv,
+        [HrvVsNormal] = InsightTopic.Hrv,
+        [RestingHrVsNormal] = InsightTopic.Hrv,
         ["SleepLastNight"] = InsightTopic.Sleep,
         ["SleepThreeNights"] = InsightTopic.Sleep,
         ["CheckInFatigue"] = InsightTopic.CheckIn,
@@ -231,8 +233,11 @@ public class GetAssociations(
         if (p.HealthDataModule && !muted.Contains(InsightTopic.Hrv))
         {
             var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(user.Id, from.AddDays(-ReadinessMath.WindowDays), to, ct);
-            predictors.Add(AboveNormal("HrvAboveNormal", GetReadiness.BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), days));
-            predictors.Add(AboveNormal("RestingHrAboveNormal", GetReadiness.BySource(heart, h => h.RestingHr), days));
+            // HRV is compared in ln, so 100 times the difference is about a percentage.
+            var hrv = VsNormal(GetReadiness.BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), days, 100);
+            if (PerStandardDeviation(HrvVsNormal, hrv) is { } byHrv) predictors.Add(byHrv);
+            var restingHr = VsNormal(GetReadiness.BySource(heart, h => h.RestingHr), days, 1);
+            if (PerStandardDeviation(RestingHrVsNormal, restingHr) is { } byRestingHr) predictors.Add(byRestingHr);
         }
 
         if (p.HealthDataModule && !muted.Contains(InsightTopic.Sleep))
@@ -262,20 +267,27 @@ public class GetAssociations(
             // The day before's, as the session itself adds to today's. Without a form the average is still building up.
             var fatigue = load.Days.Where(d => d.Form is not null && d.Fatigue is not null && days.Contains(d.Date.AddDays(1)))
                 .ToDictionary(d => d.Date.AddDays(1), d => d.Fatigue!.Value);
-            if (fatigue.Count > 1)
-            {
-                var mean = fatigue.Values.Average();
-                var sd = Math.Round(Math.Sqrt(fatigue.Values.Sum(v => (v - mean) * (v - mean)) / (fatigue.Count - 1)));
-                if (sd > 0) predictors.Add(new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue, sd));
-            }
+            if (PerStandardDeviation("TrainingFatigue", fatigue) is { } byFatigue) predictors.Add(byFatigue);
         }
         return predictors;
     }
 
     private static Predictor Slope(string key, Dictionary<DateOnly, double> byDay) => new(key, PredictorKind.Slope, byDay);
 
-    /// <summary>Whether the week up to each day was above the normal of the time (#88); days without a verdict are left out.</summary>
-    private Predictor AboveNormal(string key, Dictionary<HealthDataSource, List<Reading>> bySource, IEnumerable<DateOnly> days)
+    /// <summary>A slope whose effect is given per one rounded SD of it; null when that rounds to nothing.</summary>
+    private static Predictor? PerStandardDeviation(string key, Dictionary<DateOnly, double> byDay)
+    {
+        if (byDay.Count < 2) return null;
+        var mean = byDay.Values.Average();
+        var sd = Math.Round(Math.Sqrt(byDay.Values.Sum(v => (v - mean) * (v - mean)) / (byDay.Count - 1)));
+        return sd > 0 ? new Predictor(key, PredictorKind.Slope, byDay, sd) : null;
+    }
+
+    /// <summary>
+    /// How far the week up to each day was from the normal of the time (#88). The week, not the morning, chosen in advance:
+    /// it is what readiness goes by. Days without a readiness state are left out.
+    /// </summary>
+    private Dictionary<DateOnly, double> VsNormal(Dictionary<HealthDataSource, List<Reading>> bySource, IEnumerable<DateOnly> days, double scale)
     {
         var byDay = new Dictionary<DateOnly, double>();
         foreach (var day in days)
@@ -283,10 +295,11 @@ public class GetAssociations(
             var window = bySource
                 .Select(s => (s.Key, Value: s.Value.Where(r => r.Date <= day && r.Date > day.AddDays(-ReadinessMath.WindowDays)).ToList()))
                 .Where(s => s.Value.Count > 0).ToDictionary(s => s.Key, s => s.Value);
-            if (GetReadiness.Preferred(window, day) is { } source && ReadinessMath.Assess(window[source], day, readiness).State is { } state)
-                byDay[day] = state == SignalState.Above ? 1 : 0;
+            if (GetReadiness.Preferred(window, day) is { } source
+                && ReadinessMath.Assess(window[source], day, readiness) is { State: not null, Week: { } week, Mean: { } mean })
+                byDay[day] = (week - mean) * scale;
         }
-        return new Predictor(key, PredictorKind.Grouped, byDay);
+        return byDay;
     }
 
     /// <summary>How warm it felt during the day's runs.</summary>
@@ -323,6 +336,8 @@ public class GetAssociations(
 
     private static string StepUnit(string predictor) => predictor switch
     {
+        HrvVsNormal => "Percent",
+        RestingHrVsNormal => "Bpm",
         NutritionPredictors.CarbsDayBefore => "Grams",
         NutritionPredictors.KcalDayBefore => "Kcal",
         NutritionPredictors.ProteinWeek => "GramsPerKg",

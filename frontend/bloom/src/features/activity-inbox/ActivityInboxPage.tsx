@@ -14,6 +14,7 @@ import { sourceLabel, KIND_LABELS } from "./inboxFilters.ts";
 import "../../assets/css/insights-shared.css";
 import "./activity-inbox.css";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
@@ -34,7 +35,7 @@ function ActivityInboxPage() {
     const navigate = useNavigate();
 
     useEffect(() => {
-        getActivityInbox().then(setItems).catch(() => { setItems([]); setError("Couldn't load your workouts."); });
+        getActivityInbox().then(setItems).catch(() => { setItems([]); setError(t("Couldn't load your workouts.")); });
     }, []);
 
     const all = useMemo(() => items ?? [], [items]);
@@ -51,7 +52,7 @@ function ActivityInboxPage() {
                 await action(a);
                 done.push(id);
             } catch (e) {
-                const message = (e as { error?: string })?.error ?? "That didn't work for every workout. The rest are still here.";
+                const message = (e as { error?: string })?.error ?? t("That didn't work for every workout. The rest are still here.");
                 if (ids.length === 1) setRowError({ id, message }); else setError(message);
                 break;
             }
@@ -63,13 +64,13 @@ function ActivityInboxPage() {
 
     // Columns only feed search, filters and the Sort menu; each row is drawn by `row` (a list, not a grid).
     const columns: Columns<InboxActivityData> = [
-        { id: "name", accessorFn: a => a.name, header: "Workout", meta: { primary: true, sortLabels: ["Name, A to Z", "Name, Z to A"] } },
-        { id: "when", accessorFn: a => a.startedAt, header: "When", meta: { sortLabels: ["Oldest first", "Newest first"] } },
-        { id: "duration", accessorFn: a => a.durationMinutes, header: "Duration", meta: { sortLabels: ["Shortest first", "Longest first"] } },
-        { id: "kind", accessorFn: kind, header: "Kind", enableSorting: false, meta: { hidden: true } },
-        { id: "source", accessorFn: a => sourceLabel(a.source), header: "App", enableSorting: false, meta: { hidden: true } },
-        { id: "route", accessorFn: a => (a.hasRoute ? "With route" : "No route"), header: "Route", enableSorting: false, meta: { hidden: true } },
-        { id: "hr", accessorFn: a => (a.avgHeartRate ? "With heart rate" : "No heart rate"), header: "Heart rate", enableSorting: false, meta: { hidden: true } },
+        { id: "name", accessorFn: a => a.name, header: t("Workout"), meta: { primary: true, sortLabels: [t("Name, A to Z"), t("Name, Z to A")] } },
+        { id: "when", accessorFn: a => a.startedAt, header: t("When"), meta: { sortLabels: [t("Oldest first"), t("Newest first")] } },
+        { id: "duration", accessorFn: a => a.durationMinutes, header: t("Duration"), meta: { sortLabels: [t("Shortest first"), t("Longest first")] } },
+        { id: "kind", accessorFn: kind, header: t("Kind"), enableSorting: false, meta: { hidden: true } },
+        { id: "source", accessorFn: a => sourceLabel(a.source), header: t("App"), enableSorting: false, meta: { hidden: true } },
+        { id: "route", accessorFn: a => (a.hasRoute ? t("With route") : t("No route")), header: t("Route"), enableSorting: false, meta: { hidden: true } },
+        { id: "hr", accessorFn: a => (a.avgHeartRate ? t("With heart rate") : t("No heart rate")), header: t("Heart rate"), enableSorting: false, meta: { hidden: true } },
     ];
 
     // Two lines like a training feed: the name, then when and the numbers. A third, quiet one when it ran at the same
@@ -90,7 +91,7 @@ function ActivityInboxPage() {
                     <span className="inbox-name">{a.name}</span>
                     <span className="inbox-facts">{facts}</span>
                     <span className="inbox-facts">{`${a.exercise} · ${sourceLabel(a.source)}`}</span>
-                    {o && <span className="inbox-overlap">{`Same time as ${o.name}, logged ${shortDay(o.loggedAt)} ${time(o.loggedAt)}`}</span>}
+                    {o && <span className="inbox-overlap">{t("Same time as {name}, logged {value} {value2}", { name: o.name, value: shortDay(o.loggedAt), value2: time(o.loggedAt) })}</span>}
                     {failed && <span className="inbox-row-error" role="alert">{failed}</span>}
                 </span>
             </div>
@@ -102,12 +103,12 @@ function ActivityInboxPage() {
         await run([a.id], async x => { workoutId = await acceptInboxActivity(x.id); });
         if (workoutId) {
             const id: string = workoutId;
-            showToast({ message: `Logged ${a.name}`, actionLabel: "View", onAction: () => navigate(`/logbook/${id}`) });
+            showToast({ message: t("Logged {name}", { name: a.name }), actionLabel: t("View"), onAction: () => navigate(`/logbook/${id}`) });
         }
     }
     async function mergeOne(a: InboxActivityData, workoutId: string, name: string) {
         await run([a.id], x => mergeInboxActivity(x.id, workoutId));
-        showToast({ message: `Added to ${name}`, actionLabel: "View", onAction: () => navigate(`/logbook/${workoutId}`) });
+        showToast({ message: t("Added to {name}", { name }), actionLabel: t("View"), onAction: () => navigate(`/logbook/${workoutId}`) });
     }
 
     const log = (ids: string[]) => run(ids, async a => { await acceptInboxActivity(a.id); });
@@ -118,13 +119,13 @@ function ActivityInboxPage() {
         const back = gone.filter(a => done.includes(a.id));
         if (back.length === 0) return;
         showToast({
-            message: back.length === 1 ? `Dismissed ${back[0].name}` : `Dismissed ${back.length} workouts`,
-            actionLabel: "Undo",
+            message: back.length === 1 ? t("Dismissed {name}", { name: back[0].name }) : t("Dismissed {count} workouts", { count: back.length }),
+            actionLabel: t("Undo"),
             onAction: async () => {
                 const restored = await Promise.all(back.map(a => reopenInboxActivity(a.id).then(() => a, () => null)));
                 const ok = restored.filter((a): a is InboxActivityData => a !== null);
                 setItems(cur => [...(cur ?? []), ...ok].sort((x, y) => y.startedAt.localeCompare(x.startedAt)));
-                if (ok.length < back.length) setError("Some couldn't be brought back.");
+                if (ok.length < back.length) setError(t("Some couldn't be brought back."));
             },
         });
     }
@@ -132,47 +133,47 @@ function ActivityInboxPage() {
     return (
         <div className="insights-page inbox-page">
             <HeaderComponent
-                title="Workouts waiting"
-                subtitle={items ? `${all.length} from your connected apps` : undefined}
-                back={{ to: "/logbook", label: "Logbook" }}
+                title={t("Workouts waiting")}
+                subtitle={items ? t("{count} from your connected apps", { count: all.length }) : undefined}
+                back={{ to: "/logbook", label: t("Logbook") }}
             />
             <div className="inbox-body">
                 {error && <div className="error-banner" role="alert">{error}</div>}
-                {!items && <div role="status" aria-label="Loading workouts"><Skeleton height="20rem" radius="var(--widget-border-radius)" /></div>}
+                {!items && <div role="status" aria-label={t("Loading workouts")}><Skeleton height="20rem" radius="var(--widget-border-radius)" /></div>}
                 {items && all.length === 0 && !error && (
-                    <EmptyState variant="block" icon={<Inbox aria-hidden />} action={<Button to="/profile/connections">Connected apps</Button>}>
-                        Nothing waiting. Workouts from connected apps you still have to decide on show up here.
+                    <EmptyState variant="block" icon={<Inbox aria-hidden />} action={<Button to="/profile/connections">{t("Connected apps")}</Button>}>
+                        {t("Nothing waiting. Workouts from connected apps you still have to decide on show up here.")}
                     </EmptyState>
                 )}
                 {all.length > 0 && (
                     <Card as="section" className="inbox-card">
                         <DataTable
-                            label="Workouts waiting for a decision"
-                            noun="workouts"
+                            label={t("Workouts waiting for a decision")}
+                            noun={t("workouts")}
                             data={all}
                             getRowId={a => a.id}
                             columns={columns}
-                            search="Search workouts"
-                            facets={[{ column: "kind", label: "Kind" }, { column: "source", label: "App" }, { column: "route", label: "Route" }, { column: "hr", label: "Heart rate" }]}
+                            search={t("Search workouts")}
+                            facets={[{ column: "kind", label: t("Kind") }, { column: "source", label: t("App") }, { column: "route", label: t("Route") }, { column: "hr", label: t("Heart rate") }]}
                             renderRow={row}
                             rowLead={a => KIND_ICON[a.category] ?? <Activity />}
                             groupBy={{ column: "when", label: a => day(a.startedAt) }}
                             initialSort={[{ id: "when", desc: true }]}
                             pageSize={10}
                             bulkActions={(rows, clear) => <>
-                                <Button variant="primary" icon={<Check aria-hidden />} disabled={busy} onClick={() => { void log(rows.map(a => a.id)); clear(); }}>Log {rows.length}</Button>
-                                <Button variant="soft" icon={<X aria-hidden />} disabled={busy} onClick={() => { void dismiss(rows.map(a => a.id)); clear(); }}>Dismiss {rows.length}</Button>
+                                <Button variant="primary" icon={<Check aria-hidden />} disabled={busy} onClick={() => { void log(rows.map(a => a.id)); clear(); }}>{t("Log {count}", { count: rows.length })}</Button>
+                                <Button variant="soft" icon={<X aria-hidden />} disabled={busy} onClick={() => { void dismiss(rows.map(a => a.id)); clear(); }}>{t("Dismiss {count}", { count: rows.length })}</Button>
                             </>}
                             actionsAlways
                             rowActions={a => {
                                 const o = a.overlaps[0];
                                 return <>
                                     {o
-                                        ? <Button variant="soft" size="sm" icon={<GitMerge aria-hidden />} disabled={busy} onClick={() => mergeOne(a, o.workoutId, o.name)}>Merge</Button>
-                                        : <Button variant="soft" size="sm" icon={<Check aria-hidden />} disabled={busy} onClick={() => logOne(a)}>Log</Button>}
-                                    <Menu label={`More for ${a.name}`} actions={[
-                                        ...(o ? [{ label: "Log as a new workout", icon: <Plus size={16} />, onSelect: () => void logOne(a) }] : []),
-                                        { label: "Dismiss", icon: <X size={16} />, danger: true, onSelect: () => void dismiss([a.id]) },
+                                        ? <Button variant="soft" size="sm" icon={<GitMerge aria-hidden />} disabled={busy} onClick={() => mergeOne(a, o.workoutId, o.name)}>{t("Merge")}</Button>
+                                        : <Button variant="soft" size="sm" icon={<Check aria-hidden />} disabled={busy} onClick={() => logOne(a)}>{t("Log")}</Button>}
+                                    <Menu label={t("More for {name}", { name: a.name })} actions={[
+                                        ...(o ? [{ label: t("Log as a new workout"), icon: <Plus size={16} />, onSelect: () => void logOne(a) }] : []),
+                                        { label: t("Dismiss"), icon: <X size={16} />, danger: true, onSelect: () => void dismiss([a.id]) },
                                     ]} />
                                 </>;
                             }}

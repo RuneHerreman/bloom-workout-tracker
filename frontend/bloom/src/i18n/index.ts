@@ -32,6 +32,10 @@ export function currentLanguage(): Language {
 /** For `toLocaleDateString` and friends. */
 export const locale = (): string => LANGUAGES.find(l => l.value === currentLanguage())!.locale;
 
+/** The weekday `day` days after Monday (0 to 6), in the chosen language. */
+export const weekdayName = (day: number, style: "long" | "short" | "narrow" = "long"): string =>
+    new Date(2024, 0, 1 + day).toLocaleDateString(locale(), { weekday: style });   // 1 January 2024 was a Monday
+
 /** Loads the chosen language; called once before the first render. */
 export async function loadLanguage(): Promise<void> {
     const language = currentLanguage();
@@ -48,4 +52,9 @@ export function setLanguage(language: Language): void {
 export function t(text: string, params?: Record<string, string | number>): string {
     const translated = messages[text] ?? text;
     return params ? translated.replace(/\{(\w+)\}/g, (all, name: string) => String(params[name] ?? all)) : translated;
+}
+
+/** `t` for a counted thing: `one` or `many`, with `{count}` filled in. Pass `shown` when the number is formatted. */
+export function tn(n: number, one: string, many: string, shown: string | number = n): string {
+    return t(n === 1 ? one : many, { count: shown });
 }

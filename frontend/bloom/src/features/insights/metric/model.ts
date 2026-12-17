@@ -1,6 +1,7 @@
 import type { ChartPoint, ChartSeries } from "../../../components/charts/TimeChart.tsx";
 import type { StatGroup } from "../../../components/ui/StatGrid.tsx";
 import type { Bucket } from "../range.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** The big numbers above a chart: the range's average and difference, or one point while you scrub. */
 export interface Headline {
@@ -61,7 +62,7 @@ export interface MetricModel {
 export function loadingModel(bucket: Bucket): MetricModel {
     return {
         loading: true, bucket, starts: [], points: [], series: [],
-        summary: { label: "Average", value: "–" }, pointHeadline: () => ({ value: "–" }), legend: [], facts: [], rows: [],
+        summary: { label: t("Average"), value: "–" }, pointHeadline: () => ({ value: "–" }), legend: [], facts: [], rows: [],
     };
 }
 

@@ -7,13 +7,14 @@ import Legend from "../../../components/ui/Legend.tsx";
 import type { SeriesPoint } from "../../insights/bodySeries.ts";
 import { arrivalDate, formatArrival, weeksToTarget } from "./macroPlan.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 const DAY = 86_400_000;
 
 interface Row { t: number; raw?: number; trend?: number; plan?: number }
 
 const fmt = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })} kg`;
-const fmtDate = (t: number) => new Date(t).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (entry: number) => new Date(entry).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * Your weight trend over the recent past, and the plan carried on from where
@@ -49,16 +50,16 @@ function PlanChart({ points, kgPerWeek, weeks, targetKg = null }: { points: Seri
 
     return (
         <>
-            <ChartReadout rest={{ label: "Trend now", value: num(startKg), unit: "kg" }}
+            <ChartReadout rest={{ label: t("Trend now"), value: num(startKg), unit: "kg" }}
                 side={arrival && targetKg !== null
-                    ? { label: `Target by ${arrival}`, value: num(targetKg), unit: "kg" }
-                    : { label: `In ${weeks} weeks`, value: num(endKg), unit: "kg" }} />
-            <div className="viz-chart plan-chart" role="img" aria-label={`Weight trend for the last weeks, and the plan from today: ${fmt(startKg)} to ${fmt(endKg)} in ${weeks} weeks${arrival && targetKg !== null ? `, reaching ${fmt(targetKg)} by ${arrival}` : ""}`}>
+                    ? { label: t("Target by {arrival}", { arrival }), value: num(targetKg), unit: "kg" }
+                    : { label: t("In {weeks} weeks", { weeks }), value: num(endKg), unit: "kg" }} />
+            <div className="viz-chart plan-chart" role="img" aria-label={[t("Weight trend for the last weeks, and the plan from today: {from} to {to} in {weeks} weeks", { from: fmt(startKg), to: fmt(endKg), weeks }), arrival && targetKg !== null ? t("reaching {target} by {arrival}", { target: fmt(targetKg), arrival }) : ""].filter(Boolean).join(", ")}>
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={rows} margin={{ top: 10, right: 0, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
                         <XAxis dataKey="t" type="number" scale="time" domain={[start.getTime(), end.getTime()]} ticks={xTicks}
-                            tickFormatter={(t: number, i: number) => formatTick(t, xTicks[i - 1], spanDays)}
+                            tickFormatter={(entry: number, i: number) => formatTick(entry, xTicks[i - 1], spanDays)}
                             tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8} />
                         <YAxis orientation="right" domain={domain} ticks={ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} />
                         <Tooltip
@@ -67,11 +68,11 @@ function PlanChart({ points, kgPerWeek, weeks, targetKg = null }: { points: Seri
                                 const r = payload?.[0]?.payload as Row | undefined;
                                 if (!active || !r) return null;
                                 const rows = [
-                                    ...(r.raw !== undefined ? [{ label: "Weigh-in", value: fmt(r.raw) }] : []),
-                                    ...(r.trend !== undefined ? [{ label: "Trend", value: fmt(r.trend), color: "var(--viz-1)" }] : []),
-                                    ...(r.plan !== undefined && r.trend === undefined ? [{ label: "Plan", value: fmt(r.plan), color: "var(--viz-axis)" }] : []),
+                                    ...(r.raw !== undefined ? [{ label: t("Weigh-in"), value: fmt(r.raw) }] : []),
+                                    ...(r.trend !== undefined ? [{ label: t("Trend"), value: fmt(r.trend), color: "var(--viz-1)" }] : []),
+                                    ...(r.plan !== undefined && r.trend === undefined ? [{ label: t("Plan"), value: fmt(r.plan), color: "var(--viz-axis)" }] : []),
                                 ];
-                                return <VizTooltip title={r.t > now ? `${fmtDate(r.t)} (plan)` : fmtDate(r.t)} rows={rows} />;
+                                return <VizTooltip title={r.t > now ? t("{value} (plan)", { value: fmtDate(r.t) }) : fmtDate(r.t)} rows={rows} />;
                             }}
                         />
                         {targetKg !== null && (
@@ -89,10 +90,10 @@ function PlanChart({ points, kgPerWeek, weeks, targetKg = null }: { points: Seri
                 </ResponsiveContainer>
             </div>
             <Legend items={[
-                { label: "Trend", color: "var(--viz-1)" },
-                { label: "Weigh-ins", color: "color-mix(in srgb, var(--viz-1) 35%, transparent)" },
-                { label: "Plan", color: "var(--viz-axis)", dashed: true },
-                ...(targetKg !== null ? [{ label: "Target", color: "var(--viz-2)", dashed: true }] : []),
+                { label: t("Trend"), color: "var(--viz-1)" },
+                { label: t("Weigh-ins"), color: "color-mix(in srgb, var(--viz-1) 35%, transparent)" },
+                { label: t("Plan"), color: "var(--viz-axis)", dashed: true },
+                ...(targetKg !== null ? [{ label: t("Target"), color: "var(--viz-2)", dashed: true }] : []),
             ]} />
         </>
     );

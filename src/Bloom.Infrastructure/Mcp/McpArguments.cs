@@ -11,6 +11,12 @@ internal static class McpArguments
             ? date
             : throw new McpException("Dates are yyyy-MM-dd.");
 
+    /// <summary>A moment with the user's UTC offset; null when left out.</summary>
+    public static DateTimeOffset? Moment(string? value) =>
+        value is null ? null
+        : DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? parsed
+        : throw new McpException("'at' must be an ISO 8601 date and time.");
+
     public static DateOnly? OptionalDate(string? value) => value is null ? null : Date(value);
 
     /// <summary>A period ending today and <paramref name="defaultDays"/> long unless the caller says otherwise.</summary>

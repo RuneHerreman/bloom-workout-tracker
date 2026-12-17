@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import InfoHint from "../general/InfoHint.tsx";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 export interface LegendItem {
     label: string;
@@ -20,7 +21,7 @@ function Legend({ items }: { items: LegendItem[] }) {
                 <li key={i.label} className="ui-legend-item">
                     <span aria-hidden className={`ui-legend-swatch${i.dashed ? " dashed" : ""}`} style={{ "--swatch": i.color } as CSSProperties} />
                     <span>{i.label}</span>
-                    {i.hint && <InfoHint title={i.label} label={`About ${i.label}`}>{i.hint}</InfoHint>}
+                    {i.hint && <InfoHint title={i.label} label={t("About {label}", { label: i.label })}>{i.hint}</InfoHint>}
                 </li>
             ))}
         </ul>

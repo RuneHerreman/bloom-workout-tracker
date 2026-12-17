@@ -23,6 +23,7 @@ import { useFeature, usePreferences } from "../../../context/PreferencesContext.
 import ExerciseHeartRate from "./ExerciseHeartRate.tsx";
 import RoutePreview from "./RoutePreview.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface LogExerciseCardProps {
     id: string;
@@ -55,14 +56,14 @@ interface LogExerciseCardProps {
 function RirHeader() {
     return (
         <p className="set-grid-header-hint">
-            RIR
-            <InfoHint title="Reps in Reserve" label="What does RIR mean?">
-                <p>How many more reps you could have done before failure.</p>
+            {t("RIR")}
+            <InfoHint title={t("Reps in Reserve")} label={t("What does RIR mean?")}>
+                <p>{t("How many more reps you could have done before failure.")}</p>
                 <ul className="info-hint-scale">
-                    <li><b>0</b> All-out — no reps left</li>
-                    <li><b>1–2</b> Hard working set</li>
-                    <li><b>3–4</b> Moderate, good for volume</li>
-                    <li><b>5+</b> Easy / warm-up territory</li>
+                    <li><b>0</b>{" "}{t("All-out — no reps left")}</li>
+                    <li><b>1–2</b>{" "}{t("Hard working set")}</li>
+                    <li><b>3–4</b>{" "}{t("Moderate, good for volume")}</li>
+                    <li><b>5+</b>{" "}{t("Easy / warm-up territory")}</li>
                 </ul>
             </InfoHint>
         </p>
@@ -72,13 +73,13 @@ function RirHeader() {
 function BodyweightHeader() {
     return (
         <p className="set-grid-header-hint">
-            BW ± kg
-            <InfoHint title="Body weight and extra" label="What does the weight mean here?">
-                <p>This exercise moves your body weight, so enter only the difference:</p>
+            {t("BW ± kg")}
+            <InfoHint title={t("Body weight and extra")} label={t("What does the weight mean here?")}>
+                <p>{t("This exercise moves your body weight, so enter only the difference:")}</p>
                 <ul className="info-hint-scale">
-                    <li><b>+</b> Weight you added, like a belt</li>
-                    <li><b>−</b> Weight a machine took off: type −, or tap + on a phone</li>
-                    <li><b>0</b> Just your body weight</li>
+                    <li><b>+</b>{" "}{t("Weight you added, like a belt")}</li>
+                    <li><b>−</b>{" "}{t("Weight a machine took off: type −, or tap + on a phone")}</li>
+                    <li><b>0</b>{" "}{t("Just your body weight")}</li>
                 </ul>
             </InfoHint>
         </p>
@@ -88,13 +89,13 @@ function BodyweightHeader() {
 function SetHeader() {
     return (
         <p className="set-grid-header-hint">
-            Set
-            <InfoHint title="Set types" label="About set types">
-                <p>Tap a set number to mark it:</p>
+            {t("Set")}
+            <InfoHint title={t("Set types")} label={t("About set types")}>
+                <p>{t("Tap a set number to mark it:")}</p>
                 <ul className="info-hint-scale">
-                    <li><b className="marker-w">W</b> Warm-up — not counted</li>
-                    <li><b className="marker-d">D</b> Drop set</li>
-                    <li><b className="marker-f">F</b> Taken to failure</li>
+                    <li><b className="marker-w">W</b>{" "}{t("Warm-up — not counted")}</li>
+                    <li><b className="marker-d">D</b>{" "}{t("Drop set")}</li>
+                    <li><b className="marker-f">F</b>{" "}{t("Taken to failure")}</li>
                 </ul>
             </InfoHint>
         </p>
@@ -158,11 +159,11 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
         setItems(updated);
         pushChange(updated);
         // A set gone by a slip of the thumb comes back with one tap.
-        showToast({ message: "Set removed", actionLabel: "Undo", onAction: () => { setItems(before); pushChange(before); } });
+        showToast({ message: t("Set removed"), actionLabel: t("Undo"), onAction: () => { setItems(before); pushChange(before); } });
     }
 
     const exerciseType = exerciseInfo?.type ?? "Strength";
-    const exerciseName = exerciseInfo?.name ?? "Unknown exercise";
+    const exerciseName = exerciseInfo?.name ?? t("Unknown exercise");
     const isCardio = exerciseType === "Cardio";
     const bodyweight = !!exerciseInfo?.bodyweightShare;
     const bestKg = useMemo(() => bestLoggedKg(peekLogs() ?? [], exercise.exerciseId, activityId), [exercise.exerciseId, activityId]);
@@ -228,16 +229,16 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
         >
             <header>
                 <div>
-                    <h3 className="exercise-name">{label && <span className="exercise-group-label" title="Superset / circuit">{label}</span>}{exerciseName}</h3>
+                    <h3 className="exercise-name">{label && <span className="exercise-group-label" title={t("Superset / circuit")}>{label}</span>}{exerciseName}</h3>
                     <p className="exercise-info" title={exerciseInfo?.targetMuscles.join(", ")}>{exerciseType} · {muscleLine(exerciseInfo?.targetMuscles)}</p>
                 </div>
                 <div className="exercise-card-actions">
                     <ExerciseHeartRate exerciseOrder={exercise.order} name={exerciseName} />
-                    <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseName}`}><GripVertical size={16} /></span>
+                    <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={t("Reorder {exerciseName}", { exerciseName })}><GripVertical size={16} /></span>
                     {onSwap && exerciseInfo && (
-                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={`Swap ${exerciseName}`} title="Swap" onClick={() => onSwap(exercise.order)}><ArrowLeftRight size={14} /></button>
+                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={t("Swap {exerciseName}", { exerciseName })} title={t("Swap")} onClick={() => onSwap(exercise.order)}><ArrowLeftRight size={14} /></button>
                     )}
-                    <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseName}`} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
+                    <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={t("Remove {exerciseName}", { exerciseName })} onClick={() => onDelete(exercise.order)}><X size={14} /></button>
                 </div>
                 {/* The track as a map under the exercise's name: one track or three, each sits with its exercise. */}
                 {/* One map for both, so the full track takes over from the line without the map being rebuilt. */}
@@ -256,9 +257,9 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 <div className="set-grid-header">
                     <SetHeader />
                     {isCardio ? (
-                        <><p>Distance</p><p>Duration</p></>
+                        <><p>{t("Distance")}</p><p>{t("Duration")}</p></>
                     ) : (
-                        <><p>Reps</p>{bodyweight ? <BodyweightHeader /> : <p>Weight</p>}<RirHeader /></>
+                        <><p>{t("Reps")}</p>{bodyweight ? <BodyweightHeader /> : <p>{t("Weight")}</p>}<RirHeader /></>
                     )}
                     <span />
                 </div>
@@ -281,10 +282,10 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
             </section>
             {doubt && <p className="log-weight-doubt" role="status">{doubt}</p>}
             <section className="exercise-footer">
-                <Button text="Add set" style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
+                <Button text={t("Add set")} style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
                 {!noteOpen && onNoteChange && (
                     <Button
-                        text="Note"
+                        text={t("Note")}
                         style="modern"
                         icon={<StickyNote size={14} />}
                         onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
@@ -292,7 +293,7 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                 )}
                 {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
                     // Touch screens only (CSS): with a mouse the link appears between the cards on hover.
-                    <Button text="Superset" style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.order)} />
+                    <Button text={t("Superset")} style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.order)} />
                 )}
                 {showGear && (
                     <GearPicker
@@ -307,13 +308,13 @@ function LogExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDelete, o
                         !activityId ? (
                             <div className="gpx-stats">
                                 <GpxSummary stats={gpxStats} />
-                                <button className="gpx-remove" onClick={handleRemoveGpx} aria-label="Remove GPX"><X size={11} /></button>
+                                <button className="gpx-remove" onClick={handleRemoveGpx} aria-label={t("Remove GPX")}><X size={11} /></button>
                             </div>
                         ) : null
                     ) : (
                         <>
                             <input ref={fileInputRef} type="file" accept=".gpx,.tcx" style={{ display: "none" }} onChange={handleGpxFile} />
-                            <Button text="Attach GPX/TCX" style="modern" icon={<MapPin size={14} />} onClick={() => fileInputRef.current?.click()} />
+                            <Button text={t("Attach GPX/TCX")} style="modern" icon={<MapPin size={14} />} onClick={() => fileInputRef.current?.click()} />
                         </>
                     )
                 )}
@@ -337,7 +338,7 @@ function GpxSummary({ stats }: { stats: GpxStats }) {
             <MapPin size={14} className="gpx-stats-icon" aria-hidden />
             <span>{stats.distanceKm.toFixed(2)} km</span>
             {stats.durationMs > 0 && <span>{formatDuration(stats.durationMs)}</span>}
-            {stats.elevationGainM > 0 && <span title="Climb">+{Math.round(stats.elevationGainM)} m</span>}
+            {stats.elevationGainM > 0 && <span title={t("Climb")}>+{Math.round(stats.elevationGainM)} m</span>}
         </span>
     );
 }

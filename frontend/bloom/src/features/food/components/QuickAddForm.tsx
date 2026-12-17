@@ -4,10 +4,11 @@ import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { formatKcal, parseAmount } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
 import { logLabel, plateItem, type PlateItem, type PlateSum } from "./plate.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** The label lines beyond the macros that quick add takes, by nutrient catalog key. */
 const QUICK_EXTRAS = [
-    { key: "sugars", label: "Sugars", unit: "g" }, { key: "saturated", label: "Sat. fat", unit: "g" }, { key: "sodium", label: "Sodium", unit: "mg" },
+    { key: "sugars", label: t("Sugars"), unit: "g" }, { key: "saturated", label: t("Sat. fat"), unit: "g" }, { key: "sodium", label: t("Sodium"), unit: "mg" },
 ];
 
 interface QuickAddFormProps {
@@ -41,9 +42,9 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
 
     const typed = parseAmount(kcal);
     const k = typed === null || Number.isNaN(typed) || unit === "kcal" ? typed : Math.round(typed / 4.184);
-    const kcalError = k === null || Number.isNaN(k) ? "Enter the energy." : null;
+    const kcalError = k === null || Number.isNaN(k) ? t("Enter the energy.") : null;
     const macro = (v: string) => parseAmount(v) ?? 0;
-    const macroError = (v: string) => (tried && Number.isNaN(macro(v)) ? "Enter a number." : null);
+    const macroError = (v: string) => (tried && Number.isNaN(macro(v)) ? t("Enter a number.") : null);
     const [p, f, c] = [macro(protein), macro(fat), macro(carbs)];
     const extras = QUICK_EXTRAS.map(x => [x.key, parseAmount(extra[x.key] ?? "")] as const);
     const macrosOk = ![p, f, c, ...extras.map(([, v]) => v ?? 0)].some(Number.isNaN);
@@ -57,7 +58,7 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
         for (const [key, v] of extras) if (v === null) delete other[key]; else other[key] = v;
         const nutrients = { kcal: k ?? 0, proteinG: p, carbsG: c, fatG: f, fibreG: start?.fibreG ?? null, other };
         return plateItem({ name: name.trim() || null, nutrients }, {
-            name: name.trim() || "Quick add", brand: null, foodId: null, grams: null,
+            name: name.trim() || t("Quick add"), brand: null, foodId: null, grams: null,
             servingName: null, servingCount: null, nutrients, per100G: null,
         });
     }
@@ -74,31 +75,31 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
         <form className="food-form food-sheet-form food-quick" onSubmit={submit} noValidate>
             <div className="food-energy-row">
                 {/* In kJ the field shows what that is in kcal, where the unit would sit. */}
-                <NumberField big label="Energy" value={kcal} onChange={setKcal} error={tried ? kcalError : null}
+                <NumberField big label={t("Energy")} value={kcal} onChange={setKcal} error={tried ? kcalError : null}
                     unit={unit === "kJ" && k != null && !Number.isNaN(k) && kcal.trim() ? `${formatKcal(k)} kcal` : ""}
-                    hint={`Macro sum is ${formatKcal(macroKcal)} kcal`} />
+                    hint={t("Macro sum is {value} kcal", { value: formatKcal(macroKcal) })} />
                 <span className="food-energy-unit">
-                    <Select bare aria-label="Energy unit" value={unit} onChange={v => setUnit(v as "kcal" | "kJ")}
+                    <Select bare aria-label={t("Energy unit")} value={unit} onChange={v => setUnit(v as "kcal" | "kJ")}
                         options={[{ value: "kcal", label: "kcal" }, { value: "kJ", label: "kJ" }]} />
                 </span>
             </div>
             <div className="food-macro-fields">
-                <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
-                <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
-                <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
+                <NumberField label={t("Protein")} unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
+                <NumberField label={t("Fat")} unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
+                <NumberField label={t("Carbs")} unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
             </div>
             <label className="tool-field">
-                <span>Name</span>
-                <input type="text" value={name} maxLength={120} placeholder="Optional, e.g. Restaurant dinner" onChange={e => setName(e.target.value)} />
+                <span>{t("Name")}</span>
+                <input type="text" value={name} maxLength={120} placeholder={t("Optional, e.g. Restaurant dinner")} onChange={e => setName(e.target.value)} />
             </label>
             {detailed && (
                 <details className="food-quick-more" open={QUICK_EXTRAS.some(x => start?.other?.[x.key] != null) || undefined}>
-                    <summary>More nutrients</summary>
+                    <summary>{t("More nutrients")}</summary>
                     <div className="food-macro-fields">
                         {QUICK_EXTRAS.map(x => (
                             <NumberField key={x.key} label={x.label} unit={x.unit} value={extra[x.key] ?? ""} placeholder="—"
                                 onChange={v => setExtra(o => ({ ...o, [x.key]: v }))}
-                                error={tried && Number.isNaN(parseAmount(extra[x.key] ?? "") ?? 0) ? "Enter a number." : null} />
+                                error={tried && Number.isNaN(parseAmount(extra[x.key] ?? "") ?? 0) ? t("Enter a number.") : null} />
                         ))}
                     </div>
                 </details>
@@ -107,15 +108,15 @@ function QuickAddForm({ initial, busy, plate, error: plateError, onAdd, onLog }:
                 {plateError && <p className="food-error" role="alert">{plateError}</p>}
                 <div className="food-foot-buttons food-foot-stack">
                     {initial ? (
-                        <button type="submit" className="button-component green food-primary">Update</button>
+                        <button type="submit" className="button-component green food-primary">{t("Update")}</button>
                     ) : (
                         <>
                             <button type="button" className="button-component modern food-primary" disabled={busy}
                                 onClick={() => { if (valid) onAdd(build()); else setTried(true); }}>
-                                Add to plate
+                                {t("Add to plate")}
                             </button>
                             <button type="submit" className="button-component green food-primary" disabled={busy}>
-                                {busy ? "Logging…" : logLabel(plate.count + (valid ? 1 : 0), plate.kcal + (valid ? k ?? 0 : 0))}
+                                {busy ? t("Logging…") : logLabel(plate.count + (valid ? 1 : 0), plate.kcal + (valid ? k ?? 0 : 0))}
                             </button>
                         </>
                     )}

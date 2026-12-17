@@ -8,6 +8,7 @@ import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import { Pencil, Plus } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 
 const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name);
@@ -40,20 +41,20 @@ function CustomExercisesSection() {
 
     function saved(ex: Exercise) {
         setAll(prev => (prev.some(e => e.id === ex.id) ? prev.map(e => (e.id === ex.id ? ex : e)) : [...prev, ex]));
-        setNotice(editing === "new" ? `Added “${ex.name}”.` : `Saved “${ex.name}”.`);
+        setNotice(editing === "new" ? t("Added “{name}”.", { name: ex.name }) : t("Saved “{name}”.", { name: ex.name }));
         setEditing(null);
     }
     function deleted(id: string) {
         const name = all.find(e => e.id === id)?.name;
         setAll(prev => prev.filter(e => e.id !== id));
-        setNotice(name ? `Deleted “${name}”.` : null);
+        setNotice(name ? t("Deleted “{name}”.", { name }) : null);
         setEditing(null);
     }
 
     return (
         <Card as="section" className="profile-section" id="exercises">
-            <CardHeader title="My exercises" action={<>
-                {!editing && <Button size="sm" icon={<Plus aria-hidden />} onClick={() => { setEditing("new"); setNotice(null); }}>New exercise</Button>}
+            <CardHeader title={t("My exercises")} action={<>
+                {!editing && <Button size="sm" icon={<Plus aria-hidden />} onClick={() => { setEditing("new"); setNotice(null); }}>{t("New exercise")}</Button>}
             </>} />
 
             {notice && !editing && <p className="profile-ok" role="status">{notice}</p>}
@@ -64,15 +65,15 @@ function CustomExercisesSection() {
                         key={editing === "new" ? "new" : editing.id}
                         exercise={editing === "new" ? undefined : editing}
                         knownMuscles={knownMuscles}
-                        backLabel="Back to my exercises"
-                        createLabel="Create exercise"
+                        backLabel={t("Back to my exercises")}
+                        createLabel={t("Create exercise")}
                         onSaved={saved}
                         onDeleted={deleted}
                         onCancel={() => setEditing(null)}
                     />
                 </div>
             ) : !loaded ? null : mine.length === 0 ? (
-                <EmptyState>None yet</EmptyState>
+                <EmptyState>{t("None yet")}</EmptyState>
             ) : (
                 <ul className="settings-rows custom-ex-list">
                     {mine.map(e => {
@@ -83,10 +84,10 @@ function CustomExercisesSection() {
                                 <div className="ui-setting-text">
                                     <span className="ui-setting-label">{e.name}</span>
                                     <span className="ui-setting-hint">
-                                        {e.type} · {e.targetMuscles.join(", ") || "No muscles"} · {n ? `in ${n} workout${n === 1 ? "" : "s"}` : "not logged yet"}
+                                        {e.type} · {e.targetMuscles.join(", ") || t("No muscles")} · {n ? (n === 1 ? t("in {n} workout", { n }) : t("in {n} workouts", { n })) : t("not logged yet")}
                                     </span>
                                 </div>
-                                <Button variant="ghost" size="sm" iconOnly label={`Edit ${e.name}`} icon={<Pencil aria-hidden />} onClick={() => { setEditing(e); setNotice(null); }} />
+                                <Button variant="ghost" size="sm" iconOnly label={t("Edit {name}", { name: e.name })} icon={<Pencil aria-hidden />} onClick={() => { setEditing(e); setNotice(null); }} />
                             </li>
                         );
                     })}

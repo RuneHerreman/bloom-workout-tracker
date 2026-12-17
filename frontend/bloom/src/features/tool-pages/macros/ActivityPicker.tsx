@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import Sheet from "../../../components/ui/Sheet.tsx";
+import {t} from "../../../i18n/index.ts";
 
 export interface ActivityOption { key: string; label: string; desc: string }
 
@@ -41,14 +42,14 @@ function ActivityPicker({ options, value, suggested, onChange }: ActivityPickerP
                 <ChevronDown size={16} className="level-chevron" aria-hidden />
             </button>
             {open && (
-                <Sheet title="Activity" anchor={trigger} onClose={() => setOpen(false)} width={21} menu>
+                <Sheet title={t("Activity")} anchor={trigger} onClose={() => setOpen(false)} width={21} menu>
                     <ul className="ui-menu-list">
                         {options.map((o, i) => (
                             <li key={o.key}>
                                 <button type="button" className="ui-menu-item" aria-pressed={o.key === value} onClick={() => { onChange(o.key); setOpen(false); }}>
                                     <LevelBars level={i + 1} of={options.length} />
                                     <span className="ui-menu-label level-text">
-                                        <b>{o.label}{o.key === suggested && <em>From your training</em>}</b>
+                                        <b>{o.label}{o.key === suggested && <em>{t("From your training")}</em>}</b>
                                         <small>{o.desc}</small>
                                     </span>
                                     {o.key === value && <Check size={15} aria-hidden />}

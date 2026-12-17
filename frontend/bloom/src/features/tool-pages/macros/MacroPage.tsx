@@ -32,6 +32,7 @@ import Button from "../../../components/ui/Button.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
 import UsePlanButton from "./UsePlanButton.tsx";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
+import {t} from "../../../i18n/index.ts";
 
 const DAY = 86_400_000;
 /** A body fat reading older than this isn't used for resting energy. */
@@ -42,30 +43,30 @@ const STALE_WEIGHT_DAYS = 14;
 const HISTORY_DAYS = 56;
 const STORE = MACRO_STORE;
 const MEALS = [3, 4, 5];
-const QUALITY: Record<string, string> = { Low: "an early estimate", Medium: "a fair estimate", High: "a good estimate", Imported: "from your MacroFactor import" };
+const QUALITY: Record<string, string> = { Low: t("an early estimate"), Medium: t("a fair estimate"), High: t("a good estimate"), Imported: t("from your MacroFactor import") };
 /** How far ahead the plan looks: far enough to mean something, short enough that 7700 kcal/kg still holds. */
 const PROJECTION_WEEKS = 12;
 
 /** What each level means in training terms; matches how the suggestion is picked from logged sessions. */
 const ACTIVITY_DESC: Record<ActivityKey, string> = {
-    sedentary: "Desk job, little exercise",
-    light: "Training 1–2 times a week",
-    moderate: "Training 3–4 times a week",
-    very: "Training 5+ times a week",
-    extra: "Hard training and a physical job",
+    sedentary: t("Desk job, little exercise"),
+    light: t("Training 1–2 times a week"),
+    moderate: t("Training 3–4 times a week"),
+    very: t("Training 5+ times a week"),
+    extra: t("Hard training and a physical job"),
 };
 
 const GOALS: { value: Goal; label: string }[] = [
-    { value: "lose", label: "Lose" },
-    { value: "maintain", label: "Maintain" },
-    { value: "gain", label: "Gain" },
+    { value: "lose", label: t("Lose") },
+    { value: "maintain", label: t("Maintain") },
+    { value: "gain", label: t("Gain") },
 ];
 
 const num = (n: number, d = 1) => n.toLocaleString("en-GB", { maximumFractionDigits: d });
 const kcal = (n: number) => Math.round(n).toLocaleString("en-GB");
 const signed = (n: number, d = 1) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n), d)}`;
 /** "3 wk ago", "5 mo ago", "2 y ago": how old a weigh-in is, short enough for one row. */
-const ago = (days: number) => days < 60 ? `${Math.round(days / 7)} wk ago` : days < 730 ? `${Math.round(days / 30.4)} mo ago` : `${Math.floor(days / 365)} y ago`;
+const ago = (days: number) => days < 60 ? t("{value} wk ago", { value: Math.round(days / 7) }) : days < 730 ? t("{value} mo ago", { value: Math.round(days / 30.4) }) : t("{value} y ago", { value: Math.floor(days / 365) });
 const parse = (v: string) => { const n = Number(v.trim().replace(",", ".")); return v.trim() && Number.isFinite(n) ? n : null; };
 
 /** Small line icons for the "You" rows, drawn inline (24 × 24, stroke only). */
@@ -114,14 +115,14 @@ function planCheck(planned: number, actual: number): { tone: "ok" | "off"; text:
     const change = `${adjust > 0 ? "+" : "−"}${Math.abs(adjust)} kcal`;
     if (Math.abs(planned) < 0.01) {
         return Math.abs(actual) <= 0.15
-            ? { tone: "ok", text: "Your weight is holding steady, as planned." }
-            : { tone: "off", text: `You're ${actual < 0 ? "losing" : "gaining"} ${num(Math.abs(actual), 2)} kg a week instead of holding. Try ${change} a day.` };
+            ? { tone: "ok", text: t("Your weight is holding steady, as planned.") }
+            : { tone: "off", text: actual < 0 ? t("You're losing {rate} kg a week instead of holding. Try {change} a day.", { rate: num(Math.abs(actual), 2), change }) : t("You're gaining {rate} kg a week instead of holding. Try {change} a day.", { rate: num(Math.abs(actual), 2), change }) };
     }
     const ratio = actual / planned;
-    if (ratio >= 0.6 && ratio <= 1.5) return { tone: "ok", text: "Your trend matches the plan. Keep going." };
+    if (ratio >= 0.6 && ratio <= 1.5) return { tone: "ok", text: t("Your trend matches the plan. Keep going.") };
     const word = planned < 0 ? "losing" : "gaining";
-    const how = ratio < 0 ? `${planned < 0 ? "gaining" : "losing"} ${num(Math.abs(actual), 2)} kg a week` : `${word} ${num(Math.abs(actual), 2)} kg a week`;
-    return { tone: "off", text: `You're ${how}, against ${num(Math.abs(planned), 2)} planned. Try ${change} a day, then check again in 2–3 weeks.` };
+    const how = ratio < 0 ? t("{value} {value2} kg a week", { value: planned < 0 ? "gaining" : "losing", value2: num(Math.abs(actual), 2) }) : t("{word} {value} kg a week", { word, value: num(Math.abs(actual), 2) });
+    return { tone: "off", text: t("You're {how}, against {value} planned. Try {change} a day, then check again in 2–3 weeks.", { how, value: num(Math.abs(planned), 2), change }) };
 }
 
 function MacroPage() {
@@ -180,8 +181,8 @@ function MacroPage() {
     const age = useMemo(() => {
         if (!birthDate) return null;
         const [y, m, d] = birthDate.split("-").map(Number);
-        const t = new Date();
-        return ageInYears([y, m, d], [t.getFullYear(), t.getMonth() + 1, t.getDate()]);
+        const thing = new Date();
+        return ageInYears([y, m, d], [thing.getFullYear(), thing.getMonth() + 1, thing.getDate()]);
     }, [birthDate]);
     const sessions = useMemo(() => recentSessionsPerWeek(logs), [logs]);
     const suggestedActivity: ActivityKey = activityFromSessions(sessions ?? user?.activeDays ?? 0);
@@ -199,7 +200,7 @@ function MacroPage() {
         if (!nutritionOn) return;
         const day = localToday();
         getExpenditure(day).then(e => setMeasured(e && e.quality !== "Formula" ? { kcal: e.kcal, quality: e.quality } : null)).catch(() => {});
-        getTargets(day).then(t => setCurrentKcal(t.targets?.kcal ?? null)).catch(() => {});
+        getTargets(day).then(thing => setCurrentKcal(thing.targets?.kcal ?? null)).catch(() => {});
     }, [nutritionOn]);
 
     function save(next: Partial<Saved>) {
@@ -243,7 +244,7 @@ function MacroPage() {
         if (!canPlan || saved.target !== null) return;
         getWeeklyCheckIn().then(w => {
             const g = w.goal;
-            if (g?.targetWeightKg && g.goal.toLowerCase() === saved.goal) setTarget(t => t || num(g.targetWeightKg!));
+            if (g?.targetWeightKg && g.goal.toLowerCase() === saved.goal) setTarget(thing => thing || num(g.targetWeightKg!));
         }).catch(() => {});
     }, [canPlan]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -268,11 +269,11 @@ function MacroPage() {
     const sexChanged = !!user && sex !== (user.sex ?? null);
     const heightChanged = !!user && h !== null && h >= 50 && h <= 300 && h !== user.height;
 
-    const missing = !w ? "your weight" : !h ? "your height" : !age ? "your date of birth" : !plan ? "your sex, or a body fat reading" : null;
+    const missing = !w ? t("your weight") : !h ? t("your height") : !age ? t("your date of birth") : !plan ? t("your sex, or a body fat reading") : null;
     const macroRows = plan ? [
-        { key: "protein", label: "Protein", grams: plan.macros.proteinG, kcalPerG: 4 },
-        { key: "fat", label: "Fat", grams: plan.macros.fatG, kcalPerG: 9 },
-        { key: "carbs", label: "Carbs", grams: plan.macros.carbsG, kcalPerG: 4 },
+        { key: "protein", label: t("Protein"), grams: plan.macros.proteinG, kcalPerG: 4 },
+        { key: "fat", label: t("Fat"), grams: plan.macros.fatG, kcalPerG: 9 },
+        { key: "carbs", label: t("Carbs"), grams: plan.macros.carbsG, kcalPerG: 4 },
     ] : [];
     const shares = wholePercents(macroRows.map(r => r.grams * r.kcalPerG));
 
@@ -285,12 +286,12 @@ function MacroPage() {
 
     // ── Target weight (#193): from where the trend is today at the planned rate ──
     const targetKg = saved.goal === "maintain" ? null : parse(target);
-    const targetError = targetKg !== null ? targetProblem(saved.goal, w, targetKg) : target.trim() ? "Type a weight in kg." : null;
+    const targetError = targetKg !== null ? targetProblem(saved.goal, w, targetKg) : target.trim() ? t("Type a weight in kg.") : null;
     const targetWeeks = plan && w && targetKg !== null && !targetError ? weeksToTarget(w, realKgPerWeek, targetKg) : null;
     const arrival = targetWeeks !== null ? arrivalDate(new Date(), targetWeeks) : null;
     const targetHint = arrival && targetWeeks !== null
-        ? `Around ${formatArrival(arrival)}, in ${Math.max(1, Math.round(targetWeeks))} ${Math.round(targetWeeks) === 1 ? "week" : "weeks"}`
-        : "Optional. Bloom moves you to maintenance once you're there.";
+        ? t("Around {value}, in {value2} {value3}", { value: formatArrival(arrival), value2: Math.max(1, Math.round(targetWeeks)), value3: Math.round(targetWeeks) === 1 ? t("week") : t("weeks") })
+        : t("Optional. Bloom moves you to maintenance once you're there.");
 
     // Only open by itself when a number is missing that the target can't do without.
     const youMissing = !!user && !plan;
@@ -298,62 +299,62 @@ function MacroPage() {
 
     return (
         <div className="insights-page tool-page">
-            <PageHeader title="Macro calculator" subtitle="A daily calorie and macro target, worked out from your own numbers" />
+            <PageHeader title={t("Macro calculator")} subtitle={t("A daily calorie and macro target, worked out from your own numbers")} />
 
             <div className="tool-body">
                 <div className={`tool-peek${heroShown ? " away" : ""}`} aria-hidden>
-                    <span>{plan ? `P ${plan.macros.proteinG} · F ${plan.macros.fatG} · C ${plan.macros.carbsG} g` : "Daily target"}</span>
+                    <span>{plan ? `P ${plan.macros.proteinG} · F ${plan.macros.fatG} · C ${plan.macros.carbsG} g` : t("Daily target")}</span>
                     <b>{plan ? `${kcal(plan.kcal)} kcal` : "—"}</b>
                 </div>
-                <Card as="aside" className="tool-rail" aria-label="Your numbers and goal">
+                <Card as="aside" className="tool-rail" aria-label={t("Your numbers and goal")}>
                     <div className="tool-you">
                         <div className="tool-you-head">
-                            <span className="tool-group-label">You</span>
+                            <span className="tool-group-label">{t("You")}</span>
                             {!youMissing && (
-                                <Button variant="link" onClick={() => setEditingYou(e => !e)} aria-expanded={showYouFields}>{showYouFields ? "Done" : "Edit"}</Button>
+                                <Button variant="link" onClick={() => setEditingYou(e => !e)} aria-expanded={showYouFields}>{showYouFields ? t("Done") : t("Edit")}</Button>
                             )}
                         </div>
                         {!showYouFields ? (
                             <StatGrid stats={[
                                 {
-                                    label: "Weight", value: w ? num(w) : "—", unit: w ? "kg" : undefined, tone: staleWeight ? "warn" : undefined,
-                                    note: staleWeight && lastWeighIn && weighInAge !== null ? <span title={`Last weigh-in: ${formatEntryDate(lastWeighIn.date)}`}>{ago(weighInAge)}</span> : undefined,
+                                    label: t("Weight"), value: w ? num(w) : "—", unit: w ? "kg" : undefined, tone: staleWeight ? "warn" : undefined,
+                                    note: staleWeight && lastWeighIn && weighInAge !== null ? <span title={t("Last weigh-in: {value}", { value: formatEntryDate(lastWeighIn.date) })}>{ago(weighInAge)}</span> : undefined,
                                     action: staleWeight ? <LogWeightButton onLogged={handleLogged} className="tool-you-log" /> : undefined,
                                 },
-                                { label: "Height", value: h ? num(h, 0) : "—", unit: h ? "cm" : undefined },
-                                ...(bf !== null ? [{ label: "Body fat", value: num(bf), unit: "%" }] : []),
-                                { label: "Sex", value: sex ?? "—" },
-                                { label: "Age", value: age !== null ? age : "—" },
+                                { label: t("Height"), value: h ? num(h, 0) : "—", unit: h ? "cm" : undefined },
+                                ...(bf !== null ? [{ label: t("Body fat"), value: num(bf), unit: "%" }] : []),
+                                { label: t("Sex"), value: sex ?? "—" },
+                                { label: t("Age"), value: age !== null ? age : "—" },
                             ]} />
                         ) : (
                             <div className="tool-you-fields">
-                                <Field label="Weight"><Input inputMode="decimal" value={weight} placeholder="0" suffix="kg" onChange={e => setWeight(e.target.value)} /></Field>
-                                <Field label="Height"><Input inputMode="numeric" value={height} placeholder="0" suffix="cm" onChange={e => setHeight(e.target.value)} /></Field>
-                                <Field label="Body fat" hint="Optional"><Input inputMode="decimal" value={bodyFat} placeholder="—" suffix="%" onChange={e => setBodyFat(e.target.value)} /></Field>
-                                <Field label="Sex">
-                                    <Segmented label="Sex" fill value={sex ?? ""} onChange={v => setPickedSex(v as Sex)}
-                                        options={[{ value: "Male", label: "Male" }, { value: "Female", label: "Female" }]} />
+                                <Field label={t("Weight")}><Input inputMode="decimal" value={weight} placeholder="0" suffix="kg" onChange={e => setWeight(e.target.value)} /></Field>
+                                <Field label={t("Height")}><Input inputMode="numeric" value={height} placeholder="0" suffix="cm" onChange={e => setHeight(e.target.value)} /></Field>
+                                <Field label={t("Body fat")} hint={t("Optional")}><Input inputMode="decimal" value={bodyFat} placeholder="—" suffix="%" onChange={e => setBodyFat(e.target.value)} /></Field>
+                                <Field label={t("Sex")}>
+                                    <Segmented label={t("Sex")} fill value={sex ?? ""} onChange={v => setPickedSex(v as Sex)}
+                                        options={[{ value: "Male", label: t("Male") }, { value: "Female", label: t("Female") }]} />
                                 </Field>
                             </div>
                         )}
                         {(sexChanged || heightChanged) && (
                             <div className="tool-you-save">
-                                {profileSaving === "failed" && <span className="ui-field-hint error" role="alert">Couldn't save. Try again.</span>}
-                                <Button variant="link" busy={profileSaving === "busy"} onClick={saveToProfile}>Save to profile</Button>
+                                {profileSaving === "failed" && <span className="ui-field-hint error" role="alert">{t("Couldn't save. Try again.")}</span>}
+                                <Button variant="link" busy={profileSaving === "busy"} onClick={saveToProfile}>{t("Save to profile")}</Button>
                             </div>
                         )}
-                        {age === null && <p className="tool-hint">Add your date of birth in your <Link to="/profile/body">profile</Link>.</p>}
+                        {age === null && <p className="tool-hint">{t("Add your date of birth in your")}{" "}<Link to="/profile/body">{t("profile")}</Link>.</p>}
                     </div>
 
                     <div className="tool-field">
-                        <span>Goal</span>
-                        <Segmented label="Goal" fill value={saved.goal} onChange={pickGoal} options={GOALS} />
+                        <span>{t("Goal")}</span>
+                        <Segmented label={t("Goal")} fill value={saved.goal} onChange={pickGoal} options={GOALS} />
                     </div>
 
                     {saved.goal !== "maintain" && (
                         <div className="tool-field">
-                            <span>Rate <em>per week</em></span>
-                            <Segmented label="Rate per week" fill className="two-line" value={String(saved.rate)} onChange={r => save({ rate: Number(r) })}
+                            <span>{t("Rate")}{" "}<em>{t("per week")}</em></span>
+                            <Segmented label={t("Rate per week")} fill className="two-line" value={String(saved.rate)} onChange={r => save({ rate: Number(r) })}
                                 options={RATES[saved.goal].map(r => ({
                                     value: String(r),
                                     label: w ? <>{signed((w * (saved.goal === "lose" ? -r : r)) / 100, 1)} kg<small>{num(r, 2)}%</small></> : `${num(r, 2)}%`,
@@ -362,25 +363,25 @@ function MacroPage() {
                     )}
 
                     {saved.goal !== "maintain" && (
-                        <Field label="Target weight" error={targetError} hint={targetHint}>
+                        <Field label={t("Target weight")} error={targetError} hint={targetHint}>
                             <Input inputMode="decimal" value={target} placeholder="—" suffix="kg" onChange={e => typeTarget(e.target.value)} />
                         </Field>
                     )}
 
                     <div className="tool-field">
                         <span className="tool-label-hint">
-                            Protein <em>g per kg</em>
-                            <InfoHint title="Protein" label="How much protein?">
-                                <p>1.4–2.0 g per kg covers muscle building for most people who lift (ISSN). In a deficit, around 2.2 g per kg helps keep muscle while you lose fat.</p>
+                            {t("Protein")}{" "}<em>{t("g per kg")}</em>
+                            <InfoHint title={t("Protein")} label={t("How much protein?")}>
+                                <p>{t("1.4–2.0 g per kg covers muscle building for most people who lift (ISSN). In a deficit, around 2.2 g per kg helps keep muscle while you lose fat.")}</p>
                             </InfoHint>
                         </span>
-                        <Segmented label="Protein per kg" fill value={String(proteinPerKg)} onChange={p => save({ protein: Number(p) })}
+                        <Segmented label={t("Protein per kg")} fill value={String(proteinPerKg)} onChange={p => save({ protein: Number(p) })}
                             options={PROTEIN_OPTIONS.map(p => ({ value: String(p), label: num(p), suggested: p === recommendedProtein }))} />
                     </div>
 
                     {!measured && (
                         <div className="tool-field">
-                            <span>Activity</span>
+                            <span>{t("Activity")}</span>
                             <ActivityPicker value={activeKey} suggested={suggestedActivity} onChange={k => setActivity(k as ActivityKey)}
                                 options={ACTIVITY_LEVELS.map(a => ({ key: a.key, label: a.label, desc: ACTIVITY_DESC[a.key] }))} />
                         </div>
@@ -389,42 +390,41 @@ function MacroPage() {
 
                 <div className="tool-main">
                     <div ref={hero}>
-                    <Card as="section" className="tool-hero" aria-live="polite" aria-label="Daily target">
+                    <Card as="section" className="tool-hero" aria-live="polite" aria-label={t("Daily target")}>
                         <div className="tool-hero-main">
-                            <span className="tool-result-label">Daily target</span>
+                            <span className="tool-result-label">{t("Daily target")}</span>
                             {plan ? (
                                 <>
                                     <p className="tool-result-value">{kcal(plan.kcal)}<span className="tool-result-range">kcal</span></p>
                                     <p className="tool-sum">
                                         <span className="tool-label-hint">
-                                            Maintenance {kcal(plan.maintenance)}
-                                            <InfoHint title="Maintenance" label="How is maintenance worked out?">
+                                            {t("Maintenance {value}", { value: kcal(plan.maintenance) })}
+                                            <InfoHint title={t("Maintenance")} label={t("How is maintenance worked out?")}>
                                                 {measured ? (
                                                     <p>
-                                                        Measured from your food log and weight, {QUALITY[measured.quality] ?? "an estimate"}. The weekly check-in starts from the same number.
+                                                        {t("Measured from your food log and weight,")}{" "}{QUALITY[measured.quality] ?? t("an estimate")}{t(". The weekly check-in starts from the same number.")}
                                                     </p>
                                                 ) : (
                                                     <p>
-                                                        Resting energy {kcal(plan.bmr)} kcal ({plan.formula === "katch" ? "Katch-McArdle, from your lean mass" : "Mifflin-St Jeor, from weight, height, age and sex"}),
-                                                        times {activityFactor(activeKey)} for {activeLevel.label.toLowerCase()} activity.
+                                                        {t("Resting energy {value} kcal (", { value: kcal(plan.bmr) })}{plan.formula === "katch" ? t("Katch-McArdle, from your lean mass") : t("Mifflin-St Jeor, from weight, height, age and sex")}{t("), times {value} for {value2} activity.", { value: activityFactor(activeKey), value2: activeLevel.label.toLowerCase() })}
                                                     </p>
                                                 )}
                                                 <MethodLink to="expenditure" />
                                             </InfoHint>
                                         </span>
-                                        {change !== 0 && <> {change < 0 ? "−" : "+"} {kcal(Math.abs(change))} {change < 0 ? "deficit" : "surplus"}</>}
-                                        {realKgPerWeek !== 0 && <span className="tool-sum-rate"> · {signed(realKgPerWeek, 1)} kg a week</span>}
-                                        {arrival && targetKg !== null && <span className="tool-sum-rate"> · {num(targetKg)} kg by {formatArrival(arrival)}</span>}
+                                        {change !== 0 && <> {change < 0 ? "−" : "+"} {kcal(Math.abs(change))} {change < 0 ? t("deficit") : t("surplus")}</>}
+                                        {realKgPerWeek !== 0 && <span className="tool-sum-rate">{" "}{t("· {value} kg a week", { value: signed(realKgPerWeek, 1) })}</span>}
+                                        {arrival && targetKg !== null && <span className="tool-sum-rate">{" "}{t("· {value} kg by {value2}", { value: num(targetKg), value2: formatArrival(arrival) })}</span>}
                                     </p>
-                                    {canPlan && currentKcal !== null && currentKcal !== plan.kcal && <p className="tool-muted">Your target now is {kcal(currentKcal)} kcal.</p>}
+                                    {canPlan && currentKcal !== null && currentKcal !== plan.kcal && <p className="tool-muted">{t("Your target now is {value} kcal.", { value: kcal(currentKcal) })}</p>}
                                     {plan.capped && (
-                                        <p className="tool-note">{saved.goal === "lose" ? "That rate" : "Your maintenance"} would put you under 1.1 × your resting energy, so this is the lowest target Bloom gives. {saved.goal === "lose" ? "Pick a slower rate." : "Days you didn't log in full can make it read too low."}</p>
+                                        <p className="tool-note">{saved.goal === "lose" ? t("That rate") : t("Your maintenance")}{" "}{t("would put you under 1.1 × your resting energy, so this is the lowest target Bloom gives.")}{" "}{saved.goal === "lose" ? t("Pick a slower rate.") : t("Days you didn't log in full can make it read too low.")}</p>
                                     )}
                                 </>
                             ) : (
                                 <>
                                     <p className="tool-result-value tool-result-empty">—</p>
-                                    <p className="tool-muted">Add {missing} to work out a target.</p>
+                                    <p className="tool-muted">{t("Add {missing} to work out a target.", { missing: missing ?? "" })}</p>
                                 </>
                             )}
                         </div>
@@ -433,9 +433,9 @@ function MacroPage() {
                     </Card>
                     </div>
 
-                    <Card as="section" aria-label="Macros per day">
-                        <CardHeader title="Macros per day" action={<Segmented label="Meals a day" size="sm" value={String(saved.meals)} onChange={m => save({ meals: Number(m) })}
-                            options={MEALS.map(m => ({ value: String(m), label: `${m} meals` }))} />} />
+                    <Card as="section" aria-label={t("Macros per day")}>
+                        <CardHeader title={t("Macros per day")} action={<Segmented label={t("Meals a day")} size="sm" value={String(saved.meals)} onChange={m => save({ meals: Number(m) })}
+                            options={MEALS.map(m => ({ value: String(m), label: t("{m} meals", { m }) }))} />} />
                         {plan ? (
                             <>
                                 <ul className="macro-figures">
@@ -443,25 +443,25 @@ function MacroPage() {
                                         <li key={r.key} className={`macro-figure ${r.key}`}>
                                             <span className="macro-figure-name"><span className="macro-dot" aria-hidden />{r.label}</span>
                                             <b>{r.grams} g</b>
-                                            <span>{Math.round(r.grams / saved.meals)} g a meal</span>
+                                            <span>{t("{value} g a meal", { value: Math.round(r.grams / saved.meals) })}</span>
                                         </li>
                                     ))}
                                 </ul>
-                                <div className="macro-stack" role="img" aria-label={`Share of calories: ${macroRows.map((r, i) => `${r.label} ${shares[i]}%`).join(", ")}`}>
+                                <div className="macro-stack" role="img" aria-label={t("Share of calories: {shares}", { shares: macroRows.map((r, i) => `${r.label} ${shares[i]}%`).join(", ") })}>
                                     {macroRows.map((r, i) => (
                                         <span key={r.key} className={r.key} style={{ flexGrow: shares[i] }}>{shares[i] >= 8 ? `${shares[i]}%` : ""}</span>
                                     ))}
                                 </div>
-                                {plan.macros.lowCarb && <p className="tool-note">Carbs end up under 2 g per kg at this target, which can make hard training feel heavy.</p>}
+                                {plan.macros.lowCarb && <p className="tool-note">{t("Carbs end up under 2 g per kg at this target, which can make hard training feel heavy.")}</p>}
                             </>
                         ) : (
-                            <p className="tool-muted">Your protein, fat and carbs show up here.</p>
+                            <p className="tool-muted">{t("Your protein, fat and carbs show up here.")}</p>
                         )}
                     </Card>
 
                     {plan && (
-                        <Card as="section" aria-label="Plan against your weight">
-                            <CardHeader title="Plan against your weight" />
+                        <Card as="section" aria-label={t("Plan against your weight")}>
+                            <CardHeader title={t("Plan against your weight")} />
                             {check && !staleWeight && <p className={`tool-check ${check.tone}`}>{check.text}</p>}
                             {showChart ? (
                                 <PlanChart points={recentWeights} kgPerWeek={realKgPerWeek} weeks={PROJECTION_WEEKS}
@@ -469,8 +469,8 @@ function MacroPage() {
                             ) : (
                                 <p className="tool-muted">
                                     {staleWeight
-                                        ? "No recent weigh-ins to compare with. Log your weight a few times a week and your trend shows up here."
-                                        : "Weigh in a few times over the next weeks and your trend shows up here, next to the plan."}
+                                        ? t("No recent weigh-ins to compare with. Log your weight a few times a week and your trend shows up here.")
+                                        : t("Weigh in a few times over the next weeks and your trend shows up here, next to the plan.")}
                                 </p>
                             )}
                         </Card>

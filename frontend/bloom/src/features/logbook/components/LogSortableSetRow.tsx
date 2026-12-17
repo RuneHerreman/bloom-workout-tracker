@@ -8,6 +8,7 @@ import SetMarkerButton from "./SetMarkerButton.tsx";
 import { markerShort } from "../logbookUtils.ts";
 import { GripVertical, X } from "lucide-react";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";
+import {t} from "../../../i18n/index.ts";
 
 export interface LogRowItem {
     id: string;
@@ -35,7 +36,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
     const isCardio = type === "Cardio";
     const short = markerShort(item.set.marker);
     const hint = item.set.hint;
-    const setLabel = number ? `set ${number}` : "warm-up set";
+    const setLabel = number ? t("set {number}", { number }) : t("warm-up set");
     const label = (field: string) => `${exerciseName}, ${setLabel}, ${field}`;
 
     // Touch: swipe the row left to show Remove (like Hevy); the × is hidden on touch screens so a tap meant for RIR
@@ -91,7 +92,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                             enterKeyHint="next"
                             min={0.01}
                             step={0.01}
-                            aria-label={label("distance in km")}
+                            aria-label={label(t("distance in km"))}
                             value={item.set.distance != null ? Math.round(item.set.distance * 100) / 100 : ""}
                             placeholder={hint?.distance != null ? String(Math.round(hint.distance * 100) / 100) : "0"}
                             onFocus={e => e.target.select()}
@@ -131,7 +132,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                             enterKeyHint="next"
                             step="any"
                             min={0}
-                            aria-label={label("weight in kg")}
+                            aria-label={label(t("weight in kg"))}
                             value={item.set.weight ?? ""}
                             placeholder={hint?.weight != null ? String(hint.weight) : "0"}                            onFocus={e => e.target.select()}
                             onChange={e => onSetChange(item.id, { ...item.set, weight: toNumber(e.target.value) })}
@@ -144,7 +145,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                         enterKeyHint="next"
                         min={0}
                         max={10}
-                        aria-label={label("reps in reserve")}
+                        aria-label={label(t("reps in reserve"))}
                         value={item.set.rir ?? ""}
                         placeholder={hint?.rir != null ? String(hint.rir) : "—"}
                         onFocus={e => e.target.select()}
@@ -154,8 +155,8 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
             )}
             {reveal !== 0 && (
                 <button type="button" className="set-swipe-remove" style={{ transform: `translateX(${SWIPE_OPEN + reveal}px)` }}
-                    aria-label={`Remove ${setLabel}`} onClick={() => { setOpen(false); onDelete(item.id); }}>
-                    Remove
+                    aria-label={t("Remove {setLabel}", { setLabel })} onClick={() => { setOpen(false); onDelete(item.id); }}>
+                    {t("Remove")}
                 </button>
             )}
             <span className="set-actions">
@@ -163,7 +164,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                     type="button"
                     className="set-delete"
                     tabIndex={-1}
-                    aria-label={`Remove ${setLabel}`}
+                    aria-label={t("Remove {setLabel}", { setLabel })}
                     onClick={() => onDelete(item.id)}
                 >
                     <X size={12} />
@@ -173,7 +174,7 @@ function LogSortableSetRow({ item, number, type, exerciseName, bodyweight = fals
                     {...attributes}
                     {...listeners}
                     tabIndex={-1}
-                    aria-label={`Reorder ${setLabel}`}
+                    aria-label={t("Reorder {setLabel}", { setLabel })}
                 >
                     <GripVertical size={14} />
                 </span>

@@ -2,13 +2,14 @@ import { useId, useState } from "react";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import type { CheckInAnswers } from "../../health/api.ts";
+import {t} from "../../../i18n/index.ts";
 
 const ITEMS: { key: keyof CheckInAnswers; label: string; low: string; high: string }[] = [
-    { key: "fatigue", label: "Fatigue", low: "Fresh", high: "Exhausted" },
-    { key: "sleepQuality", label: "Sleep quality", low: "Terrible", high: "Great" },
-    { key: "soreness", label: "Soreness", low: "None", high: "Very sore" },
-    { key: "stress", label: "Stress", low: "Relaxed", high: "Very stressed" },
-    { key: "mood", label: "Mood", low: "Very low", high: "Great" },
+    { key: "fatigue", label: t("Fatigue"), low: "Fresh", high: "Exhausted" },
+    { key: "sleepQuality", label: t("Sleep quality"), low: "Terrible", high: "Great" },
+    { key: "soreness", label: t("Soreness"), low: "None", high: t("Very sore") },
+    { key: "stress", label: t("Stress"), low: "Relaxed", high: t("Very stressed") },
+    { key: "mood", label: t("Mood"), low: t("Very low"), high: "Great" },
 ];
 
 interface ReadinessCheckInOverlayProps {
@@ -38,7 +39,7 @@ function ReadinessCheckInOverlay({ onSubmit, onSkip }: ReadinessCheckInOverlayPr
     }
 
     return (
-        <Overlay title="How do you feel?" onClose={onSkip}>
+        <Overlay title={t("How do you feel?")} onClose={onSkip}>
             <div className="check-in">
                 {ITEMS.map(item => (
                     <fieldset key={item.key} className="check-in-item">
@@ -60,10 +61,10 @@ function ReadinessCheckInOverlay({ onSubmit, onSkip }: ReadinessCheckInOverlayPr
                         <div className="check-in-ends" aria-hidden><span>{item.low}</span><span>{item.high}</span></div>
                     </fieldset>
                 ))}
-                {error && <p className="error-banner" role="alert">Your check-in couldn't be saved. Try again, or skip it.</p>}
+                {error && <p className="error-banner" role="alert">{t("Your check-in couldn't be saved. Try again, or skip it.")}</p>}
                 <div className="check-in-actions">
-                    <Button text="Skip" style="grey" disabled={saving} onClick={onSkip} />
-                    <Button text="Start session" style="green" disabled={!complete || saving} onClick={submit} />
+                    <Button text={t("Skip")} style="grey" disabled={saving} onClick={onSkip} />
+                    <Button text={t("Start session")} style="green" disabled={!complete || saving} onClick={submit} />
                 </div>
             </div>
         </Overlay>

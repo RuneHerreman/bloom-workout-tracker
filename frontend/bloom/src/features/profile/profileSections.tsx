@@ -1,12 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import { UserRound, Scale, Dumbbell, Link2, SlidersHorizontal } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 export const SECTIONS = [
-    { id: "account" as const, label: "Account", icon: UserRound },
-    { id: "body" as const, label: "Body", icon: Scale },
-    { id: "training" as const, label: "Training", icon: Dumbbell },
-    { id: "connections" as const, label: "Connections", icon: Link2 },
-    { id: "preferences" as const, label: "Preferences", icon: SlidersHorizontal },
+    { id: "account" as const, label: t("Account"), icon: UserRound },
+    { id: "body" as const, label: t("Body"), icon: Scale },
+    { id: "training" as const, label: t("Training"), icon: Dumbbell },
+    { id: "connections" as const, label: t("Connections"), icon: Link2 },
+    { id: "preferences" as const, label: t("Preferences"), icon: SlidersHorizontal },
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]["id"];
 

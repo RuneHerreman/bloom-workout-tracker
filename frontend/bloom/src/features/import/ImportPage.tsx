@@ -31,18 +31,17 @@ import {
 import "./import.css";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
+import {t, tn} from "../../i18n/index.ts";
 
 type Step = "file" | "exercises" | "review" | "importing" | "done";
 const STEPS: { id: Step; label: string }[] = [
-    { id: "file", label: "File" },
-    { id: "exercises", label: "Exercises" },
-    { id: "review", label: "Review" },
+    { id: "file", label: t("File") },
+    { id: "exercises", label: t("Exercises") },
+    { id: "review", label: t("Review") },
 ];
 
 /** A file with only a body log skips matching exercises. */
 const BODY_STEPS = STEPS.filter(s => s.id !== "exercises");
-
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 function ImportPage() {
     const navigate = useNavigate();
@@ -63,8 +62,8 @@ function ImportPage() {
     useEffect(() => {
         loadBody();
         Promise.all([searchExercises(), getLogs(), getTemplates()])
-            .then(([c, l, t]) => { setCatalog(c); setLogs(l); setTemplates(t); })
-            .catch(() => setError("Couldn't load your account. Check your connection and reload the page."));
+            .then(([c, l, one]) => { setCatalog(c); setLogs(l); setTemplates(one); })
+            .catch(() => setError(t("Couldn't load your account. Check your connection and reload the page.")));
     }, []);
 
     const [file, setFile] = useState<File | null>(null);
@@ -87,11 +86,11 @@ function ImportPage() {
         try {
             await undoImportBatch(id);
             // Reload what the page matches against, since workouts and exercises were removed.
-            const [c, l, t] = await Promise.all([searchExercises(), getLogs(), getTemplates()]);
-            setCatalog(c); setLogs(l); setTemplates(t);
+            const [c, l, one] = await Promise.all([searchExercises(), getLogs(), getTemplates()]);
+            setCatalog(c); setLogs(l); setTemplates(one);
             await loadBody();
         } catch {
-            setError("Couldn't undo that import. Try again.");
+            setError(t("Couldn't undo that import. Try again."));
         }
         await loadHistory();
     }
@@ -121,10 +120,10 @@ function ImportPage() {
         try {
             const p = await parseImportFile(f, { dateOrder: order, bodyUnit: unit, expect: macroFactor ? "macrofactor" : undefined });
             if (p.macroFactor && !nutrition) {
-                throw new ImportFileError("This is a MacroFactor export. Turn on Nutrition in your settings to import it.");
+                throw new ImportFileError(t("This is a MacroFactor export. Turn on Nutrition in your settings to import it."));
             }
             if (p.workouts.length === 0 && p.templates.length === 0 && p.body.length === 0 && !p.macroFactor) {
-                throw new ImportFileError("No workouts, templates or weigh-ins found in this file.");
+                throw new ImportFileError(t("No workouts, templates or weigh-ins found in this file."));
             }
             const pl = planImport(p, catalog, logs, templates);
             setFile(f);
@@ -140,7 +139,7 @@ function ImportPage() {
             setUnitConfirmed(unitOk);
             if (datesOk && unitOk) setStep(p.workouts.length === 0 && p.templates.length === 0 ? "review" : "exercises");
         } catch (e) {
-            setError(e instanceof ImportFileError ? e.message : e instanceof Error && e.message ? e.message : "Couldn't read this file.");
+            setError(e instanceof ImportFileError ? e.message : e instanceof Error && e.message ? e.message : t("Couldn't read this file."));
         }
     }
 
@@ -158,7 +157,7 @@ function ImportPage() {
         const exerciseIds: string[] = [];
         const templateIds: string[] = [];
         try {
-            setProgress("Adding new exercises");
+            setProgress(t("Adding new exercises"));
             const ids = new Map<string, string>();
             // Only exercises that end up in what's imported (not ones in skipped or rejected workouts).
             const used = new Set([...importable, ...usedTemplates].flatMap(w => w.exercises.map(e => keyOf(e.ref.name))));
@@ -167,7 +166,7 @@ function ImportPage() {
                 const d = choices.get(key)!.decision;
                 if (d.kind === "skip") continue;
                 if (d.kind === "existing") { ids.set(key, d.exerciseId!); continue; }
-                const made = await createCustomExercise({ name: d.name.trim(), description: `Imported from ${parsed.fileName}`, type: d.type, targetMuscles: d.muscles, bodyweightShare: d.bodyweightShare ?? null });
+                const made = await createCustomExercise({ name: d.name.trim(), description: t("Imported from {fileName}", { fileName: parsed.fileName }), type: d.type, targetMuscles: d.muscles, bodyweightShare: d.bodyweightShare ?? null });
                 ids.set(key, made.id);
                 exerciseIds.push(made.id);
             }
@@ -175,16 +174,16 @@ function ImportPage() {
 
             // Templates before workouts, so the import's history entry can include them.
             if (usedTemplates.length) {
-                setProgress("Adding templates");
-                for (const t of usedTemplates) {
-                    const kept = { ...t, exercises: t.exercises.filter(e => choices.get(keyOf(e.ref.name))?.decision.kind !== "skip") };
-                    templateIds.push(await createTemplate(t.name, toTemplateExercises(kept, idFor)));
+                setProgress(t("Adding templates"));
+                for (const one of usedTemplates) {
+                    const kept = { ...one, exercises: one.exercises.filter(e => choices.get(keyOf(e.ref.name))?.decision.kind !== "skip") };
+                    templateIds.push(await createTemplate(one.name, toTemplateExercises(kept, idFor)));
                 }
             }
 
             setProgress(importable.length
-                ? `Importing ${plural(importable.length, "workout")}${bodyPlan.fresh.length ? ` and ${plural(bodyPlan.fresh.length, "weigh-in")}` : ""}`
-                : `Importing ${plural(bodyPlan.fresh.length, "weigh-in")}`);
+                ? t("Importing {value}{value2}", { value: tn(importable.length, "{count} workout", "{count} workouts"), value2: bodyPlan.fresh.length ? t(" and {value}", { value: tn(bodyPlan.fresh.length, "{count} weigh-in", "{count} weigh-ins") }) : "" })
+                : t("Importing {value}", { value: tn(bodyPlan.fresh.length, "{count} weigh-in", "{count} weigh-ins") }));
             const result = await importLogs(toImportBodies(importable, idFor), {
                 fileName: parsed.fileName, createdExerciseIds: exerciseIds, createdTemplateIds: templateIds,
                 body: bodyPlan.fresh,
@@ -192,7 +191,7 @@ function ImportPage() {
             setDone({ result, templateIds, exerciseIds, undone: false });
             setStep("done");
         } catch {
-            setError("The import was interrupted. Try again: workouts and exercises that were already saved are skipped or matched by name.");
+            setError(t("The import was interrupted. Try again: workouts and exercises that were already saved are skipped or matched by name."));
             setStep("review");
         }
     }
@@ -202,14 +201,14 @@ function ImportPage() {
         const m = parsed.macroFactor;
         setStep("importing");
         setError(null);
-        setProgress(m.food.length ? `Importing ${m.food.length.toLocaleString("en-GB")} days of food` : "Importing your MacroFactor data");
+        setProgress(m.food.length ? t("Importing {value} days of food", { value: m.food.length.toLocaleString("en-GB") }) : t("Importing your MacroFactor data"));
         try {
             const result = await importMacroFactor({ fileName: parsed.fileName, food: m.food, weights: m.weights, expenditure: m.expenditure });
             setMfDone({ result, undone: false });
             setStep("done");
         } catch (e) {
             const message = (e as { error?: string } | null)?.error;
-            setError(message ?? "The import was interrupted. Try again: importing the same export twice doesn't add anything twice.");
+            setError(message ?? t("The import was interrupted. Try again: importing the same export twice doesn't add anything twice."));
             setStep("review");
         }
     }
@@ -217,12 +216,12 @@ function ImportPage() {
     async function undoMacroFactor() {
         if (!mfDone?.result.batchId) return;
         setStep("importing");
-        setProgress("Removing the imported food and weigh-ins");
+        setProgress(t("Removing the imported food and weigh-ins"));
         try {
             await undoImportBatch(mfDone.result.batchId);
             setMfDone({ ...mfDone, undone: true });
         } catch {
-            setError("Couldn't undo everything. Try again; what was already removed stays removed.");
+            setError(t("Couldn't undo everything. Try again; what was already removed stays removed."));
         }
         setStep("done");
     }
@@ -230,12 +229,12 @@ function ImportPage() {
     async function undo() {
         if (!done) return;
         setStep("importing");
-        setProgress("Removing the imported workouts");
+        setProgress(t("Removing the imported workouts"));
         try {
             if (done.result.batchId) await undoImportBatch(done.result.batchId);
             setDone({ ...done, undone: true });
         } catch {
-            setError("Couldn't undo everything. Try again; what was already removed stays removed.");
+            setError(t("Couldn't undo everything. Try again; what was already removed stays removed."));
         }
         setStep("done");
     }
@@ -246,13 +245,13 @@ function ImportPage() {
     return (
         <div className="imp">
             <HeaderComponent
-                title={macroFactor ? "Import from MacroFactor" : "Import"}
-                action={<Button variant="soft" to="/docs/import" newTab icon={<BookOpen aria-hidden />}>Import guide</Button>}
+                title={macroFactor ? t("Import from MacroFactor") : t("Import")}
+                action={<Button variant="soft" to="/docs/import" newTab icon={<BookOpen aria-hidden />}>{t("Import guide")}</Button>}
             />
 
             <div className="imp-body">
                 {step !== "done" && step !== "importing" && (
-                    <ol className="imp-stepper" aria-label="Steps">
+                    <ol className="imp-stepper" aria-label={t("Steps")}>
                         {steps.map((s, i) => (
                             <li key={s.id} className={i < stepIndex ? "past" : i === stepIndex ? "current" : ""} aria-current={i === stepIndex ? "step" : undefined}>
                                 <span className="imp-step-dot">{i < stepIndex ? <Check size={12} /> : i + 1}</span>
@@ -284,10 +283,10 @@ function ImportPage() {
                 {step === "exercises" && plan && (
                     keys.length === 0 ? (
                         <Card as="div" className="imp-center">
-                            <p>{plan.newWorkouts.length === 0 ? "Everything in this file is already in your account." : "No exercises to match."}</p>
+                            <p>{plan.newWorkouts.length === 0 ? t("Everything in this file is already in your account.") : t("No exercises to match.")}</p>
                             <div className="imp-row">
-                                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={reset}>Choose another file</Button>
-                                {plan.newWorkouts.length > 0 && <Button variant="primary" iconEnd={<ArrowRight aria-hidden />} onClick={() => setStep("review")}>Review import</Button>}
+                                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={reset}>{t("Choose another file")}</Button>
+                                {plan.newWorkouts.length > 0 && <Button variant="primary" iconEnd={<ArrowRight aria-hidden />} onClick={() => setStep("review")}>{t("Review import")}</Button>}
                             </div>
                         </Card>
                     ) : (
@@ -339,7 +338,7 @@ function ImportPage() {
                     <Card as="div" className="imp-center" role="status">
                         <Loader2 size={28} className="imp-spin" />
                         <p>{progress}…</p>
-                        <p className="imp-muted small">Keep this page open.</p>
+                        <p className="imp-muted small">{t("Keep this page open.")}</p>
                     </Card>
                 )}
 

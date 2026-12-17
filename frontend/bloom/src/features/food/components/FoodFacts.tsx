@@ -3,6 +3,7 @@ import type { NutrientsData, NutritionTargetsData } from "../types.ts";
 import { addNutrients, fill, formatKcal } from "../foodMath.ts";
 import { MACROS, NUTRIENT_ROWS } from "./Macro.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
+import {t} from "../../../i18n/index.ts";
 
 const grams1 = (g: number) => (Math.round(g * 10) / 10).toLocaleString("en-GB");
 
@@ -14,7 +15,7 @@ export function FoodFacts({ n }: { n: NutrientsData }) {
     const macroKcal = MACROS.reduce((sum, m) => sum + n[m.key] * m.kcalPerG, 0);
     return (
         <dl className="food-facts" aria-live="polite">
-            <div className="food-facts-kcal"><dt>Calories</dt><dd><b>{formatKcal(n.kcal)}</b></dd></div>
+            <div className="food-facts-kcal"><dt>{t("Calories")}</dt><dd><b>{formatKcal(n.kcal)}</b></dd></div>
             {MACROS.map(m => {
                 const share = macroKcal > 0 ? Math.round((n[m.key] * m.kcalPerG / macroKcal) * 100) : 0;
                 return (
@@ -22,7 +23,7 @@ export function FoodFacts({ n }: { n: NutrientsData }) {
                     <div key={m.key} className={`food-facts-macro ${m.cls}`}>
                         <dt>{m.label}</dt>
                         <dd className="food-facts-amount"><b>{grams1(n[m.key])}</b><span className="sr-only"> g</span></dd>
-                        <dd className="food-facts-share">{share}%<span className="sr-only"> of calories</span></dd>
+                        <dd className="food-facts-share">{share}%<span className="sr-only">{" "}{t("of calories")}</span></dd>
                     </div>
                 );
             })}
@@ -55,9 +56,9 @@ export function TargetImpact({ n, day, targets }: { n: NutrientsData; day: Nutri
     return (
         <section className="food-impact" aria-labelledby="food-impact-heading">
             <div className="food-section-head">
-                <h3 id="food-impact-heading" className="food-section-title">{targets ? "Impact on targets" : "Share of the day"}</h3>
-                {targets && <ScopeSwitch label="Show" value={scope} onChange={setScope}
-                    options={[{ value: "food", label: "Food" }, { value: "day", label: "Day" }]} />}
+                <h3 id="food-impact-heading" className="food-section-title">{targets ? t("Impact on targets") : t("Share of the day")}</h3>
+                {targets && <ScopeSwitch label={t("Show")} value={scope} onChange={setScope}
+                    options={[{ value: "food", label: t("Food") }, { value: "day", label: t("Day") }]} />}
             </div>
             <ul>
                 {NUTRIENT_ROWS.map(r => {

@@ -9,6 +9,8 @@ interface PreferencesContextType {
     preferences: Preferences;
     /** False until the user's own settings arrived; until then the ones from the last visit apply (the defaults on a new device). */
     loaded: boolean;
+    /** True once the request for them ended, whether it worked or not. */
+    settled: boolean;
     /** Saves `patch` (optimistically); rejects and rolls back when the server refuses. */
     update: (patch: PreferencesPatch) => Promise<void>;
 }
@@ -21,12 +23,14 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         return last ? withDefaults(last) : DEFAULT_PREFERENCES;
     });
     const [loaded, setLoaded] = useState(false);
+    const [settled, setSettled] = useState(false);
 
     useEffect(() => {
         let alive = true;
         getPreferences()
             .then(p => { if (alive) { setPreferences(p); setLoaded(true); } })
-            .catch(() => { /* keep the defaults; the next page load tries again */ });
+            .catch(() => { /* keep the defaults; the next page load tries again */ })
+            .finally(() => { if (alive) setSettled(true); });
         return () => { alive = false; };
     }, []);
 
@@ -44,7 +48,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    const value = useMemo(() => ({ preferences, loaded, update }), [preferences, loaded, update]);
+    const value = useMemo(() => ({ preferences, loaded, settled, update }), [preferences, loaded, settled, update]);
     return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
 

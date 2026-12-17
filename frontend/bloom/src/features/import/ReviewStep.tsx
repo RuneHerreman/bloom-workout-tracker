@@ -11,8 +11,8 @@ import StatGrid from "../../components/ui/StatGrid.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import Card from "../../components/ui/Card.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t, tn} from "../../i18n/index.ts";
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fmtDate = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 // ── Step 3: review ────────────────────────────────────────────────────────────
@@ -71,28 +71,28 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
         <div className="imp-step">
             <div className="imp-review">
                 <div className="imp-review-main">
-                    <Card as="section" aria-label="In this file">
+                    <Card as="section" aria-label={t("In this file")}>
                         <StatGrid stats={[
-                            { label: "New workouts", value: importable.length, note: from && to ? [...new Set([fmtDate(from), fmtDate(to)])].join(" to ") : undefined },
-                            { label: "Sets", value: sets.toLocaleString("en-GB"), note: `across ${plural(keys.length, "exercise")}` },
-                            { label: "New exercises", value: newExercises.length, note: `${matched} matched to yours` },
-                            ...(duplicates > 0 ? [{ label: "Already in Bloom", value: duplicates, note: "skipped" }] : []),
+                            { label: t("New workouts"), value: importable.length, note: from && to ? [...new Set([fmtDate(from), fmtDate(to)])].join(" to ") : undefined },
+                            { label: t("Sets"), value: sets.toLocaleString("en-GB"), note: t("across {value}", { value: tn(keys.length, "{count} exercise", "{count} exercises") }) },
+                            { label: t("New exercises"), value: newExercises.length, note: t("{matched} matched to yours", { matched }) },
+                            ...(duplicates > 0 ? [{ label: t("Already in Bloom"), value: duplicates, note: "skipped" }] : []),
                         ]} />
                     </Card>
 
                     {!!parsed.unusedColumns?.length && (
                         <Card as="div" className="imp-warn">
-                            <p className="imp-warn-title"><AlertTriangle size={15} /> {parsed.unusedColumns.length === 1 ? "Column" : "Columns"} Bloom doesn't know</p>
-                            <p className="imp-muted">{parsed.unusedColumns.join(", ")}. Rename {parsed.unusedColumns.length === 1 ? "it" : "them"} if the data should come along.</p>
+                            <p className="imp-warn-title"><AlertTriangle size={15} /> {parsed.unusedColumns.length === 1 ? t("Column") : t("Columns")}{" "}{t("Bloom doesn't know")}</p>
+                            <p className="imp-muted">{tn(parsed.unusedColumns.length, "{columns}. Rename it if the data should come along.", "{columns}. Rename them if the data should come along.").replace("{columns}", parsed.unusedColumns.join(", "))}</p>
                         </Card>
                     )}
 
                     {months.length > 1 && (
                         <Card as="div" >
-                            <p className="imp-eyebrow">Workouts per month</p>
-                            <div className="imp-months" role="img" aria-label="Workouts per month in this import">
+                            <p className="imp-eyebrow">{t("Workouts per month")}</p>
+                            <div className="imp-months" role="img" aria-label={t("Workouts per month in this import")}>
                                 {months.map(m => (
-                                    <div key={m.key} className="imp-month" title={`${m.label}: ${plural(m.count, "workout")}`}>
+                                    <div key={m.key} className="imp-month" title={`${m.label}: ${tn(m.count, "{count} workout", "{count} workouts")}`}>
                                         <span style={{ height: `${(m.count / peak) * 100}%` }} />
                                     </div>
                                 ))}
@@ -103,31 +103,31 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
 
                     {fixable.filledReps.sets + fixable.zeroWeights.sets > 0 && (
                         <Card as="div" className="imp-fixes">
-                            <p className="imp-eyebrow">Missing values</p>
+                            <p className="imp-eyebrow">{t("Missing values")}</p>
                             <Checkbox checked={fixes.fillReps} onChange={e => setFixes({ ...fixes, fillReps: e.target.checked })} label={<>
-                                Fill in missing reps with your usual reps
-                                {fixable.filledReps.sets > 0 && <small> · {plural(fixable.filledReps.sets, "set")} in {plural(fixable.filledReps.workouts, "workout")}</small>}
+                                {t("Fill in missing reps with your usual reps")}
+                                {fixable.filledReps.sets > 0 && <small>{" "}{t("· {value} in {value2}", { value: tn(fixable.filledReps.sets, "{count} set", "{count} sets"), value2: tn(fixable.filledReps.workouts, "{count} workout", "{count} workouts") })}</small>}
                             </>} />
                             <Checkbox checked={fixes.zeroWeight} onChange={e => setFixes({ ...fixes, zeroWeight: e.target.checked })} label={<>
-                                Log sets without a weight as bodyweight (0 kg)
-                                {fixable.zeroWeights.sets > 0 && <small> · {plural(fixable.zeroWeights.sets, "set")} in {plural(fixable.zeroWeights.workouts, "workout")}</small>}
+                                {t("Log sets without a weight as bodyweight (0 kg)")}
+                                {fixable.zeroWeights.sets > 0 && <small>{" "}{t("· {value} in {value2}", { value: tn(fixable.zeroWeights.sets, "{count} set", "{count} sets"), value2: tn(fixable.zeroWeights.workouts, "{count} workout", "{count} workouts") })}</small>}
                             </>} />
                         </Card>
                     )}
 
                     {(rejected.length > 0 || parsed.warnings.length > 0 || prepared.emptied > 0) && (
                         <Card as="div" className="imp-warn">
-                            <p className="imp-warn-title"><AlertTriangle size={15} /> Not imported</p>
+                            <p className="imp-warn-title"><AlertTriangle size={15} />{" "}{t("Not imported")}</p>
                             {rejected.length > 0 && (
                                 <details>
-                                    <summary>{plural(rejected.length, "workout")} with sets Bloom can't store</summary>
+                                    <summary>{t("{value} with sets Bloom can't store", { value: tn(rejected.length, "{count} workout", "{count} workouts") })}</summary>
                                     <ul>{rejected.slice(0, 30).map((r, i) => <li key={i}><b>{r.workout.name}</b> ({fmtDate(r.workout.loggedAt)}): {r.problems.join("; ")}</li>)}</ul>
                                 </details>
                             )}
-                            {prepared.emptied > 0 && <p className="imp-muted small">{plural(prepared.emptied, "workout")} only had skipped exercises.</p>}
+                            {prepared.emptied > 0 && <p className="imp-muted small">{t("{value} only had skipped exercises.", { value: tn(prepared.emptied, "{count} workout", "{count} workouts") })}</p>}
                             {parsed.warnings.length > 0 && (
                                 <details>
-                                    <summary>{plural(parsed.warnings.length, "row")} couldn't be read</summary>
+                                    <summary>{t("{value} couldn't be read", { value: tn(parsed.warnings.length, "{count} row", "{count} rows") })}</summary>
                                     <ul>{parsed.warnings.slice(0, 30).map((w, i) => <li key={i}>{w}</li>)}</ul>
                                 </details>
                             )}
@@ -138,9 +138,9 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                         <Card as="div" className="imp-body-line">
                             <Scale size={16} aria-hidden />
                             <span>
-                                <b>Body log: {plural(body.fresh.length, "new weigh-in")}</b>
-                                {body.fresh.some(d => d.bodyFatPct != null) && <> · {body.fresh.filter(d => d.bodyFatPct != null).length} with body fat</>}
-                                {body.already > 0 && <small> · {body.already} {body.already === 1 ? "day is" : "days are"} already in your log and stay as they are</small>}
+                                <b>{t("Body log: {value}", { value: tn(body.fresh.length, "{count} new weigh-in", "{count} new weigh-ins") })}</b>
+                                {body.fresh.some(d => d.bodyFatPct != null) && <>{" "}{t("· {count} with body fat", { count: body.fresh.filter(d => d.bodyFatPct != null).length })}</>}
+                                {body.already > 0 && <small> · {body.already} {body.already === 1 ? t("day is") : t("days are")}{" "}{t("already in your log and stay as they are")}</small>}
                             </span>
                         </Card>
                     )}
@@ -148,14 +148,14 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                     {templates + existingTemplates > 0 && (
                         <Card as="div" className="imp-check">
                             <Checkbox checked={withTemplates} onChange={e => setWithTemplates(e.target.checked)}
-                                label={<>Also add {plural(templates, "template")}{existingTemplates > 0 && <small> · {existingTemplates} you already have stay as they are</small>}</>} />
+                                label={<>{t("Also add {value}", { value: tn(templates, "{count} template", "{count} templates") })}{existingTemplates > 0 && <small>{" "}{t("· {existingTemplates} you already have stay as they are", { existingTemplates })}</small>}</>} />
                         </Card>
                     )}
                 </div>
 
                 {preview && (
                     <Card as="aside" className="imp-preview">
-                        <p className="imp-eyebrow">How it will look · most recent workout</p>
+                        <p className="imp-eyebrow">{t("How it will look · most recent workout")}</p>
                         <h3>{preview.name}</h3>
                         <p className="imp-muted small">{preview.loggedAt.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, {preview.loggedAt.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}</p>
                         <ul className="imp-preview-list">
@@ -165,7 +165,7 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                                     <li key={i}>
                                         <div className="imp-preview-ex">
                                             <b>{name}</b>
-                                            {name.toLowerCase() !== e.ref.name.trim().toLowerCase() && <small>from “{e.ref.name}”</small>}
+                                            {name.toLowerCase() !== e.ref.name.trim().toLowerCase() && <small>{t("from “{name}”", { name: e.ref.name })}</small>}
                                         </div>
                                         <div className="imp-preview-sets">
                                             {e.sets.map((s, j) => (
@@ -182,11 +182,11 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                 )}
             </div>
 
-            <div className="imp-footer" role="group" aria-label="Actions">
-                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>Back</Button>
-                {unchecked > 0 && <span className="imp-muted imp-footer-note">{plural(unchecked, "exercise")} not checked</span>}
+            <div className="imp-footer" role="group" aria-label={t("Actions")}>
+                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>{t("Back")}</Button>
+                {unchecked > 0 && <span className="imp-muted imp-footer-note">{t("{value} not checked", { value: tn(unchecked, "{count} exercise", "{count} exercises") })}</span>}
                 <Button variant="primary" disabled={(importable.length === 0 && body.fresh.length === 0) || problems > 0} icon={<Upload aria-hidden />} onClick={onImport}>
-                    Import {importable.length ? plural(importable.length, "workout") : plural(body.fresh.length, "weigh-in")}
+                    {t("Import")}{" "}{importable.length ? tn(importable.length, "{count} workout", "{count} workouts") : tn(body.fresh.length, "{count} weigh-in", "{count} weigh-ins")}
                 </Button>
             </div>
         </div>

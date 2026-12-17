@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import { getFoods } from "./api.ts";
+import {t} from "../../i18n/index.ts";
 
 /**
  * The pictures a food can have, grouped like MacroFactor's icon picker. Colour emoji: every device draws them, they
  * need no image files, and one is stored per food as plain text.
  */
 export const ICON_GROUPS: { name: string; icons: string[] }[] = [
-    { name: "Baked goods", icons: ["🍞", "🥖", "🥐", "🥯", "🥨", "🫓", "🧇", "🥞", "🍰", "🎂", "🧁", "🥧", "🍪", "🍩"] },
+    { name: t("Baked goods"), icons: ["🍞", "🥖", "🥐", "🥯", "🥨", "🫓", "🧇", "🥞", "🍰", "🎂", "🧁", "🥧", "🍪", "🍩"] },
     { name: "Meats", icons: ["🍗", "🍖", "🥩", "🥓", "🌭", "🍔", "🥙", "🌯", "🌮", "🥪", "🍢"] },
     { name: "Seafood", icons: ["🐟", "🍣", "🍤", "🦐", "🦞", "🦀", "🦑", "🐙", "🦪"] },
     { name: "Vegetables", icons: ["🥦", "🥕", "🥬", "🥒", "🌽", "🍅", "🫑", "🌶️", "🥔", "🍠", "🧅", "🧄", "🍄", "🫛", "🥑", "🍆", "🥗"] },
     { name: "Fruit", icons: ["🍎", "🍏", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🫐", "🍒", "🍑", "🥭", "🍍", "🥝", "🥥"] },
-    { name: "Dairy & eggs", icons: ["🥛", "🧀", "🥚", "🍳", "🧈", "🍦", "🍨"] },
-    { name: "Grains & pasta", icons: ["🍚", "🍝", "🍜", "🥣", "🌾", "🍕", "🍟", "🥟", "🫘", "🥜", "🌰"] },
+    { name: t("Dairy & eggs"), icons: ["🥛", "🧀", "🥚", "🍳", "🧈", "🍦", "🍨"] },
+    { name: t("Grains & pasta"), icons: ["🍚", "🍝", "🍜", "🥣", "🌾", "🍕", "🍟", "🥟", "🫘", "🥜", "🌰"] },
     { name: "Sweets", icons: ["🍫", "🍬", "🍭", "🍿", "🍯", "🍮", "🍧"] },
     { name: "Drinks", icons: ["☕", "🍵", "🧃", "🥤", "🧋", "🍺", "🍷", "🥂", "🍸", "🍹", "🧉", "💧"] },
     { name: "Meals", icons: ["🍲", "🍛", "🥘", "🫕", "🍱", "🥡", "🍽️", "🧂", "🫙"] },

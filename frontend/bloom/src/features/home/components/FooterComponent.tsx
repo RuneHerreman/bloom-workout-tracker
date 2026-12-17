@@ -1,4 +1,5 @@
-function FooterComponent() {
+
+import {t} from "../../../i18n/index.ts";function FooterComponent() {
     return (
         <footer>
             <section>
@@ -6,19 +7,19 @@ function FooterComponent() {
                 <article>
                     <img src="/media/bloom_logo.png" alt=""/>
                     <ul>
-                        <li>About Us</li>
-                        <li><a href="#our-mission">Our mission</a></li>
-                        <li><a href="#features">Features</a></li>
-                        <li><a href="#testimonials">Testimonials</a></li>
+                        <li>{t("About Us")}</li>
+                        <li><a href="#our-mission">{t("Our mission")}</a></li>
+                        <li><a href="#features">{t("Features")}</a></li>
+                        <li><a href="#testimonials">{t("Testimonials")}</a></li>
                     </ul>
                     <ul>
-                        <li>Support</li>
-                        <li>Contact</li>
+                        <li>{t("Support")}</li>
+                        <li>{t("Contact")}</li>
                     </ul>
                 </article>
             </section>
             <section>
-                <p>© 2026 Bloom. All rights reserved.</p>
+                <p>{t("© 2026 Bloom. All rights reserved.")}</p>
             </section>
         </footer>
     );

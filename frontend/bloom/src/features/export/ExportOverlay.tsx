@@ -18,11 +18,12 @@ import {
     filterByRange, filterBodyByRange, exportDays, buildCsv, buildWorkbook, buildJson, downloadBlob, exportFilename,
 } from "./exportData.ts";
 import "./export.css";
+import {t} from "../../i18n/index.ts";
 
 const FORMATS: { value: ExportFormat; label: string; ext: string; desc: string; icon: typeof FileText }[] = [
-    { value: "xlsx", label: "Excel",  ext: ".xlsx", desc: "Sets & workout summary sheets", icon: FileSpreadsheet },
-    { value: "csv",  label: "CSV",    ext: ".csv",  desc: "One row per set, works anywhere", icon: FileText },
-    { value: "json", label: "JSON",   ext: ".json", desc: "Full backup incl. templates",     icon: Braces },
+    { value: "xlsx", label: t("Excel"),  ext: ".xlsx", desc: t("Sets & workout summary sheets"), icon: FileSpreadsheet },
+    { value: "csv",  label: "CSV",    ext: ".csv",  desc: t("One row per set, works anywhere"), icon: FileText },
+    { value: "json", label: "JSON",   ext: ".json", desc: t("Full backup incl. templates"),     icon: Braces },
 ];
 
 interface Data {
@@ -47,7 +48,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
             .then(([logs, templates, exs, body]) => setData({
                 logs, templates, exercises: Object.fromEntries(exs.map(e => [e.id, e])), body,
             }))
-            .catch(() => setError("Couldn't load your data. Check your connection and try again."));
+            .catch(() => setError(t("Couldn't load your data. Check your connection and try again.")));
     }, []);
 
     useEffect(() => {
@@ -56,7 +57,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
         const { from, to } = exportDays(range);
         exportFoodLog(from, to)
             .then(data => { if (current) setFood({ range, data }); })
-            .catch(() => { if (current) setError("Couldn't load your data. Check your connection and try again."); });
+            .catch(() => { if (current) setError(t("Couldn't load your data. Check your connection and try again.")); });
         return () => { current = false; };
     }, [nutrition, range]);
 
@@ -86,12 +87,12 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
     }
 
     return (
-        <Overlay title="Export your data" onClose={onClose}>
+        <Overlay title={t("Export your data")} onClose={onClose}>
             <div className="export-panel">
                 {error && <div className="error-banner">{error}</div>}
 
                 <fieldset className="export-group">
-                    <legend className="export-legend">Format</legend>
+                    <legend className="export-legend">{t("Format")}</legend>
                     <div className="export-formats" role="radiogroup">
                         {FORMATS.map(f => {
                             const Icon = f.icon;
@@ -116,7 +117,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                 </fieldset>
 
                 <fieldset className="export-group">
-                    <legend className="export-legend">Period</legend>
+                    <legend className="export-legend">{t("Period")}</legend>
                     <div className="filter-chips">
                         {(Object.keys(RANGE_LABELS) as ExportRange[]).map(r => (
                             <button
@@ -140,7 +141,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                             disabled={!hasGps}
                             onChange={e => setIncludeGps(e.target.checked)}
                         />
-                        Include GPS tracks <small>(makes the file much larger)</small>
+                        {t("Include GPS tracks")}{" "}<small>{t("(makes the file much larger)")}</small>
                     </label>
                 )}
 
@@ -148,19 +149,20 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                     {data && ready ? (
                         selected.length || bodyIncluded || foodIncluded ? (
                             <p>
-                                <b>{selected.length}</b> workout{selected.length !== 1 ? "s" : ""} · <b>{setCount}</b> set{setCount !== 1 ? "s" : ""}
-                                {format === "json" && <> · <b>{data.templates.length}</b> template{data.templates.length !== 1 ? "s" : ""}</>}
-                                {bodyIncluded && <> · <b>{selectedBody.length}</b> body log day{selectedBody.length !== 1 ? "s" : ""}</>}
-                                {foodIncluded && <> · <b>{entryCount}</b> food entr{entryCount !== 1 ? "ies" : "y"}</>}
+                                <b>{selected.length}</b>{" "}{selected.length === 1 ? t("workout") : t("workouts")} · <b>{setCount}</b>{" "}{setCount === 1 ? t("set") : t("sets")}
+                                {format === "json" && <> · <b>{data.templates.length}</b>{" "}{data.templates.length === 1 ? t("template") : t("templates")}</>}
+                                {bodyIncluded && <> · <b>{selectedBody.length}</b>{" "}{selectedBody.length === 1 ? t("body log day") : t("body log days")}</>}
+                                {foodIncluded && <> · <b>{entryCount}</b>{" "}{entryCount === 1 ? t("food entry") : t("food entries")}</>}
                                 {format === "csv" && (selectedBody.length > 0 || entryCount > 0) && (
                                     <span className="export-note">
-                                        {[selectedBody.length > 0 && "body log", entryCount > 0 && "food log"].filter(Boolean).join(" and ").replace(/^./, c => `The ${c}`)}
-                                        {" "}{selectedBody.length > 0 && entryCount > 0 ? "are" : "is"} in the Excel and JSON exports.
+                                        {selectedBody.length > 0 && entryCount > 0 ? t("The body log and food log are in the Excel and JSON exports.")
+                                            : selectedBody.length > 0 ? t("The body log is in the Excel and JSON exports.")
+                                            : t("The food log is in the Excel and JSON exports.")}
                                     </span>
                                 )}
                             </p>
                         ) : (
-                            <p>No workouts in this period.</p>
+                            <p>{t("No workouts in this period.")}</p>
                         )
                     ) : !error ? (
                         <Skeleton width="12rem" height="0.9rem" />
@@ -174,7 +176,7 @@ function ExportOverlay({ onClose }: { onClose: () => void }) {
                     onClick={handleExport}
                 >
                     {done ? <Check size={14} /> : <Download size={14} />}
-                    {done ? "Downloaded" : `Download ${exportFilename(format)}`}
+                    {done ? t("Downloaded") : t("Download {value}", { value: exportFilename(format) })}
                 </button>
             </div>
         </Overlay>

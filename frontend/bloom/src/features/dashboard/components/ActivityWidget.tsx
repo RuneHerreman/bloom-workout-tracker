@@ -4,12 +4,14 @@ import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import type { ActivityData, ActivityKind } from "../transforms.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
+import { weekdayName } from "../../../i18n/index.ts";
 
 const KIND_LABEL: Record<ActivityKind, string> = {
-    none: "Rest day", future: "", strength: "Strength", cardio: "Cardio", both: "Strength and cardio",
+    none: t("Rest day"), future: "", strength: "Strength", cardio: "Cardio", both: t("Strength and cardio"),
 };
 
-const DAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];
+const DAY_LABELS = Array.from({ length: 7 }, (_, day) => day % 2 === 0 && day < 5 ? weekdayName(day, "short") : "");
 
 /** A year of training, one square per day, weeks as columns (Monday on top). */
 function ActivityWidget({ data, loading }: { data: ActivityData; loading?: boolean }) {
@@ -25,18 +27,18 @@ function ActivityWidget({ data, loading }: { data: ActivityData; loading?: boole
     return (
         <Card className="activity-widget" aria-busy={loading || undefined}>
             <CardHeader
-                title="Last 12 months"
-                subtitle={loading ? "\u00a0" : `${data.total} workouts · ${data.perWeek} a week`}
+                title={t("Last 12 months")}
+                subtitle={loading ? "\u00a0" : t("{total} workouts · {perWeek} a week", { total: data.total, perWeek: data.perWeek })}
                 action={
-                    <ul className="activity-legend" aria-label="Legend">
-                        <li><span className="activity-cell" data-kind="strength" />Strength</li>
-                        <li><span className="activity-cell" data-kind="cardio" />Cardio</li>
-                        <li><span className="activity-cell" data-kind="both" />Both</li>
+                    <ul className="activity-legend" aria-label={t("Legend")}>
+                        <li><span className="activity-cell" data-kind="strength" />{t("Strength")}</li>
+                        <li><span className="activity-cell" data-kind="cardio" />{t("Cardio")}</li>
+                        <li><span className="activity-cell" data-kind="both" />{t("Both")}</li>
                     </ul>
                 }
             />
             {/* While loading the map is drawn empty, which is exactly as tall as the filled one. */}
-            <div className="activity-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label="Training activity by month">
+            <div className="activity-scroll" ref={scrollRef} tabIndex={0} role="region" aria-label={t("Training activity by month")}>
                     <div className="activity-map">
                         {data.months.map(m => (
                             <span key={m.column} className="activity-month" style={{ gridColumn: m.column + 2 }}>{m.label}</span>

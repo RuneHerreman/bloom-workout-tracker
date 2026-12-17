@@ -5,8 +5,8 @@ import Button from "../../components/ui/Button.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
 import Card from "../../components/ui/Card.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t, tn} from "../../i18n/index.ts";
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const fmtDate = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 const fmtDay = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
@@ -31,20 +31,20 @@ function BodyReview({ parsed, fresh, already, onBack, onImport }: {
 
     return (
         <div className="imp-step">
-            <Card as="section" aria-label="In this file">
+            <Card as="section" aria-label={t("In this file")}>
                 <StatGrid stats={[
-                    { label: "New weigh-ins", value: fresh.length, note: fresh.length ? `${fmtDay(fresh[0].date)} to ${fmtDay(fresh[fresh.length - 1].date)}` : undefined },
-                    ...(withFat ? [{ label: "With body fat", value: withFat, note: "added to the same days" }] : []),
-                    { label: "Weight", value: weights.length ? `${num1(Math.min(...weights))}–${kg(Math.max(...weights))}` : "—", note: unit === "lb" ? "converted from pounds" : "read as kilograms" },
-                    ...(already ? [{ label: "Already in your log", value: already, note: "kept as they are" }] : []),
+                    { label: t("New weigh-ins"), value: fresh.length, note: fresh.length ? t("{value} to {value2}", { value: fmtDay(fresh[0].date), value2: fmtDay(fresh[fresh.length - 1].date) }) : undefined },
+                    ...(withFat ? [{ label: t("With body fat"), value: withFat, note: t("added to the same days") }] : []),
+                    { label: t("Weight"), value: weights.length ? `${num1(Math.min(...weights))}–${kg(Math.max(...weights))}` : "—", note: unit === "lb" ? t("converted from pounds") : t("read as kilograms") },
+                    ...(already ? [{ label: t("Already in your log"), value: already, note: t("kept as they are") }] : []),
                 ]} />
             </Card>
 
             {recent.length > 0 && (
                 <Card as="div" >
-                    <p className="imp-eyebrow">Most recent weigh-ins</p>
+                    <p className="imp-eyebrow">{t("Most recent weigh-ins")}</p>
                     <table className="imp-body-table">
-                        <thead><tr><th>Day</th><th className="num">Weight</th><th className="num">Body fat</th></tr></thead>
+                        <thead><tr><th>{t("Day")}</th><th className="num">{t("Weight")}</th><th className="num">{t("Body fat")}</th></tr></thead>
                         <tbody>
                             {recent.map(d => (
                                 <tr key={d.date}>
@@ -60,19 +60,19 @@ function BodyReview({ parsed, fresh, already, onBack, onImport }: {
 
             {parsed.warnings.length > 0 && (
                 <Card as="div" className="imp-warn">
-                    <p className="imp-warn-title"><AlertTriangle size={15} /> Notes on this file</p>
+                    <p className="imp-warn-title"><AlertTriangle size={15} />{" "}{t("Notes on this file")}</p>
                     <details>
-                        <summary>{plural(parsed.warnings.length, "note")} about this file</summary>
+                        <summary>{t("{value} about this file", { value: tn(parsed.warnings.length, "{count} note", "{count} notes") })}</summary>
                         <ul>{parsed.warnings.slice(0, 30).map((w, i) => <li key={i}>{w}</li>)}</ul>
                     </details>
                 </Card>
             )}
 
-            <div className="imp-footer" role="group" aria-label="Actions">
-                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>Back</Button>
-                                {fresh.length === 0 && <span className="imp-muted imp-footer-note">Every day in this file is already in your log.</span>}
+            <div className="imp-footer" role="group" aria-label={t("Actions")}>
+                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>{t("Back")}</Button>
+                                {fresh.length === 0 && <span className="imp-muted imp-footer-note">{t("Every day in this file is already in your log.")}</span>}
                 <Button variant="primary" disabled={fresh.length === 0} icon={<Upload aria-hidden />} onClick={onImport}>
-                    Import {plural(fresh.length, "weigh-in")}
+                    {t("Import {value}", { value: tn(fresh.length, "{count} weigh-in", "{count} weigh-ins") })}
                 </Button>
             </div>
         </div>

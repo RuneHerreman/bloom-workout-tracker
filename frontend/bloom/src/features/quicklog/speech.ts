@@ -3,6 +3,7 @@
  * is present but doesn't work (an iOS home-screen app), the mic is simply not offered.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import {t} from "../../i18n/index.ts";
 
 interface SpeechAlternative { transcript: string }
 interface SpeechResultLike { isFinal: boolean; 0: SpeechAlternative }
@@ -46,11 +47,11 @@ export function cleanTranscript(text: string): string {
 export function speechErrorMessage(code: string): string {
     switch (code) {
         case "not-allowed":
-        case "service-not-allowed": return "Microphone access is blocked. Allow it in your browser's site settings.";
-        case "no-speech": return "Didn't hear anything. Tap the microphone and try again.";
-        case "audio-capture": return "No microphone found.";
-        case "network": return "The speech service can't be reached. Check your connection.";
-        default: return "Voice input didn't work. You can type it instead.";
+        case "service-not-allowed": return t("Microphone access is blocked. Allow it in your browser's site settings.");
+        case "no-speech": return t("Didn't hear anything. Tap the microphone and try again.");
+        case "audio-capture": return t("No microphone found.");
+        case "network": return t("The speech service can't be reached. Check your connection.");
+        default: return t("Voice input didn't work. You can type it instead.");
     }
 }
 

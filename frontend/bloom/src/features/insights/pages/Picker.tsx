@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import Sparkline from "../../../components/viz/Sparkline.tsx";
 import "../../../components/viz/viz.css";
+import {t} from "../../../i18n/index.ts";
 
 export interface PickerItem {
     id: string;
@@ -56,7 +57,7 @@ function Picker({ items, selected, base, allLabel, chips = 4, leading }: {
             {open && (
                 <Sheet title={allLabel} anchor={searchRef} width={24} onClose={() => setOpen(false)}>
                     {items.length > 6 && (
-                        <input className="metric-search" autoFocus type="search" placeholder="Search" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />
+                        <input className="metric-search" autoFocus type="search" placeholder={t("Search")} aria-label={t("Search")} value={q} onChange={e => setQ(e.target.value)} />
                     )}
                     <ul className="metric-list">
                         {filtered.map(i => (

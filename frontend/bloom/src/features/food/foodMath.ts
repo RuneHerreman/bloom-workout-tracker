@@ -1,11 +1,12 @@
 import { calorieTarget, macroTargets, type Goal } from "../../utils/bodyMath.ts";
 import type { FoodEntryData, MacroSplit, NutrientsData, NutritionGoalData, ServingSizeData } from "./types.ts";
+import {t} from "../../i18n/index.ts";
 
 /** Accepts "150", "1.5" and "1,5"; empty is null, junk is NaN. */
 export function parseAmount(v: string): number | null {
-    const t = v.trim().replace(",", ".");
-    if (t === "") return null;
-    return /^\d+(\.\d+)?$/.test(t) || /^\.\d+$/.test(t) ? Number(t) : NaN;
+    const thing = v.trim().replace(",", ".");
+    if (thing === "") return null;
+    return /^\d+(\.\d+)?$/.test(thing) || /^\.\d+$/.test(thing) ? Number(thing) : NaN;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -64,12 +65,12 @@ const MAX_PORTION_GRAMS = 5000;
 export function newPortion(name: string, grams: string, existing: readonly ServingSizeData[]): { portion: ServingSizeData } | { error: string } {
     const n = name.trim();
     const g = parseAmount(grams);
-    if (existing.length >= MAX_PORTIONS) return { error: `A food can have at most ${MAX_PORTIONS} portions.` };
-    if (!n) return { error: "Give the portion a name, e.g. “piece”." };
-    if (n.length > MAX_PORTION_NAME) return { error: `A portion's name is at most ${MAX_PORTION_NAME} characters.` };
-    if (existing.some(s => s.name.toLowerCase() === n.toLowerCase())) return { error: `This food already has a portion called “${n}”.` };
-    if (g === null || Number.isNaN(g) || round1(g) <= 0) return { error: "Enter what one portion weighs in grams." };
-    if (g > MAX_PORTION_GRAMS) return { error: `A portion weighs at most ${MAX_PORTION_GRAMS} g.` };
+    if (existing.length >= MAX_PORTIONS) return { error: t("A food can have at most {MAX_PORTIONS} portions.", { MAX_PORTIONS }) };
+    if (!n) return { error: t("Give the portion a name, e.g. “piece”.") };
+    if (n.length > MAX_PORTION_NAME) return { error: t("A portion's name is at most {MAX_PORTION_NAME} characters.", { MAX_PORTION_NAME }) };
+    if (existing.some(s => s.name.toLowerCase() === n.toLowerCase())) return { error: t("This food already has a portion called “{n}”.", { n }) };
+    if (g === null || Number.isNaN(g) || round1(g) <= 0) return { error: t("Enter what one portion weighs in grams.") };
+    if (g > MAX_PORTION_GRAMS) return { error: t("A portion weighs at most {MAX_PORTION_GRAMS} g.", { MAX_PORTION_GRAMS }) };
     return { portion: { name: n, grams: round1(g) } };
 }
 
@@ -88,7 +89,7 @@ export function describeAmount(
         if (!source) return amount ?? "Imported";
         return amount ? `${amount} · MacroFactor` : "MacroFactor";
     }
-    if (e.foodId == null || e.grams == null) return e.amount ?? "Quick add";
+    if (e.foodId == null || e.grams == null) return e.amount ?? t("Quick add");
     if (e.servingName && e.servingCount) return `${num(e.servingCount)} ${e.servingName} (${num(e.grams)} g)`;
     return `${num(e.grams)} g`;
 }

@@ -10,6 +10,7 @@ import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 interface AppsSectionProps {
     strava: StravaStatus | null;
@@ -35,33 +36,33 @@ function AppsSection({
     const reconnect = strava?.connected ? stravaReconnectReason() : null;
     return (
         <Card as="section" className="profile-section" id="apps">
-            <CardHeader title="Connected apps" />
+            <CardHeader title={t("Connected apps")} />
             {stravaError && <div className="error-banner">{stravaError}</div>}
             <div className="settings-rows">
                 <SettingRow icon={<span className="app-logo strava" aria-hidden><StravaLogo /></span>}
                     label={strava?.connected ? strava.athleteName ?? "Strava" : "Strava"}
-                    hint={reconnect ? `Needs reconnecting: ${reconnect}`
-                        : strava?.connected ? `Connected${strava.connectedAt ? ` ${date(strava.connectedAt)}` : ""}` : "Runs, rides and routes"}
+                    hint={reconnect ? t("Needs reconnecting: {reconnect}", { reconnect })
+                        : strava?.connected ? strava.connectedAt ? t("Connected {date}", { date: date(strava.connectedAt) }) : t("Connected") : t("Runs, rides and routes")}
                     control={reconnect ? <>
-                        <Button size="sm" variant="primary" onClick={handleStravaConnect}>Reconnect</Button>
-                        <Button size="sm" variant="danger-ghost" onClick={handleStravaDisconnect}>Disconnect</Button>
+                        <Button size="sm" variant="primary" onClick={handleStravaConnect}>{t("Reconnect")}</Button>
+                        <Button size="sm" variant="danger-ghost" onClick={handleStravaDisconnect}>{t("Disconnect")}</Button>
                     </> : strava?.connected ? <>
-                        <Button size="sm" icon={<Download aria-hidden />} busy={stravaImporting} onClick={handleStravaImport}>{stravaImporting ? "Importing…" : "Import history"}</Button>
-                        <Button size="sm" variant="danger-ghost" onClick={handleStravaDisconnect}>Disconnect</Button>
-                    </> : <Button size="sm" onClick={handleStravaConnect}>Connect</Button>} />
+                        <Button size="sm" icon={<Download aria-hidden />} busy={stravaImporting} onClick={handleStravaImport}>{stravaImporting ? t("Importing…") : t("Import history")}</Button>
+                        <Button size="sm" variant="danger-ghost" onClick={handleStravaDisconnect}>{t("Disconnect")}</Button>
+                    </> : <Button size="sm" onClick={handleStravaConnect}>{t("Connect")}</Button>} />
                 {strava?.connected && (
                     <SourceInboxRules id="strava" mode={strava.inboxMode} minMinutes={strava.inboxMinMinutes} categories={strava.inboxCategories}
                         onSave={setStravaInboxRules} />
                 )}
                 <GoogleHealthCard />
                 <SettingRow icon={<span className="app-logo inbox" aria-hidden><Inbox size={18} /></span>}
-                    label="Workouts waiting"
-                    hint={waiting ? `${waiting} from your apps to log or dismiss` : "Workouts from your apps that need a decision"}
-                    control={<Button size="sm" variant={waiting ? "secondary" : "ghost"} to="/logbook/inbox" iconEnd={<ChevronRight aria-hidden />}>{waiting ? `Review ${waiting}` : "Open"}</Button>} />
+                    label={t("Workouts waiting")}
+                    hint={waiting ? t("{waiting} from your apps to log or dismiss", { waiting }) : t("Workouts from your apps that need a decision")}
+                    control={<Button size="sm" variant={waiting ? "secondary" : "ghost"} to="/logbook/inbox" iconEnd={<ChevronRight aria-hidden />}>{waiting ? t("Review {waiting}", { waiting }) : t("Open")}</Button>} />
             </div>
             {stravaImportResult !== null && (
                 <p className="profile-ok" role="status">
-                    {stravaImportResult === 0 ? "No new Strava activities." : `Imported ${stravaImportResult} activit${stravaImportResult === 1 ? "y" : "ies"} from Strava.`}
+                    {stravaImportResult === 0 ? t("No new Strava activities.") : (stravaImportResult === 1 ? t("Imported {count} activity from Strava.", { count: stravaImportResult }) : t("Imported {count} activities from Strava.", { count: stravaImportResult }))}
                 </p>
             )}
         </Card>

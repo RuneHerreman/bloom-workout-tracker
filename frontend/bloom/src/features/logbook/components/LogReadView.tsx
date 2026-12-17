@@ -4,6 +4,7 @@ import { describeGroup, groupSets } from "../groupSets.ts";
 import { MapPin } from "lucide-react";
 import { groupAttrs, groupFlags, groupLabel } from "../../../utils/exerciseGroups.ts";
 import "../log-read.css";
+import {t} from "../../../i18n/index.ts";
 
 interface LogReadViewProps {
     exercises: LoggedExercise[];
@@ -13,38 +14,38 @@ interface LogReadViewProps {
 }
 
 const MARKER: Record<string, { short: string; cls: string; title: string }> = {
-    WarmUp: { short: "W", cls: "marker-w", title: "Warm-up" },
-    DropSet: { short: "D", cls: "marker-d", title: "Drop set" },
-    Failure: { short: "F", cls: "marker-f", title: "To failure" },
+    WarmUp: { short: "W", cls: "marker-w", title: t("Warm-up") },
+    DropSet: { short: "D", cls: "marker-d", title: t("Drop set") },
+    Failure: { short: "F", cls: "marker-f", title: t("To failure") },
 };
 
 /** Dense, read-only page of a log or template: a ruled line per exercise with its sets summed up. */
 function LogReadView({ exercises, exerciseInfo, onEditExercise }: LogReadViewProps) {
-    if (exercises.length === 0) return <p className="log-read-empty">No exercises yet.</p>;
+    if (exercises.length === 0) return <p className="log-read-empty">{t("No exercises yet.")}</p>;
     const ordered = [...exercises].sort((a, b) => a.order - b.order);
     return (
         <ol className="log-read-list">
             {ordered.map((ex, i) => {
                 const grouping = groupAttrs(ex.group, groupFlags(ordered, i));
                 const info = exerciseInfo[ex.exerciseId];
-                const name = info?.name ?? "Unknown exercise";
+                const name = info?.name ?? t("Unknown exercise");
                 const sets = [...ex.sets].sort((a, b) => a.order - b.order);
                 return (
                     <li key={ex.order} className="log-read-item" {...grouping.data}>
-                        <span className="log-read-index" aria-hidden={!groupLabel(ex)} title={groupLabel(ex) ? "Superset / circuit" : undefined}><span>{groupLabel(ex) ?? i + 1}</span></span>
+                        <span className="log-read-index" aria-hidden={!groupLabel(ex)} title={groupLabel(ex) ? t("Superset / circuit") : undefined}><span>{groupLabel(ex) ?? i + 1}</span></span>
                         <div className="log-read-head">
                             <button
                                 type="button"
                                 className="log-read-name"
-                                title={`Edit ${name}`}
+                                title={t("Edit {name}", { name })}
                                 onClick={() => onEditExercise(ex.order)}
                             >
                                 {name}
                             </button>
-                            {(ex.gpxData || ex.hasRoute) && <MapPin size={12} className="log-read-gpx" aria-label="Has a GPS track" />}
+                            {(ex.gpxData || ex.hasRoute) && <MapPin size={12} className="log-read-gpx" aria-label={t("Has a GPS track")} />}
                             {ex.note?.trim() && <span className="log-read-note">{ex.note}</span>}
                         </div>
-                        <ul className="log-read-sets" aria-label={`${name} sets`}>
+                        <ul className="log-read-sets" aria-label={t("{name} sets", { name })}>
                             {groupSets(sets).map((g, j) => {
                                 const m = g.set.marker ? MARKER[g.set.marker] : undefined;
                                 const d = describeGroup(g, !!info?.bodyweightShare);

@@ -1,17 +1,18 @@
 import { Flame } from "lucide-react";
 import type { NutrientsData } from "../types.ts";
 import { calmCaps, formatGrams, formatKcal } from "../foodMath.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Protein, fat, carbs: MacroFactor's order, and the order of the macro colours (--macro-protein, --macro-fat, --macro-carbs). */
 export const MACROS = [
-    { key: "proteinG", label: "Protein", letter: "P", cls: "protein", kcalPerG: 4 },
-    { key: "fatG", label: "Fat", letter: "F", cls: "fat", kcalPerG: 9 },
-    { key: "carbsG", label: "Carbs", letter: "C", cls: "carbs", kcalPerG: 4 },
+    { key: "proteinG", label: t("Protein"), letter: "P", cls: "protein", kcalPerG: 4 },
+    { key: "fatG", label: t("Fat"), letter: "F", cls: "fat", kcalPerG: 9 },
+    { key: "carbsG", label: t("Carbs"), letter: "C", cls: "carbs", kcalPerG: 4 },
 ] as const;
 
 /** Calories and the three macros, in that order: the rows of every "against your targets" view. */
 export const NUTRIENT_ROWS = [
-    { key: "kcal", label: "Calories", letter: "kcal", cls: "kcal", unit: "kcal" },
+    { key: "kcal", label: t("Calories"), letter: "kcal", cls: "kcal", unit: "kcal" },
     ...MACROS.map(m => ({ key: m.key, label: m.label, letter: m.letter, cls: m.cls, unit: "g" })),
 ] as const;
 
@@ -47,5 +48,5 @@ export function MacroLine({ n }: { n: NutrientsData }) {
 
 /** A food's name with its brand after it, muted: "Penne by Barilla". Wraps as one phrase, no dangling separator. */
 export function FoodName({ name, brand }: { name: string; brand?: string | null }) {
-    return <>{calmCaps(name)}{brand && <span className="food-brand"> by {calmCaps(brand)}</span>}</>;
+    return <>{calmCaps(name)}{brand && <span className="food-brand">{" "}{t("by {value}", { value: calmCaps(brand) })}</span>}</>;
 }

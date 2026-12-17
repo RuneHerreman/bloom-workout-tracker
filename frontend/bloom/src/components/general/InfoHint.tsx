@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import Sheet from "../ui/Sheet.tsx";
+import {t} from "../../i18n/index.ts";
 
 interface InfoHintProps {
     /** Heading of the sheet. Without one the sheet is headed by `label`. */
@@ -16,7 +17,7 @@ interface InfoHintProps {
  * Small "i" trigger that explains a term. A tap or click opens a `Sheet`: a bottom sheet on phones, a popover with a
  * caret above that. Escape, an outside click or the trigger again closes it.
  */
-function InfoHint({ title, children, label = "More info", size = 12 }: InfoHintProps) {
+function InfoHint({ title, children, label = t("More info"), size = 12 }: InfoHintProps) {
     const [open, setOpen] = useState(false);
     const close = () => setOpen(false);
     const triggerRef = useRef<HTMLButtonElement>(null);

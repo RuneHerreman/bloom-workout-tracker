@@ -10,7 +10,7 @@ function LanguageSection() {
         <Card as="section" className="profile-section" id="language">
             <CardHeader title={t("Language")} />
             <div className="settings-rows">
-                <SettingRow label={t("App language")} hint={t("Some screens are still in English.")} control={id =>
+                <SettingRow label={t("App language")} hint={t("Emails and some server messages are still in English.")} control={id =>
                     <Select size="sm" aria-labelledby={id} value={currentLanguage()} onChange={v => setLanguage(v as Language)}
                         options={LANGUAGES.map(l => ({ value: l.value, label: l.label }))} />} />
             </div>

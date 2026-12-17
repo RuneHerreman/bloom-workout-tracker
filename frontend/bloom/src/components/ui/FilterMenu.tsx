@@ -3,6 +3,7 @@ import { Check, ChevronDown, ListFilter } from "lucide-react";
 import Tooltip from "./Tooltip.tsx";
 import Sheet from "./Sheet.tsx";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 interface FilterMenuProps<T extends string> {
     /** The trigger's text and the sheet's title ("Type", "Muscles"). */
@@ -46,9 +47,9 @@ function FilterMenu<T extends string>({ label, options, selected, onChange, sing
                     {trigger.content}
                 </button>
             ) : iconOnly ? (
-                <Tooltip text={picked.length ? `${label}: ${picked.map(p => p.label).join(", ")}` : `Filter by ${label.toLowerCase()}`}>
+                <Tooltip text={picked.length ? `${label}: ${picked.map(p => p.label).join(", ")}` : t("Filter by {value}", { value: label.toLowerCase() })}>
                     <button ref={ref} type="button" className={`ui-btn secondary icon-only ui-filter${picked.length ? " active" : ""}`}
-                        aria-label={`Filter by ${label.toLowerCase()}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                        aria-label={t("Filter by {value}", { value: label.toLowerCase() })} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
                         {icon !== undefined ? icon : <ListFilter aria-hidden />}
                         {picked.length > 0 && <span className="ui-filter-count">{picked.length}</span>}
                     </button>
@@ -80,7 +81,7 @@ function FilterMenu<T extends string>({ label, options, selected, onChange, sing
                         })}
                     </ul>
                     {!single && selected.length > 0 && (
-                        <button type="button" className="ui-menu-clear" onClick={() => onChange([])}>Clear</button>
+                        <button type="button" className="ui-menu-clear" onClick={() => onChange([])}>{t("Clear")}</button>
                     )}
                 </Sheet>
             )}

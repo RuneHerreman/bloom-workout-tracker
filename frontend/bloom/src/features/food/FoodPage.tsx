@@ -36,6 +36,7 @@ import { DateSheet } from "../../components/ui/DatePicker.tsx";
 import { nativeDatePicker } from "../../components/ui/pickers.ts";
 import WaterCard from "./components/WaterCard.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 type Dialog =
     | { kind: "add"; at: Date; scan?: boolean; library?: "recipes" | "meals" }
@@ -50,9 +51,9 @@ type Dialog =
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function dayLabel(date: string, today: string): string {
-    if (date === today) return "Today";
-    if (date === shiftDate(today, -1)) return "Yesterday";
-    if (date === shiftDate(today, 1)) return "Tomorrow";
+    if (date === today) return t("Today");
+    if (date === shiftDate(today, -1)) return t("Yesterday");
+    if (date === shiftDate(today, 1)) return t("Tomorrow");
     const [y, m, d] = date.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString(locale(), {
         weekday: "long", day: "numeric", month: "long", ...(String(y) !== today.slice(0, 4) ? { year: "numeric" } : {}),
@@ -102,7 +103,7 @@ function FoodContent() {
     const load = useCallback((d: string) => {
         getFoodDay(d)
             .then(day => setResult({ date: d, day }))
-            .catch(e => setResult({ date: d, error: (e as { error?: string })?.error ?? "Couldn't load this day." }));
+            .catch(e => setResult({ date: d, error: (e as { error?: string })?.error ?? t("Couldn't load this day.") }));
     }, []);
 
     useEffect(() => { load(date); }, [date, load]);
@@ -131,8 +132,8 @@ function FoodContent() {
         for (const p of refused) {
             const shown = previewsOf(p);
             void foodOutbox.discard(p.clientId);
-            const what = shown.length === 1 ? shown[0].name : `${shown.length} foods`;
-            showToast({ message: `Couldn't log ${what}: ${p.error ?? "the server refused it"}`, duration: 8000 });
+            const what = shown.length === 1 ? shown[0].name : t("{count} foods", { count: shown.length });
+            showToast({ message: t("Couldn't log {what}: {reason}", { what, reason: p.error ?? t("the server refused it") }), duration: 8000 });
         }
     }, [pending, showToast]);
 
@@ -213,7 +214,7 @@ function FoodContent() {
         try {
             removed(entry, await deleteFoodEntry(date, entry.id));
         } catch (e) {
-            setNotice((e as { error?: string })?.error ?? `Couldn't remove ${entry.name}, try again.`);
+            setNotice((e as { error?: string })?.error ?? t("Couldn't remove {name}, try again.", { name: entry.name }));
         }
     }
 
@@ -222,8 +223,8 @@ function FoodContent() {
         setResult({ date: updated.date, day: updated });
         const on = updated.date;
         showToast({
-            message: `Removed ${entry.name}`,
-            actionLabel: "Undo",
+            message: t("Removed {name}", { name: entry.name }),
+            actionLabel: t("Undo"),
             onAction: async () => {
                 const body = entry.foodId
                     ? { foodId: entry.foodId, grams: entry.grams, servingName: entry.servingName, servingCount: entry.servingCount }
@@ -245,10 +246,10 @@ function FoodContent() {
         else if (status === "synced") load(date);
         if (what.clientIds.length === 0) return;
         setJustLogged(what.clientIds);
-        const name = what.names.length === 1 ? what.names[0] : `${what.names.length} foods`;
+        const name = what.names.length === 1 ? what.names[0] : t("{count} foods", { count: what.names.length });
         showToast({
-            message: `Logged ${name} · ${formatKcal(what.kcal)} kcal`,
-            actionLabel: "Undo",
+            message: t("Logged {name} · {value} kcal", { name, value: formatKcal(what.kcal) }),
+            actionLabel: t("Undo"),
             onAction: async () => {
                 // Still on this device: drop it there. On the server already: delete it there.
                 const ids = new Set(what.clientIds);
@@ -269,7 +270,7 @@ function FoodContent() {
      * New targets apply from today on and earlier days keep theirs, so a past day would look unchanged: go to today,
      * where they show, and say so (#121).
      */
-    function targetsSaved(message = "New targets from today; earlier days keep theirs.") {
+    function targetsSaved(message = t("New targets from today; earlier days keep theirs.")) {
         setTargetsChanged(n => n + 1);
         if (date === today) loadTargets(date); else setDate(today);
         setNotice(message);
@@ -286,13 +287,13 @@ function FoodContent() {
         try {
             if (how === "accept") {
                 await acceptCheckIn(checkIn.id, { from: today });
-                checkInDone("New targets from today; earlier days keep theirs.", true);
+                checkInDone(t("New targets from today; earlier days keep theirs."), true);
             } else {
                 await skipCheckIn(checkIn.id);
-                checkInDone("Skipped; your targets stay as they are.", false);
+                checkInDone(t("Skipped; your targets stay as they are."), false);
             }
         } catch (e) {
-            setNotice((e as { error?: string })?.error ?? "Couldn't save the check-in, try again.");
+            setNotice((e as { error?: string })?.error ?? t("Couldn't save the check-in, try again."));
         }
         setCheckInBusy(false);
     }
@@ -308,27 +309,27 @@ function FoodContent() {
     const incomplete = day?.status === "Incomplete";
     // Everything that isn't today's numbers or the goal lives in the header's ⋯ menu.
     const menuActions: MenuAction[] = [
-        ...(phone ? [{ label: "Goal", icon: <Goal size={16} />, onSelect: () => setGoalSheet(true) }] : []),
-        { label: targets ? "Edit targets by hand" : "Set targets by hand", icon: <SlidersHorizontal size={16} />, onSelect: openTargets },
-        ...(planOn && weekly?.goal ? [{ label: "Check-in settings", icon: <Settings2 size={16} />, onSelect: () => { setNotice(null); setDialog({ kind: "goal" }); } }] : []),
-        { label: incomplete ? "Mark day as fully logged" : "Mark day as incomplete", icon: incomplete ? <CircleCheck size={16} /> : <CircleDashed size={16} />,
+        ...(phone ? [{ label: t("Goal"), icon: <Goal size={16} />, onSelect: () => setGoalSheet(true) }] : []),
+        { label: targets ? t("Edit targets by hand") : t("Set targets by hand"), icon: <SlidersHorizontal size={16} />, onSelect: openTargets },
+        ...(planOn && weekly?.goal ? [{ label: t("Check-in settings"), icon: <Settings2 size={16} />, onSelect: () => { setNotice(null); setDialog({ kind: "goal" }); } }] : []),
+        { label: incomplete ? t("Mark day as fully logged") : t("Mark day as incomplete"), icon: incomplete ? <CircleCheck size={16} /> : <CircleDashed size={16} />,
             disabled: statusBusy, onSelect: () => void changeStatus(incomplete ? "Complete" : "Incomplete") },
-        { label: "Nutrition graphs", icon: <TrendingUp size={16} />, onSelect: () => navigate("/insights/calories") },
-        { label: "Import from MacroFactor", icon: <Upload size={16} />, onSelect: () => navigate("/import?from=macrofactor") },
+        { label: t("Nutrition graphs"), icon: <TrendingUp size={16} />, onSelect: () => navigate("/insights/calories") },
+        { label: t("Import from MacroFactor"), icon: <Upload size={16} />, onSelect: () => navigate("/import?from=macrofactor") },
     ];
     const goalLines = (
         <>
             {checkInBlock && !pendingCheckIn ? checkInBlock : !planOn && (
                 <div className="food-checkin-line">
-                    <span className="food-muted">{targets ? "Fixed targets" : "No targets for this day"}</span>
-                    <button type="button" className="food-text-btn food-action-btn" onClick={openTargets}>{targets ? "Edit targets" : "Set targets"}</button>
+                    <span className="food-muted">{targets ? t("Fixed targets") : t("No targets for this day")}</span>
+                    <button type="button" className="food-text-btn food-action-btn" onClick={openTargets}>{targets ? t("Edit targets") : t("Set targets")}</button>
                 </div>
             )}
         </>
     );
     const barsFoot = (
         <>
-            {incomplete && <p className="food-muted food-bars-note">Not everything is logged; this day doesn't count for expenditure.</p>}
+            {incomplete && <p className="food-muted food-bars-note">{t("Not everything is logged; this day doesn't count for expenditure.")}</p>}
             {!phone && goalLines}
         </>
     );
@@ -371,26 +372,26 @@ function FoodContent() {
     return (
         <div className="insights-page tool-page food-page">
             <HeaderComponent
-                title="Food"
+                title={t("Food")}
                 // MacroFactor's title: "Today", or the day short ("Tue 1 Dec"); the strip below shows where in the week it is.
-                subtitle={label === "Today" || label === "Yesterday" ? label
+                subtitle={label === t("Today") || label === t("Yesterday") ? label
                     : new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", ...(date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) })}
                 action={
                     <span className="food-page-actions">
                         {/* Every nutrient of the day (vitamins, minerals, the breakdowns), next to the day picker. */}
                         <button type="button" className="food-header-chip"
                             onClick={() => { setNotice(null); setDialog({ kind: "nutrients" }); }}>
-                            <Salad size={18} aria-hidden /><span>Nutrients</span>
+                            <Salad size={18} aria-hidden /><span>{t("Nutrients")}</span>
                         </button>
-                        <Menu label="Food actions" actions={menuActions} />
+                        <Menu label={t("Food actions")} actions={menuActions} />
                         <span className="food-date-picker">
-                            <button ref={dateButton} type="button" className="food-icon-btn food-date-btn" title="Go to a day" aria-expanded={calendarOpen} onClick={openPicker}>
-                                <CalendarDays size={18} aria-hidden /><span className="sr-only">Go to a day</span>
+                            <button ref={dateButton} type="button" className="food-icon-btn food-date-btn" title={t("Go to a day")} aria-expanded={calendarOpen} onClick={openPicker}>
+                                <CalendarDays size={18} aria-hidden /><span className="sr-only">{t("Go to a day")}</span>
                             </button>
                             <input ref={dateInput} type="date" className="food-date" value={date} tabIndex={-1} aria-hidden
                                 onChange={e => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); }} />
                             {calendarOpen && (
-                                <DateSheet anchor={dateButton} title="Go to a day" value={date} onClose={() => setCalendarOpen(false)}
+                                <DateSheet anchor={dateButton} title={t("Go to a day")} value={date} onClose={() => setCalendarOpen(false)}
                                     onPick={d => { if (DATE_RE.test(d)) setDate(d); }} />
                             )}
                         </span>
@@ -401,7 +402,7 @@ function FoodContent() {
             {/* Desktop: the log on the left, the day at a glance in a rail beside it that stays in view. Narrower: one
                 column, the day's totals first (MacroFactor's header), then the log, then the details (CSS order). */}
             {phone && goalSheet && (
-                <Overlay title="Goal" onClose={() => setGoalSheet(false)}>
+                <Overlay title={t("Goal")} onClose={() => setGoalSheet(false)}>
                     <div className="food-goal-sheet">{goalLines}</div>
                 </Overlay>
             )}
@@ -420,7 +421,7 @@ function FoodContent() {
                     </div>
                     {waterTracking && <WaterCard key={date} date={date} />}
                     {checkInBlock && pendingCheckIn && (
-                        <aside className="food-side" aria-label="Weekly check-in">
+                        <aside className="food-side" aria-label={t("Weekly check-in")}>
                             <Card as="section" className="food-details">{checkInBlock}</Card>
                         </aside>
                     )}
@@ -461,10 +462,10 @@ function FoodContent() {
                     onCopied={(to, status) => {
                         setDialog(null);
                         const where = dayLabel(to, today);
-                        setNotice(`Copied to ${where === "Today" || where === "Yesterday" ? where.toLowerCase() : where}${status === "queued" ? ", saved on this device until it syncs" : ""}.`);
+                        setNotice(status === "queued" ? t("Copied to {where}, saved on this device until it syncs.", { where }) : t("Copied to {where}.", { where }));
                         if (to === date) { if (status === "synced") load(date); } else setDate(to);
                     }}
-                    onSaved={name => { setDialog(null); setNotice(`Saved “${name}”. Find it under Add.`); }} />
+                    onSaved={name => { setDialog(null); setNotice(t("Saved “{name}”. Find it under Add.", { name })); }} />
             )}
             {dialog?.kind === "nutrients" && (
                 <NutrientsDialog dayLabel={label} monday={week} totals={totals} coverage={day?.coverage} targets={targets} date={date} today={today} onClose={() => setDialog(null)} />
@@ -486,10 +487,10 @@ function FoodContent() {
                     }} />
             )}
             {dialog?.kind === "edit-check-in" && (
-                <TargetsDialog targets={dialog.checkIn} from={today} title="Edit this week's targets" saveLabel="Accept"
+                <TargetsDialog targets={dialog.checkIn} from={today} title={t("Edit this week's targets")} saveLabel="Accept"
                     save={edited => acceptCheckIn(dialog.checkIn.id, { from: today, edited })}
                     onClose={() => setDialog(null)}
-                    onSaved={() => { setDialog(null); checkInDone("New targets from today; earlier days keep theirs.", true); }} />
+                    onSaved={() => { setDialog(null); checkInDone(t("New targets from today; earlier days keep theirs."), true); }} />
             )}
         </div>
     );
@@ -498,7 +499,7 @@ function FoodContent() {
 /** The food log (#107): a day's food against your targets. */
 function FoodPage() {
     const on = useFeature("nutrition");
-    return on ? <FoodContent /> : <ModuleOffPage title="Food" />;
+    return on ? <FoodContent /> : <ModuleOffPage title={t("Food")} />;
 }
 
 export default FoodPage;

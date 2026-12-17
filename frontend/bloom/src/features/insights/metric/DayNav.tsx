@@ -5,6 +5,7 @@ import { DateSheet } from "../../../components/ui/DatePicker.tsx";
 import { nativeDatePicker } from "../../../components/ui/pickers.ts";
 import { shiftDate } from "../../food/timeline.ts";
 import { bucketLabel } from "../range.ts";
+import {t} from "../../../i18n/index.ts";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,22 +27,22 @@ function DayNav({ day, today, onDay }: { day: string; today: string; onDay: (d: 
     return (
         <div className="metric-day">
             <span className="metric-day-steps">
-                <Button variant="ghost" size="sm" iconOnly label="Previous day" icon={<ChevronLeft size={18} aria-hidden />} onClick={() => onDay(shiftDate(day, -1))}></Button>
-                <Button variant="ghost" size="sm" iconOnly label="Next day" icon={<ChevronRight size={18} aria-hidden />} disabled={day >= today} onClick={() => onDay(shiftDate(day, 1))}></Button>
+                <Button variant="ghost" size="sm" iconOnly label={t("Previous day")} icon={<ChevronLeft size={18} aria-hidden />} onClick={() => onDay(shiftDate(day, -1))}></Button>
+                <Button variant="ghost" size="sm" iconOnly label={t("Next day")} icon={<ChevronRight size={18} aria-hidden />} disabled={day >= today} onClick={() => onDay(shiftDate(day, 1))}></Button>
             </span>
             <span ref={pick} className="metric-day-pick">
                 <Button variant="ghost" size="sm" icon={<CalendarDays size={16} aria-hidden />} onClick={openPicker} aria-live="polite">
-                    {day === today ? "Today" : bucketLabel(day, "Day")}
+                    {day === today ? t("Today") : bucketLabel(day, "Day")}
                 </Button>
                 <input ref={input} type="date" className="metric-day-input" value={day} max={today} tabIndex={-1} aria-hidden
                     onChange={e => { const v = e.target.value; if (DATE_RE.test(v) && v <= today) onDay(v); }} />
                 {calendarOpen && (
-                    <DateSheet anchor={pick} title="Pick a day" value={day} max={today} onClose={() => setCalendarOpen(false)}
+                    <DateSheet anchor={pick} title={t("Pick a day")} value={day} max={today} onClose={() => setCalendarOpen(false)}
                         onPick={v => { if (DATE_RE.test(v) && v <= today) onDay(v); }} />
                 )}
             </span>
             <span className="metric-day-end">
-                {day < today && <Button variant="soft" size="sm" onClick={() => onDay(today)}>Today</Button>}
+                {day < today && <Button variant="soft" size="sm" onClick={() => onDay(today)}>{t("Today")}</Button>}
             </span>
         </div>
     );

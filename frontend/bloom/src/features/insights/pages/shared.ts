@@ -5,6 +5,7 @@ import { rangeStart, toMs, type Bucket, type RangeKey } from "../range.ts";
 import type { MetricDef } from "../metrics.ts";
 import { useRange } from "../metric/useRange.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 export const fmt = (v: number, digits = 0) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -37,8 +38,8 @@ export const present = (vs: (number | null)[]) => vs.filter((v): v is number => 
 export const avg = (vs: number[]) => (vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null);
 
 /** "per day", "per week", "per month". */
-export const per = (b: Bucket) => `per ${b.toLowerCase()}`;
-export const perLabel = (b: Bucket) => `Average ${per(b)}`;
+export const per = (b: Bucket) => t("per {value}", { value: b.toLowerCase() });
+export const perLabel = (b: Bucket) => t("Average {value}", { value: per(b) });
 
 export const dayLabel = (date: string) =>
     new Date(toMs(date)).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: date.slice(0, 4) === String(new Date().getFullYear()) ? undefined : "numeric" });

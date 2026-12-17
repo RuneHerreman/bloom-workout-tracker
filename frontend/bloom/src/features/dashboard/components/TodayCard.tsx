@@ -3,6 +3,8 @@ import Card from "../../../components/ui/Card.tsx";
 import ProgressRing from "../../../components/viz/ProgressRing.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import type { DashboardTodayStyle } from "../../settings/types.ts";
+import {t} from "../../../i18n/index.ts";
+import { weekdayName } from "../../../i18n/index.ts";
 
 export interface RingView {
     key: string;
@@ -29,21 +31,21 @@ export interface WeekView {
     goal: number;
 }
 
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const WEEKDAYS = Array.from({ length: 7 }, (_, day) => weekdayName(day, "narrow"));
+const DAY_NAMES = Array.from({ length: 7 }, (_, day) => weekdayName(day));
 
 function weekLine({ trained, goal, todayIndex }: WeekView): string {
     const left = goal - trained;
-    if (left <= 0) return trained > goal ? `${trained} days this week, ${trained - goal} over your goal` : "Weekly goal reached";
+    if (left <= 0) return trained > goal ? t("{trained} days this week, {value} over your goal", { trained, value: trained - goal }) : t("Weekly goal reached");
     const daysLeft = 7 - todayIndex;
-    return `${left} more ${left === 1 ? "day" : "days"} to reach ${goal}${left > daysLeft ? " (not this week)" : ""}`;
+    return t("{left} more {value} to reach {goal}{value2}", { left, value: left === 1 ? t("day") : t("days"), goal, value2: left > daysLeft ? t(" (not this week)") : "" });
 }
 
 /** The top of the dashboard: today's rings (or bars), then this week's training days against the goal; `week` is null while it loads. */
 function TodayCard({ rings, style, week }: { rings: RingView[]; style: DashboardTodayStyle; week: WeekView | null }) {
     return (
         <Card as="section" className="today-card" aria-labelledby="today-title" aria-busy={!week || rings.some(r => r.loading) || undefined}>
-            <h2 id="today-title" className="sr-only">Today</h2>
+            <h2 id="today-title" className="sr-only">{t("Today")}</h2>
             {rings.length > 0 && (style === "Rings" ? (
                 <ul className="today-rings" data-count={rings.length}>
                     {rings.map(r => (
@@ -76,7 +78,7 @@ function TodayCard({ rings, style, week }: { rings: RingView[]; style: Dashboard
             {!week ? (
                 <div className="today-week">
                     <span className="today-week-text">
-                        <span className="today-week-title">Training this week</span>
+                        <span className="today-week-title">{t("Training this week")}</span>
                         <span className="today-week-line"><Skeleton width="9rem" height="1em" /></span>
                     </span>
                     <ol className="week-days skeleton-pulse" aria-hidden>{WEEKDAYS.map((d, i) => <li key={i}>{d}</li>)}</ol>
@@ -84,14 +86,14 @@ function TodayCard({ rings, style, week }: { rings: RingView[]; style: Dashboard
             ) : (
                 <Link to="/review/week" className="today-week">
                     <span className="today-week-text">
-                        <span className="today-week-title">Training this week</span>
+                        <span className="today-week-title">{t("Training this week")}</span>
                         <span className="today-week-line">{weekLine(week)}</span>
                     </span>
-                    <ol className="week-days" aria-label="Days trained this week">
+                    <ol className="week-days" aria-label={t("Days trained this week")}>
                         {WEEKDAYS.map((d, i) => (
                             <li key={i}
                                 className={`${week.days[i] ? "done" : ""}${i === week.todayIndex ? " today" : ""}${i > week.todayIndex ? " later" : ""}`}
-                                aria-label={`${DAY_NAMES[i]}${week.days[i] ? ": trained" : ""}`}>{d}</li>
+                                aria-label={`${DAY_NAMES[i]}${week.days[i] ? `: ${t("trained")}` : ""}`}>{d}</li>
                         ))}
                     </ol>
                 </Link>

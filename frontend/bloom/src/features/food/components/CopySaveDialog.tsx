@@ -4,6 +4,8 @@ import type { FoodEntryData } from "../types.ts";
 import { createSavedMeal } from "../api.ts";
 import { copyFoodEntries } from "../outbox.ts";
 import DatePicker from "../../../components/ui/DatePicker.tsx";
+import {t} from "../../../i18n/index.ts";
+import {tn} from "../../../i18n/index.ts";
 
 interface CopySaveDialogProps {
     /** The day shown (yyyy-MM-dd). */
@@ -25,19 +27,19 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
     const [name, setName] = useState("");
     const [busy, setBusy] = useState<"copy" | "save" | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const what = all ? "day" : entries.length === 1 ? "entry" : "entries";
+    const what = all ? t("day") : entries.length === 1 ? t("entry") : t("entries");
     const entryIds = all ? null : entries.map(e => e.id);
 
     async function copy(e: FormEvent) {
         e.preventDefault();
         if (busy) return;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) { setError("Pick a day."); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) { setError(t("Pick a day.")); return; }
         setError(null);
         setBusy("copy");
         try {
             onCopied(to, (await copyFoodEntries(date, to, entries, all)).status);
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't copy, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't copy, try again."));
             setBusy(null);
         }
     }
@@ -45,46 +47,46 @@ function CopySaveDialog({ date, today, entries, all, onClose, onCopied, onSaved 
     async function save(e: FormEvent) {
         e.preventDefault();
         if (busy) return;
-        if (!name.trim()) { setError("Give the meal a name."); return; }
+        if (!name.trim()) { setError(t("Give the meal a name.")); return; }
         setError(null);
         setBusy("save");
         try {
             const saved = await createSavedMeal({ name: name.trim(), date, entryIds });
             onSaved(saved.name);
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't save the meal, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't save the meal, try again."));
             setBusy(null);
         }
     }
 
     return (
-        <Overlay title={all ? "Copy or save the day" : "Copy or save"} subtitle={`${entries.length} ${entries.length === 1 ? "entry" : "entries"}`}
+        <Overlay title={all ? t("Copy or save the day") : t("Copy or save")} subtitle={tn(entries.length, "{count} entry", "{count} entries")}
             onClose={onClose} panelClassName="food-dialog">
             <form className="food-form" onSubmit={copy} noValidate>
                 <div className="food-action-row">
                     <div className="tool-field">
-                        <span aria-hidden>Copy {all ? "the day" : `the ${what}`} to</span>
-                        <DatePicker value={to} required onChange={setTo} aria-label={`Copy ${all ? "the day" : `the ${what}`} to`} />
+                        <span aria-hidden>{t("Copy")}{" "}{all ? t("the day") : t("the {what}", { what })}{" "}{t("to")}</span>
+                        <DatePicker value={to} required onChange={setTo} aria-label={all ? t("Copy the day to") : t("Copy the {what} to", { what })} />
                     </div>
                     <button type="submit" className="button-component green food-primary" disabled={!!busy}>
-                        {busy === "copy" ? "Copying…" : "Copy"}
+                        {busy === "copy" ? t("Copying…") : t("Copy")}
                     </button>
                 </div>
-                <p className="tool-hint">New entries with your foods' current values; {all ? "this day stays" : "these stay"} as {all ? "it is" : "they are"}.</p>
+                <p className="tool-hint">{t("New entries with your foods' current values;")}{" "}{all ? t("this day stays") : t("these stay")}{" "}{t("as")}{" "}{all ? t("it is") : t("they are")}.</p>
             </form>
 
             <form className="food-form food-save-meal" onSubmit={save} noValidate>
                     <div className="food-action-row">
                         <label className="tool-field">
-                            <span>Save as a meal</span>
-                            <input type="text" value={name} maxLength={60} placeholder="Usual breakfast"
+                            <span>{t("Save as a meal")}</span>
+                            <input type="text" value={name} maxLength={60} placeholder={t("Usual breakfast")}
                                 onChange={e => setName(e.target.value)} />
                         </label>
                         <button type="submit" className="button-component modern food-primary" disabled={!!busy}>
-                            {busy === "save" ? "Saving…" : "Save"}
+                            {busy === "save" ? t("Saving…") : t("Save")}
                         </button>
                     </div>
-                    <p className="tool-hint">Log it again in one tap from Add.</p>
+                    <p className="tool-hint">{t("Log it again in one tap from Add.")}</p>
                 </form>
 
             {error && <p className="food-error" role="alert">{error}</p>}

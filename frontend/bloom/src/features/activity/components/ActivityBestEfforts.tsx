@@ -3,6 +3,7 @@ import Button from "../../../components/ui/Button.tsx";
 import { sameRange, type Range } from "../rangeStats.ts";
 import PrBadge from "../../../components/general/PrBadge.tsx";
 import "../../../assets/css/best-efforts.css";
+import {t} from "../../../i18n/index.ts";
 
 interface Props {
     efforts: BestEffort[];
@@ -24,11 +25,11 @@ function ActivityBestEfforts({ efforts, selected, onSelect }: Props) {
             <table className="best-efforts">
                 <thead>
                     <tr>
-                        <th scope="col">Effort</th>
-                        <th scope="col">{timed ? (power ? "Power" : "Speed") : "Time"}</th>
-                        <th scope="col">{timed ? (power ? "Speed" : "Distance") : "Pace"}</th>
-                        <th scope="col">Starts at</th>
-                        <th scope="col"><span className="sr-only">Show on the charts</span></th>
+                        <th scope="col">{t("Effort")}</th>
+                        <th scope="col">{timed ? (power ? t("Power") : t("Speed")) : t("Time")}</th>
+                        <th scope="col">{timed ? (power ? t("Speed") : t("Distance")) : t("Pace")}</th>
+                        <th scope="col">{t("Starts at")}</th>
+                        <th scope="col"><span className="sr-only">{t("Show on the charts")}</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -46,9 +47,9 @@ function ActivityBestEfforts({ efforts, selected, onSelect }: Props) {
                                 <td>{effortStart(e)}</td>
                                 <td>
                                     <Button size="sm" variant={active ? "primary" : "soft"} aria-pressed={active}
-                                        aria-label={`Show ${e.label} on the charts`}
+                                        aria-label={t("Show {label} on the charts", { label: e.label })}
                                         onClick={() => onSelect(active ? null : range)}>
-                                        Show
+                                        {t("Show")}
                                     </Button>
                                 </td>
                             </tr>

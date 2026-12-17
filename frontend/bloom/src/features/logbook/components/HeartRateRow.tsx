@@ -13,6 +13,7 @@ import { bpmNear, guessPeaks, indexNear, withDropSets, type SetPeak, type SetRef
 import { tileLabel, workingTiles, type HrSet } from "../setTiles.ts";
 import PeakEditor from "./PeakEditor.tsx";
 import { clock } from "../workoutHeartRate.ts";
+import {t} from "../../../i18n/index.ts";
 
 const OPEN_KEY = "bloom.log.heartRateOpen";
 const readOpen = () => { try { return localStorage.getItem(OPEN_KEY) === "1"; } catch { return false; } };
@@ -68,11 +69,11 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
     const [setsOpen, setSetsOpen] = useState<boolean | null>(null);
     const tilesShown = setsOpen ?? !confirmed;
 
-    const closed = [avg != null && `avg ${avg}`, hr?.maxBpm != null && `max ${hr.maxBpm}`].filter(Boolean).join(" · ");
+    const closed = [avg != null && t("avg {avg}", { avg }), hr?.maxBpm != null && t("max {maxBpm}", { maxBpm: hr.maxBpm })].filter(Boolean).join(" · ");
     return (
         <>
             <button type="button" className="log-summary-disclosure" aria-expanded={open} onClick={toggle}>
-                <span>Heart rate</span>
+                <span>{t("Heart rate")}</span>
                 {/* Open, the readout under it says the same in big: the summary only names it while closed. */}
                 <span className="log-summary-disclosure-names">{open ? "" : loading ? <Skeleton width="9rem" height="0.75rem" /> : closed ? `${closed} bpm` : facts}</span>
                 <ChevronDown size={16} aria-hidden />
@@ -80,38 +81,38 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
             {open && (
                 <div className="log-hr">
                     <ChartReadout
-                        rest={{ label: "Average", value: avg != null ? String(avg) : "–", unit: "bpm" }}
+                        rest={{ label: t("Average"), value: avg != null ? String(avg) : "–", unit: "bpm" }}
                         hovered={picked ? { label: clock(picked.t), value: String(picked.values.v), unit: bounds ? `bpm · ${ZONE_NAMES[zoneOf(bounds, picked.values.v!)]}` : "bpm" } : null}
-                        side={hr?.maxBpm != null ? { label: "Highest", value: String(hr.maxBpm), unit: "bpm" } : undefined} />
+                        side={hr?.maxBpm != null ? { label: t("Highest"), value: String(hr.maxBpm), unit: "bpm" } : undefined} />
                     {points.length > 1 ? (
-                        <TimeChart points={points} span={step} selected={selected} onSelect={setSelected} label="Heart rate during the workout" height={placing ? 190 : 160}
+                        <TimeChart points={points} span={step} selected={selected} onSelect={setSelected} label={t("Heart rate during the workout")} height={placing ? 190 : 160}
                             ticks={points.filter((_, i) => i % tickEvery === 0).map(p => ({ t: p.t, label: clock(p.t) }))}
                             markers={placing ? tiles.flatMap(s => { const p = peakOf(s); return p ? [{ index: indexNear(raw, p.second), label: String(s.number) }] : []; }) : undefined}
-                            series={[{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
+                            series={[{ key: "v", label: t("Heart rate"), kind: "line", color: "var(--chart-1)", gaps: true,
                                 zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
                     ) : loading ? <SkeletonChart height={perSet && tiles.length > 0 ? 190 : 160} /> : (
-                        <p className="log-hr-note">No heart-rate readings stored for this session.</p>
+                        <p className="log-hr-note">{t("No heart-rate readings stored for this session.")}</p>
                     )}
                     {placing && (
                         <div className="log-hr-sets">
-                            {!confirmed && <p className="log-hr-note">Bloom matched the peaks to your sets in order. Check them before they count.</p>}
+                            {!confirmed && <p className="log-hr-note">{t("Bloom matched the peaks to your sets in order. Check them before they count.")}</p>}
                             <button type="button" className="log-summary-disclosure log-hr-sets-toggle" aria-expanded={tilesShown} onClick={() => setSetsOpen(!tilesShown)}>
-                                <span>Set peaks</span>
-                                <span className="log-summary-disclosure-names">{tiles.length} sets{confirmed ? " · confirmed" : ""}</span>
+                                <span>{t("Set peaks")}</span>
+                                <span className="log-summary-disclosure-names">{t("{count} sets", { count: tiles.length })}{confirmed ? t(" · confirmed") : ""}</span>
                                 <ChevronDown size={16} aria-hidden />
                             </button>
                             {/* Grouped per exercise, numbered within it like the exercise card: "Bench Press", Set 1, Set 2… */}
-                            {tilesShown && [...new Set(tiles.map(t => t.exerciseOrder))].map(order => (
-                                <section key={order} className="peak-editor-group" aria-label={tiles.find(t => t.exerciseOrder === order)!.name}>
-                                    <h3>{tiles.find(t => t.exerciseOrder === order)!.name}</h3>
+                            {tilesShown && [...new Set(tiles.map(entry => entry.exerciseOrder))].map(order => (
+                                <section key={order} className="peak-editor-group" aria-label={tiles.find(entry => entry.exerciseOrder === order)!.name}>
+                                    <h3>{tiles.find(entry => entry.exerciseOrder === order)!.name}</h3>
                                     <div className="hr-set-tiles">
-                                        {tiles.filter(t => t.exerciseOrder === order).map(t => {
-                                            const p = peakOf(t);
+                                        {tiles.filter(entry => entry.exerciseOrder === order).map(entry => {
+                                            const p = peakOf(entry);
                                             const bpm = p ? bpmNear(raw, p.second) : null;
                                             return (
-                                                <button key={t.setOrder} type="button" className="hr-set-tile" onClick={() => setEditing(tiles.indexOf(t))}
-                                                    aria-label={`${tileLabel(t)}, ${bpm ?? "no"} bpm. Check its peak`}>
-                                                    <span className="hr-set-tile-label">Set {t.number}</span>
+                                                <button key={entry.setOrder} type="button" className="hr-set-tile" onClick={() => setEditing(tiles.indexOf(entry))}
+                                                    aria-label={bpm == null ? t("{tile}, no bpm. Check its peak", { tile: tileLabel(entry) }) : t("{tile}, {bpm} bpm. Check its peak", { tile: tileLabel(entry), bpm })}>
+                                                    <span className="hr-set-tile-label">{t("Set {number}", { number: entry.number })}</span>
                                                     <span className="hr-set-tile-value">{bpm ?? "–"}<span> bpm</span></span>
                                                 </button>
                                             );
@@ -120,9 +121,9 @@ function HeartRateRow({ log, hr, loading, perSet, sets, peaks, onConfirm }: Hear
                                 </section>
                             ))}
                             <div className="log-hr-actions">
-                                {confirmed && <span className="log-hr-confirmed"><Check size={14} aria-hidden /> Confirmed</span>}
+                                {confirmed && <span className="log-hr-confirmed"><Check size={14} aria-hidden />{" "}{t("Confirmed")}</span>}
                                 <Button size="sm" variant={confirmed ? "ghost" : "soft"} icon={<Crosshair aria-hidden />} onClick={() => setEditing(0)}>
-                                    {confirmed ? "Edit peaks" : "Check set peaks"}
+                                    {confirmed ? t("Edit peaks") : t("Check set peaks")}
                                 </Button>
                             </div>
                         </div>

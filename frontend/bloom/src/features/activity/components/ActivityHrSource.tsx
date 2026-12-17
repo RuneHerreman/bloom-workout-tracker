@@ -4,6 +4,7 @@ import Switch from "../../../components/ui/Switch.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import type { Streams } from "../activityData.ts";
 import { setHeartRateGapFill } from "../api.ts";
+import {t} from "../../../i18n/index.ts";
 
 /**
  * Where this activity's heart rate came from, when it isn't simply the file's own: borrowed from Google Health (the file
@@ -20,7 +21,7 @@ function ActivityHrSource({ streams, onChange }: { streams: Streams; onChange: (
         return (
             <p className="activity-zones-note" data-testid="hr-source">
                 <HeartPulse size={18} aria-hidden />
-                <span>Heart rate from Google Health: this activity's file had none worth using, so Bloom used what your watch recorded at the same time.</span>
+                <span>{t("Heart rate from Google Health: this activity's file had none worth using, so Bloom used what your watch recorded at the same time.")}</span>
             </p>
         );
     }
@@ -33,20 +34,20 @@ function ActivityHrSource({ streams, onChange }: { streams: Streams; onChange: (
         setBusy(true);
         setError(null);
         try { onChange(await setHeartRateGapFill(streams.workoutId, fill, streams.exercise)); }
-        catch { setError("Couldn't change that. Try again."); }
+        catch { setError(t("Couldn't change that. Try again.")); }
         finally { setBusy(false); }
     }
     return (
         <div className="activity-hr-gaps" data-testid="hr-gaps">
             <HeartPulse size={18} aria-hidden />
             <p>
-                <span id={labelId} className="activity-hr-gaps-title">Fill heart-rate gaps</span>
+                <span id={labelId} className="activity-hr-gaps-title">{t("Fill heart-rate gaps")}</span>
                 <span className="activity-hr-gaps-sub" role={error ? "alert" : undefined}>
                     {error ?? (on
-                        ? `${share < 1 ? "<1" : share} % filled in from what your watch recorded.`
+                        ? t("{share} % filled in from what your watch recorded.", { share: share < 1 ? "<1" : share })
                         : streams.hrGapFill === true
-                            ? "Your watch has nothing for these gaps (yet)."
-                            : "Your strap dropped out now and then. Fill those gaps from your watch?")}
+                            ? t("Your watch has nothing for these gaps (yet).")
+                            : t("Your strap dropped out now and then. Fill those gaps from your watch?"))}
                 </span>
             </p>
             <Switch checked={on || streams.hrGapFill === true} onChange={change} labelledBy={labelId} disabled={busy} />

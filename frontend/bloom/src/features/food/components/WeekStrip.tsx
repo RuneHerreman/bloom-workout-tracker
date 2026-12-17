@@ -4,6 +4,7 @@ import type { FoodDaySummaryData } from "../types.ts";
 import { fill, formatKcal } from "../foodMath.ts";
 import { atTime, shiftDate } from "../timeline.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface WeekStripProps {
     /** The Monday of the week shown. */
@@ -30,11 +31,11 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
         setFrom(step === 1 ? "right" : "left");
         onWeek(shiftDate(monday, 7 * step));
     }
-    const range = `${fmt(dates[0], { day: "numeric", month: "short" })} to ${fmt(dates[6], { day: "numeric", month: "short" })}`;
+    const range = t("{value} to {value2}", { value: fmt(dates[0], { day: "numeric", month: "short" }), value2: fmt(dates[6], { day: "numeric", month: "short" }) });
 
     return (
-        <nav className="food-week" aria-label={`Week of ${range}`}>
-            <button type="button" className="food-icon-btn food-week-arrow" aria-label="Previous week" onClick={() => go(-1)}>
+        <nav className="food-week" aria-label={t("Week of {range}", { range })}>
+            <button type="button" className="food-icon-btn food-week-arrow" aria-label={t("Previous week")} onClick={() => go(-1)}>
                 <ChevronLeft size={16} />
             </button>
             <ol key={monday} className={`food-week-days${from ? ` from-${from}` : ""}`}
@@ -53,7 +54,7 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
                     const share = summary?.targets ? fill(summary.totals.kcal, summary.targets.kcal) : summary?.entries ? 1 : 0;
                     const at = atTime(d, 12);
                     const label = `${fmt(d, { weekday: "long", day: "numeric", month: "long" })}${summary
-                        ? `: ${formatKcal(summary.totals.kcal)}${summary.targets ? ` of ${formatKcal(summary.targets.kcal)}` : ""} kcal`
+                        ? `: ${formatKcal(summary.totals.kcal)}${summary.targets ? t(" of {value}", { value: formatKcal(summary.targets.kcal) }) : ""} kcal`
                         : ""}`;
                     return (
                         <li key={d}>
@@ -76,7 +77,7 @@ function WeekStrip({ monday, date, today, days, onSelect, onWeek }: WeekStripPro
                     );
                 })}
             </ol>
-            <button type="button" className="food-icon-btn food-week-arrow" aria-label="Next week"
+            <button type="button" className="food-icon-btn food-week-arrow" aria-label={t("Next week")}
                 onClick={() => go(1)}>
                 <ChevronRight size={16} />
             </button>

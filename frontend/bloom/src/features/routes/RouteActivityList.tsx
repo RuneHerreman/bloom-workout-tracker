@@ -6,6 +6,7 @@ import Tooltip from "../../components/ui/Tooltip.tsx";
 import type { ActivityMetaById } from "./routeFilters.ts";
 import { formatKm, formatPace, type ExplorerRoute } from "./routeGeometry.ts";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 const PAGE = 60;
 
@@ -44,11 +45,11 @@ export default function RouteActivityList({ routes, meta, selectedId, onSelect, 
                                     {fmtDate(r.startedAt)} · {formatKm(r.distanceKm)}{pace ? ` · ${pace}` : ""}
                                 </span>
                             </button>
-                            <Tooltip text="Open activity">
+                            <Tooltip text={t("Open activity")}>
                                 <Link
                                     className="rx-item-open"
                                     to={`/activities/${r.workoutId}?exercise=${r.exercise}`}
-                                    aria-label={`Open activity ${m?.name || r.sport}, ${fmtDate(r.startedAt)}`}
+                                    aria-label={t("Open activity {value}, {value2}", { value: m?.name || r.sport, value2: fmtDate(r.startedAt) })}
                                 >
                                     <ArrowUpRight size={16} aria-hidden />
                                 </Link>
@@ -60,7 +61,7 @@ export default function RouteActivityList({ routes, meta, selectedId, onSelect, 
             {routes.length > shown && (
                 <div className="rx-filter-actions">
                     <Button size="sm" variant="ghost" onClick={() => setShown(s => s + PAGE)}>
-                        Show more ({routes.length - shown} left)
+                        {t("Show more ({value} left)", { value: routes.length - shown })}
                     </Button>
                 </div>
             )}

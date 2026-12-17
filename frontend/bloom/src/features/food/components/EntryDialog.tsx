@@ -9,6 +9,7 @@ import { atTime } from "../timeline.ts";
 import AmountFields from "./AmountFields.tsx";
 import NumberField from "./NumberField.tsx";
 import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface EntryDialogProps {
     date: string;
@@ -67,9 +68,9 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
     const preview = grams !== null && entry.per100G ? nutrientsFor(entry.per100G, grams) : null;
     const quickValues = [kcal, protein, carbs, fat].map(v => parseAmount(v) ?? 0);
     const k = parseAmount(kcal);
-    const kcalError = tried && quick && (k === null || Number.isNaN(k)) ? "Enter the calories." : null;
-    const macroError = (v: string) => (tried && Number.isNaN(parseAmount(v) ?? 0) ? "Enter a number." : null);
-    const amountError = tried && !quick && (grams === null || grams > 10_000) ? "Enter how much you had." : null;
+    const kcalError = tried && quick && (k === null || Number.isNaN(k)) ? t("Enter the calories.") : null;
+    const macroError = (v: string) => (tried && Number.isNaN(parseAmount(v) ?? 0) ? t("Enter a number.") : null);
+    const amountError = tried && !quick && (grams === null || grams > 10_000) ? t("Enter how much you had.") : null;
     const shown: NutrientsData = quick
         ? quickValues.some(Number.isNaN) ? entry.nutrients
             : { kcal: quickValues[0], proteinG: quickValues[1], carbsG: quickValues[2], fatG: quickValues[3], fibreG: entry.nutrients.fibreG }
@@ -96,7 +97,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
         try {
             onChanged((await updateFoodEntry(date, entry.id, { ...body, loggedAt: moved ? atTime(date, h, m).toISOString() : null })).day);
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't save, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't save, try again."));
             setBusy(false);
         }
     }
@@ -107,7 +108,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
         try {
             onRemoved(await deleteFoodEntry(date, entry.id));
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't remove it, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't remove it, try again."));
             setBusy(false);
         }
     }
@@ -118,7 +119,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
         try {
             onCopied((await copyFoodEntries(date, date, [entry], false)).status);
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't duplicate it, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't duplicate it, try again."));
             setBusy(false);
         }
     }
@@ -129,7 +130,7 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
 
     const timeField = (
         <label className="tool-field food-time-field">
-            <span>Eaten at</span>
+            <span>{t("Eaten at")}</span>
             <input type="time" value={time} onChange={e => setTime(e.target.value)} />
         </label>
     );
@@ -139,8 +140,8 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
             <FoodDetail name={entry.name} brand={entry.brand} n={shown} day={rest} targets={targets} date={date} onSubmit={save}
                 breakdownId={quick ? undefined : "food-entry-nutrients"}
                 actions={<>
-                    <RoundAction danger icon={<Trash2 size={18} />} label="Remove" onClick={remove} disabled={busy} />
-                    <RoundAction icon={<Copy size={18} />} label="Duplicate" onClick={duplicate} disabled={busy} />
+                    <RoundAction danger icon={<Trash2 size={18} />} label={t("Remove")} onClick={remove} disabled={busy} />
+                    <RoundAction icon={<Copy size={18} />} label={t("Duplicate")} onClick={duplicate} disabled={busy} />
                 </>}
                 foot={<>
                     {error && <p className="food-error" role="alert">{error}</p>}
@@ -155,19 +156,19 @@ function EntryDialog({ date, entry, targets, dayTotals, onClose, onChanged, onRe
                         {timeField}
                     </div>
                     <div className="food-foot-buttons">
-                        <button type="submit" className="button-component green food-primary food-foot-wide" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+                        <button type="submit" className="button-component green food-primary food-foot-wide" disabled={busy}>{busy ? t("Saving…") : t("Save")}</button>
                     </div>
                 </>}>
                 {quick && (
                     <>
-                        <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} error={kcalError} />
+                        <NumberField label={t("Calories")} unit="kcal" value={kcal} onChange={setKcal} error={kcalError} />
                         <div className="food-macro-fields">
-                            <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
-                            <NumberField label="Fat" unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
-                            <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
+                            <NumberField label={t("Protein")} unit="g" value={protein} onChange={setProtein} error={macroError(protein)} />
+                            <NumberField label={t("Fat")} unit="g" value={fat} onChange={setFat} error={macroError(fat)} />
+                            <NumberField label={t("Carbs")} unit="g" value={carbs} onChange={setCarbs} error={macroError(carbs)} />
                         </div>
                         <label className="tool-field">
-                            <span>Name</span>
+                            <span>{t("Name")}</span>
                             <input type="text" value={name} maxLength={120} onChange={e => setName(e.target.value)} />
                         </label>
                     </>

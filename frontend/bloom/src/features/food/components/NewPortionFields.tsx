@@ -2,6 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import type { ServingSizeData } from "../types.ts";
 import { MAX_PORTION_NAME, newPortion } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface NewPortionFieldsProps {
     /** The portions the food has already. */
@@ -30,7 +31,7 @@ function NewPortionFields({ existing, onSave, onCancel }: NewPortionFieldsProps)
         try {
             await onSave(result.portion);
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't save the portion, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't save the portion, try again."));
             setSaving(false);
         }
     }
@@ -55,20 +56,20 @@ function NewPortionFields({ existing, onSave, onCancel }: NewPortionFieldsProps)
     }
 
     return (
-        <div className="food-new-portion" role="group" aria-label="New portion" onKeyDown={onKeyDown}>
+        <div className="food-new-portion" role="group" aria-label={t("New portion")} onKeyDown={onKeyDown}>
             <div className="food-new-portion-fields">
                 <label className="tool-field">
-                    <span>Portion name</span>
-                    <input type="text" value={name} maxLength={MAX_PORTION_NAME} placeholder="piece" autoComplete="off" autoFocus
+                    <span>{t("Portion name")}</span>
+                    <input type="text" value={name} maxLength={MAX_PORTION_NAME} placeholder={t("piece")} autoComplete="off" autoFocus
                         onChange={e => setName(e.target.value)} />
                 </label>
-                <NumberField label="Weight of one" unit="g" value={grams} onChange={setGrams} placeholder="100" />
+                <NumberField label={t("Weight of one")} unit="g" value={grams} onChange={setGrams} placeholder="100" />
             </div>
             {error && <p className="food-error" role="alert">{error}</p>}
             <div className="food-foot-buttons">
-                <button type="button" className="button-component modern food-primary" onClick={onCancel}>Cancel</button>
+                <button type="button" className="button-component modern food-primary" onClick={onCancel}>{t("Cancel")}</button>
                 <button type="button" className="button-component green food-primary" disabled={saving} onClick={() => void save()}>
-                    {saving ? "Saving…" : "Save portion"}
+                    {saving ? t("Saving…") : t("Save portion")}
                 </button>
             </div>
         </div>

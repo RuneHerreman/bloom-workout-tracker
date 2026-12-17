@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { daysAgo } from "../../../utils/workoutUtils.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 export interface LiftOption {
     id: string;
@@ -22,10 +23,10 @@ interface Props {
 /** When a lift was last trained, by calendar day: last night's session is "yesterday". */
 const fmtAgo = (iso: string) => {
     const days = daysAgo(iso);
-    if (days <= 0) return "today";
-    if (days === 1) return "yesterday";
-    if (days < 14) return `${days} days ago`;
-    if (days < 60) return `${Math.round(days / 7)} weeks ago`;
+    if (days <= 0) return t("today");
+    if (days === 1) return t("yesterday");
+    if (days < 14) return t("{days} days ago", { days });
+    if (days < 60) return t("{value} weeks ago", { value: Math.round(days / 7) });
     return new Date(iso).toLocaleDateString(locale(), { month: "short", year: "numeric" });
 };
 
@@ -84,12 +85,12 @@ function LiftPicker({ options, value, onChange }: Props) {
             <input
                 className="ui-input"
                 role="combobox"
-                aria-label="Exercise"
+                aria-label={t("Exercise")}
                 aria-expanded={open}
                 aria-controls={listId}
                 aria-activedescendant={open && filtered[active] ? `${listId}-${active}` : undefined}
                 aria-autocomplete="list"
-                placeholder={options.length ? "Search your lifts" : "No lifts logged yet"}
+                placeholder={options.length ? t("Search your lifts") : t("No lifts logged yet")}
                 value={open ? query : selected?.name ?? ""}
                 onFocus={openList}
                 onClick={() => !open && openList()}
@@ -98,13 +99,13 @@ function LiftPicker({ options, value, onChange }: Props) {
                 disabled={!options.length}
             />
             {selected && !open && (
-                <button type="button" className="lift-picker-clear" aria-label="Clear exercise" onClick={() => onChange("")}>
+                <button type="button" className="lift-picker-clear" aria-label={t("Clear exercise")} onClick={() => onChange("")}>
                     <X size={14} />
                 </button>
             )}
             {open && (
                 <ul className="lift-picker-list" role="listbox" id={listId} ref={listRef}>
-                    {filtered.length === 0 && <li className="lift-picker-empty">No logged lift matches “{query}”</li>}
+                    {filtered.length === 0 && <li className="lift-picker-empty">{t("No logged lift matches “{query}”", { query })}</li>}
                     {filtered.map((o, i) => (
                         <li
                             key={o.id}
@@ -119,7 +120,7 @@ function LiftPicker({ options, value, onChange }: Props) {
                         >
                             <span className="lift-picker-name">{o.name}</span>
                             <span className="lift-picker-meta">
-                                <b>{o.rough ? "~" : ""}{Math.round(o.e1rm * 10) / 10} kg</b>{o.rough ? " rough" : ""} · {fmtAgo(o.lastDate)}
+                                <b>{o.rough ? "~" : ""}{Math.round(o.e1rm * 10) / 10} kg</b>{o.rough ? ` ${t("rough")}` : ""} · {fmtAgo(o.lastDate)}
                             </span>
                         </li>
                     ))}

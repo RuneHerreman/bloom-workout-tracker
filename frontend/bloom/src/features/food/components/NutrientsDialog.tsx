@@ -6,8 +6,9 @@ import NutrientTargetsEditor from "./NutrientTargetsEditor.tsx";
 import NutrientBreakdown from "./NutrientBreakdown.tsx";
 import { ScopeSwitch } from "./FoodFacts.tsx";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
-const SPANS = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }] as const;
+const SPANS = [{ value: "day", label: t("Day") }, { value: "week", label: t("Week") }] as const;
 
 interface NutrientsDialogProps {
     /** The day's label ("Today", "Mon 7 Dec"). */
@@ -39,38 +40,38 @@ function NutrientsDialog({ dayLabel, monday, totals, coverage, targets, date, to
         let live = true;
         getNutrientSummary(monday, addDays(monday, 6))
             .then(s => { if (live) setWeek(s); })
-            .catch(() => { if (live) setError("Couldn't load the week."); });
+            .catch(() => { if (live) setError(t("Couldn't load the week.")); });
         return () => { live = false; };
     }, [span, monday]);
 
     useEffect(() => {
         let live = true;
-        getNutrientTargets(today).then(t => { if (live) setOwn(t); }).catch(() => {});
+        getNutrientTargets(today).then(entry => { if (live) setOwn(entry); }).catch(() => {});
         return () => { live = false; };
     }, [today, version]);
 
     const shown = span === "day" ? { n: totals, cover: coverage ?? {} } : week ? { n: week.average, cover: week.coverage } : null;
     const range = `${short(monday)} – ${short(addDays(monday, 6))}`;
     const subtitle = span === "day" ? dayLabel
-        : week ? (week.loggedDays === 0 ? `Nothing logged, ${range}` : `Average of ${week.loggedDays} logged ${week.loggedDays === 1 ? "day" : "days"}, ${range}`)
+        : week ? (week.loggedDays === 0 ? t("Nothing logged, {range}", { range }) : t("Average of {loggedDays} logged {value}, {range}", { loggedDays: week.loggedDays, value: week.loggedDays === 1 ? "day" : "days", range }))
         : range;
 
     return (
-        <Overlay title={editing ? "Nutrient targets" : "Nutrients"} subtitle={editing ? "From today on" : subtitle} onClose={onClose}
+        <Overlay title={editing ? t("Nutrient targets") : t("Nutrients")} subtitle={editing ? t("From today on") : subtitle} onClose={onClose}
             panelClassName="food-dialog food-nutrients-dialog">
             {editing && own ? (
                 <NutrientTargetsEditor targets={own} from={today} onCancel={() => setEditing(false)}
-                    onSaved={t => { setOwn(t); setVersion(v => v + 1); setEditing(false); }} />
+                    onSaved={entry => { setOwn(entry); setVersion(v => v + 1); setEditing(false); }} />
             ) : (
                 <>
                     <div className="food-nutrients-bar-row">
-                        <ScopeSwitch label="Show" options={SPANS} value={span} onChange={setSpan} />
+                        <ScopeSwitch label={t("Show")} options={SPANS} value={span} onChange={setSpan} />
                         {/* Off in the settings (or not loaded): the bars show amounts only and there's nothing to edit. */}
-                        {own && <button type="button" className="food-text-btn" onClick={() => setEditing(true)}>Edit targets</button>}
+                        {own && <button type="button" className="food-text-btn" onClick={() => setEditing(true)}>{t("Edit targets")}</button>}
                     </div>
                     {error && <p className="food-error" role="alert">{error}</p>}
                     {shown ? <NutrientBreakdown key={version} n={shown.n} coverage={shown.cover} targets={targets} date={date} headingId="food-nutrients" />
-                        : !error && <p className="tool-hint">Loading…</p>}
+                        : !error && <p className="tool-hint">{t("Loading…")}</p>}
                 </>
             )}
         </Overlay>

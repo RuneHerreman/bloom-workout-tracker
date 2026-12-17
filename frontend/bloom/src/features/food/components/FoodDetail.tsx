@@ -4,6 +4,7 @@ import type { NutrientsData, NutritionTargetsData } from "../types.ts";
 import { FoodName } from "./Macro.tsx";
 import { FoodFacts, TargetImpact } from "./FoodFacts.tsx";
 import NutrientBreakdown from "./NutrientBreakdown.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface RoundActionProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "title"> {
     icon: ReactNode;
@@ -57,7 +58,7 @@ function FoodDetail({ name, brand, onBack, actions, n, day, targets, date, break
         <form className="food-form food-sheet-form food-detail" onSubmit={onSubmit} noValidate>
             <div className="food-detail-title">
                 {onBack && (
-                    <button type="button" className="food-icon-btn food-step-back" aria-label="Back" onClick={onBack}>
+                    <button type="button" className="food-icon-btn food-step-back" aria-label={t("Back")} onClick={onBack}>
                         <ChevronLeft size={20} aria-hidden />
                     </button>
                 )}

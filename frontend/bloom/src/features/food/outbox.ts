@@ -5,6 +5,7 @@ import { offlineStore } from "../../offline/offlineStore.ts";
 import { newId } from "../../utils/id.ts";
 import { isTransient, requestBackgroundSync } from "../logbook/outbox.ts";
 import { createOutbox, type OutboxEntry, type OutboxRequest, type SubmitResult } from "../logbook/outboxCore.ts";
+import {t} from "../../i18n/index.ts";
 
 /**
  * Food on its way to the server: one entry, a copied meal or day, or a saved meal. Saved on the device first, like a
@@ -30,7 +31,7 @@ export const previewsOf = (r: Pick<FoodEntryRequest, "preview" | "previews">): F
 export const foodOutbox = createOutbox<FoodEntryRequest>({
     store: offlineStore,
     kind: "food",
-    refusedMessage: "The server refused this entry.",
+    refusedMessage: t("The server refused this entry."),
     send: async entry => {
         const out = await fetchFromServer<{ entry?: FoodEntryData }>(entry.path, "POST", entry.body);
         return out.entry?.id ?? entry.clientId;

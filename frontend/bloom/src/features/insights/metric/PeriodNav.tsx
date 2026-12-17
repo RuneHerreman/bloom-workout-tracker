@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Button from "../../../components/ui/Button.tsx";
 import { shiftWindow, windowLabel, type RangeKey } from "../range.ts";
+import {t} from "../../../i18n/index.ts";
 
 /**
  * Which week, month, 3 months or year the chart shows, laid out like the 1D view's day stepper: back and forward on the
@@ -18,12 +19,12 @@ function PeriodNav({ range, from, to, today, onEnd }: {
     return (
         <div className="metric-day">
             <span className="metric-day-steps">
-                <Button variant="ghost" size="sm" iconOnly label="Previous period" icon={<ChevronLeft size={18} aria-hidden />} onClick={() => go(-1)} />
-                <Button variant="ghost" size="sm" iconOnly label="Next period" icon={<ChevronRight size={18} aria-hidden />} disabled={to >= today} onClick={() => go(1)} />
+                <Button variant="ghost" size="sm" iconOnly label={t("Previous period")} icon={<ChevronLeft size={18} aria-hidden />} onClick={() => go(-1)} />
+                <Button variant="ghost" size="sm" iconOnly label={t("Next period")} icon={<ChevronRight size={18} aria-hidden />} disabled={to >= today} onClick={() => go(1)} />
             </span>
             <span className="metric-day-pick metric-period-label" aria-live="polite">{windowLabel(from, to)}</span>
             <span className="metric-day-end">
-                {to < today && <Button variant="soft" size="sm" onClick={() => onEnd(null)}>Today</Button>}
+                {to < today && <Button variant="soft" size="sm" onClick={() => onEnd(null)}>{t("Today")}</Button>}
             </span>
         </div>
     );

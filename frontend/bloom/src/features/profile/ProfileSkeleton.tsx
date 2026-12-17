@@ -1,12 +1,13 @@
 import Card from "../../components/ui/Card.tsx";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
+import {t} from "../../i18n/index.ts";
 
 function ProfileSkeleton() {
     return (
         <div className="profile-page">
-            <PageHeader title="Profile" />
-            <div className="profile-body" role="status" aria-label="Loading profile">
+            <PageHeader title={t("Profile")} />
+            <div className="profile-body" role="status" aria-label={t("Loading profile")}>
                 <div className="profile-rail">
                     <Card className="profile-card profile-skeleton">
                         <Skeleton width="3rem" height="3rem" radius="50%" />

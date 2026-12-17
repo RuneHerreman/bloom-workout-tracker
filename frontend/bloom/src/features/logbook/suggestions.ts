@@ -1,6 +1,7 @@
 import { MAX_REPS, estimateOneRepMax, repsToFailure, weightForReps, roundDownToStep } from "../../utils/bodyMath.ts";
 import { loggedKg } from "../../utils/bodyweight.ts";
 import type { LoggedSet, LoggedWorkout, SessionAdvice } from "./api.ts";
+import {t} from "../../i18n/index.ts";
 
 // Suggested weights (#89): shown as placeholders, the user always decides. The rules are written down in
 // .agents/docs/readiness.md. Pure functions, so they also work offline from the cached logs.
@@ -146,10 +147,10 @@ export function sessionAdvice(logs: LoggedWorkout[], readiness: { low: boolean; 
 /** The note above the session: what was changed and why, one line each. */
 export function adviceLines(advice: SessionAdvice): string[] {
     const lines: string[] = [];
-    if (advice.low) lines.push("Readiness is low, so the suggested weights are held back.", ...advice.reasons);
+    if (advice.low) lines.push(t("Readiness is low, so the suggested weights are held back."), ...advice.reasons);
     if (advice.breakDays > 0) {
         const weeks = Math.floor(advice.breakDays / 7);
-        lines.push(`You're back after ${weeks} weeks without lifting, so this starts easier: ${advice.extraRir} more ${advice.extraRir === 1 ? "rep" : "reps"} in reserve and one set less on exercises with three or more.`);
+        lines.push(t("You're back after {weeks} weeks without lifting, so this starts easier: {extraRir} more {value} in reserve and one set less on exercises with three or more.", { weeks, extraRir: advice.extraRir, value: advice.extraRir === 1 ? "rep" : "reps" }));
     }
     return lines;
 }

@@ -7,6 +7,7 @@ import {
     type ActivityKey, type Goal, type MacroTargets, type Sex,
 } from "../../../utils/bodyMath.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 export const RATES: Record<Goal, number[]> = {
     lose: [0.25, 0.5, 0.75, 1],
@@ -120,8 +121,8 @@ export function formatArrival(date: Date, now = new Date()): string {
 
 /** What's wrong with a target for this goal and weight, or null when it fits. */
 export function targetProblem(goal: Goal, weightKg: number | null, targetKg: number): string | null {
-    if (targetKg < TARGET_MIN_KG || targetKg > TARGET_MAX_KG) return `A target is ${TARGET_MIN_KG} to ${TARGET_MAX_KG} kg.`;
-    if (weightKg !== null && goal === "lose" && targetKg >= weightKg) return "Pick a weight under your current one to lose.";
-    if (weightKg !== null && goal === "gain" && targetKg <= weightKg) return "Pick a weight above your current one to gain.";
+    if (targetKg < TARGET_MIN_KG || targetKg > TARGET_MAX_KG) return t("A target is {TARGET_MIN_KG} to {TARGET_MAX_KG} kg.", { TARGET_MIN_KG, TARGET_MAX_KG });
+    if (weightKg !== null && goal === "lose" && targetKg >= weightKg) return t("Pick a weight under your current one to lose.");
+    if (weightKg !== null && goal === "gain" && targetKg <= weightKg) return t("Pick a weight above your current one to gain.");
     return null;
 }

@@ -5,6 +5,7 @@
 
 import { LB, type BodyUnit } from "./bodyImport.ts";
 import { dayOf, detectDateOrder, timeOf, type DateOrder } from "./dates.ts";
+import {t} from "../../i18n/index.ts";
 
 type Cell = string | number;
 
@@ -39,7 +40,7 @@ export interface ParsedMacroFactor {
 
 /** What the importer looks for, for the error on a file that isn't a MacroFactor export. */
 export const MACROFACTOR_EXPECTED =
-    "Bloom reads MacroFactor's food log export (columns Date, Time, Food Name, Serving Size, Serving Qty, " +
+    t("Bloom reads MacroFactor's food log export (columns Date, Time, Food Name, Serving Size, Serving Qty, ") +
     "Serving Weight (g), Calories (kcal), Fat (g), Carbs (g), Protein (g)) and its quick export " +
     "(Date with Weight, Trend Weight or Expenditure).";
 
@@ -107,7 +108,7 @@ function weightUnit(header: string | undefined): BodyUnit | null {
 export function parseMacroFactor(rows: Cell[][], options: { dateOrder?: DateOrder } = {}): ParsedMacroFactor {
     const c = columns(rows[0] ?? []);
     const kind = isFoodLog(c) ? "food-log" : isQuickExport(c) ? "quick-export" : null;
-    if (!kind) throw new Error(`This isn't a MacroFactor export. ${MACROFACTOR_EXPECTED}`);
+    if (!kind) throw new Error(t("This isn't a MacroFactor export. {MACROFACTOR_EXPECTED}", { MACROFACTOR_EXPECTED }));
 
     const body = rows.slice(1).filter(r => r.some(v => v !== "" && v !== null && v !== undefined));
     const order = options.dateOrder ?? detectDateOrder(body.map(r => r[c.date])).order ?? "dmy";
@@ -120,13 +121,13 @@ export function parseMacroFactor(rows: Cell[][], options: { dateOrder?: DateOrde
     body.forEach((r, i) => {
         const line = i + 2;
         const day = dayOf(r[c.date], order);
-        if (!day) { warnings.push(`Row ${line}: "${r[c.date]}" isn't a date.`); return; }
+        if (!day) { warnings.push(t("Row {line}: \"{value}\" isn't a date.", { line, value: r[c.date] })); return; }
         const date = isoDay(day);
 
         if (kind === "food-log") {
             const name = String(r[c.name] ?? "").trim();
             const kcal = num(r[c.kcal]);
-            if (!name || kcal === null) { warnings.push(`Row ${line}: no food name or calories.`); return; }
+            if (!name || kcal === null) { warnings.push(t("Row {line}: no food name or calories.", { line })); return; }
             const [h, m] = c.time >= 0 && r[c.time] !== "" ? timeOf(r[c.time]) : [12, 0];
             const qty = c.servingQty >= 0 ? num(r[c.servingQty]) : null;
             const each = c.servingWeight >= 0 ? num(r[c.servingWeight]) : null;

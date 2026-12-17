@@ -6,6 +6,7 @@ import {
     BODY_FAT_RATE_MIN, BODY_FAT_TREND_ALPHA, TREND_ALPHA, bodyComposition, bodyFatRatePerMonth, weeklyRate, weightTrend,
     type WeighIn,
 } from "../../utils/bodyMath.ts";
+import {t} from "../../i18n/index.ts";
 
 export type BodySeries = "weight" | "bodyFat" | "lean";
 
@@ -22,9 +23,9 @@ export interface SeriesPoint {
 }
 
 export const SERIES: Record<BodySeries, { label: string; unit: string; alpha: number }> = {
-    weight: { label: "Weight", unit: "kg", alpha: TREND_ALPHA },
-    bodyFat: { label: "Body fat", unit: "%", alpha: BODY_FAT_TREND_ALPHA },
-    lean: { label: "Lean mass", unit: "kg", alpha: BODY_FAT_TREND_ALPHA },
+    weight: { label: t("Weight"), unit: "kg", alpha: TREND_ALPHA },
+    bodyFat: { label: t("Body fat"), unit: "%", alpha: BODY_FAT_TREND_ALPHA },
+    lean: { label: t("Lean mass"), unit: "kg", alpha: BODY_FAT_TREND_ALPHA },
 };
 
 

@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Exercises;
 using Bloom.Application.Insights;
 using Bloom.Domain.LoggedWorkouts.Enums;
 
@@ -29,11 +30,6 @@ public sealed record GetExerciseHistoryOutput(
 public class GetExerciseHistory(ICurrentUser currentUser, ITrainingSetsQuery setsQuery, ISearchExerciseCatalogQuery exerciseQuery)
     : IUseCase<GetExerciseHistoryInput, GetExerciseHistoryOutput>
 {
-    private const int MaxCandidates = 10;
-
-    /// <summary>Words people add that the catalog leaves out: a "back squat" or "barbell row" is a "Squat" or "Row".</summary>
-    private static readonly string[] ImpliedWords = ["back", "barbell"];
-
     public async Task<GetExerciseHistoryOutput> Execute(GetExerciseHistoryInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId.Value;
@@ -41,7 +37,7 @@ public class GetExerciseHistory(ICurrentUser currentUser, ITrainingSetsQuery set
         var sets = await setsQuery.Fetch(userId, null, ct);
         var logged = sets.Select(s => s.ExerciseId).ToHashSet();
 
-        var (match, candidates) = Find(input.Exercise, catalog, logged);
+        var (match, candidates) = ExerciseNames.Find(input.Exercise, catalog, logged);
         if (match is null)
             return new GetExerciseHistoryOutput(null, [], 0, candidates);
 
@@ -54,42 +50,6 @@ public class GetExerciseHistory(ICurrentUser currentUser, ITrainingSetsQuery set
 
         return new GetExerciseHistoryOutput(match.Name, sessions.Take(input.Limit).ToList(), sessions.Count, []);
     }
-
-    /// <summary>
-    /// The exact name; else the name without an implied word; else the only exercise with all the words. Otherwise the
-    /// candidates, the ones you've logged first.
-    /// </summary>
-    private static (ExerciseData? Match, IReadOnlyList<string> Candidates) Find(
-        string name, IReadOnlyList<ExerciseData> catalog, HashSet<Guid> logged)
-    {
-        var words = Words(name);
-        if (words.Length == 0) return (null, []);
-
-        ExerciseData? Named(string[] wanted) => catalog
-            .Where(e => Words(e.Name).SequenceEqual(wanted))
-            // Your own exercise beats the built-in one with the same name.
-            .OrderByDescending(e => logged.Contains(e.Id)).ThenByDescending(e => e.OwnerUserId != null)
-            .FirstOrDefault();
-
-        var exact = Named(words) ?? Named(words.Where(w => !ImpliedWords.Contains(w)).ToArray());
-        if (exact is not null) return (exact, []);
-
-        var containing = catalog.Where(e => words.All(w => Words(e.Name).Any(n => n.StartsWith(w, StringComparison.Ordinal)))).ToList();
-        if (containing.Count == 1) return (containing[0], []);
-
-        // Nothing has all the words: offer what shares one.
-        var near = containing.Count > 0
-            ? containing
-            : catalog.Where(e => Words(e.Name).Intersect(words).Any()).ToList();
-        return (null, near
-            .OrderByDescending(e => logged.Contains(e.Id)).ThenBy(e => e.Name.Length).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(MaxCandidates)
-            .Select(e => e.Name)
-            .ToList());
-    }
-
-    private static string[] Words(string name) =>
-        name.ToLowerInvariant().Split([' ', '-', '(', ')', '/'], StringSplitOptions.RemoveEmptyEntries);
 
     private static ExerciseSessionData ToSession(Guid workoutId, List<TrainingSetData> sets)
     {

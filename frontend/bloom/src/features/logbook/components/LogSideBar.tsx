@@ -9,6 +9,7 @@ import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth
 import LogSidebarCard from "./LogSidebarCard.tsx";
 import type { SyncState } from "./SyncBadge.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
+import {t} from "../../../i18n/index.ts";
 
 const FILTERS: LogFilterType[] = ["Strength", "Cardio", "Plyometric"];
 
@@ -16,7 +17,7 @@ const FILTERS: LogFilterType[] = ["Strength", "Cardio", "Plyometric"];
 const BLOOM = "bloom";
 const SOURCE_NAMES: Record<string, string> = { "google-health": "Google Health", strava: "Strava" };
 const sourceOf = (l: LoggedWorkout) => l.source ?? BLOOM;
-const sourceName = (s: string) => (s === BLOOM ? "Logged in Bloom" : SOURCE_NAMES[s] ?? s);
+const sourceName = (s: string) => (s === BLOOM ? t("Logged in Bloom") : SOURCE_NAMES[s] ?? s);
 
 /** Cards rendered per page; the next page is added when the end of the list comes into view. */
 const PAGE = 60;
@@ -148,37 +149,37 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, on
                     <div className="feature-sidebar-title-row log-select-bar">
                         {confirming ? (
                             <>
-                                <span className="log-select-confirm">Delete {picked.length} log{picked.length !== 1 ? "s" : ""}? This can't be undone.</span>
+                                <span className="log-select-confirm">{(picked.length === 1 ? t("Delete {count} log? This can't be undone.", { count: picked.length }) : t("Delete {count} logs? This can't be undone.", { count: picked.length }))}</span>
                                 <span className="log-select-actions">
-                                    <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep</Button>
-                                    <Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} busy={deleting} onClick={deletePicked}>Delete</Button>
+                                    <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>{t("Keep")}</Button>
+                                    <Button size="sm" variant="danger" icon={<Trash2 aria-hidden />} busy={deleting} onClick={deletePicked}>{t("Delete")}</Button>
                                 </span>
                             </>
                         ) : (
                             <>
-                                <Checkbox label={picked.length ? `${picked.length} selected` : "Select all"} checked={allPicked}
+                                <Checkbox label={picked.length ? t("{count} selected", { count: picked.length }) : t("Select all")} checked={allPicked}
                                     ref={el => { if (el) el.indeterminate = picked.length > 0 && !allPicked; }} onChange={toggleAll} />
                                 <span className="log-select-actions">
-                                    <Button size="sm" variant="danger-ghost" iconOnly label={picked.length ? `Delete ${picked.length} selected` : "Delete selected"} icon={<Trash2 aria-hidden />}
+                                    <Button size="sm" variant="danger-ghost" iconOnly label={picked.length ? t("Delete {count} selected", { count: picked.length }) : t("Delete selected")} icon={<Trash2 aria-hidden />}
                                         disabled={!picked.length} onClick={() => setConfirming(true)} />
-                                    <Button size="sm" variant="ghost" iconOnly label="Done selecting" icon={<Check aria-hidden />} onClick={onStopSelecting} />
+                                    <Button size="sm" variant="ghost" iconOnly label={t("Done selecting")} icon={<Check aria-hidden />} onClick={onStopSelecting} />
                                 </span>
                             </>
                         )}
                     </div>
                 ) : null}
                 <div className="feature-sidebar-tools">
-                    <SearchField value={query} onChange={setQuery} placeholder="Search" />
-                    <FilterMenu iconOnly label="Type" options={FILTERS.map(f => ({ value: f, label: f }))}
+                    <SearchField value={query} onChange={setQuery} placeholder={t("Search")} />
+                    <FilterMenu iconOnly label={t("Type")} options={FILTERS.map(f => ({ value: f, label: f }))}
                         selected={[...activeFilters]} onChange={v => setActiveFilters(new Set(v))} />
-                    <FilterMenu iconOnly label="Route" icon={<MapPin aria-hidden />} selected={routes} onChange={setRoutes}
-                        options={[{ value: "with", label: "With a route" }, { value: "without", label: "Without a route" }]} />
+                    <FilterMenu iconOnly label={t("Route")} icon={<MapPin aria-hidden />} selected={routes} onChange={setRoutes}
+                        options={[{ value: "with", label: t("With a route") }, { value: "without", label: t("Without a route") }]} />
                     {sourceOptions.length > 1 && (
-                        <FilterMenu iconOnly label="Source" icon={<Link2 aria-hidden />} options={sourceOptions} selected={activeSources} onChange={setSources} />
+                        <FilterMenu iconOnly label={t("Source")} icon={<Link2 aria-hidden />} options={sourceOptions} selected={activeSources} onChange={setSources} />
                     )}
                 </div>
             </div>
-            <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label="Workouts"
+            <div className={`feature-sidebar-list${stale ? " is-stale" : ""}`} ref={listRef} tabIndex={0} role="region" aria-label={t("Workouts")}
                 onPointerOver={e => hint(e, 80)} onPointerDown={e => hint(e, 0)} onPointerLeave={() => clearTimeout(hintTimer.current)}>
                 {draft && !selecting && (
                     <LogSidebarCard
@@ -193,7 +194,7 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, on
                     <SidebarSkeleton count={12} />
                 ) : visible.length === 0 ? (
                     <p className="feature-sidebar-empty">
-                        {logs.length === 0 ? "No logs yet — start your first workout." : "No logs match your search."}
+                        {logs.length === 0 ? t("No logs yet — start your first workout.") : t("No logs match your search.")}
                     </p>
                 ) : (
                     pagedGroups.map(g => (
@@ -201,7 +202,7 @@ function LogSideBar({ logs, draft, selectedId, syncStates, loading, onSelect, on
                             <h3 className="sidebar-month-header">
                                 <span className="sidebar-month-label">{g.label}</span>
                                 <span className="sidebar-month-count">
-                                    {g.total} workout{g.total !== 1 ? "s" : ""}
+                                    {(g.total === 1 ? t("{total} workout", { total: g.total }) : t("{total} workouts", { total: g.total }))}
                                 </span>
                             </h3>
                             {g.items.map(l => (

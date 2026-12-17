@@ -4,6 +4,7 @@ import Button from "../../components/general/ButtonComponent.tsx";
 import { sendTestEmail } from "./api.ts";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
+import {t} from "../../i18n/index.ts";
 
 /**
  * Proves the host's SMTP settings work by mailing a short message to your own address. Not a setting, so it has no
@@ -21,7 +22,7 @@ function TestEmailSection() {
         try {
             setSentTo((await sendTestEmail()).recipient);
         } catch (e) {
-            setError((e as { error?: string } | null)?.error ?? "Couldn't send the test email. Try again.");
+            setError((e as { error?: string } | null)?.error ?? t("Couldn't send the test email. Try again."));
         } finally {
             setBusy(false);
         }
@@ -29,16 +30,16 @@ function TestEmailSection() {
 
     return (
         <Card as="section" className="profile-section" id="test-email">
-            <CardHeader title="Email" subtitle="Check that Bloom can reach your inbox." />
+            <CardHeader title={t("Email")} subtitle={t("Check that Bloom can reach your inbox.")} />
             {error && <div className="error-banner" role="alert">{error}</div>}
             <div className="profile-toggle-row">
                 <div className="profile-toggle-text">
-                    <span className="profile-toggle-label">Test email</span>
-                    <span className="profile-toggle-hint">Sends a short message to the address on your account.</span>
+                    <span className="profile-toggle-label">{t("Test email")}</span>
+                    <span className="profile-toggle-hint">{t("Sends a short message to the address on your account.")}</span>
                 </div>
-                <Button text={busy ? "Sending…" : "Send test email"} style="white" icon={<Mail size={14} />} disabled={busy} onClick={send} />
+                <Button text={busy ? t("Sending…") : t("Send test email")} style="white" icon={<Mail size={14} />} disabled={busy} onClick={send} />
             </div>
-            {sentTo && <p className="strava-import-success" role="status">Sent to {sentTo}. It should arrive within a minute.</p>}
+            {sentTo && <p className="strava-import-success" role="status">{t("Sent to {sentTo}. It should arrive within a minute.", { sentTo })}</p>}
         </Card>
     );
 }

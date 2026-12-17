@@ -3,6 +3,7 @@
 // with a date and a weight column and no exercise column).
 
 import { dayOf, detectDateOrder, timeOf, type DateOrder } from "./dates.ts";
+import {t} from "../../i18n/index.ts";
 
 export interface ParsedBody {
     /** yyyy-MM-dd */
@@ -109,11 +110,11 @@ export function parseBodyTable(rows: Cell[][], options: { dateOrder?: DateOrder;
         const date = dayOf(cell, order);
         const w = asNumber(r[col.weight] ?? "");
         if (!date || w === null) {
-            if (String(cell).trim() || w !== null) warnings.push(`Row ${line}: missing a date or weight, skipped.`);
+            if (String(cell).trim() || w !== null) warnings.push(t("Row {line}: missing a date or weight, skipped.", { line }));
             return;
         }
         const kg = round(toKg(w), 2);
-        if (kg < MIN_KG || kg > MAX_KG) { warnings.push(`Row ${line}: ${w} ${unit} is outside ${MIN_KG}–${MAX_KG} kg, skipped.`); return; }
+        if (kg < MIN_KG || kg > MAX_KG) { warnings.push(t("Row {line}: {w} {unit} is outside {MIN_KG}–{MAX_KG} kg, skipped.", { line, w, unit, MIN_KG, MAX_KG })); return; }
 
         let bf: number | null = null;
         const pct = col.fatPct >= 0 ? asNumber(r[col.fatPct] ?? "") : null;
@@ -121,7 +122,7 @@ export function parseBodyTable(rows: Cell[][], options: { dateOrder?: DateOrder;
         if (pct !== null && pct > 0) bf = round(asPercent(pct), 1);
         else if (fatMass !== null && fatMass > 0) bf = round(((fatMassUnit === "lb" ? fatMass * LB : fatMass) / kg) * 100, 1);
         if (bf !== null && (bf < MIN_BF || bf > MAX_BF)) {
-            warnings.push(`Row ${line}: body fat ${bf}% is outside ${MIN_BF}–${MAX_BF}%, kept the weight only.`);
+            warnings.push(t("Row {line}: body fat {bf}% is outside {MIN_BF}–{MAX_BF}%, kept the weight only.", { line, bf, MIN_BF, MAX_BF }));
             bf = null;
         }
 
@@ -156,7 +157,7 @@ export function parseBodyJson(value: unknown): { days: ParsedBody[]; warnings: s
     value.forEach((e: { date?: unknown; weightKg?: unknown; bodyFatPct?: unknown }, i) => {
         const date = typeof e?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : null;
         const kg = typeof e?.weightKg === "number" ? e.weightKg : null;
-        if (!date || kg === null || kg < MIN_KG || kg > MAX_KG) { warnings.push(`Body log entry ${i + 1}: missing or invalid date or weight, skipped.`); return; }
+        if (!date || kg === null || kg < MIN_KG || kg > MAX_KG) { warnings.push(t("Body log entry {value}: missing or invalid date or weight, skipped.", { value: i + 1 })); return; }
         if (seen.has(date)) return;
         seen.add(date);
         const bf = typeof e.bodyFatPct === "number" && e.bodyFatPct >= MIN_BF && e.bodyFatPct <= MAX_BF ? e.bodyFatPct : null;

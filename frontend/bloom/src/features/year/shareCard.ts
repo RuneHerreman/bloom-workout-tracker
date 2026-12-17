@@ -10,6 +10,8 @@ import { formatKg, formatMinutes, formatNumber, signed } from "../review/format.
 import { MAX_CREDIBLE_KG } from "../../utils/bodyMath.ts";
 import type { YearInReview } from "./api.ts";
 import { buildHeatmap, type HeatCell } from "./heatmap.ts";
+import {t, tn} from "../../i18n/index.ts";
+import { locale } from "../../i18n/index.ts";
 
 export interface ShareCardStat { label: string; value: string }
 
@@ -28,14 +30,11 @@ export interface ShareCardOptions {
     showCardio: boolean;
 }
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const monthName = (month: number) => MONTHS[month - 1] ?? "";
-
-const plural = (n: number, one: string) => `${formatNumber(n, 0)} ${one}${n === 1 ? "" : "s"}`;
+export const monthName = (month: number) => month >= 1 && month <= 12 ? new Date(2000, month - 1, 1).toLocaleDateString(locale(), { month: "long" }) : "";
 
 /** Strength sets have no clock, so with them in it the time is an estimate and reads as one. */
 export const trainedTime = (data: YearInReview) =>
-    data.current.sets > 0 && data.trainingMinutes >= 60 ? `about ${formatNumber(data.trainingMinutes / 60, 0)} h` : formatMinutes(data.trainingMinutes);
+    data.current.sets > 0 && data.trainingMinutes >= 60 ? t("about {value} h", { value: formatNumber(data.trainingMinutes / 60, 0) }) : formatMinutes(data.trainingMinutes);
 
 /** The records with the biggest jump first; a weight nobody lifts is a typo, and from nothing to something is a start, not a gain. */
 export const biggestGains = (prs: PeriodPr[]) =>
@@ -44,22 +43,22 @@ export const biggestGains = (prs: PeriodPr[]) =>
 export function buildShareCard(data: YearInReview, options: ShareCardOptions): ShareCard {
     const { current } = data;
     const stats: ShareCardStat[] = [];
-    if (current.volumeKg > 0) stats.push({ label: "Lifted", value: formatKg(current.volumeKg) });
-    if (data.trainingMinutes > 0) stats.push({ label: "Time trained", value: trainedTime(data) });
-    if (options.showCardio && current.cardio.distanceKm > 0) stats.push({ label: "Distance", value: `${formatNumber(current.cardio.distanceKm, 0)} km` });
-    if (data.longestStreak.days > 0) stats.push({ label: "Longest streak", value: plural(data.longestStreak.days, "day") });
-    if (data.prs.length > 0) stats.push({ label: "Records", value: formatNumber(data.prs.length, 0) });
-    if (data.bestMonth) stats.push({ label: "Best month", value: monthName(data.bestMonth.month) });
+    if (current.volumeKg > 0) stats.push({ label: t("Lifted"), value: formatKg(current.volumeKg) });
+    if (data.trainingMinutes > 0) stats.push({ label: t("Time trained"), value: trainedTime(data) });
+    if (options.showCardio && current.cardio.distanceKm > 0) stats.push({ label: t("Distance"), value: `${formatNumber(current.cardio.distanceKm, 0)} km` });
+    if (data.longestStreak.days > 0) stats.push({ label: t("Longest streak"), value: tn(data.longestStreak.days, "{count} day", "{count} days") });
+    if (data.prs.length > 0) stats.push({ label: t("Records"), value: formatNumber(data.prs.length, 0) });
+    if (data.bestMonth) stats.push({ label: t("Best month"), value: monthName(data.bestMonth.month) });
 
     const highlights: ShareCardStat[] = [];
     const gain = biggestGains(data.prs)[0];
-    if (gain) highlights.push({ label: `Biggest gain, ${signed(gain.weightKg - gain.previousBestKg)} kg`, value: gain.exerciseName });
-    if (data.topExercises[0]) highlights.push({ label: "Most trained", value: data.topExercises[0].name });
+    if (gain) highlights.push({ label: t("Biggest gain, {value} kg", { value: signed(gain.weightKg - gain.previousBestKg) }), value: gain.exerciseName });
+    if (data.topExercises[0]) highlights.push({ label: t("Most trained"), value: data.topExercises[0].name });
 
     return {
         year: data.year,
-        title: `${data.year} in review`,
-        subtitle: `${plural(current.sessions, "workout")} on ${plural(current.activeDays, "day")}`,
+        title: t("{year} in review", { year: data.year }),
+        subtitle: t("{value} on {value2}", { value: tn(current.sessions, "{count} workout", "{count} workouts"), value2: tn(current.activeDays, "{count} day", "{count} days") }),
         stats,
         highlights,
         weeks: buildHeatmap(data.year, data.activeDays).weeks.map(w => w.map(c => c.level)),
@@ -98,9 +97,9 @@ const INNER = CARD_WIDTH - PAD * 2;
 
 function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string {
     if (ctx.measureText(text).width <= width) return text;
-    let t = text;
-    while (t.length > 1 && ctx.measureText(`${t}…`).width > width) t = t.slice(0, -1);
-    return `${t.trimEnd()}…`;
+    let entry = text;
+    while (entry.length > 1 && ctx.measureText(`${entry}…`).width > width) entry = entry.slice(0, -1);
+    return `${entry.trimEnd()}…`;
 }
 
 export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, p: CardPalette) {
@@ -174,8 +173,8 @@ export async function renderShareCardPng(card: ShareCard): Promise<Blob> {
     canvas.width = CARD_WIDTH;
     canvas.height = CARD_HEIGHT;
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas isn't available in this browser.");
+    if (!ctx) throw new Error(t("Canvas isn't available in this browser."));
     drawShareCard(ctx, card, readPalette());
     return new Promise((resolve, reject) =>
-        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("Couldn't create the image."))), "image/png"));
+        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error(t("Couldn't create the image.")))), "image/png"));
 }

@@ -1,4 +1,5 @@
 import { X, AlertTriangle } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 interface DeleteAccountDialogProps {
     showDeleteConfirm: boolean;
@@ -19,32 +20,32 @@ function DeleteAccountDialog({
     const canDelete = deleteConfirmText === "DELETE";
 
     return (
-        <div className="dialog-overlay" onClick={() => setShowDeleteConfirm(false)} role="dialog" aria-label="Delete account confirmation">
+        <div className="dialog-overlay" onClick={() => setShowDeleteConfirm(false)} role="dialog" aria-label={t("Delete account confirmation")}>
             <div className="dialog-content">
                 <div className="dialog-header">
-                    <span className="dialog-title">Delete account</span>
-                    <button className="dialog-close" onClick={() => setShowDeleteConfirm(false)} aria-label="Close"><X size={14} /></button>
+                    <span className="dialog-title">{t("Delete account")}</span>
+                    <button className="dialog-close" onClick={() => setShowDeleteConfirm(false)} aria-label={t("Close")}><X size={14} /></button>
                 </div>
                 <div className="dialog-body">
                     <p className="dialog-message">
                         <AlertTriangle size={18} className="dialog-alert-icon" />
-                        This action cannot be undone.
+                        {t("This action cannot be undone.")}
                     </p>
-                    <p>Type <strong>DELETE</strong> to confirm.</p>
+                    <p>{t("Type")}{" "}<strong>{t("DELETE")}</strong>{" "}{t("to confirm.")}</p>
                     <div className="profile-field">
                         <input
                             type="text"
                             value={deleteConfirmText}
                             onChange={e => setDeleteConfirmText(e.target.value)}
-                            placeholder="Type DELETE"
+                            placeholder={t("Type DELETE")}
                             className={deleteConfirmText !== "DELETE" && deleteConfirmText.length > 0 ? "input-error" : ""}
                         />
                     </div>
                 </div>
                 <div className="dialog-footer">
-                    <button className="button-component" onClick={() => setShowDeleteConfirm(false)}>Cancel</button>
+                    <button className="button-component" onClick={() => setShowDeleteConfirm(false)}>{t("Cancel")}</button>
                     <button className="button-component red" onClick={handleDeleteAccount} disabled={!canDelete}>
-                        Delete account
+                        {t("Delete account")}
                     </button>
                 </div>
             </div>

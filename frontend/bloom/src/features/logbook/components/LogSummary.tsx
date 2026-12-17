@@ -14,6 +14,7 @@ import Skeleton from "../../../components/general/Skeleton.tsx";
 import type { Tile } from "../../activity/summaryTiles.ts";
 import { ChevronDown } from "lucide-react";
 import { locale } from "../../../i18n/index.ts";
+import {t, tn} from "../../../i18n/index.ts";
 
 const OPEN_KEY = "bloom.logSummary.musclesOpen";
 function readOpen(): boolean {
@@ -45,7 +46,7 @@ interface LogSummaryProps {
 }
 
 /** What nearly every route has besides distance and time. */
-const ROUTE_TILES = ["Avg pace", "Elevation", "Avg HR"];
+const ROUTE_TILES = [t("Avg pace"), "Elevation", "Avg HR"];
 
 /** A set something was typed into (a grey number from last time alone doesn't count yet). */
 const typedIn = (set: LoggedExercise["sets"][number]) =>
@@ -54,7 +55,7 @@ const typedIn = (set: LoggedExercise["sets"][number]) =>
 /** Muscles listed before "Show all". */
 const MUSCLE_ROWS = 6;
 
-const sets = (n: number) => `${n} working set${n !== 1 ? "s" : ""}`;
+const sets = (n: number) => tn(n, "{count} working set", "{count} working sets");
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })} kg`;
@@ -117,19 +118,19 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
     }
 
     return (
-        <section className="log-summary" aria-label="Session summary">
+        <section className="log-summary" aria-label={t("Session summary")}>
             {/* A few numbers with their names, nothing else: whatever has nothing to say is left out. */}
             <dl className="ui-stat-grid log-summary-stats">
                 {hasStrength && (
                     <div className="ui-stat">
-                        <dt>Volume</dt>
+                        <dt>{t("Volume")}</dt>
                         <dd>{s.volumeKg > 0 ? <>{volume.value}<span className="ui-stat-unit"> {volume.unit === "tonnes" ? "t" : "kg"}</span></> : "–"}
                             {change !== null && s.previous && (
-                                <span className="log-summary-delta" title={`Compared with ${shortDate(s.previous.loggedAt)}`}>
+                                <span className="log-summary-delta" title={t("Compared with {value}", { value: shortDate(s.previous.loggedAt) })}>
                                     <span className={`log-summary-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
                                         <ChangeArrow change={change} />{Math.abs(change)}%
                                     </span>
-                                    <span className="sr-only"> compared with {shortDate(s.previous.loggedAt)}</span>
+                                    <span className="sr-only">{" "}{t("compared with {value}", { value: shortDate(s.previous.loggedAt) })}</span>
                                 </span>
                             )}
                         </dd>
@@ -137,25 +138,25 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                 )}
                 {hasStrength && (
                     <div className="ui-stat">
-                        <dt>Sets</dt>
+                        <dt>{t("Sets")}</dt>
                         <dd>{draft ? `${s.workingSets} / ${plan.workingSets}` : s.workingSets}</dd>
                     </div>
                 )}
-                {routeTiles?.map(t => (
-                    <div key={t.label} className="ui-stat">
-                        <dt>{t.label}</dt>
-                        <dd>{t.value}{t.unit && <span className="ui-stat-unit"> {t.unit}</span>}</dd>
+                {routeTiles?.map(entry => (
+                    <div key={entry.label} className="ui-stat">
+                        <dt>{entry.label}</dt>
+                        <dd>{entry.value}{entry.unit && <span className="ui-stat-unit"> {entry.unit}</span>}</dd>
                     </div>
                 ))}
                 {!routeTiles && hasCardio && plan.distanceKm > 0 && (
                     <div className="ui-stat">
-                        <dt>Distance</dt>
+                        <dt>{t("Distance")}</dt>
                         <dd>{s.distanceKm.toLocaleString("en-GB", { maximumFractionDigits: 1 })}<span className="ui-stat-unit"> km</span></dd>
                     </div>
                 )}
                 {!routeTiles && hasCardio && plan.minutes > 0 && (
                     <div className="ui-stat">
-                        <dt>Time</dt>
+                        <dt>{t("Time")}</dt>
                         <dd className="log-summary-text">{formatDuration(Math.round(s.minutes))}</dd>
                     </div>
                 )}
@@ -166,8 +167,8 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                     </div>
                 ))}
                 {s.records.length > 0 && (
-                    <div className="ui-stat" title={s.records.map(r => `${r.name}: ${kg(r.weightKg)} (was ${kg(r.previousKg)})`).join("\n")}>
-                        <dt>{s.records.length === 1 ? "Record" : "Records"}</dt>
+                    <div className="ui-stat" title={s.records.map(r => t("{name}: {value} (was {value2})", { name: r.name, value: kg(r.weightKg), value2: kg(r.previousKg) })).join("\n")}>
+                        <dt>{s.records.length === 1 ? t("Record") : t("Records")}</dt>
                         <dd className="log-summary-record">{s.records.length}</dd>
                     </div>
                 )}
@@ -176,7 +177,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
 
             {s.muscles.length > 0 && (
                 <button type="button" className="log-summary-disclosure" aria-expanded={open} onClick={toggleOpen}>
-                    <span>Muscles</span>
+                    <span>{t("Muscles")}</span>
                     <span className="log-summary-disclosure-names">
                         {s.muscles.slice(0, 3).map(m => m.muscle).join(", ")}{s.muscles.length > 3 ? ` +${s.muscles.length - 3}` : ""}
                     </span>
@@ -186,12 +187,12 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
             {open && s.muscles.length > 0 && (
                 <div className={`log-summary-muscles show-${view}`}>
                     <div className="log-summary-muscles-head">
-                        <p className="log-summary-label">Muscles worked <span>· working sets</span></p>
-                        <div className="log-summary-toggle" role="tablist" aria-label="Show muscles as">
+                        <p className="log-summary-label">{t("Muscles worked")}{" "}<span>{t("· working sets")}</span></p>
+                        <div className="log-summary-toggle" role="tablist" aria-label={t("Show muscles as")}>
                             {(["body", "list"] as const).map(v => (
                                 <button key={v} type="button" role="tab" aria-selected={view === v}
                                     className={view === v ? "active" : undefined} onClick={() => pickView(v)}>
-                                    {v === "body" ? "Body" : "List"}
+                                    {v === "body" ? t("Body") : t("List")}
                                 </button>
                             ))}
                         </div>
@@ -200,7 +201,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                         <div className="log-summary-map">
                             <BodyMap muscles={s.muscles} highlighted={active ? [active] : []} onPick={pick} />
                             <p className="log-summary-map-caption" aria-live="polite">
-                                {active ? <><strong>{active}</strong> · {sets(activeSets)}</> : "Tap a muscle"}
+                                {active ? <><strong>{active}</strong> · {sets(activeSets)}</> : t("Tap a muscle")}
                             </p>
                         </div>
                         {/* One row per muscle, most sets first: a single workout hits few enough to show them all. */}
@@ -222,7 +223,7 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                             {hidden > 1 && (
                                 <li>
                                     <button type="button" className="log-summary-more" onClick={() => setShowAll(v => !v)}>
-                                        {showAll ? "Show fewer" : `Show all ${s.muscles.length}`}
+                                        {showAll ? t("Show fewer") : t("Show all {count}", { count: s.muscles.length })}
                                     </button>
                                 </li>
                             )}

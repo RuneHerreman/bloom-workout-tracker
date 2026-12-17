@@ -4,6 +4,7 @@ import Checkbox from "../../components/ui/Checkbox.tsx";
 import Field from "../../components/ui/Field.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
 import DatePicker from "../../components/ui/DatePicker.tsx";
+import {t} from "../../i18n/index.ts";
 
 interface StartProgramDialogProps {
     name: string;
@@ -24,12 +25,12 @@ function StartProgramDialog({ name, today, anchor, replaces, onStart, onClose }:
         onStart(date, repeats);
     }
     return (
-        <Sheet title={`Start ${name}`} anchor={anchor} onClose={onClose}>
+        <Sheet title={t("Start {name}", { name })} anchor={anchor} onClose={onClose}>
             <form className="program-start" onSubmit={submit}>
-                <Field label="First day"><DatePicker value={date} required onChange={setDate} /></Field>
-                <Checkbox label="Start over after the last week" checked={repeats} onChange={e => setRepeats(e.target.checked)} />
-                {replaces && <p className="program-muted">{`Stops “${replaces}”. Its workouts stay in your log.`}</p>}
-                <Button type="submit" variant="primary">Start</Button>
+                <Field label={t("First day")}><DatePicker value={date} required onChange={setDate} /></Field>
+                <Checkbox label={t("Start over after the last week")} checked={repeats} onChange={e => setRepeats(e.target.checked)} />
+                {replaces && <p className="program-muted">{t("Stops “{replaces}”. Its workouts stay in your log.", { replaces })}</p>}
+                <Button type="submit" variant="primary">{t("Start")}</Button>
             </form>
         </Sheet>
     );

@@ -1,6 +1,7 @@
 import { parseDuration, formatDuration } from "../templateUtils.ts";
 import "../../../assets/css/templates-shared.css";
 import "../templates.css";
+import {t} from "../../../i18n/index.ts";
 
 interface DurationInputProps {
     value: string | null;
@@ -27,11 +28,11 @@ function DurationInput({ value, onChange, placeholder, label = "Duration" }: Dur
 
     return (
         <div className="duration-input" role="group" aria-label={label}>
-            <input type="number" inputMode="numeric" enterKeyHint="next" min={0} max={99} aria-label="Hours" value={h === 0 ? "" : h} placeholder={String(ph)} onFocus={e => e.target.select()} onChange={e => handleChange("h", e.target.value)} />
+            <input type="number" inputMode="numeric" enterKeyHint="next" min={0} max={99} aria-label={t("Hours")} value={h === 0 ? "" : h} placeholder={String(ph)} onFocus={e => e.target.select()} onChange={e => handleChange("h", e.target.value)} />
             <span className="duration-sep">:</span>
-            <input type="number" inputMode="numeric" enterKeyHint="next" min={0} max={59} aria-label="Minutes" value={m === 0 ? "" : m} placeholder={two(pm)} onFocus={e => e.target.select()} onChange={e => handleChange("m", e.target.value)} />
+            <input type="number" inputMode="numeric" enterKeyHint="next" min={0} max={59} aria-label={t("Minutes")} value={m === 0 ? "" : m} placeholder={two(pm)} onFocus={e => e.target.select()} onChange={e => handleChange("m", e.target.value)} />
             <span className="duration-sep">:</span>
-            <input type="number" inputMode="numeric" enterKeyHint="next" min={0} max={59} aria-label="Seconds" value={s === 0 ? "" : s} placeholder={two(ps)} onFocus={e => e.target.select()} onChange={e => handleChange("s", e.target.value)} />
+            <input type="number" inputMode="numeric" enterKeyHint="next" min={0} max={59} aria-label={t("Seconds")} value={s === 0 ? "" : s} placeholder={two(ps)} onFocus={e => e.target.select()} onChange={e => handleChange("s", e.target.value)} />
         </div>
     );
 }

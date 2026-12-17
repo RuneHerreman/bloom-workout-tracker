@@ -1,4 +1,5 @@
 import type { SleepSessionData } from "../health/api.ts";
+import {t} from "../../i18n/index.ts";
 
 /** One day's sleep (naps are added to the night): minutes per stage, or null when no session reported stages. */
 export interface Night {
@@ -34,7 +35,7 @@ export function toNights(sessions: SleepSessionData[]): Night[] {
         };
         return {
             date,
-            asleepMin: list.reduce((t, s) => t + s.asleepMin, 0),
+            asleepMin: list.reduce((thing, s) => thing + s.asleepMin, 0),
             deepMin: sum(s => s.deepMin), remMin: sum(s => s.remMin), lightMin: sum(s => s.lightMin), awakeMin: sum(s => s.awakeMin),
             bedMin: minutesOfDay(main.bedtime), wakeMin: minutesOfDay(main.wakeTime),
         };
@@ -81,10 +82,10 @@ export function stageShares(nights: Night[]): StageShare[] {
     if (!staged.length) return [];
     const mean = (get: (n: Night) => number | null) => staged.reduce((s, n) => s + (get(n) ?? 0), 0) / staged.length;
     const rows = [
-        { key: "deep" as const, label: "Deep", avgMin: mean(n => n.deepMin) },
-        { key: "rem" as const, label: "REM", avgMin: mean(n => n.remMin) },
-        { key: "light" as const, label: "Light", avgMin: mean(n => n.lightMin) },
-        { key: "awake" as const, label: "Awake", avgMin: mean(n => n.awakeMin) },
+        { key: "deep" as const, label: t("Deep"), avgMin: mean(n => n.deepMin) },
+        { key: "rem" as const, label: t("REM"), avgMin: mean(n => n.remMin) },
+        { key: "light" as const, label: t("Light"), avgMin: mean(n => n.lightMin) },
+        { key: "awake" as const, label: t("Awake"), avgMin: mean(n => n.awakeMin) },
     ];
     const total = rows.reduce((s, r) => s + r.avgMin, 0);
     return rows.map(r => ({ ...r, sharePct: total ? Math.round((r.avgMin / total) * 1000) / 10 : 0 }));

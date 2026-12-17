@@ -10,6 +10,7 @@ import GoalChart from "./GoalChart.tsx";
 import { dayFrom } from "../days.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import DatePicker from "../../../components/ui/DatePicker.tsx";
+import {t} from "../../../i18n/index.ts";
 
 const STATUS = { Active: null, Achieved: "Reached", Missed: "Missed", Archived: "Archived" } as const;
 
@@ -20,16 +21,16 @@ function facts(g: GoalData): { label: string; value: string }[] {
     return [
         ...(isPeriodic(g.kind)
             ? [
-                { label: `This ${periodWord(g.kind)}`, value: formatValue(g.kind, p.current ?? 0) },
-                { label: "In a row", value: `${p.periodsDone ?? 0} of ${g.periods ?? 1}` },
+                { label: t("This {value}", { value: periodWord(g.kind) }), value: formatValue(g.kind, p.current ?? 0) },
+                { label: t("In a row"), value: t("{value} of {value2}", { value: p.periodsDone ?? 0, value2: g.periods ?? 1 }) },
             ]
             : [
-                { label: "Now", value: p.current == null ? "—" : formatValue(g.kind, p.current) },
-                { label: "Trend", value: p.ratePerWeek == null ? "—" : rateText(g.kind, p.ratePerWeek) },
-                ...(needed == null ? [] : [{ label: "Needed", value: rateText(g.kind, needed) }]),
+                { label: t("Now"), value: p.current == null ? "—" : formatValue(g.kind, p.current) },
+                { label: t("Trend"), value: p.ratePerWeek == null ? "—" : rateText(g.kind, p.ratePerWeek) },
+                ...(needed == null ? [] : [{ label: t("Needed"), value: rateText(g.kind, needed) }]),
             ]),
-        ...(eta ? [{ label: p.eta ? "Likely" : "Projected", value: eta }] : []),
-        { label: "Deadline", value: g.deadline ? formatGoalDate(g.deadline) : "None" },
+        ...(eta ? [{ label: p.eta ? t("Likely") : t("Projected"), value: eta }] : []),
+        { label: t("Deadline"), value: g.deadline ? formatGoalDate(g.deadline) : "None" },
     ];
 }
 
@@ -66,7 +67,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
             setExtending(false);
             await onChanged();
         } catch (e) {
-            setError((e as { error?: string })?.error ?? "Couldn't save, try again.");
+            setError((e as { error?: string })?.error ?? t("Couldn't save, try again."));
         } finally {
             setBusy(false);
         }
@@ -83,21 +84,21 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
             {extending ? (
                 <form className="goal-extend" onSubmit={extend}>
                     <div className="tool-field">
-                        <span aria-hidden>New deadline</span>
-                        <DatePicker value={deadline} min={dayFrom(1)} required onChange={setDeadline} aria-label="New deadline" />
+                        <span aria-hidden>{t("New deadline")}</span>
+                        <DatePicker value={deadline} min={dayFrom(1)} required onChange={setDeadline} aria-label={t("New deadline")} />
                     </div>
-                    <button type="button" className="goal-text-btn" onClick={() => setExtending(false)}>Cancel</button>
-                    <button type="submit" className="button-component green" disabled={busy}>Save</button>
+                    <button type="button" className="goal-text-btn" onClick={() => setExtending(false)}>{t("Cancel")}</button>
+                    <button type="submit" className="button-component green" disabled={busy}>{t("Save")}</button>
                 </form>
             ) : (
                 <div className="goal-actions">
-                    {canExtend && <button type="button" className={missed ? "button-component green" : "goal-text-btn"} disabled={busy} onClick={() => setExtending(true)}>Extend</button>}
+                    {canExtend && <button type="button" className={missed ? "button-component green" : "goal-text-btn"} disabled={busy} onClick={() => setExtending(true)}>{t("Extend")}</button>}
                     {goal.status !== "Archived" && (missed || open) &&
-                        <button type="button" className={missed ? "button-component modern" : "goal-text-btn"} disabled={busy} onClick={() => run(() => archiveGoal(goal.id))}>Archive</button>}
+                        <button type="button" className={missed ? "button-component modern" : "goal-text-btn"} disabled={busy} onClick={() => run(() => archiveGoal(goal.id))}>{t("Archive")}</button>}
                     {(open || goal.status === "Archived") &&
                         <button type="button" className="goal-text-btn danger" disabled={busy} onBlur={() => setDeleting(false)}
                             onClick={() => (deleting ? run(() => deleteGoal(goal.id)) : setDeleting(true))}>
-                            {deleting ? "Delete for good?" : "Delete"}
+                            {deleting ? t("Delete for good?") : t("Delete")}
                         </button>}
                 </div>
             )}
@@ -109,7 +110,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
         return (
             <Card as="li" className="goal-card archived">
                 <p className="goal-title">{title}</p>
-                <p className="goal-outlook">{goal.achievedOn ? `Reached on ${formatGoalDate(goal.achievedOn)}` : "Not reached"}</p>
+                <p className="goal-outlook">{goal.achievedOn ? t("Reached on {value}", { value: formatGoalDate(goal.achievedOn) }) : t("Not reached")}</p>
                 {actions}
             </Card>
         );
@@ -132,7 +133,7 @@ function GoalCard({ goal, exercise, startOpen = false, onChanged }: GoalCardProp
                     <>
                         {goal.progress!.points.length > 0
                             ? <GoalChart goal={goal} title={title} />
-                            : <p className="goal-empty">No data yet.</p>}
+                            : <p className="goal-empty">{t("No data yet.")}</p>}
                         <StatGrid stats={facts(goal)} />
                     </>
                 )}

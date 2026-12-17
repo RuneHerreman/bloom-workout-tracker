@@ -1,4 +1,5 @@
 import type { LoggedSetRef } from "./setPeaks.ts";
+import {t} from "../../i18n/index.ts";
 
 export interface HrSet extends LoggedSetRef {
     /** The exercise's name. */
@@ -23,4 +24,4 @@ export function workingTiles(sets: HrSet[]): HrTile[] {
     });
 }
 
-export const tileLabel = (t: HrTile) => `${t.name} · Set ${t.number}`;
+export const tileLabel = (tile: HrTile) => t("{name} · Set {number}", { name: tile.name, number: tile.number });

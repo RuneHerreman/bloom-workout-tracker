@@ -13,6 +13,7 @@ import Field from "../../components/ui/Field.tsx";
 import Input from "../../components/ui/Input.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
+import {t} from "../../i18n/index.ts";
 
 const errorText = (e: unknown, fallback: string) =>
     (e as { error?: string } | null)?.error ?? fallback;
@@ -32,7 +33,7 @@ function AccessTokensSection() {
     useEffect(() => {
         listAccessTokens()
             .then(setTokens)
-            .catch(e => setError(errorText(e, "Couldn't load your tokens.")))
+            .catch(e => setError(errorText(e, t("Couldn't load your tokens."))))
             .finally(() => setLoaded(true));
     }, []);
 
@@ -46,9 +47,9 @@ function AccessTokensSection() {
         setError(null);
         try {
             await revokeAccessToken(id);
-            setTokens(prev => prev.filter(t => t.id !== id));
+            setTokens(prev => prev.filter(entry => entry.id !== id));
         } catch (e) {
-            setError(errorText(e, "Couldn't revoke that token."));
+            setError(errorText(e, t("Couldn't revoke that token.")));
         } finally {
             setConfirmRevoke(null);
         }
@@ -56,8 +57,8 @@ function AccessTokensSection() {
 
     return (
         <Card as="section" className="profile-section" id="tokens">
-            <CardHeader title="Access tokens" action={!creating && !revealed && (
-                <Button size="sm" icon={<Plus aria-hidden />} onClick={() => { setCreating(true); setError(null); }}>New token</Button>
+            <CardHeader title={t("Access tokens")} action={!creating && !revealed && (
+                <Button size="sm" icon={<Plus aria-hidden />} onClick={() => { setCreating(true); setError(null); }}>{t("New token")}</Button>
             )} />
 
             {error && <div className="error-banner">{error}</div>}
@@ -65,16 +66,16 @@ function AccessTokensSection() {
             {creating && <NewTokenForm onCreated={created} onCancel={() => setCreating(false)} />}
 
             {!loaded ? null : tokens.length === 0 ? (
-                !creating && <EmptyState icon={<KeyRound size={16} />}>No tokens. Make one per app or script.</EmptyState>
+                !creating && <EmptyState icon={<KeyRound size={16} />}>{t("No tokens. Make one per app or script.")}</EmptyState>
             ) : (
-                <div className="settings-rows" role="list" aria-label="Your access tokens">
-                    {tokens.map(t => (
-                        <div role="listitem" key={t.id} className={t.expired ? "token-expired" : undefined}>
-                            <SettingRow icon={<KeyRound size={16} />} label={t.name} hint={describeToken(t)}
-                                control={confirmRevoke === t.id ? <>
-                                    <Button size="sm" variant="ghost" onClick={() => setConfirmRevoke(null)}>Cancel</Button>
-                                    <Button size="sm" variant="danger" onClick={() => revoke(t.id)}>Revoke</Button>
-                                </> : <Button size="sm" variant="ghost" iconOnly label={`Revoke ${t.name}`} icon={<Trash2 aria-hidden />} onClick={() => setConfirmRevoke(t.id)} />} />
+                <div className="settings-rows" role="list" aria-label={t("Your access tokens")}>
+                    {tokens.map(entry => (
+                        <div role="listitem" key={entry.id} className={entry.expired ? "token-expired" : undefined}>
+                            <SettingRow icon={<KeyRound size={16} />} label={entry.name} hint={describeToken(entry)}
+                                control={confirmRevoke === entry.id ? <>
+                                    <Button size="sm" variant="ghost" onClick={() => setConfirmRevoke(null)}>{t("Cancel")}</Button>
+                                    <Button size="sm" variant="danger" onClick={() => revoke(entry.id)}>{t("Revoke")}</Button>
+                                </> : <Button size="sm" variant="ghost" iconOnly label={t("Revoke {name}", { name: entry.name })} icon={<Trash2 aria-hidden />} onClick={() => setConfirmRevoke(entry.id)} />} />
                         </div>
                     ))}
                 </div>
@@ -104,26 +105,26 @@ function NewTokenForm({ onCreated, onCancel }: {
             const res = await createAccessToken({ name: name.trim(), scopes, expiresInDays: days });
             onCreated(res.token, res.secret);
         } catch (err) {
-            setError(errorText(err, "Couldn't make the token."));
+            setError(errorText(err, t("Couldn't make the token.")));
             setSaving(false);
         }
     }
 
     return (
-        <form className="profile-form profile-subform" onSubmit={submit} aria-label="New access token">
+        <form className="profile-form profile-subform" onSubmit={submit} aria-label={t("New access token")}>
             {error && <div className="error-banner">{error}</div>}
-            <Field label="Name"><Input value={name} maxLength={64} required autoFocus placeholder="e.g. Health Connect bridge" onChange={e => setName(e.target.value)} /></Field>
+            <Field label={t("Name")}><Input value={name} maxLength={64} required autoFocus placeholder={t("e.g. Health Connect bridge")} onChange={e => setName(e.target.value)} /></Field>
             <fieldset className="profile-fieldset">
-                <legend className="ui-field-label">What it may do</legend>
+                <legend className="ui-field-label">{t("What it may do")}</legend>
                 {SCOPES.map(s => <Checkbox key={s.value} label={<><b>{s.label}</b> <span className="ui-setting-hint">{s.hint}</span></>} checked={scopes.includes(s.value)} onChange={() => toggle(s.value)} />)}
             </fieldset>
-            <Field label="Expires after">
-                <Segmented label="Expires after" fill value={String(days)} onChange={v => setDays(v === "null" ? null : Number(v))}
+            <Field label={t("Expires after")}>
+                <Segmented label={t("Expires after")} fill value={String(days)} onChange={v => setDays(v === "null" ? null : Number(v))}
                     options={EXPIRY_OPTIONS.map(o => ({ value: String(o.days), label: o.label }))} />
             </Field>
             <div className="profile-form-actions">
-                <Button variant="ghost" onClick={onCancel} disabled={saving}>Cancel</Button>
-                <Button type="submit" variant="primary" icon={<KeyRound aria-hidden />} busy={saving} disabled={!name.trim() || scopes.length === 0}>Make token</Button>
+                <Button variant="ghost" onClick={onCancel} disabled={saving}>{t("Cancel")}</Button>
+                <Button type="submit" variant="primary" icon={<KeyRound aria-hidden />} busy={saving} disabled={!name.trim() || scopes.length === 0}>{t("Make token")}</Button>
             </div>
         </form>
     );
@@ -143,12 +144,12 @@ function SecretReveal({ name, secret, onDone }: { name: string; secret: string; 
 
     return (
         <div className="profile-subform token-reveal" role="status">
-            <p><b>{name}</b> is ready. Copy it now: Bloom won't show it again.</p>
-            <p className="token-secret"><code aria-label="Your new token">{secret}</code></p>
-            <p className="ui-setting-hint">Send it as <code>Authorization: Bearer …</code></p>
+            <p><b>{name}</b>{" "}{t("is ready. Copy it now: Bloom won't show it again.")}</p>
+            <p className="token-secret"><code aria-label={t("Your new token")}>{secret}</code></p>
+            <p className="ui-setting-hint">{t("Send it as")}{" "}<code>Authorization: Bearer …</code></p>
             <div className="profile-form-actions">
-                <Button variant="ghost" onClick={onDone}>Done</Button>
-                <Button variant="primary" icon={copied ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={copy}>{copied ? "Copied" : "Copy token"}</Button>
+                <Button variant="ghost" onClick={onDone}>{t("Done")}</Button>
+                <Button variant="primary" icon={copied ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={copy}>{copied ? t("Copied") : t("Copy token")}</Button>
             </div>
         </div>
     );

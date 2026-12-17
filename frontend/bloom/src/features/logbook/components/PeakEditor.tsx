@@ -8,6 +8,7 @@ import { ZONE_NAMES, zoneColourVar } from "../../zones/zones.ts";
 import { bpmNear, indexNear, type HrPoint, type SetPeak, type SetRef } from "../setPeaks.ts";
 import { tileLabel, type HrTile } from "../setTiles.ts";
 import { clock } from "../workoutHeartRate.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Seconds shown either side of an exercise's sets when zoomed in. */
 const MARGIN_S = 150;
@@ -48,7 +49,7 @@ function PeakEditor({ tiles, points, start, initial, guess, startAt, bounds, onS
     // The exercise's stretch: from its first pin to its last (or the neighbours' pins when it has none yet).
     const slice = useMemo(() => {
         if (zoom === "session") return points;
-        const own = tiles.filter(t => t.exerciseOrder === current.exerciseOrder).map(t => peakOf(t)?.second).filter((s): s is number => s != null);
+        const own = tiles.filter(entry => entry.exerciseOrder === current.exerciseOrder).map(entry => peakOf(entry)?.second).filter((s): s is number => s != null);
         if (!own.length) return points;
         const from = Math.min(...own) - MARGIN_S, to = Math.max(...own) + MARGIN_S;
         const cut = points.filter(p => p.second >= from && p.second <= to);
@@ -60,12 +61,12 @@ function PeakEditor({ tiles, points, start, initial, guess, startAt, bounds, onS
     const step_ = chart.length > 1 ? chart[1].t - chart[0].t : 60_000;
     const tickEvery = Math.max(1, Math.round(chart.length / 5));
     const inView = (second: number) => second >= slice[0].second && second <= slice[slice.length - 1].second;
-    const markers = tiles.flatMap((t, i) => {
-        const p = peakOf(t);
+    const markers = tiles.flatMap((entry, i) => {
+        const p = peakOf(entry);
         if (!p || !inView(p.second)) return [];
-        const mine = t.exerciseOrder === current.exerciseOrder;
+        const mine = entry.exerciseOrder === current.exerciseOrder;
         if (zoom === "exercise" && !mine) return [];
-        return [{ index: indexNear(slice, p.second), label: zoom === "session" ? String(i + 1) : String(t.number), active: i === step }];
+        return [{ index: indexNear(slice, p.second), label: zoom === "session" ? String(i + 1) : String(entry.number), active: i === step }];
     });
 
     function place(index: number) {
@@ -77,38 +78,38 @@ function PeakEditor({ tiles, points, start, initial, guess, startAt, bounds, onS
         setSaving(true);
         setError(null);
         try { await onSave(peaks); onClose(); }
-        catch { setError("Couldn't save the peaks. Try again."); }
+        catch { setError(t("Couldn't save the peaks. Try again.")); }
         finally { setSaving(false); }
     }
 
     const picked = selected != null ? chart[selected] : null;
     const currentPeak = peakOf(current);
-    const groups = [...new Set(tiles.map(t => t.exerciseOrder))].map(order => tiles.filter(t => t.exerciseOrder === order));
+    const groups = [...new Set(tiles.map(entry => entry.exerciseOrder))].map(order => tiles.filter(entry => entry.exerciseOrder === order));
 
     return (
-        <Overlay title="Check set peaks" onClose={onClose} panelClassName="overlay-panel-wide peak-editor-panel">
+        <Overlay title={t("Check set peaks")} onClose={onClose} panelClassName="overlay-panel-wide peak-editor-panel">
             <div className="peak-editor">
                 <div className="peak-editor-step" aria-live="polite">
                     <div>
                         <p className="peak-editor-set">{tileLabel(current)}{current.detail && <span> · {current.detail}</span>}</p>
                         <p className="peak-editor-hint">
-                            {picked ? `${clock(picked.t)} · ${picked.values.v} bpm` : currentPeak ? `Peak ${bpmNear(points, currentPeak.second) ?? "–"} bpm at ${clock(start + currentPeak.second * 1000)}. Tap the chart to move it.` : "Tap its peak on the chart."}
+                            {picked ? t("{value} · {v} bpm", { value: clock(picked.t), v: picked.values.v ?? "–" }) : currentPeak ? t("Peak {bpm} bpm at {time}. Tap the chart to move it.", { bpm: bpmNear(points, currentPeak.second) ?? "–", time: clock(start + currentPeak.second * 1000) }) : t("Tap its peak on the chart.")}
                         </p>
                     </div>
-                    <Segmented size="sm" label="Chart zoom" value={zoom} onChange={setZoom}
-                        options={[{ value: "exercise", label: "This exercise" }, { value: "session", label: "Whole session" }]} />
+                    <Segmented size="sm" label={t("Chart zoom")} value={zoom} onChange={setZoom}
+                        options={[{ value: "exercise", label: t("This exercise") }, { value: "session", label: t("Whole session") }]} />
                 </div>
 
-                <TimeChart points={chart} span={step_} selected={selected} onSelect={setSelected} label={`Heart rate, ${tileLabel(current)}`} height={300}
+                <TimeChart points={chart} span={step_} selected={selected} onSelect={setSelected} label={t("Heart rate, {value}", { value: tileLabel(current) })} height={300}
                     ticks={chart.filter((_, i) => i % tickEvery === 0).map(p => ({ t: p.t, label: clock(p.t) }))}
                     onOpen={place} markers={markers}
-                    series={[{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true,
+                    series={[{ key: "v", label: t("Heart rate"), kind: "line", color: "var(--chart-1)", gaps: true,
                         zones: bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined }]} />
 
                 <div className="peak-editor-nav">
-                    <Button size="sm" variant="ghost" icon={<ChevronLeft aria-hidden />} disabled={step === 0} onClick={() => setStep(step - 1)}>Back</Button>
-                    <span className="peak-editor-count">{step + 1} of {tiles.length}</span>
-                    <Button size="sm" variant="ghost" iconEnd={<ChevronRight aria-hidden />} disabled={step + 1 >= tiles.length} onClick={() => setStep(step + 1)}>Next</Button>
+                    <Button size="sm" variant="ghost" icon={<ChevronLeft aria-hidden />} disabled={step === 0} onClick={() => setStep(step - 1)}>{t("Back")}</Button>
+                    <span className="peak-editor-count">{t("{value} of {count}", { value: step + 1, count: tiles.length })}</span>
+                    <Button size="sm" variant="ghost" iconEnd={<ChevronRight aria-hidden />} disabled={step + 1 >= tiles.length} onClick={() => setStep(step + 1)}>{t("Next")}</Button>
                 </div>
 
                 <div className="peak-editor-groups">
@@ -116,13 +117,13 @@ function PeakEditor({ tiles, points, start, initial, guess, startAt, bounds, onS
                         <section key={g[0].exerciseOrder} className="peak-editor-group" aria-label={g[0].name}>
                             <h3>{g[0].name}</h3>
                             <div className="hr-set-tiles">
-                                {g.map(t => {
-                                    const i = tiles.indexOf(t);
-                                    const p = peakOf(t);
+                                {g.map(entry => {
+                                    const i = tiles.indexOf(entry);
+                                    const p = peakOf(entry);
                                     return (
-                                        <button key={t.setOrder} type="button" className="hr-set-tile" aria-pressed={i === step} onClick={() => setStep(i)}
-                                            aria-label={`${tileLabel(t)}${p ? `, ${bpmNear(points, p.second) ?? "no"} bpm` : ", no peak yet"}`}>
-                                            <span className="hr-set-tile-label">Set {t.number}</span>
+                                        <button key={entry.setOrder} type="button" className="hr-set-tile" aria-pressed={i === step} onClick={() => setStep(i)}
+                                            aria-label={`${tileLabel(entry)}${p ? `, ${bpmNear(points, p.second) ?? "no"} bpm` : t(", no peak yet")}`}>
+                                            <span className="hr-set-tile-label">{t("Set {number}", { number: entry.number })}</span>
                                             <span className="hr-set-tile-value">{p ? bpmNear(points, p.second) ?? "–" : "–"}<span> bpm</span></span>
                                         </button>
                                     );
@@ -134,8 +135,8 @@ function PeakEditor({ tiles, points, start, initial, guess, startAt, bounds, onS
 
                 {error && <p className="peak-editor-error" role="alert">{error}</p>}
                 <div className="peak-editor-foot">
-                    <Button size="sm" variant="ghost" icon={<RotateCcw aria-hidden />} onClick={() => { setPeaks(guess); setStep(0); }}>Reset to Bloom's guess</Button>
-                    <Button variant="primary" icon={<Check aria-hidden />} busy={saving} onClick={save}>Looks right</Button>
+                    <Button size="sm" variant="ghost" icon={<RotateCcw aria-hidden />} onClick={() => { setPeaks(guess); setStep(0); }}>{t("Reset to Bloom's guess")}</Button>
+                    <Button variant="primary" icon={<Check aria-hidden />} busy={saving} onClick={save}>{t("Looks right")}</Button>
                 </div>
             </div>
         </Overlay>

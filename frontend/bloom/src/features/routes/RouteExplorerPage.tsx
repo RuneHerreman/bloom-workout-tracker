@@ -8,7 +8,7 @@ import InfoHint from "../../components/general/InfoHint.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
-import { useFeature } from "../../context/PreferencesContext.tsx";
+import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import { useDarkModeContext } from "../../context/DarkModeContext.tsx";
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import { below } from "../../utils/breakpoints.ts";
@@ -26,6 +26,7 @@ import {
     type ExplorerRoute, type LatLon,
 } from "./routeGeometry.ts";
 import "./routes.css";
+import {t, tn} from "../../i18n/index.ts";
 
 const PHONE = below("md");
 const subscribe = (cb: () => void) => {
@@ -68,7 +69,7 @@ function RouteExplorer() {
                 // Frame what the remembered filters leave, once the data is here.
                 setFit(f => ({ bounds: mergeBounds(applyFilters(routes, remembered, EMPTY_META).map(r => r.bounds)), seq: f.seq + 1 }));
             })
-            .catch(e => { if (alive) setError((e as { error?: string }).error ?? "Couldn't load your routes."); });
+            .catch(e => { if (alive) setError((e as { error?: string }).error ?? t("Couldn't load your routes.")); });
         // Gear and durations come from the logbook; the map works without them.
         getLogs().then(logs => { if (alive) setMeta(activityMeta(logs)); }).catch(() => {});
         return () => { alive = false; };
@@ -108,44 +109,44 @@ function RouteExplorer() {
     if (!all.length) {
         return (
             <div className="rx-state">
-                <EmptyState variant="block" icon={<MapIcon aria-hidden />} action={<Button to="/logbook">Open logbook</Button>}>
-                    No routes yet. Activities with a GPS track show up here: sync Strava or attach a GPX file.
+                <EmptyState variant="block" icon={<MapIcon aria-hidden />} action={<Button to="/logbook">{t("Open logbook")}</Button>}>
+                    {t("No routes yet. Activities with a GPS track show up here: sync Strava or attach a GPX file.")}
                 </EmptyState>
             </div>
         );
     }
 
-    const listLabel = pick ? `Activities at this spot` : "All activities";
+    const listLabel = pick ? t("Activities at this spot") : t("All activities");
     const listRoutes = pick ? hits : filtered;
     const list = (
         <section className="rx-results" aria-labelledby="rx-results-title">
             <header className="rx-results-head">
                 <h2 id="rx-results-title">{listLabel} <span className="rx-count">{listRoutes.length}</span></h2>
-                {pick && <Button variant="link" size="sm" onClick={clearPick}>Show all</Button>}
+                {pick && <Button variant="link" size="sm" onClick={clearPick}>{t("Show all")}</Button>}
             </header>
             {pick && !hits.length
-                ? <p className="rx-muted">No activity passes here. Click closer to a line.</p>
+                ? <p className="rx-muted">{t("No activity passes here. Click closer to a line.")}</p>
                 : <RouteActivityList routes={listRoutes} meta={meta} selectedId={activeId} onSelect={setSelectedId} label={listLabel} />}
         </section>
     );
 
     const jumps = (
         <div className="rx-jumps">
-            <Chip icon={<Maximize2 size={14} aria-hidden />} onClick={() => { fitTo(filtered); setSheet(false); }}>Fit to data</Chip>
+            <Chip icon={<Maximize2 size={14} aria-hidden />} onClick={() => { fitTo(filtered); setSheet(false); }}>{t("Fit to data")}</Chip>
             {areas.length > 1 && areas.map(a => (
                 <Chip key={a.id} icon={<Crosshair size={14} aria-hidden />}
                     onClick={() => { setFit(f => ({ bounds: a.bounds, seq: f.seq + 1 })); setSheet(false); }}>
-                    Area {a.id} <span className="rx-chip-count">{a.count}</span>
+                    {t("Area {id}", { id: a.id })}{" "}<span className="rx-chip-count">{a.count}</span>
                 </Chip>
             ))}
         </div>
     );
 
     const statsBar = (
-        <dl className="rx-stats" aria-label="Totals for the current filters">
-            <div><dt>Activities</dt><dd>{filtered.length.toLocaleString("en-GB")}</dd></div>
-            <div><dt>Distance</dt><dd>{formatKm(stats.km)}</dd></div>
-            <div><dt>Tiles</dt><dd>{stats.tiles.toLocaleString("en-GB")}</dd></div>
+        <dl className="rx-stats" aria-label={t("Totals for the current filters")}>
+            <div><dt>{t("Activities")}</dt><dd>{filtered.length.toLocaleString("en-GB")}</dd></div>
+            <div><dt>{t("Distance")}</dt><dd>{formatKm(stats.km)}</dd></div>
+            <div><dt>{t("Tiles")}</dt><dd>{stats.tiles.toLocaleString("en-GB")}</dd></div>
         </dl>
     );
 
@@ -153,7 +154,7 @@ function RouteExplorer() {
 
     return (
         <div className="rx-body" data-routes={filtered.length} data-render-ms={renderMs === null ? undefined : Math.round(renderMs)}>
-            <div className="rx-map-wrap" role="region" aria-label="Route map">
+            <div className="rx-map-wrap" role="region" aria-label={t("Route map")}>
                 <RouteMap
                     routes={filtered}
                     selectedId={activeId}
@@ -168,58 +169,58 @@ function RouteExplorer() {
                     <div className="rx-topbar">
                         {statsBar}
                         <span className="rx-tool-wrap">
-                            <Button variant="soft" iconOnly label="Filters and areas" icon={<Funnel aria-hidden />} onClick={() => setSheet(true)} />
-                            {isFiltered(filters) && <span className="rx-dot" aria-label="Filters on" />}
+                            <Button variant="soft" iconOnly label={t("Filters and areas")} icon={<Funnel aria-hidden />} onClick={() => setSheet(true)} />
+                            {isFiltered(filters) && <span className="rx-dot" aria-label={t("Filters on")} />}
                         </span>
-                        <Button variant="soft" iconOnly label="List of activities" icon={<List aria-hidden />}
+                        <Button variant="soft" iconOnly label={t("List of activities")} icon={<List aria-hidden />}
                             aria-expanded={drawer} onClick={() => setDrawer(d => !d)} />
                     </div>
                 )}
 
                 {!(phone && drawer) && (
-                    <div className="rx-legend" aria-label="Legend">
-                        <span>One pass</span>
+                    <div className="rx-legend" aria-label={t("Legend")}>
+                        <span>{t("One pass")}</span>
                         <span className="rx-legend-bar" style={{ background: legendGradient(dark) }} aria-hidden />
-                        <span>Many</span>
+                        <span>{t("Many")}</span>
                     </div>
                 )}
 
                 {phone && drawer && (
                     <div className="rx-drawer">
                         <span className="rx-drawer-close">
-                            <Button variant="ghost" size="sm" iconOnly label="Close list" icon={<X aria-hidden />} onClick={() => setDrawer(false)} />
+                            <Button variant="ghost" size="sm" iconOnly label={t("Close list")} icon={<X aria-hidden />} onClick={() => setDrawer(false)} />
                         </span>
                         {list}
                         {/* The drawer covers the map's own credit, so it carries it (OpenStreetMap's licence). */}
-                        <p className="rx-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors</p>
+                        <p className="rx-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">{t("OpenStreetMap")}</a>{" "}{t("contributors")}</p>
                     </div>
                 )}
             </div>
 
             {!phone && (
-                <aside className="rx-panel" aria-label="Explorer panel">
+                <aside className="rx-panel" aria-label={t("Explorer panel")}>
                     <div className="rx-panel-head">
                         {statsBar}
-                        <InfoHint title="Route explorer">
-                            Click the map where lines overlap to list the activities that passed there. Tiles are map squares of about 1.5 km.
+                        <InfoHint title={t("Route explorer")}>
+                            {t("Click the map where lines overlap to list the activities that passed there. Tiles are map squares of about 1.5 km.")}
                         </InfoHint>
                     </div>
                     {jumps}
                     {/* A fresh pick goes first: it is what the click was for. */}
                     {pick && list}
-                    <h2 className="rx-panel-title">Filters</h2>
+                    <h2 className="rx-panel-title">{t("Filters")}</h2>
                     {filterForm}
                     {!pick && list}
                 </aside>
             )}
 
             {phone && sheet && (
-                <Overlay title="Filters" subtitle={`${filtered.length} of ${all.length} activities`} onClose={() => setSheet(false)}>
+                <Overlay title={t("Filters")} subtitle={t("{count} of {count2} activities", { count: filtered.length, count2: all.length })} onClose={() => setSheet(false)}>
                     <div className="rx-sheet">
                         {jumps}
                         <RouteFilterForm filters={filters} options={options} onChange={changeFilters} action={
                             <Button variant="primary" onClick={() => setSheet(false)}>
-                                Show {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
+                                {tn(filtered.length, "Show {count} activity", "Show {count} activities")}
                             </Button>
                         } />
                     </div>
@@ -231,16 +232,18 @@ function RouteExplorer() {
 
 export default function RouteExplorerPage() {
     const cardioOn = useFeature("cardio");
+    const { settled } = usePreferences();
     // Off = hidden and no fetching: the explorer component (which loads the data) never mounts.
-    if (!cardioOn) return <ModuleOffPage title="Route explorer" />;
+    if (!cardioOn) return <ModuleOffPage title={t("Route explorer")} />;
     return (
         <div className="route-explorer">
             <HeaderComponent
-                title="Route explorer"
-                subtitle="Everywhere you've been, brightest where you go most."
-                back={{ to: "/insights", label: "Insights" }}
+                title={t("Route explorer")}
+                subtitle={t("Everywhere you've been, brightest where you go most.")}
+                back={{ to: "/insights", label: t("Insights") }}
             />
-            <RouteExplorer />
+            {/* A new device starts on the defaults, so wait for the user's own settings before fetching anything. */}
+            {settled ? <RouteExplorer /> : <PageLoader />}
         </div>
     );
 }

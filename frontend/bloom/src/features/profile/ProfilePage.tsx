@@ -29,6 +29,7 @@ import DeleteAccountDialog from "./DeleteAccountDialog.tsx";
 import { MOVED, SECTIONS, type SectionId } from "./profileSections.tsx";
 import "../../assets/css/profile-shared.css";
 import "./profile.css";
+import {t} from "../../i18n/index.ts";
 
 function ProfilePage() {
     const { logout } = useAuth();
@@ -121,7 +122,7 @@ function ProfilePage() {
             // Drop the ?strava=... the OAuth redirect leaves behind
             const stravaResult = search.get("strava");
             if (stravaResult === "missing-scope") {
-                setStravaError("Strava wasn't connected — tick \"View data about your activities\" when approving");
+                setStravaError(t("Strava wasn't connected — tick \"View data about your activities\" when approving"));
             }
             if (stravaResult) {
                 window.history.replaceState({}, "", window.location.pathname);
@@ -159,7 +160,7 @@ function ProfilePage() {
             if (sexChanged) await updateSex(sex || null);
             setUser(prev => prev ? { ...prev, email, username, firstName, lastName, weight, height, activeDays, birthDate, sex: sex || null } : prev);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Failed to save profile");
+            setError(e instanceof Error ? e.message : t("Failed to save profile"));
         } finally {
             setSaving(false);
         }
@@ -173,7 +174,7 @@ function ProfilePage() {
     async function handleSavePassword(e: React.FormEvent) {
         e.preventDefault();
         if (newPassword !== confirmPassword) {
-            setPwError("New passwords do not match");
+            setPwError(t("New passwords do not match"));
             return;
         }
         setSavingPw(true);
@@ -186,7 +187,7 @@ function ProfilePage() {
             setNewPassword("");
             setConfirmPassword("");
         } catch (e) {
-            setPwError(e instanceof Error ? e.message : "Failed to change password");
+            setPwError(e instanceof Error ? e.message : t("Failed to change password"));
         } finally {
             setSavingPw(false);
         }
@@ -197,7 +198,7 @@ function ProfilePage() {
             await deleteMe();
             logout();
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Failed to delete account");
+            setError(e instanceof Error ? e.message : t("Failed to delete account"));
             setShowDeleteConfirm(false);
         }
     }
@@ -208,7 +209,7 @@ function ProfilePage() {
             const url = await getStravaAuthUrl();
             window.location.href = url;
         } catch {
-            setStravaError("Failed to connect to Strava");
+            setStravaError(t("Failed to connect to Strava"));
         }
     }
 
@@ -219,7 +220,7 @@ function ProfilePage() {
             setStrava({ connected: false, athleteName: null, connectedAt: null, inboxMode: "Inbox", inboxMinMinutes: 20, inboxCategories: [] });
             setStravaImportResult(null);
         } catch {
-            setStravaError("Failed to disconnect Strava");
+            setStravaError(t("Failed to disconnect Strava"));
         }
     }
 
@@ -231,7 +232,7 @@ function ProfilePage() {
             const result = await importStravaHistory();
             setStravaImportResult(result.imported);
         } catch {
-            setStravaError("Import failed — check your connection and try again");
+            setStravaError(t("Import failed — check your connection and try again"));
         } finally {
             setStravaImporting(false);
         }
@@ -252,7 +253,7 @@ function ProfilePage() {
 
     return (
         <div className="profile-page" ref={pageRef}>
-            <PageHeader title="Profile" />
+            <PageHeader title={t("Profile")} />
 
             <div className="profile-body">
                 <ProfileRail section={section} fullName={fullName} username={user?.username ?? ""} navRef={navRef} />
@@ -310,11 +311,11 @@ function ProfilePage() {
                     </>}
 
                     {isDirty && (
-                        <div className="profile-save-bar" role="region" aria-label="Unsaved changes">
-                            <span>Unsaved changes</span>
+                        <div className="profile-save-bar" role="region" aria-label={t("Unsaved changes")}>
+                            <span>{t("Unsaved changes")}</span>
                             <div>
-                                <Button variant="ghost" onClick={handleDiscard} disabled={saving}>Discard</Button>
-                                <Button variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>Save</Button>
+                                <Button variant="ghost" onClick={handleDiscard} disabled={saving}>{t("Discard")}</Button>
+                                <Button variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>{t("Save")}</Button>
                             </div>
                         </div>
                     )}

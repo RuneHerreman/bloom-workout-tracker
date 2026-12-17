@@ -1,4 +1,5 @@
-// Number formatting for the review: counts and averages, deltas against the previous period.
+
+import {t} from "../../i18n/index.ts";// Number formatting for the review: counts and averages, deltas against the previous period.
 
 const trim = (n: number, digits: number) => Number(n.toFixed(digits)).toLocaleString("en-GB", { maximumFractionDigits: digits });
 
@@ -7,9 +8,9 @@ export const formatNumber = (n: number, digits = 1) => trim(n, digits);
 
 /** "+3", "−2.5" (a real minus sign) or "0". */
 export function signed(n: number, digits = 1): string {
-    const t = trim(Math.abs(n), digits);
-    if (Number(t.replace(/,/g, "")) === 0) return "0";
-    return `${n > 0 ? "+" : "−"}${t}`;
+    const entry = trim(Math.abs(n), digits);
+    if (Number(entry.replace(/,/g, "")) === 0) return "0";
+    return `${n > 0 ? "+" : "−"}${entry}`;
 }
 
 /** Change in percent, or undefined when either side has nothing to compare. */
@@ -17,8 +18,8 @@ export const percentChange = (now: number, before: number) =>
     now > 0 && before > 0 ? Math.round(((now - before) / before) * 100) : undefined;
 
 /** "5 last week · avg 4.5": what a figure is set against. The average is left out when there's no history behind it. */
-export function against(previous: string, average: string | null, previousLabel = "last week"): string {
-    return average === null ? `${previous} ${previousLabel}` : `${previous} ${previousLabel} · avg ${average}`;
+export function against(previous: string, average: string | null, previousLabel = t("last week")): string {
+    return average === null ? `${previous} ${previousLabel}` : t("{previous} {previousLabel} · avg {average}", { previous, previousLabel, average });
 }
 
 /** Tonnes from 10 t up, kilograms below. */

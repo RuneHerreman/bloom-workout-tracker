@@ -5,6 +5,7 @@ import TemplateSidebarCard from "./TemplateSidebarCard.tsx";
 import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import SidebarSkeleton from "../../../components/general/SidebarSkeleton.tsx";
+import {t} from "../../../i18n/index.ts";
 
 const FILTERS: FilterType[] = ["Strength", "Cardio", "Plyometric"];
 
@@ -21,34 +22,34 @@ function TemplateSideBar({ templates, selectedId, loading, onSelect }: TemplateS
 
     const [query, setQuery] = useState("");
     const q = query.trim().toLowerCase();
-    const visible = templates.filter(t =>
-        (activeFilters.size === 0 || [...activeFilters].some(f => matchesFilter(t, f)))
-        && (!q || t.name.toLowerCase().includes(q)));
+    const visible = templates.filter(entry =>
+        (activeFilters.size === 0 || [...activeFilters].some(f => matchesFilter(entry, f)))
+        && (!q || entry.name.toLowerCase().includes(q)));
 
     return (
         <aside className="feature-sidebar">
             <div className="feature-sidebar-header">
                 <div className="feature-sidebar-tools">
-                    <SearchField value={query} onChange={setQuery} placeholder="Search templates" />
-                    <FilterMenu iconOnly label="Type" options={FILTERS.map(f => ({ value: f, label: f }))}
+                    <SearchField value={query} onChange={setQuery} placeholder={t("Search templates")} />
+                    <FilterMenu iconOnly label={t("Type")} options={FILTERS.map(f => ({ value: f, label: f }))}
                         selected={[...activeFilters]} onChange={v => setActiveFilters(new Set(v))} />
                 </div>
             </div>
-            <div className="feature-sidebar-list" tabIndex={0} role="region" aria-label="Templates">
+            <div className="feature-sidebar-list" tabIndex={0} role="region" aria-label={t("Templates")}>
                 {loading ? (
                     <SidebarSkeleton withHeader={false} />
                 ) : visible.length === 0 ? (
                     <p className="feature-sidebar-empty">
-                        {templates.length === 0 ? "No templates yet — create one to plan your sessions." : "No templates match."}
+                        {templates.length === 0 ? t("No templates yet — create one to plan your sessions.") : t("No templates match.")}
                     </p>
                 ) : (
-                    visible.map(t => (
+                    visible.map(entry => (
                         <TemplateSidebarCard
-                            key={t.id}
-                            template={t}
-                            colorClass={dominantType(t)}
-                            isActive={t.id === selectedId}
-                            onSelect={() => onSelect(t.id)}
+                            key={entry.id}
+                            template={entry}
+                            colorClass={dominantType(entry)}
+                            isActive={entry.id === selectedId}
+                            onSelect={() => onSelect(entry.id)}
                         />
                     ))
                 )}

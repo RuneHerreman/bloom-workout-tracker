@@ -15,6 +15,7 @@ import { BUCKET_LABEL, bucketLabel, bucketMs, RANGE_LABEL, RANGES, type Bucket, 
 import type { DataRow, MetricModel } from "./model.ts";
 import "../../../assets/css/insights-shared.css";
 import "./metric.css";
+import {t} from "../../../i18n/index.ts";
 
 interface MetricPageProps {
     title: string;
@@ -49,8 +50,8 @@ const DATA_ROWS = 14;
 
 /** The Data card: the period and its value, newest first as the model gives them (no sorting: the order is the time). */
 const DATA_COLUMNS: Columns<DataRow> = [
-    { id: "label", accessorKey: "label", header: "Period", enableSorting: false, meta: { primary: true, sub: r => r.sub } },
-    { id: "value", accessorKey: "value", header: "Value", enableSorting: false, meta: { align: "end" } },
+    { id: "label", accessorKey: "label", header: t("Period"), enableSorting: false, meta: { primary: true, sub: r => r.sub } },
+    { id: "value", accessorKey: "value", header: t("Value"), enableSorting: false, meta: { align: "end" } },
 ];
 
 /**
@@ -71,7 +72,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
         ? (day ? model.points.length - 1 : lastWithData(model)) : null;
     const shownDay = model.day ?? (focus != null ? model.starts[focus] : day ?? today);
     const average = model.summary.label.startsWith("Average")
-        ? { label: "31-day average", value: `${model.summary.value}${model.summary.unit ? ` ${model.summary.unit}` : ""}`, tone: "neutral" as const } : null;
+        ? { label: t("31-day average"), value: `${model.summary.value}${model.summary.unit ? ` ${model.summary.unit}` : ""}`, tone: "neutral" as const } : null;
     const rest = focus != null ? { ...headAt(focus), diff: headAt(focus).diff ?? average } : model.summary;
     const point = selected != null && model.starts[selected] ? headAt(selected) : null;
     const head = point ?? rest;
@@ -80,11 +81,11 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
 
     return (
         <div className="metric-page">
-            <PageHeader title={title} back={{ to: "/insights", label: "Insights" }} />
+            <PageHeader title={title} back={{ to: "/insights", label: t("Insights") }} />
             <div className="metric-body">
                 {picker}
 
-                <Card as="section" className="metric-panel metric-main" aria-label={`${title} chart`}>
+                <Card as="section" className="metric-panel metric-main" aria-label={t("{title} chart", { title })}>
                     <div aria-live="polite">
                         <ChartReadout rest={rest} hovered={point ? head : null}
                             side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone } : undefined} />
@@ -94,14 +95,14 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                     {!isDay && shown && onWindowEnd && <PeriodNav range={range} from={shown.from} to={shown.to} today={today} onEnd={onWindowEnd} />}
 
                     {model.error ? <p className="metric-empty">{model.error}</p>
-                        : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label="Loading" />
+                        : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label={t("Loading")} />
                         : model.empty ? <p className="metric-empty">{model.empty}</p>
-                        : chart ? chart({ selected, onSelect: select, label: `${title}. Use the arrow keys to read each part.` })
+                        : chart ? chart({ selected, onSelect: select, label: t("{title}. Use the arrow keys to read each part.", { title }) })
                         : (
                             <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target}
                                 invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
                                 focus={focus} ticks={model.ticks} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
-                                label={`${title}, ${BUCKET_LABEL[model.bucket].toLowerCase()}. Use the arrow keys to read each point.`} />
+                                label={t("{title}, {value}. Use the arrow keys to read each point.", { title, value: BUCKET_LABEL[model.bucket].toLowerCase() })} />
                         )}
 
                     {model.legend.length > 0 && (
@@ -110,7 +111,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
 
                     {/* One tray: the range, and (when there's a choice) the averaging behind a divider. */}
                     <div className="metric-range-tray">
-                        <Segmented label="Range" options={ranges.map(r => ({ value: r, label: RANGE_LABEL[r] }))} value={range} onChange={onRange} fill />
+                        <Segmented label={t("Range")} options={ranges.map(r => ({ value: r, label: RANGE_LABEL[r] }))} value={range} onChange={onRange} fill />
                         {buckets.length > 1 && <BucketMenu buckets={buckets} value={model.bucket} onChange={onBucket} />}
                     </div>
                     {controls && <div className="metric-extra">{controls}</div>}
@@ -119,16 +120,16 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                 {children}
 
                 {(model.facts.length > 0 || model.factGroups?.length) && (
-                    <Card as="section" className="metric-panel" aria-label="Insights">
-                        <CardHeader title="Insights" />
+                    <Card as="section" className="metric-panel" aria-label={t("Insights")}>
+                        <CardHeader title={t("Insights")} />
                         {model.factGroups?.length ? <StatGrid groups={model.factGroups} /> : <StatGrid stats={model.facts.map(f => ({ label: f.label, value: f.value }))} />}
                     </Card>
                 )}
 
                 {model.rows.length > 0 && (
-                    <Card as="section" className="metric-panel" aria-label="Data">
-                        <CardHeader title="Data" />
-                        <DataTable label={`${title} data`} columns={DATA_COLUMNS} data={model.rows} getRowId={r => r.key}
+                    <Card as="section" className="metric-panel" aria-label={t("Data")}>
+                        <CardHeader title={t("Data")} />
+                        <DataTable label={t("{title} data", { title })} columns={DATA_COLUMNS} data={model.rows} getRowId={r => r.key}
                             density="compact" pageSize={DATA_ROWS}
                             onRowClick={model.rows.some(r => r.onOpen || openDay(r))
                                 ? (r => { const d = openDay(r); if (r.onOpen) r.onOpen(); else if (d) onDay(d); }) : undefined} />
@@ -150,7 +151,7 @@ function lastWithData(m: MetricModel) {
 /** Averaging: the kit's single-choice filter menu (a popover wider, a bottom sheet on a phone). */
 function BucketMenu({ buckets, value, onChange }: { buckets: Bucket[]; value: Bucket; onChange: (b: Bucket) => void }) {
     return (
-        <FilterMenu single look="tray" label="Averaging" icon={null} options={buckets.map(b => ({ value: b, label: BUCKET_LABEL[b] }))}
+        <FilterMenu single look="tray" label={t("Averaging")} icon={null} options={buckets.map(b => ({ value: b, label: BUCKET_LABEL[b] }))}
             selected={[value]} onChange={v => v[0] && onChange(v[0])} />
     );
 }

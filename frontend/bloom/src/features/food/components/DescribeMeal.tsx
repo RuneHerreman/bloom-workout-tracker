@@ -7,6 +7,7 @@ import InlineArrow from "../../../components/ui/InlineArrow.tsx";
 import { FoodIcon } from "./FoodIcon.tsx";
 import type { ParsedPartData } from "../types.ts";
 import { describeAmount } from "../foodMath.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface DescribeMealProps {
     /** The last description's parts, listed under the field. */
@@ -42,7 +43,7 @@ function DescribeMeal({ parts, onParse, onSearch, initial = "", plated, logButto
             await onParse(text.trim());
             setText("");
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't read that, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't read that, try again."));
         }
         setBusy(false);
     }
@@ -51,7 +52,7 @@ function DescribeMeal({ parts, onParse, onSearch, initial = "", plated, logButto
         <div className="food-describe">
             <form className="food-describe" onSubmit={e => void submit(e)}>
                 <Textarea value={text} rows={3} maxLength={500} enterKeyHint="done" autoFocus
-                    aria-label="Describe what you ate" placeholder="e.g. 200 g rice, a chicken breast and a banana"
+                    aria-label={t("Describe what you ate")} placeholder={t("e.g. 200 g rice, a chicken breast and a banana")}
                     onChange={e => setText(e.target.value)}
                     onKeyDown={e => {
                         if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -60,17 +61,17 @@ function DescribeMeal({ parts, onParse, onSearch, initial = "", plated, logButto
                     }} />
                 {error && <p className="food-error" role="alert">{error}</p>}
                 <div className="food-describe-actions">
-                    <Button type="submit" variant={plated ? "secondary" : "primary"} busy={busy} disabled={!text.trim()}>Add to plate</Button>
+                    <Button type="submit" variant={plated ? "secondary" : "primary"} busy={busy} disabled={!text.trim()}>{t("Add to plate")}</Button>
                     {logButton}
                 </div>
             </form>
             {parts.length > 0 && (
-                <ListCard flat label="On your plate">
+                <ListCard flat label={t("On your plate")}>
                     {parts.map((part, i) => part.match === null ? (
                         <ListCardItem key={i} leading={<span className="food-pick-icon"><Search size={18} aria-hidden /></span>} onClick={() => onSearch(part.name)}>
                             <span className="food-pick-text">
-                                <span className="food-pick-name">Search “{part.text}”</span>
-                                <span className="food-muted food-pick-amount">No match</span>
+                                <span className="food-pick-name">{t("Search “{text}”", { text: part.text })}</span>
+                                <span className="food-muted food-pick-amount">{t("No match")}</span>
                             </span>
                         </ListCardItem>
                     ) : (

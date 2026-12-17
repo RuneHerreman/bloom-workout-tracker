@@ -3,6 +3,7 @@
 
 import { shiftDate } from "../food/timeline.ts";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 export type RangeKey = "1D" | "1W" | "1M" | "3M" | "1Y" | "All";
 /** Same names as the server's InsightBucket. */
@@ -11,7 +12,7 @@ export type Bucket = "Day" | "Week" | "Month";
 export const RANGES: readonly RangeKey[] = ["1D", "1W", "1M", "3M", "1Y", "All"];
 
 /** What the range picker says: one letter for one day, week, month or year. The keys stay as they are in the URL. */
-export const RANGE_LABEL: Record<RangeKey, string> = { "1D": "D", "1W": "W", "1M": "M", "3M": "3M", "1Y": "Y", All: "All" };
+export const RANGE_LABEL: Record<RangeKey, string> = { "1D": t("D"), "1W": t("W"), "1M": "M", "3M": "3M", "1Y": t("Y"), All: t("All") };
 
 /** The averaging that makes sense for each range: a day per point stops being readable past half a year. */
 export const BUCKETS_FOR: Record<RangeKey, readonly Bucket[]> = {
@@ -23,7 +24,7 @@ export const BUCKETS_FOR: Record<RangeKey, readonly Bucket[]> = {
     All: ["Week", "Month"],
 };
 
-export const BUCKET_LABEL: Record<Bucket, string> = { Day: "Daily", Week: "Weekly", Month: "Monthly" };
+export const BUCKET_LABEL: Record<Bucket, string> = { Day: t("Daily"), Week: t("Weekly"), Month: t("Monthly") };
 
 /** A metric that's measured every day (weight, sleep) shows days for longer than one counted per session. */
 export function defaultBucket(range: RangeKey, daily: boolean): Bucket {
@@ -107,14 +108,14 @@ export function bucketLabel(start: string, bucket: Bucket): string {
     const d = toDate(start);
     if (bucket === "Month") return d.toLocaleDateString(locale(), { month: "long", year: "numeric" });
     const day = d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
-    return bucket === "Week" ? `Week of ${day}` : `${d.toLocaleDateString(locale(), { weekday: "short" })} ${day}`;
+    return bucket === "Week" ? t("Week of {day}", { day }) : `${d.toLocaleDateString(locale(), { weekday: "short" })} ${day}`;
 }
 
 /**
  * Groups dated readings into buckets and reduces each bucket (mean, sum, last…). Buckets without readings are null,
  * so a line skips them and a bar stays empty.
  */
-export function bucketize<T>(items: T[], dateOf: (t: T) => string, valueOf: (t: T) => number | null,
+export function bucketize<T>(items: T[], dateOf: (entry: T) => string, valueOf: (entry: T) => number | null,
     from: string, to: string, bucket: Bucket, reduce: (values: number[]) => number = mean): { start: string; value: number | null }[] {
     const groups = new Map<string, number[]>();
     for (const it of items) {

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import {t} from "../i18n/index.ts";
 
 export interface ToastOptions {
     message: string;
@@ -46,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         const id = nextId.current++;
         setToast({ ...options, id });
         setBusy(false);
-        timer.current = setTimeout(() => setToast(t => (t?.id === id ? null : t)), options.duration ?? 6000);
+        timer.current = setTimeout(() => setToast(entry => (entry?.id === id ? null : entry)), options.duration ?? 6000);
     }, []);
 
     useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -73,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                             {busy ? "…" : toast.actionLabel}
                         </button>
                     )}
-                    <button type="button" className="toast-close" aria-label="Dismiss" onClick={dismiss}>
+                    <button type="button" className="toast-close" aria-label={t("Dismiss")} onClick={dismiss}>
                         <X size={14} />
                     </button>
                     <span

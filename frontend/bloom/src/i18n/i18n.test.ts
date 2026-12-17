@@ -13,6 +13,8 @@ const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 /** Every key the app asks for: literal `t("...")` calls, and the texts kept as data and translated where shown. */
 const used = [
     ...Object.values(sources).flatMap(code => [...code.matchAll(/(?<![\w.])t\("((?:[^"\\]|\\.)*)"/g)].map(m => JSON.parse(`"${m[1]}"`) as string)),
+    // `tn(n, "one", "many")` asks for both forms.
+    ...Object.values(sources).flatMap(code => [...code.matchAll(/(?<![\w.])tn\([^"\n]+?, ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")/g)].flatMap(m => [JSON.parse(m[1]) as string, JSON.parse(m[2]) as string])),
     ...SETTINGS.filter(s => s.available).flatMap(s => [s.label, ...(s.hint ? [s.hint] : [])]),
     ...SETTING_GROUPS.flatMap(g => [g.title]),
     ...FREQUENCIES.map(f => f.label),

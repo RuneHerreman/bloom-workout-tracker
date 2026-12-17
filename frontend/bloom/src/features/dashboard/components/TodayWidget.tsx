@@ -18,9 +18,10 @@ import { metricPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
 import { lastDays } from "../useDashboardData.ts";
 import type { UpNext as UpNextData } from "../transforms.ts";
+import {t, tn} from "../../../i18n/index.ts";
 
 /** The notes that say nothing is going on: left out, so the ones that matter stand out. */
-const QUIET = new Set(["normal", "week normal", "last night", "so far"]);
+const QUIET = new Set(["normal", t("week normal"), t("last night"), t("so far")]);
 /** The direction that's bad news for recovery, per number. */
 const WORSE: Record<string, string> = { Sleep: "below", HRV: "below", "Resting heart rate": "above" };
 
@@ -44,7 +45,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     useEffect(() => { if (ready) onReady(); }, [ready, onReady]);
 
     if (!data && !failed) return <div className="today-health today-bones"><Skeleton width="11rem" height="1rem" /><Skeleton width="min(22rem, 100%)" height="0.8rem" /></div>;
-    if (!data) return <p className="today-empty">Couldn't load today's health data.</p>;
+    if (!data) return <p className="today-empty">{t("Couldn't load today's health data.")}</p>;
 
     const { readiness } = data;
     const facts = todayFacts(data.day, readiness, data.before);
@@ -52,7 +53,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     if (!anything && (!readiness || readiness.state === "NoData")) {
         return (
             <p className="today-empty">
-                No sleep, recovery or steps yet. <Link to="/profile/connections" className="widget-link">Connect an app</Link>
+                {t("No sleep, recovery or steps yet.")}{" "}<Link to="/profile/connections" className="widget-link">{t("Connect an app")}</Link>
             </p>
         );
     }
@@ -66,10 +67,10 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
         return (
             <div className="today-health">
                 <p className="today-building">
-                    <span className="today-building-when">Readiness in {left} {left === 1 ? "day" : "days"}</span>
+                    <span className="today-building-when">{tn(left, "Readiness in {count} day", "Readiness in {count} days")}</span>
                     {known.map(f => (
                         <span key={f.label} className="today-building-fact">
-                            {f.label === "Resting heart rate" ? "Resting HR" : f.label} <b>{f.value}</b>
+                            {f.label === "Resting heart rate" ? t("Resting HR") : f.label} <b>{f.value}</b>
                         </span>
                     ))}
                 </p>
@@ -83,9 +84,9 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
                 <div className="today-readiness">
                     <p className={`today-state ${readiness.state.toLowerCase()}`}>
                         {HEADLINES[readiness.state]}
-                        {readiness.baseline === "Provisional" && <span className="today-provisional">provisional</span>}
+                        {readiness.baseline === "Provisional" && <span className="today-provisional">{t("provisional")}</span>}
                     </p>
-                    <InfoHint label="Why?" size={16}>
+                    <InfoHint label={t("Why?")} size={16}>
                         <ul className="today-reasons">
                             {readinessReasons(readiness).map(r => <li key={r}>{r}</li>)}
                         </ul>
@@ -95,13 +96,13 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
             )}
             <dl className="today-facts">
                 {facts.map(f => {
-                    const worse = WORSE[f.label] != null && f.note.endsWith(`${WORSE[f.label]} normal`);
+                    const worse = WORSE[f.label] != null && f.note.endsWith(t("{value} normal", { value: WORSE[f.label] }));
                     return (
                         <div key={f.label} className={worse ? "flagged" : undefined}>
-                            <dt>{f.label === "Resting heart rate" ? "Resting HR" : f.label}</dt>
+                            <dt>{f.label === "Resting heart rate" ? t("Resting HR") : f.label}</dt>
                             <dd className="today-value">
                                 {f.label === "Sleep" && f.value != null
-                                    ? <Link to={metricPath("sleep")} className="today-fact-link" aria-label={`Sleep, ${f.value}: open sleep insights`}>{f.value}</Link>
+                                    ? <Link to={metricPath("sleep")} className="today-fact-link" aria-label={t("Sleep, {value}: open sleep insights", { value: f.value })}>{f.value}</Link>
                                     : (f.value ?? "—")}
                             </dd>
                             {!QUIET.has(f.note) && <dd className="today-note">{f.note.replace(/^week /, "")}</dd>}
@@ -129,7 +130,7 @@ function TodayWidget({ next, hasTemplates, loading }: { next: UpNextData | null;
     const { ref, style } = useRememberedHeight<HTMLDivElement>("today", settled, 84);
     return (
         <Card className="today-widget" aria-busy={!settled || undefined}>
-            <CardHeader title="Today" />
+            <CardHeader title={t("Today")} />
             <div className="today" ref={ref} style={style}>
                 {health && <TodayHealth onReady={onHealth} />}
                 {loading ? <UpNextBones />

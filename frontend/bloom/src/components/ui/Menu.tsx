@@ -2,11 +2,12 @@ import { useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import Sheet from "./Sheet.tsx";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 export interface MenuAction { label: string; icon?: ReactNode; onSelect: () => void; danger?: boolean; disabled?: boolean }
 
 /** A "more" button with a list of actions (export, duplicate, delete). Danger actions go last, in red. */
-function Menu({ label = "More actions", actions, trigger }: { label?: string; actions: MenuAction[]; trigger?: ReactNode }) {
+function Menu({ label = t("More actions"), actions, trigger }: { label?: string; actions: MenuAction[]; trigger?: ReactNode }) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLButtonElement>(null);
     return (

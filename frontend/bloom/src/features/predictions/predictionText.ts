@@ -1,6 +1,7 @@
 import { formatTime } from "../goals/goalText.ts";
 import { bucketStart, bucketStarts, nextBucket, type Bucket, type RangeKey } from "../insights/range.ts";
 import type { LiftPredictionData, LiftPredictionDay, RacePredictionData, RacePredictionsData } from "./api.ts";
+import {t} from "../../i18n/index.ts";
 
 // Predictions in words and as chart points: pure, so tested (predictionText.test.ts).
 
@@ -8,27 +9,27 @@ const num = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 1 
 
 /** Under a race: its range and what it's from, or why there's no time. */
 export function raceDetail(r: RacePredictionData): string {
-    if (r.seconds == null || r.fastSeconds == null || r.slowSeconds == null) return `Too far to say. Run a ${r.neededLabel?.toLowerCase() ?? "longer effort"} first.`;
-    return `${formatTime(r.fastSeconds)}–${formatTime(r.slowSeconds)} · from your ${r.fromLabel.toLowerCase()} in ${formatTime(r.fromSeconds)}`;
+    if (r.seconds == null || r.fastSeconds == null || r.slowSeconds == null) return t("Too far to say. Run a {value} first.", { value: r.neededLabel?.toLowerCase() ?? t("longer effort") });
+    return t("{value}–{value2} · from your {value3} in {value4}", { value: formatTime(r.fastSeconds), value2: formatTime(r.slowSeconds), value3: r.fromLabel.toLowerCase(), value4: formatTime(r.fromSeconds) });
 }
 
 /** Where the times come from and how far to trust them. */
 export function raceNote(p: RacePredictionsData): string {
     const how = p.personal
-        ? `Riegel's formula, fitted to your own times (exponent ${p.exponent.toFixed(2)}).`
-        : `Riegel's formula with the population default (exponent ${p.exponent.toFixed(2)}), until there are two distances of your own to fit it to.`;
+        ? t("Riegel's formula, fitted to your own times (exponent {value}).", { value: p.exponent.toFixed(2) })
+        : t("Riegel's formula with the population default (exponent {value}), until there are two distances of your own to fit it to.", { value: p.exponent.toFixed(2) });
     const check = p.typicalErrorPct == null
-        ? "There are too few records of yours to check it against yet."
-        : `For ${p.checks} of your own records it was typically ${num(p.typicalErrorPct)}% off.`;
+        ? t("There are too few records of yours to check it against yet.")
+        : t("For {checks} of your own records it was typically {value}% off.", { checks: p.checks, value: num(p.typicalErrorPct) });
     return `${how} ${check}`;
 }
 
 /** What the projection of a lift is and how far to trust it. */
 export function liftNote(p: LiftPredictionData): string {
-    const what = "Where your last 12 weeks point; 8 in 10 sessions should land in the band.";
+    const what = t("Where your last 12 weeks point; 8 in 10 sessions should land in the band.");
     const check = p.typicalErrorKg == null
-        ? "There's too little history to check it against yet."
-        : `Checked on your own past, 4 weeks ahead: typically ${num(p.typicalErrorKg)} kg (${num(p.typicalErrorPct ?? 0)}%) off.`;
+        ? t("There's too little history to check it against yet.")
+        : t("Checked on your own past, 4 weeks ahead: typically {value} kg ({value2}%) off.", { value: num(p.typicalErrorKg), value2: num(p.typicalErrorPct ?? 0) });
     return `${what} ${check}`;
 }
 

@@ -116,7 +116,7 @@ function Comparison({ current, other }: { current: Streams; other: Streams }) {
                             xDomain={xDomain}
                             xTicks={xTicks}
                             formatX={v => `${+v.toFixed(2)}`}
-                            xLabel="distance"
+                            xLabel={t("distance")}
                             cursor={cursor}
                             at={cursor != null ? `${xs[cursor].toFixed(2)} km` : null}
                             onCursor={setCursor}
@@ -196,7 +196,7 @@ function CompareActivityPage() {
     const { id } = useParams();
     const [params] = useSearchParams();
     const enabled = useFeature("cardio");
-    if (!enabled) return <ModuleOffPage title="Cardio & routes" />;
+    if (!enabled) return <ModuleOffPage title={t("Cardio & routes")} />;
     const withId = params.get("with");
     return (
         <CompareContent

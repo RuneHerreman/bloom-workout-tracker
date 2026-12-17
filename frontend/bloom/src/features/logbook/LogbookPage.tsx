@@ -41,6 +41,8 @@ import { shouldPrompt } from "./sessionRpe.ts";
 import { usePreferences, useFeature } from "../../context/PreferencesContext.tsx";
 import type { NavState } from "./logbookTypes.ts";
 import "./logbook.css";
+import {t} from "../../i18n/index.ts";
+import { locale } from "../../i18n/index.ts";
 
 const localToday = () => toDateInputValue(new Date().toISOString());
 
@@ -229,8 +231,8 @@ const LogbookPage = () => {
         setNewlyCreatedId(`${DRAFT_ID}-${Date.now()}`);
         if (previous && (previous.exercises.length > 0 || previous.name.trim())) {
             showToast({
-                message: `Previous draft “${previous.name || "Untitled"}” discarded`,
-                actionLabel: "Undo",
+                message: t("Previous draft “{name}” discarded", { name: previous.name || t("Untitled") }),
+                actionLabel: t("Undo"),
                 onAction: () => { setDraft(previous); setDraftFromTemplate(previousFromTemplate); showLog(DRAFT_ID); },
             });
         }
@@ -313,14 +315,14 @@ const LogbookPage = () => {
             // Only on this device for now: the outbox shows it in the list. Rating it needs the server, so no prompt.
             setRpePromptId(null);
             showLog(saved.id);
-            showToast({ message: `“${saved.name}” saved on this device. It syncs when you're back online.` });
+            showToast({ message: t("“{name}” saved on this device. It syncs when you're back online.", { name: saved.name }) });
             return;
         }
         setRpePromptId(ask ? saved.id : null);
         // The outbox may have listed it already, when it synced.
         setLogs(prev => [saved, ...prev.filter(l => l.id !== saved.id)].sort(newestFirst));
         showLog(saved.id);
-        showToast({ message: `“${saved.name}” saved to your logbook` });
+        showToast({ message: t("“{name}” saved to your logbook", { name: saved.name }) });
     }
 
     // "Log workout" on a template page lands here with the template id.
@@ -329,7 +331,7 @@ const LogbookPage = () => {
         if (!templateId || loading || handledTemplateStart.current === location.key) return;
         handledTemplateStart.current = location.key;
         getTemplates().then(async ts => {
-            const template = ts.find(t => t.id === templateId);
+            const template = ts.find(each => each.id === templateId);
             if (template) await handleStartFromTemplate(template);
             navigate(template ? `/logbook/${DRAFT_ID}` : "/logbook", { replace: true });
         });
@@ -346,8 +348,8 @@ const LogbookPage = () => {
             if (selectedId === id) leaveLog();
             if (discarded) {
                 showToast({
-                    message: "Draft discarded",
-                    actionLabel: "Undo",
+                    message: t("Draft discarded"),
+                    actionLabel: t("Undo"),
                     onAction: () => { setDraft(discarded); setDraftFromTemplate(discardedFromTemplate); showLog(DRAFT_ID); },
                 });
             }
@@ -357,7 +359,7 @@ const LogbookPage = () => {
         if (outboxEntries.some(e => e.clientId === id)) {
             await logOutbox.discard(id);
             if (selectedId === id) leaveLog();
-            showToast({ message: "Unsynced log discarded" });
+            showToast({ message: t("Unsynced log discarded") });
             return;
         }
 
@@ -369,12 +371,12 @@ const LogbookPage = () => {
             await deleteLog(id);
         } catch {
             setLogs(prev => [removed, ...prev].sort(newestFirst));
-            showToast({ message: "Couldn't delete that log — it's back in your list." });
+            showToast({ message: t("Couldn't delete that log — it's back in your list.") });
             return;
         }
         showToast({
-            message: `“${removed.name}” deleted`,
-            actionLabel: "Undo",
+            message: t("“{name}” deleted", { name: removed.name }),
+            actionLabel: t("Undo"),
             onAction: async () => {
                 // The server copy is gone, so undo re-creates it with the same content.
                 const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe, removed.templateId);
@@ -395,11 +397,11 @@ const LogbookPage = () => {
             const gone = new Set(doomed);
             setLogs(prev => prev.filter(l => !gone.has(l.id)));
             if (selectedId && gone.has(selectedId)) { dirtyRef.current = false; leaveLog(); }
-            showToast({ message: `${deleted} log${deleted !== 1 ? "s" : ""} deleted` });
+            showToast({ message: (deleted === 1 ? t("{count} log deleted", { count: deleted }) : t("{count} logs deleted", { count: deleted })) });
         } catch {
             // Some batches may have gone through: reload to show what is really left.
             setLogs([...(await getLogs())].sort(newestFirst));
-            showToast({ message: "Couldn't delete every log; your list shows what's left." });
+            showToast({ message: t("Couldn't delete every log; your list shows what's left.") });
         }
     }
 
@@ -421,7 +423,7 @@ const LogbookPage = () => {
                         duration: null, distance: null, distanceUnit: null };
                 }),
             }));
-        await createTemplate(name || "Untitled template", templateExercises);
+        await createTemplate(name || t("Untitled template"), templateExercises);
         navigate("/templates");
     }
 
@@ -434,7 +436,7 @@ const LogbookPage = () => {
             setDirtyInfo({
                 save,
                 name: log?.name ?? "",
-                date: log ? new Date(log.loggedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "",
+                date: log ? new Date(log.loggedAt).toLocaleDateString(locale(), { month: "short", day: "numeric", year: "numeric" }) : "",
             });
         } else {
             setDirtyInfo(null);
@@ -494,25 +496,25 @@ const LogbookPage = () => {
             )}
             {checkInFor && <ReadinessCheckInOverlay onSubmit={checkInFor.answer} onSkip={checkInFor.skip} />}
             <HeaderComponent
-                title="Logbook"
+                title={t("Logbook")}
                 action={
                     <div className="header-action-group">
                         <InboxLink />
-                        <Menu label="Logbook actions" actions={[
-                            { label: "Import workouts", icon: <Download size={16} />, onSelect: () => navigate("/import") },
-                            { label: "Export workouts", icon: <Upload size={16} />, onSelect: () => setExportOpen(true) },
-                            { label: "Select logs", icon: <ListChecks size={16} />, onSelect: () => setSelecting(true) },
-                            { label: `${recapYear(new Date())} in review`, icon: <CalendarDays size={16} />, onSelect: () => navigate(`/year/${recapYear(new Date())}`) },
+                        <Menu label={t("Logbook actions")} actions={[
+                            { label: t("Import workouts"), icon: <Download size={16} />, onSelect: () => navigate("/import") },
+                            { label: t("Export workouts"), icon: <Upload size={16} />, onSelect: () => setExportOpen(true) },
+                            { label: t("Select logs"), icon: <ListChecks size={16} />, onSelect: () => setSelecting(true) },
+                            { label: t("{value} in review", { value: recapYear(new Date()) }), icon: <CalendarDays size={16} />, onSelect: () => navigate(`/year/${recapYear(new Date())}`) },
                         ]} />
                         {/* On phones the tab bar's + is the one primary (it opens the same choice). */}
-                        <HeaderAddButton label="Log workout" className="hide-with-tab-bar" onClick={() => setStartOpen(true)} />
+                        <HeaderAddButton label={t("Log workout")} className="hide-with-tab-bar" onClick={() => setStartOpen(true)} />
                     </div>
                 }
                 shortcuts={[
-                    { keys: "Ctrl+K", label: "New log" },
-                    { keys: "Ctrl+E", label: "Add exercise" },
-                    { keys: "Ctrl+S", label: "Save" },
-                    { keys: "Ctrl+↵", label: "Add set to focused exercise" },
+                    { keys: "Ctrl+K", label: t("New log") },
+                    { keys: "Ctrl+E", label: t("Add exercise") },
+                    { keys: "Ctrl+S", label: t("Save") },
+                    { keys: "Ctrl+↵", label: t("Add set to focused exercise") },
                 ]}
             />
             <div className={`panel-body${selectedId ? " has-selection" : ""}`}>
@@ -530,7 +532,7 @@ const LogbookPage = () => {
                 />
                 <div className="panel-detail">
                     <button className="panel-back-btn" onClick={leaveLog}>
-                        <ChevronLeft size={16} /> Logbook
+                        <ChevronLeft size={16} />{" "}{t("Logbook")}
                     </button>
                     {selectedLog && (exercisesReady || isDraftId(selectedLog.id)) ? (
                         <LogDetail
@@ -558,13 +560,13 @@ const LogbookPage = () => {
                         <DetailSkeleton />
                     ) : selectedId ? (
                         <div className="panel-empty">
-                            <p>That log isn't here. It may have been deleted.</p>
-                            <Button text="Back to the logbook" style="green" onClick={leaveLog} />
+                            <p>{t("That log isn't here. It may have been deleted.")}</p>
+                            <Button text={t("Back to the logbook")} style="green" onClick={leaveLog} />
                         </div>
                     ) : (
                         <div className="panel-empty">
-                            <p>Select a log, or start a new one.</p>
-                            <Button text="Log workout" style="green" icon={<Plus size={14} />} onClick={() => setStartOpen(true)} />
+                            <p>{t("Select a log, or start a new one.")}</p>
+                            <Button text={t("Log workout")} style="green" icon={<Plus size={14} />} onClick={() => setStartOpen(true)} />
                         </div>
                     )}
                 </div>

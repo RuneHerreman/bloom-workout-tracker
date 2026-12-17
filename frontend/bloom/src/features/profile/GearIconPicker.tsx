@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import Sheet from "../../components/ui/Sheet.tsx";
 import { GEAR_KINDS, KIND_LABELS, type GearKind } from "./gearKinds.ts";
 import GearIcon from "./GearIcon.tsx";
+import {t} from "../../i18n/index.ts";
 
 interface Props {
     name: string;
@@ -31,13 +32,13 @@ function GearIconPicker({ name, kind, picked, guessed, disabled, onPick }: Props
     return (
         <div className="gear-icon-picker">
             <button ref={btnRef} type="button" className="gear-item-icon gear-item-icon-btn" aria-haspopup="dialog" aria-expanded={open}
-                aria-label={`Icon for ${name}: ${KIND_LABELS[kind]}. Change`} title="Change icon"
+                aria-label={t("Icon for {name}: {value}. Change", { name, value: KIND_LABELS[kind] })} title={t("Change icon")}
                 disabled={disabled} onClick={() => setOpen(o => !o)}>
                 <GearIcon kind={kind} />
             </button>
             {open && (
-                <Sheet title={`Icon for ${name}`} anchor={btnRef} width={17} onClose={() => setOpen(false)} menu>
-                <div className="gear-icon-menu" role="menu" aria-label={`Icon for ${name}`}>
+                <Sheet title={t("Icon for {name}", { name })} anchor={btnRef} width={17} onClose={() => setOpen(false)} menu>
+                <div className="gear-icon-menu" role="menu" aria-label={t("Icon for {name}", { name })}>
                     <div className="gear-icon-grid">
                         {GEAR_KINDS.map(k => (
                             <button key={k} type="button" role="menuitemradio" aria-checked={picked && kind === k}
@@ -50,7 +51,7 @@ function GearIconPicker({ name, kind, picked, guessed, disabled, onPick }: Props
                     </div>
                     <button type="button" role="menuitemradio" aria-checked={!picked}
                         className={`gear-icon-auto${!picked ? " active" : ""}`} onClick={() => pick(null)}>
-                        <GearIcon kind={guessed} size={14} /> Auto, from the name
+                        <GearIcon kind={guessed} size={14} />{" "}{t("Auto, from the name")}
                     </button>
                 </div>
                 </Sheet>

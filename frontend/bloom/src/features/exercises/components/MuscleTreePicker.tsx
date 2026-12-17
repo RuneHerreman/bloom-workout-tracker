@@ -3,6 +3,7 @@ import { Check, ChevronDown, Minus, Plus, X } from "lucide-react";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import { MUSCLE_HINTS, MUSCLE_TREE, areaOf, canonicalMuscle, inTree, normalizeMuscles } from "../muscles.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface MuscleTreePickerProps {
     /** What's picked: areas on their own ("Back") and muscles ("Lats"); a muscle implies its area. */
@@ -66,14 +67,14 @@ function MuscleTreePicker({ value, onChange, otherSuggestions = [], error }: Mus
 
     return (
         <fieldset className="ui-field muscle-tree">
-            <legend className="ui-field-label">Muscles <InfoHint label="About muscles">Tick an area for the area in general, or open it to pick muscles.</InfoHint></legend>
+            <legend className="ui-field-label">{t("Muscles")}{" "}<InfoHint label={t("About muscles")}>{t("Tick an area for the area in general, or open it to pick muscles.")}</InfoHint></legend>
             <ul className="muscle-tree-areas">
                 {MUSCLE_TREE.map(({ area, muscles }) => {
                     const state = stateOf(area, muscles);
                     const isOpen = open.has(area);
                     const chosen = muscles.filter(m => picked.has(m));
                     // An area without muscles (Chest) is just on or off: nothing to sum up.
-                    const summary = !muscles.length ? "" : state === "general" ? "In general" : chosen.join(", ");
+                    const summary = !muscles.length ? "" : state === "general" ? t("In general") : chosen.join(", ");
                     return (
                         <li key={area} className={`muscle-tree-area ${state}${isOpen ? " open" : ""}`}>
                             <div className="muscle-tree-row">
@@ -94,7 +95,7 @@ function MuscleTreePicker({ value, onChange, otherSuggestions = [], error }: Mus
                                     type="button"
                                     className="muscle-tree-expand"
                                     aria-expanded={isOpen}
-                                    aria-label={`${isOpen ? "Hide" : "Show"} muscles in ${area}`}
+                                    aria-label={isOpen ? t("Hide muscles in {area}", { area }) : t("Show muscles in {area}", { area })}
                                     onClick={() => setOpenArea(area, !isOpen)}
                                 >
                                     <ChevronDown size={16} />
@@ -126,14 +127,14 @@ function MuscleTreePicker({ value, onChange, otherSuggestions = [], error }: Mus
                         {others.map(m => (
                             <span key={m} className="ui-chip selected muscle-tree-tag">
                                 {m}
-                                <button type="button" aria-label={`Remove ${m}`} onClick={() => onChange(value.filter(x => x !== m))}><X size={12} /></button>
+                                <button type="button" aria-label={t("Remove {m}", { m })} onClick={() => onChange(value.filter(x => x !== m))}><X size={12} /></button>
                             </span>
                         ))}
                         <input
                             className="muscle-tree-other-input"
                             value={other}
-                            placeholder={others.length ? "" : "Other muscle, e.g. neck"}
-                            aria-label="Add a muscle that isn't listed"
+                            placeholder={others.length ? "" : t("Other muscle, e.g. neck")}
+                            aria-label={t("Add a muscle that isn't listed")}
                             onChange={e => setOther(e.target.value)}
                             onKeyDown={e => {
                                 if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addOther(other); }

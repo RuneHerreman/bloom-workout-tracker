@@ -19,12 +19,12 @@ public class InsightFeedbackApiTests(PostgresFixture db)
         using var client = factory.NewClient();
         const string url = "/api/insights/associations/feedback";
         object Body(string predictor) => new { outcome = "Strength", predictor, useful = true, dismissal = new { low = 1.5, high = 4.5 } };
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync(url, Body("HrvAboveNormal"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync(url, Body("HrvVsNormal"))).StatusCode);
         (await client.PostAsJsonAsync("/api/users/login",
             new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword })).EnsureSuccessStatusCode();
 
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync(url, Body("HrvAboveNormal"))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync(url, Body("HrvAboveNormal"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync(url, Body("HrvVsNormal"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync(url, Body("HrvVsNormal"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(url, Body("Moon"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(url, new { outcome = "Strength" })).StatusCode);
 

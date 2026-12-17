@@ -1,4 +1,5 @@
-// Minimal .xlsx reader: enough to read back the "Sets" sheet Bloom exports, also
+
+import {t} from "../../i18n/index.ts";// Minimal .xlsx reader: enough to read back the "Sets" sheet Bloom exports, also
 // after the file was re-saved by Excel (deflate-compressed, shared strings).
 
 const decoder = new TextDecoder();
@@ -12,7 +13,7 @@ function readZipEntries(buf: ArrayBuffer): Map<string, ZipEntry> {
     for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65_557); i--) {
         if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
-    if (eocd < 0) throw new Error("Not a valid Excel file.");
+    if (eocd < 0) throw new Error(t("Not a valid Excel file."));
     const count = v.getUint16(eocd + 10, true);
     let p = v.getUint32(eocd + 16, true);
     const entries = new Map<string, ZipEntry>();
@@ -36,13 +37,13 @@ function readZipEntries(buf: ArrayBuffer): Map<string, ZipEntry> {
 async function readEntry(buf: ArrayBuffer, entry: ZipEntry): Promise<string> {
     const raw = new Uint8Array(buf, entry.dataStart, entry.compressedSize);
     if (entry.method === 0) return decoder.decode(raw);
-    if (entry.method !== 8) throw new Error("Unsupported compression in this Excel file.");
+    if (entry.method !== 8) throw new Error(t("Unsupported compression in this Excel file."));
     const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     return decoder.decode(await new Response(stream).arrayBuffer());
 }
 
 const xmlText = (node: Element | null) =>
-    node ? [...node.getElementsByTagName("t")].map(t => t.textContent ?? "").join("") : "";
+    node ? [...node.getElementsByTagName("t")].map(each => each.textContent ?? "").join("") : "";
 
 function columnIndex(ref: string): number {
     let n = 0;
@@ -66,17 +67,17 @@ export async function readXlsxSheet(buf: ArrayBuffer, sheetName: string, options
 
     const workbook = await read("xl/workbook.xml");
     const rels = await read("xl/_rels/workbook.xml.rels");
-    if (!workbook || !rels) throw new Error("Not a valid Excel file.");
+    if (!workbook || !rels) throw new Error(t("Not a valid Excel file."));
     const sheets = [...workbook.getElementsByTagName("sheet")];
     const named = sheets.find(s => s.getAttribute("name") === sheetName);
     if (!named && !options.fallback) return null;
     const sheet = named ?? sheets[0];
-    if (!sheet) throw new Error("This Excel file has no sheets.");
+    if (!sheet) throw new Error(t("This Excel file has no sheets."));
     const relId = sheet.getAttribute("r:id") ?? sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
     const rel = [...rels.getElementsByTagName("Relationship")].find(r => r.getAttribute("Id") === relId);
     const target = (rel?.getAttribute("Target") ?? "worksheets/sheet1.xml").replace(/^\//, "");
     const doc = await read(target.startsWith("xl/") ? target : `xl/${target}`);
-    if (!doc) throw new Error("Couldn't read the sheet.");
+    if (!doc) throw new Error(t("Couldn't read the sheet."));
 
     const shared = (await read("xl/sharedStrings.xml")) ? [...(await read("xl/sharedStrings.xml"))!.getElementsByTagName("si")].map(xmlText) : [];
 

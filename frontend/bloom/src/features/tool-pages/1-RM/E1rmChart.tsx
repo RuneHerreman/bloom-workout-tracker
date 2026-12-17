@@ -8,12 +8,13 @@ import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Legend from "../../../components/ui/Legend.tsx";
 import type { BestSet } from "./liftHistory.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 export const RANGES = [
     { key: "3m", label: "3m", days: 91 },
     { key: "6m", label: "6m", days: 182 },
     { key: "1y", label: "1y", days: 365 },
-    { key: "all", label: "All", days: Infinity },
+    { key: "all", label: t("All"), days: Infinity },
 ] as const;
 export type RangeKey = (typeof RANGES)[number]["key"];
 
@@ -49,7 +50,7 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
     }, [sessions, range, now]);
 
     if (rows.length < 2) {
-        return <><p className="tool-muted e1rm-empty">Not enough sessions in this range.</p><Segmented label="Range" options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill /></>;
+        return <><p className="tool-muted e1rm-empty">{t("Not enough sessions in this range.")}</p><Segmented label={t("Range")} options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill /></>;
     }
 
     const start = new Date(rows[0].t - 7 * DAY);
@@ -63,14 +64,14 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
 
     return (
         <>
-            <ChartReadout rest={{ label: "Trend now", value: String(lastRow.trend), unit: "kg" }}
-                side={{ label: "Record", value: String(lastRow.best), unit: "kg" }} />
-            <div className="viz-chart e1rm-chart" role="img" aria-label={`${name}: estimated 1RM per session, with trend and record`}>
+            <ChartReadout rest={{ label: t("Trend now"), value: String(lastRow.trend), unit: "kg" }}
+                side={{ label: t("Record"), value: String(lastRow.best), unit: "kg" }} />
+            <div className="viz-chart e1rm-chart" role="img" aria-label={t("{name}: estimated 1RM per session, with trend and record", { name })}>
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={rows} margin={{ top: 10, right: 0, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
                         <XAxis dataKey="t" type="number" scale="time" domain={[start.getTime(), end.getTime()]} ticks={xTicks}
-                            tickFormatter={(t: number, i: number) => formatTick(t, xTicks[i - 1], spanDays)}
+                            tickFormatter={(entry: number, i: number) => formatTick(entry, xTicks[i - 1], spanDays)}
                             tick={AXIS_TICK} tickLine={false} axisLine={false} tickMargin={8} />
                         <YAxis orientation="right" domain={domain} ticks={ticks} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} />
                         <Tooltip
@@ -79,10 +80,10 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
                                 const r = payload?.[0]?.payload as Row | undefined;
                                 return active && r ? (
                                     <VizTooltip title={fmtDate(r.set.date)} rows={[
-                                        { label: "Session best", value: `${r.value} kg`, color: "var(--viz-1)" },
-                                        { label: "From set", value: fmtSet(r.set) },
-                                        { label: "Trend", value: `${r.trend} kg` },
-                                        ...(r.record ? [{ label: "New record", value: "★" }] : []),
+                                        { label: t("Session best"), value: `${r.value} kg`, color: "var(--viz-1)" },
+                                        { label: t("From set"), value: fmtSet(r.set) },
+                                        { label: t("Trend"), value: `${r.trend} kg` },
+                                        ...(r.record ? [{ label: t("New record"), value: "★" }] : []),
                                     ]} />
                                 ) : null;
                             }}
@@ -102,11 +103,11 @@ function E1rmChart({ sessions, range, name, onRange }: { sessions: BestSet[]; ra
                 </ResponsiveContainer>
             </div>
             <Legend items={[
-                { label: "Trend", color: "var(--viz-1)" },
-                { label: "Session best", color: "color-mix(in srgb, var(--viz-1) 35%, transparent)" },
-                { label: "Record so far", color: "var(--viz-axis)", dashed: true },
+                { label: t("Trend"), color: "var(--viz-1)" },
+                { label: t("Session best"), color: "color-mix(in srgb, var(--viz-1) 35%, transparent)" },
+                { label: t("Record so far"), color: "var(--viz-axis)", dashed: true },
             ]} />
-            <Segmented label="Range" options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill />
+            <Segmented label={t("Range")} options={RANGES.map(r => ({ value: r.key, label: r.label }))} value={range} onChange={onRange} fill />
         </>
     );
 }

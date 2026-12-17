@@ -1,5 +1,6 @@
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import { RotateCw, TriangleAlert } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 /** A page that failed to download: almost always a new version of Bloom went live while this tab was open. */
 function isStaleBuild(error: unknown): boolean {
@@ -19,12 +20,12 @@ function RouteError() {
         ? `${error.status} ${error.statusText}`
         : error instanceof Error ? `${error.name}: ${error.message}${error.stack ? `\n\n${error.stack}` : ""}` : String(error);
 
-    const title = stale ? "Bloom was updated" : notFound ? "This page doesn't exist" : "Something went wrong";
+    const title = stale ? t("Bloom was updated") : notFound ? t("This page doesn't exist") : t("Something went wrong");
     const text = stale
-        ? "A new version went live while this tab was open. Reload to get it; nothing you logged is lost."
+        ? t("A new version went live while this tab was open. Reload to get it; nothing you logged is lost.")
         : notFound
-            ? "The link may be old, or the page moved."
-            : "This page crashed. Your data is safe: what you saved is on the server, and logs waiting to sync stay on this device.";
+            ? t("The link may be old, or the page moved.")
+            : t("This page crashed. Your data is safe: what you saved is on the server, and logs waiting to sync stay on this device.");
 
     return (
         <main className="route-error" role="alert">
@@ -35,16 +36,16 @@ function RouteError() {
                 <div className="route-error-actions">
                     {!notFound && (
                         <button type="button" className="button-component green" onClick={() => window.location.reload()}>
-                            <RotateCw size={16} aria-hidden /> Reload
+                            <RotateCw size={16} aria-hidden />{" "}{t("Reload")}
                         </button>
                     )}
                     {/* A plain link, not the router's: after a crash a full page load is the clean start. */}
-                    <a href="/dashboard" className="button-component white">Go to the dashboard</a>
+                    <a href="/dashboard" className="button-component white">{t("Go to the dashboard")}</a>
                 </div>
                 {!stale && !notFound && (
                     <details className="route-error-details">
-                        <summary>Technical details</summary>
-                        <pre tabIndex={0} role="region" aria-label="Error details">{details}</pre>
+                        <summary>{t("Technical details")}</summary>
+                        <pre tabIndex={0} role="region" aria-label={t("Error details")}>{details}</pre>
                     </details>
                 )}
             </div>

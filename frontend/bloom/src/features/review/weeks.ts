@@ -1,4 +1,5 @@
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 // Weeks for the weekly review: Monday to Sunday in the user's local time, addressed in the URL
 // as an ISO week ("2026-W11"). A plain date ("2026-03-12") opens the week it falls in.
 
@@ -61,7 +62,7 @@ export function formatWeekRange(monday: Date): string {
 /** "This week", "Last week" or "Week 11". */
 export function weekName(monday: Date, now: Date = new Date()): string {
     const weeksAgo = Math.round((startOfWeek(now).getTime() - monday.getTime()) / (7 * DAY));
-    if (weeksAgo === 0) return "This week";
-    if (weeksAgo === 1) return "Last week";
-    return `Week ${Number(isoWeekId(monday).slice(-2))}`;
+    if (weeksAgo === 0) return t("This week");
+    if (weeksAgo === 1) return t("Last week");
+    return t("Week {value}", { value: Number(isoWeekId(monday).slice(-2)) });
 }

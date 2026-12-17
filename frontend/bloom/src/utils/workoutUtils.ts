@@ -1,4 +1,5 @@
 import { locale } from "../i18n/index.ts";
+import {t} from "../i18n/index.ts";
 export type WorkoutFilterType = "Cardio" | "Strength" | "Plyometric";
 
 export function dominantType(sets: { type: string }[]): "cardio" | "strength" | "plyometric" | "mix" {
@@ -57,9 +58,9 @@ export function daysAgo(isoString: string, now = new Date()): number {
 export function relativeDate(isoString: string): string {
     const diffDays = daysAgo(isoString);
     if (diffDays < 0) return formatDate(isoString);
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffDays === 0) return t("Today");
+    if (diffDays === 1) return t("Yesterday");
+    if (diffDays < 7) return t("{diffDays}d ago", { diffDays });
     return formatDate(isoString);
 }
 

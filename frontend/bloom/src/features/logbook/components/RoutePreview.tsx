@@ -7,6 +7,7 @@ import { ChevronRight } from "lucide-react";
 import BaseMap from "../../../components/map/BaseMap.tsx";
 import { parseGpxTrackPoints } from "../gpxUtils.ts";
 import { decodePolyline } from "../../routes/routeGeometry.ts";
+import {t} from "../../../i18n/index.ts";
 
 function FitBounds({ positions }: { positions: LatLngTuple[] }) {
     const map = useMap();
@@ -46,7 +47,7 @@ function RoutePreview({ gpx, line, analysisTo }: RoutePreviewProps) {
                 <Polyline positions={positions} className="log-route-line" pathOptions={{ weight: 4, opacity: 0.95 }} interactive={false} />
                 <FitBounds positions={positions} />
             </MapContainer>
-            {analysisTo && <Link to={analysisTo} className="log-route-open">Analysis <ChevronRight size={16} aria-hidden /></Link>}
+            {analysisTo && <Link to={analysisTo} className="log-route-open">{t("Analysis")}{" "}<ChevronRight size={16} aria-hidden /></Link>}
         </div>
     );
 }

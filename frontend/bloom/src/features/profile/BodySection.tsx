@@ -8,6 +8,7 @@ import Input from "../../components/ui/Input.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import { Num } from "../../components/ui/DataTable.tsx";
 import DatePicker from "../../components/ui/DatePicker.tsx";
+import {t} from "../../i18n/index.ts";
 
 interface BodySectionProps {
     weight: number;
@@ -24,9 +25,9 @@ interface BodySectionProps {
 }
 
 const SEXES = [
-    { value: "Male", label: "Male" },
-    { value: "Female", label: "Female" },
-    { value: "unset", label: "Not set" },
+    { value: "Male", label: t("Male") },
+    { value: "Female", label: t("Female") },
+    { value: "unset", label: t("Not set") },
 ] as const;
 
 const ACTIVE_DAYS = [0, 1, 2, 3, 4, 5, 6, 7].map(d => ({ value: String(d), label: String(d) }));
@@ -37,21 +38,21 @@ function BodySection({
 }: BodySectionProps) {
     return (
         <Card as="section" className="profile-section" id="body">
-            <CardHeader title="Body" subtitle="For calorie and macro targets" />
+            <CardHeader title={t("Body")} subtitle={t("For calorie and macro targets")} />
             <FieldGrid>
-                <Field label="Weight" hint={lastWeighIn ? (lastWeighIn.date === localToday() ? "Logged today" : `Logged ${formatEntryDate(lastWeighIn.date)}`) : undefined}>
+                <Field label={t("Weight")} hint={lastWeighIn ? (lastWeighIn.date === localToday() ? t("Logged today") : t("Logged {value}", { value: formatEntryDate(lastWeighIn.date) })) : undefined}>
                     <div className="profile-weight">
                         <span className="profile-weight-value"><Num value={weight.toLocaleString("en-GB", { maximumFractionDigits: 2 })} unit="kg" /></span>
                         <LogWeightButton onLogged={handleLogged} />
                     </div>
                 </Field>
-                <Field label="Height"><Input type="number" inputMode="numeric" value={height} min={1} max={300} suffix="cm" onChange={e => setHeight(Number(e.target.value))} /></Field>
-                <Field label="Date of birth"><DatePicker value={birthDate} max={new Date().toISOString().split("T")[0]} onChange={setBirthDate} /></Field>
-                <Field label="Sex" info="Used in the calorie formula and for heart-rate zones.">
-                    <Segmented label="Sex" fill value={sex || "unset"} onChange={v => setSex(v === "unset" ? "" : v)} options={SEXES} />
+                <Field label={t("Height")}><Input type="number" inputMode="numeric" value={height} min={1} max={300} suffix="cm" onChange={e => setHeight(Number(e.target.value))} /></Field>
+                <Field label={t("Date of birth")}><DatePicker value={birthDate} max={new Date().toISOString().split("T")[0]} onChange={setBirthDate} /></Field>
+                <Field label={t("Sex")} info={t("Used in the calorie formula and for heart-rate zones.")}>
+                    <Segmented label={t("Sex")} fill value={sex || "unset"} onChange={v => setSex(v === "unset" ? "" : v)} options={SEXES} />
                 </Field>
-                <Field label="Training days per week" wide>
-                    <Segmented label="Training days per week" fill value={String(activeDays)} onChange={v => setActiveDays(Number(v))} options={ACTIVE_DAYS} />
+                <Field label={t("Training days per week")} wide>
+                    <Segmented label={t("Training days per week")} fill value={String(activeDays)} onChange={v => setActiveDays(Number(v))} options={ACTIVE_DAYS} />
                 </Field>
             </FieldGrid>
         </Card>

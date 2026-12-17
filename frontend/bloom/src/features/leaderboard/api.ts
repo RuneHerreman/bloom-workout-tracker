@@ -1,4 +1,5 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
+import {t} from "../../i18n/index.ts";
 
 export interface LeaderboardEntry {
     username: string;
@@ -20,9 +21,9 @@ export interface Leaderboard {
 export type LeaderboardMetric = "volume" | "prs" | "days";
 
 export const METRICS: { value: LeaderboardMetric; label: string; unit: string; describe: string; none: string }[] = [
-    { value: "volume", label: "Volume",      unit: "kg",   describe: "Reps × weight over working sets", none: "No lifting" },
-    { value: "prs",    label: "New PRs",     unit: "PRs",  describe: "Exercises where you beat your previous best", none: "No new PRs" },
-    { value: "days",   label: "Active days", unit: "days", describe: "Days with at least one workout", none: "No workouts" },
+    { value: "volume", label: t("Volume"),      unit: "kg",   describe: t("Reps × weight over working sets"), none: t("No lifting") },
+    { value: "prs",    label: t("New PRs"),     unit: "PRs",  describe: t("Exercises where you beat your previous best"), none: t("No new PRs") },
+    { value: "days",   label: t("Active days"), unit: "days", describe: t("Days with at least one workout"), none: t("No workouts") },
 ];
 
 export function metricValue(e: LeaderboardEntry, m: LeaderboardMetric): number {

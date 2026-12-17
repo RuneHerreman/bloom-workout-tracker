@@ -8,6 +8,7 @@ import { zoneColourVar } from "../../zones/zones.ts";
 import type { Range } from "../rangeStats.ts";
 import StackedChart, { type ChartBand, type ChartSpec } from "./StackedChart.tsx";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 export type XAxisMode = "distance" | "time";
 
@@ -54,7 +55,7 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
         [axis, xDomain],
     );
     const formatX = axis === "time" ? formatClock : (v: number) => `${+v.toFixed(2)}`;
-    const xLabel = axis === "time" ? "time" : "distance";
+    const xLabel = axis === "time" ? t("time") : t("distance");
 
     const specs = useMemo<ChartSpec[]>(() => {
         const out: ChartSpec[] = [];
@@ -64,28 +65,28 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
             const values = speed.map(v => (v == null ? null : ride ? speedKmh(v) : paceMinKm(v)));
             const avg = averageSpeedMps(streams);
             out.push(ride
-                ? { key: "pace", title: "Speed", unit: "km/h", color: "var(--act-pace)", values, format: v => v.toFixed(1), trim: true,
-                    summary: avg ? `avg ${speedKmh(avg).toFixed(1)} km/h` : undefined }
-                : { key: "pace", title: "Pace", unit: "/km", color: "var(--act-pace)", values, format: formatPaceMinKm, trim: true, invert: true,
+                ? { key: "pace", title: t("Speed"), unit: "km/h", color: "var(--act-pace)", values, format: v => v.toFixed(1), trim: true,
+                    summary: avg ? t("avg {value} km/h", { value: speedKmh(avg).toFixed(1) }) : undefined }
+                : { key: "pace", title: t("Pace"), unit: "/km", color: "var(--act-pace)", values, format: formatPaceMinKm, trim: true, invert: true,
                     also: p => `${speedKmh(1000 / p / 60).toFixed(1)} km/h`,
-                    summary: avg ? `avg ${formatPaceMinKm(paceMinKm(avg))} /km` : undefined });
+                    summary: avg ? t("avg {value} /km", { value: formatPaceMinKm(paceMinKm(avg)) }) : undefined });
         }
         if (hasValues(streams.hr)) {
-            out.push({ key: "hr", title: "Heart rate", unit: "bpm", color: "var(--act-hr)", values: streams.hr, format: v => String(Math.round(v)),
-                summary: streams.stats.avgHr ? `avg ${Math.round(streams.stats.avgHr)} bpm` : undefined,
+            out.push({ key: "hr", title: t("Heart rate"), unit: "bpm", color: "var(--act-hr)", values: streams.hr, format: v => String(Math.round(v)),
+                summary: streams.stats.avgHr ? t("avg {value} bpm", { value: Math.round(streams.stats.avgHr) }) : undefined,
                 bands: streams.zones ? zoneBands(streams.zones.upperBounds) : undefined });
         }
         if (hasValues(streams.eleM)) {
-            out.push({ key: "elevation", title: "Elevation", unit: "m", color: "var(--act-ele)", values: streams.eleM, area: true, format: v => String(Math.round(v)),
+            out.push({ key: "elevation", title: t("Elevation"), unit: "m", color: "var(--act-ele)", values: streams.eleM, area: true, format: v => String(Math.round(v)),
                 summary: streams.stats.elevationGainM ? `+${Math.round(streams.stats.elevationGainM)} m` : undefined });
         }
         if (hasValues(streams.cadence)) {
-            out.push({ key: "cadence", title: "Cadence", unit: "rpm", color: "var(--act-cadence)", values: streams.cadence, format: v => String(Math.round(v)),
-                summary: streams.stats.avgCadence ? `avg ${Math.round(streams.stats.avgCadence)} rpm` : undefined });
+            out.push({ key: "cadence", title: t("Cadence"), unit: "rpm", color: "var(--act-cadence)", values: streams.cadence, format: v => String(Math.round(v)),
+                summary: streams.stats.avgCadence ? t("avg {value} rpm", { value: Math.round(streams.stats.avgCadence) }) : undefined });
         }
         if (hasValues(streams.powerW)) {
-            out.push({ key: "power", title: "Power", unit: "W", color: "var(--act-power)", values: streams.powerW, format: v => String(Math.round(v)),
-                summary: streams.stats.avgPowerW ? `avg ${Math.round(streams.stats.avgPowerW)} W` : undefined });
+            out.push({ key: "power", title: t("Power"), unit: "W", color: "var(--act-power)", values: streams.powerW, format: v => String(Math.round(v)),
+                summary: streams.stats.avgPowerW ? t("avg {value} W", { value: Math.round(streams.stats.avgPowerW) }) : undefined });
         }
         return out;
     }, [streams]);
@@ -101,15 +102,15 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
     return (
         <div className="activity-charts">
             <div className="activity-charts-bar">
-                <p className="activity-cursor-readout" aria-live="off" title="Hover or tap a chart to follow along on the map. Drag across it to select a stretch.">
+                <p className="activity-cursor-readout" aria-live="off" title={t("Hover or tap a chart to follow along on the map. Drag across it to select a stretch.")}>
                     {cursor != null
                         ? <>{at && <b>{at} · </b>}{axis === "time" ? formatClock(xs[cursor]) : `${xs[cursor].toFixed(2)} km`}
-                            {axis === "time" ? ` · ${(streams.distanceM[cursor] / 1000).toFixed(2)} km` : streams.timeS ? ` · ${formatClock(streams.timeS[cursor])}` : ""}</>
-                        : "Hover or tap a chart"}
+                            {axis === "time" ? t(" · {value} km", { value: (streams.distanceM[cursor] / 1000).toFixed(2) }) : streams.timeS ? ` · ${formatClock(streams.timeS[cursor])}` : ""}</>
+                        : t("Hover or tap a chart")}
                 </p>
                 {canTime && (
-                    <Segmented size="sm" label="Chart x axis" value={axis} onChange={setMode}
-                        options={[{ value: "distance", label: "Distance" }, { value: "time", label: "Time" }]} />
+                    <Segmented size="sm" label={t("Chart x axis")} value={axis} onChange={setMode}
+                        options={[{ value: "distance", label: t("Distance") }, { value: "time", label: t("Time") }]} />
                 )}
             </div>
             {specs.map((spec, i) => (

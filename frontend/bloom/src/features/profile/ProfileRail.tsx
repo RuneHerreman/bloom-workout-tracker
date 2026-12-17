@@ -21,7 +21,7 @@ function ProfileRail({ section, fullName, username, navRef }: ProfileRailProps) 
                     <span>@{username}</span>
                 </div>
             </div>
-            <nav className="profile-nav" aria-label="Profile sections" ref={navRef}>
+            <nav className="profile-nav" aria-label={t("Profile sections")} ref={navRef}>
                 {SECTIONS.map(s => (
                     <NavLink key={s.id} to={sectionPath(s.id)} end replace
                         className={() => `profile-nav-item${section === s.id ? " active" : ""}`}

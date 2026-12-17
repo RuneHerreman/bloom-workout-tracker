@@ -5,6 +5,7 @@ import CardHeader from "../../../components/ui/CardHeader.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { formatWorkoutDate } from "../../../utils/workoutUtils.ts";
 import type { LogEntryData } from "../transforms.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Recent sessions; the bar strip has one segment per exercise, coloured by type. */
 /** Recent sessions shown (and skeleton rows). */
@@ -16,10 +17,10 @@ function LogWidget({ entries = [], loading }: { entries?: LogEntryData[]; loadin
 
     return (
         <Card className="log-widget-card" aria-busy={loading || undefined}>
-            <CardHeader title="Recent workouts" action={<MoreLink to="/logbook">View all</MoreLink>} />
+            <CardHeader title={t("Recent workouts")} action={<MoreLink to="/logbook">{t("View all")}</MoreLink>} />
             {loading ? <Skeleton height={`${RECENT_ROWS * 3.6}rem`} radius="var(--radius-md)" />
                 : entries.length === 0
-                    ? <p className="widget-empty">Your logged workouts show up here.</p>
+                    ? <p className="widget-empty">{t("Your logged workouts show up here.")}</p>
                     : (
                         <ul className="log-list">
                             {entries.map(e => (
@@ -30,7 +31,7 @@ function LogWidget({ entries = [], loading }: { entries?: LogEntryData[]; loadin
                                             <span className="log-row-date">{formatWorkoutDate(new Date(e.date))}</span>
                                         </span>
                                         <span className="log-row-meta">
-                                            {e.exerciseTypes.length} exercise{e.exerciseTypes.length === 1 ? "" : "s"}
+                                            {(e.exerciseTypes.length === 1 ? t("{count} exercise", { count: e.exerciseTypes.length }) : t("{count} exercises", { count: e.exerciseTypes.length }))}
                                         </span>
                                         <span className="log-bars" aria-hidden>
                                             {e.exerciseTypes.map((type, i) => <span key={i} className={`log-bar ${type}`} />)}

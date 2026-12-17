@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Check, Backpack, Settings2, X } from "lucide-react";
 import Sheet from "../ui/Sheet.tsx";
+import {t} from "../../i18n/index.ts";
 
 interface GearPickerProps {
     /** Gear attached to this exercise. */
@@ -34,7 +35,7 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                 <span key={g} className="gear-chip">
                     <Backpack size={11} aria-hidden />
                     {g}
-                    <button type="button" tabIndex={-1} aria-label={`Remove ${g}`} onClick={() => toggle(g)}>
+                    <button type="button" tabIndex={-1} aria-label={t("Remove {g}", { g })} onClick={() => toggle(g)}>
                         <X size={10} />
                     </button>
                 </span>
@@ -48,14 +49,14 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                 onClick={() => setOpen(o => !o)}
             >
                 <Backpack size={14} />
-                {selected.length ? "Gear" : "Add gear"}
+                {selected.length ? t("Gear") : t("Add gear")}
             </button>
             {open && (
-                <Sheet title="Your gear" anchor={btnRef} width={15} onClose={() => setOpen(false)} menu>
+                <Sheet title={t("Your gear")} anchor={btnRef} width={15} onClose={() => setOpen(false)} menu>
                     {options.length === 0 ? (
-                        <p className="ui-menu-empty">No gear yet. Add your shoes, bike or belt in your profile.</p>
+                        <p className="ui-menu-empty">{t("No gear yet. Add your shoes, bike or belt in your profile.")}</p>
                     ) : (
-                        <ul className="ui-menu-list" role="group" aria-label="Your gear">
+                        <ul className="ui-menu-list" role="group" aria-label={t("Your gear")}>
                             {options.map(g => {
                                 const active = selected.includes(g);
                                 return (
@@ -70,7 +71,7 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                         </ul>
                     )}
                     <NavLink to="/profile/training#gear" className="ui-menu-clear ui-menu-link" onClick={() => setOpen(false)}>
-                        <Settings2 size={14} aria-hidden /> Manage gear
+                        <Settings2 size={14} aria-hidden />{" "}{t("Manage gear")}
                     </NavLink>
                 </Sheet>
             )}

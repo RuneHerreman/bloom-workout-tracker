@@ -20,6 +20,7 @@ import { useFeature } from "../../context/PreferencesContext.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import "./leaderboard.css";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 interface Ranked extends LeaderboardEntry {
     rank: number;
@@ -44,17 +45,17 @@ function PersonStats({ person, entries }: { person: LeaderboardEntry; entries: L
     const place = (metric: LeaderboardMetric) => {
         const { ranked } = rank(entries, metric);
         const own = ranked.find(e => e.username === person.username);
-        return own && ranked.length > 1 ? `#${own.rank} of ${ranked.length}` : undefined;
+        return own && ranked.length > 1 ? t("#{rank} of {total}", { rank: own.rank, total: ranked.length }) : undefined;
     };
     return (
         <div className="lb-person">
             <StatGrid stats={[
-                { label: "Volume", value: formatValue(person.totalVolumeKg, "volume"), note: place("volume") },
-                { label: "New PRs", value: person.newPrs, note: place("prs") },
-                { label: "Active days", value: person.activeDays, note: place("days") },
-                { label: "Workouts", value: person.workouts },
+                { label: t("Volume"), value: formatValue(person.totalVolumeKg, "volume"), note: place("volume") },
+                { label: t("New PRs"), value: person.newPrs, note: place("prs") },
+                { label: t("Active days"), value: person.activeDays, note: place("days") },
+                { label: t("Workouts"), value: person.workouts },
             ]} />
-            {person.isCurrentUser && <div className="lb-person-more"><Button variant="soft" to="/insights/lifts?show=heaviest">See your records</Button></div>}
+            {person.isCurrentUser && <div className="lb-person-more"><Button variant="soft" to="/insights/lifts?show=heaviest">{t("See your records")}</Button></div>}
         </div>
     );
 }
@@ -106,7 +107,7 @@ function LeaderboardContent() {
         const key = `${period.year}-${period.month}`;
         getLeaderboard(period.year, period.month)
             .then(d => { if (!cancelled) setResult({ key, data: d }); })
-            .catch(() => { if (!cancelled) setResult({ key, error: "Couldn't load the leaderboard." }); });
+            .catch(() => { if (!cancelled) setResult({ key, error: t("Couldn't load the leaderboard.") }); });
         return () => { cancelled = true; };
     }, [period.year, period.month, attempt]);
 
@@ -130,14 +131,14 @@ function LeaderboardContent() {
     const hidden = data?.entries.some(e => e.isCurrentUser && e.isHidden) ?? false;
 
     const totals = useMemo(() => (data?.entries ?? []).reduce(
-        (t, e) => ({ volume: t.volume + e.totalVolumeKg, prs: t.prs + e.newPrs, workouts: t.workouts + e.workouts }),
+        (thing, e) => ({ volume: thing.volume + e.totalVolumeKg, prs: thing.prs + e.newPrs, workouts: thing.workouts + e.workouts }),
         { volume: 0, prs: 0, workouts: 0 }
     ), [data]);
 
     return (
         <div className="leaderboard-page">
             <HeaderComponent
-                title="Leaderboard"
+                title={t("Leaderboard")}
                 action={
                     <PeriodSwitcher unit="month" value={monthLabel(period.year, period.month)} onPrevious={() => shift(-1)} onNext={() => shift(1)} nextDisabled={isCurrentMonth} />
                 }
@@ -145,19 +146,19 @@ function LeaderboardContent() {
 
             <div className="lb-body">
                 <div className="lb-toolbar">
-                    <Segmented label="Ranking metric" value={metric} onChange={setMetric} options={METRICS.map(m => {
+                    <Segmented label={t("Ranking metric")} value={metric} onChange={setMetric} options={METRICS.map(m => {
                         const Icon = METRIC_ICONS[m.value];
                         return { value: m.value, label: <span className="lb-tab"><Icon size={14} aria-hidden /> {m.label}</span> };
                     })} />
                     <span className="lb-toolbar-hint">
                         {metricInfo.describe}
-                        <InfoHint title="How it's scored" label="How the leaderboard is scored">
+                        <InfoHint title={t("How it's scored")} label={t("How the leaderboard is scored")}>
                             <ul className="info-hint-scale">
-                                <li><b>Volume</b> reps × weight, warm-ups excluded, lbs converted to kg</li>
-                                <li><b>New PRs</b> beat your best from any earlier month</li>
-                                <li><b>Active days</b> distinct days you logged a workout</li>
+                                <li><b>{t("Volume")}</b>{" "}{t("reps × weight, warm-ups excluded, lbs converted to kg")}</li>
+                                <li><b>{t("New PRs")}</b>{" "}{t("beat your best from any earlier month")}</li>
+                                <li><b>{t("Active days")}</b>{" "}{t("distinct days you logged a workout")}</li>
                             </ul>
-                            <p>Sets over 1,000 kg count as a typo and don't score. Only usernames and totals are shared.</p>
+                            <p>{t("Sets over 1,000 kg count as a typo and don't score. Only usernames and totals are shared.")}</p>
                         </InfoHint>
                     </span>
                 </div>
@@ -168,14 +169,14 @@ function LeaderboardContent() {
                     <Card className="lb-hidden-hint" role="note">
                         <EyeOff size={16} aria-hidden />
                         <p>
-                            <b>You're hidden from the leaderboard.</b> Other users can't see you; your standing below is only visible to you.{" "}
-                            <Link to="/profile/preferences#privacy">Change in Profile</Link>
+                            <b>{t("You're hidden from the leaderboard.")}</b>{" "}{t("Other users can't see you; your standing below is only visible to you.")}{" "}
+                            <Link to="/profile/preferences#privacy">{t("Change in Profile")}</Link>
                         </p>
                     </Card>
                 )}
 
                 {!data && !error ? (
-                    <div className="lb-skeleton" role="status" aria-label="Loading leaderboard">
+                    <div className="lb-skeleton" role="status" aria-label={t("Loading leaderboard")}>
                         <div className="lb-podium">
                             {[1, 0, 2].map(i => (
                                 <div key={i} className={`lb-podium-slot place-${i + 1}`}>
@@ -188,20 +189,20 @@ function LeaderboardContent() {
                         {[0, 1, 2, 3].map(i => <Skeleton key={i} height="3.25rem" radius="var(--radius-lg)" />)}
                     </div>
                 ) : data && ranked.length === 0 ? (
-                    <EmptyState variant="block" icon={<Sprout size={20} />} action={isCurrentMonth && <Button variant="soft" to="/logbook">Log a workout</Button>}>
-                        {metricInfo.none} in {monthOnly(period.year, period.month)}{isCurrentMonth ? " yet" : ""}.
+                    <EmptyState variant="block" icon={<Sprout size={20} />} action={isCurrentMonth && <Button variant="soft" to="/logbook">{t("Log a workout")}</Button>}>
+                        {t(isCurrentMonth ? "{none} in {value} yet" : "{none} in {value}", { none: metricInfo.none, value: monthOnly(period.year, period.month) })}.
                     </EmptyState>
                 ) : data && (
                     <>
-                        {ranked.length > 1 && <Card as="section" aria-label="This month together">
+                        {ranked.length > 1 && <Card as="section" aria-label={t("This month together")}>
                             <StatGrid stats={[
-                                { label: "Lifted together", value: formatValue(totals.volume, "volume") },
-                                { label: "New PRs", value: totals.prs },
-                                { label: "Workouts", value: totals.workouts },
+                                { label: t("Lifted together"), value: formatValue(totals.volume, "volume") },
+                                { label: t("New PRs"), value: totals.prs },
+                                { label: t("Workouts"), value: totals.workouts },
                             ]} />
                         </Card>}
 
-                        {podium.length > 0 && <ol className="lb-podium" aria-label="Top three">
+                        {podium.length > 0 && <ol className="lb-podium" aria-label={t("Top three")}>
                             {[1, 0, 2].map(i => {
                                 const e = podium[i];
                                 return (
@@ -209,7 +210,7 @@ function LeaderboardContent() {
                                         <button type="button" className="lb-podium-slot" aria-haspopup="dialog" onClick={ev => show(e, ev.currentTarget)}>
                                             {i === 0 && <Trophy size={18} className="lb-crown" aria-hidden />}
                                             <Initial name={e.username} size="lg" />
-                                            <span className="lb-podium-name">{e.username}{e.isCurrentUser && <em> (you{e.isHidden ? ", hidden" : ""})</em>}</span>
+                                            <span className="lb-podium-name">{e.username}{e.isCurrentUser && <em>{" "}{t("(you")}{e.isHidden ? t(", hidden") : ""})</em>}</span>
                                             <span className="lb-podium-value">{formatValue(e.value, metric)}{metric !== "volume" && <small> {metricInfo.unit}</small>}</span>
                                             <span className="lb-podium-block">
                                                 <span className="lb-podium-rank">{e.rank}</span>
@@ -222,21 +223,21 @@ function LeaderboardContent() {
 
                         {me && listed.includes(me) && ranked.length > PODIUM && (
                             <Card className="lb-you">
-                                <span>You're <b>#{me.rank}</b> of {ranked.length}</span>
+                                <span>{t("You're")}{" "}<b>#{me.rank}</b>{" "}{t("of {count}", { count: ranked.length })}</span>
                                 {ahead && (
                                     <span className="lb-you-gap">
-                                        {formatValue(ahead.value - me.value, metric)}{metric !== "volume" ? ` ${metricInfo.unit}` : ""} behind {ahead.username}
+                                        {formatValue(ahead.value - me.value, metric)}{metric !== "volume" ? ` ${metricInfo.unit}` : ""}{" "}{t("behind {username}", { username: ahead.username })}
                                     </span>
                                 )}
                             </Card>
                         )}
                         {meIdle && (
                             <Card className="lb-you">
-                                <span>{metricInfo.none} from you in {monthOnly(period.year, period.month)}{isCurrentMonth ? " yet" : ""}.</span>
+                                <span>{t(isCurrentMonth ? "{none} from you in {value} yet" : "{none} from you in {value}", { none: metricInfo.none, value: monthOnly(period.year, period.month) })}.</span>
                             </Card>
                         )}
 
-                        {listed.length > 0 && <ListCard label="Ranking">
+                        {listed.length > 0 && <ListCard label={t("Ranking")}>
                             {listed.map(e => (
                                 <ListCardItem
                                     key={e.username}
@@ -247,17 +248,17 @@ function LeaderboardContent() {
                                 >
                                     <span className="lb-row-name">
                                         {e.username}
-                                        {e.isCurrentUser && <Chip>You</Chip>}
-                                        {e.isHidden && <Chip icon={<EyeOff size={10} aria-hidden />}>Hidden</Chip>}
+                                        {e.isCurrentUser && <Chip>{t("You")}</Chip>}
+                                        {e.isHidden && <Chip icon={<EyeOff size={10} aria-hidden />}>{t("Hidden")}</Chip>}
                                     </span>
                                     <span className="lb-bar" aria-hidden>
                                         <span style={{ width: `${max ? Math.max(4, (e.value / max) * 100) : 0}%` }} />
                                     </span>
                                     <span className="lb-row-meta">
                                         {metric !== "volume" && <span>{formatValue(e.totalVolumeKg, "volume")}</span>}
-                                        {metric !== "prs" && <span>{e.newPrs} PR{e.newPrs !== 1 ? "s" : ""}</span>}
-                                        {metric !== "days" && <span>{e.activeDays} active day{e.activeDays !== 1 ? "s" : ""}</span>}
-                                        <span>{e.workouts} workout{e.workouts !== 1 ? "s" : ""}</span>
+                                        {metric !== "prs" && <span>{(e.newPrs === 1 ? t("{newPrs} PR", { newPrs: e.newPrs }) : t("{newPrs} PRs", { newPrs: e.newPrs }))}</span>}
+                                        {metric !== "days" && <span>{(e.activeDays === 1 ? t("{activeDays} active day", { activeDays: e.activeDays }) : t("{activeDays} active days", { activeDays: e.activeDays }))}</span>}
+                                        <span>{(e.workouts === 1 ? t("{workouts} workout", { workouts: e.workouts }) : t("{workouts} workouts", { workouts: e.workouts }))}</span>
                                     </span>
                                 </ListCardItem>
                             ))}
@@ -265,14 +266,14 @@ function LeaderboardContent() {
 
                         {idle.length > 0 && (
                             <p className="lb-idle">
-                                Nothing yet: {idle.map(e => e.isCurrentUser ? `${e.username} (you${e.isHidden ? ", hidden" : ""})` : e.username).join(", ")}
+                                {t("Nothing yet:")}{" "}{idle.map(e => e.isCurrentUser ? `${e.username} (you${e.isHidden ? ", hidden" : ""})` : e.username).join(", ")}
                             </p>
                         )}
                     </>
                 )}
             </div>
             {open && data && (
-                <Sheet title={open.isCurrentUser ? "You" : open.username} subtitle={monthLabel(period.year, period.month)} anchor={anchor} onClose={() => setOpen(null)} width={22}>
+                <Sheet title={open.isCurrentUser ? t("You") : open.username} subtitle={monthLabel(period.year, period.month)} anchor={anchor} onClose={() => setOpen(null)} width={22}>
                     <PersonStats person={open} entries={data.entries} />
                 </Sheet>
             )}
@@ -282,7 +283,7 @@ function LeaderboardContent() {
 
 /** The leaderboard, or a "turned off" page when the module is off. */
 function LeaderboardPage() {
-    return useFeature("leaderboard") ? <LeaderboardContent /> : <ModuleOffPage title="Leaderboard" />;
+    return useFeature("leaderboard") ? <LeaderboardContent /> : <ModuleOffPage title={t("Leaderboard")} />;
 }
 
 export default LeaderboardPage;

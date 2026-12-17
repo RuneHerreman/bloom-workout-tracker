@@ -3,6 +3,7 @@ import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
 import { downloadBlob, templatesFilename } from "../export/exportData.ts";
 import { forgetExercises, type CustomExerciseBody, type Exercise } from "../exercises/api.ts";
 import { forgetTemplates, type TemplateExercise, type WorkoutTemplate } from "./api.ts";
+import {t} from "../../i18n/index.ts";
 
 export const SHARE_FORMAT = "bloom.template";
 export const SHARE_VERSION = 1;
@@ -28,7 +29,7 @@ export function buildShareFile(template: WorkoutTemplate, exercises: Record<stri
     const used = ids.map(id => {
         const exercise = exercises[id];
         // Without its details the friend's server couldn't match or create it.
-        if (!exercise) throw new Error("The exercises are still loading. Try again in a moment.");
+        if (!exercise) throw new Error(t("The exercises are still loading. Try again in a moment."));
         return exercise;
     });
     return {
@@ -75,11 +76,11 @@ export async function shareTemplate(template: WorkoutTemplate, exercises: Record
     return "downloaded";
 }
 
-const NOT_A_TEMPLATE = "This isn't a Bloom template file.";
+const NOT_A_TEMPLATE = t("This isn't a Bloom template file.");
 
 /** The checks the file itself can answer; the server validates everything again. */
 export async function readShareFile(file: File): Promise<SharedTemplateBody> {
-    if (file.size > MAX_SHARE_BYTES) throw new Error("This file is too large to be a Bloom template.");
+    if (file.size > MAX_SHARE_BYTES) throw new Error(t("This file is too large to be a Bloom template."));
     let body: Partial<SharedTemplateBody> | null;
     try {
         body = JSON.parse(await file.text());
@@ -87,7 +88,7 @@ export async function readShareFile(file: File): Promise<SharedTemplateBody> {
         throw new Error(NOT_A_TEMPLATE);
     }
     if (body?.format !== SHARE_FORMAT || typeof body.version !== "number") throw new Error(NOT_A_TEMPLATE);
-    if (body.version > SHARE_VERSION) throw new Error("This file comes from a newer version of Bloom. Update your server to import it.");
+    if (body.version > SHARE_VERSION) throw new Error(t("This file comes from a newer version of Bloom. Update your server to import it."));
     return body as SharedTemplateBody;
 }
 
@@ -98,8 +99,8 @@ export async function importSharedTemplate(body: SharedTemplateBody, preview: bo
     } catch (e) {
         const error = e as { status?: number; errors?: unknown; error?: string };
         // Field-by-field validation errors mean nothing to the person holding the file.
-        if (error.status === 400 && error.errors) throw new Error("This template file is damaged and can't be imported.");
-        throw new Error(error.error ?? "Couldn't import that file.");
+        if (error.status === 400 && error.errors) throw new Error(t("This template file is damaged and can't be imported."));
+        throw new Error(error.error ?? t("Couldn't import that file."));
     }
     if (!preview) {
         forgetTemplates();

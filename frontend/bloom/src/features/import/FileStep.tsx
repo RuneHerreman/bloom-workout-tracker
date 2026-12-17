@@ -11,6 +11,7 @@ import Card from "../../components/ui/Card.tsx";
 import Button from "../../components/ui/Button.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 const fmtDate = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
@@ -43,13 +44,13 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
             <Card as="div" className="imp-question">
                 <Scale size={22} className="imp-question-icon" />
                 <div>
-                    <h2>Are these weights in kilograms or pounds?</h2>
-                    <p className="imp-muted">The weight column in <b>{parsed.fileName}</b> has no unit, and a typical value of <code>{fmt(m)}</code> could be either.</p>
+                    <h2>{t("Are these weights in kilograms or pounds?")}</h2>
+                    <p className="imp-muted">{t("The weight column in")}{" "}<b>{parsed.fileName}</b>{" "}{t("has no unit, and a typical value of")}{" "}<code>{fmt(m)}</code>{" "}{t("could be either.")}</p>
                     <div className="imp-options">
-                        <Button onClick={() => onUnit("kg")}>Kilograms: {fmt(m)} kg</Button>
-                        <Button onClick={() => onUnit("lb")}>Pounds: {fmt(m)} lb = {fmt(m * LB)} kg</Button>
+                        <Button onClick={() => onUnit("kg")}>{t("Kilograms: {value} kg", { value: fmt(m) })}</Button>
+                        <Button onClick={() => onUnit("lb")}>{t("Pounds: {value} lb = {value2} kg", { value: fmt(m), value2: fmt(m * LB) })}</Button>
                     </div>
-                    <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>Choose another file</Button>
+                    <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>{t("Choose another file")}</Button>
                 </div>
             </Card>
         );
@@ -64,13 +65,13 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
             <Card as="div" className="imp-question">
                 <Calendar size={22} className="imp-question-icon" />
                 <div>
-                    <h2>How are dates written in this file?</h2>
-                    <p className="imp-muted">Every date in <b>{parsed.fileName}</b> would make sense either way, so tell Bloom how to read <code>{sample}</code>.</p>
+                    <h2>{t("How are dates written in this file?")}</h2>
+                    <p className="imp-muted">{t("Every date in")}{" "}<b>{parsed.fileName}</b>{" "}{t("would make sense either way, so tell Bloom how to read")}{" "}<code>{sample}</code>.</p>
                     <div className="imp-options">
-                        <Button onClick={() => onDateOrder("dmy")}>Day first (DD/MM/YYYY): {asDate(a, b)}</Button>
-                        <Button onClick={() => onDateOrder("mdy")}>Month first (MM/DD/YYYY): {asDate(b, a)}</Button>
+                        <Button onClick={() => onDateOrder("dmy")}>{t("Day first (DD/MM/YYYY): {value}", { value: asDate(a, b) })}</Button>
+                        <Button onClick={() => onDateOrder("mdy")}>{t("Month first (MM/DD/YYYY): {value}", { value: asDate(b, a) })}</Button>
                     </div>
-                    <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>Choose another file</Button>
+                    <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onCancel}>{t("Choose another file")}</Button>
                 </div>
             </Card>
         );
@@ -78,15 +79,15 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
 
     const formats: [string, string][] = macroFactor
         ? [
-            ["Food log", "In MacroFactor: More, Data management, Data export, Granular."],
-            ["Quick export", "Scale weights and expenditure. Import it too, in any order."],
+            [t("Food log"), t("In MacroFactor: More, Data management, Data export, Granular.")],
+            [t("Quick export"), t("Scale weights and expenditure. Import it too, in any order.")],
         ]
         : [
-            ["Strong, Hevy and FitNotes", "The CSV you export from the app's settings."],
-            ["CSV or Excel", "One row per set, with at least the columns Date, Workout and Exercise."],
-            ["Bloom backup", "The JSON file from Export data: templates, set types, GPS tracks and your body log."],
-            ["Weight log", "A Date and a Weight column, body fat optional."],
-            ...(nutrition ? [["MacroFactor", "Food log or quick export (.xlsx)."] as [string, string]] : []),
+            [t("Strong, Hevy and FitNotes"), t("The CSV you export from the app's settings.")],
+            ["CSV or Excel", t("One row per set, with at least the columns Date, Workout and Exercise.")],
+            [t("Bloom backup"), t("The JSON file from Export data: templates, set types, GPS tracks and your body log.")],
+            [t("Weight log"), t("A Date and a Weight column, body fat optional.")],
+            ...(nutrition ? [["MacroFactor", t("Food log or quick export (.xlsx).")] as [string, string]] : []),
         ];
 
     return (
@@ -98,17 +99,17 @@ function FileStep({ history, onUndoHistory, ready, parsed, question, onFile, onD
                 onDrop={e => { e.preventDefault(); setDragging(false); if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]); }}
             >
                 <span className="imp-drop-icon"><Upload size={24} aria-hidden /></span>
-                <h2>{macroFactor ? "Choose your MacroFactor export" : "Choose a file to import"}</h2>
+                <h2>{macroFactor ? t("Choose your MacroFactor export") : t("Choose a file to import")}</h2>
                 <p className="imp-muted imp-formats">
-                    {macroFactor ? "Food log or quick export (.xlsx)" : `Strong, Hevy, FitNotes, CSV, Excel, Bloom backup${nutrition ? ", weight log or MacroFactor" : " or weight log"}`}
-                    <InfoHint title="What you can import" label="What each file needs">
+                    {macroFactor ? t("Food log or quick export (.xlsx)") : nutrition ? t("Strong, Hevy, FitNotes, CSV, Excel, Bloom backup, weight log or MacroFactor") : t("Strong, Hevy, FitNotes, CSV, Excel, Bloom backup or weight log")}
+                    <InfoHint title={t("What you can import")} label={t("What each file needs")}>
                         {formats.map(([name, hint]) => <p key={name}><b>{name}</b><br />{hint}</p>)}
                     </InfoHint>
                 </p>
                 <input ref={input} type="file" accept=".csv,.xlsx,.json" hidden onChange={e => { if (e.target.files?.[0]) onFile(e.target.files[0]); e.target.value = ""; }} />
-                <Button variant="primary" icon={<Upload aria-hidden />} disabled={!ready} onClick={() => input.current?.click()}>{ready ? "Choose file" : "Loading…"}</Button>
+                <Button variant="primary" icon={<Upload aria-hidden />} disabled={!ready} onClick={() => input.current?.click()}>{ready ? t("Choose file") : t("Loading…")}</Button>
                 {!macroFactor && (
-                    <Button variant="link" icon={<Download aria-hidden />} onClick={() => downloadBlob(exampleBlob("csv"), "bloom-import-example.csv")}>Example CSV</Button>
+                    <Button variant="link" icon={<Download aria-hidden />} onClick={() => downloadBlob(exampleBlob("csv"), "bloom-import-example.csv")}>{t("Example CSV")}</Button>
                 )}
             </div>
 

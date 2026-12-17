@@ -14,6 +14,7 @@ import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
 import { PlusIcon, GripVertical, X, StickyNote, Link2, ArrowLeftRight } from "lucide-react";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface TemplateExerciseCardProps {
     id: string;
@@ -108,33 +109,33 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
         >
             <header>
                 <div>
-                    <h3 className="exercise-name">{label && <span className="exercise-group-label" title="Superset / circuit">{label}</span>}{exerciseInfo?.name}</h3>
+                    <h3 className="exercise-name">{label && <span className="exercise-group-label" title={t("Superset / circuit")}>{label}</span>}{exerciseInfo?.name}</h3>
                     <p className="exercise-info" title={exerciseInfo?.targetMuscles.join(", ")}>{exerciseInfo?.type} · {muscleLine(exerciseInfo?.targetMuscles)}</p>
                 </div>
                 <div className="exercise-card-actions">
-                    <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={`Reorder ${exerciseInfo?.name ?? "exercise"}`}><GripVertical size={16} /></span>
+                    <span className="exercise-drag-handle" {...attributes} {...listeners} tabIndex={-1} aria-label={t("Reorder {name}", { name: exerciseInfo?.name ?? t("exercise") })}><GripVertical size={16} /></span>
                     {onSwap && exerciseInfo && (
-                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={`Swap ${exerciseInfo.name}`} title="Swap" onClick={() => onSwap(exercise.exerciseId)}><ArrowLeftRight size={14} /></button>
+                        <button type="button" className="exercise-delete-btn exercise-swap-btn" aria-label={t("Swap {name}", { name: exerciseInfo.name })} title={t("Swap")} onClick={() => onSwap(exercise.exerciseId)}><ArrowLeftRight size={14} /></button>
                     )}
-                    <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={`Remove ${exerciseInfo?.name ?? "exercise"}`} onClick={() => onDelete?.(exercise.exerciseId)}><X size={14} /></button>
+                    <button type="button" className="exercise-delete-btn" tabIndex={-1} aria-label={t("Remove {name}", { name: exerciseInfo?.name ?? t("exercise") })} onClick={() => onDelete?.(exercise.exerciseId)}><X size={14} /></button>
                 </div>
             </header>
             {noteOpen && onNoteChange && (
                 <ExerciseNote
                     value={exercise.note ?? ""}
                     autoFocus={noteAutoFocus}
-                    placeholder="Coaching cues, tempo, setup…"
+                    placeholder={t("Coaching cues, tempo, setup…")}
                     onChange={v => onNoteChange(exercise.exerciseId, v)}
                     onClose={() => setNoteOpen(false)}
                 />
             )}
             <section className={bodyClass}>
                 <div className="set-grid-header">
-                    <p>Set</p>
+                    <p>{t("Set")}</p>
                     {exerciseType === "Cardio" ? (
-                        <><p>Distance</p><p>Duration</p></>
+                        <><p>{t("Distance")}</p><p>{t("Duration")}</p></>
                     ) : (
-                        <><p>Reps</p><p title="Reps in reserve to aim for">RIR</p></>
+                        <><p>{t("Reps")}</p><p title={t("Reps in reserve to aim for")}>{t("RIR")}</p></>
                     )}
                     <span />
                 </div>
@@ -146,7 +147,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                                 item={item}
                                 index={index}
                                 type={exerciseType}
-                                exerciseName={exerciseInfo?.name ?? "exercise"}
+                                exerciseName={exerciseInfo?.name ?? t("exercise")}
                                 onSetChange={handleSetChange}
                                 onDelete={handleDeleteSet}
                             />
@@ -155,10 +156,10 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                 </DndContext>
             </section>
             <section className="exercise-footer">
-                <Button text="Add set" style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
+                <Button text={t("Add set")} style="modern" icon={<PlusIcon size={15} />} onClick={handleAddSet} />
                 {!noteOpen && onNoteChange && (
                     <Button
-                        text="Note"
+                        text={t("Note")}
                         style="modern"
                         icon={<StickyNote size={14} />}
                         onClick={() => { setNoteAutoFocus(true); setNoteOpen(true); }}
@@ -166,7 +167,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                 )}
                 {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
                     // Touch screens only (CSS): with a mouse the link appears between the cards on hover.
-                    <Button text="Superset" style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.exerciseId)} />
+                    <Button text={t("Superset")} style="modern superset-footer-btn" icon={<Link2 size={14} />} onClick={() => onLinkNext(exercise.exerciseId)} />
                 )}
                 {showGear && (
                     <GearPicker

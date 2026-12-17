@@ -55,7 +55,7 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
     const q = parseAmount(quantity);
     const grams = q !== null && !Number.isNaN(q) && q > 0 ? gramsFor(q, unit) : null;
     const preview = grams !== null ? nutrientsFor(food.per100G, grams) : null;
-    const amountError = grams === null || grams > 10_000 ? "Enter how much you had." : null;
+    const amountError = grams === null || grams > 10_000 ? t("Enter how much you had.") : null;
     const shown = preview ?? nutrientsFor(food.per100G, 0);
 
     function item(): PlateItem | null {
@@ -73,7 +73,7 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
     return (
         <FoodDetail name={food.name} brand={food.brand} onBack={onBack} n={shown} day={day} targets={targets} date={date} onSubmit={submit}
             breakdownId="food-detail-nutrients"
-            actions={onEdit && <RoundAction icon={<Pencil size={18} />} label={food.recipe ? "Edit recipe" : "Edit food"} onClick={onEdit} />}
+            actions={onEdit && <RoundAction icon={<Pencil size={18} />} label={food.recipe ? t("Edit recipe") : t("Edit food")} onClick={onEdit} />}
             after={food.recipe && <RecipeInstructions recipe={food.recipe} />}
             foot={addingPortion && onAddPortion ? (
                 <NewPortionFields existing={food.servings} onSave={addPortion} onCancel={() => setAddingPortion(false)} />
@@ -88,10 +88,10 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
                         <button type="submit" className="button-component green food-primary" disabled={busy}>{t("Add")}</button>
                     ) : <>
                         <button type="button" className="button-component modern food-primary" disabled={busy} onClick={() => { const it = item(); if (it) onAdd(it); }}>
-                            Add to plate
+                            {t("Add to plate")}
                         </button>
                         <button type="submit" className="button-component green food-primary" disabled={busy}>
-                            {busy ? "Logging…" : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
+                            {busy ? t("Logging…") : logLabel(count, plate.kcal + (amountError ? 0 : shown.kcal))}
                         </button>
                     </>}
                 </div>
