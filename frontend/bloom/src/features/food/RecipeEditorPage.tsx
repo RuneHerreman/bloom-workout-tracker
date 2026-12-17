@@ -136,9 +136,8 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
             <form className="food-editor" onSubmit={save} noValidate>
                 <Card as="section" className="food-editor-card" aria-label={t("Details")}>
                     <div className="food-editor-name">
-                        <button type="button" className="food-meal-icon" aria-label={t("Choose icon")} onClick={() => setPickingIcon(true)}>
-                            <FoodIcon name={name || "meal"} icon={icon} size={22} />
-                        </button>
+                        <Button variant="soft" iconOnly label={t("Choose icon")} icon={<FoodIcon name={name || "meal"} icon={icon} size={22} />}
+                            onClick={() => setPickingIcon(true)} />
                         <Field label={t("Name")}>
                             <Input type="text" value={name} maxLength={isRecipe ? 120 : 60} onChange={e => setName(e.target.value)}
                                 placeholder={isRecipe ? "Bolognese" : t("Chicken rice bowl")} autoFocus={!existing} />
