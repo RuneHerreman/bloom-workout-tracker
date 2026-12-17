@@ -1,23 +1,34 @@
-import { useState, type FormEvent } from "react";
-import { MessageSquareText, Search } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Search } from "lucide-react";
 import Button from "../../../components/ui/Button.tsx";
-import Input from "../../../components/ui/Input.tsx";
+import Textarea from "../../../components/ui/Textarea.tsx";
+import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import InlineArrow from "../../../components/ui/InlineArrow.tsx";
+import { FoodIcon } from "./FoodIcon.tsx";
 import type { ParsedPartData } from "../types.ts";
 import { describeAmount } from "../foodMath.ts";
 
 interface DescribeMealProps {
-    /** The last description's parts, shown under the field. */
+    /** The last description's parts, listed under the field. */
     parts: ParsedPartData[];
     onParse: (text: string) => Promise<void>;
     /** Looks a part with no match up in the search. */
     onSearch: (name: string) => void;
     /** Filled in to start with: what a search found nothing for. */
     initial?: string;
+    /** The plate has food, so logging it is the main action. */
+    plated: boolean;
+    logButton: ReactNode;
 }
 
-/** "Describe what you ate" (#135): a typed line fills the plate, with what each part matched. */
-function DescribeMeal({ parts, onParse, onSearch, initial = "" }: DescribeMealProps) {
+/** What a matched part weighs out to; nothing when it became several foods. */
+function amountOf(part: ParsedPartData): string | undefined {
+    if (part.items.length === 1 && part.items[0].food) return describeAmount({ ...part.items[0], foodId: part.items[0].food.id });
+    return part.generic.length > 0 ? describeAmount({ ...part.generic[0], foodId: "" }) : undefined;
+}
+
+/** The "Describe" tab (#135): a typed line fills the plate, with what each part matched. */
+function DescribeMeal({ parts, onParse, onSearch, initial = "", plated, logButton }: DescribeMealProps) {
     const [text, setText] = useState(initial);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -38,35 +49,39 @@ function DescribeMeal({ parts, onParse, onSearch, initial = "" }: DescribeMealPr
 
     return (
         <div className="food-describe">
-            <form className="food-describe-form" onSubmit={e => void submit(e)}>
-                <Input icon={<MessageSquareText size={16} />} value={text} maxLength={500} enterKeyHint="done"
-                    aria-label="Describe what you ate" placeholder="Describe what you ate" autoFocus={!!initial}
-                    onChange={e => setText(e.target.value)} />
-                <Button type="submit" variant="secondary" disabled={busy || !text.trim()}>Add</Button>
+            <form className="food-describe" onSubmit={e => void submit(e)}>
+                <Textarea value={text} rows={3} maxLength={500} enterKeyHint="done" autoFocus
+                    aria-label="Describe what you ate" placeholder="e.g. 200 g rice, a chicken breast and a banana"
+                    onChange={e => setText(e.target.value)}
+                    onKeyDown={e => {
+                        if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                    }} />
+                {error && <p className="food-error" role="alert">{error}</p>}
+                <div className="food-describe-actions">
+                    <Button type="submit" variant={plated ? "secondary" : "primary"} busy={busy} disabled={!text.trim()}>Add to plate</Button>
+                    {logButton}
+                </div>
             </form>
-            {error && <p className="food-error" role="alert">{error}</p>}
             {parts.length > 0 && (
-                <ul className="food-describe-parts" aria-label="On your plate">
-                    {parts.map((part, i) => (
-                        <li key={i}>
-                            {part.match === null ? (
-                                <button type="button" className="food-text-btn food-action-btn" onClick={() => onSearch(part.name)}>
-                                    <Search size={14} aria-hidden /> Search “{part.text}”
-                                </button>
-                            ) : (
-                                <span>
-                                    {part.text}<InlineArrow />{part.match}
-                                    {part.items.length === 1 && part.items[0].food && (
-                                        <span className="food-muted">, {describeAmount({ ...part.items[0], foodId: part.items[0].food.id })}</span>
-                                    )}
-                                    {part.generic.length > 0 && (
-                                        <span className="food-muted">, {describeAmount({ ...part.generic[0], foodId: "" })}</span>
-                                    )}
-                                </span>
-                            )}
-                        </li>
+                <ListCard flat label="On your plate">
+                    {parts.map((part, i) => part.match === null ? (
+                        <ListCardItem key={i} leading={<span className="food-pick-icon"><Search size={18} aria-hidden /></span>} onClick={() => onSearch(part.name)}>
+                            <span className="food-pick-text">
+                                <span className="food-pick-name">Search “{part.text}”</span>
+                                <span className="food-muted food-pick-amount">No match</span>
+                            </span>
+                        </ListCardItem>
+                    ) : (
+                        <ListCardItem key={i} leading={<span className="food-pick-icon"><FoodIcon name={part.match} /></span>}>
+                            <span className="food-pick-text">
+                                <span className="food-pick-name">{part.text}<InlineArrow />{part.match}</span>
+                                <span className="food-muted food-pick-amount">{amountOf(part)}</span>
+                            </span>
+                        </ListCardItem>
                     ))}
-                </ul>
+                </ListCard>
             )}
         </div>
     );
