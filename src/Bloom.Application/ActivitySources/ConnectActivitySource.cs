@@ -30,8 +30,6 @@ public class ConnectActivitySource(
             var conn = ActivitySourceConnection.Create(
                 currentUser.UserId, input.Source, account.ExternalAccountId,
                 tokens.AccessToken, tokens.RefreshToken, tokens.ExpiresAt, account.Name);
-            // Like the health sources: new activities wait in the inbox until the person says otherwise.
-            conn.SetInboxRules(InboxMode.Inbox, 20, []);
             await repo.Save(conn);
         }
 

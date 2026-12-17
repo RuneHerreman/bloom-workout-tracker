@@ -51,9 +51,6 @@ public class ConnectHealthSource(
         {
             conn = ActivitySourceConnection.Create(currentUser.UserId, source.Name, account.ExternalAccountId, account.Tokens.AccessToken,
                 account.Tokens.RefreshToken, account.Tokens.ExpiresAt, source.DisplayName);
-            // Workouts from a watch wait for a decision by default, and wait when they overlap one the person logged.
-            conn.SetInboxRules(InboxMode.Inbox, 20, []);
-            conn.ReviewOverlaps(true);
         }
 
         conn.SetSubscription(await source.Subscribe(account.ExternalAccountId, HealthAccess.SubscriptionId(currentUser.UserId), ct));
