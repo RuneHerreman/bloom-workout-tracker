@@ -83,3 +83,37 @@ describe("Hevy", () => {
         expect(w.exercises[2].sets[0]).toMatchObject({ type: "Cardio", distance: 5.2, duration: "00:30:00" });
     });
 });
+
+describe("FitNotes", () => {
+    const file = (weight: string, rows: string[]) => csv("FitNotes_Export.csv", [`Date,Exercise,Category,${weight},Reps,Distance,Distance Unit,Time,Comment`, ...rows]);
+
+    it("makes one workout a day, with cardio rows as cardio sets", async () => {
+        const p = await parseImportFile(file("Weight (kg)", [
+            "2024-03-02,Flat Barbell Bench Press,Chest,80.0,8,,,,Paused",
+            "2024-03-02,Flat Barbell Bench Press,Chest,82.5,6,,,,Hard",
+            "2024-03-02,Pull Up,Back,0.0,10,,,,",
+            "2024-03-02,Running (Outdoor),Cardio,,,5000,m,0:25:00,",
+            "2024-03-04,Plank,Abs,,,,,0:01:30,",
+        ]));
+        expect(p.source).toBe("FitNotes");
+        expect(p.bodyUnit?.ambiguous).toBe(false);
+        expect(p.workouts.map(w => [w.name, w.loggedAt.getDate(), w.loggedAt.getHours()])).toEqual([["Workout", 2, 12], ["Workout", 4, 12]]);
+        const [bench, pullUp, run] = p.workouts[0].exercises;
+        expect(bench.note).toBe("Paused · Hard");
+        expect(bench.sets.map(s => [s.type, s.weight, s.weightUnit, s.reps])).toEqual([["Strength", 80, "Kg", 8], ["Strength", 82.5, "Kg", 6]]);
+        expect(pullUp.sets[0]).toMatchObject({ weight: 0, reps: 10 });
+        expect(run.sets[0]).toMatchObject({ type: "Cardio", distance: 5, distanceUnit: "Km", duration: "00:25:00" });
+        expect(p.workouts[1].exercises[0].sets[0]).toMatchObject({ type: "Cardio", distance: null, duration: "00:01:30" });
+    });
+
+    it("reads pounds from the header or the unit column, and asks when neither says", async () => {
+        const row = "2024-03-02,Squat,Legs,225,5,,,,";
+        const header = await parseImportFile(file("Weight (lbs)", [row]));
+        expect(header.workouts[0].exercises[0].sets[0].weightUnit).toBe("Lbs");
+        const column = await parseImportFile(file("Weight,Weight Unit", ["2024-03-02,Squat,Legs,225,lbs,5,,,,"]));
+        expect(column.workouts[0].exercises[0].sets[0].weightUnit).toBe("Lbs");
+        expect(column.bodyUnit?.ambiguous).toBe(false);
+        const neither = await parseImportFile(file("Weight", [row]));
+        expect(neither.bodyUnit).toEqual({ used: "kg", ambiguous: true, median: 225 });
+    });
+});

@@ -110,13 +110,13 @@ export interface ParsedFile {
      */
     dateOrder: { used: DateOrder; ambiguous: boolean; sample?: string };
     /** The app the file came from, when it isn't a Bloom file. */
-    source?: "Strong" | "Hevy";
+    source?: "Strong" | "Hevy" | "FitNotes";
     /** Columns with data that Bloom doesn't know, so nothing is dropped without saying so. */
     unusedColumns?: string[];
     /** Body log days (weight, body fat) in the file. */
     body: ParsedBody[];
     /**
-     * How weights were read, when a body log or a Strong export doesn't name its unit.
+     * How weights were read, when a body log or another app's export doesn't name its unit.
      * `ambiguous` when the header has no unit and the values could be kg or lb.
      */
     bodyUnit: { used: BodyUnit; ambiguous: boolean; median: number } | null;
@@ -401,7 +401,7 @@ export function workoutProblems(w: ParsedWorkout, isBodyweight: (exerciseName: s
     return [...problems];
 }
 
-/** Sets in a table: Bloom's columns, or an export of Strong or Hevy. */
+/** Sets in a table: Bloom's columns, or an export of Strong, Hevy or FitNotes. */
 function parseSets(rows: (string | number)[][], format: "csv" | "xlsx", fileName: string, options: ParseOptions): ParsedFile {
     const foreign = readForeignTable(rows, options.bodyUnit);
     return foreign
