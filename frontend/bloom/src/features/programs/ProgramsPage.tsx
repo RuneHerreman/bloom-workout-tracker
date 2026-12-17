@@ -20,13 +20,14 @@ import ProgramEditor from "./ProgramEditor.tsx";
 import ProgramWeek from "./ProgramWeek.tsx";
 import StartProgramDialog from "./StartProgramDialog.tsx";
 import { activeProgram } from "./programMath.ts";
+import { WEEKDAYS } from "./programMath.ts";
 import { buildProgramFile, importProgram, readProgramFile, shareProgram, type SharedProgramBody } from "./share.ts";
 import type { CreateProgramBody, ProgramData } from "./types.ts";
 import "./programs.css";
+import {t, tn} from "../../i18n/index.ts";
+import { weekdayName } from "../../i18n/index.ts";
 
 interface Loaded { programs: ProgramData[]; templates: WorkoutTemplate[]; logs: LoggedWorkout[] }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function ProgramsContent() {
     const today = localToday();
@@ -43,7 +44,7 @@ function ProgramsContent() {
 
     const load = useCallback(() => Promise.all([getPrograms(), getTemplates(), getLogs()])
         .then(([programs, templates, logs]) => setData({ programs, templates, logs }))
-        .catch(() => setError("Couldn't load your programs.")), []);
+        .catch(() => setError(t("Couldn't load your programs."))), []);
     useEffect(() => { void load(); }, [load]);
 
     /** A change, then the server's answer: starting one program stops another, so reload all. */
@@ -53,7 +54,7 @@ function ProgramsContent() {
             await action();
             await load();
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "That didn't work, try again.");
+            setError((err as { error?: string })?.error ?? t("That didn't work, try again."));
         }
     }
 
@@ -61,14 +62,14 @@ function ProgramsContent() {
         await saveProgram(editing === "new" || !editing ? null : editing.id, body);
         await load();
         setEditing(null);
-        showToast({ message: `Saved “${body.name}”` });
+        showToast({ message: t("Saved “{name}”", { name: body.name }) });
     }
 
     async function share(program: ProgramData) {
         try {
             const exercises = Object.fromEntries((await searchExercises()).map(e => [e.id, e]));
             const result = await shareProgram(buildProgramFile(program, data!.templates, exercises));
-            if (result === "downloaded") showToast({ message: `Saved “${program.name}” as a file to send` });
+            if (result === "downloaded") showToast({ message: t("Saved “{name}” as a file to send", { name: program.name }) });
         } catch (e) {
             showToast({ message: (e as Error).message });
         }
@@ -81,9 +82,9 @@ function ProgramsContent() {
             const program = await importProgram(shared.body);
             setShared(null);
             await load();
-            showToast({ message: `Imported “${program.name}”` });
+            showToast({ message: t("Imported “{name}”", { name: program.name }) });
         } catch (e) {
-            setShared({ body: null, error: (e as Error).message ?? (e as { error?: string }).error ?? "Couldn't import that file." });
+            setShared({ body: null, error: (e as Error).message ?? (e as { error?: string }).error ?? t("Couldn't import that file.") });
         } finally {
             setImporting(false);
         }
@@ -92,11 +93,11 @@ function ProgramsContent() {
     function actionsFor(p: ProgramData): MenuAction[] {
         return [
             p.startDate
-                ? { label: "Stop", icon: <Square size={16} />, onSelect: () => void change(() => setProgramStart(p.id, { startDate: null, repeats: false })) }
-                : { label: "Start", icon: <Play size={16} />, onSelect: () => setStarting(p) },
-            { label: "Edit", icon: <Pencil size={16} />, onSelect: () => setEditing(p) },
-            { label: "Share", icon: <Share2 size={16} />, onSelect: () => void share(p) },
-            { label: "Delete", icon: <Trash2 size={16} />, danger: true, onSelect: () => { if (window.confirm(`Delete “${p.name}”? Your templates and workouts stay.`)) void change(() => deleteProgram(p.id)); } },
+                ? { label: t("Stop"), icon: <Square size={16} />, onSelect: () => void change(() => setProgramStart(p.id, { startDate: null, repeats: false })) }
+                : { label: t("Start"), icon: <Play size={16} />, onSelect: () => setStarting(p) },
+            { label: t("Edit"), icon: <Pencil size={16} />, onSelect: () => setEditing(p) },
+            { label: t("Share"), icon: <Share2 size={16} />, onSelect: () => void share(p) },
+            { label: t("Delete"), icon: <Trash2 size={16} />, danger: true, onSelect: () => { if (window.confirm(t("Delete “{name}”? Your templates and workouts stay.", { name: p.name }))) void change(() => deleteProgram(p.id)); } },
         ];
     }
 
@@ -105,12 +106,12 @@ function ProgramsContent() {
 
     return (
         <div className="insights-page tool-page programs-page">
-            <HeaderComponent title="Programs" action={
+            <HeaderComponent title={t("Programs")} action={
                 <div className="header-action-group">
-                    <Menu label="Program actions" actions={[
-                        { label: "Import program", icon: <FileInput size={16} />, onSelect: () => fileRef.current?.click() },
+                    <Menu label={t("Program actions")} actions={[
+                        { label: t("Import program"), icon: <FileInput size={16} />, onSelect: () => fileRef.current?.click() },
                     ]} />
-                    <HeaderAddButton label="New program" onClick={() => setEditing("new")} disabled={!data || !!editing} />
+                    <HeaderAddButton label={t("New program")} onClick={() => setEditing("new")} disabled={!data || !!editing} />
                 </div>
             } />
             <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={e => {
@@ -120,7 +121,7 @@ function ProgramsContent() {
             }} />
             <div className="programs-body" ref={list}>
                 {error && <p className="ui-field-hint error" role="alert">{error}</p>}
-                {!data && !error && <p className="program-muted">Loading…</p>}
+                {!data && !error && <p className="program-muted">{t("Loading…")}</p>}
                 {data && editing && (
                     <ProgramEditor program={editing === "new" ? null : editing} templates={data.templates} onSave={save} onCancel={() => setEditing(null)} />
                 )}
@@ -129,21 +130,21 @@ function ProgramsContent() {
                         actions={actionsFor(running)} onMove={(plannedOn, to) => void change(() => moveProgramWorkout(running.id, plannedOn, { to }))} />
                 )}
                 {data && !editing && data.programs.length === 0 && (
-                    <EmptyState variant="block" icon={<CalendarRange size={20} />} action={<Button onClick={() => setEditing("new")}>New program</Button>}>
-                        Plan a block of weeks: your templates on days, RIR and reps per week.
+                    <EmptyState variant="block" icon={<CalendarRange size={20} />} action={<Button onClick={() => setEditing("new")}>{t("New program")}</Button>}>
+                        {t("Plan a block of weeks: your templates on days, RIR and reps per week.")}
                     </EmptyState>
                 )}
                 {data && !editing && others.length > 0 && (
-                    <section className="program-list" aria-label={running ? "Other programs" : "Programs"}>
-                        {running && <SectionHeader title="Other programs" />}
+                    <section className="program-list" aria-label={running ? t("Other programs") : t("Programs")}>
+                        {running && <SectionHeader title={t("Other programs")} />}
                         {others.map(p => (
                             <Card as="article" key={p.id} className="program-card">
                                 <div>
                                     <h3 className="program-title">{p.name}</h3>
-                                    <p className="program-muted">{`${plural(p.weeks.length, "week")} · ${plural(p.days.length, "day")} a week`}</p>
+                                    <p className="program-muted">{t("{value} · {value2} a week", { value: tn(p.weeks.length, "{count} week", "{count} weeks"), value2: tn(p.days.length, "{count} day", "{count} days") })}</p>
                                 </div>
-                                <Button size="sm" variant="soft" icon={<Play aria-hidden />} onClick={() => setStarting(p)}>Start</Button>
-                                <Menu label={`${p.name} actions`} actions={actionsFor(p).slice(1)} />
+                                <Button size="sm" variant="soft" icon={<Play aria-hidden />} onClick={() => setStarting(p)}>{t("Start")}</Button>
+                                <Menu label={t("{name} actions", { name: p.name })} actions={actionsFor(p).slice(1)} />
                             </Card>
                         ))}
                     </section>
@@ -155,23 +156,23 @@ function ProgramsContent() {
                     onStart={(startDate, repeats) => { const id = starting.id; setStarting(null); void change(() => setProgramStart(id, { startDate, repeats })); }} />
             )}
             {shared && (
-                <Overlay title="Import program" subtitle={shared.body?.name} onClose={() => setShared(null)}>
+                <Overlay title={t("Import program")} subtitle={shared.body?.name} onClose={() => setShared(null)}>
                     <div className="program-import">
                         {shared.error && <div className="error-banner" role="alert">{shared.error}</div>}
                         {shared.body && (
                             <>
-                                <p className="program-muted">{`${plural(shared.body.weeks.length, "week")} · ${plural(shared.body.days.length, "day")} a week`}</p>
+                                <p className="program-muted">{t("{value} · {value2} a week", { value: tn(shared.body.weeks.length, "{count} week", "{count} weeks"), value2: tn(shared.body.days.length, "{count} day", "{count} days") })}</p>
                                 <ul className="program-import-days">
                                     {shared.body.days.map(d => (
-                                        <li key={d.weekday}><span>{d.weekday}</span><span>{shared.body!.templates[d.template]?.name ?? "?"}</span></li>
+                                        <li key={d.weekday}><span>{weekdayName((WEEKDAYS as readonly string[]).indexOf(d.weekday))}</span><span>{shared.body!.templates[d.template]?.name ?? "?"}</span></li>
                                     ))}
                                 </ul>
-                                <p className="program-muted">{`Adds ${plural(shared.body.templates.length, "template")} to yours, as copies.`}</p>
+                                <p className="program-muted">{t("Adds {value} to yours, as copies.", { value: tn(shared.body.templates.length, "{count} template", "{count} templates") })}</p>
                             </>
                         )}
                         <div className="program-actions">
-                            {shared.body && <Button variant="primary" busy={importing} onClick={() => void confirmImport()}>Import</Button>}
-                            <Button variant="ghost" onClick={() => setShared(null)}>Cancel</Button>
+                            {shared.body && <Button variant="primary" busy={importing} onClick={() => void confirmImport()}>{t("Import")}</Button>}
+                            <Button variant="ghost" onClick={() => setShared(null)}>{t("Cancel")}</Button>
                         </div>
                     </div>
                 </Overlay>
@@ -181,5 +182,5 @@ function ProgramsContent() {
 }
 
 export default function ProgramsPage() {
-    return useFeature("programs") ? <ProgramsContent /> : <ModuleOffPage title="Programs" />;
+    return useFeature("programs") ? <ProgramsContent /> : <ModuleOffPage title={t("Programs")} />;
 }

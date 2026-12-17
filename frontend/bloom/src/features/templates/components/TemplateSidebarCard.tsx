@@ -1,4 +1,5 @@
 import type { WorkoutTemplate } from "../api.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface TemplateSidebarCardProps {
     template: WorkoutTemplate;
@@ -18,7 +19,7 @@ function TemplateSidebarCard({ template, colorClass, isActive, onSelect }: Templ
             <span className={`type-dot ${colorClass}`} data-label={TYPE_LABELS[colorClass]} />
             <p className="sidebar-card-name">{template.name}</p>
             <span className="sidebar-card-meta">
-                {exerciseCount} ex · {setCount} set{setCount !== 1 ? "s" : ""}
+                {(setCount === 1 ? t("{exerciseCount} ex · {setCount} set", { exerciseCount, setCount }) : t("{exerciseCount} ex · {setCount} sets", { exerciseCount, setCount }))}
             </span>
         </div>
     );

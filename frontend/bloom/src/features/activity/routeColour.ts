@@ -8,6 +8,7 @@ import {
     type Series, type Streams,
 } from "./activityData.ts";
 import { formatRange, zoneColour, zoneOf, zoneRanges, ZONE_NAMES, type HeartRateZones } from "../zones/zones.ts";
+import {t} from "../../i18n/index.ts";
 
 export type RouteMetric = "pace" | "hr" | "elevation" | "grade" | "power";
 
@@ -54,8 +55,8 @@ function hexToRgb(hex: string): [number, number, number] {
 const toHex = (rgb: number[]) => "#" + rgb.map(c => Math.round(c).toString(16).padStart(2, "0")).join("");
 
 /** Colour at position t (0..1) along a list of stops, interpolated in sRGB. */
-export function rampColour(stops: readonly string[], t: number): string {
-    const x = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0)) * (stops.length - 1);
+export function rampColour(stops: readonly string[], thing: number): string {
+    const x = Math.min(1, Math.max(0, Number.isFinite(thing) ? thing : 0)) * (stops.length - 1);
     const i = Math.min(stops.length - 2, Math.floor(x));
     const f = x - i;
     const a = hexToRgb(stops[i]), b = hexToRgb(stops[i + 1]);
@@ -66,8 +67,8 @@ export function rampColour(stops: readonly string[], t: number): string {
 export function normalise(v: number, range: ValueRange): number {
     const span = range.max - range.min;
     if (span <= 0) return 0.5;
-    const t = Math.min(1, Math.max(0, (v - range.min) / span));
-    return Math.round(t * (STEPS - 1)) / (STEPS - 1);
+    const thing = Math.min(1, Math.max(0, (v - range.min) / span));
+    return Math.round(thing * (STEPS - 1)) / (STEPS - 1);
 }
 
 /** The default scale: the sequential ramp, low → high. */
@@ -109,12 +110,12 @@ export function metricInfo(key: RouteMetric, sport: string): MetricInfo {
     const ride = isSpeedSport(sport);
     switch (key) {
         case "pace": return ride
-            ? { key, label: "Speed", unit: "km/h", format: speedText }
-            : { key, label: "Pace", unit: "/km", format: v => formatPaceMinKm(paceMinKm(v)), also: v => `${speedText(v)} km/h` };
-        case "hr": return { key, label: "Heart rate", unit: "bpm", format: v => String(Math.round(v)) };
-        case "elevation": return { key, label: "Elevation", unit: "m", format: v => String(Math.round(v)) };
-        case "grade": return { key, label: "Grade", unit: "%", format: v => v.toFixed(1) };
-        case "power": return { key, label: "Power", unit: "W", format: v => String(Math.round(v)) };
+            ? { key, label: t("Speed"), unit: "km/h", format: speedText }
+            : { key, label: t("Pace"), unit: "/km", format: v => formatPaceMinKm(paceMinKm(v)), also: v => `${speedText(v)} km/h` };
+        case "hr": return { key, label: t("Heart rate"), unit: "bpm", format: v => String(Math.round(v)) };
+        case "elevation": return { key, label: t("Elevation"), unit: "m", format: v => String(Math.round(v)) };
+        case "grade": return { key, label: t("Grade"), unit: "%", format: v => v.toFixed(1) };
+        case "power": return { key, label: t("Power"), unit: "W", format: v => String(Math.round(v)) };
     }
 }
 
@@ -200,6 +201,6 @@ export function buildSegments(values: Series, scale: ColourScale, neutral: strin
 
 /** "5:12 /km", "142 bpm", "3.2 %" for the tooltip. */
 export function describeValue(info: MetricInfo, v: number | null | undefined): string {
-    if (v == null) return "no data";
+    if (v == null) return t("no data");
     return info.unit ? `${info.format(v)} ${info.unit}` : info.format(v);
 }

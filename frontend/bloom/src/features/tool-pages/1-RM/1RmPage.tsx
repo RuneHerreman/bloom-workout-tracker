@@ -21,6 +21,7 @@ import Button from "../../../components/ui/Button.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 const TABLE_REPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
 /** Rows most people rarely plan for: still shown, but quieter. */
@@ -77,10 +78,10 @@ function OneRepMaxPage() {
         [logs, exercises],
     );
     const history = histories.find(h => h.exerciseId === exerciseId) ?? null;
-    const nameOf = (id: string) => exercises[id]?.name ?? "Unknown exercise";
+    const nameOf = (id: string) => exercises[id]?.name ?? t("Unknown exercise");
     const options: LiftOption[] = useMemo(() => histories.map(h => ({
         id: h.exerciseId,
-        name: exercises[h.exerciseId]?.name ?? "Unknown exercise",
+        name: exercises[h.exerciseId]?.name ?? t("Unknown exercise"),
         e1rm: h.sessions.at(-1)?.e1rm ?? h.recent.e1rm,
         lastDate: h.lastDate,
         rough: h.rough,
@@ -117,8 +118,8 @@ function OneRepMaxPage() {
     const same = (a: number, b: number) => Math.abs(a - b) < 0.05;
     // Your records, when they say something the estimate above them doesn't already.
     const bests = history ? [
-        { label: "Recent best", e1rm: history.recent.e1rm, note: `Last ${RECENT_DAYS / 7} weeks · ${fmtSet(history.recent)}` },
-        { label: "All-time best", e1rm: history.allTime.e1rm, note: `${fmtSet(history.allTime)}, ${fmtDate(history.allTime.date)}` },
+        { label: t("Recent best"), e1rm: history.recent.e1rm, note: t("Last {value} weeks · {value2}", { value: RECENT_DAYS / 7, value2: fmtSet(history.recent) }) },
+        { label: t("All-time best"), e1rm: history.allTime.e1rm, note: `${fmtSet(history.allTime)}, ${fmtDate(history.allTime.date)}` },
     ].filter((b, i) => !(oneRm !== null && same(b.e1rm, oneRm)) && !(i === 0 && same(b.e1rm, history.allTime.e1rm)))
         .map(b => ({ label: b.label, value: fmtKg(b.e1rm), note: b.note })) : [];
     const liftName = history ? nameOf(history.exerciseId) : null;
@@ -126,55 +127,55 @@ function OneRepMaxPage() {
 
     return (
         <div className="insights-page tool-page">
-            <PageHeader title="1RM calculator" subtitle="Estimate your max from a set, and see what to lift for any rep count" />
+            <PageHeader title={t("1RM calculator")} subtitle={t("Estimate your max from a set, and see what to lift for any rep count")} />
 
             <div className="tool-body">
                 <div className={`tool-peek overlay${heroGone ? " shown" : ""}`} aria-hidden>
-                    <span>Estimated 1RM{liftName ? ` · ${liftName}` : ""}</span>
+                    <span>{t("Estimated 1RM")}{liftName ? ` · ${liftName}` : ""}</span>
                     <b>{est ? fmtKg(est.estimate) : "—"}</b>
                 </div>
-                <Card as="aside" className="tool-rail" aria-label="Your set">
+                <Card as="aside" className="tool-rail" aria-label={t("Your set")}>
                     <div className="tool-field">
-                        <span>Exercise <em>optional</em></span>
+                        <span>{t("Exercise")}{" "}<em>{t("optional")}</em></span>
                         <LiftPicker options={options} value={exerciseId} onChange={pickExercise} />
                         {history && (
                             <p className="tool-hint">
-                                Filled in from your best set in the last {RECENT_DAYS / 7} weeks: <b>{fmtSet(history.recent)}</b>, {fmtDate(history.recent.date)}.
+                                {t("Filled in from your best set in the last {value} weeks:", { value: RECENT_DAYS / 7 })}{" "}<b>{fmtSet(history.recent)}</b>, {fmtDate(history.recent.date)}.
                             </p>
                         )}
                     </div>
                     <div className="tool-field-row">
                         <label className="tool-field">
-                            <span>Weight</span>
-                            <StepInput label="Weight in kg" unit="kg" decimal step={step} value={weight} onChange={setWeight} />
+                            <span>{t("Weight")}</span>
+                            <StepInput label={t("Weight in kg")} unit="kg" decimal step={step} value={weight} onChange={setWeight} />
                         </label>
                         <label className="tool-field">
-                            <span>Reps</span>
-                            <StepInput label="Reps" step={1} min={1} max={30} value={reps} onChange={setReps} />
+                            <span>{t("Reps")}</span>
+                            <StepInput label={t("Reps")} step={1} min={1} max={30} value={reps} onChange={setReps} />
                         </label>
                     </div>
                     <div className="tool-field">
                         <span className="tool-label-hint">
-                            Reps in reserve
-                            <InfoHint title="Reps in reserve" label="What does RIR mean?">
-                                <p>How many more reps you could have done. 0 means you went to failure.</p>
+                            {t("Reps in reserve")}
+                            <InfoHint title={t("Reps in reserve")} label={t("What does RIR mean?")}>
+                                <p>{t("How many more reps you could have done. 0 means you went to failure.")}</p>
                             </InfoHint>
                         </span>
-                        <Segmented label="Reps in reserve" fill value={String(rir)} onChange={x => setRir(Number(x))}
-                            options={RIR_CHOICES.map(x => ({ value: String(x), label: x === 0 ? "Failure" : x === 4 ? "4+" : String(x) }))} />
+                        <Segmented label={t("Reps in reserve")} fill value={String(rir)} onChange={x => setRir(Number(x))}
+                            options={RIR_CHOICES.map(x => ({ value: String(x), label: x === 0 ? t("Failure") : x === 4 ? "4+" : String(x) }))} />
                     </div>
                 </Card>
 
                 <div className="tool-main">
                     <div ref={hero}>
-                    <Card as="section" className="tool-hero" aria-live="polite" aria-label="Estimated one rep max">
+                    <Card as="section" className="tool-hero" aria-live="polite" aria-label={t("Estimated one rep max")}>
                         <div className="tool-hero-main">
                             <span className="tool-result-label tool-label-hint">
-                                Estimated 1RM{liftName ? ` · ${liftName}` : ""}
+                                {t("Estimated 1RM")}{liftName ? ` · ${liftName}` : ""}
                                 {est && est.reliability !== "exact" && (
-                                    <InfoHint title="How it's worked out" label="How is this estimated?">
-                                        <p>The average of two standard formulas: Epley gives {round1(est.epley)} kg and Brzycki {round1(est.brzycki)} kg for this set. The ± is how far apart they are.</p>
-                                        {rir > 0 && <p>With {rir} in reserve, it counts as {toFailure} reps to failure.</p>}
+                                    <InfoHint title={t("How it's worked out")} label={t("How is this estimated?")}>
+                                        <p>{t("The average of two standard formulas: Epley gives {value} kg and Brzycki {value2} kg for this set. The ± is how far apart they are.", { value: round1(est.epley), value2: round1(est.brzycki) })}</p>
+                                        {rir > 0 && <p>{t("With {rir} in reserve, it counts as {toFailure} reps to failure.", { rir, toFailure: toFailure ?? "" })}</p>}
                                         <MethodLink to="one-rep-max" />
                                     </InfoHint>
                                 )}
@@ -187,27 +188,27 @@ function OneRepMaxPage() {
                             ) : (
                                 <p className="tool-result-value tool-result-empty">—</p>
                             )}
-                            {newBest !== null && <p className="tool-new-best">A new best: {round1(newBest)} kg over your record, if you hit it.</p>}
+                            {newBest !== null && <p className="tool-new-best">{t("A new best: {value} kg over your record, if you hit it.", { value: round1(newBest) })}</p>}
                             {!est && suggestion && (
                                 <div>
                                     <Button variant="soft" onClick={() => pickExercise(suggestion.exerciseId)}>
-                                        Use {nameOf(suggestion.exerciseId)}, {fmtShortDate(suggestion.recent.date)}
+                                        {t("Use {value}, {value2}", { value: nameOf(suggestion.exerciseId), value2: fmtShortDate(suggestion.recent.date) })}
                                     </Button>
                                 </div>
                             )}
                             {!est && !suggestion && (
                                 <p className="tool-muted">
                                     {!validInput
-                                        ? "Enter a weight and the reps you did."
-                                        : `More than ${MAX_REPS} reps to failure can't give a useful estimate. Use a heavier set.`}
+                                        ? t("Enter a weight and the reps you did.")
+                                        : t("More than {MAX_REPS} reps to failure can't give a useful estimate. Use a heavier set.", { MAX_REPS })}
                                 </p>
                             )}
-                            {est?.reliability === "exact" && <p className="tool-muted">A single rep to failure is your max.</p>}
+                            {est?.reliability === "exact" && <p className="tool-muted">{t("A single rep to failure is your max.")}</p>}
                             {est?.reliability === "rough" && (
-                                <p className="tool-note">Above {RELIABLE_REPS} reps to failure the estimate gets rough. Sets of 3–8 reps give the best one.</p>
+                                <p className="tool-note">{t("Above {RELIABLE_REPS} reps to failure the estimate gets rough. Sets of 3–8 reps give the best one.", { RELIABLE_REPS })}</p>
                             )}
                             {history?.rough && (
-                                <p className="tool-note">You only log this lift above {RELIABLE_REPS} reps, so every estimate for it is rough.</p>
+                                <p className="tool-note">{t("You only log this lift above {RELIABLE_REPS} reps, so every estimate for it is rough.", { RELIABLE_REPS })}</p>
                             )}
                         </div>
                         {bests.length > 0 && <div className="tool-hero-stats"><StatGrid stats={bests} /></div>}
@@ -215,27 +216,27 @@ function OneRepMaxPage() {
                     </div>
 
                     {history && history.sessions.length >= 2 && (
-                        <Card as="section" aria-label={`${liftName} estimated 1RM over time`}>
-                            <CardHeader title="Estimated 1RM over time" />
-                            <E1rmChart sessions={history.sessions} range={range} name={liftName ?? "This lift"} onRange={setRange} />
+                        <Card as="section" aria-label={t("{liftName} estimated 1RM over time", { liftName: liftName ?? "" })}>
+                            <CardHeader title={t("Estimated 1RM over time")} />
+                            <E1rmChart sessions={history.sessions} range={range} name={liftName ?? t("This lift")} onRange={setRange} />
                         </Card>
                     )}
 
-                    <Card as="section" className="tool-table-panel" aria-label="What to lift">
-                        <CardHeader title="What to lift" subtitle={<>For a set of so many reps, leaving so many in reserve. Rounded down to {fmtStep(step)} kg.</>} action={<Segmented label="Round to" size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
+                    <Card as="section" className="tool-table-panel" aria-label={t("What to lift")}>
+                        <CardHeader title={t("What to lift")} subtitle={<>{t("For a set of so many reps, leaving so many in reserve. Rounded down to {value} kg.", { value: fmtStep(step) })}</>} action={<Segmented label={t("Round to")} size="sm" value={String(step)} onChange={s => changeStep(Number(s) as Step)}
                                 options={STEPS.map(s => ({ value: String(s), label: `${fmtStep(s)} kg` }))} />} />
                         {oneRm ? (
-                            <div className="tool-table-scroll" tabIndex={0} role="region" aria-label="Weight per rep count">
+                            <div className="tool-table-scroll" tabIndex={0} role="region" aria-label={t("Weight per rep count")}>
                                 <table className="history-table tool-table" onPointerLeave={() => setHover(null)}>
                                     <thead>
                                         <tr>
-                                            <th>Reps</th>
+                                            <th>{t("Reps")}</th>
                                             {TABLE_RIR.map((x, c) => (
                                                 <th key={x} className={`num${hover?.col === c ? " cross" : ""}`}>
-                                                    {x === 0 ? "To failure" : `${x} RIR`}
+                                                    {x === 0 ? t("To failure") : t("{x} RIR", { x })}
                                                 </th>
                                             ))}
-                                            <th className="num pct" title="The to-failure weight as a share of your 1RM">% 1RM</th>
+                                            <th className="num pct" title={t("The to-failure weight as a share of your 1RM")}>{t("% 1RM")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -249,7 +250,7 @@ function OneRepMaxPage() {
                                                     const rounded = roundDownToStep(kg, step);
                                                     return (
                                                         <td key={x} className={cls} onPointerEnter={() => setHover({ row, col: c })}
-                                                            title={rounded < kg - 0.01 ? `${round1(kg)} kg, rounded down` : undefined}>
+                                                            title={rounded < kg - 0.01 ? t("{value} kg, rounded down", { value: round1(kg) }) : undefined}>
                                                             {kg > 0 ? fmtStep(rounded) : "—"}
                                                         </td>
                                                     );
@@ -261,7 +262,7 @@ function OneRepMaxPage() {
                                 </table>
                             </div>
                         ) : (
-                            <p className="tool-muted">Enter a set to see the weight for any rep count.</p>
+                            <p className="tool-muted">{t("Enter a set to see the weight for any rep count.")}</p>
                         )}
                     </Card>
 

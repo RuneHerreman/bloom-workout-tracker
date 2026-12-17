@@ -140,7 +140,7 @@ function Editor({ kind, recipe, meal, foods }: { kind: Kind; recipe?: FoodData; 
                             onClick={() => setPickingIcon(true)} />
                         <Field label={t("Name")}>
                             <Input type="text" value={name} maxLength={isRecipe ? 120 : 60} onChange={e => setName(e.target.value)}
-                                placeholder={isRecipe ? "Bolognese" : t("Chicken rice bowl")} autoFocus={!existing} />
+                                placeholder={isRecipe ? t("Bolognese") : t("Chicken rice bowl")} autoFocus={!existing} />
                         </Field>
                     </div>
                     <Field label={t("Description")}>

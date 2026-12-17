@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { StickyNote, X } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 interface ExerciseNoteProps {
     value: string;
@@ -10,7 +11,7 @@ interface ExerciseNoteProps {
 }
 
 /** Auto-growing note field shown between an exercise card's header and its sets. */
-function ExerciseNote({ value, onChange, onClose, placeholder = "Cues, setup, how it felt…", autoFocus }: ExerciseNoteProps) {
+function ExerciseNote({ value, onChange, onClose, placeholder = t("Cues, setup, how it felt…"), autoFocus }: ExerciseNoteProps) {
     const ref = useRef<HTMLTextAreaElement>(null);
 
     useLayoutEffect(() => {
@@ -33,7 +34,7 @@ function ExerciseNote({ value, onChange, onClose, placeholder = "Cues, setup, ho
                 maxLength={2000}
                 value={value}
                 placeholder={placeholder}
-                aria-label="Exercise note"
+                aria-label={t("Exercise note")}
                 onChange={e => onChange(e.target.value)}
                 onKeyDown={e => {
                     if (e.key === "Escape" && value.trim() === "") onClose();
@@ -43,7 +44,7 @@ function ExerciseNote({ value, onChange, onClose, placeholder = "Cues, setup, ho
                 type="button"
                 className="exercise-note-remove"
                 tabIndex={-1}
-                aria-label="Remove note"
+                aria-label={t("Remove note")}
                 onClick={() => { onChange(""); onClose(); }}
             >
                 <X size={12} />

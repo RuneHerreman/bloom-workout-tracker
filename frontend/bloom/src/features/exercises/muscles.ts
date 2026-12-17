@@ -1,4 +1,5 @@
-/**
+
+import {t} from "../../i18n/index.ts";/**
  * The muscle tree, as the API's MuscleTree has it: body areas top to bottom, each
  * with the finer muscles in it. An exercise lists an area on its own ("Back": the
  * area in general) or muscles in it ("Lats"); a listed muscle implies its area.
@@ -6,8 +7,8 @@
  */
 export const MUSCLE_TREE: { area: string; muscles: string[] }[] = [
     { area: "Chest", muscles: [] },
-    { area: "Back", muscles: ["Lats", "Traps", "Mid back", "Lower back"] },
-    { area: "Shoulders", muscles: ["Front delts", "Side delts", "Rear delts"] },
+    { area: "Back", muscles: ["Lats", "Traps", t("Mid back"), t("Lower back")] },
+    { area: "Shoulders", muscles: [t("Front delts"), t("Side delts"), t("Rear delts")] },
     { area: "Arms", muscles: ["Biceps", "Triceps", "Forearms"] },
     { area: "Core", muscles: ["Abs", "Obliques"] },
     { area: "Legs", muscles: ["Quads", "Hamstrings", "Glutes", "Adductors", "Abductors", "Calves"] },
@@ -15,9 +16,9 @@ export const MUSCLE_TREE: { area: string; muscles: string[] }[] = [
 
 /** What a muscle is for: shown under its name in the picker. */
 export const MUSCLE_HINTS: Record<string, string> = {
-    "Mid back": "Rhomboids, middle and lower traps",
-    "Lower back": "Spinal erectors",
-    "Traps": "Upper traps",
+    "Mid back": t("Rhomboids, middle and lower traps"),
+    "Lower back": t("Spinal erectors"),
+    "Traps": t("Upper traps"),
 };
 
 /** Older names (exports, imports from other apps), mapped onto the tree. */
@@ -25,8 +26,8 @@ const ALIASES: Record<string, string> = {
     quadriceps: "Quads",
     "upper chest": "Chest",
     "lower chest": "Chest",
-    "upper back": "Mid back",
-    rhomboids: "Mid back",
+    "upper back": t("Mid back"),
+    rhomboids: t("Mid back"),
     trapezius: "Traps",
 };
 
@@ -77,6 +78,6 @@ export const musclesOf = (ex: { targetMuscles: string[] } | undefined): string[]
  * that area, or that muscle's area in general.
  */
 export function covers(trained: string, name: string): boolean {
-    const t = canonicalMuscle(trained), n = canonicalMuscle(name);
-    return t === n || (isArea(n) && areaOf(t) === n) || (isArea(t) && areaOf(n) === t);
+    const entry = canonicalMuscle(trained), n = canonicalMuscle(name);
+    return entry === n || (isArea(n) && areaOf(entry) === n) || (isArea(entry) && areaOf(n) === entry);
 }

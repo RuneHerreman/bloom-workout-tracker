@@ -5,6 +5,7 @@ import TimeChart, { type ChartPoint } from "../../../components/charts/TimeChart
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import { clock, useWorkoutHr } from "../workoutHeartRate.ts";
 import { indexNear } from "../setPeaks.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** A minute either side of an exercise's first and last set peak. */
 const MARGIN_S = 60;
@@ -33,26 +34,26 @@ function ExerciseHeartRate({ exerciseOrder, name }: { exerciseOrder: number; nam
     return (
         <>
             <button ref={ref} type="button" className="exercise-hr-btn" aria-haspopup="dialog" aria-expanded={open}
-                aria-label={`${name} heart rate, set peaks ${range} bpm`} onClick={() => setOpen(true)}>
+                aria-label={t("{name} heart rate, set peaks {range} bpm", { name, range })} onClick={() => setOpen(true)}>
                 <HeartPulse size={14} aria-hidden />{range}
             </button>
             {open && (
-                <Sheet title={`${name} · heart rate`} anchor={ref} onClose={() => setOpen(false)} width={28} panelClassName="exercise-hr-sheet">
+                <Sheet title={t("{name} · heart rate", { name })} anchor={ref} onClose={() => setOpen(false)} width={28} panelClassName="exercise-hr-sheet">
                     <div className="exercise-hr">
                         <ChartReadout
-                            rest={{ label: "Set peaks", value: range, unit: "bpm" }}
+                            rest={{ label: t("Set peaks"), value: range, unit: "bpm" }}
                             hovered={picked ? { label: clock(picked.t), value: String(picked.values.v), unit: "bpm" } : null} />
                         {points.length > 1 && (
-                            <TimeChart points={points} span={points[1].t - points[0].t} selected={selected} onSelect={setSelected} label={`${name} heart rate`} height={170}
+                            <TimeChart points={points} span={points[1].t - points[0].t} selected={selected} onSelect={setSelected} label={t("{name} heart rate", { name })} height={170}
                                 ticks={[points[0], points[points.length - 1]].map(p => ({ t: p.t, label: clock(p.t) }))}
                                 markers={mine.map((p, i) => ({ index: indexNear(slice, p.second), label: String(i + 1) }))}
-                                series={[{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true }]} />
+                                series={[{ key: "v", label: t("Heart rate"), kind: "line", color: "var(--chart-1)", gaps: true }]} />
                         )}
                         {/* One small tile per set, numbered like the pins above. */}
                         <dl className="hr-set-tiles">
                             {mine.map((p, i) => (
                                 <div key={p.setOrder} className="hr-set-tile">
-                                    <dt className="hr-set-tile-label">Set {i + 1}</dt>
+                                    <dt className="hr-set-tile-label">{t("Set {value}", { value: i + 1 })}</dt>
                                     <dd className="hr-set-tile-value">{hr.bpmOf(p.exerciseOrder, p.setOrder) ?? "–"}<span> bpm</span></dd>
                                 </div>
                             ))}

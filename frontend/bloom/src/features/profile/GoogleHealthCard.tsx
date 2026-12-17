@@ -8,10 +8,11 @@ import { useFeature } from "../../context/PreferencesContext.tsx";
 import GoogleLogo from "./GoogleLogo.tsx";
 import SourceInboxRules from "./SourceInboxRules.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 const RESULT_MESSAGES: Record<string, string> = {
-    "missing-scope": "Google Health wasn't connected: allow access to activity, sleep and health metrics when approving.",
-    denied: "Google Health wasn't connected: the request was cancelled.",
+    "missing-scope": t("Google Health wasn't connected: allow access to activity, sleep and health metrics when approving."),
+    denied: t("Google Health wasn't connected: the request was cancelled."),
 };
 
 const when = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
@@ -35,8 +36,8 @@ function GoogleHealthCard() {
         const params = new URLSearchParams(window.location.search);
         const result = params.get("google-health");
         if (result) {
-            if (result === "connected") setNotice("Google Health connected. Your history is importing; it shows up in Insights in a few minutes.");
-            else setError(RESULT_MESSAGES[result] ?? "Google Health wasn't connected.");
+            if (result === "connected") setNotice(t("Google Health connected. Your history is importing; it shows up in Insights in a few minutes."));
+            else setError(RESULT_MESSAGES[result] ?? t("Google Health wasn't connected."));
             params.delete("google-health");
             const rest = params.toString();
             window.history.replaceState({}, "", window.location.pathname + (rest ? `?${rest}` : ""));
@@ -50,7 +51,7 @@ function GoogleHealthCard() {
         try {
             window.location.href = await getGoogleHealthAuthUrl();
         } catch {
-            setError("Couldn't start connecting to Google Health.");
+            setError(t("Couldn't start connecting to Google Health."));
         }
     }
 
@@ -61,10 +62,10 @@ function GoogleHealthCard() {
         try {
             const r = await syncGoogleHealth();
             const total = r.steps + r.sleep + r.heart + (r.body ?? 0) + (r.exercise ?? 0);
-            setNotice(!status?.lastSyncedAt ? "Importing your history in the background. Check back in a few minutes." : total === 0 ? "Already up to date." : `Updated ${r.steps} days of steps, ${r.sleep} nights of sleep, ${r.heart} days of heart data and ${r.body ?? 0} weigh-ins. ${r.exercise ?? 0} new workouts.`);
+            setNotice(!status?.lastSyncedAt ? t("Importing your history in the background. Check back in a few minutes.") : total === 0 ? t("Already up to date.") : t("Updated {steps} days of steps, {sleep} nights of sleep, {heart} days of heart data and {value} weigh-ins. {value2} new workouts.", { steps: r.steps, sleep: r.sleep, heart: r.heart, value: r.body ?? 0, value2: r.exercise ?? 0 }));
             setStatus(await getGoogleHealthStatus());
         } catch (e) {
-            setError((e as { error?: string })?.error ?? "Sync failed. Try again, or connect Google Health again.");
+            setError((e as { error?: string })?.error ?? t("Sync failed. Try again, or connect Google Health again."));
         } finally {
             setBusy(false);
         }
@@ -76,11 +77,11 @@ function GoogleHealthCard() {
         try {
             await disconnectGoogleHealth(deleteData);
             setStatus({ ...status!, connected: false, connectedAt: null, lastSyncedAt: null, webhooks: false });
-            setNotice(deleteData ? "Google Health disconnected and its data deleted." : "Google Health disconnected. Your imported data stays.");
+            setNotice(deleteData ? t("Google Health disconnected and its data deleted.") : t("Google Health disconnected. Your imported data stays."));
             setConfirming(false);
             setDeleteData(false);
         } catch {
-            setError("Couldn't disconnect Google Health.");
+            setError(t("Couldn't disconnect Google Health."));
         } finally {
             setBusy(false);
         }
@@ -89,14 +90,14 @@ function GoogleHealthCard() {
     return (
         <>
             <SettingRow icon={<span className="app-logo google" aria-hidden><GoogleLogo /></span>}
-                label="Google Health"
+                label={t("Google Health")}
                 hint={status.connected
-                    ? `Connected${status.connectedAt ? ` ${when(status.connectedAt)}` : ""} · ${status.webhooks ? "live" : "syncs every 15 min"}`
-                    : "Steps, sleep, heart rate and weight"}
+                    ? `${status.connectedAt ? t("Connected {date}", { date: when(status.connectedAt) }) : t("Connected")} · ${status.webhooks ? t("live") : t("syncs every 15 min")}`
+                    : t("Steps, sleep, heart rate and weight")}
                 control={status.connected ? <>
-                    <Button size="sm" icon={<RefreshCw aria-hidden />} busy={busy && !confirming} onClick={sync}>Sync now</Button>
-                    <Button size="sm" variant="danger-ghost" disabled={busy} onClick={() => setConfirming(true)}>Disconnect</Button>
-                </> : <Button size="sm" onClick={connect}>Connect</Button>} />
+                    <Button size="sm" icon={<RefreshCw aria-hidden />} busy={busy && !confirming} onClick={sync}>{t("Sync now")}</Button>
+                    <Button size="sm" variant="danger-ghost" disabled={busy} onClick={() => setConfirming(true)}>{t("Disconnect")}</Button>
+                </> : <Button size="sm" onClick={connect}>{t("Connect")}</Button>} />
             {error && <div className="error-banner">{error}</div>}
 
             {status.connected && (
@@ -105,12 +106,12 @@ function GoogleHealthCard() {
             )}
 
             {confirming && (
-                <div className="profile-confirm" role="group" aria-label="Disconnect Google Health">
-                    <p>Bloom stops syncing. What it imported stays unless you tick the box.</p>
-                    <Checkbox label="Also delete what Google Health imported" checked={deleteData} onChange={e => setDeleteData(e.target.checked)} />
+                <div className="profile-confirm" role="group" aria-label={t("Disconnect Google Health")}>
+                    <p>{t("Bloom stops syncing. What it imported stays unless you tick the box.")}</p>
+                    <Checkbox label={t("Also delete what Google Health imported")} checked={deleteData} onChange={e => setDeleteData(e.target.checked)} />
                     <div className="profile-form-actions">
-                        <Button variant="ghost" disabled={busy} onClick={() => { setConfirming(false); setDeleteData(false); }}>Cancel</Button>
-                        <Button variant="danger" busy={busy} onClick={disconnect}>Disconnect</Button>
+                        <Button variant="ghost" disabled={busy} onClick={() => { setConfirming(false); setDeleteData(false); }}>{t("Cancel")}</Button>
+                        <Button variant="danger" busy={busy} onClick={disconnect}>{t("Disconnect")}</Button>
                     </div>
                 </div>
             )}

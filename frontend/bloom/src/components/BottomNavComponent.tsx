@@ -52,11 +52,11 @@ export default function MobileNavComponent() {
 
     // With nutrition off, Insights takes Food's tab.
     const fourth: Tab = nutritionOn
-        ? { to: "/food", label: "Food", icon: Apple }
-        : { to: "/insights", label: "Insights", icon: TrendingUp };
+        ? { to: "/food", label: t("Food"), icon: Apple }
+        : { to: "/insights", label: t("Insights"), icon: TrendingUp };
     const tabs = ["/dashboard", "/logbook", fourth.to];
     const groups = visibleGroups(m => preferences.modules[m], tabs);
-    const moreActive = !tabs.some(t => pathname.startsWith(t)) && pathname !== "/";
+    const moreActive = !tabs.some(entry => pathname.startsWith(entry)) && pathname !== "/";
 
     const go = (to: string, state?: unknown) => () => { close(); navigate(to, { state }); };
     const actions: LogAction[] = [

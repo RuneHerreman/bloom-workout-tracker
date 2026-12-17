@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { ServingSizeData } from "../types.ts";
 import type { AmountUnit } from "../foodMath.ts";
 import Select from "../../../components/ui/Select.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface AmountFieldsProps {
     quantity: string;
@@ -28,19 +29,19 @@ function AmountFields({ quantity, onQuantity, unit, onUnit, servings, onNewPorti
     return (
         <div className={`food-amount${error ? " has-error" : ""}`}>
             <div className="food-amount-field">
-                <label className="sr-only" htmlFor={`${id}-q`}>Amount</label>
+                <label className="sr-only" htmlFor={`${id}-q`}>{t("Amount")}</label>
                 <input id={`${id}-q`} type="text" inputMode="decimal" autoComplete="off" value={quantity}
                     aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}
                     onChange={e => { const v = e.target.value.replace(/\s/g, ""); if (NUMBER_RE.test(v)) onQuantity(v); }}
                     autoFocus={autoFocus} onFocus={e => e.target.select()} />
-                <Select bare id={`${id}-u`} aria-label="Unit" value={value} onChange={v => {
+                <Select bare id={`${id}-u`} aria-label={t("Unit")} value={value} onChange={v => {
                     if (v === "new") { onNewPortion?.(); return; }
                     const serving = servings.find(s => `s:${s.name}` === v);
                     onUnit(serving ? { kind: "serving", serving } : { kind: "grams" });
                 }} options={[
                     { value: "g", label: "grams" },
                     ...servings.map(s => ({ value: `s:${s.name}`, label: `${s.name} (${s.grams} g)` })),
-                    ...(onNewPortion ? [{ value: "new", label: "New portion…" }] : []),
+                    ...(onNewPortion ? [{ value: "new", label: t("New portion…") }] : []),
                 ]} />
             </div>
             {error && <span id={`${id}-error`} className="food-field-error food-amount-error" role="alert">{error}</span>}

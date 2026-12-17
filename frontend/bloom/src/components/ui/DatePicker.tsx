@@ -5,17 +5,18 @@ import Sheet from "./Sheet.tsx";
 import { formatDate, nativeDatePicker } from "./pickers.ts";
 import "./ui.css";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 // Dates are local yyyy-MM-dd strings, like the native date input's value; weeks start on Monday.
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const parts = (s: string) => { const [y, m, d] = s.split("-").map(Number); return { y, m: m - 1, d }; };
 const valid = (s: string | null | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const todayIso = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
+const todayIso = () => { const entry = new Date(); return iso(entry.getFullYear(), entry.getMonth(), entry.getDate()); };
 const daysIn = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 /** The same day `by` days (or months) later, clamped to the month's length. */
-const addDays = (s: string, by: number) => { const { y, m, d } = parts(s); const t = new Date(y, m, d + by); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
-const addMonths = (s: string, by: number) => { const { y, m, d } = parts(s); const t = new Date(y, m + by, 1); return iso(t.getFullYear(), t.getMonth(), Math.min(d, daysIn(t.getFullYear(), t.getMonth()))); };
+const addDays = (s: string, by: number) => { const { y, m, d } = parts(s); const entry = new Date(y, m, d + by); return iso(entry.getFullYear(), entry.getMonth(), entry.getDate()); };
+const addMonths = (s: string, by: number) => { const { y, m, d } = parts(s); const entry = new Date(y, m + by, 1); return iso(entry.getFullYear(), entry.getMonth(), Math.min(d, daysIn(entry.getFullYear(), entry.getMonth()))); };
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(locale(), { month: "short" }));
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -77,7 +78,9 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
     const heading = view === "days" ? `${new Date(y, m, 1).toLocaleDateString(locale(), { month: "long" })} ${y}`
         : view === "months" ? String(y) : `${yearsFrom} – ${yearsFrom + 11}`;
     const shift = (dir: -1 | 1) => move(view === "days" ? addMonths(focus, dir) : view === "months" ? addMonths(focus, 12 * dir) : addMonths(focus, 144 * dir));
-    const stepLabel = (dir: -1 | 1) => `${dir < 0 ? "Previous" : "Next"} ${view === "days" ? "month" : view === "months" ? "year" : "years"}`;
+    const stepLabel = (dir: -1 | 1) => view === "days" ? (dir < 0 ? t("Previous month") : t("Next month"))
+        : view === "months" ? (dir < 0 ? t("Previous year") : t("Next year"))
+        : (dir < 0 ? t("Previous years") : t("Next years"));
 
     return (
         <div className="ui-cal">
@@ -143,8 +146,8 @@ export function DateSheet({ anchor, title, value, onPick, onClose, min, max, wee
         <Sheet title={title} anchor={anchor} onClose={onClose} width={17.5} menu>
             <Calendar value={value} min={min} max={max} week={week} onPick={d => { onPick(d); onClose(); }} />
             <div className="ui-cal-foot">
-                {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}>Clear</button> : <span />}
-                {todayOk && <button type="button" className="ui-cal-link" onClick={() => { onPick(today); onClose(); }}>Today</button>}
+                {clearable && value ? <button type="button" className="ui-cal-link" onClick={() => { onPick(""); onClose(); }}>{t("Clear")}</button> : <span />}
+                {todayOk && <button type="button" className="ui-cal-link" onClick={() => { onPick(today); onClose(); }}>{t("Today")}</button>}
             </div>
         </Sheet>
     );
@@ -173,7 +176,7 @@ interface DatePickerProps {
  * On a touch screen it's the native date input (the phone's wheel). `value` is yyyy-MM-dd or "".
  */
 const DatePicker = forwardRef<HTMLButtonElement | HTMLInputElement, DatePickerProps>(function DatePicker(
-    { value, onChange, min, max, required, disabled, size, bare, placeholder = "Pick a date", className, id, ...aria }, ref) {
+    { value, onChange, min, max, required, disabled, size, bare, placeholder = t("Pick a date"), className, id, ...aria }, ref) {
     const field = useField();
     const [native] = useState(nativeDatePicker);
     const [open, setOpen] = useState(false);
@@ -189,7 +192,7 @@ const DatePicker = forwardRef<HTMLButtonElement | HTMLInputElement, DatePickerPr
                 onChange={e => onChange(e.target.value)} />
         );
     }
-    const label = aria["aria-label"] ?? "Pick a date";
+    const label = aria["aria-label"] ?? t("Pick a date");
     return (
         <>
             <button ref={button} type="button" id={id ?? field?.id} className={`${cls} ui-date-drawn`} disabled={disabled}

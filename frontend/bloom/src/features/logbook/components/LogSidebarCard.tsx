@@ -4,6 +4,7 @@ import type { LoggedWorkout } from "../api.ts";
 import { cardioSummary, relativeDate } from "../logbookUtils.ts";
 import { isWorkingStrengthSet } from "../../insights/analysis.ts";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface LogSidebarCardProps {
     log: LoggedWorkout;
@@ -30,10 +31,10 @@ function LogSidebarCard({ log, colorClass, isActive, isDraft, sync, onSelect, ch
         <div className={`sidebar-card ${colorClass}${isActive && checked === undefined ? " active" : ""}${isDraft ? " draft" : ""}${checked ? " checked" : ""}`} data-id={log.id} onClick={() => onSelect(log.id)}>
             {checked === undefined
                 ? <span className={`type-dot ${colorClass}`} data-label={TYPE_LABELS[colorClass]} />
-                : <Checkbox checked={checked} aria-label={`Select ${log.name || "Untitled workout"}`} onClick={e => e.stopPropagation()} onChange={() => onSelect(log.id)} />}
-            <p className="sidebar-card-name">{log.name || "Untitled workout"}</p>
+                : <Checkbox checked={checked} aria-label={t("Select {name}", { name: log.name || t("Untitled workout") })} onClick={e => e.stopPropagation()} onChange={() => onSelect(log.id)} />}
+            <p className="sidebar-card-name">{log.name || t("Untitled workout")}</p>
             <span className="sidebar-card-meta">
-                {isDraft ? <span className="draft-badge">Draft</span> : sync && sync !== "synced" ? <SyncBadge state={sync} compact /> : relativeDate(log.loggedAt)} · {cardio ?? `${exerciseCount} ex · ${setCount} set${setCount !== 1 ? "s" : ""}`}
+                {isDraft ? <span className="draft-badge">{t("Draft")}</span> : sync && sync !== "synced" ? <SyncBadge state={sync} compact /> : relativeDate(log.loggedAt)} · {cardio ?? (setCount === 1 ? t("{exerciseCount} ex · {setCount} set", { exerciseCount, setCount }) : t("{exerciseCount} ex · {setCount} sets", { exerciseCount, setCount }))}
             </span>
         </div>
     );

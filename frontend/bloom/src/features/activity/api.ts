@@ -2,6 +2,7 @@ import { fetchFromServer, type ApiError } from "../../assets/js/data/apiClient.t
 import type { components } from "../../assets/js/data/api.gen.ts";
 import { onZonesChanged } from "../zones/api.ts";
 import { normalizeStreams, type Streams } from "./activityData.ts";
+import {t} from "../../i18n/index.ts";
 
 type StreamsDto = components["schemas"]["GetRouteStreamsOutput"];
 
@@ -38,8 +39,8 @@ export async function setHeartRateGapFill(workoutId: string, fill: boolean, exer
 /** The message for a failed load: a route file the server couldn't read (422) says why. */
 export function routeError(e: unknown): string {
     const err = e as ApiError | undefined;
-    if (err?.status === 422) return `Bloom couldn't read this workout's route file. ${err.error}`;
-    return err?.error ?? "Couldn't load this activity.";
+    if (err?.status === 422) return t("Bloom couldn't read this workout's route file. {error}", { error: err.error ?? "" });
+    return err?.error ?? t("Couldn't load this activity.");
 }
 
 export function isNotFound(e: unknown): boolean {

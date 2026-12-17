@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { onSwrInvalidated } from "../../../utils/swrCache.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Every answer this session by key, so going back to a range already seen (1W, 1M, 1W) never asks again. Any write empties it. */
 const seen = new Map<string, unknown>();
@@ -40,7 +41,7 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>, initial?:
         let live = true;
         fetchOnce(key, load).then(
             data => { if (live) setState({ key, data }); },
-            e => { if (live) setState({ key, error: e instanceof Error ? e.message : "Couldn't load this." }); });
+            e => { if (live) setState({ key, error: e instanceof Error ? e.message : t("Couldn't load this.") }); });
         return () => { live = false; };
         // `load` is rebuilt every render; the key says when it means something new.
         // eslint-disable-next-line react-hooks/exhaustive-deps

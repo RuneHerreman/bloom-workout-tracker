@@ -6,14 +6,15 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import "../../assets/css/tools-shared.css";
 import "./body.css";
 import DatePicker from "../../components/ui/DatePicker.tsx";
+import {t} from "../../i18n/index.ts";
 
 const MIN_KG = 20, MAX_KG = 400, MIN_BF = 3, MAX_BF = 70;
 
 /** Accepts "78.4" and "78,4"; empty is null, junk is NaN. */
 function parse(v: string): number | null {
-    const t = v.trim().replace(",", ".");
-    if (t === "") return null;
-    return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+    const each = v.trim().replace(",", ".");
+    if (each === "") return null;
+    return /^\d+(\.\d+)?$/.test(each) ? Number(each) : NaN;
 }
 
 const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -70,9 +71,9 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
         e.preventDefault();
         if (state === "saving") return;
         const kg = parse(weight), bf = parse(bodyFat);
-        if (kg === null || Number.isNaN(kg) || kg < MIN_KG || kg > MAX_KG) { setError(`Enter a weight between ${MIN_KG} and ${MAX_KG} kg.`); return; }
-        if (bf !== null && (Number.isNaN(bf) || bf < MIN_BF || bf > MAX_BF)) { setError(`Body fat must be between ${MIN_BF} and ${MAX_BF}%.`); return; }
-        if (!date || date > localToday()) { setError("Pick today or an earlier day."); return; }
+        if (kg === null || Number.isNaN(kg) || kg < MIN_KG || kg > MAX_KG) { setError(t("Enter a weight between {MIN_KG} and {MAX_KG} kg.", { MIN_KG, MAX_KG })); return; }
+        if (bf !== null && (Number.isNaN(bf) || bf < MIN_BF || bf > MAX_BF)) { setError(t("Body fat must be between {MIN_BF} and {MAX_BF}%.", { MIN_BF, MAX_BF })); return; }
+        if (!date || date > localToday()) { setError(t("Pick today or an earlier day.")); return; }
 
         setError(null);
         setState("saving");
@@ -83,7 +84,7 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
             window.setTimeout(() => setOpen(false), 900);
         } catch (err) {
             setState("idle");
-            setError((err as { error?: string })?.error ?? "Couldn't save, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't save, try again."));
         }
     }
 
@@ -97,28 +98,28 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
                 aria-expanded={open}
                 onClick={() => (open ? setOpen(false) : openPopover())}
             >
-                <Scale size={15} /> Log weight
+                <Scale size={15} />{" "}{t("Log weight")}
             </button>
 
             {open && (
-                <Sheet title="Log weight"
+                <Sheet title={t("Log weight")}
                     anchor={triggerRef} width={19} onClose={() => setOpen(false)}>
                 <form className="log-weight-form" onSubmit={submit} noValidate>
-                    {last && <p className="log-weight-last">Last: {fmt(last.weightKg)} kg · {formatEntryDate(last.date)}</p>}
+                    {last && <p className="log-weight-last">{t("Last: {value} kg · {value2}", { value: fmt(last.weightKg), value2: formatEntryDate(last.date) })}</p>}
 
                     <div className="log-weight-fields">
                         <label className="tool-field">
-                            <span>Weight</span>
+                            <span>{t("Weight")}</span>
                             <span className="tool-input-unit">
-                                <input ref={weightRef} type="text" inputMode="decimal" autoComplete="off" aria-label="Weight in kg"
+                                <input ref={weightRef} type="text" inputMode="decimal" autoComplete="off" aria-label={t("Weight in kg")}
                                     value={weight} onChange={e => setWeight(e.target.value)} placeholder="0" />
                                 <span aria-hidden>kg</span>
                             </span>
                         </label>
                         <label className="tool-field">
-                            <span>Body fat <em>optional</em></span>
+                            <span>{t("Body fat")}{" "}<em>{t("optional")}</em></span>
                             <span className="tool-input-unit">
-                                <input type="text" inputMode="decimal" autoComplete="off" aria-label="Body fat in percent"
+                                <input type="text" inputMode="decimal" autoComplete="off" aria-label={t("Body fat in percent")}
                                     value={bodyFat} onChange={e => setBodyFat(e.target.value)}
                                     placeholder={!hideNumbers && sameDay?.bodyFatPct != null ? fmt(sameDay.bodyFatPct) : lastBodyFat != null ? fmt(lastBodyFat) : "—"} />
                                 <span aria-hidden>%</span>
@@ -127,21 +128,21 @@ function LogWeightButton({ onLogged, className = "", initiallyOpen = false }: Lo
                     </div>
 
                     <div className="tool-field">
-                        <span aria-hidden>Day</span>
-                        <DatePicker value={date} max={localToday()} required onChange={setDate} aria-label="Day" />
+                        <span aria-hidden>{t("Day")}</span>
+                        <DatePicker value={date} max={localToday()} required onChange={setDate} aria-label={t("Day")} />
                     </div>
 
                     {sameDay && (
                         <p className="log-weight-note">
-                            Replaces {fmt(sameDay.weightKg)} kg on this day{sameDay.bodyFatPct != null ? `; body fat stays ${fmt(sameDay.bodyFatPct)}% unless you enter one` : ""}.
+                            {t("Replaces {value} kg on this day", { value: fmt(sameDay.weightKg) })}{sameDay.bodyFatPct != null ? t("; body fat stays {value}% unless you enter one", { value: fmt(sameDay.bodyFatPct) }) : ""}.
                         </p>
                     )}
                     {error && <p className="log-weight-error" role="alert">{error}</p>}
 
                     <div className="log-weight-actions">
-                        <button type="button" className="log-weight-cancel" onClick={() => setOpen(false)}>Cancel</button>
+                        <button type="button" className="log-weight-cancel" onClick={() => setOpen(false)}>{t("Cancel")}</button>
                         <button type="submit" className="button-component green" disabled={state !== "idle"}>
-                            {state === "saved" ? "Saved" : state === "saving" ? "Saving…" : "Save"}
+                            {state === "saved" ? t("Saved") : state === "saving" ? t("Saving…") : t("Save")}
                         </button>
                     </div>
                 </form>

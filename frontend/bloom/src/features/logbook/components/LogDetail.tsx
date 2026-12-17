@@ -43,6 +43,7 @@ import { recentExerciseIds } from "../../quicklog/match.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import DatePicker from "../../../components/ui/DatePicker.tsx";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 const NO_LOGS: LoggedWorkout[] = [];
 
@@ -161,7 +162,7 @@ function LogDetail({
     const hrSets = useMemo(() => log.exercises.flatMap(e => e.sets
         .filter(s => s.type !== "Cardio")
         .map(s => ({
-            exerciseOrder: e.order, setOrder: s.order, marker: s.marker, name: exercises[e.exerciseId]?.name ?? "Exercise",
+            exerciseOrder: e.order, setOrder: s.order, marker: s.marker, name: exercises[e.exerciseId]?.name ?? t("Exercise"),
             detail: [s.weight != null && `${s.weight} ${(s.weightUnit ?? "kg").toLowerCase()}`, s.reps != null && `× ${s.reps}`, s.duration].filter(Boolean).join(" "),
         }))), [log.exercises, exercises]);
     const workoutHr = useMemo((): WorkoutHr | null => {
@@ -352,27 +353,27 @@ function LogDetail({
         setSwapped(n => n + 1);
         setLastAddedOrder(null);
 
-        let message = `Swapped for ${replacement.name}`;
+        let message = t("Swapped for {name}", { name: replacement.name });
         let undoTemplate: (() => Promise<unknown>) | undefined;
         if (alsoTemplate && log.templateId) {
             try {
-                const t = await getTemplate(log.templateId);
-                if (t.exercises.some(e => e.exerciseId === replacement.id)) message += ". The template already has it.";
+                const thing = await getTemplate(log.templateId);
+                if (thing.exercises.some(e => e.exerciseId === replacement.id)) message += ". The template already has it.";
                 else {
-                    await updateTemplate(t.id, t.name, t.exercises.map(e =>
+                    await updateTemplate(thing.id, thing.name, thing.exercises.map(e =>
                         e.exerciseId === old.exerciseId ? { ...e, exerciseId: replacement.id, note: null, gear: [] } : e));
-                    undoTemplate = () => updateTemplate(t.id, t.name, t.exercises);
-                    message += ", in the template too";
+                    undoTemplate = () => updateTemplate(thing.id, thing.name, thing.exercises);
+                    message += t(", in the template too");
                 }
             } catch {
-                message += " for today. The template couldn't be changed.";
+                message += t(" for today. The template couldn't be changed.");
             }
         }
         showToast({
-            message, actionLabel: "Undo", onAction: async () => {
+            message, actionLabel: t("Undo"), onAction: async () => {
                 setLogExercises(before);
                 setSwapped(n => n + 1);
-                await undoTemplate?.().catch(() => setError("The template couldn't be changed back."));
+                await undoTemplate?.().catch(() => setError(t("The template couldn't be changed back.")));
             },
         });
     }
@@ -397,7 +398,7 @@ function LogDetail({
             onSessionRpeChange?.(log.id, next);
         } catch (e) {
             setSessionRpe(before);
-            setError(e instanceof Error ? e.message : "Couldn't save the rating");
+            setError(e instanceof Error ? e.message : t("Couldn't save the rating"));
         }
     }
 
@@ -408,9 +409,9 @@ function LogDetail({
         try {
             const missing = findMissingReps(logExercises);
             if (missing) {
-                const name = exercises[missing.exercise.exerciseId]?.name ?? "An exercise";
+                const name = exercises[missing.exercise.exerciseId]?.name ?? t("An exercise");
                 const n = workingSetNumbers(missing.exercise.sets)[missing.setIndex];
-                setError(`${name}: fill in the reps for ${n ? `set ${n}` : "the warm-up set"}, or remove it.`);
+                setError(n ? t("{name}: fill in the reps for set {n}, or remove it.", { name, n }) : t("{name}: fill in the reps for the warm-up set, or remove it.", { name }));
                 // Take the user to the empty field; the banner is out of sight when scrolled down.
                 const row = document.querySelectorAll(`[data-exercise-id="${missing.exercise.order}"] .set-row`)[missing.setIndex];
                 row?.querySelector<HTMLInputElement>("input")?.focus();
@@ -429,7 +430,7 @@ function LogDetail({
                 return;
             }
             const loaded = withLoads(cleaned, exercises, bodyKg);
-            const finalName = name.trim() || "Untitled workout";
+            const finalName = name.trim() || t("Untitled workout");
             if (isDraft) {
                 const result = await saveNewLog(finalName, cleaned, note || null, loggedAt, log.templateId);
                 const id = result.status === "synced" ? result.id : result.entry.clientId;
@@ -440,7 +441,7 @@ function LogDetail({
             setLogExercises(cleaned);
             onSave(log.id, finalName, loggedAt, note || null, loaded);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Failed to save log");
+            setError(e instanceof Error ? e.message : t("Failed to save log"));
         } finally {
             setSaving(false);
         }
@@ -473,7 +474,7 @@ function LogDetail({
 
             {showSticky && canSave && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
-                    <Button text="Save" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                    <Button text={t("Save")} style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
                     {/* The banner is out of sight here, and Save would seem to do nothing. */}
                     {error && <p className="error-banner sticky-save-error" aria-hidden>{error}</p>}
                 </div>
@@ -481,14 +482,14 @@ function LogDetail({
             <div className="detail-header">
                 <div className="log-detail-title-group">
                     {readOnly ? (
-                        <h1 className="template-title-input log-read-title">{name || "Untitled workout"}</h1>
+                        <h1 className="template-title-input log-read-title">{name || t("Untitled workout")}</h1>
                     ) : (
                         <input
                             ref={titleInputRef}
                             className="template-title-input"
                             value={name}
-                            placeholder="Name this workout"
-                            aria-label="Workout name"
+                            placeholder={t("Name this workout")}
+                            aria-label={t("Workout name")}
                             onChange={e => setName(e.target.value)}
                         />
                     )}
@@ -496,18 +497,18 @@ function LogDetail({
                         {readOnly ? (
                             <span className="log-read-date">{formatDate(currentLoggedAt())}</span>
                         ) : (
-                        <DatePicker bare required className="log-date-input" aria-label="Workout date" value={date}
+                        <DatePicker bare required className="log-date-input" aria-label={t("Workout date")} value={date}
                             onChange={v => { setDateIncomplete(!v); if (v) setDate(v); }} />
                         )}
                         {!readOnly && (timeOpen || time !== initialTime ? (
-                            <input type="time" className="log-date-input log-time-input" aria-label="Workout time" value={time}
+                            <input type="time" className="log-date-input log-time-input" aria-label={t("Workout time")} value={time}
                                 autoFocus={timeOpen && time === initialTime} onChange={e => e.target.value && setTime(e.target.value)} />
                         ) : (
-                            <UiButton variant="ghost" size="sm" icon={<Clock aria-hidden />} onClick={() => setTimeOpen(true)}>Time</UiButton>
+                            <UiButton variant="ghost" size="sm" icon={<Clock aria-hidden />} onClick={() => setTimeOpen(true)}>{t("Time")}</UiButton>
                         ))}
                         {isDraft && (
-                            <span className="draft-badge" title="Kept on this device until you save">
-                                Draft · not saved yet
+                            <span className="draft-badge" title={t("Kept on this device until you save")}>
+                                {t("Draft · not saved yet")}
                             </span>
                         )}
                         {syncState && <SyncBadge state={syncState} />}
@@ -516,18 +517,18 @@ function LogDetail({
                 <div className="actions-row" ref={actionsRef}>
                     {readOnly ? (
                         <>
-                            {canSave && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>Save</UiButton>}
-                            {!unsynced && <UiButton icon={<Pencil aria-hidden />} onClick={() => setReadOnly(false)}>Edit</UiButton>}
+                            {canSave && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} onClick={handleSave}>{t("Save")}</UiButton>}
+                            {!unsynced && <UiButton icon={<Pencil aria-hidden />} onClick={() => setReadOnly(false)}>{t("Edit")}</UiButton>}
                         </>
                     ) : (
                         <>
-                            {!isDraft && <UiButton variant="ghost" iconOnly label="Compact view" icon={<Rows3 aria-hidden />} onClick={() => setReadOnly(true)} />}
-                            {(canSave || isDraft) && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>Save</UiButton>}
+                            {!isDraft && <UiButton variant="ghost" iconOnly label={t("Compact view")} icon={<Rows3 aria-hidden />} onClick={() => setReadOnly(true)} />}
+                            {(canSave || isDraft) && <UiButton variant="primary" icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>{t("Save")}</UiButton>}
                         </>
                     )}
                     <Menu actions={[
-                        { label: "Create template from log", icon: <BookmarkPlus size={16} />, onSelect: () => onCreateTemplate(name, resolveHints(logExercises)) },
-                        { label: isDraft ? "Discard draft" : unsynced ? "Discard unsynced log" : "Delete log", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(log.id) },
+                        { label: t("Create template from log"), icon: <BookmarkPlus size={16} />, onSelect: () => onCreateTemplate(name, resolveHints(logExercises)) },
+                        { label: isDraft ? t("Discard draft") : unsynced ? t("Discard unsynced log") : t("Delete log"), icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(log.id) },
                     ]} />
                 </div>
             </div>
@@ -566,8 +567,8 @@ function LogDetail({
                             <textarea
                                 className="log-note-area"
                                 rows={1}
-                                aria-label="Workout note"
-                                placeholder="Add a note about this workout…"
+                                aria-label={t("Workout note")}
+                                placeholder={t("Add a note about this workout…")}
                                 value={note}
                                 onChange={e => setNote(e.target.value)}
                             />
@@ -609,7 +610,7 @@ function LogDetail({
                         </div>
                         <DragOverlay modifiers={overlayModifiers}>
                             {activeExercise && (
-                                <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? "Exercise"} sets={activeExercise.sets.length} />
+                                <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? t("Exercise")} sets={activeExercise.sets.length} />
                             )}
                         </DragOverlay>
                     </DndContext>
@@ -617,11 +618,11 @@ function LogDetail({
 
                     {logExercises.length === 0 && (
                         <div className="log-empty-exercises">
-                            <p>No exercises yet.</p>
-                            <p>Add one and last time's numbers show in grey; leave a field empty to keep them.</p>
+                            <p>{t("No exercises yet.")}</p>
+                            <p>{t("Add one and last time's numbers show in grey; leave a field empty to keep them.")}</p>
                         </div>
                     )}
-                    <Button text="Add exercise" style="grey" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)} />
+                    <Button text={t("Add exercise")} style="grey" icon={<Plus size={15} />} onClick={() => setAddExerciseOpen(true)} />
                     </>)}
                 </div>
             </div>

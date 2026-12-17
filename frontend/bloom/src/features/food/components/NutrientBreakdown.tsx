@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { NutrientData, NutrientsData, NutrientTargetsData, NutritionTargetsData } from "../types.ts";
 import { getNutrients, getNutrientTargets } from "../api.ts";
 import { formatKcal } from "../foodMath.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Below this share of the calories a nutrient's amount is marked partial: it's what some foods had, not the whole. */
 const PARTIAL = 0.8;
@@ -12,12 +13,12 @@ const GOAL_AT = 0.6;
 /** MacroFactor's sections; energy is a single row, so it goes on top without a heading of its own. */
 const GROUPS: { group: NutrientData["group"]; title: string | null; cls: string }[] = [
     { group: "Energy", title: null, cls: "energy" },
-    { group: "Carbs", title: "Carb breakdown", cls: "carbs" },
-    { group: "Fat", title: "Fat breakdown", cls: "fat" },
-    { group: "Protein", title: "Protein breakdown", cls: "protein" },
-    { group: "Vitamins", title: "Vitamins", cls: "vitamins" },
-    { group: "Minerals", title: "Minerals", cls: "minerals" },
-    { group: "Other", title: "Other", cls: "other" },
+    { group: "Carbs", title: t("Carb breakdown"), cls: "carbs" },
+    { group: "Fat", title: t("Fat breakdown"), cls: "fat" },
+    { group: "Protein", title: t("Protein breakdown"), cls: "protein" },
+    { group: "Vitamins", title: t("Vitamins"), cls: "vitamins" },
+    { group: "Minerals", title: t("Minerals"), cls: "minerals" },
+    { group: "Other", title: t("Other"), cls: "other" },
 ];
 
 /** The fields of NutrientsData that hold a core nutrient. */
@@ -70,12 +71,12 @@ function NutrientBreakdown({ n, targets, date, coverage, items, headingId }: Nut
         if (!date) return;
         let live = true;
         // Without them the bars still show the amounts: a failed load isn't worth an error here.
-        getNutrientTargets(date).then(t => { if (live) setOwn({ date, targets: t }); }).catch(() => {});
+        getNutrientTargets(date).then(each => { if (live) setOwn({ date, targets: each }); }).catch(() => {});
         return () => { live = false; };
     }, [date]);
     const nutrientTargets = own && own.date === date ? own.targets : null;
 
-    if (failed) return <p className="food-muted">Couldn't load the list of nutrients.</p>;
+    if (failed) return <p className="food-muted">{t("Couldn't load the list of nutrients.")}</p>;
     if (!catalog) return null;
     const cover = coverage ?? (items ? coverageOf(items) : knownIn(n));
     const groups = GROUPS.map(g => ({ ...g, rows: rowsOf(catalog, g.group, n, cover, key => macroTarget(key, targets) ?? nutrientTarget(key, nutrientTargets)) }))
@@ -94,7 +95,7 @@ function NutrientBreakdown({ n, targets, date, coverage, items, headingId }: Nut
             ))}
             {anyPartial && (
                 <p className="food-muted food-nutrients-note">
-                    <span className="food-nutrients-partial">partial</span> means only foods making up part of the calories list it.
+                    <span className="food-nutrients-partial">{t("partial")}</span>{" "}{t("means only foods making up part of the calories list it.")}
                 </p>
             )}
         </div>
@@ -105,29 +106,29 @@ function NutrientRow({ row }: { row: Row }) {
     const known = row.value != null && row.coverage > 0;
     const partial = known && row.coverage < PARTIAL;
     const value = known ? row.value! : 0;
-    const t = row.target;
+    const each = row.target;
     // The number to read against: the goal when there is one, else the limit.
-    const ref = t?.goal ?? t?.max ?? null;
-    const limitOnly = t?.goal == null && t?.max != null;
+    const ref = each?.goal ?? each?.max ?? null;
+    const limitOnly = each?.goal == null && each?.max != null;
     return (
         <li className={`food-nutrients-row${known ? "" : " is-unknown"}`}>
             <span className="food-nutrients-name">
                 {row.name}
                 {partial && (
-                    <span className="food-nutrients-partial" title={`Known for foods making up ${Math.round(row.coverage * 100)}% of the calories`}>
-                        partial<span className="sr-only">, from foods making up {Math.round(row.coverage * 100)}% of the calories</span>
+                    <span className="food-nutrients-partial" title={t("Known for foods making up {value}% of the calories", { value: Math.round(row.coverage * 100) })}>
+                        {t("partial")}<span className="sr-only">{t(", from foods making up {value}% of the calories", { value: Math.round(row.coverage * 100) })}</span>
                     </span>
                 )}
             </span>
-            <span className="food-nutrients-value" title={t?.basis ?? undefined}>
-                {known ? amount(value, row.unit) : <span aria-label="Unknown">—</span>}
-                {ref != null && <>{limitOnly ? " / max " : " / "}{amount(ref, row.unit)}</>}
+            <span className="food-nutrients-value" title={each?.basis ?? undefined}>
+                {known ? amount(value, row.unit) : <span aria-label={t("Unknown")}>—</span>}
+                {ref != null && <>{limitOnly ? t(" / max ") : " / "}{amount(ref, row.unit)}</>}
                 {(known || ref != null) && <> <span className="food-nutrients-unit">{row.unit}</span></>}
             </span>
             <span className="food-nutrients-pct">
-                {ref == null ? "No target" : known && ref > 0 ? `${Math.round((value / ref) * 100)}%` : ""}
+                {ref == null ? t("No target") : known && ref > 0 ? `${Math.round((value / ref) * 100)}%` : ""}
             </span>
-            <Bar value={value} target={t} />
+            <Bar value={value} target={each} />
         </li>
     );
 }
@@ -158,15 +159,15 @@ function Bar({ value, target }: { value: number; target: NutrientTarget | null }
 }
 
 /** Calories and the macros against the day's targets, as goals; the rest has none yet. */
-function macroTarget(key: string, t: NutritionTargetsData | null): NutrientTarget | null {
-    if (!t) return null;
-    const goal = key === "energy" ? t.kcal : key === "protein" ? t.proteinG : key === "carbs" ? t.carbsG : key === "fat" ? t.fatG : null;
+function macroTarget(key: string, each: NutritionTargetsData | null): NutrientTarget | null {
+    if (!each) return null;
+    const goal = key === "energy" ? each.kcal : key === "protein" ? each.proteinG : key === "carbs" ? each.carbsG : key === "fat" ? each.fatG : null;
     return goal == null ? null : { goal, max: null };
 }
 
 /** The other nutrients against their goal and limit: yours, or the reference values. Off or none: no target. */
-function nutrientTarget(key: string, t: NutrientTargetsData | null): NutrientTarget | null {
-    const found = t?.nutrients.find(x => x.key === key);
+function nutrientTarget(key: string, each: NutrientTargetsData | null): NutrientTarget | null {
+    const found = each?.nutrients.find(x => x.key === key);
     if (!found || found.source === "Off" || (found.min == null && found.max == null)) return null;
     return { goal: found.min, max: found.max, basis: found.basis };
 }
@@ -198,7 +199,7 @@ function rowsOf(catalog: NutrientData[], group: NutrientData["group"], n: Nutrie
         const always = field && x.key !== "fibre";
         rows.push({ key: x.key, name: x.name, unit: x.unit, value, coverage: always ? 1 : cover[x.key] ?? 0, target: targetOf(x.key) });
         if (x.key === "fibre" && n.fibreG != null) {
-            rows.push({ key: "net_carbs", name: "Net carbs", unit: "g", value: Math.max(0, n.carbsG - n.fibreG),
+            rows.push({ key: "net_carbs", name: t("Net carbs"), unit: "g", value: Math.max(0, n.carbsG - n.fibreG),
                 coverage: cover.fibre ?? 0, target: null });
         }
     }

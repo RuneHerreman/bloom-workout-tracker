@@ -1,5 +1,6 @@
 import type { NextMealData } from "./types.ts";
 import { formatKcal } from "./foodMath.ts";
+import {t} from "../../i18n/index.ts";
 
 export interface MealsLeftText {
     /** Bold lead: "2 meals left". */
@@ -18,10 +19,10 @@ const time = (iso: string) => {
 /** The line under the day's bars (#179). Never negative, never alarming: over target just says nothing is left. */
 export function mealsLeftText(plan: NextMealData): MealsLeftText {
     const [next] = plan.meals;
-    if (!next) return { headline: "Nothing left today", detail: "you've reached today's calories", hour: null };
-    const amount = `~${formatKcal(next.kcal)} kcal, ${next.proteinG} g protein`;
+    if (!next) return { headline: t("Nothing left today"), detail: t("you've reached today's calories"), hour: null };
+    const amount = t("~{value} kcal, {proteinG} g protein", { value: formatKcal(next.kcal), proteinG: next.proteinG });
     const hour = new Date(next.time).getHours();
-    if (next.snack) return { headline: "A snack left", detail: amount, hour };
+    if (next.snack) return { headline: t("A snack left"), detail: amount, hour };
     const n = plan.meals.length;
-    return { headline: `${n} ${n === 1 ? "meal" : "meals"} left`, detail: `next around ${time(next.time)}: ${amount}`, hour };
+    return { headline: t("{n} {value} left", { n, value: n === 1 ? t("meal") : t("meals") }), detail: t("next around {value}: {amount}", { value: time(next.time), amount }), hour };
 }

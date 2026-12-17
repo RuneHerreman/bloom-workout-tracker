@@ -5,6 +5,7 @@ import Button from "../../../components/ui/Button.tsx";
 import { checkInNow, getWeeklyCheckIn, setGoal } from "../../food/api.ts";
 import type { WeightGoal } from "../../food/types.ts";
 import { localToday } from "../../body/api.ts";
+import {t} from "../../../i18n/index.ts";
 
 const GOAL: Record<"lose" | "maintain" | "gain", WeightGoal> = { lose: "Lose", maintain: "Maintain", gain: "Gain" };
 
@@ -39,16 +40,16 @@ function UsePlanButton({ goal, rate, protein, targetKg, disabled }: {
                 targetWeightKg: goal === "maintain" ? null : targetKg,
             });
             await checkInNow(today).catch(() => null);
-            navigate("/food", { state: { notice: "Plan saved. Bloom suggests new targets every week." } });
+            navigate("/food", { state: { notice: t("Plan saved. Bloom suggests new targets every week.") } });
         } catch (e) {
-            setError((e as { error?: string })?.error ?? "Couldn't save the plan. Try again.");
+            setError((e as { error?: string })?.error ?? t("Couldn't save the plan. Try again."));
             setBusy(false);
         }
     }
 
     return (
         <div className="tool-use-plan">
-            <Button variant="primary" icon={<Check aria-hidden />} busy={busy} disabled={disabled} onClick={use}>Use as my plan</Button>
+            <Button variant="primary" icon={<Check aria-hidden />} busy={busy} disabled={disabled} onClick={use}>{t("Use as my plan")}</Button>
             {error && <p className="ui-field-hint error" role="alert">{error}</p>}
         </div>
     );

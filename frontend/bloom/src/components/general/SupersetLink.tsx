@@ -1,4 +1,5 @@
 import { Link2 } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 interface SupersetLinkProps {
     /** This exercise and the one below it are in the same superset or circuit. */
@@ -15,12 +16,12 @@ interface SupersetLinkProps {
  */
 function SupersetLink({ linked, circuit = false, onLink, onUnlink }: SupersetLinkProps) {
     const kind = circuit ? "Circuit" : "Superset";
-    const label = linked ? `Unlink ${kind.toLowerCase()}` : "Superset with next";
+    const label = linked ? t("Unlink {value}", { value: kind.toLowerCase() }) : t("Superset with next");
     return (
         <div className={`superset-link${linked ? " linked" : ""}`}>
             <button type="button" aria-label={label} title={label} onClick={linked ? onUnlink : onLink}>
                 <Link2 size={14} aria-hidden />
-                <span>{linked ? kind : "Superset with next"}</span>
+                <span>{linked ? kind : t("Superset with next")}</span>
             </button>
         </div>
     );

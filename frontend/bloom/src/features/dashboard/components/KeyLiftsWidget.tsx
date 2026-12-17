@@ -8,6 +8,7 @@ import Skeleton from "../../../components/general/Skeleton.tsx";
 import { VizTooltip } from "../../insights/components/ChartParts.tsx";
 import type { KeyLift, LiftPoint } from "../transforms.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Rows of the table (the most-trained lifts); a skeleton is as tall as a full table. */
 const LIFT_ROWS = 3;
@@ -39,8 +40,8 @@ function LiftChart({ lift }: { lift: KeyLift }) {
                                 <VizTooltip
                                     title={fmtDay(p.t)}
                                     rows={[
-                                        { label: "Heaviest set", value: `${fmtKg(p.value)} × ${p.reps}`, color: "var(--viz-1)" },
-                                        ...(p.record ? [{ label: "New record", value: "★" }] : []),
+                                        { label: t("Heaviest set"), value: `${fmtKg(p.value)} × ${p.reps}`, color: "var(--viz-1)" },
+                                        ...(p.record ? [{ label: t("New record"), value: "★" }] : []),
                                     ]}
                                 />
                             ) : null;
@@ -73,20 +74,20 @@ function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolea
     return (
         <Card className="key-lifts-widget" aria-busy={loading || undefined}>
             <CardHeader
-                title="Key lifts"
-                subtitle="Your most-trained lifts, heaviest set per session over 6 months"
-                action={<MoreLink to={metricPath("lifts")}>All lifts</MoreLink>}
+                title={t("Key lifts")}
+                subtitle={t("Your most-trained lifts, heaviest set per session over 6 months")}
+                action={<MoreLink to={metricPath("lifts")}>{t("All lifts")}</MoreLink>}
             />
             {loading ? <div className="lift-table"><Skeleton height="1.5rem" /><Skeleton height={`${LIFT_ROWS * 3.75}rem`} radius="var(--radius-md)" /></div>
                 : lifts.length === 0
-                    ? <p className="widget-empty">Log a lift a couple of times and its progress shows up here.</p>
+                    ? <p className="widget-empty">{t("Log a lift a couple of times and its progress shows up here.")}</p>
                     : (
-                        <div className="lift-table" role="table" aria-label="Key lifts">
+                        <div className="lift-table" role="table" aria-label={t("Key lifts")}>
                             <div className="lift-row lift-row-head" role="row">
-                                <span role="columnheader">Lift</span>
-                                <span role="columnheader">Last 6 months</span>
-                                <span role="columnheader" className="num">Last session</span>
-                                <span role="columnheader" className="num">Record</span>
+                                <span role="columnheader">{t("Lift")}</span>
+                                <span role="columnheader">{t("Last 6 months")}</span>
+                                <span role="columnheader" className="num">{t("Last session")}</span>
+                                <span role="columnheader" className="num">{t("Record")}</span>
                             </div>
                             {lifts.map(l => (
                                 <div
@@ -99,7 +100,7 @@ function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolea
                                 >
                                     <span role="cell" className="lift-name-cell">
                                         <span className="lift-name">{l.name}</span>
-                                        <span className="lift-sub">{l.sessions} sessions</span>
+                                        <span className="lift-sub">{t("{sessions} sessions", { sessions: l.sessions })}</span>
                                     </span>
                                     <span role="cell"><LiftChart lift={l} /></span>
                                     <span role="cell" className="num">
@@ -108,7 +109,7 @@ function KeyLiftsWidget({ lifts, loading }: { lifts: KeyLift[]; loading?: boolea
                                     </span>
                                     <span role="cell" className="num">
                                         <span className="lift-strong">
-                                            {l.lastWasRecord && <span className="lift-star" title="Set in your last session">★ </span>}
+                                            {l.lastWasRecord && <span className="lift-star" title={t("Set in your last session")}>★ </span>}
                                             {fmtKg(l.record.weight)}
                                         </span>
                                         <span className="lift-sub">{fmtMonth(l.record.date)}</span>

@@ -14,6 +14,7 @@ import { useSwr } from "../../utils/useSwr.ts";
 import { activeProgram, weekOf, weekSlots, type Slot } from "./programMath.ts";
 import type { ProgramData } from "./types.ts";
 import "./programs.css";
+import {t} from "../../i18n/index.ts";
 
 /** `on`: the day it was worked out for; `today` is null without a running program. */
 interface ProgramDay { on: string; today: Today | null }
@@ -35,7 +36,7 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
         const slots = weekSlots(program, date, logs, date).filter(s => s.date === date && s.status !== "skipped");
         return { on: date, today: {
             program, week: week.number, deload: week.plan.deload, slots,
-            templates: templates.filter(t => slots.some(s => s.templateId === t.id)),
+            templates: templates.filter(entry => slots.some(s => s.templateId === entry.id)),
         } };
     }, [date]);
     // Yesterday's answer, kept by a tab that stayed open, says nothing about today.
@@ -49,27 +50,27 @@ function ProgramToday({ children, placeholder, onReady }: { children: ReactNode;
     if (!today) return children;
     const length = today.program.weeks.length;
     return (
-        <section className="up-next program-today" aria-label="Today's program">
-            <p className="up-next-label">{`Week ${today.week} of ${length}${today.deload ? " · Deload" : ""}`}</p>
-            {today.slots.length === 0 && <p className="up-next-name">Rest day</p>}
+        <section className="up-next program-today" aria-label={t("Today's program")}>
+            <p className="up-next-label">{[t("Week {week} of {length}", { week: today.week, length }), today.deload ? t("Deload") : ""].filter(Boolean).join(" · ")}</p>
+            {today.slots.length === 0 && <p className="up-next-name">{t("Rest day")}</p>}
             {today.slots.map(slot => {
-                const template = today.templates.find(t => t.id === slot.templateId);
+                const template = today.templates.find(entry => entry.id === slot.templateId);
                 return (
                     <div key={slot.plannedOn} className="up-next-head">
                         <div className="up-next-title">
-                            <p className="up-next-name">{template?.name ?? "Template deleted"}</p>
-                            <p className="up-next-meta">{slot.status === "done" ? "Done" : template ? `${template.exercises.length} exercises` : "Pick another in the program"}</p>
+                            <p className="up-next-name">{template?.name ?? t("Template deleted")}</p>
+                            <p className="up-next-meta">{slot.status === "done" ? t("Done") : template ? t("{count} exercises", { count: template.exercises.length }) : t("Pick another in the program")}</p>
                         </div>
                         {template && slot.status !== "done" && (
                             <Button variant="primary" icon={<PlayIcon aria-hidden />}
-                                onClick={() => navigate("/logbook", { state: { startTemplateId: template.id } })}>Start</Button>
+                                onClick={() => navigate("/logbook", { state: { startTemplateId: template.id } })}>{t("Start")}</Button>
                         )}
                     </div>
                 );
             })}
             <p className="program-today-links">
-                <MoreLink to="/programs">Week</MoreLink>
-                <MoreLink to="/logbook">Start another workout</MoreLink>
+                <MoreLink to="/programs">{t("Week")}</MoreLink>
+                <MoreLink to="/logbook">{t("Start another workout")}</MoreLink>
             </p>
         </section>
     );

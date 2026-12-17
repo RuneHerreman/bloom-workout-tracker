@@ -14,6 +14,7 @@ import { isBodyTable, parseBodyJson, parseBodyTable, type BodyUnit, type ParsedB
 import { readForeignTable } from "./foreignImport.ts";
 import { dayOf, detectDateOrder, timeOf, type DateOrder } from "./dates.ts";
 import { isMacroFactorTable, MACROFACTOR_EXPECTED, parseMacroFactor, type ParsedMacroFactor } from "./macroFactorImport.ts";
+import {t} from "../../i18n/index.ts";
 
 /** Example rows in the CSV layout. Exercise names should match ones in your account (or they're created as custom exercises). */
 const EXAMPLE_ROWS: string[][] = [
@@ -42,11 +43,11 @@ export function exampleJsonText(): string {
         workouts: [{
             loggedAt: "2026-11-02T18:30:00",
             name: "Push",
-            note: "Felt strong",
+            note: t("Felt strong"),
             exercises: [{
                 exerciseName: "Bench Press",
                 exerciseType: "Strength",
-                note: "Pause on the chest",
+                note: t("Pause on the chest"),
                 gear: [],
                 sets: [
                     { type: "Strength", marker: "WarmUp", reps: 10, weight: 40, weightUnit: "Kg" },
@@ -133,7 +134,7 @@ export class ImportFileError extends Error {}
 
 const TYPES: ExerciseType[] = ["Strength", "Cardio", "Plyometric"];
 const asType = (v: unknown): ExerciseType | null =>
-    TYPES.find(t => t.toLowerCase() === String(v ?? "").trim().toLowerCase()) ?? null;
+    TYPES.find(candidate => candidate.toLowerCase() === String(v ?? "").trim().toLowerCase()) ?? null;
 
 const asNumber = (v: unknown): number | null => {
     if (v === null || v === undefined || v === "") return null;
@@ -191,9 +192,9 @@ function asMarker(setType: unknown, setNumber: unknown): SetMarker | null {
 export async function parseImportFile(file: File, options: ParseOptions = {}): Promise<ParsedFile> {
     const ext = file.name.toLowerCase().split(".").pop();
     if (options.expect === "macrofactor") {
-        if (ext !== "xlsx" && ext !== "csv") throw new ImportFileError(`Choose the .xlsx file MacroFactor exported. ${MACROFACTOR_EXPECTED}`);
+        if (ext !== "xlsx" && ext !== "csv") throw new ImportFileError(t("Choose the .xlsx file MacroFactor exported. {MACROFACTOR_EXPECTED}", { MACROFACTOR_EXPECTED }));
         const rows = ext === "csv" ? parseCsv(await file.text()) : await readXlsxSheet(await file.arrayBuffer(), "");
-        if (!rows.length || !isMacroFactorTable(rows[0])) throw new ImportFileError(`This isn't a MacroFactor export. ${MACROFACTOR_EXPECTED}`);
+        if (!rows.length || !isMacroFactorTable(rows[0])) throw new ImportFileError(t("This isn't a MacroFactor export. {MACROFACTOR_EXPECTED}", { MACROFACTOR_EXPECTED }));
         return macroFactorFile(rows, ext, file.name, options);
     }
     if (ext === "json") return parseJson(await file.text(), file.name);
@@ -215,18 +216,18 @@ export async function parseImportFile(file: File, options: ParseOptions = {}): P
         const body = await readXlsxSheet(buf, "Body", { fallback: false });
         if (body?.length && isBodyTable(body[0])) {
             const b = parseBodyTable(body, { dateOrder: parsed.dateOrder.used, unit: "kg" });
-            return { ...parsed, body: b.days, warnings: [...parsed.warnings, ...b.warnings.map(w => `Body sheet, ${w.charAt(0).toLowerCase()}${w.slice(1)}`)] };
+            return { ...parsed, body: b.days, warnings: [...parsed.warnings, ...b.warnings.map(w => t("Body sheet, {value}{value2}", { value: w.charAt(0).toLowerCase(), value2: w.slice(1) }))] };
         }
         return parsed;
     }
-    throw new ImportFileError("Choose a .json, .csv or .xlsx file.");
+    throw new ImportFileError(t("Choose a .json, .csv or .xlsx file."));
 }
 
 /** A MacroFactor export: nothing for the workout importer, everything for the food log. */
 function macroFactorFile(rows: (string | number)[][], format: "csv" | "xlsx", fileName: string, options: ParseOptions): ParsedFile {
     const mf = parseMacroFactor(rows, { dateOrder: options.dateOrder });
     if (mf.food.length === 0 && mf.weights.length === 0 && mf.expenditure.length === 0) {
-        throw new ImportFileError("This MacroFactor export has no days in it. Export a longer period and try again.");
+        throw new ImportFileError(t("This MacroFactor export has no days in it. Export a longer period and try again."));
     }
     return {
         format, fileName, workouts: [], templates: [], customExercises: [], warnings: mf.warnings,
@@ -237,9 +238,9 @@ function macroFactorFile(rows: (string | number)[][], format: "csv" | "xlsx", fi
 /** A file that is only a body log (a scale or health app's export, or a weight spreadsheet). */
 function bodyFile(rows: (string | number)[][], format: "csv" | "xlsx", fileName: string, options: ParseOptions): ParsedFile {
     const b = parseBodyTable(rows, { dateOrder: options.dateOrder, unit: options.bodyUnit });
-    if (b.days.length === 0 && b.warnings.length === 0) throw new ImportFileError("No weigh-ins found in this file.");
+    if (b.days.length === 0 && b.warnings.length === 0) throw new ImportFileError(t("No weigh-ins found in this file."));
     const warnings = [...b.warnings];
-    if (b.sameDay) warnings.push(`${b.sameDay} extra reading${b.sameDay === 1 ? "" : "s"} on days that already had one: kept the earliest of each day.`);
+    if (b.sameDay) warnings.push(b.sameDay === 1 ? t("{count} extra reading on days that already had one: kept the earliest of each day.", { count: b.sameDay }) : t("{count} extra readings on days that already had one: kept the earliest of each day.", { count: b.sameDay }));
     return {
         format, fileName, workouts: [], templates: [], customExercises: [], warnings,
         dateOrder: b.dateOrder, body: b.days, bodyUnit: b.unit,
@@ -267,10 +268,10 @@ function parseJson(text: string, fileName: string): ParsedFile {
     try {
         data = JSON.parse(text);
     } catch {
-        throw new ImportFileError("This file isn't valid JSON.");
+        throw new ImportFileError(t("This file isn't valid JSON."));
     }
     if (!data || typeof data !== "object" || (!Array.isArray(data.workouts) && !Array.isArray(data.templates) && !Array.isArray(data.body))) {
-        throw new ImportFileError("This doesn't look like a Bloom backup: no workouts, templates or body log in it.");
+        throw new ImportFileError(t("This doesn't look like a Bloom backup: no workouts, templates or body log in it."));
     }
 
     const bodyParse = parseBodyJson(data.body);
@@ -278,14 +279,14 @@ function parseJson(text: string, fileName: string): ParsedFile {
     const customs = (data.customExercises ?? []).flatMap(c => {
         const type = asType(c.type);
         if (!c.name || !type) return [];
-        return [{ sourceId: c.id ?? null, name: c.name, description: c.description || "Imported custom exercise", type, targetMuscles: c.targetMuscles ?? [], bodyweightShare: c.bodyweightShare ?? null }];
+        return [{ sourceId: c.id ?? null, name: c.name, description: c.description || t("Imported custom exercise"), type, targetMuscles: c.targetMuscles ?? [], bodyweightShare: c.bodyweightShare ?? null }];
     });
     const customById = new Map(customs.map(c => [c.sourceId, c]));
     const ref = (id: string | undefined, name: string | null | undefined, type: string | null | undefined): ParsedExerciseRef => {
         const custom = id ? customById.get(id) : undefined;
         return {
             sourceId: id ?? null,
-            name: name ?? custom?.name ?? "Unknown exercise",
+            name: name ?? custom?.name ?? t("Unknown exercise"),
             type: asType(type) ?? custom?.type ?? null,
             muscles: custom?.targetMuscles ?? [],
         };
@@ -307,7 +308,7 @@ function parseJson(text: string, fileName: string): ParsedFile {
     (data.workouts ?? []).forEach((w, i) => {
         const at = w.loggedAt ? new Date(w.loggedAt) : null;
         if (!at || Number.isNaN(at.getTime()) || !w.name) {
-            warnings.push(`Workout ${i + 1}: missing a name or date, skipped.`);
+            warnings.push(t("Workout {value}: missing a name or date, skipped.", { value: i + 1 }));
             return;
         }
         workouts.push({
@@ -328,9 +329,9 @@ function parseJson(text: string, fileName: string): ParsedFile {
         });
     });
 
-    const templates: ParsedTemplate[] = (data.templates ?? []).filter(t => t.name).map(t => ({
-        name: t.name!,
-        exercises: normalizeGroups((t.exercises ?? []).map(e => {
+    const templates: ParsedTemplate[] = (data.templates ?? []).filter(candidate => candidate.name).map(candidate => ({
+        name: candidate.name!,
+        exercises: normalizeGroups((candidate.exercises ?? []).map(e => {
             const r = ref(e.exerciseId, e.exerciseName, null);
             return {
                 ref: { ...r, type: r.type ?? asType(e.sets?.[0]?.type) },
@@ -388,13 +389,13 @@ const unguard = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
  */
 export function workoutProblems(w: ParsedWorkout, isBodyweight: (exerciseName: string) => boolean = () => false): string[] {
     const problems = new Set<string>();
-    if (w.exercises.length === 0) problems.add("has no exercises");
+    if (w.exercises.length === 0) problems.add(t("has no exercises"));
     for (const e of w.exercises) {
-        if (e.sets.length === 0) problems.add(`${e.ref.name} has no sets`);
+        if (e.sets.length === 0) problems.add(t("{name} has no sets", { name: e.ref.name }));
         for (const s of e.sets) {
             if (s.type !== "Cardio") {
-                if (!(s.reps && s.reps >= 1)) problems.add(`${e.ref.name}: a set has no reps`);
-                if (s.weight == null || (s.weight < 0 && !isBodyweight(e.ref.name))) problems.add(`${e.ref.name}: a set has no weight (use 0 for bodyweight)`);
+                if (!(s.reps && s.reps >= 1)) problems.add(t("{name}: a set has no reps", { name: e.ref.name }));
+                if (s.weight == null || (s.weight < 0 && !isBodyweight(e.ref.name))) problems.add(t("{name}: a set has no weight (use 0 for bodyweight)", { name: e.ref.name }));
             }
         }
     }
@@ -419,7 +420,7 @@ function columnWithUnit(header: string[], name: string, units: string): { index:
 }
 
 function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileName: string, options: ParseOptions = {}): ParsedFile {
-    if (rows.length === 0) throw new ImportFileError("The file is empty.");
+    if (rows.length === 0) throw new ImportFileError(t("The file is empty."));
     const header = rows[0].map(h => String(h).trim().toLowerCase());
     const col = (name: (typeof SET_COLUMNS)[number]) => header.indexOf(name.toLowerCase());
     const weightCol = columnWithUnit(header, "weight", "kgs?|lbs?|pounds?");
@@ -433,7 +434,7 @@ function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileNam
     };
     if (idx.date < 0 || idx.workout < 0 || idx.exercise < 0) {
         const found = rows[0].map(h => String(h).trim()).filter(Boolean).slice(0, 6).join(", ");
-        throw new ImportFileError(`Bloom needs the columns Date, Workout and Exercise${format === "xlsx" ? " (on the “Sets” sheet)" : ""}. This file has: ${found || "no column names"}.`);
+        throw new ImportFileError(t("Bloom needs the columns Date, Workout and Exercise{value}. This file has: {value2}.", { value: format === "xlsx" ? t(" (on the “Sets” sheet)") : "", value2: found || t("no column names") }));
     }
 
     // Volume is worked out from reps and weight; every other unknown column with data is named in the review.
@@ -459,7 +460,7 @@ function parseTable(rows: (string | number)[][], format: "csv" | "xlsx", fileNam
         const named = splitTimeFromName(text(r, idx.exercise));
         const exerciseName = named.name;
         if (!day || !workoutName || !exerciseName) {
-            warnings.push(`Row ${line}: missing a date, workout or exercise, skipped.`);
+            warnings.push(t("Row {line}: missing a date, workout or exercise, skipped.", { line }));
             return;
         }
         const [h, m] = timeOf(get(r, idx.time));
@@ -548,7 +549,7 @@ export function planImport(file: ParsedFile, catalog: Exercise[], logs: LoggedWo
     const exercises: ImportPlan["exercises"] = new Map();
     const refs = [
         ...file.workouts.flatMap(w => w.exercises.map(e => ({ ref: e.ref, setType: e.sets[0]?.type ?? null }))),
-        ...file.templates.flatMap(t => t.exercises.map(e => ({ ref: e.ref, setType: e.sets[0]?.type ?? null }))),
+        ...file.templates.flatMap(candidate => candidate.exercises.map(e => ({ ref: e.ref, setType: e.sets[0]?.type ?? null }))),
     ];
     for (const { ref, setType } of refs) {
         const key = exerciseKey(ref);
@@ -559,7 +560,7 @@ export function planImport(file: ParsedFile, catalog: Exercise[], logs: LoggedWo
         exercises.set(key, {
             create: {
                 name: ref.name.trim(),
-                description: def?.description || `Imported from ${file.fileName}`,
+                description: def?.description || t("Imported from {fileName}", { fileName: file.fileName }),
                 type: def?.type ?? ref.type ?? (setType as ExerciseType | null) ?? "Strength",
                 targetMuscles: def?.targetMuscles ?? ref.muscles,
                 ...(def?.bodyweightShare ? { bodyweightShare: def.bodyweightShare } : {}),
@@ -577,8 +578,8 @@ export function planImport(file: ParsedFile, catalog: Exercise[], logs: LoggedWo
         newWorkouts.push(w);
     }
 
-    const templateNames = new Set(templates.map(t => t.name.trim().toLowerCase()));
-    const newTemplates = file.templates.filter(t => !templateNames.has(t.name.trim().toLowerCase()));
+    const templateNames = new Set(templates.map(candidate => candidate.name.trim().toLowerCase()));
+    const newTemplates = file.templates.filter(candidate => !templateNames.has(candidate.name.trim().toLowerCase()));
 
     const times = file.workouts.map(w => w.loggedAt.getTime());
     return {
@@ -610,8 +611,8 @@ export function toImportBodies(workouts: ParsedWorkout[], idFor: (ref: ParsedExe
     }));
 }
 
-export function toTemplateExercises(t: ParsedTemplate, idFor: (ref: ParsedExerciseRef) => string): TemplateExercise[] {
-    return t.exercises.map((e, i) => ({ exerciseId: idFor(e.ref), order: i, note: e.note, gear: e.gear, group: e.group, sets: e.sets }));
+export function toTemplateExercises(candidate: ParsedTemplate, idFor: (ref: ParsedExerciseRef) => string): TemplateExercise[] {
+    return candidate.exercises.map((e, i) => ({ exerciseId: idFor(e.ref), order: i, note: e.note, gear: e.gear, group: e.group, sets: e.sets }));
 }
 
 // ── Exercise matching helpers (names only; ids are never needed) ──────────────
@@ -654,15 +655,15 @@ const ALIASES: Record<string, string> = {
 };
 
 /** Plurals to singular: "presses" → "press", "rows" → "row" (leaves "press", "biceps" alias first). */
-function singular(t: string): string {
-    if (t.length > 4 && /(ss|sh|ch|x|z)es$/.test(t)) return t.slice(0, -2);
-    if (t.length > 3 && t.endsWith("s") && !t.endsWith("ss")) return t.slice(0, -1);
-    return t;
+function singular(candidate: string): string {
+    if (candidate.length > 4 && /(ss|sh|ch|x|z)es$/.test(candidate)) return candidate.slice(0, -2);
+    if (candidate.length > 3 && candidate.endsWith("s") && !candidate.endsWith("ss")) return candidate.slice(0, -1);
+    return candidate;
 }
 
 function tokens(name: string): string[] {
     return name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean)
-        .flatMap(t => (ALIASES[t] ?? singular(t)).split(" "));
+        .flatMap(candidate => (ALIASES[candidate] ?? singular(candidate)).split(" "));
 }
 
 /** For a one-word name ("Run"), the usual exercise wins ties over variants (Treadmill Run, Interval Run…). */
@@ -689,7 +690,7 @@ export function nameSimilarity(a: string, b: string): number {
     const ca = ta.join(""), cb = tb.join("");
     if (ca === cb) return 1;
     const sa = new Set(ta), sb = new Set(tb);
-    const shared = [...sa].filter(t => sb.has(t)).length;
+    const shared = [...sa].filter(candidate => sb.has(candidate)).length;
     const jaccard = shared / new Set([...sa, ...sb]).size;
     const ratio = 1 - editDistance(ca, cb) / Math.max(ca.length, cb.length);
     // One name contained in the other ("cable fly" in "cable reverse fly") is worth suggesting, not pre-selecting.
@@ -717,6 +718,6 @@ export function exerciseUsage(workouts: ParsedWorkout[], templates: ParsedTempla
         usage.set(key, u);
     };
     for (const w of workouts) for (const e of w.exercises) touch(e.ref, e.sets.length, "workouts");
-    for (const t of templates) for (const e of t.exercises) touch(e.ref, e.sets.length, "templates");
+    for (const candidate of templates) for (const e of candidate.exercises) touch(e.ref, e.sets.length, "templates");
     return usage;
 }

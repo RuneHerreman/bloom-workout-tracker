@@ -1,14 +1,15 @@
 import type { PromptFrequency } from "../settings/types.ts";
+import {t} from "../../i18n/index.ts";
 
 /** Foster's CR-10 verbal anchors; the numbers in between are left unlabelled, as in the original scale. */
 export const SESSION_RPE_ANCHORS: Readonly<Record<number, string>> = {
     0: "Rest",
-    1: "Very, very easy",
+    1: t("Very, very easy"),
     2: "Easy",
     3: "Moderate",
-    4: "Somewhat hard",
+    4: t("Somewhat hard"),
     5: "Hard",
-    7: "Very hard",
+    7: t("Very hard"),
     10: "Maximal",
 };
 
@@ -34,7 +35,7 @@ export function describeSessionRpe(value: number): string {
     const below = [...anchors].reverse().find(a => a < value);
     const above = anchors.find(a => a > value);
     return below !== undefined && above !== undefined
-        ? `Between ${SESSION_RPE_ANCHORS[below].toLowerCase()} and ${SESSION_RPE_ANCHORS[above].toLowerCase()}`
+        ? t("Between {value} and {value2}", { value: SESSION_RPE_ANCHORS[below].toLowerCase(), value2: SESSION_RPE_ANCHORS[above].toLowerCase() })
         : "";
 }
 

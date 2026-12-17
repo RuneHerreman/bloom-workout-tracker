@@ -12,6 +12,7 @@ import GoalCard from "./components/GoalCard.tsx";
 import GoalDialog from "./components/GoalDialog.tsx";
 import "../../assets/css/tools-shared.css";
 import "./goals.css";
+import {t} from "../../i18n/index.ts";
 
 /** Your goals, as the last section of Insights: progress per goal, open one for its chart and what to do next. */
 function GoalsSection() {
@@ -40,13 +41,13 @@ function GoalsSection() {
 
     return (
         <section className="dash-section goals-section" aria-labelledby="ins-goals">
-            <SectionHeader id="ins-goals" title="Goals"
-                actions={<Button variant="soft" size="sm" icon={<Plus aria-hidden />} onClick={() => setAdding(true)}>New goal</Button>} />
+            <SectionHeader id="ins-goals" title={t("Goals")}
+                actions={<Button variant="soft" size="sm" icon={<Plus aria-hidden />} onClick={() => setAdding(true)}>{t("New goal")}</Button>} />
             <div className="goals-body">
-                {failed && <div className="error-banner" role="alert">Couldn't load your goals.</div>}
-                {!goals && !failed && <div role="status" aria-label="Loading goals"><Skeleton height="7rem" radius="var(--widget-border-radius)" /></div>}
+                {failed && <div className="error-banner" role="alert">{t("Couldn't load your goals.")}</div>}
+                {!goals && !failed && <div role="status" aria-label={t("Loading goals")}><Skeleton height="7rem" radius="var(--widget-border-radius)" /></div>}
                 {goals && open.length === 0 && reached.length === 0 && (
-                    <Card><p className="goals-empty">No goals yet. Try "squat 140 kg by June".</p></Card>
+                    <Card><p className="goals-empty">{t("No goals yet. Try \"squat 140 kg by June\".")}</p></Card>
                 )}
                 {open.length > 0 && (
                     <ul className="goal-list">
@@ -55,7 +56,7 @@ function GoalsSection() {
                 )}
                 {reached.length > 0 && (
                     <details className="goals-archived">
-                        <summary>Reached ({reached.length})</summary>
+                        <summary>{t("Reached ({count})", { count: reached.length })}</summary>
                         <ul className="goal-list">
                             {reached.map(g => <GoalCard key={g.id} goal={g} exercise={nameOf(g)} onChanged={load} />)}
                         </ul>
@@ -63,7 +64,7 @@ function GoalsSection() {
                 )}
                 {archived.length > 0 && (
                     <details className="goals-archived">
-                        <summary>Archived ({archived.length})</summary>
+                        <summary>{t("Archived ({count})", { count: archived.length })}</summary>
                         <ul className="goal-list">
                             {archived.map(g => <GoalCard key={g.id} goal={g} exercise={nameOf(g)} onChanged={load} />)}
                         </ul>

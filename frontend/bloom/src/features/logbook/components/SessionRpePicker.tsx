@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { describeSessionRpe, SESSION_RPE_ANCHORS, SESSION_RPE_VALUES } from "../sessionRpe.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface SessionRpePickerProps {
     /** Accessible name of the group (the visible heading's id). */
@@ -76,7 +77,7 @@ function SessionRpePicker({ labelledBy, label, value, onChange }: SessionRpePick
             </div>
             <p className="rpe-caption" aria-live="polite">
                 {shown === null
-                    ? "Pick the bar that fits the whole session."
+                    ? t("Pick the bar that fits the whole session.")
                     : <><strong>{shown}</strong> {describeSessionRpe(shown)}</>}
             </p>
         </div>

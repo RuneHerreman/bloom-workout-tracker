@@ -6,6 +6,7 @@ import { similarExercises } from "../../exercises/similar.ts";
 import { useLoggedExerciseUsage } from "../hooks/useLoggedExerciseUsage.ts";
 import { useOnlineStatus } from "../../../hooks/useOnlineStatus.ts";
 import ExerciseLibrary from "./ExerciseLibrary.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface SwapExerciseDialogProps {
     current: Exercise;
@@ -31,12 +32,12 @@ function SwapExerciseDialog({ current, exercises, present, canKeep, onSelect, on
     const similar = useMemo(() => similarExercises(current, others, new Set(), usage.counts), [current, others, usage]);
 
     return (
-        <Overlay title={`Swap ${current.name}`} panelClassName="overlay-panel-fixed exercise-sheet" onClose={onClose}>
+        <Overlay title={t("Swap {name}", { name: current.name })} panelClassName="overlay-panel-fixed exercise-sheet" onClose={onClose}>
             {canKeep && (
-                <div className="exercise-swap-scope" role="group" aria-label="Where to swap">
-                    <Chip selected={!keep || !online} onClick={() => setKeep(false)}>Just today</Chip>
-                    <Chip selected={keep && online} disabled={!online} onClick={() => setKeep(true)}>Also in the template</Chip>
-                    {!online && <p className="tool-hint">Changing the template needs a connection.</p>}
+                <div className="exercise-swap-scope" role="group" aria-label={t("Where to swap")}>
+                    <Chip selected={!keep || !online} onClick={() => setKeep(false)}>{t("Just today")}</Chip>
+                    <Chip selected={keep && online} disabled={!online} onClick={() => setKeep(true)}>{t("Also in the template")}</Chip>
+                    {!online && <p className="tool-hint">{t("Changing the template needs a connection.")}</p>}
                 </div>
             )}
             <ExerciseLibrary exercises={others} suggested={similar} onSaved={onSaved} onSelect={e => onSelect(e, keep && online)} />

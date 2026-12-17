@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Info } from "lucide-react";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 interface Shortcut {
     keys: string;
@@ -24,7 +25,7 @@ function PageHeader({ title, subtitle, back, actions, shortcuts }: PageHeaderPro
         <header className="page-header">
             <div className="page-header-main">
                 {back && (
-                    <Link to={back.to} state={back.state} onClick={back.onClick} className="ui-back" aria-label={`Back to ${back.label}`}>
+                    <Link to={back.to} state={back.state} onClick={back.onClick} className="ui-back" aria-label={t("Back to {label}", { label: back.label })}>
                         <ChevronLeft size={22} aria-hidden />
                     </Link>
                 )}

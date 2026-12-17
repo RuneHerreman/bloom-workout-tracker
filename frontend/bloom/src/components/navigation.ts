@@ -1,5 +1,6 @@
 import { LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Apple, type LucideIcon } from "lucide-react";
 import type { Module } from "../context/PreferencesContext.tsx";
+import {t} from "../i18n/index.ts";
 
 export interface NavPage {
     to: string;
@@ -22,31 +23,31 @@ export interface NavGroup {
  * with their titles, the phone's More sheet the same groups minus what the tab bar already has.
  */
 export const NAV_GROUPS: NavGroup[] = [
-    { pages: [{ to: "/dashboard", label: "Dashboard", short: "Home", icon: LayoutDashboard }] },
+    { pages: [{ to: "/dashboard", label: t("Dashboard"), short: t("Home"), icon: LayoutDashboard }] },
     {
-        title: "Training",
+        title: t("Training"),
         pages: [
-            { to: "/logbook", label: "Logbook", icon: BookOpen },
-            { to: "/templates", label: "Templates", icon: LayoutTemplate },
+            { to: "/logbook", label: t("Logbook"), icon: BookOpen },
+            { to: "/templates", label: t("Templates"), icon: LayoutTemplate },
         ],
     },
     {
-        title: "Nutrition",
+        title: t("Nutrition"),
         pages: [
-            { to: "/food", label: "Food", icon: Apple, module: "nutrition" },
-            { to: "/tools/macro-calculator", label: "Macro calculator", short: "Macros", icon: Calculator },
+            { to: "/food", label: t("Food"), icon: Apple, module: "nutrition" },
+            { to: "/tools/macro-calculator", label: t("Macro calculator"), short: t("Macros"), icon: Calculator },
         ],
     },
     {
-        title: "Progress",
+        title: t("Progress"),
         pages: [
-            { to: "/insights", label: "Insights", icon: TrendingUp },
-            { to: "/review/week", label: "Weekly review", icon: CalendarCheck },
-            { to: "/leaderboard", label: "Leaderboard", icon: Trophy, module: "leaderboard" },
+            { to: "/insights", label: t("Insights"), icon: TrendingUp },
+            { to: "/review/week", label: t("Weekly review"), icon: CalendarCheck },
+            { to: "/leaderboard", label: t("Leaderboard"), icon: Trophy, module: "leaderboard" },
         ],
     },
     {
-        title: "Tools",
+        title: t("Tools"),
         pages: [{ to: "/tools/one-rep-max", label: "1RM calculator", short: "1RM", icon: Dumbbell }],
     },
 ];

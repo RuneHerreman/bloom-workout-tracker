@@ -2,6 +2,7 @@ import { totalKg } from "../../utils/bodyweight.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { inRange, isWorkingStrengthSet, toKm, toMinutes, type Range } from "./analysis.ts";
+import {t} from "../../i18n/index.ts";
 
 /** One exercise in one workout that used the item. */
 export interface GearSession {
@@ -118,7 +119,7 @@ export function gearUsage(logs: LoggedWorkout[], exercises: Record<string, Exerc
             firstUsed: sessions[0]?.date ?? null,
             lastUsed: sessions.at(-1)?.date ?? null,
             usedFor: [...counts.entries()]
-                .map(([exerciseId, n]) => ({ exerciseId, name: exercises[exerciseId]?.name ?? "Unknown exercise", sessions: n }))
+                .map(([exerciseId, n]) => ({ exerciseId, name: exercises[exerciseId]?.name ?? t("Unknown exercise"), sessions: n }))
                 .sort((a, b) => b.sessions - a.sessions),
         };
     }).sort((a, b) =>

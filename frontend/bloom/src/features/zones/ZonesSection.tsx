@@ -16,6 +16,7 @@ import StatGrid from "../../components/ui/StatGrid.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t} from "../../i18n/index.ts";
 
 const errorText = (e: unknown, fallback: string) => (e as { error?: string } | null)?.error ?? fallback;
 
@@ -73,7 +74,7 @@ function ZonesSection() {
         let alive = true;
         getZones().then(
             s => { if (alive) { setState(s); setSaved(s.zones); setDraft(draftFrom(s.zones, s.automatic)); } },
-            e => { if (alive) setError(errorText(e, "Couldn't load your heart-rate zones.")); },
+            e => { if (alive) setError(errorText(e, t("Couldn't load your heart-rate zones."))); },
         );
         return () => { alive = false; };
     }, []);
@@ -87,8 +88,8 @@ function ZonesSection() {
     if (!state || !draft) {
         return (
             <Card as="section" className="profile-section" id="zones">
-                <CardHeader title="Heart-rate zones" />
-                {error ? <div className="error-banner">{error}</div> : <EmptyState>Loading…</EmptyState>}
+                <CardHeader title={t("Heart-rate zones")} />
+                {error ? <div className="error-banner">{error}</div> : <EmptyState>{t("Loading…")}</EmptyState>}
             </Card>
         );
     }
@@ -97,8 +98,8 @@ function ZonesSection() {
     const calculated = automatic ? state.automatic.upperBounds : calculateBounds(draft.method, figures);
     const bounds = draft.bounds.map(toInt);
     const typed = bounds.every((b): b is number => b != null) ? bounds : null;
-    const problem = !typed ? "Fill in every zone bound." : boundsProblem(typed);
-    const needs = draft.method === "MaxHr" ? "max heart rate" : draft.method === "Lthr" ? "threshold heart rate" : "max and resting heart rate";
+    const problem = !typed ? t("Fill in every zone bound.") : boundsProblem(typed);
+    const needs = draft.method === "MaxHr" ? t("max heart rate") : draft.method === "Lthr" ? t("threshold heart rate") : t("max and resting heart rate");
     const ranges = typed ? zoneRanges(typed) : null;
     const dirty = automatic ? saved?.method !== "Automatic" : !saved || draft.method !== saved.method || (draft.edited
         || figures.maxHr !== saved.maxHr || figures.restingHr !== saved.restingHr || figures.lthr !== saved.lthr
@@ -144,9 +145,9 @@ function ZonesSection() {
                 });
             setSaved(result);
             setDraft(draftFrom(result, state!.automatic));
-            setNotice("Saved. Activities are being recounted.");
+            setNotice(t("Saved. Activities are being recounted."));
         } catch (err) {
-            setError(errorText(err, "Couldn't save your zones."));
+            setError(errorText(err, t("Couldn't save your zones.")));
         } finally {
             setBusy(false);
         }
@@ -156,49 +157,49 @@ function ZonesSection() {
 
     return (
         <Card as="section" className="profile-section" id="zones">
-            <CardHeader title="Heart-rate zones" />
+            <CardHeader title={t("Heart-rate zones")} />
 
             {error && <div className="error-banner">{error}</div>}
 
-            <form className="profile-form" onSubmit={submit} aria-label="Heart-rate zones">
-                <Field label="Calculated from" info={METHODS.find(m => m.value === draft.method)?.hint}>
-                    <Segmented label="Calculated from" fill value={draft.method} onChange={v => change({ method: v })}
+            <form className="profile-form" onSubmit={submit} aria-label={t("Heart-rate zones")}>
+                <Field label={t("Calculated from")} info={METHODS.find(m => m.value === draft.method)?.hint}>
+                    <Segmented label={t("Calculated from")} fill value={draft.method} onChange={v => change({ method: v })}
                         options={METHODS.map(m => ({ value: m.value, label: m.label }))} />
                 </Field>
 
                 {automatic ? (
                     <StatGrid stats={[
-                        { label: "Max heart rate", value: auto.maxHr, unit: "bpm",
-                            note: auto.maxHrSource === "Activities" && auto.maxHrOn ? `Reached ${shortDate(auto.maxHrOn)}` : "From your age" },
+                        { label: t("Max heart rate"), value: auto.maxHr, unit: "bpm",
+                            note: auto.maxHrSource === "Activities" && auto.maxHrOn ? t("Reached {value}", { value: shortDate(auto.maxHrOn) }) : t("From your age") },
                         auto.restingHr != null
-                            ? { label: "Resting heart rate", value: auto.restingHr, unit: "bpm", note: "Typical, 60 days" }
-                            : { label: "Resting heart rate", value: "—", note: "Not logged yet" },
+                            ? { label: t("Resting heart rate"), value: auto.restingHr, unit: "bpm", note: t("Typical, 60 days") }
+                            : { label: t("Resting heart rate"), value: "—", note: t("Not logged yet") },
                     ]} />
                 ) : (
                     <FieldGrid>
                         {draft.method !== "Lthr" && (
-                            <Field label="Max heart rate" hint={auto.maxHr !== figures.maxHr
-                                ? <button type="button" className="ui-btn link" onClick={() => change({ maxHr: String(auto.maxHr) })}><span className="ui-btn-label">Use {auto.maxHr}</span></button>
+                            <Field label={t("Max heart rate")} hint={auto.maxHr !== figures.maxHr
+                                ? <button type="button" className="ui-btn link" onClick={() => change({ maxHr: String(auto.maxHr) })}><span className="ui-btn-label">{t("Use {maxHr}", { maxHr: auto.maxHr })}</span></button>
                                 : undefined}>
                                 <Input inputMode="numeric" value={draft.maxHr} autoComplete="off" suffix="bpm" onChange={e => change({ maxHr: e.target.value })} />
                             </Field>
                         )}
                         {draft.method === "HeartRateReserve" && (
-                            <Field label="Resting heart rate" hint={auto.restingHr != null && auto.restingHr !== figures.restingHr
-                                ? <button type="button" className="ui-btn link" onClick={() => change({ restingHr: String(auto.restingHr) })}><span className="ui-btn-label">Use {auto.restingHr}</span></button>
+                            <Field label={t("Resting heart rate")} hint={auto.restingHr != null && auto.restingHr !== figures.restingHr
+                                ? <button type="button" className="ui-btn link" onClick={() => change({ restingHr: String(auto.restingHr) })}><span className="ui-btn-label">{t("Use {restingHr}", { restingHr: auto.restingHr })}</span></button>
                                 : undefined}>
                                 <Input inputMode="numeric" value={draft.restingHr} autoComplete="off" suffix="bpm" onChange={e => change({ restingHr: e.target.value })} />
                             </Field>
                         )}
                         {draft.method === "Lthr" && (
-                            <Field label="Threshold heart rate" info="About what you can hold for 30 to 60 minutes.">
+                            <Field label={t("Threshold heart rate")} info={t("About what you can hold for 30 to 60 minutes.")}>
                                 <Input inputMode="numeric" value={draft.lthr} autoComplete="off" suffix="bpm" onChange={e => change({ lthr: e.target.value })} />
                             </Field>
                         )}
                     </FieldGrid>
                 )}
 
-                {!calculated && !draft.edited && <EmptyState>Fill in your {needs} to see the zones</EmptyState>}
+                {!calculated && !draft.edited && <EmptyState>{t("Fill in your {needs} to see the zones", { needs })}</EmptyState>}
 
                 {typed && (
                     <div className="zones-strip" aria-hidden>
@@ -207,7 +208,7 @@ function ZonesSection() {
                     </div>
                 )}
 
-                <ol className="zones-list" aria-label="Zones">
+                <ol className="zones-list" aria-label={t("Zones")}>
                     {Array.from({ length: ZONE_COUNT }, (_, z) => (
                         <li key={z}>
                             <span className="zones-dot" style={{ background: zoneColourVar(z) }} aria-hidden />
@@ -215,8 +216,8 @@ function ZonesSection() {
                             {automatic || z === ZONE_COUNT - 1
                                 ? <span className="zones-range" data-testid={`zone-range-${z + 1}`}>{ranges ? formatRange(ranges[z]) : "–"}<small>bpm</small></span>
                                 : <span className="zones-range" data-testid={`zone-range-${z + 1}`}>
-                                    <span className="zones-from">{ranges?.[z].from != null ? `${ranges[z].from} –` : "up to"}</span>
-                                    <Input size="sm" inputMode="numeric" aria-label={`Zone ${z + 1} upper bound in bpm`} className="zones-bound"
+                                    <span className="zones-from">{ranges?.[z].from != null ? `${ranges[z].from} –` : t("up to")}</span>
+                                    <Input size="sm" inputMode="numeric" aria-label={t("Zone {value} upper bound in bpm", { value: z + 1 })} className="zones-bound"
                                         value={draft.bounds[z] ?? ""} autoComplete="off" onChange={e => editBound(z, e.target.value)} />
                                 </span>}
                         </li>
@@ -228,9 +229,9 @@ function ZonesSection() {
                 <div className="profile-form-actions">
                     {notice && <span className="profile-ok zones-notice" role="status">{notice}</span>}
                     {!automatic && draft.edited && calculated && (
-                        <Button variant="ghost" icon={<RotateCcw aria-hidden />} onClick={resetBounds} disabled={busy}>Recalculate</Button>
+                        <Button variant="ghost" icon={<RotateCcw aria-hidden />} onClick={resetBounds} disabled={busy}>{t("Recalculate")}</Button>
                     )}
-                    <Button type="submit" icon={<HeartPulse aria-hidden />} busy={busy} disabled={!!problem || (!calculated && !draft.edited) || !dirty}>Save zones</Button>
+                    <Button type="submit" icon={<HeartPulse aria-hidden />} busy={busy} disabled={!!problem || (!calculated && !draft.edited) || !dirty}>{t("Save zones")}</Button>
                 </div>
             </form>
         </Card>

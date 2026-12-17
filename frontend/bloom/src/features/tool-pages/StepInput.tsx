@@ -1,4 +1,5 @@
 import { Minus, Plus } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 interface Props {
     value: string;
@@ -28,7 +29,7 @@ function StepInput({ value, onChange, step, min = 0, max = Infinity, unit, label
     }
     return (
         <span className="step-input">
-            <button type="button" tabIndex={-1} aria-label={`Less ${label.toLowerCase()}`} onClick={() => nudge(-1)} disabled={has && n <= min}>
+            <button type="button" tabIndex={-1} aria-label={t("Less {value}", { value: label.toLowerCase() })} onClick={() => nudge(-1)} disabled={has && n <= min}>
                 <Minus size={14} />
             </button>
             <span className="step-input-field">
@@ -40,7 +41,7 @@ function StepInput({ value, onChange, step, min = 0, max = Infinity, unit, label
                     }} />
                 {unit && <span aria-hidden>{unit}</span>}
             </span>
-            <button type="button" tabIndex={-1} aria-label={`More ${label.toLowerCase()}`} onClick={() => nudge(1)} disabled={has && n >= max}>
+            <button type="button" tabIndex={-1} aria-label={t("More {value}", { value: label.toLowerCase() })} onClick={() => nudge(1)} disabled={has && n >= max}>
                 <Plus size={14} />
             </button>
         </span>

@@ -1,4 +1,5 @@
 import type { InsightData, InsightPoint, WorkoutInsightData } from "./api.ts";
+import {t} from "../../i18n/index.ts";
 
 // Every sentence about an insight. They are associations in someone's own data: the wording never says that one thing
 // brings about the other (insightText.test.ts checks).
@@ -14,26 +15,26 @@ interface PredictorText {
 }
 
 const checkIn = (what: string, more: string, less: string): PredictorText => ({
-    when: `With each point more ${what} in your check-in`, more, less, axis: `${what[0].toUpperCase()}${what.slice(1)} compared with your usual, in points`,
+    when: t("With each point more {what} in your check-in", { what }), more, less, axis: t("{value}{value2} compared with your usual, in points", { value: what[0].toUpperCase(), value2: what.slice(1) }),
 });
 
 const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
-    HrvAboveNormal: () => ({ when: "On days with HRV above your normal", more: "HRV above normal", less: "Other days", axis: null }),
-    RestingHrAboveNormal: () => ({ when: "On days with a resting heart rate above your normal", more: "Resting HR above normal", less: "Other days", axis: null }),
-    LaterThanUsual: () => ({ when: "On days you trained later than usual", more: "Later than usual", less: "Other days", axis: null }),
-    SleepLastNight: () => ({ when: "With each extra hour of sleep the night before", more: "More sleep than usual", less: "Less sleep", axis: "Sleep compared with your usual, in hours" }),
-    SleepThreeNights: () => ({ when: "With each extra hour of sleep a night over three nights", more: "More sleep than usual", less: "Less sleep", axis: "Sleep over three nights compared with your usual, in hours" }),
-    CheckInFatigue: () => checkIn("fatigue", "More fatigue than usual", "Less fatigue"),
-    CheckInSleepQuality: () => checkIn("sleep quality", "Better sleep than usual", "Worse sleep"),
-    CheckInSoreness: () => checkIn("soreness", "More soreness than usual", "Less soreness"),
-    CheckInStress: () => checkIn("stress", "More stress than usual", "Less stress"),
-    CheckInMood: () => checkIn("good mood", "Better mood than usual", "Worse mood"),
-    CarbsDayBefore: step => ({ when: `With ${num(step ?? 50)} g more carbs the day before`, more: "More carbs than usual", less: "Fewer carbs", axis: "Carbs the day before compared with your usual, in grams" }),
-    KcalDayBefore: step => ({ when: `With ${num(step ?? 250)} kcal more the day before`, more: "More kcal than usual", less: "Fewer kcal", axis: "Energy the day before compared with your usual, in kcal" }),
-    ProteinWeek: step => ({ when: `With ${num(step ?? 0.2)} g per kg more protein a day over the week before`, more: "More protein than usual", less: "Less protein", axis: "Protein over the week before compared with your usual, in g per kg" }),
-    DeficitWeek: () => ({ when: "After a week of eating below your expenditure", more: "After a week in a deficit", less: "Other days", axis: null }),
-    Temperature: step => ({ when: `With runs that felt ${num(step ?? 5)} °C warmer`, more: "Warmer than usual", less: "Cooler", axis: "How warm it felt compared with your usual, in °C" }),
-    TrainingFatigue: step => ({ when: `With training fatigue ${num(step ?? 1)} points higher`, more: "More fatigue than usual", less: "Less fatigue", axis: "Training fatigue compared with your usual" }),
+    HrvAboveNormal: () => ({ when: t("On days with HRV above your normal"), more: t("HRV above normal"), less: t("Other days"), axis: null }),
+    RestingHrAboveNormal: () => ({ when: t("On days with a resting heart rate above your normal"), more: t("Resting HR above normal"), less: t("Other days"), axis: null }),
+    LaterThanUsual: () => ({ when: t("On days you trained later than usual"), more: t("Later than usual"), less: t("Other days"), axis: null }),
+    SleepLastNight: () => ({ when: t("With each extra hour of sleep the night before"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep compared with your usual, in hours") }),
+    SleepThreeNights: () => ({ when: t("With each extra hour of sleep a night over three nights"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep over three nights compared with your usual, in hours") }),
+    CheckInFatigue: () => checkIn("fatigue", t("More fatigue than usual"), t("Less fatigue")),
+    CheckInSleepQuality: () => checkIn(t("sleep quality"), t("Better sleep than usual"), t("Worse sleep")),
+    CheckInSoreness: () => checkIn("soreness", t("More soreness than usual"), t("Less soreness")),
+    CheckInStress: () => checkIn("stress", t("More stress than usual"), t("Less stress")),
+    CheckInMood: () => checkIn(t("good mood"), t("Better mood than usual"), t("Worse mood")),
+    CarbsDayBefore: step => ({ when: t("With {value} g more carbs the day before", { value: num(step ?? 50) }), more: t("More carbs than usual"), less: t("Fewer carbs"), axis: t("Carbs the day before compared with your usual, in grams") }),
+    KcalDayBefore: step => ({ when: t("With {value} kcal more the day before", { value: num(step ?? 250) }), more: t("More kcal than usual"), less: t("Fewer kcal"), axis: t("Energy the day before compared with your usual, in kcal") }),
+    ProteinWeek: step => ({ when: t("With {value} g per kg more protein a day over the week before", { value: num(step ?? 0.2) }), more: t("More protein than usual"), less: t("Less protein"), axis: t("Protein over the week before compared with your usual, in g per kg") }),
+    DeficitWeek: () => ({ when: t("After a week of eating below your expenditure"), more: t("After a week in a deficit"), less: t("Other days"), axis: null }),
+    Temperature: step => ({ when: t("With runs that felt {value} °C warmer", { value: num(step ?? 5) }), more: t("Warmer than usual"), less: "Cooler", axis: t("How warm it felt compared with your usual, in °C") }),
+    TrainingFatigue: step => ({ when: t("With training fatigue {value} points higher", { value: num(step ?? 1) }), more: t("More fatigue than usual"), less: t("Less fatigue"), axis: t("Training fatigue compared with your usual") }),
 };
 
 const num = (v: number) => v.toLocaleString("en-GB", { maximumFractionDigits: 1 });
@@ -48,31 +49,31 @@ export const predictorText = (i: InsightData) => PREDICTORS[i.predictor](i.step)
 export function headline(i: InsightData): string {
     const size = `${num(Math.abs(i.effect))}${unit(i)}`;
     const what = running(i)
-        ? `you ran ${size} ${i.better ? "faster" : "slower"} at the same heart rate`
+        ? t("you ran {size} {value} at the same heart rate", { size, value: i.better ? t("faster") : t("slower") })
         : i.outcome === "Volume"
-            ? `your lifts had ${size} ${i.better ? "more" : "less"} volume`
-            : `your lifts were ${size} ${i.better ? "stronger" : "weaker"}`;
-    return `${predictorText(i).when}, ${what} on average.`;
+            ? t("your lifts had {size} {value} volume", { size, value: i.better ? t("more") : t("less") })
+            : t("your lifts were {size} {value}", { size, value: i.better ? t("stronger") : t("weaker") });
+    return t("{when}, {what} on average.", { when: predictorText(i).when, what });
 }
 
 /** "90% interval 2.1 to 5.8% stronger · 60 training days" */
 export function evidence(i: InsightData): string {
     const [from, to] = [Math.abs(i.low), Math.abs(i.high)].sort((a, b) => a - b);
     const word = running(i) ? (i.better ? "faster" : "slower")
-        : i.outcome === "Volume" ? (i.better ? "more volume" : "less volume") : i.better ? "stronger" : "weaker";
-    return `90% interval ${num(from)} to ${num(to)}${unit(i)} ${word} · ${i.days} training days`;
+        : i.outcome === "Volume" ? (i.better ? t("more volume") : t("less volume")) : i.better ? "stronger" : "weaker";
+    return t("90% interval {value} to {value2}{value3} {word} · {days} training days", { value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
 }
 
 export const outcomeAxis = (i: InsightData) =>
-    running(i) ? "Pace compared with your trend, in s/km (lower is faster)"
-        : `${i.outcome === "Volume" ? "Volume" : "Strength"} compared with your trend, in %`;
+    running(i) ? t("Pace compared with your trend, in s/km (lower is faster)")
+        : t("{value} compared with your trend, in %", { value: i.outcome === "Volume" ? "Volume" : "Strength" });
 
 /** A day's value: "+2.1%", "−4 s/km". */
 export const signedValue = (i: InsightData, v: number) => `${v < 0 ? "−" : "+"}${num(Math.abs(v))}${unit(i)}`;
 
-export const EXPLANATION = "Each dot is one training day, compared with your own trend of the weeks around it, so your progress over time doesn't count. "
-    + "Bloom only shows what stands out from chance after everything it looked at.";
-export const CAVEAT = "This is an association in your own data. Other things that changed at the same time may explain it.";
+export const EXPLANATION = t("Each dot is one training day, compared with your own trend of the weeks around it, so your progress over time doesn't count. ")
+    + t("Bloom only shows what stands out from chance after everything it looked at.");
+export const CAVEAT = t("This is an association in your own data. Other things that changed at the same time may explain it.");
 
 export interface GroupStats { label: string; days: number; q1: number; median: number; q3: number }
 
@@ -98,7 +99,7 @@ const HRV: Record<string, string> = { Within: "within", Above: "above", Below: "
 /** "Your top Squat set was 2% above your trend (usually within ±3%, based on 9 earlier days). HRV was within your normal range." */
 export function workoutNote(w: WorkoutInsightData, lift: string): string {
     const off = num(Math.abs(w.percent));
-    const where = off === "0" ? "on your trend" : `${off}% ${w.percent > 0 ? "above" : "below"} your trend`;
-    const hrv = w.hrv && HRV[w.hrv] ? ` HRV was ${HRV[w.hrv]} your normal range.` : "";
-    return `Your top ${lift} set was ${where} (usually within ±${num(w.spread)}%, based on ${w.days} earlier days).${hrv}`;
+    const where = off === "0" ? t("on your trend") : t("{off}% {value} your trend", { off, value: w.percent > 0 ? "above" : "below" });
+    const hrv = w.hrv && HRV[w.hrv] ? t(" HRV was {value} your normal range.", { value: HRV[w.hrv] }) : "";
+    return t("Your top {lift} set was {where} (usually within ±{value}%, based on {days} earlier days).{hrv}", { lift, where, value: num(w.spread), days: w.days, hrv });
 }

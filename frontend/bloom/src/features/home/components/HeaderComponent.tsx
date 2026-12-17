@@ -1,10 +1,11 @@
-function HeaderComponent() {
+
+import {t} from "../../../i18n/index.ts";function HeaderComponent() {
     return (
         <header id="home-header">
-            <h1>Lift Track Eat Repeat.</h1>
+            <h1>{t("Lift Track Eat Repeat.")}</h1>
             <div id="discover">
-                <img src="/media/arrow_down.png" alt="arrow down"/>
-                <p>DISCOVER</p>
+                <img src="/media/arrow_down.png" alt={t("arrow down")}/>
+                <p>{t("DISCOVER")}</p>
             </div>
         </header>
     );

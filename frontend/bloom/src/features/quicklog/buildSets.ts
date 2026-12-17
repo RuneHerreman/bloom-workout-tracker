@@ -1,6 +1,7 @@
 import { bodyweightLabel } from "../../utils/bodyweight.ts";
 import type { LoggedSet } from "../logbook/api.ts";
 import { secondsToDuration, type ParsedSet } from "./parse.ts";
+import {t} from "../../i18n/index.ts";
 
 export interface SetDefaults {
     weightUnit: string;
@@ -22,13 +23,13 @@ export interface BuiltSets {
 export function buildSets(parsed: readonly ParsedSet[], exerciseType: string, defaults: SetDefaults = FALLBACK_DEFAULTS, bodyweight = false): BuiltSets {
     const cardio = exerciseType === "Cardio";
     if (cardio && parsed.some(s => s.reps !== null || s.weight !== null)) {
-        return { sets: [], problem: "This is a cardio exercise: give a distance and/or time (5k 25:30), not reps or weight." };
+        return { sets: [], problem: t("This is a cardio exercise: give a distance and/or time (5k 25:30), not reps or weight.") };
     }
     if (!cardio && parsed.some(s => s.distance !== null)) {
-        return { sets: [], problem: "This exercise has no distance: give reps and weight (3x8 80)." };
+        return { sets: [], problem: t("This exercise has no distance: give reps and weight (3x8 80).") };
     }
     if (!bodyweight && parsed.some(s => (s.weight ?? 0) < 0)) {
-        return { sets: [], problem: "Weight can't be below 0 here: only bodyweight exercises take assistance." };
+        return { sets: [], problem: t("Weight can't be below 0 here: only bodyweight exercises take assistance.") };
     }
     const sets = parsed.map((s, i): LoggedSet => ({
         type: exerciseType,
@@ -54,16 +55,16 @@ const DURATION_LABEL = (sec: number) => {
 /** "8 × 80 kg", "5 km in 25m 30s", "60s @ RIR 2": one line for a set. */
 export function describeSet(s: LoggedSet, bodyweight = false): string {
     const parts: string[] = [];
-    if (s.reps !== null) parts.push(`${s.reps} reps`);
+    if (s.reps !== null) parts.push(t("{reps} reps", { reps: s.reps }));
     if (bodyweight) parts.push(`${s.reps !== null ? "× " : ""}${bodyweightLabel(s.weight, s.weightUnit)}`);
     else if (s.weight !== null) parts.push(`${s.reps !== null ? "× " : ""}${trim(s.weight)} ${(s.weightUnit ?? "kg").toLowerCase()}`);
     if (s.distance !== null) parts.push(`${trim(s.distance)} ${(s.distanceUnit ?? "km").toLowerCase()}`);
     if (s.duration) {
         const [h, m, sec] = s.duration.split(":").map(Number);
-        parts.push(`${s.distance !== null ? "in " : ""}${DURATION_LABEL(h * 3600 + m * 60 + sec)}`);
+        parts.push(`${s.distance !== null ? `${t("in")} ` : ""}${DURATION_LABEL(h * 3600 + m * 60 + sec)}`);
     }
     if (s.rir !== null) parts.push(`RIR ${s.rir}`);
-    return parts.length ? parts.join(" ") : "empty set";
+    return parts.length ? parts.join(" ") : t("empty set");
 }
 
 /** Consecutive identical sets collapse: "3 × 8 reps × 80 kg". */
@@ -74,5 +75,5 @@ export function summarizeSets(sets: readonly LoggedSet[], bodyweight = false): s
         const last = lines.at(-1);
         if (last && last.text === text) last.count++; else lines.push({ text, count: 1 });
     }
-    return lines.map(l => (l.count > 1 ? `${l.count} sets: ${l.text}` : l.text));
+    return lines.map(l => (l.count > 1 ? t("{count} sets: {text}", { count: l.count, text: l.text }) : l.text));
 }

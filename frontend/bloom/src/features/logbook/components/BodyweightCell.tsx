@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import type { LoggedSet } from "../api.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface BodyweightCellProps {
     set: LoggedSet;
@@ -45,7 +46,7 @@ function BodyweightCell({ set, label, onChange }: BodyweightCellProps) {
             <button
                 type="button"
                 className={`weight-sign${assisted ? " assisted" : ""}`}
-                aria-label={label(assisted ? "assisted, switch to added weight" : "added weight, switch to assisted")}
+                aria-label={label(assisted ? t("assisted, switch to added weight") : t("added weight, switch to assisted"))}
                 onClick={() => setSign(!assisted)}
             >
                 <span aria-hidden>{assisted ? "−" : "+"}</span>
@@ -56,10 +57,10 @@ function BodyweightCell({ set, label, onChange }: BodyweightCellProps) {
                 enterKeyHint="next"
                 step="any"
                 min={0}
-                aria-label={label(assisted ? "assistance in kg" : "added weight in kg")}
+                aria-label={label(assisted ? t("assistance in kg") : t("added weight in kg"))}
                 // Nothing added reads as body weight ("BW"), not as a load of 0 kg.
                 value={set.weight == null || (set.weight === 0 && !editing) ? "" : Math.abs(set.weight)}
-                placeholder={set.hint?.weight ? String(Math.abs(set.hint.weight)) : "BW"}
+                placeholder={set.hint?.weight ? String(Math.abs(set.hint.weight)) : t("BW")}
                 onFocus={e => { setEditing(true); e.target.select(); }}
                 onBlur={() => setEditing(false)}
                 onKeyDown={handleKey}

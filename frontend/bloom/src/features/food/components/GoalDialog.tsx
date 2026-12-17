@@ -6,16 +6,18 @@ import { DEFAULT_RATE, PROTEIN_OPTIONS, RATES, savedMacroGoal } from "../../tool
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { PROTEIN_DEFAULT } from "../../../utils/bodyMath.ts";
 import Select from "../../../components/ui/Select.tsx";
+import {t} from "../../../i18n/index.ts";
+import { weekdayName } from "../../../i18n/index.ts";
 
 const GOALS: { value: WeightGoal; label: string }[] = [
-    { value: "Lose", label: "Lose" },
-    { value: "Maintain", label: "Maintain" },
-    { value: "Gain", label: "Gain" },
+    { value: "Lose", label: t("Lose") },
+    { value: "Maintain", label: t("Maintain") },
+    { value: "Gain", label: t("Gain") },
 ];
 const SPLITS: { value: MacroSplit; label: string }[] = [
-    { value: "Balanced", label: "Balanced" },
-    { value: "LowFat", label: "Low fat" },
-    { value: "LowCarb", label: "Low carb" },
+    { value: "Balanced", label: t("Balanced") },
+    { value: "LowFat", label: t("Low fat") },
+    { value: "LowCarb", label: t("Low carb") },
 ];
 /** % more calories on training days; the server takes up to 20. */
 const SHIFTS = [5, 10, 15, 20];
@@ -76,17 +78,17 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
             const checkIn = await checkInNow(today).catch(() => null);
             onSaved(saved, checkIn);
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't save, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't save, try again."));
             setSaving(false);
         }
     }
 
     return (
-        <Overlay title="Goal and weekly check-in" onClose={onClose} panelClassName="food-dialog">
+        <Overlay title={t("Goal and weekly check-in")} onClose={onClose} panelClassName="food-dialog">
             <form className="food-form" onSubmit={submit} noValidate>
                 <div className="tool-field">
-                    <span>Goal</span>
-                    <div className="segmented tool-segmented" role="radiogroup" aria-label="Goal">
+                    <span>{t("Goal")}</span>
+                    <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Goal")}>
                         {GOALS.map(g => (
                             <button key={g.value} type="button" role="radio" aria-checked={value.goal === g.value}
                                 className={`segmented-item${value.goal === g.value ? " active" : ""}`} onClick={() => pickGoal(g.value)}>
@@ -98,8 +100,8 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
 
                 {value.goal !== "Maintain" && (
                     <div className="tool-field">
-                        <span>Rate <em>% of body weight per week</em></span>
-                        <div className="segmented tool-segmented" role="radiogroup" aria-label="Rate per week">
+                        <span>{t("Rate")}{" "}<em>{t("% of body weight per week")}</em></span>
+                        <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Rate per week")}>
                             {rates.map(r => (
                                 <button key={r} type="button" role="radio" aria-checked={value.ratePct === r}
                                     className={`segmented-item${value.ratePct === r ? " active" : ""}`}
@@ -113,21 +115,21 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
 
                 <div className="food-macro-fields">
                     <div className="tool-field">
-                        <span id={`${uid}-protein`}>Protein</span>
+                        <span id={`${uid}-protein`}>{t("Protein")}</span>
                         <Select bare aria-labelledby={`${uid}-protein`} value={String(value.proteinPerKg)} onChange={p => setValue(v => ({ ...v, proteinPerKg: Number(p) }))}
                             options={(PROTEIN_OPTIONS.includes(value.proteinPerKg) ? PROTEIN_OPTIONS : [...PROTEIN_OPTIONS, value.proteinPerKg].sort())
-                                .map(p => ({ value: String(p), label: `${num(p)} g per kg` }))} />
+                                .map(p => ({ value: String(p), label: t("{value} g per kg", { value: num(p) }) }))} />
                     </div>
                     <div className="tool-field">
-                        <span id={`${uid}-checkin`}>Check-in day</span>
+                        <span id={`${uid}-checkin`}>{t("Check-in day")}</span>
                         <Select bare aria-labelledby={`${uid}-checkin`} value={value.checkInDay} onChange={d => setValue(v => ({ ...v, checkInDay: d as Weekday }))}
-                            options={WEEKDAYS.map(d => ({ value: d, label: d }))} />
+                            options={WEEKDAYS.map((d, i) => ({ value: d, label: weekdayName(i) }))} />
                     </div>
                 </div>
 
                 <div className="tool-field">
-                    <span>Carbs and fat</span>
-                    <div className="segmented tool-segmented" role="radiogroup" aria-label="Carbs and fat">
+                    <span>{t("Carbs and fat")}</span>
+                    <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Carbs and fat")}>
                         {SPLITS.map(s => (
                             <button key={s.value} type="button" role="radio" aria-checked={value.split === s.value}
                                 className={`segmented-item${value.split === s.value ? " active" : ""}`}
@@ -141,24 +143,24 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
                 {splitAvailable && (
                     <>
                         <div className="tool-field">
-                            <span>Calories</span>
-                            <div className="segmented tool-segmented food-day-split" role="radiogroup" aria-label="Calories per day">
+                            <span>{t("Calories")}</span>
+                            <div className="segmented tool-segmented food-day-split" role="radiogroup" aria-label={t("Calories per day")}>
                                 <button type="button" role="radio" aria-checked={shift === 0}
                                     className={`segmented-item${shift === 0 ? " active" : ""}`}
                                     onClick={() => setValue(v => ({ ...v, trainingShiftPct: 0 }))}>
-                                    Same every day
+                                    {t("Same every day")}
                                 </button>
                                 <button type="button" role="radio" aria-checked={shift > 0}
                                     className={`segmented-item${shift > 0 ? " active" : ""}`}
                                     onClick={() => setValue(v => ({ ...v, trainingShiftPct: v.trainingShiftPct || 10 }))}>
-                                    More on training days
+                                    {t("More on training days")}
                                 </button>
                             </div>
                         </div>
                         {shift > 0 && (
                             <div className="tool-field">
-                                <span>On training days <em>rest days get less</em></span>
-                                <div className="segmented tool-segmented" role="radiogroup" aria-label="Extra on training days">
+                                <span>{t("On training days")}{" "}<em>{t("rest days get less")}</em></span>
+                                <div className="segmented tool-segmented" role="radiogroup" aria-label={t("Extra on training days")}>
                                     {SHIFTS.map(s => (
                                         <button key={s} type="button" role="radio" aria-checked={shift === s}
                                             className={`segmented-item${shift === s ? " active" : ""}`}
@@ -167,20 +169,19 @@ function GoalDialog({ goal, today, onClose, onSaved }: GoalDialogProps) {
                                         </button>
                                     ))}
                                 </div>
-                                <p className="tool-hint">The week adds up to the same. A day counts as a training day once you log a workout.</p>
+                                <p className="tool-hint">{t("The week adds up to the same. A day counts as a training day once you log a workout.")}</p>
                             </div>
                         )}
                     </>
                 )}
 
                 <p className="tool-hint">
-                    Every {value.checkInDay} Bloom suggests calories and macros from what you actually burn and your goal.
-                    You accept, edit or skip it; nothing changes on its own.
+                    {t("Every {checkInDay} Bloom suggests calories and macros from what you actually burn and your goal. You accept, edit or skip it; nothing changes on its own.", { checkInDay: weekdayName(WEEKDAYS.indexOf(value.checkInDay)) })}
                 </p>
                 {error && <p className="food-error" role="alert">{error}</p>}
                 <div className="food-actions">
-                    <button type="button" className="food-text-btn" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? "Saving…" : "Save goal"}</button>
+                    <button type="button" className="food-text-btn" onClick={onClose}>{t("Cancel")}</button>
+                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? t("Saving…") : t("Save goal")}</button>
                 </div>
             </form>
         </Overlay>

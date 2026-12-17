@@ -6,6 +6,7 @@ import Overlay from "../../../components/general/OverlayComponent.tsx";
 import UiButton from "../../../components/ui/Button.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { Plus, PenLine } from "lucide-react";
+import {t, tn} from "../../../i18n/index.ts";
 
 interface StartSessionOverlayProps {
     draft: LoggedWorkout | null;
@@ -25,38 +26,38 @@ function StartSessionOverlay({ draft, onFromTemplate, onBlank, onResumeDraft, on
     const draftSets = draft?.exercises.reduce((n, e) => n + e.sets.length, 0) ?? 0;
 
     return (
-        <Overlay title="Log a workout" onClose={onClose}>
+        <Overlay title={t("Log a workout")} onClose={onClose}>
             <div className="start-session-content">
                 {draft && (
                     <button type="button" className="start-session-draft" onClick={onResumeDraft}>
                         <PenLine size={16} />
                         <span>
-                            <span className="start-session-card-name">Continue draft{draft.name ? `: ${draft.name}` : ""}</span>
+                            <span className="start-session-card-name">{t("Continue draft")}{draft.name ? `: ${draft.name}` : ""}</span>
                             <span className="start-session-card-meta">
-                                {draft.exercises.length} exercise{draft.exercises.length !== 1 ? "s" : ""} · {draftSets} set{draftSets !== 1 ? "s" : ""} · not saved yet
+                                {(draft.exercises.length === 1 ? t("{count} exercise", { count: draft.exercises.length }) : t("{count} exercises", { count: draft.exercises.length }))}{" · "}{(draftSets === 1 ? t("{draftSets} set", { draftSets }) : t("{draftSets} sets", { draftSets }))}{" "}{t("· not saved yet")}
                             </span>
                         </span>
                     </button>
                 )}
-                <UiButton variant="soft" block icon={<Plus aria-hidden />} onClick={onBlank}>Empty workout</UiButton>
-                <p className="start-session-label">From a template</p>
+                <UiButton variant="soft" block icon={<Plus aria-hidden />} onClick={onBlank}>{t("Empty workout")}</UiButton>
+                <p className="start-session-label">{t("From a template")}</p>
                 {templates === null ? (
                     <div className="start-session-grid">
                         {[0, 1, 2].map(i => <Skeleton key={i} height="3.6rem" radius="var(--widget-border-radius)" />)}
                     </div>
                 ) : templates.length > 0 ? (
                     <div className="start-session-grid">
-                        {templates.map(t => (
-                            <button key={t.id} className="start-session-card" onClick={() => onFromTemplate(t)}>
-                                <span className="start-session-card-name">{t.name}</span>
+                        {templates.map(entry => (
+                            <button key={entry.id} className="start-session-card" onClick={() => onFromTemplate(entry)}>
+                                <span className="start-session-card-name">{entry.name}</span>
                                 <span className="start-session-card-meta">
-                                    {t.exercises.length} {t.exercises.length === 1 ? "exercise" : "exercises"}
+                                    {tn(entry.exercises.length, "{count} exercise", "{count} exercises")}
                                 </span>
                             </button>
                         ))}
                     </div>
                 ) : (
-                    <p className="start-session-empty">No templates yet</p>
+                    <p className="start-session-empty">{t("No templates yet")}</p>
                 )}
             </div>
         </Overlay>

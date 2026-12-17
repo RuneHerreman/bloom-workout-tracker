@@ -1,4 +1,5 @@
 import { invalidateSwr } from "../../../utils/swrCache.ts";
+import {t} from "../../../i18n/index.ts";
 
 export const API_BASE_URL: string =
     import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5080/api/";
@@ -66,7 +67,7 @@ export async function fetchFromServer<T>(
     } catch {
         // No response at all (server down, offline, blocked): say so, rather than
         // letting callers fall back to "Login failed", which reads as a wrong password.
-        const unreachable: ApiError = { failure: true, error: "Can't reach Bloom right now. Check your connection and try again.", unreachable: true };
+        const unreachable: ApiError = { failure: true, error: t("Can't reach Bloom right now. Check your connection and try again."), unreachable: true };
         throw unreachable;
     }
 
@@ -80,7 +81,7 @@ export async function fetchFromServer<T>(
         // logout or a password change). Send the user back to login instead of
         // letting every widget fail with its own error.
         window.location.href = "/login";
-        const sessionExpired: ApiError = { failure: true, error: "Session expired", status: 401 };
+        const sessionExpired: ApiError = { failure: true, error: t("Session expired"), status: 401 };
         throw sessionExpired;
     }
 
@@ -100,7 +101,7 @@ export async function fetchFromServer<T>(
             ...json,
             failure: true,
             status: response.status,
-            error: json.error ?? json.detail ?? json.title ?? "An unexpected error occurred.",
+            error: json.error ?? json.detail ?? json.title ?? t("An unexpected error occurred."),
             message: json.message ?? json.detail,
         };
         throw error;

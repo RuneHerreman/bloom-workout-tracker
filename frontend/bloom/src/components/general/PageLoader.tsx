@@ -1,4 +1,5 @@
-interface PageLoaderProps {
+
+import {t} from "../../i18n/index.ts";interface PageLoaderProps {
     label?: string;
     /** Fill the viewport (used before the app shell exists). */
     fullscreen?: boolean;
@@ -8,7 +9,7 @@ interface PageLoaderProps {
  * Botanical loading state: a sprout whose stem and leaves draw themselves in a loop.
  * Shown while a lazy page chunk or its initial data is on the way.
  */
-function PageLoader({ label = "Growing your data…", fullscreen }: PageLoaderProps) {
+function PageLoader({ label = t("Growing your data…"), fullscreen }: PageLoaderProps) {
     return (
         <div className={`page-loader${fullscreen ? " fullscreen" : ""}`} role="status" aria-live="polite">
             <svg className="page-loader-sprout" viewBox="0 0 64 64" width="56" height="56" aria-hidden>

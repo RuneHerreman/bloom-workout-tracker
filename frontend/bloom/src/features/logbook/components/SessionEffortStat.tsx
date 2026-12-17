@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import SessionRpePicker from "./SessionRpePicker.tsx";
 import { describeSessionRpe, SESSION_RPE_ANCHORS, SESSION_RPE_TICKS, SESSION_RPE_VALUES } from "../sessionRpe.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface SessionEffortStatProps {
     value: number | null;
@@ -50,30 +51,30 @@ function SessionEffortStat({ value, prompt, onRate, onDone }: SessionEffortStatP
         close();
     }
 
-    const title = prompt ? "How hard was that session?" : "Session effort";
+    const title = prompt ? t("How hard was that session?") : t("Session effort");
 
     return (
         <div ref={tileRef} className="ui-stat log-summary-effort">
-            <dt>Effort</dt>
+            <dt>{t("Effort")}</dt>
             <dd>
                 <button ref={buttonRef} type="button" className="effort-btn" aria-haspopup="dialog" aria-expanded={shown}
                     onClick={() => (shown ? close() : setOpen(true))}>
                     {value === null
-                        ? <span className="effort-rate">Rate</span>
+                        ? <span className="effort-rate">{t("Rate")}</span>
                         : <>{value}<EffortMeter value={value} /></>}
                 </button>
             </dd>
             <dd className="ui-stat-note">
-                {value === null ? "How hard was it?" : describeSessionRpe(value)}
+                {value === null ? t("How hard was it?") : describeSessionRpe(value)}
                 {shown && (
-                    <Sheet title={title} subtitle="The whole session, 0 to 10. You can change it later." anchor={tileRef} onClose={close}
+                    <Sheet title={title} subtitle={t("The whole session, 0 to 10. You can change it later.")} anchor={tileRef} onClose={close}
                         width={19} panelClassName="effort-sheet"
                         phoneChildren={<EffortSliderBody value={value} prompt={prompt} onSave={save} onClose={close} />}>
                         <SessionRpePicker label={title} value={value} onChange={(n, picked) => (picked ? save(n) : undefined)} />
                         <div className="effort-popover-actions">
                             {prompt
-                                ? <button type="button" className="link-btn" onClick={close}>Skip</button>
-                                : value !== null && <button type="button" className="link-btn" onClick={() => save(null)}>Clear</button>}
+                                ? <button type="button" className="link-btn" onClick={close}>{t("Skip")}</button>
+                                : value !== null && <button type="button" className="link-btn" onClick={() => save(null)}>{t("Clear")}</button>}
                         </div>
                     </Sheet>
                 )}
@@ -101,18 +102,18 @@ function EffortSliderBody({ value, prompt, onSave, onClose }: SliderProps) {
                 </output>
                 <input id={sliderId} type="range" min={0} max={10} step={1} value={draft}
                     className="effort-slider" style={{ "--rpe-pos": draft / 10 } as CSSProperties}
-                    aria-label="Session effort" aria-valuetext={`${draft}, ${describeSessionRpe(draft)}`}
+                    aria-label={t("Session effort")} aria-valuetext={`${draft}, ${describeSessionRpe(draft)}`}
                     onChange={e => setDraft(Number(e.target.value))} />
                 <div className="effort-slider-ticks" aria-hidden>
                     {SESSION_RPE_TICKS.map(n => (
-                        <span key={n} style={{ "--rpe-n": n } as CSSProperties}>{n === 10 ? "Max" : SESSION_RPE_ANCHORS[n]}</span>
+                        <span key={n} style={{ "--rpe-n": n } as CSSProperties}>{n === 10 ? t("Max") : SESSION_RPE_ANCHORS[n]}</span>
                     ))}
                 </div>
                 <div className="effort-sheet-actions">
                     {prompt
-                        ? <button type="button" className="button-component grey" onClick={onClose}>Skip</button>
-                        : value !== null && <button type="button" className="button-component grey" onClick={() => onSave(null)}>Clear</button>}
-                    <button type="button" className="button-component green" onClick={() => onSave(draft)}>Save</button>
+                        ? <button type="button" className="button-component grey" onClick={onClose}>{t("Skip")}</button>
+                        : value !== null && <button type="button" className="button-component grey" onClick={() => onSave(null)}>{t("Clear")}</button>}
+                    <button type="button" className="button-component green" onClick={() => onSave(draft)}>{t("Save")}</button>
                 </div>
             </div>
     );

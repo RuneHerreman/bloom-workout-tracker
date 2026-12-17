@@ -1,4 +1,5 @@
-/**
+
+import {t} from "../../i18n/index.ts";/**
  * A gear item's kind: picks its icon, and tells which items wear out with
  * distance. You can pick one per item; otherwise it's read from the name.
  * Keep in step with GearKinds on the server.
@@ -7,7 +8,7 @@ export const GEAR_KINDS = ["shoe", "bike", "belt", "wrap", "watch", "swim", "wei
 export type GearKind = (typeof GEAR_KINDS)[number];
 
 export const KIND_LABELS: Record<GearKind, string> = {
-    shoe: "Shoes", bike: "Bike", belt: "Belt", wrap: "Wraps & straps", watch: "Watch & HR",
+    shoe: "Shoes", bike: "Bike", belt: "Belt", wrap: t("Wraps & straps"), watch: "Watch & HR",
     swim: "Swim", weights: "Weights", racket: "Racket", other: "Other",
 };
 

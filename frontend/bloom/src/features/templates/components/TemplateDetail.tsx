@@ -18,6 +18,7 @@ import UiButton from "../../../components/ui/Button.tsx";
 import Menu, { type MenuAction } from "../../../components/ui/Menu.tsx";
 import LogReadView from "../../logbook/components/LogReadView.tsx";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface TemplateDetailProps {
     template: WorkoutTemplate;
@@ -113,7 +114,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         setTemplateExercises(before.map(ex => ex.exerciseId === swapId ? { ...ex, exerciseId: replacement.id, note: null, gear: [] } : ex));
         setSwapId(null);
         setLastAddedId(null);
-        showToast({ message: `Swapped for ${replacement.name}`, actionLabel: "Undo", onAction: () => setTemplateExercises(before) });
+        showToast({ message: t("Swapped for {name}", { name: replacement.name }), actionLabel: t("Undo"), onAction: () => setTemplateExercises(before) });
     }
 
     function handleLinkNext(exerciseId: string) {
@@ -202,7 +203,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
         setError(null);
         try {
             const cleaned = templateExercises.map(ex => ({ ...ex, note: ex.note?.trim() ? ex.note.trim() : null }));
-            const finalName = name.trim() || "Untitled template";
+            const finalName = name.trim() || t("Untitled template");
             if (isDraft) {
                 const id = await createTemplate(finalName, cleaned);
                 onDraftSaved?.(id, finalName, cleaned);
@@ -212,7 +213,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             setTemplateExercises(cleaned);
             onSave(template.id, name, cleaned);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Failed to save template");
+            setError(e instanceof Error ? e.message : t("Failed to save template"));
         } finally {
             setSaving(false);
         }
@@ -223,31 +224,31 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
             {error && <div className="error-banner">{error}</div>}
             {showSticky && canSave && (
                 <div className="sticky-save-bar" style={{ top: panelTop }}>
-                    <Button text="Save" style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
+                    <Button text={t("Save")} style="green" icon={<Save size={14} />} disabled={saving} onClick={handleSave} />
                 </div>
             )}
             <div className="detail-header">
                 <input
                     ref={titleInputRef}
                     className="template-title-input"
-                    aria-label="Template name"
-                    placeholder="Name this template"
+                    aria-label={t("Template name")}
+                    placeholder={t("Name this template")}
                     value={name}
                     onChange={e => setName(e.target.value)}
                 />
                 <div className="actions-row template-actions" ref={actionsRef}>
                     {compact
-                        ? <UiButton icon={<Pencil aria-hidden />} onClick={() => showCompact(false)}>Edit</UiButton>
-                        : <UiButton variant="ghost" iconOnly label="Compact view" icon={<Rows3 aria-hidden />} onClick={() => showCompact(true)} />}
-                    {isDraft && <span className="draft-badge" title="Kept on this device until you save">Draft · not saved yet</span>}
-                    {(hasChanges || isDraft) && <UiButton variant={isDraft ? "primary" : "secondary"} icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>Save</UiButton>}
+                        ? <UiButton icon={<Pencil aria-hidden />} onClick={() => showCompact(false)}>{t("Edit")}</UiButton>
+                        : <UiButton variant="ghost" iconOnly label={t("Compact view")} icon={<Rows3 aria-hidden />} onClick={() => showCompact(true)} />}
+                    {isDraft && <span className="draft-badge" title={t("Kept on this device until you save")}>{t("Draft · not saved yet")}</span>}
+                    {(hasChanges || isDraft) && <UiButton variant={isDraft ? "primary" : "secondary"} icon={<Save aria-hidden />} busy={saving} disabled={!canSave} onClick={handleSave}>{t("Save")}</UiButton>}
                     {onLogWorkout && !isDraft && (
-                        <UiButton variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>Log workout</UiButton>
+                        <UiButton variant="primary" icon={<Play aria-hidden />} disabled={templateExercises.length === 0} onClick={() => onLogWorkout(template.id)}>{t("Log workout")}</UiButton>
                     )}
                     <Menu actions={[
-                        ...(onShare && !isDraft ? [{ label: "Share", icon: <Share2 size={16} />, onSelect: () => onShare(template) } satisfies MenuAction] : []),
-                        ...(onExport && !isDraft ? [{ label: "Export this template", icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
-                        { label: isDraft ? "Discard draft" : "Delete template", icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(template.id) },
+                        ...(onShare && !isDraft ? [{ label: t("Share"), icon: <Share2 size={16} />, onSelect: () => onShare(template) } satisfies MenuAction] : []),
+                        ...(onExport && !isDraft ? [{ label: t("Export this template"), icon: <Upload size={16} />, onSelect: () => onExport(template) } satisfies MenuAction] : []),
+                        { label: isDraft ? t("Discard draft") : t("Delete template"), icon: <Trash2 size={16} />, danger: true, onSelect: () => onDelete(template.id) },
                     ]} />
                 </div>
             </div>
@@ -291,7 +292,7 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                 </div>
                 <DragOverlay modifiers={overlayModifiers}>
                     {activeExercise && (
-                        <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? "Exercise"} sets={activeExercise.sets.length} />
+                        <ExerciseDragChip name={exercises[activeExercise.exerciseId]?.name ?? t("Exercise")} sets={activeExercise.sets.length} />
                     )}
                 </DragOverlay>
             </DndContext>

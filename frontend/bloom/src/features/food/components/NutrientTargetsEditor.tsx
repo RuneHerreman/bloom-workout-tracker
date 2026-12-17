@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { NutrientData, NutrientTargetBody, NutrientTargetData, NutrientTargetsData } from "../types.ts";
 import { getNutrients, setNutrientTargets } from "../api.ts";
 import { parseAmount } from "../foodMath.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** Energy and the macros have the calorie and macro targets; everything else can get a goal and a limit here. */
 const MACROS = new Set(["energy", "protein", "carbs", "fat"]);
@@ -28,15 +29,15 @@ const text = (v: number | null | undefined) => (v == null ? "" : String(v));
  */
 function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTargetsEditorProps) {
     const [catalog, setCatalog] = useState<NutrientData[] | null>(null);
-    const byKey = new Map(targets.nutrients.map(t => [t.key, t]));
-    const [fields, setFields] = useState<Record<string, Field>>(() => Object.fromEntries(targets.nutrients.map(t => [t.key, start(t)])));
+    const byKey = new Map(targets.nutrients.map(entry => [entry.key, entry]));
+    const [fields, setFields] = useState<Record<string, Field>>(() => Object.fromEntries(targets.nutrients.map(entry => [entry.key, start(entry)])));
     const [tried, setTried] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         let live = true;
-        getNutrients().then(list => { if (live) setCatalog(list.filter(n => !MACROS.has(n.key))); }).catch(() => { if (live) setError("Couldn't load the list of nutrients."); });
+        getNutrients().then(list => { if (live) setCatalog(list.filter(n => !MACROS.has(n.key))); }).catch(() => { if (live) setError(t("Couldn't load the list of nutrients.")); });
         return () => { live = false; };
     }, []);
 
@@ -46,9 +47,9 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
     const rowError = (key: string): string | null => {
         const { min, max } = field(key);
         const lo = parseAmount(min), hi = parseAmount(max);
-        if (Number.isNaN(lo) || Number.isNaN(hi)) return "Enter a number.";
-        if (hi === 0) return "A limit is above 0.";
-        if (lo != null && hi != null && lo > hi) return "The goal is above the limit.";
+        if (Number.isNaN(lo) || Number.isNaN(hi)) return t("Enter a number.");
+        if (hi === 0) return t("A limit is above 0.");
+        if (lo != null && hi != null && lo > hi) return t("The goal is above the limit.");
         return null;
     };
 
@@ -68,7 +69,7 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
         try {
             onSaved(await setNutrientTargets({ nutrients: own, from }));
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't save, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't save, try again."));
             setBusy(false);
         }
     }
@@ -76,9 +77,9 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
     if (!targets.hasCalorieTargets) {
         return (
             <div className="food-ntargets">
-                <p className="tool-hint">Set your calorie targets first: your own nutrient targets are kept with them.</p>
+                <p className="tool-hint">{t("Set your calorie targets first: your own nutrient targets are kept with them.")}</p>
                 <div className="food-sheet-foot"><div className="food-foot-buttons">
-                    <button type="button" className="button-component modern food-primary food-foot-wide" onClick={onCancel}>Back</button>
+                    <button type="button" className="button-component modern food-primary food-foot-wide" onClick={onCancel}>{t("Back")}</button>
                 </div></div>
             </div>
         );
@@ -89,21 +90,20 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
     return (
         <form className="food-form food-ntargets" onSubmit={save} noValidate>
             <p className="tool-hint food-ntargets-intro">
-                Goals and limits start at reference values for your age, sex, weight and calories: EFSA's, the US's where
-                EFSA has none. Change one to make it yours; empty both for no target.
-                {targets.sexMissing && " Set your sex in your profile for exact values; until then the lower of men's and women's is used."}
+                {t("Goals and limits start at reference values for your age, sex, weight and calories: EFSA's, the US's where EFSA has none. Change one to make it yours; empty both for no target.")}
+                {targets.sexMissing && t(" Set your sex in your profile for exact values; until then the lower of men's and women's is used.")}
             </p>
-            {!catalog && !error && <p className="tool-hint">Loading…</p>}
+            {!catalog && !error && <p className="tool-hint">{t("Loading…")}</p>}
             {groups.map(({ group, rows }) => (
                 <section key={group} className="food-ntargets-group" aria-labelledby={`food-ntargets-${group}`}>
                     <div className="food-ntargets-head">
                         <h3 id={`food-ntargets-${group}`} className="food-nutrients-title">{GROUP_TITLES[group]}</h3>
-                        <span aria-hidden>Goal</span>
-                        <span aria-hidden>Limit</span>
+                        <span aria-hidden>{t("Goal")}</span>
+                        <span aria-hidden>{t("Limit")}</span>
                     </div>
                     <ul>
                         {rows.map(n => {
-                            const t = byKey.get(n.key);
+                            const entry = byKey.get(n.key);
                             const f = field(n.key);
                             const changed = !same(f, reference(n.key));
                             const err = tried ? rowError(n.key) : null;
@@ -112,20 +112,20 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
                                     <div className="food-ntargets-name">
                                         <span>{n.name}</span>
                                         <span className="food-ntargets-basis">
-                                            {changed ? "Your own" : t?.basis ?? "No reference value"}
+                                            {changed ? t("Your own") : entry?.basis ?? t("No reference value")}
                                         </span>
                                     </div>
                                     <label className="food-ntargets-field">
-                                        <input inputMode="decimal" value={f.min} aria-invalid={err ? true : undefined} aria-label={`${n.name} goal, ${n.unit}`}
+                                        <input inputMode="decimal" value={f.min} aria-invalid={err ? true : undefined} aria-label={t("{name} goal, {unit}", { name: n.name, unit: n.unit })}
                                             placeholder="—" onChange={e => set(n.key, { min: e.target.value })} />
                                     </label>
                                     <label className="food-ntargets-field">
-                                        <input inputMode="decimal" value={f.max} aria-invalid={err ? true : undefined} aria-label={`${n.name} limit, ${n.unit}`}
+                                        <input inputMode="decimal" value={f.max} aria-invalid={err ? true : undefined} aria-label={t("{name} limit, {unit}", { name: n.name, unit: n.unit })}
                                             placeholder="—" onChange={e => set(n.key, { max: e.target.value })} />
                                     </label>
                                     <span className="food-ntargets-unit">{n.unit}</span>
                                     <button type="button" className="food-text-btn food-ntargets-reset" disabled={!changed}
-                                        aria-label={`Reset ${n.name}`} onClick={() => set(n.key, reference(n.key))}>Reset</button>
+                                        aria-label={t("Reset {name}", { name: n.name })} onClick={() => set(n.key, reference(n.key))}>{t("Reset")}</button>
                                     {err && <p className="food-error food-ntargets-error" role="alert">{err}</p>}
                                 </li>
                             );
@@ -138,10 +138,10 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
                 <div className="food-foot-buttons">
                     <button type="button" className="button-component modern food-primary" disabled={busy}
                         onClick={() => setFields(Object.fromEntries((catalog ?? []).map(n => [n.key, reference(n.key)])))}>
-                        Reset all
+                        {t("Reset all")}
                     </button>
                     <button type="submit" className="button-component green food-primary food-foot-wide" disabled={busy || !catalog}>
-                        {busy ? "Saving…" : "Save targets"}
+                        {busy ? t("Saving…") : t("Save targets")}
                     </button>
                 </div>
             </div>
@@ -150,8 +150,8 @@ function NutrientTargetsEditor({ targets, from, onSaved, onCancel }: NutrientTar
 }
 
 /** A row starts at what applies: yours (empty when off), else the reference value. */
-function start(t: NutrientTargetData): Field {
-    return t.source === "Off" ? { min: "", max: "" } : { min: text(t.min), max: text(t.max) };
+function start(entry: NutrientTargetData): Field {
+    return entry.source === "Off" ? { min: "", max: "" } : { min: text(entry.min), max: text(entry.max) };
 }
 
 function same(a: Field, b: Field): boolean {

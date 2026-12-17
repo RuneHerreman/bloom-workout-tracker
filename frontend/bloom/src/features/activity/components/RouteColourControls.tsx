@@ -1,6 +1,7 @@
 import Segmented from "../../../components/general/Segmented.tsx";
 import type { ColourScale, MetricInfo, RouteMetric, ValueRange } from "../routeColour.ts";
 import { ROUTE_METRICS } from "../routeColour.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface PickerProps {
     infos: Record<RouteMetric, MetricInfo>;
@@ -11,9 +12,9 @@ interface PickerProps {
 
 /** Choose what colours the route: the kit's segmented control, offering only what the activity has data for. */
 export function RouteMetricPicker({ infos, available, value, onChange }: PickerProps) {
-    const options = [{ value: "plain", label: "Plain" }, ...ROUTE_METRICS.filter(k => available.has(k)).map(k => ({ value: k as string, label: infos[k].label }))];
+    const options = [{ value: "plain", label: t("Plain") }, ...ROUTE_METRICS.filter(k => available.has(k)).map(k => ({ value: k as string, label: infos[k].label }))];
     return (
-        <Segmented label="Colour the route by" size="sm" className="route-metric-picker" options={options}
+        <Segmented label={t("Colour the route by")} size="sm" className="route-metric-picker" options={options}
             value={value ?? "plain"} onChange={v => onChange(v === "plain" ? null : v as RouteMetric)} />
     );
 }

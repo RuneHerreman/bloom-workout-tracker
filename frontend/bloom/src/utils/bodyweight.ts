@@ -1,4 +1,5 @@
-// Bodyweight exercises: the weight you log is what's added to (+) or taken off (-) your body weight. The total load
+
+import {t} from "../i18n/index.ts";// Bodyweight exercises: the weight you log is what's added to (+) or taken off (-) your body weight. The total load
 // (share x body weight + that) is what strength is measured by; the server sends it along as a set's `loadKg`.
 
 const LBS_TO_KG = 0.45359237;
@@ -39,7 +40,7 @@ export function withLoads<S extends LoadedSet & { type: string }, E extends { ex
 /** Why a set can't be saved, or null: assistance has to leave something to lift. */
 export function assistanceProblem(s: LoadedSet, share: number, bodyKg: number): string | null {
     if (share * bodyKg + loggedKg(s) > 0) return null;
-    return `${trim(Math.abs(s.weight ?? 0))} ${(s.weightUnit ?? "kg").toLowerCase()} of assistance leaves nothing to lift: this exercise moves ${trim(share * bodyKg)} kg of your ${trim(bodyKg)} kg.`;
+    return t("{value} {value2} of assistance leaves nothing to lift: this exercise moves {value3} kg of your {value4} kg.", { value: trim(Math.abs(s.weight ?? 0)), value2: (s.weightUnit ?? "kg").toLowerCase(), value3: trim(share * bodyKg), value4: trim(bodyKg) });
 }
 
 /** "BW", "BW + 10 kg", "BW − 20 kg". */

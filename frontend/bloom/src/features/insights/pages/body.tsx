@@ -10,6 +10,7 @@ import { useLoad } from "../metric/useLoad.ts";
 import { bucketize, toMs } from "../range.ts";
 import type { MetricDef } from "../metrics.ts";
 import { dayLabel, fmt, present, rangeProps, toPoints, usePeriod } from "./shared.ts";
+import {t} from "../../../i18n/index.ts";
 
 const DAY = 86_400_000;
 const HIDDEN = "Hidden";
@@ -38,32 +39,32 @@ export function WeightMetric({ def }: { def: MetricDef }) {
         const kgs = present(inRange.map(r => r.weightKg));
         return {
             loading: false, error, bucket: p.bucket, hideValues: hide,
-            empty: inRange.length ? null : "No weigh-ins in this period. Log your weight from the dashboard or the + button.",
+            empty: inRange.length ? null : t("No weigh-ins in this period. Log your weight from the dashboard or the + button."),
             starts,
             points: toPoints(starts, { scale: scale.map(b => b.value), trend: line.map(b => b.value) }),
             series: [
-                { key: "scale", label: "Scale weight", kind: "dots", color: "var(--chart-1)", quiet: true },
-                { key: "trend", label: "Trend", kind: "line", color: "var(--chart-1)" },
+                { key: "scale", label: t("Scale weight"), kind: "dots", color: "var(--chart-1)", quiet: true },
+                { key: "trend", label: t("Trend"), kind: "line", color: "var(--chart-1)" },
             ],
             summary: {
-                label: "Trend", value: last ? kg(last.trend) : "–", unit: hide ? undefined : "kg",
-                diff: first && last && first !== last ? { label: "Difference", value: hide ? HIDDEN : `${signed(last.trend - first.trend)} kg`, tone: "neutral" } : null,
+                label: t("Trend"), value: last ? kg(last.trend) : "–", unit: hide ? undefined : "kg",
+                diff: first && last && first !== last ? { label: t("Difference"), value: hide ? HIDDEN : `${signed(last.trend - first.trend)} kg`, tone: "neutral" } : null,
             },
             pointHeadline: i => {
-                const t = line[i].value, s = scale[i].value;
-                return { value: t == null ? "–" : kg(t), unit: hide || t == null ? undefined : "kg trend", label: undefined, diff: s == null ? null : { label: "Scale", value: hide ? HIDDEN : `${fmt(s, 1)} kg`, tone: "neutral" } };
+                const each = line[i].value, s = scale[i].value;
+                return { value: each == null ? "–" : kg(each), unit: hide || each == null ? undefined : t("kg trend"), label: undefined, diff: s == null ? null : { label: t("Scale"), value: hide ? HIDDEN : `${fmt(s, 1)} kg`, tone: "neutral" } };
             },
             legend: [
-                { label: "Trend", color: "var(--chart-1)", kind: "line", note: "Your weight with the day-to-day water and food swings smoothed out." },
-                { label: "Scale weight", color: "var(--chart-1)", kind: "dot", note: p.bucket === "Day" ? "What the scale said." : `The average scale reading per ${p.bucket.toLowerCase()}.` },
+                { label: t("Trend"), color: "var(--chart-1)", kind: "line", note: t("Your weight with the day-to-day water and food swings smoothed out.") },
+                { label: t("Scale weight"), color: "var(--chart-1)", kind: "dot", note: p.bucket === "Day" ? t("What the scale said.") : t("The average scale reading per {value}.", { value: p.bucket.toLowerCase() }) },
             ],
             facts: inRange.length > 1 ? [
-                { label: "Rate", value: hide ? HIDDEN : days >= 7 ? `${signed(((last.trend - first.trend) / days) * 7, 2)} kg/week` : "–" },
-                { label: "Weigh-ins", value: fmt(inRange.length) },
-                { label: "Lowest", value: kg(Math.min(...kgs)) + (hide ? "" : " kg") },
-                { label: "Highest", value: kg(Math.max(...kgs)) + (hide ? "" : " kg") },
+                { label: t("Rate"), value: hide ? HIDDEN : days >= 7 ? t("{value} kg/week", { value: signed(((last.trend - first.trend) / days) * 7, 2) }) : "–" },
+                { label: t("Weigh-ins"), value: fmt(inRange.length) },
+                { label: t("Lowest"), value: kg(Math.min(...kgs)) + (hide ? "" : " kg") },
+                { label: t("Highest"), value: kg(Math.max(...kgs)) + (hide ? "" : " kg") },
             ] : [],
-            rows: [...inRange].reverse().map(r => ({ key: r.date, label: dayLabel(r.date), value: hide ? HIDDEN : `${fmt(r.weightKg, 1)} kg`, sub: hide ? undefined : `Trend ${fmt(r.trend, 1)} kg`, onOpen: () => setEditing(r), openLabel: "Edit weigh-in" })),
+            rows: [...inRange].reverse().map(r => ({ key: r.date, label: dayLabel(r.date), value: hide ? HIDDEN : `${fmt(r.weightKg, 1)} kg`, sub: hide ? undefined : t("Trend {value} kg", { value: fmt(r.trend, 1) }), onOpen: () => setEditing(r), openLabel: t("Edit weigh-in") })),
         };
     }, [data, loading, error, p.bucket, p.from, p.today, hide]);
     return (
@@ -87,19 +88,19 @@ export function BodyFatMetric({ def }: { def: MetricDef }) {
         const first = inRange[0], last = inRange[inRange.length - 1];
         return {
             loading: false, error, bucket: p.bucket,
-            empty: inRange.length ? null : "No body fat readings in this period. Add one when you log your weight.",
+            empty: inRange.length ? null : t("No body fat readings in this period. Add one when you log your weight."),
             starts: b.map(x => x.start),
             points: toPoints(b.map(x => x.start), { bf: b.map(x => x.value) }),
-            series: [{ key: "bf", label: "Body fat", kind: "line", color: "var(--chart-1)" }],
+            series: [{ key: "bf", label: t("Body fat"), kind: "line", color: "var(--chart-1)" }],
             summary: {
-                label: "Latest", value: last ? fmt(last.bodyFatPct!, 1) : "–", unit: "%",
-                diff: first && last && first !== last ? { label: "Difference", value: `${signed(last.bodyFatPct! - first.bodyFatPct!)} pts`, tone: "neutral" } : null,
+                label: t("Latest"), value: last ? fmt(last.bodyFatPct!, 1) : "–", unit: "%",
+                diff: first && last && first !== last ? { label: t("Difference"), value: t("{value} pts", { value: signed(last.bodyFatPct! - first.bodyFatPct!) }), tone: "neutral" } : null,
             },
             pointHeadline: i => ({ value: b[i].value == null ? "–" : fmt(b[i].value!, 1), unit: "%" }),
-            legend: [{ label: "Body fat", color: "var(--chart-1)", kind: "line", note: "Readings from a scale or another tool; compare like with like." }],
+            legend: [{ label: t("Body fat"), color: "var(--chart-1)", kind: "line", note: t("Readings from a scale or another tool; compare like with like.") }],
             facts: inRange.length ? [
-                { label: "Readings", value: fmt(inRange.length) },
-                { label: "Lowest", value: `${fmt(Math.min(...inRange.map(r => r.bodyFatPct!)), 1)} %` },
+                { label: t("Readings"), value: fmt(inRange.length) },
+                { label: t("Lowest"), value: `${fmt(Math.min(...inRange.map(r => r.bodyFatPct!)), 1)} %` },
             ] : [],
             rows: [...inRange].reverse().map(r => ({ key: r.date, label: dayLabel(r.date), value: `${fmt(r.bodyFatPct!, 1)} %` })),
         };

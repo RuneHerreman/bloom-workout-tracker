@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { sameRange, type Range } from "../rangeStats.ts";
 import { computeSplits, formatPaceMinKm, isSpeedSport, paceMinKm, speedKmh, type Streams } from "../activityData.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface Props {
     streams: Streams;
@@ -24,15 +25,15 @@ function SplitsTable({ streams, onCursor, selection, onSelect }: Props) {
     const fastest = Math.max(...splits.map(s => s.avgSpeedMps));
 
     return (
-        <div className="activity-table-scroll" tabIndex={0} role="region" aria-label="Splits">
+        <div className="activity-table-scroll" tabIndex={0} role="region" aria-label={t("Splits")}>
             <table className="activity-splits">
                 <thead>
                     <tr>
-                        <th scope="col">Km</th>
-                        <th scope="col">{ride ? "Speed" : "Pace"}</th>
-                        <th scope="col" className="activity-split-bar-col"><span className="sr-only">Relative effort</span></th>
-                        {hasEle && <th scope="col">Elev</th>}
-                        {hasHr && <th scope="col">HR</th>}
+                        <th scope="col">{t("Km")}</th>
+                        <th scope="col">{ride ? t("Speed") : t("Pace")}</th>
+                        <th scope="col" className="activity-split-bar-col"><span className="sr-only">{t("Relative effort")}</span></th>
+                        {hasEle && <th scope="col">{t("Elev")}</th>}
+                        {hasHr && <th scope="col">{t("HR")}</th>}
                     </tr>
                 </thead>
                 <tbody>
@@ -48,7 +49,7 @@ function SplitsTable({ streams, onCursor, selection, onSelect }: Props) {
                                 onPointerEnter={e => { if (e.pointerType === "mouse") onCursor(Math.round((s.startIdx + s.endIdx) / 2)); }}
                                 onPointerLeave={e => { if (e.pointerType === "mouse") onCursor(null); }}>
                                 <th scope="row">
-                                    <button type="button" className="activity-split-select" aria-pressed={selected} aria-label={`Select split ${label}`}>{label}</button>
+                                    <button type="button" className="activity-split-select" aria-pressed={selected} aria-label={t("Select split {label}", { label })}>{label}</button>
                                 </th>
                                 <td>{ride ? speedKmh(s.avgSpeedMps).toFixed(1) : formatPaceMinKm(paceMinKm(s.avgSpeedMps))}</td>
                                 <td className="activity-split-bar-col" aria-hidden="true">

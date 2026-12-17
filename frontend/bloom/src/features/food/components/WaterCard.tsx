@@ -4,6 +4,7 @@ import Card from "../../../components/ui/Card.tsx";
 import { useToast } from "../../../context/ToastContext.tsx";
 import { getWaterDay, setWaterDay } from "../api.ts";
 import type { WaterDayData } from "../types.ts";
+import {t} from "../../../i18n/index.ts";
 
 const MAX_ML = 10_000;
 const litres = (ml: number) => String(Math.round(ml / 10) / 100);
@@ -29,21 +30,21 @@ export default function WaterCard({ date }: { date: string }) {
         const ml = Math.min(MAX_ML, Math.max(0, water.ml + delta));
         setWater({ ...water, ml });
         queue.current = queue.current.then(() => setWaterDay(date, ml)).catch(async () => {
-            showToast({ message: "Couldn't save your water. Try again when you're online." });
+            showToast({ message: t("Couldn't save your water. Try again when you're online.") });
             const saved = await load();
             setWater(current => current?.date === date ? saved : current);
         });
     };
 
     return (
-        <Card as="section" className="food-water" aria-label="Water">
+        <Card as="section" className="food-water" aria-label={t("Water")}>
             <p className="food-water-total" aria-live="polite">
-                <b>{litres(water.ml)}</b> of {litres(water.goalMl)} L water
+                <b>{litres(water.ml)}</b>{" "}{t("of {value} L water", { value: litres(water.goalMl) })}
             </p>
             <div className="food-water-actions">
-                <Button variant="ghost" size="sm" disabled={water.ml === 0} onClick={() => add(-250)}>−250 ml</Button>
-                <Button variant="soft" size="sm" onClick={() => add(250)}>+250 ml</Button>
-                <Button variant="soft" size="sm" onClick={() => add(500)}>+500 ml</Button>
+                <Button variant="ghost" size="sm" disabled={water.ml === 0} onClick={() => add(-250)}>{t("−250 ml")}</Button>
+                <Button variant="soft" size="sm" onClick={() => add(250)}>{t("+250 ml")}</Button>
+                <Button variant="soft" size="sm" onClick={() => add(500)}>{t("+500 ml")}</Button>
             </div>
         </Card>
     );

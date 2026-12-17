@@ -1,5 +1,6 @@
 import type { Module } from "../../context/PreferencesContext.tsx";
 import type { Bucket, RangeKey } from "./range.ts";
+import {t} from "../../i18n/index.ts";
 
 export type MetricKey =
     | "workouts" | "volume" | "effort" | "lifts" | "muscles" | "load"
@@ -27,42 +28,42 @@ export interface MetricDef {
 }
 
 export const SECTIONS: { key: SectionKey; title: string; module?: Module }[] = [
-    { key: "training", title: "Training" },
-    { key: "body", title: "Body" },
-    { key: "nutrition", title: "Nutrition", module: "nutrition" },
-    { key: "recovery", title: "Recovery", module: "healthData" },
-    { key: "cardio", title: "Cardio", module: "cardio" },
+    { key: "training", title: t("Training") },
+    { key: "body", title: t("Body") },
+    { key: "nutrition", title: t("Nutrition"), module: "nutrition" },
+    { key: "recovery", title: t("Recovery"), module: "healthData" },
+    { key: "cardio", title: t("Cardio"), module: "cardio" },
 ];
 
 /** Every metric, in the order the index shows them. One page each; lifts, muscles and cardio pick an item on theirs. */
 export const METRICS: MetricDef[] = [
     // PRs: per lift, your heaviest set (the PR) or the estimated 1RM. "Records per month" is gone: a count says little.
-    { key: "lifts", title: "PRs", hint: "Heaviest set and estimated 1RM per lift", section: "training", defaultRange: "1Y", daily: false },
-    { key: "workouts", title: "Workouts", hint: "Sessions against your weekly goal", section: "training", defaultRange: "3M", daily: false },
-    { key: "volume", title: "Volume", hint: "Weight lifted: reps × kg", section: "training", defaultRange: "3M", daily: false },
-    { key: "muscles", title: "Muscle volume", hint: "Working sets per body area", section: "training", defaultRange: "3M", daily: false },
-    { key: "effort", title: "Effort", hint: "Average reps in reserve: lower is harder", section: "training", defaultRange: "3M", daily: false },
-    { key: "load", title: "Training load", hint: "Fitness, fatigue and form", section: "training", module: "trainingScience", defaultRange: "3M", daily: true },
-    { key: "gear", title: "Gear", hint: "What your shoes, bike and belt have done", section: "training", defaultRange: "1Y", daily: false },
-    { key: "weight", title: "Weight trend", hint: "Smoothed trend and scale weight", section: "body", defaultRange: "3M", daily: true },
-    { key: "body-fat", title: "Body fat", hint: "Your body fat readings", section: "body", defaultRange: "1Y", daily: true },
-    { key: "calories", title: "Calories", hint: "Daily intake against your target", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
-    { key: "macros", title: "Macros", hint: "Protein, fat and carbs per day", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
-    { key: "protein", title: "Protein", hint: "Grams per day against your target", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
-    { key: "protein-per-kg", title: "Protein per kg", hint: "Grams per kg of body weight", section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
-    { key: "expenditure", title: "Expenditure", hint: "What Bloom thinks you burn a day", section: "nutrition", module: "nutrition", defaultRange: "3M", daily: false, buckets: ["Week", "Month"] },
-    { key: "energy-balance", title: "Energy balance", hint: "Intake minus expenditure, per day", section: "nutrition", module: "nutrition", defaultRange: "3M", daily: false, buckets: ["Week", "Month"] },
-    { key: "sleep", title: "Sleep", hint: "Time asleep per night", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "hrv", title: "HRV", hint: "Heart rate variability overnight", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "resting-hr", title: "Resting heart rate", hint: "Beats per minute at rest", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "heart-rate", title: "Heart rate", hint: "Every reading, averaged per day", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "vo2-max", title: "VO2 max", hint: "Cardio fitness estimate", section: "recovery", module: "healthData", defaultRange: "3M", daily: true },
-    { key: "spo2", title: "Blood oxygen", hint: "Average SpO2 per day", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "respiratory-rate", title: "Respiratory rate", hint: "Breaths per minute", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "steps", title: "Steps", hint: "Steps per day", section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
-    { key: "cardio", title: "Cardio", hint: "Distance, time and pace per activity", section: "cardio", module: "cardio", defaultRange: "3M", daily: false },
-    { key: "routes", title: "Routes", hint: "Every GPS track on one map", section: "cardio", module: "cardio", defaultRange: "All", daily: false, path: "/insights/routes" },
-    { key: "best-efforts", title: "Best efforts", hint: "Your fastest times over set distances", section: "cardio", module: "cardio", defaultRange: "All", daily: false },
+    { key: "lifts", title: "PRs", hint: t("Heaviest set and estimated 1RM per lift"), section: "training", defaultRange: "1Y", daily: false },
+    { key: "workouts", title: t("Workouts"), hint: t("Sessions against your weekly goal"), section: "training", defaultRange: "3M", daily: false },
+    { key: "volume", title: t("Volume"), hint: t("Weight lifted: reps × kg"), section: "training", defaultRange: "3M", daily: false },
+    { key: "muscles", title: t("Muscle volume"), hint: t("Working sets per body area"), section: "training", defaultRange: "3M", daily: false },
+    { key: "effort", title: t("Effort"), hint: t("Average reps in reserve: lower is harder"), section: "training", defaultRange: "3M", daily: false },
+    { key: "load", title: t("Training load"), hint: t("Fitness, fatigue and form"), section: "training", module: "trainingScience", defaultRange: "3M", daily: true },
+    { key: "gear", title: t("Gear"), hint: t("What your shoes, bike and belt have done"), section: "training", defaultRange: "1Y", daily: false },
+    { key: "weight", title: t("Weight trend"), hint: t("Smoothed trend and scale weight"), section: "body", defaultRange: "3M", daily: true },
+    { key: "body-fat", title: t("Body fat"), hint: t("Your body fat readings"), section: "body", defaultRange: "1Y", daily: true },
+    { key: "calories", title: t("Calories"), hint: t("Daily intake against your target"), section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
+    { key: "macros", title: t("Macros"), hint: t("Protein, fat and carbs per day"), section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
+    { key: "protein", title: t("Protein"), hint: t("Grams per day against your target"), section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
+    { key: "protein-per-kg", title: t("Protein per kg"), hint: t("Grams per kg of body weight"), section: "nutrition", module: "nutrition", defaultRange: "1M", daily: true },
+    { key: "expenditure", title: t("Expenditure"), hint: t("What Bloom thinks you burn a day"), section: "nutrition", module: "nutrition", defaultRange: "3M", daily: false, buckets: ["Week", "Month"] },
+    { key: "energy-balance", title: t("Energy balance"), hint: t("Intake minus expenditure, per day"), section: "nutrition", module: "nutrition", defaultRange: "3M", daily: false, buckets: ["Week", "Month"] },
+    { key: "sleep", title: t("Sleep"), hint: t("Time asleep per night"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "hrv", title: "HRV", hint: t("Heart rate variability overnight"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "resting-hr", title: t("Resting heart rate"), hint: t("Beats per minute at rest"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "heart-rate", title: t("Heart rate"), hint: t("Every reading, averaged per day"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "vo2-max", title: t("VO2 max"), hint: t("Cardio fitness estimate"), section: "recovery", module: "healthData", defaultRange: "3M", daily: true },
+    { key: "spo2", title: t("Blood oxygen"), hint: t("Average SpO2 per day"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "respiratory-rate", title: t("Respiratory rate"), hint: t("Breaths per minute"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "steps", title: t("Steps"), hint: t("Steps per day"), section: "recovery", module: "healthData", defaultRange: "1M", daily: true },
+    { key: "cardio", title: t("Cardio"), hint: t("Distance, time and pace per activity"), section: "cardio", module: "cardio", defaultRange: "3M", daily: false },
+    { key: "routes", title: t("Routes"), hint: t("Every GPS track on one map"), section: "cardio", module: "cardio", defaultRange: "All", daily: false, path: "/insights/routes" },
+    { key: "best-efforts", title: t("Best efforts"), hint: t("Your fastest times over set distances"), section: "cardio", module: "cardio", defaultRange: "All", daily: false },
 ];
 
 export const METRIC_BY_KEY = Object.fromEntries(METRICS.map(m => [m.key, m])) as Record<MetricKey, MetricDef>;

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { searchExercises } from "../../exercises/api.ts";
 import { useLoad } from "../metric/useLoad.ts";
+import {t} from "../../../i18n/index.ts";
 
 const SEEN_KEY = "bloom.bodyweight-note-seen";
 
@@ -24,10 +25,9 @@ function BodyweightNote({ exerciseId }: { exerciseId: string | null }) {
     return (
         <div className="bodyweight-note" role="note">
             <p>
-                These figures now count {share === 1 ? "your body weight" : `${Math.round(share * 100)}% of your body weight`} on that day, plus the
-                weight you added or minus the assistance. Your estimates, records and volume moved because of it; what you logged didn't change.
+                {t("These figures now count")}{" "}{share === 1 ? t("your body weight") : t("{value}% of your body weight", { value: Math.round(share * 100) })}{" "}{t("on that day, plus the weight you added or minus the assistance. Your estimates, records and volume moved because of it; what you logged didn't change.")}
             </p>
-            <button type="button" onClick={close} aria-label="Hide this note"><X size={14} aria-hidden /></button>
+            <button type="button" onClick={close} aria-label={t("Hide this note")}><X size={14} aria-hidden /></button>
         </div>
     );
 }

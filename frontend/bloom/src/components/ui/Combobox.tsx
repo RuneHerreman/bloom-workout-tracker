@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useField } from "./Field.tsx";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 export interface ComboOption { value: string; label: string; /** A heading the option sits under ("You log these"). */ group?: string }
 
@@ -66,7 +67,7 @@ function Combobox({ options, value, onChange, placeholder = "Search", noneLabel 
                     aria-autocomplete="list"
                     aria-activedescendant={open && shown[active] ? `${listId}-${active}` : undefined}
                     autoComplete="off"
-                    placeholder={open ? "Search" : placeholder}
+                    placeholder={open ? t("Search") : placeholder}
                     value={open ? query : picked?.label ?? (value === "" && noneLabel ? noneLabel : "")}
                     onFocus={() => { setOpen(true); setActive(Math.max(0, shown.findIndex(o => o.value === value))); }}
                     onClick={() => setOpen(true)}
@@ -76,8 +77,8 @@ function Combobox({ options, value, onChange, placeholder = "Search", noneLabel 
                 <ChevronDown className="ui-combo-chevron" aria-hidden />
             </span>
             {open && (
-                <ul id={listId} role="listbox" className="ui-combo-list" aria-label="Options">
-                    {shown.length === 0 && <li className="ui-combo-empty">No matches</li>}
+                <ul id={listId} role="listbox" className="ui-combo-list" aria-label={t("Options")}>
+                    {shown.length === 0 && <li className="ui-combo-empty">{t("No matches")}</li>}
                     {shown.map((o, i) => {
                         const heading = o.group && o.group !== shown[i - 1]?.group ? o.group : null;
                         return (

@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { DateSheet } from "./DatePicker.tsx";
 import { nativeDatePicker } from "./pickers.ts";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 interface PeriodSwitcherProps {
     /** What one step is ("week", "month", "year"): names the group and its buttons. */
@@ -18,6 +19,14 @@ interface PeriodSwitcherProps {
 }
 
 /** The period as a button: Bloom's calendar under it, or the phone's own date wheel. */
+/** Whole phrases per unit: "previous week" and "previous year" don't share a grammar in every language. */
+function words(unit: string) {
+    if (unit === "week") return { pick: t("Pick a week"), choose: t("Choose week"), previous: t("Previous week"), next: t("Next week") };
+    if (unit === "month") return { pick: t("Pick a month"), choose: t("Choose month"), previous: t("Previous month"), next: t("Next month") };
+    if (unit === "year") return { pick: t("Pick a year"), choose: t("Choose year"), previous: t("Previous year"), next: t("Next year") };
+    return { pick: t("Pick a period"), choose: t("Choose period"), previous: t("Previous period"), next: t("Next period") };
+}
+
 function JumpButton({ unit, value, jump }: { unit: string; value: string; jump: NonNullable<PeriodSwitcherProps["jump"]> }) {
     const button = useRef<HTMLButtonElement>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -29,12 +38,12 @@ function JumpButton({ unit, value, jump }: { unit: string; value: string; jump: 
     }
     return (
         <span className="ui-period-jump">
-            <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={open} title={`Pick a ${unit}`} onClick={openPicker}>
+            <button ref={button} type="button" aria-haspopup="dialog" aria-expanded={open} title={words(unit).pick} onClick={openPicker}>
                 <CalendarDays size={16} aria-hidden /><span aria-live="polite">{value}</span>
             </button>
             <input ref={input} type="date" value={jump.date} max={jump.max} tabIndex={-1} aria-hidden onChange={e => pick(e.target.value)} />
             {open && (
-                <DateSheet anchor={button} title={`Pick a ${unit}`} value={jump.date} max={jump.max} week={unit === "week"} onPick={pick}
+                <DateSheet anchor={button} title={words(unit).pick} value={jump.date} max={jump.max} week={unit === "week"} onPick={pick}
                     onClose={() => { setOpen(false); button.current?.focus(); }} />
             )}
         </span>
@@ -44,10 +53,10 @@ function JumpButton({ unit, value, jump }: { unit: string; value: string; jump: 
 /** Step back and forward through weeks, months or years, with the current one between the arrows. Goes in the page header. */
 function PeriodSwitcher({ unit, value, onPrevious, onNext, previousDisabled, nextDisabled, jump }: PeriodSwitcherProps) {
     return (
-        <div className="ui-period" role="group" aria-label={`Choose ${unit}`}>
-            <button type="button" onClick={onPrevious} disabled={previousDisabled} aria-label={`Previous ${unit}`}><ChevronLeft size={18} aria-hidden /></button>
+        <div className="ui-period" role="group" aria-label={words(unit).choose}>
+            <button type="button" onClick={onPrevious} disabled={previousDisabled} aria-label={words(unit).previous}><ChevronLeft size={18} aria-hidden /></button>
             {jump ? <JumpButton unit={unit} value={value} jump={jump} /> : <span aria-live="polite">{value}</span>}
-            <button type="button" onClick={onNext} disabled={nextDisabled} aria-label={`Next ${unit}`}><ChevronRight size={18} aria-hidden /></button>
+            <button type="button" onClick={onNext} disabled={nextDisabled} aria-label={words(unit).next}><ChevronRight size={18} aria-hidden /></button>
         </div>
     );
 }

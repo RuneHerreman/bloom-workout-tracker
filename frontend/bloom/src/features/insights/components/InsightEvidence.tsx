@@ -3,13 +3,14 @@ import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { InsightData } from "../api.ts";
 import { CAVEAT, evidence, EXPLANATION, groups, headline, inGroup, outcomeAxis, predictorText, signedValue } from "../insightText.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 const W = 360, H = 200, LEFT = 46, RIGHT = 10, TOP = 10, BOTTOM = 28;
 
 /** "How do we know?": the days behind an insight, the groups compared, and the method. */
 function InsightEvidence({ insight: i, onClose }: { insight: InsightData; onClose: () => void }) {
     return (
-        <Overlay title="How do we know?" onClose={onClose}>
+        <Overlay title={t("How do we know?")} onClose={onClose}>
             <div className="insight-evidence">
                 <div>
                     <p className="insight-note-text">{headline(i)}</p>
@@ -21,13 +22,13 @@ function InsightEvidence({ insight: i, onClose }: { insight: InsightData; onClos
                         <div key={g.label}>
                             <dt>{g.label}</dt>
                             <dd>{signedValue(i, g.median)}</dd>
-                            <dd className="insight-note-meta">median of {g.days} days</dd>
+                            <dd className="insight-note-meta">{t("median of {days} days", { days: g.days })}</dd>
                         </div>
                     ))}
                 </dl>
                 <p className="insight-evidence-text">{EXPLANATION}</p>
                 <p className="insight-evidence-text">{CAVEAT}</p>
-                <Link className="insight-note-link" to={`/methods#${i.method}`}>Read the full method</Link>
+                <Link className="insight-note-link" to={`/methods#${i.method}`}>{t("Read the full method")}</Link>
             </div>
         </Overlay>
     );
@@ -54,8 +55,8 @@ function EvidenceChart({ insight: i }: { insight: InsightData }) {
     // Where the line leaves the chart, at the top or at the side.
     const xEnd = Math.min(xMax, slope === 0 ? xMax : yMax / Math.abs(slope));
     const label = grouped
-        ? `${outcomeAxis(i)}: ${text.more} against ${text.less.toLowerCase()}, one dot per training day.`
-        : `${outcomeAxis(i)}, against ${text.axis!.toLowerCase()}, one dot per training day.`;
+        ? t("{value}: {more} against {value2}, one dot per training day.", { value: outcomeAxis(i), more: text.more, value2: text.less.toLowerCase() })
+        : t("{value}, against {value2}, one dot per training day.", { value: outcomeAxis(i), value2: text.axis!.toLowerCase() });
 
     return (
         <figure className="insight-chart">
@@ -83,7 +84,7 @@ function EvidenceChart({ insight: i }: { insight: InsightData }) {
                     <>
                         <line x1={x(-xEnd)} x2={x(xEnd)} y1={y(-xEnd * slope)} y2={y(xEnd * slope)} className="insight-chart-line" />
                         {[-xMax, 0, xMax].map(v => (
-                            <text key={v} x={x(v)} y={H - 8} textAnchor={v < 0 ? "start" : v > 0 ? "end" : "middle"}>{v === 0 ? "usual" : `${v > 0 ? "+" : "−"}${Math.abs(v)}`}</text>
+                            <text key={v} x={x(v)} y={H - 8} textAnchor={v < 0 ? "start" : v > 0 ? "end" : "middle"}>{v === 0 ? t("usual") : `${v > 0 ? "+" : "−"}${Math.abs(v)}`}</text>
                         ))}
                     </>
                 )}

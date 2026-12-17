@@ -170,7 +170,8 @@ that run every route as a user with everything off.
 - Text the user reads goes through `t("English text")` (`src/i18n`); the English is the key. Add the Dutch, French and
   German line to `src/i18n/locales/*.json` in the same change. Data kept as constants (nav, settings) is translated
   where it's shown. Dates use `locale()`, never a hard-coded `"en-GB"`.
-- Not every screen is converted yet; convert a screen when you work on it.
+- Words written straight into JSX, a spoken or hover attribute or a toast fail `hardcodedText.test.ts`; wrap them.
+  Plurals use `tn(n, "{count} set", "{count} sets")`. Only names, units and what is typed as written stay English.
 
 ### Touch and accessibility **(tested: axe-core WCAG 2.2 AA + custom checks)**
 - On touch screens every text field and select is at least 16px, or iOS Safari zooms into it (`components.css`).

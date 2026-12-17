@@ -7,6 +7,7 @@
 // `zoneOf(bounds, hr)` the zone (0..4) of a heart rate.
 
 import type { components } from "../../assets/js/data/api.gen.ts";
+import {t} from "../../i18n/index.ts";
 
 export type ZoneMethod = "Automatic" | "MaxHr" | "HeartRateReserve" | "Lthr";
 
@@ -32,10 +33,10 @@ export const MAX_HR = 250;
 export const ZONE_NAMES = ["Recovery", "Endurance", "Tempo", "Threshold", "Maximum"] as const;
 
 export const METHODS: { value: ZoneMethod; label: string; hint: string }[] = [
-    { value: "Automatic", label: "Automatic", hint: "Bloom works out your max heart rate from your activities and age, and keeps the zones current as a share of it." },
-    { value: "MaxHr", label: "Max HR", hint: "Percentages of your highest heart rate." },
-    { value: "HeartRateReserve", label: "HR reserve", hint: "Uses max and resting heart rate, so easy zones start higher for fit people." },
-    { value: "Lthr", label: "Threshold", hint: "Percentages of your lactate-threshold heart rate, about what you hold for 30 to 60 minutes." },
+    { value: "Automatic", label: t("Automatic"), hint: t("Bloom works out your max heart rate from your activities and age, and keeps the zones current as a share of it.") },
+    { value: "MaxHr", label: t("Max HR"), hint: t("Percentages of your highest heart rate.") },
+    { value: "HeartRateReserve", label: "HR reserve", hint: t("Uses max and resting heart rate, so easy zones start higher for fit people.") },
+    { value: "Lthr", label: t("Threshold"), hint: t("Percentages of your lactate-threshold heart rate, about what you hold for 30 to 60 minutes.") },
 ];
 
 /** Colours per zone, light and dark theme. Keep equal to --zone-1..5 in shared.css (zones.test.ts checks). */
@@ -76,9 +77,9 @@ export function calculateBounds(method: ZoneMethod, figures: HeartRateFigures): 
 
 /** Why edited bounds can't be saved, or null when they are fine. */
 export function boundsProblem(bounds: number[]): string | null {
-    if (bounds.length !== ZONE_COUNT - 1 || bounds.some(b => !Number.isInteger(b))) return "Every zone needs a whole number of beats per minute.";
-    if (bounds[0] < MIN_HR || bounds[bounds.length - 1] > MAX_HR) return `Zone bounds are between ${MIN_HR} and ${MAX_HR} bpm.`;
-    if (bounds.some((b, i) => i > 0 && b <= bounds[i - 1])) return "Each zone has to end above the previous one.";
+    if (bounds.length !== ZONE_COUNT - 1 || bounds.some(b => !Number.isInteger(b))) return t("Every zone needs a whole number of beats per minute.");
+    if (bounds[0] < MIN_HR || bounds[bounds.length - 1] > MAX_HR) return t("Zone bounds are between {MIN_HR} and {MAX_HR} bpm.", { MIN_HR, MAX_HR });
+    if (bounds.some((b, i) => i > 0 && b <= bounds[i - 1])) return t("Each zone has to end above the previous one.");
     return null;
 }
 

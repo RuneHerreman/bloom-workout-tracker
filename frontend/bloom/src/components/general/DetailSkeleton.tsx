@@ -1,9 +1,10 @@
 import Skeleton from "./Skeleton.tsx";
+import {t} from "../../i18n/index.ts";
 
 /** Placeholder for an open log, in the shape it gets: title and date, the summary with its tiles, then exercise cards with sets. */
 function DetailSkeleton() {
     return (
-        <div className="detail-view log-detail-view detail-skeleton" role="status" aria-label="Loading" aria-busy="true">
+        <div className="detail-view log-detail-view detail-skeleton" role="status" aria-label={t("Loading")} aria-busy="true">
             <div className="detail-skeleton-head">
                 <Skeleton width="14rem" height="1.5rem" />
                 <Skeleton width="9rem" height="0.875rem" />

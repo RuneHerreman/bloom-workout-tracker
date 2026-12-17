@@ -4,13 +4,14 @@ import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import DocsPage, { type DocsSection } from "../docs/DocsPage.tsx";
 import "./methods.css";
+import {t} from "../../i18n/index.ts";
 
 const REFERENCES: { text: string; url?: string }[] = [
     { text: "Foster C. et al. (2001). A new approach to monitoring exercise training. J Strength Cond Res 15:109–115.", url: "https://pubmed.ncbi.nlm.nih.gov/11708692/" },
     { text: "Banister E.W. (1991). Modeling elite athletic performance. In: Physiological Testing of Elite Athletes, pp. 403–424." },
     { text: "Morton R.H., Fitz-Clarke J.R., Banister E.W. (1990). Modeling human performance in running. J Appl Physiol 69:1171–1177.", url: "https://pubmed.ncbi.nlm.nih.gov/2246166/" },
     { text: "Edwards S. (1993). The Heart Rate Monitor Book." },
-    { text: "TrainingPeaks. A coach's guide to ATL, CTL and TSB.", url: "https://www.trainingpeaks.com/coach-blog/a-coachs-guide-to-atl-ctl-tsb/" },
+    { text: t("TrainingPeaks. A coach's guide to ATL, CTL and TSB."), url: "https://www.trainingpeaks.com/coach-blog/a-coachs-guide-to-atl-ctl-tsb/" },
     { text: "Impellizzeri F.M. et al. (2020). Acute:chronic workload ratio: conceptual issues and fundamental pitfalls. Int J Sports Physiol Perform 15:907–913.", url: "https://pubmed.ncbi.nlm.nih.gov/32502973/" },
 ];
 
@@ -44,15 +45,15 @@ function MethodsPage() {
     const health = useFeature("healthData");
     const { insights, predictions, vo2MaxEstimate } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
-    if (!enabled) return <ModuleOffPage title="Training science" />;
+    if (!enabled) return <ModuleOffPage title={t("Training science")} />;
 
     const sections: DocsSection[] = [
-        ["one-rep-max", "One rep max"],
-        ["load", "Session load"],
-        ["fitness", "Fitness, fatigue and form"],
-        ["ramp", "How fast it changes"],
-        ["trimp", "Cardio load (TRIMP)"],
-        ...(vo2 ? [["vo2max", "VO2 max estimate"] as const] : []),
+        ["one-rep-max", t("One rep max")],
+        ["load", t("Session load")],
+        ["fitness", t("Fitness, fatigue and form")],
+        ["ramp", t("How fast it changes")],
+        ["trimp", t("Cardio load (TRIMP)")],
+        ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
@@ -61,123 +62,123 @@ function MethodsPage() {
     ];
 
     return (
-        <DocsPage title="Methods" subtitle="How Bloom works things out" sections={sections}>
+        <DocsPage title={t("Methods")} subtitle={t("How Bloom works things out")} sections={sections}>
             <section id="one-rep-max">
-                <SectionHeader title="One rep max" />
-                <p>The most you could lift once, estimated from a set you did: the mean of two standard formulas, counting the reps you had left.</p>
-                <Formula label="One rep max formulas" text={"reps    = reps done + reps in reserve\nEpley   = weight × (1 + reps / 30)\nBrzycki = weight × 36 / (37 − reps)"} />
-                <p>It's most reliable up to 10 reps. Past 15 Bloom gives no estimate.</p>
+                <SectionHeader title={t("One rep max")} />
+                <p>{t("The most you could lift once, estimated from a set you did: the mean of two standard formulas, counting the reps you had left.")}</p>
+                <Formula label={t("One rep max formulas")} text={t("reps    = reps done + reps in reserve\nEpley   = weight × (1 + reps / 30)\nBrzycki = weight × 36 / (37 − reps)")} />
+                <p>{t("It's most reliable up to 10 reps. Past 15 Bloom gives no estimate.")}</p>
             </section>
             <section id="load">
-                <SectionHeader title="Session load" />
-                <p>Foster's session-RPE: how hard the whole session felt, from 0 (rest) to 10 (maximal), times its length. It works the same for lifting and cardio, so the two add up.</p>
-                <Formula label="Session load formula" text="load = session RPE × minutes" />
-                <p>An hour that felt like a 6 is a load of 360.</p>
+                <SectionHeader title={t("Session load")} />
+                <p>{t("Foster's session-RPE: how hard the whole session felt, from 0 (rest) to 10 (maximal), times its length. It works the same for lifting and cardio, so the two add up.")}</p>
+                <Formula label={t("Session load formula")} text={t("load = session RPE × minutes")} />
+                <p>{t("An hour that felt like a 6 is a load of 360.")}</p>
                 <ul>
-                    <li><b>When you rate:</b> Foster asks about 30 minutes after the session. Bloom asks when you finish, so ratings can come out a little higher; you can change them later in your <Link to="/logbook">logbook</Link>.</li>
-                    <li><b>Cardio</b> counts the time you logged, or the moving time of the recorded activity when you left it out.</li>
-                    <li><b>Strength</b> sessions don't record how long they took. Bloom estimates 3 minutes for every set, rest included. This is our own rule of thumb, not research: if your sets take longer, your load reads too low by about the same share every time, so the trend still holds.</li>
-                    <li><b>Sessions without a rating or a time</b> are missing, not rest. A day with only such sessions leaves your averages where they were, and Bloom tells you how many there are.</li>
+                    <li><b>{t("When you rate:")}</b>{" "}{t("Foster asks about 30 minutes after the session. Bloom asks when you finish, so ratings can come out a little higher; you can change them later in your")}{" "}<Link to="/logbook">{t("logbook")}</Link>.</li>
+                    <li><b>{t("Cardio")}</b>{" "}{t("counts the time you logged, or the moving time of the recorded activity when you left it out.")}</li>
+                    <li><b>{t("Strength")}</b>{" "}{t("sessions don't record how long they took. Bloom estimates 3 minutes for every set, rest included. This is our own rule of thumb, not research: if your sets take longer, your load reads too low by about the same share every time, so the trend still holds.")}</li>
+                    <li><b>{t("Sessions without a rating or a time")}</b>{" "}{t("are missing, not rest. A day with only such sessions leaves your averages where they were, and Bloom tells you how many there are.")}</li>
                 </ul>
             </section>
             <section id="fitness">
-                <SectionHeader title="Fitness, fatigue and form" />
-                <p>Two averages of your daily load that forget at different speeds, after Banister's impulse-response model. Rest days count as 0.</p>
-                <Formula label="Fitness, fatigue and form formulas" text={"fitness = yesterday's fitness + (load − yesterday's fitness) / 42\nfatigue = yesterday's fatigue + (load − yesterday's fatigue) / 7\nform    = fitness − fatigue"} />
-                <p>42 and 7 days are the usual values; whoever runs your Bloom server can change them.</p>
-                <p>Both start at zero with your first rated session, so for the first four weeks fitness is still catching up with what you can already do. Bloom shows no form until then. "Fitness" here means the training you're used to: it isn't a measurement of how fit you are.</p>
+                <SectionHeader title={t("Fitness, fatigue and form")} />
+                <p>{t("Two averages of your daily load that forget at different speeds, after Banister's impulse-response model. Rest days count as 0.")}</p>
+                <Formula label={t("Fitness, fatigue and form formulas")} text={t("fitness = yesterday's fitness + (load − yesterday's fitness) / 42\nfatigue = yesterday's fatigue + (load − yesterday's fatigue) / 7\nform    = fitness − fatigue")} />
+                <p>{t("42 and 7 days are the usual values; whoever runs your Bloom server can change them.")}</p>
+                <p>{t("Both start at zero with your first rated session, so for the first four weeks fitness is still catching up with what you can already do. Bloom shows no form until then. \"Fitness\" here means the training you're used to: it isn't a measurement of how fit you are.")}</p>
             </section>
             <section id="ramp">
-                <SectionHeader title="How fast it changes" />
-                <Formula label="Weekly change formula" text="last 7 days = fitness today − fitness 7 days ago" />
-                <p>It shows whether your training is building up or easing off. It doesn't tell you whether you'll get injured: research doesn't support reading that from how load changes (Impellizzeri et al. 2020), so Bloom doesn't.</p>
+                <SectionHeader title={t("How fast it changes")} />
+                <Formula label={t("Weekly change formula")} text={t("last 7 days = fitness today − fitness 7 days ago")} />
+                <p>{t("It shows whether your training is building up or easing off. It doesn't tell you whether you'll get injured: research doesn't support reading that from how load changes (Impellizzeri et al. 2020), so Bloom doesn't.")}</p>
             </section>
             <section id="trimp">
-                <SectionHeader title="Cardio load (TRIMP)" />
-                <p>For activities with a heart rate, TRIMP measures the load from your heart instead of your rating. It's shown next to the session load and isn't part of fitness or fatigue.</p>
-                <h3>Banister</h3>
-                <p>Used when Bloom knows your sex and your maximum and resting heart rate.</p>
-                <Formula label="Banister TRIMP formula" text={"HRr   = (average HR − resting HR) / (max HR − resting HR)\nmen   = minutes × HRr × 0.64 × e^(1.92 × HRr)\nwomen = minutes × HRr × 0.86 × e^(1.67 × HRr)"} />
-                <p>45 minutes at 150 bpm, with a resting heart rate of 50 and a maximum of 190, is 81 for a man.</p>
-                <h3>Edwards</h3>
-                <p>Used otherwise, with your <Link to="/profile/body#zones">heart-rate zones</Link>.</p>
-                <Formula label="Edwards TRIMP formula" text="zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5" />
+                <SectionHeader title={t("Cardio load (TRIMP)")} />
+                <p>{t("For activities with a heart rate, TRIMP measures the load from your heart instead of your rating. It's shown next to the session load and isn't part of fitness or fatigue.")}</p>
+                <h3>{t("Banister")}</h3>
+                <p>{t("Used when Bloom knows your sex and your maximum and resting heart rate.")}</p>
+                <Formula label={t("Banister TRIMP formula")} text={t("HRr   = (average HR − resting HR) / (max HR − resting HR)\nmen   = minutes × HRr × 0.64 × e^(1.92 × HRr)\nwomen = minutes × HRr × 0.86 × e^(1.67 × HRr)")} />
+                <p>{t("45 minutes at 150 bpm, with a resting heart rate of 50 and a maximum of 190, is 81 for a man.")}</p>
+                <h3>{t("Edwards")}</h3>
+                <p>{t("Used otherwise, with your")}{" "}<Link to="/profile/body#zones">{t("heart-rate zones")}</Link>.</p>
+                <Formula label={t("Edwards TRIMP formula")} text={t("zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5")} />
             </section>
             {vo2 && <section id="vo2max">
-                <SectionHeader title="VO2 max estimate" />
-                <p>Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 5 km and up from the last 90 days and shows the highest result.</p>
-                <Formula label="VO2 max estimate formula" text={"v        = speed in metres per minute\nt        = time in minutes\nVO2      = −4.60 + 0.182258 v + 0.000104 v²\n%max     = 0.8 + 0.1894393 e^(−0.012778 t) + 0.2989558 e^(−0.1932605 t)\nestimate = VO2 / %max"} />
-                <p>5 km in 25:00 gives about 38.3.</p>
+                <SectionHeader title={t("VO2 max estimate")} />
+                <p>{t("Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 5 km and up from the last 90 days and shows the highest result.")}</p>
+                <Formula label={t("VO2 max estimate formula")} text={t("v        = speed in metres per minute\nt        = time in minutes\nVO2      = −4.60 + 0.182258 v + 0.000104 v²\n%max     = 0.8 + 0.1894393 e^(−0.012778 t) + 0.2989558 e^(−0.1932605 t)\nestimate = VO2 / %max")} />
+                <p>{t("5 km in 25:00 gives about 38.3.")}</p>
                 <ul>
-                    <li><b>It assumes a near all-out effort.</b> Easy runs read low, so only your best one counts.</li>
-                    <li><b>Downhill runs read high.</b> Hills, heat and wind aren't corrected for.</li>
-                    <li><b>It isn't a lab test.</b> It also rewards running economy: two people with the same VO2 max can get different numbers.</li>
+                    <li><b>{t("It assumes a near all-out effort.")}</b>{" "}{t("Easy runs read low, so only your best one counts.")}</li>
+                    <li><b>{t("Downhill runs read high.")}</b>{" "}{t("Hills, heat and wind aren't corrected for.")}</li>
+                    <li><b>{t("It isn't a lab test.")}</b>{" "}{t("It also rewards running economy: two people with the same VO2 max can get different numbers.")}</li>
                 </ul>
             </section>}
             {nutrition && <section id="expenditure">
-                <SectionHeader title="Expenditure" />
-                <p>What you burn in a day. It starts from a formula: your resting energy (Mifflin-St Jeor, or Katch-McArdle with a body fat reading) times a factor for how often you train.</p>
-                <p>Then your own data takes over. If you eat 2,400 kcal a day and your weight stays the same, you burn about 2,400.</p>
-                <Formula label="Expenditure formula" text="burned = average eaten − weight change per day × 7,700 kcal" />
+                <SectionHeader title={t("Expenditure")} />
+                <p>{t("What you burn in a day. It starts from a formula: your resting energy (Mifflin-St Jeor, or Katch-McArdle with a body fat reading) times a factor for how often you train.")}</p>
+                <p>{t("Then your own data takes over. If you eat 2,400 kcal a day and your weight stays the same, you burn about 2,400.")}</p>
+                <Formula label={t("Expenditure formula")} text={t("burned = average eaten − weight change per day × 7,700 kcal")} />
                 <ul>
-                    <li>It looks at the last 21 days, and only at food days you logged in full.</li>
-                    <li>It needs 7 of those days and 6 weigh-ins. Until then it stays where it was.</li>
-                    <li>It moves at most 50 kcal a day, so one odd week doesn't swing it.</li>
+                    <li>{t("It looks at the last 21 days, and only at food days you logged in full.")}</li>
+                    <li>{t("It needs 7 of those days and 6 weigh-ins. Until then it stays where it was.")}</li>
+                    <li>{t("It moves at most 50 kcal a day, so one odd week doesn't swing it.")}</li>
                 </ul>
             </section>}
             {health && <section id="readiness">
-                <SectionHeader title="Readiness" />
-                <p>Your last 7 days of HRV, resting heart rate and sleep, each against your own normal range: 60 days for the heart, 30 for sleep.</p>
+                <SectionHeader title={t("Readiness")} />
+                <p>{t("Your last 7 days of HRV, resting heart rate and sleep, each against your own normal range: 60 days for the heart, 30 for sleep.")}</p>
                 <ul>
-                    <li><b>Normal range:</b> your average, plus or minus half of how much your 7-day average usually varies.</li>
-                    <li><b>Normal</b> when nothing is on its worse side, <b>reduced</b> when one is, <b>low</b> when two or more are.</li>
-                    <li>One unusual day is left out. With fewer than 14 days of readings a signal doesn't count yet.</li>
+                    <li><b>{t("Normal range:")}</b>{" "}{t("your average, plus or minus half of how much your 7-day average usually varies.")}</li>
+                    <li><b>{t("Normal")}</b>{" "}{t("when nothing is on its worse side,")}{" "}<b>{t("reduced")}</b>{" "}{t("when one is,")}{" "}<b>{t("low")}</b>{" "}{t("when two or more are.")}</li>
+                    <li>{t("One unusual day is left out. With fewer than 14 days of readings a signal doesn't count yet.")}</li>
                 </ul>
             </section>}
             {predictions && <section id="predictions">
-                <SectionHeader title="Predictions" />
-                <h3>Race times</h3>
-                <p>Riegel's formula, from your best efforts of 5 km and up in the last 12 weeks, to at most four times the distance.</p>
-                <Formula label="Riegel formula" text="time = known time × (distance / known distance)^1.06" />
-                <p>When two of your own distances show that you slow down more or less than that, Bloom uses your number instead of 1.06.</p>
-                <h3>Lifts</h3>
-                <p>A line through your last 12 weeks that flattens out over time, as progress does. It takes at least 8 sessions over 8 weeks and never looks further than 12 weeks ahead. The band is where 8 in 10 sessions should land.</p>
-                <p>The typical error comes from trying the same prediction on your past and seeing how far off it was.</p>
+                <SectionHeader title={t("Predictions")} />
+                <h3>{t("Race times")}</h3>
+                <p>{t("Riegel's formula, from your best efforts of 5 km and up in the last 12 weeks, to at most four times the distance.")}</p>
+                <Formula label={t("Riegel formula")} text={t("time = known time × (distance / known distance)^1.06")} />
+                <p>{t("When two of your own distances show that you slow down more or less than that, Bloom uses your number instead of 1.06.")}</p>
+                <h3>{t("Lifts")}</h3>
+                <p>{t("A line through your last 12 weeks that flattens out over time, as progress does. It takes at least 8 sessions over 8 weeks and never looks further than 12 weeks ahead. The band is where 8 in 10 sessions should land.")}</p>
+                <p>{t("The typical error comes from trying the same prediction on your past and seeing how far off it was.")}</p>
             </section>}
             {insights && <section id="insights">
-                <SectionHeader title="Insights" />
-                <p>Bloom looks for things that go together with how well you perform, in your own data of the last year. You're only ever compared with yourself. An insight isn't proof of a cause: you may sleep badly and lift badly because of the same stressful week.</p>
-                <h3 id="insights-strength">Strength</h3>
-                <p>For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.</p>
-                <h3 id="insights-volume">Volume</h3>
-                <p>For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.</p>
-                <h3 id="insights-running">Running</h3>
-                <p>How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.</p>
-                <h3>What it's compared with</h3>
+                <SectionHeader title={t("Insights")} />
+                <p>{t("Bloom looks for things that go together with how well you perform, in your own data of the last year. You're only ever compared with yourself. An insight isn't proof of a cause: you may sleep badly and lift badly because of the same stressful week.")}</p>
+                <h3 id="insights-strength">{t("Strength")}</h3>
+                <p>{t("For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.")}</p>
+                <h3 id="insights-volume">{t("Volume")}</h3>
+                <p>{t("For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.")}</p>
+                <h3 id="insights-running">{t("Running")}</h3>
+                <p>{t("How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.")}</p>
+                <h3>{t("What it's compared with")}</h3>
                 <ul>
-                    <li><b>HRV and resting heart rate:</b> days when your 7-day mean was above your normal range, against the other days.</li>
-                    <li><b>Sleep:</b> per hour more, last night and on average over three nights.</li>
-                    <li><b>Check-in:</b> per point more, for each of the five questions.</li>
-                    <li><b>Training load:</b> your fatigue of the day before, per one standard deviation more.</li>
-                    <li><b>Weather:</b> per 5 °C warmer it felt at the start of your runs (from Open-Meteo).</li>
-                    <li><b>Time of day:</b> sessions later than your usual time, against earlier ones.</li>
-                    <li><b>Food:</b> carbs and kcal of the day before, protein per kg over the week before, and weeks eating below your expenditure. Only complete food days count.</li>
+                    <li><b>{t("HRV and resting heart rate:")}</b>{" "}{t("days when your 7-day mean was above your normal range, against the other days.")}</li>
+                    <li><b>{t("Sleep:")}</b>{" "}{t("per hour more, last night and on average over three nights.")}</li>
+                    <li><b>{t("Check-in:")}</b>{" "}{t("per point more, for each of the five questions.")}</li>
+                    <li><b>{t("Training load:")}</b>{" "}{t("your fatigue of the day before, per one standard deviation more.")}</li>
+                    <li><b>{t("Weather:")}</b>{" "}{t("per 5 °C warmer it felt at the start of your runs (from Open-Meteo).")}</li>
+                    <li><b>{t("Time of day:")}</b>{" "}{t("sessions later than your usual time, against earlier ones.")}</li>
+                    <li><b>{t("Food:")}</b>{" "}{t("carbs and kcal of the day before, protein per kg over the week before, and weeks eating below your expenditure. Only complete food days count.")}</li>
                 </ul>
-                <h3>Leaving out your progress</h3>
-                <p>You get stronger over the months, and other things change along. So both your performance and what it's compared with are taken relative to their own trend: a line through the four weeks before and after each day, where nearby days weigh more. What's left is compared with a regression (Robinson 1988).</p>
-                <Formula label="Insight effect formula" text={"a = performance − its trend\nb = predictor − its trend\neffect = sum(a × b) / sum(b × b)"} />
-                <h3>When you get to see it</h3>
-                <p>Most of what looks like a pattern is chance. An insight has to pass all of these:</p>
+                <h3>{t("Leaving out your progress")}</h3>
+                <p>{t("You get stronger over the months, and other things change along. So both your performance and what it's compared with are taken relative to their own trend: a line through the four weeks before and after each day, where nearby days weigh more. What's left is compared with a regression (Robinson 1988).")}</p>
+                <Formula label={t("Insight effect formula")} text={t("a = performance − its trend\nb = predictor − its trend\neffect = sum(a × b) / sum(b × b)")} />
+                <h3>{t("When you get to see it")}</h3>
+                <p>{t("Most of what looks like a pattern is chance. An insight has to pass all of these:")}</p>
                 <ul>
-                    <li><b>Enough data:</b> at least 20 training days, and at least 8 in each group. All lifts of a day count as one.</li>
-                    <li><b>Big enough to matter:</b> more than the smallest worthwhile change, 0.2 times how much you vary from day to day. For amounts, such as hours of sleep, that's the difference between a typical low and a typical high day (Hopkins et al. 2009).</li>
-                    <li><b>Clearly not zero:</b> the 90% confidence interval, from resampling your training days 2,000 times, is entirely on one side of zero.</li>
-                    <li><b>Not a lucky find:</b> who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 10 insights is expected to be a fluke.</li>
+                    <li><b>{t("Enough data:")}</b>{" "}{t("at least 20 training days, and at least 8 in each group. All lifts of a day count as one.")}</li>
+                    <li><b>{t("Big enough to matter:")}</b>{" "}{t("more than the smallest worthwhile change, 0.2 times how much you vary from day to day. For amounts, such as hours of sleep, that's the difference between a typical low and a typical high day (Hopkins et al. 2009).")}</li>
+                    <li><b>{t("Clearly not zero:")}</b>{" "}{t("the 90% confidence interval, from resampling your training days 2,000 times, is entirely on one side of zero.")}</li>
+                    <li><b>{t("Not a lucky find:")}</b>{" "}{t("who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 10 insights is expected to be a fluke.")}</li>
                 </ul>
-                <p>Nothing is stored. Every insight is worked out again from your latest data, so it can change or disappear.</p>
+                <p>{t("Nothing is stored. Every insight is worked out again from your latest data, so it can change or disappear.")}</p>
             </section>}
             <section id="references">
-                <SectionHeader title="References" />
+                <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
                     {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>

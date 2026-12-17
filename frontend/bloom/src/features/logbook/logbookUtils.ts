@@ -12,6 +12,8 @@ import {
     displayDuration,
     type WorkoutFilterType,
 } from "../../utils/workoutUtils.ts";
+import {t} from "../../i18n/index.ts";
+import { locale } from "../../i18n/index.ts";
 
 export type LogFilterType = WorkoutFilterType;
 export { formatDate, relativeDate, toDateInputValue, withDate, displayDuration };
@@ -27,10 +29,10 @@ export function matchesLogFilter(log: LoggedWorkout, filter: LogFilterType): boo
 // ── Set markers ───────────────────────────────────────────────────────────────
 
 export const MARKERS: { value: SetMarker | null; short: string; label: string; hint: string }[] = [
-    { value: null,      short: "#", label: "Working set", hint: "A regular set — counts towards numbering" },
-    { value: "WarmUp",  short: "W", label: "Warm-up",     hint: "Light prep set, not counted as a working set" },
-    { value: "DropSet", short: "D", label: "Drop set",    hint: "Weight reduced right after the previous set" },
-    { value: "Failure", short: "F", label: "Failure",     hint: "Taken to (or past) muscular failure" },
+    { value: null,      short: "#", label: t("Working set"), hint: t("A regular set — counts towards numbering") },
+    { value: "WarmUp",  short: "W", label: t("Warm-up"),     hint: t("Light prep set, not counted as a working set") },
+    { value: "DropSet", short: "D", label: t("Drop set"),    hint: t("Weight reduced right after the previous set") },
+    { value: "Failure", short: "F", label: t("Failure"),     hint: t("Taken to (or past) muscular failure") },
 ];
 
 export function markerShort(marker: SetMarker | null | undefined): string | null {
@@ -39,7 +41,7 @@ export function markerShort(marker: SetMarker | null | undefined): string | null
 }
 
 export function markerLabel(marker: SetMarker | null | undefined): string {
-    return MARKERS.find(m => m.value === (marker ?? null))?.label ?? "Working set";
+    return MARKERS.find(m => m.value === (marker ?? null))?.label ?? t("Working set");
 }
 
 /** Working-set numbers per row: warm-ups don't advance the count. */
@@ -65,7 +67,7 @@ export function groupByMonth<T>(items: T[], dateOf: (item: T) => string): MonthG
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         let group = groups.at(-1);
         if (!group || group.key !== key) {
-            const label = d.toLocaleDateString("en-US", {
+            const label = d.toLocaleDateString(locale(), {
                 month: "long",
                 ...(d.getFullYear() !== thisYear ? { year: "numeric" } : {}),
             });
@@ -241,5 +243,5 @@ export function setParts(s: LoggedSet): { value: string; unit: string; detail: s
     if (s.weight != null && s.weight > 0) {
         return { value: fmtNum(s.weight), unit: (s.weightUnit ?? "kg").toLowerCase(), detail: `× ${s.reps ?? "—"}${rir}` };
     }
-    return { value: String(s.reps ?? "—"), unit: "reps", detail: rir.trim() };
+    return { value: String(s.reps ?? "—"), unit: t("reps"), detail: rir.trim() };
 }

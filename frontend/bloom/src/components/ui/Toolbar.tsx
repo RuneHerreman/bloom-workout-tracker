@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import Input from "./Input.tsx";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 /** A row of filters and controls above a list or grid: search grows, the rest keeps its size, wraps on narrow screens. */
 function Toolbar({ children, label, end }: { children: ReactNode; label?: string; end?: ReactNode }) {
@@ -19,7 +20,7 @@ export function SearchField({ value, onChange, placeholder = "Search" }: { value
         <span className="ui-search">
             <Input type="search" icon={<Search size={16} />} value={value} placeholder={placeholder}
                 aria-label={placeholder} onChange={e => onChange(e.target.value)} />
-            {value && <button type="button" className="ui-search-clear" aria-label="Clear search" onClick={() => onChange("")}><X size={14} /></button>}
+            {value && <button type="button" className="ui-search-clear" aria-label={t("Clear search")} onClick={() => onChange("")}><X size={14} /></button>}
         </span>
     );
 }

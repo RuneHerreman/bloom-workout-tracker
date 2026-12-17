@@ -4,6 +4,7 @@ import { useField } from "./Field.tsx";
 import Sheet from "./Sheet.tsx";
 import { nativeListLooksRight } from "./pickers.ts";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 export interface SelectOption<T extends string = string> { value: T; label: string; disabled?: boolean }
 
@@ -120,9 +121,9 @@ const DrawnSelect = forwardRef<HTMLSelectElement, DrawnProps>(function DrawnSele
                 <span className="ui-select-value">{picked?.label ?? ""}</span>
             </button>
             {open && (
-                <Sheet title={label ?? "Choose"} anchor={button} onClose={() => setOpen(false)} menu
+                <Sheet title={label ?? t("Choose")} anchor={button} onClose={() => setOpen(false)} menu
                     width={width}>
-                    <OptionList id={listId} options={options} current={current} label={label ?? "Options"} typeAhead={typeAhead}
+                    <OptionList id={listId} options={options} current={current} label={label ?? t("Options")} typeAhead={typeAhead}
                         onPick={v => { pick(v); setOpen(false); button.current?.focus(); }} />
                 </Sheet>
             )}

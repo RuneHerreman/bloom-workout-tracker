@@ -4,10 +4,11 @@ import MoreLink from "../../../components/ui/MoreLink.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { RESTED_DAYS, type MuscleRest, type UpNext as UpNextData } from "../transforms.ts";
 import { locale } from "../../../i18n/index.ts";
+import {t} from "../../../i18n/index.ts";
 
 function sinceLastDone(iso: string | null): string {
-    if (!iso) return "Not done yet";
-    return `Last ${new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" })}`;
+    if (!iso) return t("Not done yet");
+    return t("Last {value}", { value: new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" }) });
 }
 
 const MAX_NAMED = 3;
@@ -17,7 +18,7 @@ function RestedTags({ muscles }: { muscles: MuscleRest[] }) {
     const more = muscles.length - MAX_NAMED;
     return (
         <p className="up-next-rested">
-            <span className="up-next-rested-label">Rested {RESTED_DAYS}+ days</span>
+            <span className="up-next-rested-label">{t("Rested {RESTED_DAYS}+ days", { RESTED_DAYS })}</span>
             {muscles.slice(0, MAX_NAMED).map(m => <span key={m.muscle} className="up-next-tag">{m.muscle}</span>)}
             {more > 0 && <span className="up-next-tag more">+{more}</span>}
         </p>
@@ -34,21 +35,21 @@ function UpNext({ next, hasTemplates }: { next: UpNextData | null; hasTemplates:
     if (!next) {
         return (
             <div className="up-next-empty">
-                <p>{hasTemplates ? "Add exercises to a template to get a suggestion." : "Save your usual workouts as templates and Bloom suggests the one you're most rested for."}</p>
-                <MoreLink to="/templates">Go to templates</MoreLink>
+                <p>{hasTemplates ? t("Add exercises to a template to get a suggestion.") : t("Save your usual workouts as templates and Bloom suggests the one you're most rested for.")}</p>
+                <MoreLink to="/templates">{t("Go to templates")}</MoreLink>
             </div>
         );
     }
     return (
-        <section className="up-next" aria-label="Up next">
-            <p className="up-next-label">Up next</p>
+        <section className="up-next" aria-label={t("Up next")}>
+            <p className="up-next-label">{t("Up next")}</p>
             <div className="up-next-head">
                 <div className="up-next-title">
                     <p className="up-next-name">{next.template.name}</p>
-                    <p className="up-next-meta">{next.template.exercises.length} exercises · {sinceLastDone(next.lastDone)}</p>
+                    <p className="up-next-meta">{t("{count} exercises · {value}", { count: next.template.exercises.length, value: sinceLastDone(next.lastDone) })}</p>
                 </div>
                 <Button variant="primary" icon={<PlayIcon aria-hidden />}
-                    onClick={() => navigate("/logbook", { state: { startTemplateId: next.template.id } })}>Start</Button>
+                    onClick={() => navigate("/logbook", { state: { startTemplateId: next.template.id } })}>{t("Start")}</Button>
             </div>
             {next.rested.length > 0 && <RestedTags muscles={next.rested} />}
         </section>

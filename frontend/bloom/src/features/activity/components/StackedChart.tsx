@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { nearestIndex, type Series } from "../activityData.ts";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import { toRange, type Range } from "../rangeStats.ts";
+import {t} from "../../../i18n/index.ts";
 
 /** A horizontal stripe behind the line, between two values of the chart's unit (null = open ended). */
 export interface ChartBand {
@@ -253,14 +254,14 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
             <div data-testid={`${spec.key}-value`} aria-live="off">
                 <ChartReadout compact
                     rest={{ label: spec.title, value: spec.summary ?? "" }}
-                    hovered={cursor != null ? { label: at ? `${spec.title} · ${at}` : spec.title, value: cv != null ? spec.format(cv) : "no reading", unit: cv != null ? (spec.also ? `${spec.unit} · ${spec.also(cv)}` : spec.unit) : undefined } : null} />
+                    hovered={cursor != null ? { label: at ? `${spec.title} · ${at}` : spec.title, value: cv != null ? spec.format(cv) : t("no reading"), unit: cv != null ? (spec.also ? `${spec.unit} · ${spec.also(cv)}` : spec.unit) : undefined } : null} />
             </div>
             <div
                 ref={ref}
                 className="activity-chart-frame"
                 role="group"
                 tabIndex={0}
-                aria-label={`${spec.title} by ${xLabel}. Left and right arrow keys move the cursor on every chart. Drag across the chart to select a stretch; Escape clears it.`}
+                aria-label={t("{title} by {xLabel}. Left and right arrow keys move the cursor on every chart. Drag across the chart to select a stretch; Escape clears it.", { title: spec.title, xLabel })}
                 onKeyDown={onKey}
             >
                 {width > 0 && (
@@ -292,19 +293,19 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
                                 height={PLOT_H}
                             />
                         )}
-                        {geometry.yTicks.map(t => (
-                            <g key={t.v}>
-                                <line className="activity-grid" x1={M.left} x2={width - M.right} y1={t.y} y2={t.y} />
-                                <text className="activity-tick" x={M.left - 6} y={t.y} textAnchor="end" dominantBaseline="middle">
-                                    {(spec.formatAxis ?? spec.format)(t.v)}
+                        {geometry.yTicks.map(entry => (
+                            <g key={entry.v}>
+                                <line className="activity-grid" x1={M.left} x2={width - M.right} y1={entry.y} y2={entry.y} />
+                                <text className="activity-tick" x={M.left - 6} y={entry.y} textAnchor="end" dominantBaseline="middle">
+                                    {(spec.formatAxis ?? spec.format)(entry.v)}
                                 </text>
                             </g>
                         ))}
-                        {xTicks.map(t => (
-                            <g key={t}>
-                                <line className="activity-grid activity-grid-x" x1={geometry.px(t)} x2={geometry.px(t)} y1={M.top} y2={M.top + PLOT_H} />
+                        {xTicks.map(entry => (
+                            <g key={entry}>
+                                <line className="activity-grid activity-grid-x" x1={geometry.px(entry)} x2={geometry.px(entry)} y1={M.top} y2={M.top + PLOT_H} />
                                 {showXAxis && (
-                                    <text className="activity-tick" x={geometry.px(t)} y={M.top + PLOT_H + 14} textAnchor="middle">{formatX(t)}</text>
+                                    <text className="activity-tick" x={geometry.px(entry)} y={M.top + PLOT_H + 14} textAnchor="middle">{formatX(entry)}</text>
                                 )}
                             </g>
                         ))}

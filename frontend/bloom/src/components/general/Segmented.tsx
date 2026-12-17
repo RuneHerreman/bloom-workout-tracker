@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import {t} from "../../i18n/index.ts";
 
 /**
  * The shared segmented control: a tray, the picked option lifted (`.segmented` in insights-shared.css), as radios.
@@ -20,7 +21,7 @@ function Segmented<T extends string>({ label, options, value, onChange, size, fi
         <div className={cls} role="radiogroup" aria-label={label}>
             {options.map(o => (
                 <button key={o.value} type="button" role="radio" aria-checked={value === o.value}
-                    aria-description={o.suggested ? "Suggested" : undefined}
+                    aria-description={o.suggested ? t("Suggested") : undefined}
                     className={`segmented-item${value === o.value ? " active" : ""}${o.suggested ? " suggested" : ""}`} onClick={() => onChange(o.value)}>
                     {o.label}
                 </button>

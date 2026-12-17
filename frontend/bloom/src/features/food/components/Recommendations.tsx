@@ -11,6 +11,7 @@ import { formatGrams, formatKcal, nutrientsFor, sumNutrients } from "../foodMath
 import type {
     FoodData, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput, UsualMealData,
 } from "../types.ts";
+import {t} from "../../../i18n/index.ts";
 
 type Picked = { food: FoodData; grams: number }[];
 
@@ -19,8 +20,8 @@ const names = (items: Picked) => items.map(i => i.food.name).join(", ");
 /** "most mornings" when it's at least every other logged day, else how often. */
 function howOften(meal: UsualMealData, loggedDays: number): string {
     const hour = Math.floor(meal.minute / 60);
-    const part = hour < 11 ? "mornings" : hour < 15 ? "middays" : hour < 17 ? "afternoons" : hour < 22 ? "evenings" : "nights";
-    return meal.days * 2 >= loggedDays ? `most ${part}` : `${meal.days} times`;
+    const usual = hour < 11 ? t("most mornings") : hour < 15 ? t("most middays") : hour < 17 ? t("most afternoons") : hour < 22 ? t("most evenings") : t("most nights");
+    return meal.days * 2 >= loggedDays ? usual : t("{days} times", { days: meal.days });
 }
 
 const sameFoods = (a: string[], b: string[]) => a.length === b.length && a.every(id => b.includes(id));
@@ -70,7 +71,7 @@ export function MealOffers({ date, at, onPick }: {
     const pick = () => onPick(fit ? scaled.items.filter(i => i.food).map(i => ({ food: i.food!, grams: i.grams })) : meal.items);
     return (
         <section aria-labelledby="food-usual-heading">
-            <h3 id="food-usual-heading" className="food-pick-heading">Your usual</h3>
+            <h3 id="food-usual-heading" className="food-pick-heading">{t("Your usual")}</h3>
             {/* One row like the picks under it. Today, when the meal at another size fits what's left, two size chips
                 (Carbon's one-tap amounts) pick the size; the kcal follows, and tapping the row adds it at that size. */}
             <ListCard flat>
@@ -82,9 +83,9 @@ export function MealOffers({ date, at, onPick }: {
                         <span className="food-usual-meta">
                             <span className="food-muted food-pick-amount">{howOften(meal, usual!.loggedDays)}</span>
                             {scaled && (
-                                <Segmented label="Size" size="sm" className="food-usual-sizes" value={fitting ? "fit" : "usual"}
+                                <Segmented label={t("Size")} size="sm" className="food-usual-sizes" value={fitting ? "fit" : "usual"}
                                     onChange={v => setFitting(v === "fit")}
-                                    options={[{ value: "usual", label: "1×" }, { value: "fit", label: `${factorLabel(scaled.factor)} fits` }]} />
+                                    options={[{ value: "usual", label: "1×" }, { value: "fit", label: t("{value} fits", { value: factorLabel(scaled.factor) }) }]} />
                             )}
                         </span>
                     </span>
@@ -125,11 +126,11 @@ export function PlateExtras({ date, at, plate, onAdd }: {
     return (
         <>
             {goes.length > 0 && (
-                <section aria-label="Often eaten with this">
-                    <h3 className="food-pick-heading">Often with {goes[0].with}</h3>
+                <section aria-label={t("Often eaten with this")}>
+                    <h3 className="food-pick-heading">{t("Often with {with}", { with: goes[0].with })}</h3>
                     <div className="food-offer-chips">
                         {goes.map(g => (
-                            <AddChip key={g.food.id} detail={`${formatGrams(g.grams)} g · ${g.times} of ${g.of} times`} onClick={() => onAdd(g.food, g.grams)}>
+                            <AddChip key={g.food.id} detail={t("{value} g · {times} of {of} times", { value: formatGrams(g.grams), times: g.times, of: g.of })} onClick={() => onAdd(g.food, g.grams)}>
                                 {g.food.name}
                             </AddChip>
                         ))}
@@ -137,8 +138,8 @@ export function PlateExtras({ date, at, plate, onAdd }: {
                 </section>
             )}
             {offers.length > 0 && (
-                <section aria-label="To round it off">
-                    <h3 className="food-pick-heading">To round it off</h3>
+                <section aria-label={t("To round it off")}>
+                    <h3 className="food-pick-heading">{t("To round it off")}</h3>
                     <div className="food-offer-chips">
                         {offers.map(o => (
                             <AddChip key={o.food.id} detail={`${formatGrams(o.grams)} g · +${o.amount} ${o.macro === "kcal" ? "kcal" : `g ${o.macro}`}`} onClick={() => onAdd(o.food, o.grams)}>

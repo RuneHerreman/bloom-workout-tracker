@@ -4,6 +4,7 @@ import PageHeader, { type PageHeaderProps } from "../../components/ui/PageHeader
 import Select from "../../components/ui/Select.tsx";
 import { useBelow } from "../../hooks/useBelow.ts";
 import "./docs.css";
+import {t} from "../../i18n/index.ts";
 
 /** [id of the `<section>`, its name in the table of contents] */
 export type DocsSection = readonly [id: string, label: string];
@@ -94,10 +95,10 @@ function DocsPage({ sections, children, ...header }: DocsPageProps) {
             <div className="docs-body">
                 {narrow ? (
                     <div className="docs-jump">
-                        <Select aria-label="Section" value={active} onChange={jumpTo} options={sections.map(([value, label]) => ({ value, label }))} />
+                        <Select aria-label={t("Section")} value={active} onChange={jumpTo} options={sections.map(([value, label]) => ({ value, label }))} />
                     </div>
                 ) : (
-                    <nav className="docs-toc" aria-label="On this page">
+                    <nav className="docs-toc" aria-label={t("On this page")}>
                         {sections.map(([id, label]) => (
                             <a
                                 key={id}

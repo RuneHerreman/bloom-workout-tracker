@@ -1,5 +1,6 @@
 import type { OfflineStore } from "../../offline/offlineStore.ts";
 import type { CreateLogRequest } from "./api.ts";
+import {t} from "../../i18n/index.ts";
 
 /** A POST kept as data, so it survives a refresh and the service worker can replay it (public/sw-sync.js). */
 export interface OutboxRequest {
@@ -57,7 +58,7 @@ export function createOutbox<R extends OutboxRequest = CreateLogRequest>(deps: O
     const { store, send, isTransient } = deps;
     const now = deps.now ?? Date.now;
     const kind = deps.kind ?? "log";
-    const refused = deps.refusedMessage ?? "The server refused this session.";
+    const refused = deps.refusedMessage ?? t("The server refused this session.");
     const message = (e: unknown) =>
         typeof e === "object" && e !== null && "error" in e && typeof (e as { error: unknown }).error === "string"
             ? (e as { error: string }).error

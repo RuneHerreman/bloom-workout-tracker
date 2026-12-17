@@ -8,8 +8,9 @@ import Switch from "../../../components/ui/Switch.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import type { DashboardCard, DashboardRing, DashboardTodayStyle } from "../../settings/types.ts";
 import { CARDS, RINGS, SECTIONS } from "../cards.ts";
+import {t} from "../../../i18n/index.ts";
 
-const STYLES = [{ value: "Rings", label: "Rings" }, { value: "Bars", label: "Bars" }] as const;
+const STYLES = [{ value: "Rings", label: t("Rings") }, { value: "Bars", label: t("Bars") }] as const;
 
 /**
  * The dashboard's own settings: how Today looks and which rings it has, then per section which cards show and
@@ -22,7 +23,7 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
 
     const save = (patch: Partial<typeof dashboard>) => {
         setError(null);
-        update({ dashboard: patch }).catch(() => setError("Couldn't save that change. Try again."));
+        update({ dashboard: patch }).catch(() => setError(t("Couldn't save that change. Try again.")));
     };
 
     const toggleRing = (ring: DashboardRing) => {
@@ -45,19 +46,19 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
     const labelOf = (ring: DashboardRing) => RINGS.find(r => r.key === ring)?.label ?? ring;
 
     return (
-        <Overlay title="Dashboard" subtitle="Saved to your account" onClose={onClose} panelClassName="dash-settings">
+        <Overlay title={t("Dashboard")} subtitle={t("Saved to your account")} onClose={onClose} panelClassName="dash-settings">
             {error && <p className="dash-settings-error" role="alert">{error}</p>}
 
             <section className="dash-settings-group" aria-labelledby="dash-settings-today">
-                <h3 id="dash-settings-today" className="dash-settings-title">Today</h3>
-                <Segmented label="Today style" options={STYLES} value={dashboard.todayStyle} fill
+                <h3 id="dash-settings-today" className="dash-settings-title">{t("Today")}</h3>
+                <Segmented label={t("Today style")} options={STYLES} value={dashboard.todayStyle} fill
                     onChange={v => save({ todayStyle: v as DashboardTodayStyle })} />
-                <ReorderList label="Rings, in order" min={1}
+                <ReorderList label={t("Rings, in order")} min={1}
                     items={dashboard.rings.map(r => ({ key: r, label: labelOf(r) }))}
                     onReorder={keys => save({ rings: keys as DashboardRing[] })}
                     onRemove={key => toggleRing(key as DashboardRing)} />
                 {rings.some(r => !dashboard.rings.includes(r.key)) && (
-                    <div className="dash-ring-add" role="group" aria-label="Add a ring">
+                    <div className="dash-ring-add" role="group" aria-label={t("Add a ring")}>
                         {rings.filter(r => !dashboard.rings.includes(r.key)).map(r => (
                             <Chip key={r.key} icon={<Plus size={14} aria-hidden />} onClick={() => toggleRing(r.key)}>{r.label}</Chip>
                         ))}
@@ -80,7 +81,7 @@ function DashboardSettings({ onClose }: { onClose: () => void }) {
                                         <span className="dash-settings-card-hint">{c.hint}</span>
                                     </span>
                                     <button type="button" className="dash-pin" aria-pressed={pinned} onClick={() => togglePin(c.key)}
-                                        aria-label={`${pinned ? "Unpin" : "Pin"} ${c.label}`} title={pinned ? "Unpin from the top" : "Pin to the top"}>
+                                        aria-label={`${pinned ? "Unpin" : "Pin"} ${c.label}`} title={pinned ? t("Unpin from the top") : t("Pin to the top")}>
                                         {pinned ? <PinOff size={16} aria-hidden /> : <Pin size={16} aria-hidden />}
                                     </button>
                                     <Switch checked={shown} labelledBy={id} onChange={v => setShown(c.key, v)} />

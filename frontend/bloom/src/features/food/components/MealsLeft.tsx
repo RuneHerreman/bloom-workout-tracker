@@ -1,6 +1,7 @@
 import { UtensilsCrossed } from "lucide-react";
 import { mealsLeftText } from "../mealsLeft.ts";
 import type { NextMealData } from "../types.ts";
+import {t} from "../../../i18n/index.ts";
 
 interface Props {
     plan: NextMealData;
@@ -17,7 +18,7 @@ function MealsLeft({ plan, onAdd }: Props) {
             <span className="food-meals-left-text"><strong>{headline}</strong> · {detail}</span>
         </>
     );
-    const title = plan.isDefault ? "Based on your waking hours; Bloom learns your meal times from a week of complete days." : undefined;
+    const title = plan.isDefault ? t("Based on your waking hours; Bloom learns your meal times from a week of complete days.") : undefined;
     return hour == null
         ? <p className="food-meals-left" title={title}>{body}</p>
         : <button type="button" className="food-meals-left is-action" title={title} onClick={() => onAdd(hour)}>{body}</button>;

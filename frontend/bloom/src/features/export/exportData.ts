@@ -9,15 +9,16 @@ import { parseDuration } from "../../utils/workoutUtils.ts";
 import { markerLabel, workingSetNumbers } from "../logbook/logbookUtils.ts";
 import { groupLabel } from "../../utils/exerciseGroups.ts";
 import { buildXlsx, type CellValue } from "./xlsx.ts";
+import {t} from "../../i18n/index.ts";
 
 export type ExportFormat = "csv" | "xlsx" | "json";
 export type ExportRange = "all" | "year" | "90d" | "30d";
 
 export const RANGE_LABELS: Record<ExportRange, string> = {
-    all: "All time",
-    year: "This year",
-    "90d": "Last 90 days",
-    "30d": "Last 30 days",
+    all: t("All time"),
+    year: t("This year"),
+    "90d": t("Last 90 days"),
+    "30d": t("Last 30 days"),
 };
 
 /** Where the range starts; null = all time. */

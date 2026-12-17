@@ -4,6 +4,7 @@ import { HeartPulse } from "lucide-react";
 import { formatClock, type Streams } from "../activityData.ts";
 import { ZONE_NAMES, calculateBounds, formatRange, percentages, zoneColourVar, zoneRanges } from "../../zones/zones.ts";
 import "../../../assets/css/zones-shared.css";
+import {t} from "../../../i18n/index.ts";
 
 /**
  * Time in each heart-rate zone for this activity: one bar, and a table with the range, the time and the share per zone.
@@ -19,9 +20,9 @@ function ActivityZones({ streams }: { streams: Streams }) {
             <p className="activity-zones-note" data-testid="zones-prompt">
                 <HeartPulse size={18} aria-hidden />
                 <span>
-                    Set your heart-rate zones to see how long this activity was easy and how long hard.
-                    {preview && <> A good start is % of max heart rate: with the {Math.round(peak!)} bpm you reached here, zone 5 would begin above {preview[3]} bpm.</>}
-                    {" "}<Link to="/profile/body#zones">Set up heart-rate zones</Link>
+                    {t("Set your heart-rate zones to see how long this activity was easy and how long hard.")}
+                    {preview && <>{" "}{t("A good start is % of max heart rate: with the {value} bpm you reached here, zone 5 would begin above {value2} bpm.", { value: Math.round(peak!), value2: preview[3] })}</>}
+                    {" "}<Link to="/profile/body#zones">{t("Set up heart-rate zones")}</Link>
                 </span>
             </p>
         );
@@ -31,7 +32,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
         return (
             <p className="activity-zones-note">
                 <HeartPulse size={18} aria-hidden />
-                <span>Time in zone needs a clock and a moving stretch with heart rate, and this activity has neither.</span>
+                <span>{t("Time in zone needs a clock and a moving stretch with heart rate, and this activity has neither.")}</span>
             </p>
         );
     }
@@ -39,24 +40,24 @@ function ActivityZones({ streams }: { streams: Streams }) {
     const pct = percentages(zoneSeconds);
     const total = zoneSeconds.reduce((a, b) => a + b, 0);
     const ranges = zoneRanges(zones.upperBounds);
-    const summary = zoneSeconds.map((s, z) => `Zone ${z + 1} ${formatClock(s)}, ${pct[z]} percent`).join("; ");
+    const summary = zoneSeconds.map((s, z) => t("Zone {value} {value2}, {value3} percent", { value: z + 1, value2: formatClock(s), value3: pct[z] })).join("; ");
 
     return (
         <div className="activity-zones" data-testid="zones">
-            <div className="activity-zones-bar" role="img" aria-label={`Time in zone. ${summary}`}>
+            <div className="activity-zones-bar" role="img" aria-label={t("Time in zone. {summary}", { summary })}>
                 {zoneSeconds.map((s, z) => s > 0 && (
                     <span key={z} className="activity-zones-seg" style={{ flexGrow: s, flexBasis: 0, background: zoneColourVar(z) }} />
                 ))}
             </div>
-            <div className="zones-table-scroll" tabIndex={0} role="region" aria-label="Time in each heart-rate zone">
+            <div className="zones-table-scroll" tabIndex={0} role="region" aria-label={t("Time in each heart-rate zone")}>
                 <table className="activity-zones-table">
                     <thead>
                         <tr>
-                            <th scope="col">Zone</th>
-                            <th scope="col">HR (bpm)</th>
-                            <th scope="col" className="zones-bar-col"><span className="sr-only">Share of the time</span></th>
-                            <th scope="col">Time</th>
-                            <th scope="col">Share</th>
+                            <th scope="col">{t("Zone")}</th>
+                            <th scope="col">{t("HR (bpm)")}</th>
+                            <th scope="col" className="zones-bar-col"><span className="sr-only">{t("Share of the time")}</span></th>
+                            <th scope="col">{t("Time")}</th>
+                            <th scope="col">{t("Share")}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -64,7 +65,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                             <tr key={z} data-testid={`zone-row-${z + 1}`}>
                                 <th scope="row">
                                     <span className="zone-swatch" style={{ background: zoneColourVar(z) }} aria-hidden="true" />
-                                    Zone {z + 1} <span className="zones-zone-name">{ZONE_NAMES[z]}</span>
+                                    {t("Zone {value}", { value: z + 1 })}{" "}<span className="zones-zone-name">{ZONE_NAMES[z]}</span>
                                 </th>
                                 <td>{formatRange(ranges[z])}</td>
                                 <td className="zones-bar-col" aria-hidden="true">
@@ -77,7 +78,7 @@ function ActivityZones({ streams }: { streams: Streams }) {
                     </tbody>
                     <tfoot>
                         <tr>
-                            <th scope="row">Moving time</th>
+                            <th scope="row">{t("Moving time")}</th>
                             <td />
                             <td className="zones-bar-col" />
                             <td>{formatClock(total)}</td>
@@ -87,8 +88,8 @@ function ActivityZones({ streams }: { streams: Streams }) {
                 </table>
             </div>
             <p className="zones-hint">
-                <Link to="/profile/body#zones">Change zones</Link>
-                <InfoHint title="Time in zone">Stopped time isn't counted. Change your zones and every activity is recounted.</InfoHint>
+                <Link to="/profile/body#zones">{t("Change zones")}</Link>
+                <InfoHint title={t("Time in zone")}>{t("Stopped time isn't counted. Change your zones and every activity is recounted.")}</InfoHint>
             </p>
         </div>
     );

@@ -12,13 +12,13 @@ import { nameSimilarity, rankExercises } from "../export/importData.ts";
 import { candidatesFor, choiceProblem, statusOf, type Choice, type Evidence, type Status } from "./importSession.ts";
 import Card from "../../components/ui/Card.tsx";
 import { locale } from "../../i18n/index.ts";
+import {t, tn} from "../../i18n/index.ts";
 
 const TYPES: ExerciseType[] = ["Strength", "Cardio", "Plyometric"];
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const span = (a: Date | null, b: Date | null) => {
     if (!a || !b) return "";
     const f = (d: Date) => d.toLocaleDateString(locale(), { month: "short", year: "numeric" });
-    return f(a) === f(b) ? f(a) : `${f(a)} to ${f(b)}`;
+    return f(a) === f(b) ? f(a) : t("{value} to {value2}", { value: f(a), value2: f(b) });
 };
 
 type Filter = Status | "all";
@@ -80,14 +80,14 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
     const detailApi = useRef<{ acceptBest: () => void; addNew: () => void; skip: () => void } | null>(null);
     useEffect(() => {
         function onKey(e: KeyboardEvent) {
-            const t = e.target as HTMLElement;
-            if (t.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+            const entry = e.target as HTMLElement;
+            if (entry.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
             const i = selected ? visible.indexOf(selected) : -1;
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();
                 const next = visible[Math.min(visible.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
                 if (next) setSelected(next);
-            } else if (e.key === "Enter" && !t.closest("button, a")) {
+            } else if (e.key === "Enter" && !entry.closest("button, a")) {
                 e.preventDefault();
                 detailApi.current?.acceptBest();
             } else if (e.key.toLowerCase() === "n") {
@@ -112,34 +112,34 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
     return (
         <div className="imp-step">
             <div className={`imp-split${detailOpen ? " detail-open" : ""}`}>
-                <Card as="section" className="imp-queue" aria-label="Exercise names in your file">
+                <Card as="section" className="imp-queue" aria-label={t("Exercise names in your file")}>
                     <div className="imp-queue-head">
                         <div className="imp-queue-title">
-                            <h2>Exercises</h2>
-                            <span>{done} of {keys.length} done</span>
+                            <h2>{t("Exercises")}</h2>
+                            <span>{t("{done} of {count} done", { done, count: keys.length })}</span>
                         </div>
                         <div className="imp-progress" aria-hidden><span style={{ width: `${keys.length ? (done / keys.length) * 100 : 100}%` }} /></div>
-                        <Segmented label="Show" size="sm" fill value={filter} onChange={setFilter}
-                            options={([["check", "To check"], ["matched", "Matched"], ["new", "New"], ["skip", "Skipped"], ["all", "All"]] as [Filter, string][])
+                        <Segmented label={t("Show")} size="sm" fill value={filter} onChange={setFilter}
+                            options={([["check", t("To check")], ["matched", "Matched"], ["new", "New"], ["skip", "Skipped"], ["all", "All"]] as [Filter, string][])
                                 .filter(([f]) => f !== "skip" || counts.skip > 0)
                                 .map(([f, label]) => ({ value: f, label: `${label} ${f === "all" ? keys.length : counts[f as Status]}` }))} />
                         {filter === "check" && (suggestions.length > 0 || unsure.length > 0) && (
                             <div className="imp-bulk">
                                 {suggestions.length > 0 && (
                                     <Button size="sm" variant="soft" icon={<CheckCheck aria-hidden />} onClick={() => onBulk(suggestions.map(k => [k, { ...choices.get(k)!, checked: true }]))}>
-                                        Accept {plural(suggestions.length, "suggestion")}
+                                        {t("Accept {value}", { value: tn(suggestions.length, "{count} suggestion", "{count} suggestions") })}
                                     </Button>
                                 )}
                                 {unsure.length > 0 && (
                                     <Button size="sm" variant="soft" icon={<Plus aria-hidden />} onClick={() => onBulk(unsure.map(k => [k, { ...choices.get(k)!, checked: true }]))}>
-                                        Add {unsure.length} as new
+                                        {t("Add {count} as new", { count: unsure.length })}
                                     </Button>
                                 )}
                             </div>
                         )}
                     </div>
                     <ul className="imp-names" ref={listRef}>
-                        {visible.length === 0 && <li className="imp-empty">{filter === "check" ? "Every name is decided." : "Nothing here."}</li>}
+                        {visible.length === 0 && <li className="imp-empty">{filter === "check" ? t("Every name is decided.") : t("Nothing here.")}</li>}
                         {visible.map(k => {
                             const ev = evidence.get(k)!;
                             const c = choices.get(k);
@@ -157,14 +157,14 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
                                         <span className="imp-name-text">
                                             <span className="imp-name-file">{ev.name}</span>
                                             <span className="imp-name-sub">
-                                                {st === "matched" ? <><InlineArrow />{target}</> : st === "new" ? "New exercise" : st === "skip" ? "Not imported" : target ? <><InlineArrow />{target}, not checked</> : <><InlineArrow />New exercise, not checked</>}
+                                                {st === "matched" ? <><InlineArrow />{target}</> : st === "new" ? t("New exercise") : st === "skip" ? t("Not imported") : target ? <><InlineArrow />{t("{target}, not checked", { target })}</> : <><InlineArrow />{t("New exercise, not checked")}</>}
                                             </span>
                                         </span>
-                                        <span className="imp-name-sets">{plural(ev.sets, "set")}</span>
+                                        <span className="imp-name-sets">{tn(ev.sets, "{count} set", "{count} sets")}</span>
                                     </button>
                                     {st === "check" && !target && closest.get(k) && (
                                         <Button variant="soft" size="sm" className="imp-name-use" onClick={() => onChoose(k, { decision: { kind: "existing", exerciseId: closest.get(k)!.id }, checked: true })}>
-                                            Use {closest.get(k)!.name}
+                                            {t("Use {name}", { name: closest.get(k)!.name })}
                                         </Button>
                                     )}
                                 </li>
@@ -173,7 +173,7 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
                     </ul>
                 </Card>
 
-                <Card as="section" className="imp-detail" aria-label="Decide">
+                <Card as="section" className="imp-detail" aria-label={t("Decide")}>
                     {selected && sel ? (
                         <Detail
                             key={selected}
@@ -189,20 +189,20 @@ function ExercisesStep({ keys, evidence, choices, catalog, logged, onChoose, onB
                             onClose={() => setDetailOpen(false)}
                             apiRef={detailApi}
                         />
-                    ) : <p className="imp-muted">Choose a name on the left.</p>}
+                    ) : <p className="imp-muted">{t("Choose a name on the left.")}</p>}
                 </Card>
             </div>
 
-            <div className="imp-footer" role="group" aria-label="Actions">
-                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>Back</Button>
+            <div className="imp-footer" role="group" aria-label={t("Actions")}>
+                <Button variant="ghost" icon={<ArrowLeft aria-hidden />} onClick={onBack}>{t("Back")}</Button>
                                 <span className="imp-muted imp-footer-note">
                     {problems.length > 0
-                        ? `${plural(problems.length, "name")} still need${problems.length === 1 ? "s" : ""} a fix`
-                        : counts.check > 0 ? `${counts.check} left to check` : "All exercises decided"}
+                        ? (problems.length === 1 ? t("{count} name still needs a fix", { count: problems.length }) : t("{count} names still need a fix", { count: problems.length }))
+                        : counts.check > 0 ? t("{check} left to check", { check: counts.check }) : t("All exercises decided")}
                 </span>
-                <Button variant="primary" iconEnd={<ArrowRight aria-hidden />} disabled={problems.length > 0} onClick={onNext}>Review import</Button>
+                <Button variant="primary" iconEnd={<ArrowRight aria-hidden />} disabled={problems.length > 0} onClick={onNext}>{t("Review import")}</Button>
             </div>
-            <p className="imp-keys imp-muted" aria-hidden><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> use best match · <kbd>N</kbd> add as new · <kbd>S</kbd> skip</p>
+            <p className="imp-keys imp-muted" aria-hidden><kbd>↑</kbd><kbd>↓</kbd>{" "}{t("move ·")}{" "}<kbd>{t("Enter")}</kbd>{" "}{t("use best match ·")}{" "}<kbd>N</kbd>{" "}{t("add as new ·")}{" "}<kbd>S</kbd>{" "}{t("skip")}</p>
         </div>
     );
 }
@@ -251,21 +251,21 @@ function Detail({ ev, choice, catalog, byId, logged, muscleOptions, problem, onD
     };
     // Only say something when it adds to what's on screen: a decision made, or nothing to suggest.
     const status = choice.checked
-        ? chosen ? <><Check size={14} aria-hidden /> Linked to <b>{chosen.name}</b></>
-        : choice.decision.kind === "skip" ? <><Ban size={14} aria-hidden /> Not imported: its sets are left out</>
-        : <><Check size={14} aria-hidden /> Added as a new <b>{choice.decision.kind === "create" ? choice.decision.type.toLowerCase() : ""}</b> exercise</>
-        : !best ? <>No close match. Pick an exercise below or add it as new.</> : null;
+        ? chosen ? <><Check size={14} aria-hidden />{" "}{t("Linked to")}{" "}<b>{chosen.name}</b></>
+        : choice.decision.kind === "skip" ? <><Ban size={14} aria-hidden />{" "}{t("Not imported: its sets are left out")}</>
+        : <><Check size={14} aria-hidden />{" "}{t("Added as a new")}{" "}<b>{choice.decision.kind === "create" ? choice.decision.type.toLowerCase() : ""}</b>{" "}{t("exercise")}</>
+        : !best ? <>{t("No close match. Pick an exercise below or add it as new.")}</> : null;
     const usingBest = !!best && chosenId === best.exercise.id && choice.checked;
     const addingNew = choice.decision.kind === "create" && choice.checked;
 
     return (
         <div className="imp-detail-inner">
-            <Button variant="ghost" size="sm" className="imp-detail-back" icon={<ArrowLeft aria-hidden />} onClick={onClose}>All names</Button>
+            <Button variant="ghost" size="sm" className="imp-detail-back" icon={<ArrowLeft aria-hidden />} onClick={onClose}>{t("All names")}</Button>
 
             <header className="imp-detail-head">
                                 <h2 className="imp-detail-name">{ev.name}</h2>
                 <p className="imp-muted">
-                    {plural(ev.sets, "set")} in {plural(ev.workouts, "workout")}{ev.templates ? `, ${plural(ev.templates, "template")}` : ""}
+                    {t("{value} in {value2}", { value: tn(ev.sets, "{count} set", "{count} sets"), value2: tn(ev.workouts, "{count} workout", "{count} workouts") })}{ev.templates ? `, ${tn(ev.templates, "{count} template", "{count} templates")}` : ""}
                     {ev.first && <> · {span(ev.first, ev.last)}</>}
                     {ev.range && <> · {ev.range}</>}
                 </p>
@@ -277,27 +277,27 @@ function Detail({ ev, choice, catalog, byId, logged, muscleOptions, problem, onD
             {best && (
                 <div className={`imp-best${usingBest ? " chosen" : ""}`}>
                     <div className="imp-best-text">
-                        <p className="imp-eyebrow accent">{best.score >= 0.99 ? "Same name" : choice.checked ? "Best match" : "Suggested"}</p>
+                        <p className="imp-eyebrow accent">{best.score >= 0.99 ? t("Same name") : choice.checked ? t("Best match") : t("Suggested")}</p>
                         <p className="imp-best-name">{best.exercise.name}</p>
                         <p className="imp-muted small">
                             {best.exercise.type}{best.exercise.targetMuscles.length ? ` · ${best.exercise.targetMuscles.join(", ")}` : ""}
-                            {logged.get(best.exercise.id) ? ` · logged ${plural(logged.get(best.exercise.id)!, "time")}` : ""}
+                            {logged.get(best.exercise.id) ? t(" · logged {value}", { value: tn(logged.get(best.exercise.id)!, "{count} time", "{count} times") }) : ""}
                         </p>
                     </div>
                     <Button variant={usingBest ? "secondary" : "primary"} icon={usingBest ? <Check aria-hidden /> : undefined} onClick={() => pick(best.exercise.id)}>
-                        {usingBest ? "Using this" : "Use this"}
+                        {usingBest ? t("Using this") : t("Use this")}
                     </Button>
                 </div>
             )}
 
-            <section className="imp-other" aria-label={best ? "Or another exercise" : "Match to an exercise"}>
-                <p className="imp-eyebrow">{best ? "Or another exercise" : "Match to an exercise"}</p>
+            <section className="imp-other" aria-label={best ? t("Or another exercise") : t("Match to an exercise")}>
+                <p className="imp-eyebrow">{best ? t("Or another exercise") : t("Match to an exercise")}</p>
                 {alternatives.length > 0 && (
                     <div className="imp-chips">
                         {alternatives.map(a => <Chip key={a.id} selected={chosenId === a.id} onClick={() => pick(a.id)}>{a.name}</Chip>)}
                     </div>
                 )}
-                <Input icon={<Search aria-hidden />} value={query} placeholder={`Search your ${catalog.length} exercises`} aria-label="Search your exercises" onChange={e => setQuery(e.target.value)} />
+                <Input icon={<Search aria-hidden />} value={query} placeholder={t("Search your {count} exercises", { count: catalog.length })} aria-label={t("Search your exercises")} onChange={e => setQuery(e.target.value)} />
                 {results.length > 0 && (
                     <ul className="ui-menu-list imp-results">
                         {results.map(r => (
@@ -310,17 +310,17 @@ function Detail({ ev, choice, catalog, byId, logged, muscleOptions, problem, onD
                         ))}
                     </ul>
                 )}
-                {query.trim() && results.length === 0 && <p className="imp-muted small">No exercise called “{query.trim()}”. Add it as new below.</p>}
+                {query.trim() && results.length === 0 && <p className="imp-muted small">{t("No exercise called “{value}”. Add it as new below.", { value: query.trim() })}</p>}
             </section>
 
-            <section className={`imp-new${choice.decision.kind === "create" ? " chosen" : ""}`} aria-label="Add as new exercise">
-                <p className="imp-eyebrow">Or add it as new</p>
-                <Field label="Name" error={choice.decision.kind === "create" ? problem : null}>
+            <section className={`imp-new${choice.decision.kind === "create" ? " chosen" : ""}`} aria-label={t("Add as new exercise")}>
+                <p className="imp-eyebrow">{t("Or add it as new")}</p>
+                <Field label={t("Name")} error={choice.decision.kind === "create" ? problem : null}>
                     <Input value={draft.name} onChange={e => updateDraft({ ...draft, name: e.target.value })} />
                 </Field>
-                <Segmented label="Type" size="sm" options={TYPES.map(t => ({ value: t, label: t }))} value={draft.type} onChange={t => updateDraft({ ...draft, type: t })} />
+                <Segmented label={t("Type")} size="sm" options={TYPES.map(entry => ({ value: entry, label: entry }))} value={draft.type} onChange={entry => updateDraft({ ...draft, type: entry })} />
                 <details className="imp-muscles">
-                    <summary>Muscles{draft.muscles.length > 0 ? `: ${draft.muscles.join(", ")}` : " (optional)"}</summary>
+                    <summary>{t("Muscles")}{draft.muscles.length > 0 ? `: ${draft.muscles.join(", ")}` : ` ${t("(optional)")}`}</summary>
                     <div className="imp-chips">
                         {muscleOptions.map(m => {
                             const on = draft.muscles.includes(m);
@@ -330,15 +330,15 @@ function Detail({ ev, choice, catalog, byId, logged, muscleOptions, problem, onD
                 </details>
                 <div className="imp-actions">
                     <Button variant="secondary" icon={addingNew ? <Check aria-hidden /> : <Plus aria-hidden />} onClick={addNew}>
-                        {addingNew ? "Adding as new" : "Add as new exercise"}
+                        {addingNew ? t("Adding as new") : t("Add as new exercise")}
                     </Button>
                 </div>
             </section>
 
             <div className="imp-skip">
-                <span className="imp-muted small">A placeholder or a note, not an exercise?</span>
+                <span className="imp-muted small">{t("A placeholder or a note, not an exercise?")}</span>
                 <Button variant="ghost" size="sm" icon={choice.decision.kind === "skip" ? <Check aria-hidden /> : <Ban aria-hidden />} onClick={skip}>
-                    {choice.decision.kind === "skip" ? "Skipped" : "Don't import it"}
+                    {choice.decision.kind === "skip" ? t("Skipped") : t("Don't import it")}
                 </Button>
             </div>
         </div>

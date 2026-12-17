@@ -1,6 +1,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import { useFocusTrap, focusables } from "../../hooks/useFocusTrap.ts";
 import { X } from "lucide-react";
+import {t} from "../../i18n/index.ts";
 
 interface OverlayProps {
     title: string;
@@ -35,7 +36,7 @@ function Overlay({ title, subtitle, children, onClose, noPadding, panelClassName
                         <h2 id={titleId} className="overlay-title">{title}</h2>
                         {subtitle && <p className="overlay-subtitle">{subtitle}</p>}
                     </div>
-                    <button className="overlay-close" onClick={onClose} aria-label="Close">
+                    <button className="overlay-close" onClick={onClose} aria-label={t("Close")}>
                         <X size={16} />
                     </button>
                 </header>

@@ -13,6 +13,7 @@ import { matchScore } from "../exerciseSearch.ts";
 import { MUSCLE_TREE, areaOf, canonicalMuscle, inTree, isArea, musclesOf } from "../../exercises/muscles.ts";
 import "../../../assets/css/templates-shared.css";
 import "../templates.css";
+import {t} from "../../../i18n/index.ts";
 
 /**
  * Picked areas and muscles: with only an area picked, any exercise using it matches;
@@ -127,7 +128,7 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
                 <button
                     type="button"
                     className="exercise-library-edit"
-                    aria-label={`Edit ${e.name}`}
+                    aria-label={t("Edit {name}", { name: e.name })}
                     onClick={() => onEdit(e)}
                 >
                     <Pencil size={12} />
@@ -136,7 +137,7 @@ const ExerciseRow = memo(function ExerciseRow({ exercise: e, highlighted, onSele
         >
             <span className="exercise-library-name">
                 {e.name}
-                {e.isCustom && <span className="exercise-custom-badge">Custom</span>}
+                {e.isCustom && <span className="exercise-custom-badge">{t("Custom")}</span>}
             </span>
             <span className="exercise-library-muscles">{e.targetMuscles.join(", ")}</span>
         </ListCardItem>
@@ -305,14 +306,14 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved, suggested
     return (
         <div className="exercise-library">
             <div className="exercise-library-search-wrap">
-                <Input ref={searchRef} type="text" placeholder="Search exercises" aria-label="Search exercises" icon={<Search size={16} />}
+                <Input ref={searchRef} type="text" placeholder={t("Search exercises")} aria-label={t("Search exercises")} icon={<Search size={16} />}
                     value={search} onChange={e => setSearch(e.target.value)} onKeyDown={handleKeyDown} />
-                {hasFilters && <Button variant="ghost" icon={<X aria-hidden />} onClick={clearAll}>Clear</Button>}
-                <Button icon={<Plus aria-hidden />} onClick={() => setView({ mode: "create", name: search.trim() })}>New</Button>
+                {hasFilters && <Button variant="ghost" icon={<X aria-hidden />} onClick={clearAll}>{t("Clear")}</Button>}
+                <Button icon={<Plus aria-hidden />} onClick={() => setView({ mode: "create", name: search.trim() })}>{t("New")}</Button>
             </div>
             <div className="exercise-library-chips">
                 {hasCustom && (
-                    <Chip selected={onlyCustom} icon={<Sparkles size={12} aria-hidden />} onClick={() => setOnlyCustom(v => !v)}>My exercises</Chip>
+                    <Chip selected={onlyCustom} icon={<Sparkles size={12} aria-hidden />} onClick={() => setOnlyCustom(v => !v)}>{t("My exercises")}</Chip>
                 )}
                 {MUSCLE_TREE.map(({ area, muscles }) => (
                     <MuscleChips key={area} area={area} muscles={muscles} active={activeMuscles} onToggle={toggleMuscle} />
@@ -322,34 +323,34 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved, suggested
                 ))}
             </div>
             {!isFiltering && suggested?.length === 0 && (
-                <p className="exercise-library-section-label">Nothing shares its muscles. Search for another.</p>
+                <p className="exercise-library-section-label">{t("Nothing shares its muscles. Search for another.")}</p>
             )}
             {!isFiltering && (suggested ?? recents).length > 0 && (
                 <>
-                    <p className="exercise-library-section-label">{suggested ? "Similar" : "Recently used"}</p>
-                    <ListCard flat label={suggested ? "Similar" : "Recently used"}>
+                    <p className="exercise-library-section-label">{suggested ? t("Similar") : t("Recently used")}</p>
+                    <ListCard flat label={suggested ? t("Similar") : t("Recently used")}>
                         {(suggested ?? recents).map(e => (
                             <ExerciseRow key={e.id} exercise={e} onSelect={handleSelect} onEdit={handleEdit} />
                         ))}
                     </ListCard>
-                    <p className="exercise-library-section-label">All exercises</p>
+                    <p className="exercise-library-section-label">{t("All exercises")}</p>
                 </>
             )}
             {filtered.length === 0 ? (
                 <div className="exercise-library-empty">
-                    <p>No exercises found</p>
+                    <p>{t("No exercises found")}</p>
                     <button
                         type="button"
                         className="exercise-library-create-cta"
                         onClick={() => setView({ mode: "create", name: search.trim() })}
                     >
                         <Plus size={13} />
-                        {search.trim() ? <>Create “{search.trim()}”</> : "Create a custom exercise"}
+                        {search.trim() ? <>{t("Create “{value}”", { value: search.trim() })}</> : t("Create a custom exercise")}
                     </button>
                 </div>
             ) : (
                 <div ref={listRef} className={`exercise-library-list${deferredSearch !== search ? " is-stale" : ""}`}>
-                    <ListCard flat label="Exercises">
+                    <ListCard flat label={t("Exercises")}>
                         {visible.map((e, i) => (
                             <ExerciseRow key={e.id} exercise={e} highlighted={i === highlighted} onSelect={handleSelect} onEdit={handleEdit} />
                         ))}

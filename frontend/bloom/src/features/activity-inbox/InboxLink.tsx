@@ -3,6 +3,7 @@ import Button from "../../components/ui/Button.tsx";
 import { Inbox } from "lucide-react";
 import { getActivityInbox } from "./api.ts";
 import { readLast, writeLast } from "../../utils/lastSeen.ts";
+import {t} from "../../i18n/index.ts";
 
 /** A header button to the inbox, shown only while workouts wait (or the count can't be had: then nothing). */
 function InboxLink() {
@@ -12,7 +13,7 @@ function InboxLink() {
     }, []);
     if (pending === 0) return null;
     return (
-        <Button to="/logbook/inbox" icon={<Inbox aria-hidden />}>{pending} to log</Button>
+        <Button to="/logbook/inbox" icon={<Inbox aria-hidden />}>{t("{pending} to log", { pending })}</Button>
     );
 }
 

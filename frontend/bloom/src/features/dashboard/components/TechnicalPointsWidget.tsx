@@ -3,6 +3,7 @@ import DOMPurify from "dompurify";
 import { Bold, Italic, List, Underline } from "lucide-react";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface TechnicalPointsWidgetProps {
     initialContent?: string | null;
@@ -16,14 +17,14 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 const MOD = isMac ? "⌘" : "Ctrl";
 
 const FORMATS: { cmd: FormatCommand; label: string; key: string; shift: boolean; hint: string; icon: typeof Bold }[] = [
-    { cmd: "bold", label: "Bold", key: "b", shift: false, hint: `${MOD}+B`, icon: Bold },
-    { cmd: "italic", label: "Italic", key: "i", shift: false, hint: `${MOD}+I`, icon: Italic },
-    { cmd: "underline", label: "Underline", key: "u", shift: false, hint: `${MOD}+U`, icon: Underline },
-    { cmd: "insertUnorderedList", label: "Bulleted list", key: "8", shift: true, hint: `${MOD}+Shift+8`, icon: List },
+    { cmd: "bold", label: t("Bold"), key: "b", shift: false, hint: `${MOD}+B`, icon: Bold },
+    { cmd: "italic", label: t("Italic"), key: "i", shift: false, hint: `${MOD}+I`, icon: Italic },
+    { cmd: "underline", label: t("Underline"), key: "u", shift: false, hint: `${MOD}+U`, icon: Underline },
+    { cmd: "insertUnorderedList", label: t("Bulleted list"), key: "8", shift: true, hint: `${MOD}+Shift+8`, icon: List },
 ];
 
 const SAVE_LABEL: Record<SaveState, string> = {
-    idle: "", dirty: "Unsaved changes", saving: "Saving…", saved: "Saved", error: "Couldn't save, try again",
+    idle: "", dirty: t("Unsaved changes"), saving: "Saving…", saved: "Saved", error: t("Couldn't save, try again"),
 };
 
 /** Free-form technique cues. Saves by itself a moment after you stop typing, and when you click away. */
@@ -89,12 +90,12 @@ function TechnicalPointsWidget({ initialContent, onSave }: TechnicalPointsWidget
     return (
         <Card className="notes-widget">
             <CardHeader
-                title="Technique notes"
-                subtitle="Cues to keep in mind while you train"
+                title={t("Technique notes")}
+                subtitle={t("Cues to keep in mind while you train")}
                 action={<span className={`notes-status ${state}`} aria-live="polite">{SAVE_LABEL[state]}</span>}
             />
                 <div className="technical-points">
-                    <div className="technical-points-toolbar" role="toolbar" aria-label="Formatting">
+                    <div className="technical-points-toolbar" role="toolbar" aria-label={t("Formatting")}>
                         {FORMATS.map(({ cmd, label, hint, icon: Icon }) => (
                             <button
                                 key={cmd}
@@ -116,8 +117,8 @@ function TechnicalPointsWidget({ initialContent, onSave }: TechnicalPointsWidget
                         suppressContentEditableWarning
                         role="textbox"
                         aria-multiline="true"
-                        aria-label="Technique notes"
-                        data-placeholder="e.g. Bench: shoulder blades back, feet planted. Squat: brace before every rep."
+                        aria-label={t("Technique notes")}
+                        data-placeholder={t("e.g. Bench: shoulder blades back, feet planted. Squat: brace before every rep.")}
                         onInput={handleInput}
                         onKeyDown={handleKeyDown}
                         onBlur={() => state === "dirty" && save()}

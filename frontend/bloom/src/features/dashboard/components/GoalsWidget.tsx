@@ -7,6 +7,7 @@ import GoalBar from "../../goals/components/GoalBar.tsx";
 import type { GoalData } from "../../goals/api.ts";
 import { useRememberedHeight } from "../../../hooks/useRememberedHeight.ts";
 import { isBody, nowText, shortOutlook, sortGoals } from "../../goals/goalText.ts";
+import {t} from "../../../i18n/index.ts";
 
 const SHOWN = 3;
 
@@ -25,9 +26,9 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
     const { ref, height } = useRememberedHeight<HTMLDivElement>("goals", !!goals && !failed, 146);
     return (
         <Card className="goals-widget" aria-busy={!goals && !failed ? true : undefined}>
-            <CardHeader title="Goals" action={<MoreLink to="/insights">{open.length > SHOWN ? `All ${open.length} goals` : "Goals"}</MoreLink>} />
+            <CardHeader title={t("Goals")} action={<MoreLink to="/insights">{open.length > SHOWN ? t("All {count} goals", { count: open.length }) : t("Goals")}</MoreLink>} />
             <div ref={ref}>
-            {failed ? <p className="today-empty">Couldn't load your goals.</p>
+            {failed ? <p className="today-empty">{t("Couldn't load your goals.")}</p>
                     : !goals ? (
                         <div className="goal-rows" style={{ height, overflow: "hidden" }}>
                             {Array.from({ length: Math.max(1, Math.round(height / 50)) }, (_, i) => (
@@ -35,7 +36,7 @@ function GoalsWidget({ goals, failed, titleOf, hideNumbers }: GoalsWidgetProps) 
                             ))}
                         </div>
                     )
-                        : open.length === 0 ? <p className="today-empty">Nothing you're working toward yet. <Link to="/insights" className="widget-link">Set a goal</Link></p>
+                        : open.length === 0 ? <p className="today-empty">{t("Nothing you're working toward yet.")}{" "}<Link to="/insights" className="widget-link">{t("Set a goal")}</Link></p>
                             : (
                                 <ul className="goal-rows">
                                     {open.slice(0, SHOWN).map(g => (

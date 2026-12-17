@@ -6,6 +6,7 @@ import { clockLabel, hourLabel, timelineHours } from "../timeline.ts";
 import { FoodIcon } from "./FoodIcon.tsx";
 import { useFoodIcons } from "../foodIcons.ts";
 import { FoodName, KcalMark, MacroBadges, MacroLine } from "./Macro.tsx";
+import {t} from "../../../i18n/index.ts";
 
 /** An entry as the day shows it: from the server, or still waiting on this device. */
 export type DayEntry = FoodEntryData & { pending?: "sending" | "pending" | "failed"; outboxId?: string };
@@ -80,20 +81,20 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
     return (
         <section className="food-timeline" aria-labelledby="food-day-heading">
             <header className="food-timeline-head">
-                <h2 id="food-day-heading" className="food-timeline-title">Food log</h2>
+                <h2 id="food-day-heading" className="food-timeline-title">{t("Food log")}</h2>
                 <span className="food-muted food-timeline-count">
-                    {entries.length === 0 ? "Nothing logged yet" : `${entries.length} ${entries.length === 1 ? "food" : "foods"}`}
+                    {entries.length === 0 ? t("Nothing logged yet") : `${entries.length} ${entries.length === 1 ? "food" : "foods"}`}
                 </span>
                 {selecting ? (
-                    <button type="button" className="food-text-btn food-timeline-more" onClick={stopSelecting}>Cancel</button>
+                    <button type="button" className="food-text-btn food-timeline-more" onClick={stopSelecting}>{t("Cancel")}</button>
                 ) : known.length > 0 && (
                     <>
                         {/* The day's actions sit with Select: copy or save everything, or pick entries first. */}
-                        <button type="button" className="food-icon-btn food-timeline-more food-copy-day" aria-label="Copy or save the day" title="Copy or save the day"
+                        <button type="button" className="food-icon-btn food-timeline-more food-copy-day" aria-label={t("Copy or save the day")} title={t("Copy or save the day")}
                             onClick={() => onActions(known, true)}>
                             <Copy size={16} aria-hidden />
                         </button>
-                        <button type="button" className="food-text-btn" onClick={() => setSelecting(true)}>Select</button>
+                        <button type="button" className="food-text-btn" onClick={() => setSelecting(true)}>{t("Select")}</button>
                     </>
                 )}
             </header>
@@ -104,10 +105,10 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                 <div className="food-search-dock">
                     <div className="food-search-pill">
                         <button type="button" className="food-search-pill-btn" onClick={() => onAdd(null)}>
-                            <Search size={18} aria-hidden /> Search for a food
+                            <Search size={18} aria-hidden />{" "}{t("Search for a food")}
                         </button>
                         {onScan && (
-                            <button type="button" className="food-search-pill-scan" aria-label="Scan a barcode" onClick={onScan}>
+                            <button type="button" className="food-search-pill-scan" aria-label={t("Scan a barcode")} onClick={onScan}>
                                 <ScanBarcode size={20} aria-hidden />
                             </button>
                         )}
@@ -121,11 +122,11 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                         <div className="food-hour-row">
                             <span className="food-hour-chip">{hourLabel(h.hour)}</span>
                             {!selecting && (
-                                <button type="button" className="food-hour-add" aria-label={`Add food at ${hourLabel(h.hour)}`} onClick={() => onAdd(h.hour)}>
+                                <button type="button" className="food-hour-add" aria-label={t("Add food at {value}", { value: hourLabel(h.hour) })} onClick={() => onAdd(h.hour)}>
                                     <Plus size={11} strokeWidth={2.5} aria-hidden />
                                 </button>
                             )}
-                            {h.hour === nowHour && h.entries.length === 0 && <span className="food-hour-now">Now</span>}
+                            {h.hour === nowHour && h.entries.length === 0 && <span className="food-hour-now">{t("Now")}</span>}
                             {h.entries.length > 0 && <MacroBadges n={h.totals} />}
                         </div>
                         {h.entries.length > 0 && (
@@ -143,11 +144,11 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                                                     <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
                                                     {e.pending !== "sending" && (
                                                         <span className={`food-sync-tag${e.pending === "failed" ? " failed" : ""}`}>
-                                                            <CloudOff size={13} aria-hidden /> {e.pending === "failed" ? "Couldn't sync" : "Saved on device"}
+                                                            <CloudOff size={13} aria-hidden /> {e.pending === "failed" ? t("Couldn't sync") : t("Saved on device")}
                                                         </span>
                                                     )}
                                                     {e.pending === "failed" && (
-                                                        <button type="button" className="food-text-btn" onClick={() => onDiscard(e.outboxId ?? e.id)}>Discard</button>
+                                                        <button type="button" className="food-text-btn" onClick={() => onDiscard(e.outboxId ?? e.id)}>{t("Discard")}</button>
                                                     )}
                                                 </div>
                                             ) : selecting ? (
@@ -161,7 +162,7 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                                                         <EntryText entry={e} icon={e.foodId ? icons.get(e.foodId) : undefined} />
                                                     </button>
                                                     {/* With a mouse: hover a card for a quick remove. Touch: swipe the card left. */}
-                                                    <button type="button" className="food-entry-remove" aria-label={`Remove ${e.name}`} title="Remove" onClick={() => onRemove(e)}>
+                                                    <button type="button" className="food-entry-remove" aria-label={t("Remove {name}", { name: e.name })} title={t("Remove")} onClick={() => onRemove(e)}>
                                                         <Trash2 size={15} aria-hidden />
                                                     </button>
                                                 </>
@@ -177,10 +178,10 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
 
             {selecting ? (
                 <div className="food-select-bar">
-                    <span className="food-muted">{chosen.length} selected</span>
+                    <span className="food-muted">{t("{count} selected", { count: chosen.length })}</span>
                     <button type="button" className="button-component green food-primary" disabled={chosen.length === 0}
                         onClick={() => { onActions(chosen, chosen.length === known.length); stopSelecting(); }}>
-                        Copy or save
+                        {t("Copy or save")}
                     </button>
                 </div>
             ) : null}

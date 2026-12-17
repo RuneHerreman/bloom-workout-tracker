@@ -6,6 +6,7 @@ import type { LoggedSet, LoggedWorkout } from "../logbook/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import { areaOf, musclesOf } from "../exercises/muscles.ts";
 import { e1rm, round1 } from "../../utils/bodyMath.ts";
+import {t} from "../../i18n/index.ts";
 
 // ── Periods & time buckets ────────────────────────────────────────────────────
 
@@ -14,8 +15,8 @@ const DAY = 86_400_000;
 export interface Range { start: Date; end: Date; days: number }
 
 export const inRange = (iso: string, r: Range) => {
-    const t = new Date(iso).getTime();
-    return t >= r.start.getTime() && t <= r.end.getTime();
+    const entry = new Date(iso).getTime();
+    return entry >= r.start.getTime() && entry <= r.end.getTime();
 };
 
 // ── Set maths ─────────────────────────────────────────────────────────────────
@@ -124,7 +125,7 @@ export function exerciseProgress(
         const bestSession = sessions.reduce((a, b) => (b.topSet.weight > a.topSet.weight ? b : a));
         result.push({
             id,
-            name: info?.name ?? "Unknown exercise",
+            name: info?.name ?? t("Unknown exercise"),
             muscles: info?.targetMuscles ?? [],
             allSessions: all,
             sessions,

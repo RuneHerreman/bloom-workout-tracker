@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { GripVertical, X } from "lucide-react";
 import "./ui.css";
+import {t} from "../../i18n/index.ts";
 
 /** `name` names the row's buttons when the label isn't plain text. */
 export interface ReorderItem { key: string; label: ReactNode; name?: string }
@@ -71,7 +72,7 @@ function ReorderList({ label, items, onReorder, onRemove, min = 0 }: ReorderList
         <ol ref={list} className="ui-reorder" aria-label={label}>
             {shown.map((item, i) => (
                 <li key={item.key} className={`ui-reorder-row${drag?.key === item.key ? " dragging" : ""}`}>
-                    <button type="button" className="ui-reorder-grip" aria-label={`Move ${nameOf(item)}, ${i + 1} of ${items.length}`}
+                    <button type="button" className="ui-reorder-grip" aria-label={t("Move {value}, {value2} of {count}", { value: nameOf(item), value2: i + 1, count: items.length })}
                         aria-describedby={help}
                         onPointerDown={onDown(item.key)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)}
                         onKeyDown={onKey(i)}>
@@ -80,14 +81,14 @@ function ReorderList({ label, items, onReorder, onRemove, min = 0 }: ReorderList
                     <span className="ui-reorder-label">{item.label}</span>
                     {onRemove && (
                         <button type="button" className="ui-reorder-remove" disabled={items.length <= min}
-                            aria-label={`Remove ${nameOf(item)}`} onClick={() => onRemove(item.key)}>
+                            aria-label={t("Remove {value}", { value: nameOf(item) })} onClick={() => onRemove(item.key)}>
                             <X size={15} aria-hidden />
                         </button>
                     )}
                 </li>
             ))}
         </ol>
-        <span id={help} hidden>Drag, or use the up and down arrow keys</span>
+        <span id={help} hidden>{t("Drag, or use the up and down arrow keys")}</span>
         </>
     );
 }

@@ -10,6 +10,7 @@ import { ageInYears, bmrMifflin } from "../../../utils/bodyMath.ts";
 import { GOAL_LABEL, formatKcal, parseAmount, suggestTargets } from "../foodMath.ts";
 import NumberField from "./NumberField.tsx";
 import { MACROS } from "./Macro.tsx";
+import {t} from "../../../i18n/index.ts";
 
 interface TargetsDialogProps {
     /** What the fields start with. */
@@ -32,7 +33,7 @@ interface TargetsDialogProps {
 }
 
 /** The daily calories and macros to aim for, typed in (the macro calculator can work them out). */
-function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets", saveLabel = "Save targets", save, suggest, onGoal }: TargetsDialogProps) {
+function TargetsDialog({ targets, from, onClose, onSaved, title = t("Daily targets"), saveLabel = t("Save targets"), save, suggest, onGoal }: TargetsDialogProps) {
     const [kcal, setKcal] = useState(targets ? String(targets.kcal) : "");
     const [protein, setProtein] = useState(targets ? String(targets.proteinG) : "");
     const [carbs, setCarbs] = useState(targets ? String(targets.carbsG) : "");
@@ -55,11 +56,11 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
         : null;
     const macrosMatch = forTyped && values.slice(1).join() === [forTyped.proteinG, forTyped.carbsG, forTyped.fatG].join();
 
-    function fill(t: { kcal: number; proteinG: number; carbsG: number; fatG: number }) {
-        setKcal(String(t.kcal));
-        setProtein(String(t.proteinG));
-        setCarbs(String(t.carbsG));
-        setFat(String(t.fatG));
+    function fill(entry: { kcal: number; proteinG: number; carbsG: number; fatG: number }) {
+        setKcal(String(entry.kcal));
+        setProtein(String(entry.proteinG));
+        setCarbs(String(entry.carbsG));
+        setFat(String(entry.fatG));
         setError(null);
     }
 
@@ -67,17 +68,17 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
         e.preventDefault();
         if (saving) return;
         const values = [kcal, protein, carbs, fat].map(parseAmount);
-        if (values.some(v => v === null || Number.isNaN(v))) { setError("Fill in all four."); return; }
+        if (values.some(v => v === null || Number.isNaN(v))) { setError(t("Fill in all four.")); return; }
         const [k, p, c, f] = (values as number[]).map(Math.round);
-        if (k < 500 || k > 10_000) { setError("Calories must be between 500 and 10,000."); return; }
-        if ([p, c, f].some(g => g > 1500)) { setError("A macro target is at most 1,500 g."); return; }
+        if (k < 500 || k > 10_000) { setError(t("Calories must be between 500 and 10,000.")); return; }
+        if ([p, c, f].some(g => g > 1500)) { setError(t("A macro target is at most 1,500 g.")); return; }
         setError(null);
         setSaving(true);
         const body = { kcal: k, proteinG: p, carbsG: c, fatG: f };
         try {
             onSaved(await (save ? save(body) : setTargets({ ...body, from })));
         } catch (err) {
-            setError((err as { error?: string })?.error ?? "Couldn't save, try again.");
+            setError((err as { error?: string })?.error ?? t("Couldn't save, try again."));
             setSaving(false);
         }
     }
@@ -88,12 +89,12 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
                 {bloom && suggest?.expenditureKcal && (
                     <section className="food-targets-suggest" aria-labelledby="food-targets-suggest-title">
                         <div className="food-targets-suggest-head">
-                            <h3 id="food-targets-suggest-title">Bloom suggests</h3>
+                            <h3 id="food-targets-suggest-title">{t("Bloom suggests")}</h3>
                             {onGoal && (
-                                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>{goal ? "Change goal" : "Set a goal"}</button>
+                                <button type="button" className="food-text-btn food-action-btn" onClick={onGoal}>{goal ? t("Change goal") : t("Set a goal")}</button>
                             )}
                         </div>
-                        <p className="food-targets-suggest-kcal"><b>{formatKcal(bloom.kcal)}</b> kcal a day</p>
+                        <p className="food-targets-suggest-kcal"><b>{formatKcal(bloom.kcal)}</b>{" "}{t("kcal a day")}</p>
                         <dl className="food-targets-suggest-macros">
                             {MACROS.map(m => (
                                 <div key={m.key} className={m.cls}>
@@ -104,33 +105,33 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
                         </dl>
                         <p className="food-targets-suggest-why">{whyText(suggest.expenditureKcal, bloom.deltaKcal, goal)}</p>
                         {bloom.floored && (
-                            <p className="food-targets-suggest-note">Your goal would go below a safe minimum, so this is the minimum instead.</p>
+                            <p className="food-targets-suggest-note">{t("Your goal would go below a safe minimum, so this is the minimum instead.")}</p>
                         )}
                         {inUse
-                            ? <span className="food-targets-in-use"><Check size={16} aria-hidden /> In use</span>
-                            : <button type="button" className="button-component modern food-targets-use" onClick={() => fill(bloom)}>Use these</button>}
+                            ? <span className="food-targets-in-use"><Check size={16} aria-hidden />{" "}{t("In use")}</span>
+                            : <button type="button" className="button-component modern food-targets-use" onClick={() => fill(bloom)}>{t("Use these")}</button>}
                     </section>
                 )}
                 <div className="food-macro-fields food-targets-fields">
-                    <NumberField label="Calories" unit="kcal" value={kcal} onChange={setKcal} />
-                    <NumberField label="Protein" unit="g" value={protein} onChange={setProtein} />
-                    <NumberField label="Fat" unit="g" value={fat} onChange={setFat} />
-                    <NumberField label="Carbs" unit="g" value={carbs} onChange={setCarbs} />
+                    <NumberField label={t("Calories")} unit="kcal" value={kcal} onChange={setKcal} />
+                    <NumberField label={t("Protein")} unit="g" value={protein} onChange={setProtein} />
+                    <NumberField label={t("Fat")} unit="g" value={fat} onChange={setFat} />
+                    <NumberField label={t("Carbs")} unit="g" value={carbs} onChange={setCarbs} />
                 </div>
                 {forTyped && !macrosMatch && (
                     <button type="button" className="food-text-btn food-action-btn food-suggest-btn" onClick={() => fill(forTyped)}>
-                        Fill in macros for {formatKcal(typedKcal!)} kcal
+                        {t("Fill in macros for {value} kcal", { value: formatKcal(typedKcal!) })}
                     </button>
                 )}
                 {!bloom && <p className="tool-hint">
                     {save
-                        ? "These apply from today; earlier days keep their targets."
-                        : <>Not sure? The <Link to="/tools/macro-calculator">macro calculator</Link> works them out from your weight trend and goal.</>}
+                        ? t("These apply from today; earlier days keep their targets.")
+                        : <>{t("Not sure? The")}{" "}<Link to="/tools/macro-calculator">{t("macro calculator")}</Link>{" "}{t("works them out from your weight trend and goal.")}</>}
                 </p>}
                 {error && <p className="food-error" role="alert">{error}</p>}
                 <div className="food-actions">
-                    <button type="button" className="food-text-btn" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? "Saving…" : saveLabel}</button>
+                    <button type="button" className="food-text-btn" onClick={onClose}>{t("Cancel")}</button>
+                    <button type="submit" className="button-component green food-primary" disabled={saving}>{saving ? t("Saving…") : saveLabel}</button>
                 </div>
             </form>
         </Overlay>
@@ -140,9 +141,9 @@ function TargetsDialog({ targets, from, onClose, onSaved, title = "Daily targets
 /** The latest weigh-in, for the macro split; null until loaded or when there is none. */
 /** Why the suggestion is what it is, in one line. */
 function whyText(expenditureKcal: number, deltaKcal: number, goal: NutritionGoalData | null): string {
-    const burned = `~${formatKcal(Math.round(expenditureKcal / 10) * 10)} kcal burned`;
-    if (!goal || goal.goal === "Maintain" || deltaKcal === 0) return `From ${burned}${goal ? ", to keep your weight" : ". No goal yet, so this keeps your weight"}.`;
-    return `From ${burned}, ${deltaKcal < 0 ? "−" : "+"}${formatKcal(Math.abs(deltaKcal))} for ${GOAL_LABEL[goal.goal] ?? goal.goal} ${goal.ratePct}% a week.`;
+    const burned = t("~{value} kcal burned", { value: formatKcal(Math.round(expenditureKcal / 10) * 10) });
+    if (!goal || goal.goal === "Maintain" || deltaKcal === 0) return t("From {burned}{value}.", { burned, value: goal ? t(", to keep your weight") : ". No goal yet, so this keeps your weight" });
+    return t("From {burned}, {value}{value2} for {value3} {ratePct}% a week.", { burned, value: deltaKcal < 0 ? "−" : "+", value2: formatKcal(Math.abs(deltaKcal)), value3: GOAL_LABEL[goal.goal] ?? goal.goal, ratePct: goal.ratePct });
 }
 
 /**
@@ -161,8 +162,8 @@ function useBodyBasis(enabled: boolean): { weightKg: number; bmrKcal: number | n
             let bmrKcal: number | null = null;
             if (me?.height && me.birthDate) {
                 const [y, m, d] = me.birthDate.split("-").map(Number);
-                const t = new Date();
-                const age = ageInYears([y, m, d], [t.getFullYear(), t.getMonth() + 1, t.getDate()]);
+                const entry = new Date();
+                const age = ageInYears([y, m, d], [entry.getFullYear(), entry.getMonth() + 1, entry.getDate()]);
                 // Without a sex, the lower of the two: the floor then never asks for more than it should.
                 bmrKcal = bmrMifflin({ weightKg, heightCm: me.height, age, sex: me.sex === "Male" ? "male" : "female" });
             }

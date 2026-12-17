@@ -11,6 +11,7 @@ import { bucketize, RANGES, toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { dayLabel, fmt, per, rangeProps, toPoints, usePeriod } from "./shared.ts";
 import Picker from "./Picker.tsx";
+import {t} from "../../../i18n/index.ts";
 
 const duration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m` : `${Math.round(min)} min`);
 
@@ -41,33 +42,33 @@ export function GearMetric({ def }: { def: MetricDef }) {
 
     const model = useMemo((): MetricModel => {
         if (!gear) return { ...loadingModel(p.bucket), loading, error };
-        if (!item) return { ...loadingModel(p.bucket), loading: false, error, empty: "No gear yet. Add shoes, a bike or a belt in your profile, then pick it on exercises in your logbook." };
+        if (!item) return { ...loadingModel(p.bucket), loading: false, error, empty: t("No gear yet. Add shoes, a bike or a belt in your profile, then pick it on exercises in your logbook.") };
         const sessions = item.sessions.filter(s => s.date.slice(0, 10) >= gear.from && s.date.slice(0, 10) <= p.today);
         const byKm = item.total.km > 0;
         const b = bucketize(sessions, s => s.date.slice(0, 10), s => (byKm ? s.km : s.sets), gear.from, p.today, p.bucket, vs => vs.reduce((a, v) => a + v, 0));
-        const unit = byKm ? "km" : "sets";
+        const unit = byKm ? "km" : t("sets");
         return {
             loading: false, error, bucket: p.bucket,
-            empty: sessions.length ? null : `${item.name} wasn't used in this period.`,
+            empty: sessions.length ? null : t("{name} wasn't used in this period.", { name: item.name }),
             starts: b.map(x => x.start),
             points: toPoints(b.map(x => x.start), { v: b.map(x => x.value ?? 0) }),
-            series: [{ key: "v", label: byKm ? "Distance" : "Working sets", kind: "bars", color: "var(--chart-1)" }],
+            series: [{ key: "v", label: byKm ? t("Distance") : t("Working sets"), kind: "bars", color: "var(--chart-1)" }],
             fromZero: true,
             summary: {
-                label: "In this period", value: byKm ? fmt(item.period.km, 1) : fmt(item.period.sets), unit,
-                diff: { label: "All time", value: byKm ? `${fmt(item.total.km, 0)} km` : `${fmt(item.total.sets)} sets`, tone: "neutral" },
+                label: t("In this period"), value: byKm ? fmt(item.period.km, 1) : fmt(item.period.sets), unit,
+                diff: { label: t("All time"), value: byKm ? `${fmt(item.total.km, 0)} km` : t("{value} sets", { value: fmt(item.total.sets) }), tone: "neutral" },
             },
             pointHeadline: i => ({ value: fmt(b[i].value ?? 0, byKm ? 1 : 0), unit }),
-            legend: [{ label: byKm ? "Distance" : "Working sets", color: "var(--chart-1)", kind: "bar", note: `Summed ${per(p.bucket)}.` }],
+            legend: [{ label: byKm ? t("Distance") : t("Working sets"), color: "var(--chart-1)", kind: "bar", note: t("Summed {value}.", { value: per(p.bucket) }) }],
             facts: [
-                { label: "Workouts", value: fmt(item.period.workouts) },
-                { label: "Time", value: duration(item.period.minutes) },
-                { label: "First used", value: item.firstUsed ? dayLabel(item.firstUsed.slice(0, 10)) : "–" },
-                { label: "Used for", value: item.usedFor[0]?.name ?? "–" },
+                { label: t("Workouts"), value: fmt(item.period.workouts) },
+                { label: t("Time"), value: duration(item.period.minutes) },
+                { label: t("First used"), value: item.firstUsed ? dayLabel(item.firstUsed.slice(0, 10)) : "–" },
+                { label: t("Used for"), value: item.usedFor[0]?.name ?? "–" },
             ],
             rows: [...sessions].reverse().map(s => ({
                 key: `${s.logId}-${s.exerciseId}`, label: dayLabel(s.date.slice(0, 10)),
-                value: s.km ? `${fmt(s.km, 1)} km` : `${s.sets} sets`, sub: s.minutes ? duration(s.minutes) : undefined,
+                value: s.km ? `${fmt(s.km, 1)} km` : t("{sets} sets", { sets: s.sets }), sub: s.minutes ? duration(s.minutes) : undefined,
             })),
         };
     }, [gear, item, loading, error, p.bucket, p.today]);
@@ -75,10 +76,10 @@ export function GearMetric({ def }: { def: MetricDef }) {
     return (
         <MetricPage title={item?.name ?? def.title} model={model} {...rangeProps(p)} ranges={GEAR_RANGES}
             picker={gear && gear.items.length > 0 ? (
-                <Picker base={metricPath("gear")} selected={item?.name ?? null} allLabel="All gear"
-                    items={gear.items.map(g => ({ id: g.name, name: g.name, meta: g.total.km ? `${fmt(g.total.km)} km in all` : `${g.total.sessions} sessions in all` }))} />
+                <Picker base={metricPath("gear")} selected={item?.name ?? null} allLabel={t("All gear")}
+                    items={gear.items.map(g => ({ id: g.name, name: g.name, meta: g.total.km ? t("{value} km in all", { value: fmt(g.total.km) }) : t("{sessions} sessions in all", { sessions: g.total.sessions }) }))} />
             ) : null}
-            controls={gear && !gear.items.length ? <Link to="/profile/training" className="text-btn">Add gear in your profile</Link> : undefined} />
+            controls={gear && !gear.items.length ? <Link to="/profile/training" className="text-btn">{t("Add gear in your profile")}</Link> : undefined} />
     );
 }
 
