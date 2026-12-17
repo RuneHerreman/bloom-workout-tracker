@@ -13,7 +13,9 @@ public enum BodyMeasurementSource
     /// <summary>From a MacroFactor export: a later export of the same day updates it.</summary>
     MacroFactor,
     /// <summary>From Google Health: a later sync of the same day updates it.</summary>
-    GoogleHealth
+    GoogleHealth,
+    /// <summary>From an Apple Health export: a later upload of the same day updates it.</summary>
+    AppleHealth
 }
 
 /// <summary>

@@ -19,6 +19,7 @@ public static class HealthSourceLookup
     public static BodyMeasurementSource BodyOrigin(this HealthDataSource origin) => origin switch
     {
         HealthDataSource.GoogleHealth => BodyMeasurementSource.GoogleHealth,
+        HealthDataSource.AppleHealth => BodyMeasurementSource.AppleHealth,
         _ => throw new NotSupportedException($"{origin} has no body measurement origin."),
     };
 

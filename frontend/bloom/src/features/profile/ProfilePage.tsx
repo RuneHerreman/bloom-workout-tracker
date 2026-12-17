@@ -13,6 +13,7 @@ import { getStravaStatus, getStravaAuthUrl, disconnectStrava, importStravaHistor
 import type { StravaStatus } from "../strava/api.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
+import HealthImportCard from "../health/HealthImportCard.tsx";
 import LanguageSection from "../settings/LanguageSection.tsx";
 import ZonesSection from "../zones/ZonesSection.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
@@ -286,6 +287,7 @@ function ProfilePage() {
                     />}
 
                     {section === "connections" && <>
+                        <HealthImportCard />
                         <AppsSection
                             strava={strava} stravaError={stravaError}
                             stravaImporting={stravaImporting} stravaImportResult={stravaImportResult}

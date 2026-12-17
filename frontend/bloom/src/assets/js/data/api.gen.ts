@@ -2018,6 +2018,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Upload an Apple Health export.zip or a Google Takeout zip (the raw file as the body). Uploading it again changes nothing. 409 while Health data is off. */
+        post: operations["ImportHealthArchiveController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health/imports/{Source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove everything stored as coming from apple-health or google-takeout (Fitbit). */
+        delete: operations["RemoveHealthArchiveDataController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/routes/polylines": {
         parameters: {
             query?: never;
@@ -3439,6 +3473,18 @@ export interface components {
             date: string;
             entries: components["schemas"]["ImportFoodBody"][];
         };
+        ImportHealthArchiveOutput: {
+            source: string;
+            displayName: string;
+            /** Format: int32 */
+            steps: number | string;
+            /** Format: int32 */
+            sleep: number | string;
+            /** Format: int32 */
+            heart: number | string;
+            /** Format: int32 */
+            body: number | string;
+        };
         ImportLoggedWorkoutsBody: {
             workouts: components["schemas"]["ImportWorkoutBody"][];
             fileName?: null | string;
@@ -4441,6 +4487,10 @@ export interface components {
             /** Format: date */
             birthDate: string;
         };
+        RemoveHealthArchiveDataOutput: {
+            /** Format: int32 */
+            removed: number | string;
+        };
         RenameUserGearBody: {
             from: string;
             to: string;
@@ -4755,6 +4805,8 @@ export interface components {
             extraSteps: number | string;
             needsData: boolean;
         };
+        /** Format: binary */
+        Stream: string;
         SuggestionItemData: {
             food: null | components["schemas"]["FoodData"];
             idea: null | components["schemas"]["MealIdeaFood"];
@@ -8514,6 +8566,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ImportHealthArchiveController: {
+        parameters: {
+            query?: {
+                TimeZone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/zip": components["schemas"]["Stream"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportHealthArchiveOutput"];
+                };
+            };
+        };
+    };
+    RemoveHealthArchiveDataController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoveHealthArchiveDataOutput"];
+                };
             };
         };
     };
