@@ -63,7 +63,9 @@ public sealed record LoggingAidPatch(
     bool? DetailedNutrients = null,
     [property: Range(0, 23)] int? FoodTimelineFrom = null,
     [property: Range(0, 23)] int? FoodTimelineTo = null,
-    [property: Range(0, 6)] int? MealsPerDay = null);
+    [property: Range(0, 6)] int? MealsPerDay = null,
+    bool? WaterTracking = null,
+    [property: Range(500, 6000)] int? WaterGoalMl = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NotificationPatch(bool? WeeklyRecapEmail = null, bool? MonthlyRecapEmail = null, bool? YearInReviewEmail = null, bool? CheckInEmail = null, bool? GoalReached = null, bool? ConnectionProblems = null);

@@ -680,3 +680,10 @@ export interface SavedMealFood {
     foodId: string;
     grams: number;
 }
+
+/** Water drunk on a day, in millilitres, and the daily goal. */
+export interface WaterDayData {
+    date: string;
+    ml: number;
+    goalMl: number;
+}

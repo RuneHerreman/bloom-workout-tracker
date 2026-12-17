@@ -143,6 +143,10 @@ public record UserPreferences : ValueObject
     /// <summary>Meals a day for "meals left": 0 learns it from your log, 2-6 fixes it.</summary>
     public int MealsPerDay { get; init; }
 
+    /// <summary>Water on the food page: what you drank today against your goal.</summary>
+    public bool WaterTracking { get; init; } = true;
+    public int WaterGoalMl { get; init; } = 2000;
+
     // ── Notifications ──
     public bool WeeklyRecapEmail { get; init; }
     public bool MonthlyRecapEmail { get; init; }
@@ -181,6 +185,7 @@ public record UserPreferences : ValueObject
         var to = changes.FoodTimelineTo ?? FoodTimelineTo;
         Asserts.EnsureTrue(from is >= 0 and <= 23 && to is >= 0 and <= 23 && from < to);
         if (changes.MealsPerDay is { } meals) Asserts.EnsureTrue(meals == 0 || meals is >= 2 and <= 6);
+        if (changes.WaterGoalMl is { } water) Asserts.EnsureTrue(water is >= 500 and <= 6000);
         foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
             Asserts.EnsureTrue(Enum.IsDefined(card));
         if (changes.DashboardRings is { } rings)
@@ -226,6 +231,8 @@ public record UserPreferences : ValueObject
             FoodTimelineFrom = from,
             FoodTimelineTo = to,
             MealsPerDay = changes.MealsPerDay ?? MealsPerDay,
+            WaterTracking = changes.WaterTracking ?? WaterTracking,
+            WaterGoalMl = changes.WaterGoalMl ?? WaterGoalMl,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
             MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
             YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,

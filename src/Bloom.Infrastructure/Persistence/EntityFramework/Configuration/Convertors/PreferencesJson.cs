@@ -55,6 +55,8 @@ internal static class PreferencesJson
         FoodTimelineFrom = p.FoodTimelineFrom,
         FoodTimelineTo = p.FoodTimelineTo,
         MealsPerDay = p.MealsPerDay,
+        WaterTracking = p.WaterTracking,
+        WaterGoalMl = p.WaterGoalMl,
         FoodSuggestions = p.FoodSuggestions,
         MealIdeas = p.MealIdeas,
         Vo2MaxEstimate = p.Vo2MaxEstimate,

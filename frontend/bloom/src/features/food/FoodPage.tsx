@@ -34,6 +34,7 @@ import "../../assets/css/tools-shared.css";
 import "./food.css";
 import { DateSheet } from "../../components/ui/DatePicker.tsx";
 import { nativeDatePicker } from "../../components/ui/pickers.ts";
+import WaterCard from "./components/WaterCard.tsx";
 
 type Dialog =
     | { kind: "add"; at: Date; scan?: boolean }
@@ -84,6 +85,7 @@ function FoodContent() {
     const pending = usePendingFoodEntries();
     const { foodTimelineFrom, foodTimelineTo } = usePreferences().preferences.loggingAids;
     const showMealsLeft = usePreferences().preferences.feedback.foodSuggestions;
+    const { waterTracking } = usePreferences().preferences.loggingAids;
     const [nextMeal, setNextMeal] = useState<NextMealData | null>(null);
     const [week, setWeek] = useState(() => mondayOf(date));
     const [weekDays, setWeekDays] = useState<{ week: string; days: FoodDaySummaryData[] } | null>(null);
@@ -409,6 +411,7 @@ function FoodContent() {
                         {/* At the top, where it's seen on a phone too; always mounted so screen readers announce it. */}
                         <p className="food-notice-line" role="status">{notice}</p>
                     </div>
+                    {waterTracking && <WaterCard key={date} date={date} />}
                     {checkInBlock && pendingCheckIn && (
                         <aside className="food-side" aria-label="Weekly check-in">
                             <Card as="section" className="food-details">{checkInBlock}</Card>
