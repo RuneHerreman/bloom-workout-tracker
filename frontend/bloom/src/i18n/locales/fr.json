@@ -229,5 +229,17 @@
   "Weight once cooked": "Poids après cuisson",
   "With that cooked weight 100 g would hold more than 900 kcal or 100 g of macros. Check the cooked weight.": "Avec ce poids, 100 g contiendraient plus de 900 kcal ou 100 g de macros. Vérifiez le poids après cuisson.",
   "Yield": "Rendement",
-  "Delete": "Supprimer"
+  "Delete": "Supprimer",
+  "Compare": "Comparer",
+  "Activity": "Activité",
+  "Choose another": "En choisir une autre",
+  "Couldn't load your routes.": "Impossible de charger tes parcours.",
+  "No other activity follows this route yet.": "Aucune autre activité ne suit encore ce parcours.",
+  "On the same route": "Sur le même parcours",
+  "Speed": "Vitesse",
+  "Pace": "Allure",
+  "Heart rate": "Fréquence cardiaque",
+  "Time gap": "Écart de temps",
+  "Route": "Parcours",
+  "Analysis": "Analyse"
 }

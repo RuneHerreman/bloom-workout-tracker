@@ -229,5 +229,17 @@
   "Weight once cooked": "Gewicht na bereiding",
   "With that cooked weight 100 g would hold more than 900 kcal or 100 g of macros. Check the cooked weight.": "Met dat gewicht zou 100 g meer dan 900 kcal of 100 g macro's bevatten. Controleer het gewicht na bereiding.",
   "Yield": "Opbrengst",
-  "Delete": "Verwijderen"
+  "Delete": "Verwijderen",
+  "Compare": "Vergelijken",
+  "Activity": "Activiteit",
+  "Choose another": "Andere kiezen",
+  "Couldn't load your routes.": "Je routes laden is mislukt.",
+  "No other activity follows this route yet.": "Nog geen andere activiteit volgt deze route.",
+  "On the same route": "Op dezelfde route",
+  "Speed": "Snelheid",
+  "Pace": "Tempo",
+  "Heart rate": "Hartslag",
+  "Time gap": "Tijdsverschil",
+  "Route": "Route",
+  "Analysis": "Analyse"
 }

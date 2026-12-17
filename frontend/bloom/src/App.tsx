@@ -33,6 +33,7 @@ const MethodsPage     = lazy(routeLoaders["/methods"]);
 const ImportPage      = lazy(routeLoaders["/import"]);
 const ActivityInboxPage = lazy(routeLoaders["/logbook/inbox"]);
 const ActivityPage    = lazy(routeLoaders["/activities"]);
+const CompareActivityPage = lazy(() => import("./features/activity/CompareActivityPage.tsx"));
 const RouteExplorerPage = lazy(routeLoaders["/insights/routes"]);
 // The component gallery exists in dev builds only: the condition is a build-time constant, so production drops the chunk.
 const UiGalleryPage = import.meta.env.DEV ? lazy(() => import("./features/dev/UiGalleryPage.tsx")) : null;
@@ -88,6 +89,7 @@ function App() {
                     <Route path="/methods" element={<MethodsPage/>}/>
                     <Route path="/import" element={<ImportPage/>}/>
                     <Route path="/activities/:id" element={<ActivityPage/>}/>
+                    <Route path="/activities/:id/compare" element={<CompareActivityPage/>}/>
                     {UiGalleryPage && <Route path="/dev/ui" element={<UiGalleryPage/>}/>}
                     <Route path="*" element={<NotFoundPage/>}/>
                 </Route>
