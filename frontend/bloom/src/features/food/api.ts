@@ -1,6 +1,6 @@
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
-import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
+import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, UpdateSavedMealBody, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import type { NextMealData } from "./types.ts";
 import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput, GoesWithData, PlateOfferData, SuggestNextMealOutput } from "./types.ts";
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
@@ -260,6 +260,12 @@ export function getSavedMeals(): Promise<SavedMealData[]> {
 
 export async function createSavedMeal(body: CreateSavedMealBody): Promise<SavedMealData> {
     const meal = await fetchFromServer<SavedMealData>("food/saved-meals", "POST", body);
+    _savedMeals = null;
+    return meal;
+}
+
+export async function updateSavedMeal(id: string, body: UpdateSavedMealBody): Promise<SavedMealData> {
+    const meal = await fetchFromServer<SavedMealData>(`food/saved-meals/${id}`, "PUT", body);
     _savedMeals = null;
     return meal;
 }

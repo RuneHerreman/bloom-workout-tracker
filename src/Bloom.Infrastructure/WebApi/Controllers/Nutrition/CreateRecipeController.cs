@@ -13,7 +13,10 @@ public sealed record RecipeBody(
     [Required, MaxLength(120)] string Name,
     [Required, MaxLength(50)] IReadOnlyList<RecipeIngredientInput> Ingredients,
     decimal? CookedGrams = null,
-    [Range(1, 100)] int? Servings = null);
+    [Range(1, 100)] int? Servings = null,
+    [MaxLength(1000)] string? Description = null,
+    [MaxLength(30)] IReadOnlyList<string>? Steps = null,
+    [MaxLength(16)] string? Icon = null);
 
 public sealed record CreateRecipeRequest(
     [FromBody] RecipeBody Body,
@@ -25,7 +28,7 @@ public static class CreateRecipeController
     public static async Task<Created<FoodData>> Invoke([AsParameters] CreateRecipeRequest request, CancellationToken ct)
     {
         var b = request.Body;
-        var output = await request.UseCase.Execute(new CreateRecipeInput(b.Name, b.Ingredients, b.CookedGrams, b.Servings), ct);
+        var output = await request.UseCase.Execute(new CreateRecipeInput(b.Name, b.Ingredients, b.CookedGrams, b.Servings, b.Description, b.Steps, b.Icon), ct);
         return TypedResults.Created($"/api/food/foods/{output.Food.Id}", output.Food);
     }
 }

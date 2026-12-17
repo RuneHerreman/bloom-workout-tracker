@@ -22,18 +22,22 @@ public sealed record FoodData(
     RecipeData? Recipe = null, string? Icon = null, DateTime? CreatedAt = null, DateTime? UpdatedAt = null,
     IReadOnlyList<string>? Barcodes = null);
 
-public sealed record RecipeIngredientData(Guid FoodId, string Name, decimal Grams);
+/// <param name="Per100G">The ingredient's values when the recipe was last saved or logged.</param>
+public sealed record RecipeIngredientData(
+    Guid FoodId, string Name, decimal Grams, NutrientsData Per100G, string? ServingName = null, decimal? ServingCount = null);
 
 /// <param name="CookedGrams">The weight once made; null = the ingredients' weight together.</param>
 /// <param name="Servings">How many servings it makes; adds a "serving" portion.</param>
 /// <param name="TotalGrams">The weight the values per 100 g are spread over.</param>
-public sealed record RecipeData(IReadOnlyList<RecipeIngredientData> Ingredients, decimal? CookedGrams, int? Servings, decimal TotalGrams);
+public sealed record RecipeData(
+    IReadOnlyList<RecipeIngredientData> Ingredients, decimal? CookedGrams, int? Servings, decimal TotalGrams,
+    string? Description, IReadOnlyList<string> Steps);
 
 /// <summary>One thing in a saved meal: a food and amount, or a quick add (no foodId).</summary>
 public sealed record MealItemData(
     Guid? FoodId, string Name, string? Brand, decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData Nutrients);
 
-public sealed record SavedMealData(Guid Id, string Name, IReadOnlyList<MealItemData> Items, NutrientsData Totals, string? Icon = null);
+public sealed record SavedMealData(Guid Id, string Name, IReadOnlyList<MealItemData> Items, NutrientsData Totals, string? Icon = null, string? Description = null);
 
 /// <summary>A food logged lately, with the amount logged last time.</summary>
 /// <param name="TimesAround">How often it was logged around the time asked for (0 without one).</param>
@@ -127,8 +131,9 @@ internal static class NutritionMapping
         f.Id.Value, f.Name, f.Brand, f.Per100G.ToData(),
         f.Servings.Select(s => new ServingSizeData(s.Name, s.Grams)).ToList(), f.Source.ToString(), f.ExternalId,
         f.IsRecipe
-            ? new RecipeData(f.Ingredients.Select(i => new RecipeIngredientData(i.FoodId.Value, i.Name, i.Grams)).ToList(),
-                f.CookedGrams, f.RecipeServings, f.RecipeGrams)
+            ? new RecipeData(f.Ingredients.Select(i => new RecipeIngredientData(
+                    i.FoodId.Value, i.Name, i.Grams, i.Per100G.ToData(), i.ServingName, i.ServingCount)).ToList(),
+                f.CookedGrams, f.RecipeServings, f.RecipeGrams, f.Description, f.Steps)
             : null,
         f.Icon, DateTime.SpecifyKind(f.CreatedAt, DateTimeKind.Utc), DateTime.SpecifyKind(f.UpdatedAt, DateTimeKind.Utc),
         f.Barcodes.Select(b => b.Display).ToList());
@@ -137,7 +142,7 @@ internal static class NutritionMapping
         i.FoodId?.Value, i.Name, i.Brand, i.Grams, i.ServingName, i.ServingCount, i.Nutrients.ToData());
 
     public static SavedMealData ToData(this SavedMeal m) =>
-        new(m.Id.Value, m.Name, m.Items.Select(i => i.ToData()).ToList(), m.Totals.ToData(), m.Icon);
+        new(m.Id.Value, m.Name, m.Items.Select(i => i.ToData()).ToList(), m.Totals.ToData(), m.Icon, m.Description);
 
     public static FoodEntryData ToData(this FoodEntry e) => new(
         e.Id.Value, e.ClientId, e.Name, e.Brand, e.FoodId?.Value,

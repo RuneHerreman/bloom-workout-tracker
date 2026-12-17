@@ -252,6 +252,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetNutrientSummaryInput, NutrientSummaryData>, GetNutrientSummary>();
         services.AddScoped<IUseCase<GetNutrientTargetsInput, GetNutrientTargetsOutput>, GetNutrientTargets>();
         services.AddScoped<IUseCase<SetNutrientTargetsInput, SetNutrientTargetsOutput>, SetNutrientTargets>();
+        services.AddScoped<IUseCase<UpdateSavedMealInput, UpdateSavedMealOutput>, UpdateSavedMeal>();
         services.AddScoped<IUseCase<DeleteSavedMealInput>, DeleteSavedMeal>();
         services.AddScoped<IUseCase<LogSavedMealInput, LogSavedMealOutput>, LogSavedMeal>();
         services.AddScoped<IUseCase<CreateRecipeInput, CreateRecipeOutput>, CreateRecipe>();

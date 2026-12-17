@@ -19,6 +19,7 @@ const TemplatePage    = lazy(routeLoaders["/templates"]);
 const ProgramsPage    = lazy(routeLoaders["/programs"]);
 const LogbookPage     = lazy(routeLoaders["/logbook"]);
 const FoodPage        = lazy(routeLoaders["/food"]);
+const RecipeEditorPage = lazy(() => import("./features/food/RecipeEditorPage.tsx"));
 const MacroPage       = lazy(routeLoaders["/tools/macro-calculator"]);
 const OneRepMaxPage   = lazy(routeLoaders["/tools/one-rep-max"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
@@ -73,6 +74,7 @@ function App() {
                     <Route path="/logbook/inbox" element={<ActivityInboxPage/>}/>
                     <Route path="/logbook/:id?" element={<LogbookPage/>}/>
                     <Route path="/food" element={<FoodPage/>}/>
+                    <Route path="/food/:kind/:id" element={<RecipeEditorPage/>}/>
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
                     <Route path="/profile/:section?" element={<ProfilePage/>}/>

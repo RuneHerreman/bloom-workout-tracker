@@ -877,6 +877,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("ExternalId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -903,6 +907,11 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<List<string>>("_steps")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("Steps");
 
                     b.HasKey("Id");
 
@@ -1014,6 +1023,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<string>("Icon")
                         .HasMaxLength(16)
@@ -2064,6 +2077,10 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<string>("Name")
                                 .IsRequired();
+
+                            b1.Property<decimal?>("ServingCount");
+
+                            b1.Property<string>("ServingName");
 
                             b1.HasKey("RecipeId", "__synthesizedOrdinal");
 

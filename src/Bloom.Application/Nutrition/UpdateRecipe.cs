@@ -6,7 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace Bloom.Application.Nutrition;
 
 public sealed record UpdateRecipeInput(
-    Guid FoodId, string Name, IReadOnlyList<RecipeIngredientInput> Ingredients, decimal? CookedGrams = null, int? Servings = null);
+    Guid FoodId, string Name, IReadOnlyList<RecipeIngredientInput> Ingredients, decimal? CookedGrams = null, int? Servings = null,
+    string? Description = null, IReadOnlyList<string>? Steps = null, string? Icon = null);
 
 public sealed record UpdateRecipeOutput(FoodData Food);
 
@@ -20,9 +21,12 @@ public class UpdateRecipe(IUnitOfWork uow, ICurrentUser currentUser, ILogger<Upd
         var recipe = await OwnFood.Load(repo, currentUser, input.FoodId);
         if (!recipe.IsRecipe) throw new InvalidNutritionException("This food isn't a recipe.");
         var ingredients = await RecipeInput.Ingredients(
-            repo, currentUser, input.Name, input.Ingredients, input.CookedGrams, input.Servings, recipe.Id, ct);
+            repo, currentUser, input.Name, input.Ingredients, input.CookedGrams, input.Servings, recipe.Id, ct, recipe.Ingredients);
+        RecipeInput.Texts(input.Description, input.Steps, input.Icon);
 
         recipe.UpdateRecipe(input.Name, ingredients, input.CookedGrams, input.Servings);
+        recipe.SetInstructions(input.Description, input.Steps);
+        recipe.SetIcon(input.Icon);
         await repo.Save(recipe);
         await uow.Do(ct);
 

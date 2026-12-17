@@ -1633,7 +1633,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** @description Change a saved meal's name, picture, description and foods. Entries logged from it keep their values. */
+        put: operations["UpdateSavedMealController"];
         post?: never;
         /** @description Remove a saved meal. Entries logged from it stay. */
         delete: operations["DeleteSavedMealController"];
@@ -2583,6 +2584,7 @@ export interface components {
             entryIds?: null | string[];
             foods?: null | components["schemas"]["SavedMealFood"][];
             icon?: null | string;
+            description?: null | string;
         };
         CreateWorkoutTemplateBody: {
             name: string;
@@ -4449,6 +4451,9 @@ export interface components {
             cookedGrams?: null | number | string;
             /** Format: int32 */
             servings?: null | number | string;
+            description?: null | string;
+            steps?: null | string[];
+            icon?: null | string;
         };
         RecipeData: {
             ingredients: components["schemas"]["RecipeIngredientData"][];
@@ -4458,6 +4463,8 @@ export interface components {
             servings: null | number | string;
             /** Format: double */
             totalGrams: number | string;
+            description: null | string;
+            steps: string[];
         };
         RecipeIngredientData: {
             /** Format: uuid */
@@ -4465,12 +4472,19 @@ export interface components {
             name: string;
             /** Format: double */
             grams: number | string;
+            per100G: components["schemas"]["NutrientsData"];
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
         };
         RecipeIngredientInput: {
             /** Format: uuid */
             foodId: string;
             /** Format: double */
             grams: number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
         };
         RegisterUserBody: {
             email: string;
@@ -4565,12 +4579,27 @@ export interface components {
             items: components["schemas"]["MealItemData"][];
             totals: components["schemas"]["NutrientsData"];
             icon?: null | string;
+            description?: null | string;
         };
         SavedMealFood: {
             /** Format: uuid */
             foodId: string;
             /** Format: double */
             grams: number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+        };
+        SavedMealLine: {
+            /** Format: uuid */
+            foodId?: null | string;
+            /** Format: double */
+            grams?: null | number | string;
+            servingName?: null | string;
+            /** Format: double */
+            servingCount?: null | number | string;
+            /** Format: int32 */
+            keep?: null | number | string;
         };
         SaveInsightFeedbackBody: {
             outcome: string;
@@ -5006,6 +5035,12 @@ export interface components {
             name: string;
             days: components["schemas"]["ProgramDayData"][];
             weeks: components["schemas"]["ProgramWeekData"][];
+        };
+        UpdateSavedMealBody: {
+            name: string;
+            items: components["schemas"]["SavedMealLine"][];
+            icon?: null | string;
+            description?: null | string;
         };
         UpdateTechnicalPointsBody: {
             technicalPoints: null | string;
@@ -7982,6 +8017,32 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedMealData"];
+                };
+            };
+        };
+    };
+    UpdateSavedMealController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                SavedMealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSavedMealBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

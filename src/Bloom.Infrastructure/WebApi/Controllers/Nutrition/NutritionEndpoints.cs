@@ -134,6 +134,10 @@ public static class NutritionEndpoints
             .WithName(nameof(CreateSavedMealController))
             .WithDescription("Save entries logged on a day (or the whole day) as a named meal.");
 
+        food.MapPut("/saved-meals/{SavedMealId:guid}", UpdateSavedMealController.Invoke)
+            .WithName(nameof(UpdateSavedMealController))
+            .WithDescription("Change a saved meal's name, picture, description and foods. Entries logged from it keep their values.");
+
         food.MapDelete("/saved-meals/{SavedMealId:guid}", DeleteSavedMealController.Invoke)
             .WithName(nameof(DeleteSavedMealController))
             .WithDescription("Remove a saved meal. Entries logged from it stay.");

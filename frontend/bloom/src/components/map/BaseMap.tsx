@@ -1,9 +1,14 @@
 import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import { maplibreGL } from "@maplibre/maplibre-gl-leaflet";
+import { setWorkerUrl } from "maplibre-gl";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useDarkModeContext } from "../../context/DarkModeContext.tsx";
 import { MAP_ATTRIBUTION, mapStyle } from "../../utils/mapStyle.ts";
+
+// MapLibre looks for its worker next to its own module, where a build puts nothing: have Vite bundle it.
+setWorkerUrl(workerUrl);
 
 /** The base map under a Leaflet map (inside `MapContainer`): Bloom's minimal vector style, following the theme. */
 function BaseMap() {
