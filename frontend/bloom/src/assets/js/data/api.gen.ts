@@ -3393,18 +3393,6 @@ export interface components {
             kind: string;
             reason: string;
         };
-        ImportHealthArchiveOutput: {
-            source: string;
-            displayName: string;
-            /** Format: int32 */
-            steps: number | string;
-            /** Format: int32 */
-            sleep: number | string;
-            /** Format: int32 */
-            heart: number | string;
-            /** Format: int32 */
-            body: number | string;
-        };
         ImportedExercise: {
             name: string;
             /** Format: int32 */
@@ -3463,6 +3451,18 @@ export interface components {
             /** Format: date */
             date: string;
             entries: components["schemas"]["ImportFoodBody"][];
+        };
+        ImportHealthArchiveOutput: {
+            source: string;
+            displayName: string;
+            /** Format: int32 */
+            steps: number | string;
+            /** Format: int32 */
+            sleep: number | string;
+            /** Format: int32 */
+            heart: number | string;
+            /** Format: int32 */
+            body: number | string;
         };
         ImportLoggedWorkoutsBody: {
             workouts: components["schemas"]["ImportWorkoutBody"][];
@@ -4768,14 +4768,14 @@ export interface components {
             extraSteps: number | string;
             needsData: boolean;
         };
+        /** Format: binary */
+        Stream: string;
         SuggestionItemData: {
             food: null | components["schemas"]["FoodData"];
             idea: null | components["schemas"]["MealIdeaFood"];
             /** Format: double */
             grams: number | string;
         };
-        /** Format: binary */
-        Stream: string;
         SuggestNextMealOutput: {
             budget: null | components["schemas"]["NutrientsData"];
             suggestions: components["schemas"]["MealSuggestionData"][];
