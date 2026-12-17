@@ -3,7 +3,7 @@ import { ACTIVITY_ID } from "./activityFixture.ts";
 type LatLon = readonly [number, number];
 
 /** Google polyline encoding (precision 5), written out here so the suite imports nothing from src/. */
-function encodePolyline(points: readonly LatLon[]): string {
+export function encodePolyline(points: readonly LatLon[]): string {
     let prevLat = 0, prevLon = 0, out = "";
     const put = (value: number) => {
         let v = value < 0 ? ~(value << 1) : value << 1;

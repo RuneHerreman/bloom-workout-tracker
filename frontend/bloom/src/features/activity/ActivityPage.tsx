@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { MapPinOff } from "lucide-react";
+import { GitCompareArrows, MapPinOff } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
-import { getRouteStreams, isNotFound, routeError } from "./api.ts";
+import { exerciseQuery, getRouteStreams, isNotFound, routeError } from "./api.ts";
+import Button from "../../components/ui/Button.tsx";
+import { t } from "../../i18n/index.ts";
 import { hasValues, type Streams } from "./activityData.ts";
 import ActivitySummary from "./components/ActivitySummary.tsx";
 import ActivityMap from "./components/ActivityMap.tsx";
@@ -86,6 +88,7 @@ function ActivityContent({ id, exercise }: { id: string; exercise?: number }) {
                 title={name || (streams ? sportLabel(streams.sport) : "Activity")}
                 subtitle={subtitle}
                 back={{ to: `/logbook/${id}`, label: "Logbook", onClick: goBack }}
+                actions={streams && <Button variant="soft" icon={<GitCompareArrows size={14} />} to={`/activities/${id}/compare${exerciseQuery(exercise)}`}>{t("Compare")}</Button>}
             />
             <div className="activity-body">
                 {!settled && (
