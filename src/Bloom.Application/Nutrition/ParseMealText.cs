@@ -1,5 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
+using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.Nutrition;
 
@@ -14,22 +16,31 @@ public sealed record ParseMealTextOutput(IReadOnlyList<ParsedPartData> Parts);
 /// <param name="Name">The food's name in it, to search for when nothing matched.</param>
 /// <param name="Match">What matched (the saved meal's or food's name); null when nothing did.</param>
 /// <param name="Items">What goes on the plate: one food, or a saved meal's items.</param>
-public sealed record ParsedPartData(string Text, string Name, string? Match, IReadOnlyList<ParsedItemData> Items);
+/// <param name="Generic">For a part none of your own foods match: the best generic foods, the first goes on the plate (#218).</param>
+public sealed record ParsedPartData(
+    string Text, string Name, string? Match, IReadOnlyList<ParsedItemData> Items, IReadOnlyList<ParsedGenericData> Generic);
 
 /// <param name="Food">Null for a saved quick add, which only has its name and values.</param>
 public sealed record ParsedItemData(
     FoodData? Food, string Name, decimal? Grams, string? ServingName, decimal? ServingCount, NutrientsData? Nutrients = null);
 
+/// <summary>A generic food not saved to your foods yet, with the amount written worked out for its own portions.</summary>
+public sealed record ParsedGenericData(ProductData Food, decimal Grams, string? ServingName, decimal? ServingCount);
+
 /// <summary>
-/// Matches what was typed against your saved meals, then recently logged foods, then your own foods (#135). Nothing is
-/// logged: the client puts the result on the plate.
+/// Matches what was typed against your saved meals, then recently logged foods, then your own foods (#135), and for
+/// the rest looks up generic foods (#218). Nothing is saved or logged: the client puts the result on the plate.
 /// </summary>
 public class ParseMealText(
     IUnitOfWork uow, ICurrentUser currentUser, IMealTextParser parser,
     IUseCase<ListSavedMealsInput, ListSavedMealsOutput> savedMeals,
     IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput> recentFoods,
-    IUseCase<ListFoodsInput, ListFoodsOutput> ownFoods) : IUseCase<ParseMealTextInput, ParseMealTextOutput>
+    IUseCase<ListFoodsInput, ListFoodsOutput> ownFoods,
+    IGenericFoods genericFoods, ILogger<ParseMealText> logger) : IUseCase<ParseMealTextInput, ParseMealTextOutput>
 {
+    /// <summary>The one on the plate and the ones to swap to.</summary>
+    public const int MaxGeneric = 5;
+
     public async Task<ParseMealTextOutput> Execute(ParseMealTextInput input, CancellationToken ct = default)
     {
         NutritionInput.Date(input.Today);
@@ -41,19 +52,49 @@ public class ParseMealText(
         var recent = (await recentFoods.Execute(new GetRecentFoodsInput(input.Today, input.At), ct)).Foods;
         var foods = (await ownFoods.Execute(new ListFoodsInput(), ct)).Foods;
 
-        return new ParseMealTextOutput([.. parser.Parse(input.Text).Select(Match)]);
+        var parts = new List<ParsedPartData>();
+        var available = true;
+        foreach (var part in parser.Parse(input.Text))
+        {
+            var own = Match(part);
+            if (own.Match is null && available && await Generic(part) is { Count: > 0 } generic)
+                own = own with { Match = generic[0].Food.Name, Generic = generic };
+            parts.Add(own);
+        }
+        return new ParseMealTextOutput(parts);
+
+        async Task<IReadOnlyList<ParsedGenericData>> Generic(MealTextPart part)
+        {
+            try
+            {
+                return [.. (await genericFoods.ForMeal(part.Name, MaxGeneric, ct))
+                    .Select(c => c.ToData())
+                    .Where(p => p.Complete)
+                    .Select(p =>
+                    {
+                        var (grams, serving, count) = Amount(part, p.Servings, usual: null);
+                        return new ParsedGenericData(p, grams, serving, count);
+                    })];
+            }
+            catch (FoodDatabaseUnavailableException e)
+            {
+                available = false;
+                logger.LogWarning("Food database unavailable, own foods only | Reason: {Reason}", e.Message);
+                return [];
+            }
+        }
 
         ParsedPartData Match(MealTextPart part)
         {
             // An amount can't be applied to a whole saved meal, so a meal only matches by its full name.
             if (meals.FirstOrDefault(m => Key(m.Name) == Key(part.Name)) is { } meal)
                 return new ParsedPartData(part.Text, part.Name, meal.Name, [.. meal.Items.Select(i => new ParsedItemData(
-                    foods.FirstOrDefault(f => f.Id == i.FoodId), i.Name, i.Grams, i.ServingName, i.ServingCount, i.Nutrients))]);
+                    foods.FirstOrDefault(f => f.Id == i.FoodId), i.Name, i.Grams, i.ServingName, i.ServingCount, i.Nutrients))], []);
 
             var food = Best(recent.Select(r => r.Food), part.Name) ?? Best(foods, part.Name);
-            if (food is null) return new ParsedPartData(part.Text, part.Name, null, []);
-            var (grams, serving, count) = Amount(part, food, recent.FirstOrDefault(r => r.Food.Id == food.Id));
-            return new ParsedPartData(part.Text, part.Name, food.Name, [new ParsedItemData(food, food.Name, grams, serving, count)]);
+            if (food is null) return new ParsedPartData(part.Text, part.Name, null, [], []);
+            var (grams, serving, count) = Amount(part, food.Servings, recent.FirstOrDefault(r => r.Food.Id == food.Id));
+            return new ParsedPartData(part.Text, part.Name, food.Name, [new ParsedItemData(food, food.Name, grams, serving, count)], []);
         }
     }
 
@@ -76,17 +117,18 @@ public class ParseMealText(
             : w.Length > 2 && w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal) ? w[..^1]
             : w));
 
-    private static (decimal Grams, string? ServingName, decimal? ServingCount) Amount(MealTextPart part, FoodData food, RecentFoodData? usual)
+    private static (decimal Grams, string? ServingName, decimal? ServingCount) Amount(
+        MealTextPart part, IReadOnlyList<ServingSizeData> servings, RecentFoodData? usual)
     {
         if (part.Quantity is not { } quantity)
             return usual is not null ? (usual.Grams, usual.ServingName, usual.ServingCount)
-                : food.Servings.Count > 0 ? (food.Servings[0].Grams, food.Servings[0].Name, 1) : (100, null, null);
+                : servings.Count > 0 ? (servings[0].Grams, servings[0].Name, 1) : (100, null, null);
         if (part.Unit is "g" or "ml") return (quantity, null, null);
 
         var serving = part.Unit is null
-            ? food.Servings.Count > 0 ? food.Servings[0] : null
-            : food.Servings.FirstOrDefault(s => s.Name.Contains(part.Unit, StringComparison.OrdinalIgnoreCase))
-              ?? (food.Servings.Count > 0 ? food.Servings[0] : null);
+            ? servings.Count > 0 ? servings[0] : null
+            : servings.FirstOrDefault(s => s.Name.Contains(part.Unit, StringComparison.OrdinalIgnoreCase))
+              ?? (servings.Count > 0 ? servings[0] : null);
         return serving is not null
             ? (quantity * serving.Grams, serving.Name, quantity)
             : (quantity * (usual?.Grams ?? 100), null, null);

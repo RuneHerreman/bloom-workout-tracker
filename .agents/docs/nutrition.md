@@ -106,6 +106,13 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
   agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
 
+## Describe a meal **(tested: `ParseMealTextTests`, `MealRankTests`, `GenericFoodsTests`)**
+- `ParseMealText` matches saved meals, recent foods and own foods first; only a part none of them match asks `IGenericFoods`
+  (USDA only, never Open Food Facts or a typo guess) for names that lead with every word. `GenericFoodDatabase.MealRank`
+  prefers the plain food as eaten: meat, grains and pulses cooked, the rest raw.
+- Nothing is saved while it sits on the plate: the client saves the picked generic food (`foods/from-database`) on Log or
+  Save as meal, so logging such a plate needs a connection.
+
 ## Nutrient catalog **(tested: `NutrientCatalogTests`, `NutritionDomainTests`, `FoodLogTests`, `FoodRepositoryTests`, `e2e/food.spec.ts`)**
 - Every nutrient Bloom logs is one line in `Domain/Nutrition/NutrientCatalog.cs` (key, name, unit, group, parent for the
   breakdown tree). Keys are stored with every food and entry: never rename or remove one (`NutrientCatalogTests` pins

@@ -265,11 +265,21 @@ export interface ParsedItemData {
     nutrients?: NutrientsData | null;
 }
 
+/** A generic food not saved to your foods yet, with the amount written worked out for its portions. */
+export interface ParsedGenericData {
+    food: ProductData;
+    grams: number;
+    servingName: string | null;
+    servingCount: number | null;
+}
+
 export interface ParsedPartData {
     text: string;
     name: string;
     match: string | null;
     items: ParsedItemData[];
+    /** For a part none of your own foods match: the best generic foods, the first goes on the plate. */
+    generic: ParsedGenericData[];
 }
 
 export interface ParseMealTextOutput {

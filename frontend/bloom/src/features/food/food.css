@@ -898,6 +898,19 @@
     background: var(--surface-light);
 }
 .food-plate-item .food-pick-text { flex: 1; }
+/* What a described word matched: wraps, since the end of a generic name ("cooked") is what tells matches apart. */
+.food-plate-match { min-width: 0; font-size: var(--text-base); color: var(--ink); overflow-wrap: anywhere; }
+.food-plate-match .ui-menu-trigger {
+    display: flex; align-items: center; justify-content: flex-start; gap: 0.25rem; width: auto; height: auto; min-height: 1.5rem;
+    padding: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.food-plate-match .ui-menu-trigger svg { flex-shrink: 0; }
+/* On phones a matched row gives its long name the width; the amount goes under it. */
+@media (max-width: 480px) {
+    .food-plate-item.is-matched { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+    .food-plate-item.is-matched .food-plate-amount { grid-column: 2; grid-row: 2; justify-self: start; }
+    .food-plate-item.is-matched .food-plate-remove { grid-column: 3; grid-row: 1; }
+}
 .food-plate-item .food-pick-name { font-size: var(--text-base); color: var(--ink); }
 .food-plate-item .food-pick-amount > span { display: inline-flex; align-items: center; gap: 0.15rem; }
 /* The amount is a text box shaped like MacroFactor's pill: the number to type in, the unit after it. */

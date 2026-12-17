@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X } from "lucide-react";
+import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X, Check, ChevronDown } from "lucide-react";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
-import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput } from "../types.ts";
+import type { DatabaseFoodBody, FoodData, FoodEntryData, LogFoodEntryBody, NutrientsData, NutritionTargetsData, ProductData, RecentFoodData, ParsedPartData, SavedMealData, ServingSizeData, SearchFoodsOutput, ParsedGenericData } from "../types.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Input from "../../../components/ui/Input.tsx";
@@ -19,6 +19,8 @@ import { addNutrients, describeAmount, fill, formatGrams, formatKcal, gramsFor, 
 import { atTime, hourLabel } from "../timeline.ts";
 import RecipeForm from "./RecipeForm.tsx";
 import DescribeMeal from "./DescribeMeal.tsx";
+import Menu from "../../../components/ui/Menu.tsx";
+import InlineArrow from "../../../components/ui/InlineArrow.tsx";
 import AmountFields from "./AmountFields.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
 import FoodForm, { IconPicker } from "./FoodForm.tsx";
@@ -76,6 +78,8 @@ export interface PlateItem {
     preview: Omit<FoodEntryData, "id" | "clientId" | "loggedAt">;
     /** The food it's an amount of, to change that amount from the plate; quick adds have none. */
     food?: FoodData;
+    /** A generic food from a description (#218): the others it could have been. It's saved to your foods on Log. */
+    generic?: { said: string; matches: ParsedGenericData[]; index: number };
 }
 
 let plateKeys = 0;
@@ -87,6 +91,40 @@ function foodItem(food: FoodData, quantity: number, unit: AmountUnit): PlateItem
     const serving = unit.kind === "serving" ? { servingName: unit.serving.name, servingCount: quantity } : { servingName: null, servingCount: null };
     return plateItem({ foodId: food.id, grams, ...serving },
         { name: food.name, brand: food.brand, foodId: food.id, grams, ...serving, nutrients: nutrientsFor(food.per100G, grams), per100G: food.per100G }, food);
+}
+
+/** A database food as it sits on the plate before it's saved: no id yet. */
+function unsavedFood(p: ProductData): FoodData {
+    const n = productBody(p).per100G;
+    return { id: "", name: p.name, brand: p.brand, per100G: n, servings: p.servings, source: p.source, externalId: p.externalId, recipe: null, icon: null, barcodes: [] };
+}
+
+/** One of a description's generic matches on the plate, at the amount given. */
+function genericItem(said: string, matches: ParsedGenericData[], index: number, amount: Omit<ParsedGenericData, "food">): PlateItem {
+    const food = unsavedFood(matches[index].food);
+    const serving = food.servings.find(s => s.name === amount.servingName);
+    const item = serving && amount.servingCount ? foodItem(food, amount.servingCount, { kind: "serving", serving }) : foodItem(food, amount.grams, { kind: "grams" });
+    return { ...item, generic: { said, matches, index } };
+}
+
+/** Another match for the same words, keeping the amount: the same count of its portion, else the same grams. */
+function swapMatch(item: PlateItem, index: number): PlateItem {
+    const { said, matches } = item.generic!;
+    const next = matches[index];
+    const count = item.preview.servingCount;
+    const amount = count && next.servingName
+        ? { grams: item.preview.grams!, servingName: next.servingName, servingCount: count }
+        : { grams: item.preview.grams!, servingName: null, servingCount: null };
+    return genericItem(said, matches, index, amount);
+}
+
+/** Saves the plate's generic foods to your foods (one saved before comes back), so they can be logged by id. */
+async function saveGeneric(items: PlateItem[]): Promise<PlateItem[]> {
+    return Promise.all(items.map(async item => {
+        if (!item.generic) return item;
+        const saved = await saveDatabaseFood(productBody(item.generic.matches[item.generic.index].food));
+        return { ...item, body: { ...item.body, foodId: saved.id }, preview: { ...item.preview, foodId: saved.id }, food: saved, generic: undefined };
+    }));
 }
 
 /** The unit a plate item's amount is in: its serving when the food still has it, otherwise grams. */
@@ -226,19 +264,20 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
      * day at once, the server takes all of it or none, and a refusal takes it all off the day again (FoodPage).
      */
     async function logPlate(extra: PlateItem[] = []): Promise<Logged | null> {
-        const items = [...plate, ...extra];
+        let items = [...plate, ...extra];
         if (items.length === 0) return { clientIds: [], names: [], kcal: 0 };
         if (logging) return null;
         // Only guards a double tap: saving on the device takes milliseconds, so there's no "Logging…" to show.
         setLogging(true);
         setPlateError(null);
         try {
+            items = await saveGeneric(items);
             const clientIds = await logPlateItems(date, items, at.toISOString());
             setPlate([]);
             setLogging(false);
             return { clientIds, names: items.map(i => i.preview.name), kcal: items.reduce((sum, i) => sum + i.preview.nutrients.kcal, 0) };
         } catch (err) {
-            // Only the device's own storage can fail here; the plate stays as it was.
+            // Saving a generic food or the device's own storage failed; the plate stays as it was.
             setPlateError((err as { error?: string })?.error ?? "Couldn't log the plate, try again.");
             setLogging(false);
             return null;
@@ -253,7 +292,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const addToPlate = (item: PlateItem) => {
         if (forMeal) {
             // A meal holds foods; a quick add has none.
-            if (!item.body.foodId) { setPickError("A meal holds foods, not quick adds."); return; }
+            if (!item.food) { setPickError("A meal holds foods, not quick adds."); return; }
             setMealItems(list => [...list, item]);
             setStep({ kind: "meal" });
             setQuery("");
@@ -269,7 +308,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         setDraftBusy(true);
         setPickError(null);
         try {
-            const meal = await createSavedMeal({ name, date, icon: draftIcon, foods: mealItems.map(i => ({ foodId: i.body.foodId!, grams: i.body.grams ?? 0 })) });
+            const meal = await createSavedMeal({ name, date, icon: draftIcon, foods: (await saveGeneric(mealItems)).map(i => ({ foodId: i.body.foodId!, grams: i.body.grams ?? 0 })) });
             setSavedMeals(list => [...list, meal]);
             closeBuilder();
             if (logToo) await logMeal(meal);
@@ -293,7 +332,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     /** A typed description (#135): what matched goes on the plate, still to be checked and logged. */
     async function describe(text: string) {
         const parts = await parseMealText({ text, today: localToday(), at: at.toISOString() });
-        const items = parts.flatMap(p => p.items).flatMap(({ food, name, grams, servingName, servingCount, nutrients }) => {
+        const items = parts.flatMap(p => (p.generic.length ? [genericItem(p.name, p.generic, 0, p.generic[0])] : p.items.flatMap(({ food, name, grams, servingName, servingCount, nutrients }) => {
             if (food && grams != null) {
                 const serving = food.servings.find(s => s.name === servingName);
                 return [serving && servingCount ? foodItem(food, servingCount, { kind: "serving", serving }) : foodItem(food, grams, { kind: "grams" })];
@@ -301,7 +340,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
             return nutrients
                 ? [plateItem({ name, nutrients }, { name, brand: null, foodId: null, grams: null, servingName: null, servingCount: null, nutrients, per100G: null })]
                 : [];
-        });
+        })));
         setPlate(list => [...list, ...items]);
         setDescribed(parts);
         setToDescribe("");
@@ -401,7 +440,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         if (!name) return;
         setPlateError(null);
         try {
-            const meal = await createSavedMeal({ name, date, icon: mealIcon, foods: plate.map(i => ({ foodId: i.body.foodId!, grams: i.body.grams ?? 0 })) });
+            const meal = await createSavedMeal({ name, date, icon: mealIcon, foods: (await saveGeneric(plate)).map(i => ({ foodId: i.body.foodId!, grams: i.body.grams ?? 0 })) });
             setSavedMeals(list => [...list, meal]);
             setMealName(null);
             setMealIcon(null);
@@ -826,7 +865,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     ) : (
                         <div className="food-foot-actions">
                             {/* A meal holds your foods; a quick add has none, so then there's nothing to save. */}
-                            {plate.every(i => i.body.foodId) && (
+                            {plate.every(i => i.food) && (
                                 <Button variant="ghost" onClick={() => { setPlateNote(null); setMealName(""); }}>Save as meal</Button>
                             )}
                             <button type="button" className="button-component green food-primary food-foot-wide" disabled={logging} onClick={() => logAll()}>
@@ -1156,6 +1195,23 @@ const one = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-GB");
 /** Where the target sits on a meter: three quarters along, so going over still shows (MacroFactor's). */
 const TICK = 0.75;
 
+/** What a described word matched ("rice → Rice, white, cooked"); tapping it offers the next best ones. */
+function MatchPicker({ item, onPick }: { item: PlateItem; onPick: (index: number) => void }) {
+    const { said, matches, index } = item.generic!;
+    const text = <>{said}<InlineArrow />{item.preview.name}</>;
+    if (matches.length < 2) return <span className="food-plate-match">{text}</span>;
+    return (
+        <span className="food-plate-match">
+            <Menu label={`Matches for “${said}”`} trigger={<><span>{text}</span><ChevronDown size={14} aria-hidden /></>}
+                actions={matches.map((m, i) => ({
+                    label: m.food.name,
+                    icon: i === index ? <Check size={16} /> : <span />,
+                    onSelect: () => { if (i !== index) onPick(i); },
+                }))} />
+        </span>
+    );
+}
+
 /** One food on the plate: its name and calories, and its amount as a text box you change in place. */
 function PlateRow({ item, onChange, onEditQuick, onRemove }: {
     item: PlateItem;
@@ -1176,12 +1232,14 @@ function PlateRow({ item, onChange, onEditQuick, onRemove }: {
         </span>
     );
     return (
-        <li className="food-plate-item">
+        <li className={`food-plate-item${item.generic ? " is-matched" : ""}`}>
             <span className="food-pick-icon"><FoodIcon name={p.name} icon={item.food?.icon} /></span>
             {item.food ? (
                 <>
                     <span className="food-pick-text">
-                        <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>
+                        {item.generic
+                            ? <MatchPicker item={item} onPick={i => onChange(swapMatch(item, i))} />
+                            : <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>}
                         {meta}
                     </span>
                     <label className={`food-plate-amount${invalid ? " has-error" : ""}`}>
@@ -1194,7 +1252,7 @@ function PlateRow({ item, onChange, onEditQuick, onRemove }: {
                                 if (!/^\d*[.,]?\d*$/.test(v)) return;
                                 setText(v);
                                 const n = parseAmount(v);
-                                if (n !== null && !Number.isNaN(n) && n > 0 && gramsFor(n, unit) <= 10_000) onChange(foodItem(item.food!, n, unit));
+                                if (n !== null && !Number.isNaN(n) && n > 0 && gramsFor(n, unit) <= 10_000) onChange({ ...foodItem(item.food!, n, unit), generic: item.generic });
                             }} />
                         <span className="food-plate-unit" aria-hidden>{unitName}</span>
                     </label>
@@ -1238,11 +1296,11 @@ function PlateView({ plate, totals, day, targets, date, at, onAdd, onChange, onE
         <div className="food-plate">
             <ul className="food-plate-items">
                 {plate.map(i => (
-                    <PlateRow key={i.key} item={i} onChange={item => onChange(i.key, item)} onEditQuick={() => onEditQuick(i)} onRemove={() => onRemove(i.key)} />
+                    <PlateRow key={`${i.key}:${i.generic?.index ?? ""}`} item={i} onChange={item => onChange(i.key, item)} onEditQuick={() => onEditQuick(i)} onRemove={() => onRemove(i.key)} />
                 ))}
             </ul>
             <PlateExtras date={date} at={at} onAdd={onAdd}
-                plate={plate.map(p => ({ foodId: p.body.foodId ?? null, grams: p.preview.grams ?? 0 }))} />
+                plate={plate.map(p => ({ foodId: p.body.foodId || null, grams: p.preview.grams ?? 0 }))} />
             <section className="food-nutrition" aria-labelledby="food-nutrition-heading">
                 <div className="food-section-head">
                     <h3 id="food-nutrition-heading" className="food-section-title">Nutrition</h3>

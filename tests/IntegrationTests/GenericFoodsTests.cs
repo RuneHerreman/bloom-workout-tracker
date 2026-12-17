@@ -62,6 +62,22 @@ public sealed class GenericFoodsTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task A_described_meal_only_gets_foods_that_lead_with_the_whole_word()
+    {
+        db.SkipIfUnavailable();
+        await Import();
+
+        await using var ctx = db.NewDomainContext();
+        var foods = new GenericFoodDatabase(ctx);
+
+        Assert.StartsWith("Rice, white", (await foods.ForMeal("rijst", 5))[0].Name, StringComparison.Ordinal);
+        Assert.StartsWith("Bananas", (await foods.ForMeal("banana", 5))[0].Name, StringComparison.Ordinal);
+        Assert.Empty(await foods.ForMeal("yoplait skyr", 5));
+        Assert.Empty(await foods.ForMeal("banan", 0));
+        Assert.Empty(await foods.ForMeal("ric", 5));
+    }
+
+    [SkippableFact]
     public async Task The_import_fills_the_table_once_and_search_ranks_the_plain_food_first()
     {
         db.SkipIfUnavailable();

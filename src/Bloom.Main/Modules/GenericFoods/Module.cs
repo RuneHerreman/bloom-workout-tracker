@@ -20,6 +20,7 @@ public static class Module
         services.AddHostedService<GenericFoodSeeder>();
 
         services.AddScoped<GenericFoodDatabase>();
+        services.AddScoped<IGenericFoods>(sp => sp.GetRequiredService<GenericFoodDatabase>());
         services.AddScoped<GenericFoodImporter>();
         services.AddScoped<MealIdeaImporter>();
         services.AddScoped<IMealIdeas, StoredMealIdeas>();
