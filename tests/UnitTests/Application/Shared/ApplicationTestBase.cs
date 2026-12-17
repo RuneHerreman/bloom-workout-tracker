@@ -108,6 +108,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<IAccessTokenRepository>(AccessTokenRepository);
         UnitOfWork.RegisterRepository<IYearInReviewDeliveryRepository>(YearInReviewDeliveryRepository);
         UnitOfWork.RegisterRepository<IActivityRouteRepository>(ActivityRouteRepository);
+        UnitOfWork.RegisterRepository<IRecapDeliveryRepository>(new InMemoryRecapDeliveryRepository());
     }
 
     protected static TestLogger<T> CreateLogger<T>() => new();
