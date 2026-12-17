@@ -32,6 +32,11 @@ Read this when you touch GPX/TCX processing, the activity page, the route explor
   zones goes back to automatic.
   Zone colours live in `--zone-1..5` (`shared.css`) and `features/zones/zones.ts` (`zoneColour`, `zoneColourVar`, `zoneOf`); a test keeps them equal.
 
+## Comparing two activities (#54) **(tested: `compare.test.ts`, `activity.spec.ts`)**
+- Frontend only (`features/activity/compare.ts`, `/activities/{id}/compare`): suggestions come from the polylines, the overlay from both routes' streams. Same route = lengths within 25 %, 80 % of each track within 60 m of the other, same direction; rides only with rides.
+- The charts share the current activity's distance axis. The time gap is at the same distance; the second map marker is where the other activity was at the same time since its start.
+- Part of the Cardio & routes module; nothing runs in the background.
+
 ## Tracks from a recording app **(tested: `RecordedTrackTests`)**
 - Every way in keeps the track (and so the strap's heart rate): automatic import, webhook, inbox accept and merge. Imported workouts carry a `WorkoutActivity` recording. The inbox side is `InboxTracks` / `AttachInboxTracks`.
 - A failed stream request never removes a file, and `BackfillActivityTracks` (an `IScheduledJob`, 5 per run for Strava's rate limit) asks again. `WorkoutActivity.TrackChecked` says it was answered, so each is asked once.

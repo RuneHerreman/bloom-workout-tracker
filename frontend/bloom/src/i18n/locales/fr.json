@@ -2691,7 +2691,7 @@
   "Open activity": "Ouvrir l'activité",
   "Open activity {value}, {value2}": "Ouvrir l'activité {value}, {value2}",
   "Show more ({value} left)": "Afficher plus ({value} restants)",
-  "Couldn't load your routes.": "Impossible de charger vos parcours.",
+  "Couldn't load your routes.": "Impossible de charger tes parcours.",
   "No routes yet. Activities with a GPS track show up here: sync Strava or attach a GPX file.": "Pas encore de parcours. Les activités avec trace GPS apparaissent ici : synchronisez Strava ou joignez un GPX.",
   "Activities at this spot": "Activités à cet endroit",
   "Show all": "Tout afficher",
@@ -3189,5 +3189,12 @@
   "Claude Desktop: add the configuration below to this file, then restart the app (it needs Node.js):": "Claude Desktop : ajoutez la configuration ci-dessous à ce fichier, puis redémarrez l'appli (Node.js requis) :",
   "Claude Desktop configuration": "Configuration de Claude Desktop",
   "It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. A module you've turned off in your settings is not shared.": "Il peut lire vos séances, l'historique des exercices, les records, le suivi corporel, les données de santé, les bilans hebdomadaires et l'alimentation. Un module désactivé n'est pas partagé.",
-  "For a server on your own network over plain HTTP, add this to the arguments:": "Pour un serveur sur votre réseau en HTTP simple, ajoutez ceci aux arguments :"
+  "For a server on your own network over plain HTTP, add this to the arguments:": "Pour un serveur sur votre réseau en HTTP simple, ajoutez ceci aux arguments :",
+  "Compare": "Comparer",
+  "Choose another": "En choisir une autre",
+  "No other activity follows this route yet.": "Aucune autre activité ne suit encore ce parcours.",
+  "On the same route": "Sur le même parcours",
+  "Time gap": "Écart de temps",
+  "{title} by {xLabel}. Left and right arrow keys move the cursor on every chart.": "{title} par {xLabel}. Les flèches gauche et droite déplacent le curseur sur chaque graphique.",
+  "Drag across the chart to select a stretch; Escape clears it.": "Glissez sur le graphique pour sélectionner un tronçon ; Échap l'efface."
 }

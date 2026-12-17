@@ -146,6 +146,13 @@
 .activity-cursor line { stroke: var(--ink-muted); stroke-width: 1; }
 .activity-cursor circle { fill: var(--chart-color); stroke: var(--surface-lighter); stroke-width: 2; }
 
+/* Comparing two activities (#54): the other one is dashed and muted, on the charts and the map. */
+.activity-line-other { fill: none; stroke: var(--ink-muted); stroke-width: 1.5; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.activity-map-other { stroke: var(--ink-muted); }
+.activity-map-ghost { stroke: var(--surface-lighter); stroke-width: 3; fill: var(--ink-muted); fill-opacity: 1; }
+.compare-pick-name { display: block; color: var(--ink); font-weight: 600; }
+.compare-pick-when { display: block; color: var(--ink-muted); font-size: var(--text-sm); }
+
 /* Selected stretch (#50) */
 
 .activity-selection { fill: var(--accent); fill-opacity: 0.16; stroke: var(--accent); stroke-opacity: 0.5; stroke-width: 1; pointer-events: none; }

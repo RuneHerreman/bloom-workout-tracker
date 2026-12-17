@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { checkPage } from "./helpers.ts";
 import { settle } from "./layout.ts";
+import { encodePolyline } from "./routeExplorerFixture.ts";
 import { ACTIVITY_ID, bestEffortsFixture, streamsFixture } from "./activityFixture.ts";
 
 // The activity page: summary, map, synced charts, splits. The API is mocked with a synthetic run, and the
@@ -408,6 +409,31 @@ test.describe("activity page", () => {
             await p.locator(".activity-splits tbody tr").nth(1).locator("td").first().click();
             await expect(p.locator(".activity-splits tbody tr.is-selected")).toHaveCount(1);
             await p.mouse.move(0, 0);   // no hover cursor: its map tooltip has no accessible name (axe aria-tooltip-name, from #49)
+        });
+    });
+
+    test("/activities/:id/compare (suggestions, then both runs)", async ({ page }, info) => {
+        test.skip(allOff(info), "the page is hidden with the module off");
+        const earlier = "22222222-3333-4444-8555-666666666666";
+        const mine = streamsFixture();
+        const polyline = encodePolyline(mine.lat.map((la, i) => [la, mine.lon[i]] as const));
+        const line = (workoutId: string, startedAt: string) => ({ workoutId, exerciseOrder: 0, startedAt, sport: "run", distanceM: 5200, polyline });
+        await mock(page);
+        await page.route(url => url.pathname.endsWith("/routes/polylines"), route => route.fulfill({
+            json: { routes: [line(ACTIVITY_ID, mine.startedAt), line(earlier, "2026-11-14T08:30:00Z")] },
+        }));
+        await page.route(url => url.pathname.endsWith(`/routes/${earlier}/streams`), route => route.fulfill({
+            json: { ...mine, workoutId: earlier, startedAt: "2026-11-14T08:30:00Z", timeS: mine.timeS.map(s => s * 1.1) },
+        }));
+        await checkPage(page, `${path}/compare`, info, async p => {
+            await p.getByRole("button", { name: /14 Nov 2026/ }).click();
+            await expect(p.getByTestId("compare-map")).toBeVisible();
+            await expect(p.locator(".activity-chart")).toHaveCount(3);   // pace, HR, time gap
+            await expect(p.locator('[data-chart="hr"] .activity-line-other')).toHaveCount(1);
+            // 10 % slower over 27:30: this run finishes 2:45 ahead.
+            await expect(p.getByTestId("gap-value")).toContainText("+2:45");
+            await p.getByRole("group", { name: /Time gap/ }).press("End");
+            await expect(p.locator(".activity-map-cursor, .activity-map-ghost")).toHaveCount(2);
         });
     });
 });

@@ -41,4 +41,5 @@ export const appRoutes = [
     "/tools/macro-calculator",
     // No such workout: the page shows its "no route" state. The page with data is covered in layout.spec.ts.
     "/activities/00000000-0000-4000-8000-000000000000",
+    "/activities/00000000-0000-4000-8000-000000000000/compare",
 ] as const;

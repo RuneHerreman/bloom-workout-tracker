@@ -332,7 +332,7 @@
   "Speed": "Geschwindigkeit",
   "Time": "Zeit",
   "Distance": "Distanz",
-  "Pace": "Tempo",
+  "Pace": "Pace",
   "Starts at": "Start um",
   "Show on the charts": "In den Diagrammen zeigen",
   "Show {label} on the charts": "{label} in den Diagrammen zeigen",
@@ -3189,5 +3189,12 @@
   "Claude Desktop: add the configuration below to this file, then restart the app (it needs Node.js):": "Claude Desktop: Füge die Konfiguration unten in diese Datei ein und starte die App neu (Node.js nötig):",
   "Claude Desktop configuration": "Konfiguration für Claude Desktop",
   "It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. A module you've turned off in your settings is not shared.": "Er kann Trainings, Übungsverlauf, Rekorde, Körperprotokoll, Gesundheitsdaten, Wochenübersichten und Ernährung lesen. Ein ausgeschaltetes Modul wird nicht geteilt.",
-  "For a server on your own network over plain HTTP, add this to the arguments:": "Für einen Server im eigenen Netz über einfaches HTTP ergänze in den Argumenten:"
+  "For a server on your own network over plain HTTP, add this to the arguments:": "Für einen Server im eigenen Netz über einfaches HTTP ergänze in den Argumenten:",
+  "Compare": "Vergleichen",
+  "Choose another": "Andere wählen",
+  "No other activity follows this route yet.": "Noch keine andere Aktivität folgt dieser Route.",
+  "On the same route": "Auf derselben Route",
+  "Time gap": "Zeitabstand",
+  "{title} by {xLabel}. Left and right arrow keys move the cursor on every chart.": "{title} nach {xLabel}. Die Pfeiltasten links und rechts bewegen den Cursor in jedem Diagramm.",
+  "Drag across the chart to select a stretch; Escape clears it.": "Zum Auswählen eines Abschnitts über das Diagramm ziehen; Escape hebt es auf."
 }

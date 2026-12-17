@@ -20,6 +20,8 @@ export interface ChartSpec {
     /** CSS colour (a custom property from activity.css). */
     color: string;
     values: Series;
+    /** A second activity on the same x values (#54): dashed, on the same y axis. */
+    overlay?: Series;
     format: (v: number) => string;
     /** The same value in a second unit, shown after the hovered one ("12.6 km/h" next to a pace). */
     also?: (v: number) => string;
@@ -55,8 +57,8 @@ interface Props {
     showXAxis: boolean;
     /** The selected stretch (#50), shaded on every chart. */
     selection: Range | null;
-    /** Dragging across the plot reports the stretch it covers. */
-    onSelect: (range: Range) => void;
+    /** Dragging across the plot reports the stretch it covers; left out, there is nothing to select. */
+    onSelect?: (range: Range) => void;
 }
 
 /** Mouse: how far to move before a press becomes a drag. Touch: how long to hold before a drag starts. */
@@ -131,11 +133,12 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
     const geometry = useMemo(() => {
         const [x0, x1] = xDomain;
         const px = (x: number) => M.left + ((x - x0) / (x1 - x0 || 1)) * plotW;
-        const [lo, hi] = yDomain(spec.values, !!spec.trim);
+        const [lo, hi] = yDomain(spec.overlay ? [...spec.values, ...spec.overlay] : spec.values, !!spec.trim);
         const frac = (v: number) => Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
         const py = (v: number) => M.top + (spec.invert ? frac(v) : 1 - frac(v)) * PLOT_H;
         const pts = spec.values.map((v, i) => (v == null ? null : ([px(xs[i]), py(v)] as const)));
         const line = segments(pts);
+        const other = spec.overlay ? segments(spec.overlay.map((v, i) => (v == null ? null : ([px(xs[i]), py(v)] as const)))) : "";
         let area = "";
         if (spec.area) {
             let run: (readonly [number, number])[] = [];
@@ -167,7 +170,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
             return [{ offset: a, color: b.color }, { offset: z, color: b.color }];
         }).sort((m, n) => m.offset - n.offset);
         const yTicks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1].map(v => ({ v, y: py(v) }));
-        return { px, py, line, area, back, yTicks, bandStops };
+        return { px, py, line, other, area, back, yTicks, bandStops };
     }, [spec, xs, xDomain, plotW, backdrop]);
 
     const pointAt = (clientX: number, el: Element) => {
@@ -221,7 +224,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
         onCursor(idx);
         if (drag.current?.active) {
             const r = toRange(drag.current.anchor, idx, xs.length);
-            if (r) onSelect(r);
+            if (r) onSelect?.(r);
         }
     };
     const onUp = (e: PointerEvent<SVGSVGElement>) => {
@@ -247,6 +250,8 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
     const cv = cursor != null ? spec.values[cursor] : null;
     /** The colour of the range a value falls in, for the cursor's dot. */
     const bandAt = (v: number) => spec.bands?.find(b => (b.from == null || v >= b.from) && (b.to == null || v < b.to))?.color;
+    const ov = cursor != null ? spec.overlay?.[cursor] : null;
+    const unit = spec.also && cv != null ? `${spec.unit} · ${spec.also(cv)}` : spec.unit;
     const cx = cursor != null && width > 0 ? geometry.px(xs[cursor]) : null;
 
     return (
@@ -254,14 +259,14 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
             <div data-testid={`${spec.key}-value`} aria-live="off">
                 <ChartReadout compact
                     rest={{ label: spec.title, value: spec.summary ?? "" }}
-                    hovered={cursor != null ? { label: at ? `${spec.title} · ${at}` : spec.title, value: cv != null ? spec.format(cv) : t("no reading"), unit: cv != null ? (spec.also ? `${spec.unit} · ${spec.also(cv)}` : spec.unit) : undefined } : null} />
+                    hovered={cursor != null ? { label: at ? `${spec.title} · ${at}` : spec.title, value: cv != null ? spec.format(cv) : t("no reading"), unit: cv == null ? undefined : ov != null && spec.key !== "gap" ? `${unit} · vs ${spec.format(ov)}` : unit } : null} />
             </div>
             <div
                 ref={ref}
                 className="activity-chart-frame"
                 role="group"
                 tabIndex={0}
-                aria-label={t("{title} by {xLabel}. Left and right arrow keys move the cursor on every chart. Drag across the chart to select a stretch; Escape clears it.", { title: spec.title, xLabel })}
+                aria-label={[t("{title} by {xLabel}. Left and right arrow keys move the cursor on every chart.", { title: spec.title, xLabel }), onSelect ? t("Drag across the chart to select a stretch; Escape clears it.") : ""].filter(Boolean).join(" ")}
                 onKeyDown={onKey}
             >
                 {width > 0 && (
@@ -312,6 +317,7 @@ function StackedChart({ spec, xs, xDomain, xTicks, formatX, xLabel, cursor, at, 
                         {geometry.back && <path className="activity-backdrop" d={geometry.back} />}
                         {geometry.area && <path className="activity-area" d={geometry.area} />}
                         <path className="activity-line" d={geometry.line} style={geometry.bandStops.length ? { stroke: `url(#${gradientId})`, strokeWidth: 2.25 } : undefined} />
+                        {geometry.other && <path className="activity-line-other" d={geometry.other} />}
                         {cx != null && (
                             <g className="activity-cursor" data-x={cx.toFixed(1)}>
                                 <line x1={cx} x2={cx} y1={M.top} y2={M.top + PLOT_H} />

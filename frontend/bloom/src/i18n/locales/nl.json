@@ -2691,7 +2691,7 @@
   "Open activity": "Activiteit openen",
   "Open activity {value}, {value2}": "Activiteit openen {value}, {value2}",
   "Show more ({value} left)": "Meer tonen (nog {value})",
-  "Couldn't load your routes.": "Kon je routes niet laden.",
+  "Couldn't load your routes.": "Je routes laden is mislukt.",
   "No routes yet. Activities with a GPS track show up here: sync Strava or attach a GPX file.": "Nog geen routes. Activiteiten met een GPS-track verschijnen hier: synchroniseer Strava of voeg een GPX-bestand toe.",
   "Activities at this spot": "Activiteiten op deze plek",
   "Show all": "Alles tonen",
@@ -3189,5 +3189,12 @@
   "Claude Desktop: add the configuration below to this file, then restart the app (it needs Node.js):": "Claude Desktop: voeg de configuratie hieronder toe aan dit bestand en herstart de app (Node.js is nodig):",
   "Claude Desktop configuration": "Configuratie voor Claude Desktop",
   "It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. A module you've turned off in your settings is not shared.": "Hij kan je trainingen, oefeninggeschiedenis, records, lichaamslogboek, gezondheidsgegevens, weekoverzichten en voeding lezen. Een module die je hebt uitgezet, wordt niet gedeeld.",
-  "For a server on your own network over plain HTTP, add this to the arguments:": "Voor een server op je eigen netwerk via gewoon HTTP voeg je dit toe aan de argumenten:"
+  "For a server on your own network over plain HTTP, add this to the arguments:": "Voor een server op je eigen netwerk via gewoon HTTP voeg je dit toe aan de argumenten:",
+  "Compare": "Vergelijken",
+  "Choose another": "Andere kiezen",
+  "No other activity follows this route yet.": "Nog geen andere activiteit volgt deze route.",
+  "On the same route": "Op dezelfde route",
+  "Time gap": "Tijdsverschil",
+  "{title} by {xLabel}. Left and right arrow keys move the cursor on every chart.": "{title} per {xLabel}. Pijltjes links en rechts verplaatsen de cursor in elke grafiek.",
+  "Drag across the chart to select a stretch; Escape clears it.": "Sleep over de grafiek om een stuk te selecteren; Escape wist het."
 }
