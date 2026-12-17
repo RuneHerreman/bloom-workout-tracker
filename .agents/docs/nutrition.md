@@ -74,7 +74,7 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   the bars and rings: no red.
 - The dashboard's "Today's food" card is hidden when Nutrition is off.
 
-## Food search and generic foods **(tested: `FoodSearchTests`, `GenericFoodSearchTests`, `CombinedFoodDatabaseTests`, `FdcDatasetTests`, `GenericFoodsTests`, `e2e/food.spec.ts`)**
+## Food search and generic foods **(tested: `FoodSearchTests`, `FuzzyWordsTests`, `foodSearch.test.ts`, `GenericFoodSearchTests`, `CombinedFoodDatabaseTests`, `FdcDatasetTests`, `GenericFoodsTests`, `e2e/food.spec.ts`)**
 - `IFoodDatabase` is one port with three adapters, composed in `Main/Modules/GenericFoods`: `CombinedFoodDatabase` over
   `GenericFoodDatabase` (the local `GenericFoods` table) and the cached Open Food Facts client. A plain query lists
   generic foods first (at most half the list), then products; a query that contains a whole brand of the products
@@ -88,6 +88,10 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   copy's `ExternalId` with `FoodSource.Generic`, so saving twice reuses the copy. Ranking (`GenericFoodDatabase.Rank`):
   whole words (plurals too) before prefixes, plain before ALL-CAPS restaurant/brand entries, the word leading the name
   (or after a USDA category like "Fish,") before later, raw before prepared. A word only found inside another ("kip" in "skipjack") doesn't match.
+- **Forgiving search**: only when the words as typed find nothing, own and generic foods are matched with typos
+  (`FuzzyWords`, in memory; no `pg_trgm`), ranked like the words that were probably meant. In the sheet your foods are
+  ordered whole word, prefix, inside, typo, then by what you usually eat (`food/foodSearch.ts`); typo-only guesses you
+  never logged go after the databases' results, and generic typo guesses after Open Food Facts' products. The last answer stays on screen while the next loads.
 - **One result per food** (`FoodIdentity`, Application; tested: `FoodIdentityTests`, `OffResultsTests`): same name and
   brand is the same food whatever its calories; pack sizes, capitals, accents and word order don't count. `OffResults`
   keeps the complete, local, most scanned Open Food Facts record; `GenericFoodDatabase` lists a USDA name once;

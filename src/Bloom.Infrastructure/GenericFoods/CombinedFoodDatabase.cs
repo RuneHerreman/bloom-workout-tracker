@@ -6,7 +6,7 @@ namespace Bloom.Infrastructure.GenericFoods;
 
 /// <summary>
 /// Food search over generic foods and Open Food Facts together. A plain query ("banana") lists the generic matches
-/// first, then the branded products; a query that names a brand of the products found ("yoplait skyr") lists the
+/// first, then the branded products (generic typo guesses go last); a query that names a brand of the products found ("yoplait skyr") lists the
 /// products first. Barcodes only exist in Open Food Facts. With Open Food Facts down the generic matches still come
 /// back, marked incomplete; only when both find nothing and Open Food Facts is down does the search fail as before.
 /// </summary>
@@ -18,11 +18,15 @@ public sealed class CombinedFoodDatabase(IFoodDatabase generic, IFoodDatabase pr
         var genericLimit = Math.Max(1, limit / 2);
         var genericTask = generic.Search(query, genericLimit, ct);
         var productsTask = SearchProducts(query, limit, ct);
-        var genericFound = (await genericTask).Found;
+        var (genericFound, _, guessed) = await genericTask;
         var (productsFound, productsDown) = await productsTask;
 
         if (productsDown && genericFound.Count == 0)
             throw new FoodDatabaseUnavailableException("Open Food Facts couldn't be reached and no generic food matched.");
+
+        // A guess at a typo never goes above what the products have; it keeps its place under a full list of them.
+        if (guessed)
+            return new FoodSearchResult(productsFound.Take(limit - genericFound.Count).Concat(genericFound).ToList(), Incomplete: productsDown);
 
         var (first, then) = NamesABrand(query, productsFound) ? (productsFound, genericFound) : (genericFound, productsFound);
         return new FoodSearchResult(first.Concat(then).Take(limit).ToList(), Incomplete: productsDown);

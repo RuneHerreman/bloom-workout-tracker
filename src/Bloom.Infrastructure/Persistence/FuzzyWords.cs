@@ -29,11 +29,17 @@ public static class FuzzyWords
         return total;
     }
 
+    /// <summary>The word of the text each query word is nearest to: the query as it was probably meant.</summary>
+    public static List<string> Meant(IReadOnlyList<string> query, IReadOnlyList<string> text) =>
+        query.Select(word => text.MinBy(t => (WordDistance(word, t), t.Length))!).ToList();
+
     private static int WordDistance(string word, string textWord)
     {
         if (textWord.Contains(word, StringComparison.Ordinal)) return 0;
         var best = Edits(word, textWord);
         // A word still being typed: compare with the text word's start, give or take a letter.
+        // Not for short words: a letter off the start of another word is a different food ("skyr" isn't syrup).
+        if (word.Length < 5) return best;
         for (var length = word.Length - 1; length <= word.Length + 1; length++)
             if (length > 0 && length < textWord.Length)
                 best = Math.Min(best, Edits(word, textWord[..length]));

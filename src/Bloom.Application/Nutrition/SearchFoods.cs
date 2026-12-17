@@ -44,7 +44,7 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
             if (isBarcode)
                 found = await database.ByBarcode(query, ct) is { } product ? [product] : [];
             else
-                (found, unavailable) = await database.Search(query, MaxProducts, ct);
+                (found, unavailable, _) = await database.Search(query, MaxProducts, ct);
         }
         catch (FoodDatabaseUnavailableException e)
         {

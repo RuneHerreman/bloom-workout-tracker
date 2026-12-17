@@ -85,6 +85,29 @@ public sealed class GenericFoodsTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task A_typo_or_a_half_typed_word_finds_the_food()
+    {
+        db.SkipIfUnavailable();
+        await Import();
+        await using var ctx = db.NewDomainContext();
+        await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert(
+        [
+            new GenericFood { Id = "usda:9100001", Dataset = "USDA", Name = "Broccoli, raw", Kcal = 34 },
+            new GenericFood { Id = "usda:9100002", Dataset = "USDA", Name = "Soup, broccoli", Kcal = 40 },
+            new GenericFood { Id = "usda:9100003", Dataset = "USDA", Name = "Chicken, ground, raw", Kcal = 143 },
+        ]);
+        var database = new GenericFoodDatabase(ctx);
+
+        var typo = (await database.Search("brocoli", 10)).Found;
+        var half = (await database.Search("chick", 10)).Found;
+        await ctx.GenericFoods.Where(f => f.Id.StartsWith("usda:91000")).ExecuteDeleteAsync();
+
+        // The plain food first, though "Soup, broccoli" is the shorter name in the same number of edits.
+        Assert.Equal(["Broccoli, raw", "Soup, broccoli"], typo.Select(f => f.Name));
+        Assert.Contains("Chicken, ground, raw", half.Select(f => f.Name));
+    }
+
+    [SkippableFact]
     public async Task Dutch_and_French_words_find_the_generic_food_and_the_same_name_is_listed_once()
     {
         db.SkipIfUnavailable();

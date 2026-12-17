@@ -34,7 +34,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             q = q.Where(f => EF.Functions.ILike(f.Name, pattern, "\\"));
         }
         var pool = await q.OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(Pool).ToListAsync(ct);
-        if (pool.Count == 0) return new FoodSearchResult(await Fuzzy(query, limit, ct));
+        if (pool.Count == 0) return new FoodSearchResult(await Fuzzy(query, limit, ct), Guessed: true);
 
         // A word inside another is another food: "kip" isn't skipjack.
         var ranked = pool
@@ -53,8 +53,8 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     }
 
     /// <summary>
-    /// Nothing matched as typed: forgive typos ("chiken brest", "bananna"), closest first, then plain before branded and
-    /// shorter names first. The names are kept in memory per database, read again when the table's size changes (an import).
+    /// Nothing matched as typed: forgive typos ("chiken brest", "brocoli"), closest first, then ranked like the words
+    /// that were probably meant (<see cref="Rank"/>), shorter names first. The names are kept in memory per database, read again when the table's size changes (an import).
     /// </summary>
     private async Task<List<FoodCandidate>> Fuzzy(string query, int limit, CancellationToken ct)
     {
@@ -69,9 +69,9 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             Names[key] = cached;
         }
         var ids = cached.Names
-            .Select(n => (n.Id, n.Name, Edits: FuzzyWords.Distance(words, n.Words)))
+            .Select(n => (n.Id, n.Name, n.Words, Edits: FuzzyWords.Distance(words, n.Words)))
             .Where(n => n.Edits != null)
-            .OrderBy(n => n.Edits).ThenBy(n => Rank(n.Name, words).Branded).ThenBy(n => n.Name.Length).ThenBy(n => n.Name, StringComparer.Ordinal)
+            .OrderBy(n => n.Edits).ThenBy(n => Rank(n.Name, FuzzyWords.Meant(words, n.Words))).ThenBy(n => n.Name.Length).ThenBy(n => n.Name, StringComparer.Ordinal)
             .DistinctBy(n => FoodIdentity.Of(n.Name).Core)
             .Take(limit)
             .Select(n => n.Id)
