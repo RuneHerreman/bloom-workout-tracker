@@ -89,6 +89,7 @@ test.describe("food search", () => {
                 await expect(p.getByRole("button", { name: "Add as a new food" })).toBeVisible();
                 await p.getByRole("button", { name: "Describe it" }).click();
                 await expect(p.getByRole("textbox", { name: "Describe what you ate" })).toHaveValue("zzqx nothing");
+                await p.getByRole("tab", { name: "Search" }).click();
                 await p.getByRole("searchbox", { name: "Search foods or type a barcode" }).fill("zzqx nothing");
                 await expect(p.getByRole("button", { name: "Add as a new food" })).toBeVisible();
             });
@@ -119,6 +120,7 @@ test.describe("food search", () => {
         });
         await checkPage(page, "/food", info, async p => {
             await p.getByRole("button", { name: "Search for a food" }).click();
+            await p.getByRole("tab", { name: "Describe" }).click();
             const field = p.getByRole("textbox", { name: "Describe what you ate" });
             await field.fill("200 g rijst");
             await field.press("Enter");
