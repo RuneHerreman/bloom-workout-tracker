@@ -81,6 +81,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetVo2MaxEstimateInput, GetVo2MaxEstimateOutput>, GetVo2MaxEstimate>();
         services.AddScoped<IUseCase<GetTrainingSeriesInput, GetTrainingSeriesOutput>, GetTrainingSeries>();
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
+        services.AddScoped<IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput>, ListWorkoutSummaries>();
+        services.AddScoped<IUseCase<GetExerciseHistoryInput, GetExerciseHistoryOutput>, GetExerciseHistory>();
         services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();
         services.AddScoped<IUseCase<GetCardioSeriesInput, GetCardioSeriesOutput>, GetCardioSeries>();
         services.AddScoped<IUseCase<GetAssociationsInput, GetAssociationsOutput>, GetAssociations>();
@@ -106,6 +108,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput>, GetPeriodSummary>();
         services.AddScoped<IUseCase<GetYearInReviewInput, GetYearInReviewOutput>, GetYearInReview>();
         services.AddScoped<IScheduledJob, SendYearInReviewEmails>();
+        services.AddScoped<IScheduledJob, SendRecapEmails>();
+        services.AddScoped<IUseCase<UnsubscribeFromRecapEmailsInput, UnsubscribeFromRecapEmailsOutput>, UnsubscribeFromRecapEmails>();
         //      ROUTES
         services.AddScoped<WorkoutRouteSync>();
         services.AddScoped<IScheduledJob, BackfillRoutes>();

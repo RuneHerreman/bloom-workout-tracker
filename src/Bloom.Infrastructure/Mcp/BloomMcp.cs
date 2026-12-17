@@ -2,6 +2,7 @@ using Bloom.Application.AccessTokens;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Users;
 using Bloom.Domain.Users;
+using Bloom.Domain.Users.ValueObjects;
 using Bloom.Infrastructure.Auth;
 using Bloom.Shared.Exceptions;
 using Microsoft.AspNetCore.Builder;
@@ -16,20 +17,37 @@ namespace Bloom.Infrastructure.Mcp;
 /// <summary>The MCP server: a way for someone's own AI assistant to use Bloom, with their access token.</summary>
 public static class BloomMcp
 {
-    private const string NutritionOff = "Nutrition is turned off in Bloom's settings.";
+    /// <summary>The tools of a module that can be switched off: off = not listed, and calling one anyway says why.</summary>
+    private static readonly Dictionary<string, (string Off, Func<UserPreferences, bool> IsOn)> Gated = new()
+    {
+        ["get_food_day"] = Nutrition,
+        ["search_my_foods"] = Nutrition,
+        ["log_food"] = Nutrition,
+        ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
+    };
+
+    private static (string, Func<UserPreferences, bool>) Nutrition => ("Nutrition is turned off in Bloom's settings.", p => p.NutritionModule);
 
     public static IServiceCollection AddBloomMcp(this IServiceCollection services)
     {
         services.AddMcpServer()
             .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
             .WithTools<FoodTools>()
+            .WithTools<WorkoutTools>()
+            .WithTools<HealthTools>()
             .WithRequestFilters(filters => filters
-                // Nutrition off = the tools aren't listed, and calling one anyway says why.
                 .AddListToolsFilter(next => async (request, ct) =>
-                    await NutritionOn(request.Services!, ct) ? await next(request, ct) : new ListToolsResult { Tools = [] })
+                {
+                    var result = await next(request, ct);
+                    var preferences = await Preferences(request.Services!, ct);
+                    result.Tools = result.Tools.Where(t => !Gated.TryGetValue(t.Name, out var gate) || gate.IsOn(preferences)).ToList();
+                    return result;
+                })
                 .AddCallToolFilter(next => async (request, ct) =>
                 {
-                    if (!await NutritionOn(request.Services!, ct)) throw new McpException(NutritionOff);
+                    if (request.Params?.Name is { } name && Gated.TryGetValue(name, out var gate)
+                        && !gate.IsOn(await Preferences(request.Services!, ct)))
+                        throw new McpException(gate.Off);
                     try
                     {
                         return await next(request, ct);
@@ -37,6 +55,11 @@ public static class BloomMcp
                     catch (BloomGeneralException ex)
                     {
                         throw new McpException(ex.Message);
+                    }
+                    catch (Exception ex) when (ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException)
+                    {
+                        // The same answer for both: whether someone else's workout exists is not ours to tell.
+                        throw new McpException("No workout of yours has that id.");
                     }
                 }));
         return services;
@@ -53,7 +76,7 @@ public static class BloomMcp
             .RequireScope(AccessTokenScopeNames.Read)
             .WithMetadata(new ExcludeFromDescriptionAttribute());
 
-    private static async Task<bool> NutritionOn(IServiceProvider services, CancellationToken ct) =>
+    private static async Task<UserPreferences> Preferences(IServiceProvider services, CancellationToken ct) =>
         (await services.GetRequiredService<IUseCase<GetUserPreferencesInput, GetUserPreferencesOutput>>()
-            .Execute(new GetUserPreferencesInput(), ct)).Preferences.NutritionModule;
+            .Execute(new GetUserPreferencesInput(), ct)).Preferences;
 }

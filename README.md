@@ -283,6 +283,11 @@ curl -i https://<public host>/                      # same
 
 ---
 
+## AI assistants (MCP)
+
+Bloom is an MCP server at `<your Bloom URL>/api/mcp`: connect Claude (or another MCP client) with a personal access token
+and ask it about your training. Setup for Claude Code and Claude Desktop is in the app under API reference (`/docs/api`).
+
 ## Local Development
 
 ### Prerequisites

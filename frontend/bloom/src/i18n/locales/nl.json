@@ -241,5 +241,17 @@
   "Heart rate": "Hartslag",
   "Time gap": "Tijdsverschil",
   "Route": "Route",
-  "Analysis": "Analyse"
+  "Analysis": "Analyse",
+  "This link doesn't work.": "Deze link werkt niet.",
+  "Couldn't switch the emails off. Try again.": "De e-mails uitzetten is niet gelukt. Probeer opnieuw.",
+  "Recap emails are off": "Overzichtsmails staan uit",
+  "Stop recap emails?": "Overzichtsmails stoppen?",
+  "You can switch them on again in your settings.": "Je kunt ze weer aanzetten in je instellingen.",
+  "This stops the weekly and monthly recap emails.": "Dit stopt de wekelijkse en maandelijkse overzichtsmails.",
+  "Stop recap emails": "Overzichtsmails stoppen",
+  "Go to Bloom": "Naar Bloom",
+  "Weekly recap email": "Wekelijkse overzichtsmail",
+  "Monthly recap email": "Maandelijkse overzichtsmail",
+  "Every Monday morning.": "Elke maandagochtend.",
+  "On the 1st of each month.": "Op de 1e van elke maand."
 }

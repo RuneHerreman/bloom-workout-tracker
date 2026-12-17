@@ -1,6 +1,8 @@
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
+using Bloom.Domain.Users;
+using Bloom.Infrastructure.Persistence.EntityFramework.Configuration;
 using Bloom.Infrastructure.Persistence.EntityFramework.Repositories;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +46,7 @@ public sealed class MigrationTests(PostgresFixture db)
         var day = FoodDay.Create(user.Id, new DateOnly(2026, 12, 1));
         var first = day.LogFood(null, bread, 60);
         var second = day.QuickAdd(null, "Restaurant", Nutrients.Create(900, 40, 80, 40));
-        await new UserRepository(ctx).Save(user);
+        await SaveUserBeforeTimeZones(ctx, user);
         await new FoodDayRepository(ctx).Save(day);
         await ctx.SaveChangesAsync();
         // As #107 stored them: every entry had a meal.
@@ -74,8 +76,7 @@ public sealed class MigrationTests(PostgresFixture db)
         await migrator.MigrateAsync(before);
 
         var user = TestData.NewUser();
-        await new UserRepository(ctx).Save(user);
-        await ctx.SaveChangesAsync();
+        await SaveUserBeforeTimeZones(ctx, user);
         // As #107 stored them: one set of targets, no date.
         await ctx.Database.ExecuteSqlAsync($"""
             INSERT INTO "NutritionTargets" ("Id", "UserId", "Kcal", "ProteinG", "CarbsG", "FatG", "UpdatedAt")
@@ -128,8 +129,7 @@ public sealed class MigrationTests(PostgresFixture db)
         await migrator.MigrateAsync(before);
 
         var user = TestData.NewUser();
-        await new UserRepository(ctx).Save(user);
-        await ctx.SaveChangesAsync();
+        await SaveUserBeforeTimeZones(ctx, user);
         // As the old GoogleHealthConnections table held them: tokens protected under Google's own purpose.
         var legacy = db.DataProtection.CreateProtector("GoogleHealth.Tokens");
         var access = legacy.Protect("g-access");
@@ -157,5 +157,17 @@ public sealed class MigrationTests(PostgresFixture db)
         Assert.True(moved.InboxReviewOverlaps);
         Assert.Null(await ctx.Database.SqlQueryRaw<string>("""SELECT to_regclass('"GoogleHealthConnections"')::text AS "Value" """).SingleAsync());
         await ctx.Database.EnsureDeletedAsync();
+    }
+
+    /// <summary>
+    /// Saves a user into a schema from before "Users"."TimeZone": today's model writes that column, so it exists just
+    /// for the insert and is gone again when the migrations run.
+    /// </summary>
+    private static async Task SaveUserBeforeTimeZones(DbContext ctx, User user)
+    {
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" ADD COLUMN "TimeZone" character varying(64)""");
+        await new UserRepository((DomainDbContext)ctx).Save(user);
+        await ctx.SaveChangesAsync();
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "TimeZone" """);
     }
 }

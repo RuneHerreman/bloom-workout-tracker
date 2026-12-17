@@ -27,6 +27,19 @@ public class AdapterTests
             "Repositories, the unit of work and EF stay behind the use case.");
 
     [Fact]
+    public void Mcp_tools_only_call_use_cases() =>
+        RuleAssert.Holds(
+            TypesIn(Infrastructure).That().ResideInNamespace("Bloom.Infrastructure.Mcp")
+                .ShouldNot().HaveDependencyOnAny([
+                    PersistenceNs,
+                    "Microsoft.EntityFrameworkCore",
+                    typeof(IUnitOfWork).FullName!,
+                    .. RepositoryInterfaces(),
+                    .. Application.GetTypes().Where(t => t.IsInterface && t.Name.EndsWith("Query", StringComparison.Ordinal)).Select(t => t.FullName!),
+                ]).GetResult(),
+            "MCP tools are driving adapters, like controllers: they call IUseCase and nothing behind it.");
+
+    [Fact]
     public void Persistence_does_not_depend_on_WebApi() =>
         RuleAssert.Holds(
             TypesIn(Infrastructure).That().ResideInNamespace(PersistenceNs)
@@ -68,7 +81,7 @@ public class AdapterTests
     private static readonly Type[] DrivenPorts =
     [
         typeof(IUnitOfWork), typeof(ICurrentUser), typeof(IPasswordHasher), typeof(ITokenIssuer), typeof(IAccessTokenSecrets), typeof(IActivitySource),
-        typeof(IHealthDataSource), typeof(IHealthChangeInbox), typeof(IEmailSender), typeof(IAppLinks), typeof(IFoodDatabase), typeof(IWeatherProvider),
+        typeof(IHealthDataSource), typeof(IHealthChangeInbox), typeof(IEmailSender), typeof(IAppLinks), typeof(IUnsubscribeTokens), typeof(IFoodDatabase), typeof(IWeatherProvider),
         typeof(ISearchExerciseCatalogQuery), typeof(IFindWorkoutTemplatesQuery), typeof(IFindLoggedWorkoutsQuery), typeof(IFindUsersQuery), typeof(ITrainingHistoryQuery), typeof(ITrainingDaysQuery), typeof(ITrainingSessionsQuery),
     ];
 

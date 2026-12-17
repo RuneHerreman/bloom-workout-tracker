@@ -20,6 +20,8 @@ public sealed class PasswordResetTests : ApplicationTestBase
     {
         public bool IsConfigured => configured;
         public string? YearInReview(int year) => null;
+        public string? WeeklyReview() => null;
+        public string? Unsubscribe(string token) => null;
         public string? Food() => null;
         public string? PasswordReset(string secret) => configured ? $"https://bloom.test/reset-password#{secret}" : null;
     }

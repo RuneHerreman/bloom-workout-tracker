@@ -26,6 +26,8 @@ public sealed class WeeklyCheckInTests : ApplicationTestBase
         public bool IsConfigured => baseUrl is not null;
         public string? YearInReview(int year) => null;
         public string? PasswordReset(string secret) => null;
+        public string? WeeklyReview() => null;
+        public string? Unsubscribe(string token) => null;
         public string? Food() => baseUrl is null ? null : $"{baseUrl}/food";
     }
 
