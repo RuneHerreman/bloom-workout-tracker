@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [ main ]
 
+# A new push to a pull request cancels the run still going for its previous commit. Runs on main are never
+# cancelled, so every merge gets a full run: each gets a group of its own (its run id), because a shared group
+# would make runs wait for each other and drop the ones waiting, even without cancel-in-progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 # Job names are the required status checks on main (branch protection). Renaming one means updating
 # the protection rule too. `node scripts/verify.mjs` runs the same gates locally.
 
