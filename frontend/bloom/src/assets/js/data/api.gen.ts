@@ -1521,6 +1521,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/energy-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Burn, intake and balance per day with a verdict per week (date=any day of the last week, weeks=1-12). Null when switched off. */
+        get: operations["GetEnergyBalanceController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/days/{Date}/copy": {
         parameters: {
             query?: never;
@@ -2680,6 +2697,39 @@ export interface components {
             /** Format: int32 */
             fatG: number | string;
         };
+        EnergyBalanceData: {
+            missing: string[];
+            weeks: components["schemas"]["EnergyWeekData"][];
+        };
+        EnergyDayData: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            burnKcal: null | number | string;
+            /** Format: int32 */
+            intakeKcal: null | number | string;
+            /** Format: int32 */
+            balanceKcal: null | number | string;
+            estimated: boolean;
+            inProgress: boolean;
+        };
+        EnergyWeekData: {
+            /** Format: date */
+            weekStart: string;
+            days: components["schemas"]["EnergyDayData"][];
+            /** Format: int32 */
+            countedDays: number | string;
+            /** Format: int32 */
+            burnKcal: null | number | string;
+            /** Format: int32 */
+            intakeKcal: null | number | string;
+            /** Format: int32 */
+            balanceKcal: null | number | string;
+            verdict: null | string;
+            /** Format: double */
+            weeklyKg: null | number | string;
+            anchored: boolean;
+        };
         Exercise: {
             /** Format: uuid */
             id: string;
@@ -2771,6 +2821,7 @@ export interface components {
             fillHeartRateGaps?: null | boolean;
             setHeartRate?: null | boolean;
             vo2MaxEstimate?: null | boolean;
+            energyBalance?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2791,6 +2842,7 @@ export interface components {
             fillHeartRateGaps: boolean;
             setHeartRate: boolean;
             vo2MaxEstimate: boolean;
+            energyBalance: boolean;
         };
         FoodBody: {
             name: string;
@@ -2919,6 +2971,9 @@ export interface components {
             selected: null | string;
             points: components["schemas"]["CardioPoint"][];
             sessions: components["schemas"]["CardioSession"][];
+        };
+        GetEnergyBalanceOutput: {
+            balance: null | components["schemas"]["EnergyBalanceData"];
         };
         GetExpenditureOutput: {
             expenditure: null | components["schemas"]["ExpenditureData"];
@@ -7837,6 +7892,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetExpenditureOutput"];
+                };
+            };
+        };
+    };
+    GetEnergyBalanceController: {
+        parameters: {
+            query: {
+                Today: string;
+                Date?: string;
+                Weeks?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetEnergyBalanceOutput"];
                 };
             };
         };
