@@ -1,3 +1,4 @@
+import { locale } from "../../i18n/index.ts";
 // Weeks for the weekly review: Monday to Sunday in the user's local time, addressed in the URL
 // as an ISO week ("2026-W11"). A plain date ("2026-03-12") opens the week it falls in.
 
@@ -45,8 +46,8 @@ function parse(param: string | undefined): Date | null {
     return date ? startOfWeek(date) : null;
 }
 
-const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric" });
-const dayMonth = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const day = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric" });
+const dayMonth = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
 /** "9–15 Mar 2026", "30 Mar – 5 Apr 2026" or "29 Dec 2025 – 4 Jan 2026". */
 export function formatWeekRange(monday: Date): string {

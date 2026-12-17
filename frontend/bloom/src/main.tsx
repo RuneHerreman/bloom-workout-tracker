@@ -4,6 +4,7 @@ import './assets/css/screen.css'
 import App from './App.tsx'
 import PwaStatus from './components/general/PwaStatus.tsx'
 import RouteError from './components/general/RouteError.tsx'
+import { loadLanguage } from './i18n/index.ts'
 import { trackKeyboard } from './utils/keyboard.ts'
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { prefetchOpeningRoute } from './routePrefetch.ts'
@@ -14,9 +15,10 @@ prefetchOpeningRoute(window.location.pathname);
 
 const router = createBrowserRouter([{ path: "*", element: <App />, errorElement: <RouteError /> }]);
 
-createRoot(document.getElementById('root')!).render(
+// A translation that can't load leaves the app in English.
+void loadLanguage().catch(() => {}).finally(() => createRoot(document.getElementById('root')!).render(
   <>
     <RouterProvider router={router} />
     <PwaStatus />
   </>
-)
+))

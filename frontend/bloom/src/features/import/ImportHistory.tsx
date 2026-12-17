@@ -5,6 +5,7 @@ import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import type { ImportBatchSummary } from "../logbook/api.ts";
 import UndoImport from "./UndoImport.tsx";
 import Card from "../../components/ui/Card.tsx";
+import { locale } from "../../i18n/index.ts";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -31,7 +32,7 @@ function ImportHistory({ history, onUndo }: { history: ImportBatchSummary[] | nu
                     return (
                         <ListCardItem key={b.id} className={b.undoneAt ? "undone" : ""} leading={<FileText size={16} aria-hidden />}
                             trailing={b.undoneAt ? (
-                                <span className="imp-history-tag">Undone {new Date(b.undoneAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                                <span className="imp-history-tag">Undone {new Date(b.undoneAt).toLocaleDateString(locale(), { day: "numeric", month: "short" })}</span>
                             ) : (
                                 <UndoImport busy={busy === b.id} onUndo={async () => { setBusy(b.id); await onUndo(b.id); setBusy(null); }} />
                             )}>

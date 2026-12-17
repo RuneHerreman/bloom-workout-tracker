@@ -10,10 +10,11 @@ import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 import { WEEKDAYS, weekOf, weekSlots, type Slot } from "./programMath.ts";
 import type { ProgramData } from "./types.ts";
+import { locale } from "../../i18n/index.ts";
 
 const STATUS = { planned: "", done: "Done", missed: "Missed", skipped: "Skipped" } as const;
 const dayOfMonth = (date: string) => atTime(date, 12).getDate();
-const weekdayOf = (date: string) => atTime(date, 12).toLocaleDateString("en-GB", { weekday: "long" });
+const weekdayOf = (date: string) => atTime(date, 12).toLocaleDateString(locale(), { weekday: "long" });
 
 interface ProgramWeekProps {
     program: ProgramData;
@@ -56,7 +57,7 @@ function ProgramWeek({ program, templates, logs, today, actions, onMove }: Progr
     return (
         <Card as="section" className="program-run" aria-label={`${program.name}, running`}>
             <CardHeader title={program.name} action={<Menu label={`${program.name} actions`} actions={actions} />}
-                subtitle={current ? `Week ${current.number} of ${length}${current.plan.deload ? " · Deload" : ""}` : `Starts ${atTime(program.startDate!, 12).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}`} />
+                subtitle={current ? `Week ${current.number} of ${length}${current.plan.deload ? " · Deload" : ""}` : `Starts ${atTime(program.startDate!, 12).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "short" })}`} />
 
             {/* The block at a glance: one segment a week, the weeks behind you filled. A segment shows that week's days. */}
             <div className="program-block" role="group" aria-label="Weeks of the block">

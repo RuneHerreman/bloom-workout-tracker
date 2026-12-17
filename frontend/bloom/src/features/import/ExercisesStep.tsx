@@ -11,12 +11,13 @@ import type { ExerciseType } from "../../types.ts";
 import { nameSimilarity, rankExercises } from "../export/importData.ts";
 import { candidatesFor, choiceProblem, statusOf, type Choice, type Evidence, type Status } from "./importSession.ts";
 import Card from "../../components/ui/Card.tsx";
+import { locale } from "../../i18n/index.ts";
 
 const TYPES: ExerciseType[] = ["Strength", "Cardio", "Plyometric"];
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const span = (a: Date | null, b: Date | null) => {
     if (!a || !b) return "";
-    const f = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+    const f = (d: Date) => d.toLocaleDateString(locale(), { month: "short", year: "numeric" });
     return f(a) === f(b) ? f(a) : `${f(a)} to ${f(b)}`;
 };
 

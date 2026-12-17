@@ -10,9 +10,10 @@ import Button from "../../components/ui/Button.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
 import Card from "../../components/ui/Card.tsx";
+import { locale } from "../../i18n/index.ts";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 // ── Step 3: review ────────────────────────────────────────────────────────────
 
@@ -55,7 +56,7 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
         if (!from || !to) return [];
         const out: { key: string; label: string; count: number }[] = [];
         for (let d = new Date(from.getFullYear(), from.getMonth(), 1); d <= to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
-            out.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString("en-GB", { month: "short", year: "2-digit" }), count: 0 });
+            out.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString(locale(), { month: "short", year: "2-digit" }), count: 0 });
         }
         for (const w of importable) {
             const m = out.find(x => x.key === `${w.loggedAt.getFullYear()}-${w.loggedAt.getMonth()}`);
@@ -156,7 +157,7 @@ function ReviewStep({ parsed, prepared, fixable, fixes, setFixes, duplicates, te
                     <Card as="aside" className="imp-preview">
                         <p className="imp-eyebrow">How it will look · most recent workout</p>
                         <h3>{preview.name}</h3>
-                        <p className="imp-muted small">{preview.loggedAt.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, {preview.loggedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>
+                        <p className="imp-muted small">{preview.loggedAt.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, {preview.loggedAt.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}</p>
                         <ul className="imp-preview-list">
                             {preview.exercises.map((e, i) => {
                                 const name = nameFor(e.ref);

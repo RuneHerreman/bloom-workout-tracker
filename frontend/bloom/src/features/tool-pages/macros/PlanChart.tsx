@@ -6,13 +6,14 @@ import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Legend from "../../../components/ui/Legend.tsx";
 import type { SeriesPoint } from "../../insights/bodySeries.ts";
 import { arrivalDate, formatArrival, weeksToTarget } from "./macroPlan.ts";
+import { locale } from "../../../i18n/index.ts";
 
 const DAY = 86_400_000;
 
 interface Row { t: number; raw?: number; trend?: number; plan?: number }
 
 const fmt = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 1 })} kg`;
-const fmtDate = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (t: number) => new Date(t).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /**
  * Your weight trend over the recent past, and the plan carried on from where

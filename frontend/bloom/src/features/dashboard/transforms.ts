@@ -9,6 +9,7 @@ import type { Exercise } from "../exercises/api.ts";
 import { areaOf, covers, isArea, musclesOf, MUSCLE_TREE } from "../exercises/muscles.ts";
 import { exerciseProgress, muscleBalance, type MuscleVolume, type Range } from "../insights/analysis.ts";
 import { e1rm } from "../../utils/bodyMath.ts";
+import { locale } from "../../i18n/index.ts";
 
 const DAY = 86_400_000;
 
@@ -256,7 +257,7 @@ export function buildActivity(workouts: LoggedWorkout[], now = new Date()): Acti
         if (c === 0 || monday.getMonth() !== addDays(monday, -7).getMonth()) {
             // Skip a first label that would collide with the next month's.
             if (!(c === 0 && monday.getDate() > 20)) {
-                months.push({ column: c, label: monday.toLocaleDateString("en-GB", { month: "short" }) });
+                months.push({ column: c, label: monday.toLocaleDateString(locale(), { month: "short" }) });
             }
         }
         const week: ActivityDay[] = [];

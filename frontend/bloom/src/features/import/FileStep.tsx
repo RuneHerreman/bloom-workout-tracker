@@ -10,8 +10,9 @@ import "./import.css";
 import Card from "../../components/ui/Card.tsx";
 import Button from "../../components/ui/Button.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
+import { locale } from "../../i18n/index.ts";
 
-const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 
 // ── Step 1: file ──────────────────────────────────────────────────────────────

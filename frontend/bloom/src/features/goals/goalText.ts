@@ -1,4 +1,5 @@
 import type { GoalData, GoalKind } from "./api.ts";
+import { locale } from "../../i18n/index.ts";
 
 // Goals in words: pure, so every line is tested (goalText.test.ts).
 
@@ -41,7 +42,7 @@ export function formatValue(kind: GoalKind, v: number): string {
 /** "12 May", or with the year when it isn't this year. */
 export function formatGoalDate(date: string, now = new Date()): string {
     const [y, m, d] = date.split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(y !== now.getFullYear() ? { year: "numeric" } : {}) });
+    return new Date(y, m - 1, d).toLocaleDateString(locale(), { day: "numeric", month: "short", ...(y !== now.getFullYear() ? { year: "numeric" } : {}) });
 }
 
 export const isBody = (kind: GoalKind) => kind === "BodyWeight" || kind === "BodyFat";

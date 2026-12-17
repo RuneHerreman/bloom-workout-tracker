@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { daysAgo } from "../../../utils/workoutUtils.ts";
+import { locale } from "../../../i18n/index.ts";
 
 export interface LiftOption {
     id: string;
@@ -25,7 +26,7 @@ const fmtAgo = (iso: string) => {
     if (days === 1) return "yesterday";
     if (days < 14) return `${days} days ago`;
     if (days < 60) return `${Math.round(days / 7)} weeks ago`;
-    return new Date(iso).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+    return new Date(iso).toLocaleDateString(locale(), { month: "short", year: "numeric" });
 };
 
 /**

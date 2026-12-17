@@ -4,6 +4,7 @@ import { shiftDate } from "../../food/timeline.ts";
 import { rangeStart, toMs, type Bucket, type RangeKey } from "../range.ts";
 import type { MetricDef } from "../metrics.ts";
 import { useRange } from "../metric/useRange.ts";
+import { locale } from "../../../i18n/index.ts";
 
 export const fmt = (v: number, digits = 0) => v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -40,5 +41,5 @@ export const per = (b: Bucket) => `per ${b.toLowerCase()}`;
 export const perLabel = (b: Bucket) => `Average ${per(b)}`;
 
 export const dayLabel = (date: string) =>
-    new Date(toMs(date)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: date.slice(0, 4) === String(new Date().getFullYear()) ? undefined : "numeric" });
+    new Date(toMs(date)).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: date.slice(0, 4) === String(new Date().getFullYear()) ? undefined : "numeric" });
 

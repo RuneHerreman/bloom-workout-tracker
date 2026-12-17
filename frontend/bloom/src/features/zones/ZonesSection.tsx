@@ -15,6 +15,7 @@ import Input from "../../components/ui/Input.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
+import { locale } from "../../i18n/index.ts";
 
 const errorText = (e: unknown, fallback: string) => (e as { error?: string } | null)?.error ?? fallback;
 
@@ -33,7 +34,7 @@ interface Draft {
 }
 
 const text = (v: number | null) => (v == null ? "" : String(v));
-const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 /** Four texts for the bound inputs; empty ones while the figures aren't complete. */
 const boundTexts = (bounds: number[] | null) => (bounds ?? ["", "", "", ""]).map(String).map(b => (b === "NaN" ? "" : b));
 

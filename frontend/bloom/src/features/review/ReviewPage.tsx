@@ -16,6 +16,7 @@ import { against, formatKg, formatMinutes, formatNumber, percentChange, signed }
 import { addDays, formatWeekRange, isoWeekId, startOfWeek, toIsoDate, weekFromParam, weekName } from "./weeks.ts";
 import "../../assets/css/review-shared.css";
 import "./review.css";
+import { locale } from "../../i18n/index.ts";
 
 type Groups = PeriodSummary["current"]["setsByMuscleGroup"];
 
@@ -83,7 +84,7 @@ function Records({ prs }: { prs: PeriodSummary["prs"] }) {
                                 <span className="review-pr-weight">{formatNumber(p.weightKg)} kg</span>
                                 <span className="review-pr-meta">
                                     {signed(p.weightKg - p.previousBestKg)} kg on {formatNumber(p.previousBestKg)} kg ·{" "}
-                                    {new Date(`${p.date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short" })}
+                                    {new Date(`${p.date}T00:00:00`).toLocaleDateString(locale(), { weekday: "short" })}
                                 </span>
                             </li>
                         ))}

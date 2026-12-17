@@ -42,6 +42,7 @@ import QuickLogField from "../../quicklog/QuickLogField.tsx";
 import { recentExerciseIds } from "../../quicklog/match.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import DatePicker from "../../../components/ui/DatePicker.tsx";
+import { locale } from "../../../i18n/index.ts";
 
 const NO_LOGS: LoggedWorkout[] = [];
 
@@ -98,7 +99,7 @@ function LogDetail({
 }: LogDetailProps) {
     const initialDate = toDateInputValue(log.loggedAt);
     // The time is optional: it stays out of the way until you ask for it (most logs only need the day).
-    const initialTime = new Date(log.loggedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const initialTime = new Date(log.loggedAt).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
     // Not on the server yet: shown read-only, as the server has nothing to edit. Discard it, or wait for it to sync.
     const unsynced = syncState === "pending" || syncState === "failed";
 

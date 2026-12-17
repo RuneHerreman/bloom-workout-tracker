@@ -6,6 +6,7 @@ import {
     activityFactor, bmrKatch, bmrMifflin, calorieTarget, macroTargets, roundTo,
     type ActivityKey, type Goal, type MacroTargets, type Sex,
 } from "../../../utils/bodyMath.ts";
+import { locale } from "../../../i18n/index.ts";
 
 export const RATES: Record<Goal, number[]> = {
     lose: [0.25, 0.5, 0.75, 1],
@@ -112,7 +113,7 @@ export function arrivalDate(from: Date, weeks: number): Date {
 
 /** "3 Mar", or "3 Mar 2028" when it isn't this year. */
 export function formatArrival(date: Date, now = new Date()): string {
-    return date.toLocaleDateString("en-GB", {
+    return date.toLocaleDateString(locale(), {
         day: "numeric", month: "short", ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
     });
 }

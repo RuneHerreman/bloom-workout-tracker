@@ -5,11 +5,12 @@ import Button from "../../components/ui/Button.tsx";
 import Tooltip from "../../components/ui/Tooltip.tsx";
 import type { ActivityMetaById } from "./routeFilters.ts";
 import { formatKm, formatPace, type ExplorerRoute } from "./routeGeometry.ts";
+import { locale } from "../../i18n/index.ts";
 
 const PAGE = 60;
 
 const fmtDate = (iso: string) =>
-    new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 interface Props {
     routes: readonly ExplorerRoute[];

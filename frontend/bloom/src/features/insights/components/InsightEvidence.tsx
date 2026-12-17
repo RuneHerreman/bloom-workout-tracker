@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { InsightData } from "../api.ts";
 import { CAVEAT, evidence, EXPLANATION, groups, headline, inGroup, outcomeAxis, predictorText, signedValue } from "../insightText.ts";
+import { locale } from "../../../i18n/index.ts";
 
 const W = 360, H = 200, LEFT = 46, RIGHT = 10, TOP = 10, BOTTOM = 28;
 
@@ -36,7 +37,7 @@ const niceUp = (v: number) => {
     const base = 10 ** Math.floor(Math.log10(v));
     return [1, 2, 3, 4, 6, 8, 10].map(m => m * base).find(m => m >= v)!;
 };
-const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /** Two groups: a box (middle half, median) over each group's days. An amount: every day and the fitted line. */
 function EvidenceChart({ insight: i }: { insight: InsightData }) {

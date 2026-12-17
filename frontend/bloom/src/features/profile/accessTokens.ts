@@ -1,5 +1,6 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
 import type { AccessTokenData, AccessTokenScope, CreateAccessTokenBody, CreateAccessTokenResponse } from "./types.ts";
+import { locale } from "../../i18n/index.ts";
 
 export type { AccessTokenData, AccessTokenScope };
 
@@ -32,7 +33,7 @@ const scopeLabel = (s: AccessTokenScope) => SCOPES.find(x => x.value === s)?.lab
 
 function shortDate(iso: string, now: Date): string {
     const d = new Date(iso);
-    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+    return d.toLocaleDateString(locale(), { day: "numeric", month: "short", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
 }
 
 /** "Read, Write · created 4 Dec · last used 5 Dec · expires 3 Mar" */

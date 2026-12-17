@@ -465,8 +465,11 @@
 /* How to add, as tabs with an underline (MacroFactor's logger), not a segmented pill. */
 .food-tabs { display: flex; gap: 1.5rem; margin: -0.25rem calc(-1 * var(--food-pad)) 0; padding: 0 var(--food-pad); overflow-x: auto; scrollbar-width: none; border-bottom: 0.125rem solid var(--border-light); }
 .food-tabs .food-tab { min-height: 2.5rem; margin-bottom: -0.125rem; border-bottom-width: 0.25rem; }
-/* Four tabs (Scan, Search, Quick add, Library) fit a 320px phone without scrolling. */
-@media (max-width: 480px) { .food-tabs { gap: 0.9rem; } }
+/* Five tabs (Scan, Search, Describe, Quick add, Library) fit a 320px phone without scrolling: words only there. */
+@media (max-width: 480px) {
+    .food-tabs { gap: 0.75rem; }
+    .food-tabs-list .food-tab svg { display: none; }
+}
 .food-tab {
     display: inline-flex;
     align-items: center;
@@ -768,7 +771,7 @@
 .food-pick-dock-row { display: flex; align-items: center; gap: 0.6rem; }
 .food-pick-dock .food-search { flex: 1; min-width: 0; height: 2.6rem; border: 0.125rem solid var(--ink); border-radius: 1.5rem; background: var(--surface-lighter); color: var(--ink); }
 .food-pick-dock .food-search:focus-within { border-color: var(--primary-light); }
-.food-dock-log { flex-shrink: 0; min-height: 2.6rem; border-radius: 1.5rem; white-space: nowrap; }
+.food-dock-log { flex-shrink: 0; min-height: 2.6rem; }
 .food-search {
     display: flex;
     align-items: center;
@@ -803,11 +806,8 @@
 /* One list for own foods, generic foods and Open Food Facts results; the sheet scrolls, not the list. */
 .food-pick-results { display: flex; flex-direction: column; gap: 0.75rem; }
 /* "Describe what you ate" and what each part matched (#135). */
-.food-describe { display: flex; flex-direction: column; gap: 0.5rem; }
-.food-describe-form { display: flex; gap: 0.5rem; }
-.food-describe-form > .ui-input-wrap { flex: 1; min-width: 0; }
-.food-describe-parts { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0 0.5rem; list-style: none; font-size: var(--text-sm); overflow-wrap: anywhere; }
-.food-describe-parts .food-text-btn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.5rem; }
+.food-describe { display: flex; flex-direction: column; gap: 0.75rem; }
+.food-describe-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; }
 .food-pick-heading { margin: 0.5rem 0 0.25rem 0.5rem; font-size: var(--text-base); font-weight: 450; color: var(--ink); }
 .food-pick-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; }
 /* A food's picture takes its main macro's colour; without values it stays Bloom green. */
@@ -1631,7 +1631,7 @@
 .food-offer-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 
-/* Create meal sits on the tabs' line, at the right; it's an action, not a tab, so it's outside the tablist and has no
+/* "Back to meal" sits on the tabs' line, at the right; it's an action, not a tab, so it's outside the tablist and has no
    underline. When the row is too narrow the tabs scroll and the button stays put. */
 .food-tabs.food-tabs-row { overflow: visible; }
 .food-tabs-list { display: flex; flex: 1; gap: inherit; min-width: 0; margin-bottom: -0.125rem; overflow-x: auto; scrollbar-width: none; }

@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import { SECTIONS, sectionPath, type SectionId } from "./profileSections.tsx";
+import { t } from "../../i18n/index.ts";
 
 interface ProfileRailProps {
     section: SectionId;
@@ -26,7 +27,7 @@ function ProfileRail({ section, fullName, username, navRef }: ProfileRailProps) 
                         className={() => `profile-nav-item${section === s.id ? " active" : ""}`}
                         aria-current={section === s.id ? "page" : undefined}>
                         <s.icon size={16} aria-hidden />
-                        {s.label}
+                        {t(s.label)}
                     </NavLink>
                 ))}
             </nav>

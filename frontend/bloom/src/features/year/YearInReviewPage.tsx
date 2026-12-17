@@ -20,10 +20,11 @@ import { buildHeatmap } from "./heatmap.ts";
 import { biggestGains, buildShareCard, monthName, renderShareCardPng, trainedTime } from "./shareCard.ts";
 import "../../assets/css/review-shared.css";
 import "./year.css";
+import { locale } from "../../i18n/index.ts";
 
 const MIN_YEAR = 2000;
 const WEEKDAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];
-const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const shortDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 
 function YearSkeleton() {
     return (

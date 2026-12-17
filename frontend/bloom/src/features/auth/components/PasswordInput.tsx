@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { t } from "../../../i18n/index.ts";
 
 interface PasswordInputProps {
     id: string;
@@ -30,7 +31,7 @@ function PasswordInput({ id, name, autoComplete, placeholder, value, required, o
                 type="button"
                 className="password-toggle"
                 onClick={() => setVisible(v => !v)}
-                aria-label={visible ? "Hide password" : "Show password"}
+                aria-label={visible ? t("Hide password") : t("Show password")}
             >
                 {visible ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
