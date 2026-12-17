@@ -1,9 +1,10 @@
 using Bloom.Application.Insights;
+using Xunit.Abstractions;
 
 namespace UnitTests.Application.Insights;
 
 /// <summary>The insight engine (#90) on made-up data of which the truth is known.</summary>
-public sealed class InsightEngineTests
+public sealed class InsightEngineTests(ITestOutputHelper output)
 {
     private static readonly DateOnly Start = new(2026, 1, 5);
 
@@ -13,13 +14,30 @@ public sealed class InsightEngineTests
     /// <param name="Memory">How much of a day's form carries over to the next session.</param>
     private sealed record Person(int Days = 40, double Effect = 0, double Progress = 0, double Memory = 0, int Lifts = 2)
     {
-        public EngineResult Run(int seed)
+        public EngineResult Run(int seed, double rate = InsightEngine.FalseDiscoveryRate) => InsightEngine.Find([Data(seed)], rate);
+
+        /// <summary>What's shown at each weekly look of a year, with only the data from before it.</summary>
+        public IEnumerable<EngineResult> Weekly(int seed, double rate)
+        {
+            var (outcome, predictors) = Data(seed);
+            for (var week = 1; week <= 52; week++)
+            {
+                var monday = Start.AddDays(7 * week);
+                Dictionary<DateOnly, double> Before(IReadOnlyDictionary<DateOnly, double> byDay) => byDay.Where(d => d.Key < monday).ToDictionary();
+                yield return InsightEngine.Find([(
+                    outcome with { Series = [.. outcome.Series.Select(s => new PerformanceSeries(Before(s.LnByDay)))] },
+                    [.. predictors.Select(p => p with { ByDay = Before(p.ByDay) })])], rate);
+            }
+        }
+
+        private (Outcome, List<Predictor>) Data(int seed)
         {
             var random = new Random(seed);
             double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
 
             List<DateOnly> dates = [Start];
-            while (dates.Count < Days) dates.Add(dates[^1].AddDays(random.Next(2, 4)));
+            // Days sessions, or as many as fit in a year.
+            while (Days > 0 ? dates.Count < Days : dates[^1].DayNumber - Start.DayNumber < 362) dates.Add(dates[^1].AddDays(random.Next(2, 4)));
 
             // HRV comes in stretches of weeks above or below normal, like a 7-day mean does.
             var hrv = new Dictionary<DateOnly, double>();
@@ -45,7 +63,7 @@ public sealed class InsightEngineTests
                 // Things that creep up over the months, as strength does.
                 .. Enumerable.Range(0, 2).Select(i => new Predictor($"Creeping{i}", PredictorKind.Slope, dates.ToDictionary(d => d, d => (d.DayNumber - Start.DayNumber) / 20.0 + Normal() * 0.3))),
             ];
-            return InsightEngine.Find([(new Outcome("Strength", lifts), predictors)]);
+            return (new Outcome("Strength", lifts), predictors);
         }
     }
 
@@ -86,6 +104,58 @@ public sealed class InsightEngineTests
     {
         var fooled = Enumerable.Range(0, 1000).Count(seed => new Person(days, Memory: memory).Run(seed).Associations.Count > 0);
         Assert.True(fooled < 100, $"{fooled} of 1000");
+    }
+
+    /// <summary>Whether this person is ever shown an insight (about HRV, when that's the real one) in a year of weekly looks.</summary>
+    /// <param name="twice">Only what passed two weeks in a row is shown.</param>
+    private static bool EverSees(Person person, int seed, double rate, bool twice)
+    {
+        EngineResult? last = null;
+        foreach (var week in person.Weekly(seed, rate))
+        {
+            var shown = !twice ? week : last is null ? null : InsightEngine.Confirmed(week, last);
+            last = week;
+            if (shown?.Associations.Any(a => person.Effect == 0 || a.Predictor == "Hrv") == true) return true;
+        }
+        return false;
+    }
+
+    private static int Count(int people, Func<int, bool> sees) => Enumerable.Range(0, people).AsParallel().Count(sees);
+
+    [Fact]
+    public void Looking_every_week_for_a_year_fools_at_most_1_in_10_people()
+    {
+        var person = new Person(Days: 0);
+        var before = Count(1000, seed => EverSees(person, seed, 0.1, twice: false));
+        var after = Count(1000, seed => EverSees(person, seed, InsightEngine.FalseDiscoveryRate, twice: true));
+
+        output.WriteLine($"Ever fooled in a year: {before / 10.0}% with one look at q = 0.1, {after / 10.0}% with two weeks in a row at q = 0.05");
+        Assert.True(after <= 100, $"{after} of 1000");
+        Assert.True(before > after, $"{before} before, {after} after");
+    }
+
+    [Fact]
+    public void Asking_twice_does_not_lose_the_real_effects()
+    {
+        var once = Count(200, seed => new Person(Effect: FourPercent).Run(seed, 0.1).Associations.Any(a => a.Predictor == "Hrv"));
+        var inAYear = Count(200, seed => EverSees(new Person(Days: 0, Effect: FourPercent), seed, InsightEngine.FalseDiscoveryRate, twice: true));
+
+        output.WriteLine($"Real effect seen: {once / 2.0}% with one look before, {inAYear / 2.0}% within a year now");
+        Assert.True(inAYear >= once - 20, $"{inAYear} of 200, against {once}");
+    }
+
+    [Fact]
+    public void An_insight_has_to_pass_two_weeks_in_the_same_direction()
+    {
+        static Association Found(string predictor, double effect) => new("Strength", predictor, effect, 0, 0, 40, null, Start, Start, 0.01, []);
+        static EngineResult Week(params Association[] found) => new(found, 10, 40);
+
+        var shown = InsightEngine.Confirmed(
+            Week(Found("Twice", 0.03), Found("New", 0.03), Found("Turned", 0.03)),
+            Week(Found("Twice", 0.02), Found("Gone", 0.03), Found("Turned", -0.03)));
+
+        Assert.Equal(Found("Twice", 0.03).Effect, Assert.Single(shown.Associations).Effect);
+        Assert.Equal("Twice", shown.Associations[0].Predictor);
     }
 
     [Theory]

@@ -10,7 +10,10 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 - **Trend**: performance *and* predictor lose their own local line (±28 days) before they are regressed. Detrending only the
   performance would shrink the effect of predictors that come in stretches (HRV) and let creeping ones through.
 - **The training day is the unit** (`MinDays` 20, 8 per group): lifts of one day aren't independent.
-- **Gates**: Benjamini–Hochberg (q = 0.1) over every pair tested, for all outcomes in one go; 90% block-bootstrap interval
+- **Once a week** (#247): `GetAssociations` only takes data from before this week's Monday, and shows what passed with last
+  week's data too (`InsightEngine.Confirmed`). Neither alone is enough against repeated looks: a year of weekly looks fooled
+  28% with one pass at q = 0.1, 20% with two, and under 10% with two at q = 0.05. Change neither without the simulation.
+- **Gates**: Benjamini–Hochberg (q = 0.05) over every pair tested, for all outcomes in one go; 90% block-bootstrap interval
   without 0; more than 0.2 × the SD of the detrended performance.
 - **The p-value is a score test**: ordinary cluster-robust errors gave 11-14% of simulated people without any effect an insight.
   After touching the statistics, look at the simulated fluke rates and coverage in `InsightEngineTests`.

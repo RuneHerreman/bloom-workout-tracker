@@ -46,8 +46,11 @@ public static class InsightEngine
     public const int MinGroupDays = 8;
     /// <summary>Four weeks either side.</summary>
     public const int TrendDays = 28;
-    /// <summary>The share of reported insights allowed to be flukes (Benjamini–Hochberg).</summary>
-    public const double FalseDiscoveryRate = 0.1;
+    /// <summary>
+    /// The share of one analysis' insights allowed to be flukes (Benjamini–Hochberg). Stricter than the 1 in 10 aimed for,
+    /// as insights are worked out again every week and each time is another chance for a fluke (#247).
+    /// </summary>
+    public const double FalseDiscoveryRate = 0.05;
     /// <summary>The smallest worthwhile change, in within-person SDs of the outcome.</summary>
     public const double SwcFactor = 0.2;
 
@@ -59,7 +62,8 @@ public static class InsightEngine
     private const double Tiny = 1e-12;
 
     /// <param name="questions">Each outcome with what might go together with it. All count as tries, so ask them at once.</param>
-    public static EngineResult Find(IEnumerable<(Outcome Outcome, List<Predictor> Predictors)> questions)
+    /// <param name="falseDiscoveryRate">Only tests pass another, to compare with.</param>
+    public static EngineResult Find(IEnumerable<(Outcome Outcome, List<Predictor> Predictors)> questions, double falseDiscoveryRate = FalseDiscoveryRate)
     {
         var fits = new List<Fit>();
         var mostDays = 0;
@@ -71,7 +75,7 @@ public static class InsightEngine
                 if (Regress(outcome, predictor, days, used) is { } fit) fits.Add(fit);
             }
 
-        var found = Discoveries(fits)
+        var found = Discoveries(fits, falseDiscoveryRate)
             .Where(f => Worthwhile(f))
             .Select(f => ToAssociation(f, Interval(f)))
             .Where(a => a.Low > 0 || a.High < 0)
@@ -79,6 +83,16 @@ public static class InsightEngine
             .ToList();
         return new EngineResult(found, fits.Count, mostDays);
     }
+
+    /// <summary>
+    /// The insights of this week that passed last week too, in the same direction. A fluke often passes only once; with the
+    /// numbers of this week.
+    /// </summary>
+    public static EngineResult Confirmed(EngineResult thisWeek, EngineResult lastWeek) => thisWeek with
+    {
+        Associations = [.. thisWeek.Associations.Where(a => lastWeek.Associations.Any(b =>
+            b.Outcome == a.Outcome && b.Predictor == a.Predictor && Math.Sign(b.Effect) == Math.Sign(a.Effect)))],
+    };
 
     /// <param name="X">The predictor's value that day, as measured.</param>
     /// <param name="Sxx">Sum of squares of the detrended predictor.</param>
@@ -201,10 +215,10 @@ public static class InsightEngine
     private static int BlockLength(int days) => (int)Math.Ceiling(Math.Cbrt(days));
 
     /// <summary>The pairs that stay significant after accounting for how many were tried (Benjamini and Hochberg 1995).</summary>
-    private static IEnumerable<Fit> Discoveries(List<Fit> fits)
+    private static IEnumerable<Fit> Discoveries(List<Fit> fits, double rate)
     {
         var sorted = fits.OrderBy(f => f.PValue).ToList();
-        var last = sorted.FindLastIndex(f => f.PValue <= FalseDiscoveryRate * (sorted.IndexOf(f) + 1) / sorted.Count);
+        var last = sorted.FindLastIndex(f => f.PValue <= rate * (sorted.IndexOf(f) + 1) / sorted.Count);
         return sorted.Take(last + 1);
     }
 
