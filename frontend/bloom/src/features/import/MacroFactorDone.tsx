@@ -3,11 +3,12 @@ import type { ImportMacroFactorOutput } from "../food/types.ts";
 import Button from "../../components/ui/Button.tsx";
 import UndoImport from "./UndoImport.tsx";
 import Card from "../../components/ui/Card.tsx";
+import { locale } from "../../i18n/index.ts";
 
 const plural = (n: number, w: string) => `${n.toLocaleString("en-GB")} ${w}${n === 1 ? "" : "s"}`;
 const fmtDay = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return new Date(y, m - 1, d).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 };
 
 export interface MacroFactorImportDone { result: ImportMacroFactorOutput; undone: boolean }

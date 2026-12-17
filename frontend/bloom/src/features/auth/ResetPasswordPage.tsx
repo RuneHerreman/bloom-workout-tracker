@@ -4,6 +4,7 @@ import { isResetLinkUsable, resetPassword } from "./api.ts";
 import type { ApiError } from "../../assets/js/data/apiClient.ts";
 import AuthShell from "./components/AuthShell.tsx";
 import PasswordInput from "./components/PasswordInput.tsx";
+import { t } from "../../i18n/index.ts";
 
 const MIN_LENGTH = 8;
 
@@ -16,10 +17,10 @@ function ResetPasswordPage() {
 
 function LinkNotUsable() {
     return (
-        <AuthShell title="This link doesn't work any more">
-            <p>A reset link works once, for an hour, and a newer one replaces it.</p>
+        <AuthShell title={t("This link doesn't work any more")}>
+            <p>{t("A reset link works once, for an hour, and a newer one replaces it.")}</p>
             <div id="login-action">
-                <div><NavLink to="/forgot-password">Get a new link</NavLink></div>
+                <div><NavLink to="/forgot-password">{t("Get a new link")}</NavLink></div>
             </div>
         </AuthShell>
     );
@@ -42,8 +43,8 @@ function ChoosePassword({ token }: { token: string }) {
 
     const save = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (password.length < MIN_LENGTH) return setError(`Use at least ${MIN_LENGTH} characters.`);
-        if (password !== again) return setError("Passwords do not match");
+        if (password.length < MIN_LENGTH) return setError(t("Use at least {count} characters.", { count: MIN_LENGTH }));
+        if (password !== again) return setError(t("Passwords do not match"));
         setBusy(true);
         setError("");
         try {
@@ -52,23 +53,23 @@ function ChoosePassword({ token }: { token: string }) {
         } catch (err) {
             const apiError = err as ApiError;
             if (apiError.status === 410) setUsable(false);
-            else setError(apiError.error ?? "Couldn't change your password. Try again.");
+            else setError(apiError.error ?? t("Couldn't change your password. Try again."));
             setBusy(false);
         }
     };
 
     if (!usable) return <LinkNotUsable />;
     return (
-        <AuthShell title="Choose a new password">
-            <p>Use at least {MIN_LENGTH} characters. Other devices will have to log in again.</p>
+        <AuthShell title={t("Choose a new password")}>
+            <p>{t("Use at least {count} characters. Other devices will have to log in again.", { count: MIN_LENGTH })}</p>
             <form onSubmit={save}>
-                <PasswordInput id="new-password" autoComplete="new-password" placeholder="New password" required
+                <PasswordInput id="new-password" autoComplete="new-password" placeholder={t("New password")} required
                                value={password} onChange={e => setPassword(e.target.value)} />
-                <PasswordInput id="new-password-again" autoComplete="new-password" placeholder="Repeat password" required
+                <PasswordInput id="new-password-again" autoComplete="new-password" placeholder={t("Repeat password")} required
                                value={again} onChange={e => setAgain(e.target.value)} />
                 {error && <p className="error-message" role="alert">{error}</p>}
                 <div id="login-action">
-                    <button type="submit" disabled={busy}>{busy ? "Saving…" : "Change password"}</button>
+                    <button type="submit" disabled={busy}>{busy ? t("Saving…") : t("Change password")}</button>
                 </div>
             </form>
         </AuthShell>

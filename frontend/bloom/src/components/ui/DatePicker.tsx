@@ -4,6 +4,7 @@ import { useField } from "./Field.tsx";
 import Sheet from "./Sheet.tsx";
 import { formatDate, nativeDatePicker } from "./pickers.ts";
 import "./ui.css";
+import { locale } from "../../i18n/index.ts";
 
 // Dates are local yyyy-MM-dd strings, like the native date input's value; weeks start on Monday.
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -16,7 +17,7 @@ const daysIn = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 const addDays = (s: string, by: number) => { const { y, m, d } = parts(s); const t = new Date(y, m, d + by); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
 const addMonths = (s: string, by: number) => { const { y, m, d } = parts(s); const t = new Date(y, m + by, 1); return iso(t.getFullYear(), t.getMonth(), Math.min(d, daysIn(t.getFullYear(), t.getMonth()))); };
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString("en-GB", { month: "short" }));
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(locale(), { month: "short" }));
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 interface CalendarProps {
@@ -73,7 +74,7 @@ export function Calendar({ value, onPick, min, max, week }: CalendarProps) {
     const first = (new Date(y, m, 1).getDay() + 6) % 7;
     const cells = [...Array.from({ length: first }, () => null), ...Array.from({ length: daysIn(y, m) }, (_, i) => iso(y, m, i + 1))];
     const yearsFrom = Math.floor(y / 12) * 12;
-    const heading = view === "days" ? `${new Date(y, m, 1).toLocaleDateString("en-GB", { month: "long" })} ${y}`
+    const heading = view === "days" ? `${new Date(y, m, 1).toLocaleDateString(locale(), { month: "long" })} ${y}`
         : view === "months" ? String(y) : `${yearsFrom} – ${yearsFrom + 11}`;
     const shift = (dir: -1 | 1) => move(view === "days" ? addMonths(focus, dir) : view === "months" ? addMonths(focus, 12 * dir) : addMonths(focus, 144 * dir));
     const stepLabel = (dir: -1 | 1) => `${dir < 0 ? "Previous" : "Next"} ${view === "days" ? "month" : view === "months" ? "year" : "years"}`;

@@ -34,6 +34,7 @@ import "../../assets/css/tools-shared.css";
 import "./food.css";
 import { DateSheet } from "../../components/ui/DatePicker.tsx";
 import { nativeDatePicker } from "../../components/ui/pickers.ts";
+import { locale } from "../../i18n/index.ts";
 
 type Dialog =
     | { kind: "add"; at: Date; scan?: boolean }
@@ -52,7 +53,7 @@ function dayLabel(date: string, today: string): string {
     if (date === shiftDate(today, -1)) return "Yesterday";
     if (date === shiftDate(today, 1)) return "Tomorrow";
     const [y, m, d] = date.split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString("en-GB", {
+    return new Date(y, m - 1, d).toLocaleDateString(locale(), {
         weekday: "long", day: "numeric", month: "long", ...(String(y) !== today.slice(0, 4) ? { year: "numeric" } : {}),
     });
 }
@@ -365,7 +366,7 @@ function FoodContent() {
                 title="Food"
                 // MacroFactor's title: "Today", or the day short ("Tue 1 Dec"); the strip below shows where in the week it is.
                 subtitle={label === "Today" || label === "Yesterday" ? label
-                    : new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) })}
+                    : new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", ...(date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) })}
                 action={
                     <span className="food-page-actions">
                         {/* Every nutrient of the day (vitamins, minerals, the breakdowns), next to the day picker. */}

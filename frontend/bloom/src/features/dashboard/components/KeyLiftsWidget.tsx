@@ -7,12 +7,13 @@ import CardHeader from "../../../components/ui/CardHeader.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { VizTooltip } from "../../insights/components/ChartParts.tsx";
 import type { KeyLift, LiftPoint } from "../transforms.ts";
+import { locale } from "../../../i18n/index.ts";
 
 /** Rows of the table (the most-trained lifts); a skeleton is as tall as a full table. */
 const LIFT_ROWS = 3;
 const fmtKg = (v: number) => `${Math.round(v * 10) / 10} kg`;
-const fmtDay = (d: string | number) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const fmtMonth = (d: string) => new Date(d).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+const fmtDay = (d: string | number) => new Date(d).toLocaleDateString(locale(), { day: "numeric", month: "short" });
+const fmtMonth = (d: string) => new Date(d).toLocaleDateString(locale(), { month: "short", year: "numeric" });
 
 /** Heaviest set per session over six months; the record shows as a dashed line when it's in reach. */
 function LiftChart({ lift }: { lift: KeyLift }) {

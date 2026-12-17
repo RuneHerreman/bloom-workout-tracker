@@ -1,3 +1,4 @@
+import { locale } from "../../i18n/index.ts";
 // Axis maths for the chart kit: clean value ticks and date ticks.
 
 const DAY = 86_400_000;
@@ -38,8 +39,8 @@ export function dateTicks(from: number, to: number, count = 5): number[] {
 /** "8 Dec" for short spans, "Dec" for long ones, with the year on the first tick of a year: "Jan ’26". */
 export function dateTickLabel(t: number, prev: number | undefined, span: number): string {
     const d = new Date(t);
-    if (span <= 100 * DAY) return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    const month = d.toLocaleDateString("en-GB", { month: "short" });
+    if (span <= 100 * DAY) return d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
+    const month = d.toLocaleDateString(locale(), { month: "short" });
     const yearChanged = prev === undefined ? span > 330 * DAY : new Date(prev).getFullYear() !== d.getFullYear();
     return yearChanged ? `${month} ’${String(d.getFullYear()).slice(2)}` : month;
 }

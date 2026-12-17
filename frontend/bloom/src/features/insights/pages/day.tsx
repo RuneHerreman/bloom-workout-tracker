@@ -26,6 +26,7 @@ import { toMs } from "../range.ts";
 import { metricPath, type MetricDef } from "../metrics.ts";
 import { dayLabel, fmt, rangeProps, usePeriod, type Period } from "./shared.ts";
 import Picker from "./Picker.tsx";
+import { locale } from "../../../i18n/index.ts";
 
 /** A year back is enough to find the latest day to open on. */
 const LOOK_BACK = 365;
@@ -80,7 +81,7 @@ const pickDay = (p: Period, days: string[]) => p.day ?? days.reduce<string | nul
 const pending = (loading: boolean, error: string | null): MetricModel => ({ ...loadingModel("Day"), loading, error });
 
 const localDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE");
-const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const hhmm = (d: Date) => d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
 // ── Food ─────────────────────────────────────────────────────────────────────
 

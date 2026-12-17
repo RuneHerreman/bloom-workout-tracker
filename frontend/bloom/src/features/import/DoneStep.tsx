@@ -3,6 +3,7 @@ import type { ImportResult } from "../logbook/api.ts";
 import Button from "../../components/ui/Button.tsx";
 import UndoImport from "./UndoImport.tsx";
 import Card from "../../components/ui/Card.tsx";
+import { locale } from "../../i18n/index.ts";
 
 export interface Done {
     result: ImportResult;
@@ -12,7 +13,7 @@ export interface Done {
 }
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 const fmtDay = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
     return fmtDate(new Date(y, m - 1, d));

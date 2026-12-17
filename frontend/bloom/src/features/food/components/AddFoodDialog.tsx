@@ -35,6 +35,7 @@ import { MealOffers, PlateExtras } from "./Recommendations.tsx";
 import Select from "../../../components/ui/Select.tsx";
 import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
+import { locale } from "../../../i18n/index.ts";
 
 interface AddFoodDialogProps {
     date: string;
@@ -519,7 +520,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     <button ref={whenButton} type="button" className="food-sheet-time-btn" aria-haspopup="dialog" aria-expanded={when}
                         onClick={() => setWhen(o => !o)}>
                         <b>{timeValue(at)}</b>
-                        <span className="food-sheet-day">{new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                        <span className="food-sheet-day">{new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" })}</span>
                         <span className="sr-only">, change the day or time</span>
                     </button>
                 </span>

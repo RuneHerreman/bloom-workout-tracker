@@ -1,3 +1,4 @@
+import { locale } from "../i18n/index.ts";
 export type WorkoutFilterType = "Cardio" | "Strength" | "Plyometric";
 
 export function dominantType(sets: { type: string }[]): "cardio" | "strength" | "plyometric" | "mix" {
@@ -34,7 +35,7 @@ export function displayDuration(raw: string | null): string {
 /** "5 Dec 2026": day first, like every other date in Bloom; the year is left out when it's this year. */
 export function formatDate(isoString: string): string {
     const d = new Date(isoString);
-    return d.toLocaleDateString("en-GB", {
+    return d.toLocaleDateString(locale(), {
         day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}),
     });
 }
@@ -85,7 +86,7 @@ export function withDate(isoString: string, dateInput: string): string {
 }
 
 export function formatWorkoutDate(date: Date): string {
-    return date.toLocaleDateString("en-GB", {
+    return date.toLocaleDateString(locale(), {
         weekday: "long", day: "numeric", month: "long", year: "numeric",
     });
 }

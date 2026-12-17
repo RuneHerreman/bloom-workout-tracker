@@ -19,6 +19,7 @@ import { getLeaderboard, metricValue, METRICS, type Leaderboard, type Leaderboar
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import "./leaderboard.css";
+import { locale } from "../../i18n/index.ts";
 
 interface Ranked extends LeaderboardEntry {
     rank: number;
@@ -32,11 +33,11 @@ const PODIUM = 3;
 const formatValue = (value: number, metric: LeaderboardMetric) => metric === "volume" ? formatKg(value) : formatNumber(value, 0);
 
 function monthLabel(year: number, month: number): string {
-    return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale(), { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 const monthOnly = (year: number, month: number) =>
-    new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+    new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale(), { month: "long", timeZone: "UTC" });
 
 /** Everything the leaderboard shares about one person this month, with their place in each ranking. */
 function PersonStats({ person, entries }: { person: LeaderboardEntry; entries: LeaderboardEntry[] }) {

@@ -9,6 +9,7 @@ import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
+import { locale } from "../../i18n/index.ts";
 
 interface AppsSectionProps {
     strava: StravaStatus | null;
@@ -20,7 +21,7 @@ interface AppsSectionProps {
     handleStravaImport: () => void;
 }
 
-const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const date = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 
 /** Apps Bloom pulls data from: one row each, logo, status and its buttons. */
 function AppsSection({

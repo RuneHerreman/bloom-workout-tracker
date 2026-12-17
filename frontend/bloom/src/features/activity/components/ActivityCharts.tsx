@@ -7,6 +7,7 @@ import {
 import { zoneColourVar } from "../../zones/zones.ts";
 import type { Range } from "../rangeStats.ts";
 import StackedChart, { type ChartBand, type ChartSpec } from "./StackedChart.tsx";
+import { locale } from "../../../i18n/index.ts";
 
 export type XAxisMode = "distance" | "time";
 
@@ -93,7 +94,7 @@ function ActivityCharts({ streams, cursor, onCursor, selection, onSelect }: Prop
     const backdrop = hasValues(streams.eleM) ? streams.eleM : null;
     // The clock time of the cursor, from the start and the seconds into the activity: when it happened, not only how far in.
     const clockAt = (i: number) => streams.timeS?.[i] != null
-        ? new Date(new Date(streams.startedAt).getTime() + streams.timeS[i]! * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+        ? new Date(new Date(streams.startedAt).getTime() + streams.timeS[i]! * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })
         : null;
     const at = cursor != null ? clockAt(cursor) : null;
 

@@ -5,6 +5,7 @@ import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
 import PasswordInput from "./PasswordInput.tsx";
 import Select from "../../../components/ui/Select.tsx";
+import { t } from "../../../i18n/index.ts";
 
 /** "31/12/1990" (or . or -) to "1990-12-31"; empty when it isn't a real past date. */
 function parseBirthDate(text: string): string {
@@ -37,7 +38,7 @@ function SignupCredentials() {
 
     const checkPasswordMatch = useCallback(() => {
         if (password !== passwordAgain) {
-            setErrorMessage("Passwords do not match");
+            setErrorMessage(t("Passwords do not match"));
             return false;
         }
         setErrorMessage("");
@@ -55,7 +56,7 @@ function SignupCredentials() {
         e.preventDefault();
         if (!checkPasswordMatch()) return;
         if (!birthDate) {
-            setErrorMessage("Enter your date of birth as DD/MM/YYYY");
+            setErrorMessage(t("Enter your date of birth as DD/MM/YYYY"));
             return;
         }
         try {
@@ -67,7 +68,7 @@ function SignupCredentials() {
             navigate("/dashboard");
         } catch (error) {
             const apiError = error as ApiError;
-            setErrorMessage(apiError.error || "Registration failed");
+            setErrorMessage(apiError.error || t("Registration failed"));
         }
     };
 
@@ -82,8 +83,8 @@ function SignupCredentials() {
         <>
             {step === 1 && (
                 <section id="login" className="loginsignup-form">
-                    <h1>Sign up</h1>
-                    <p>Track your training, food and health in one place.</p>
+                    <h1>{t("Sign up")}</h1>
+                    <p>{t("Track your training, food and health in one place.")}</p>
                     <form onSubmit={handleNextStep}>
                         <div>
                             <label htmlFor="email"></label>
@@ -92,7 +93,7 @@ function SignupCredentials() {
                                 id="email"
                                 name="email"
                                 autoComplete="username"
-                                placeholder="Email"
+                                placeholder={t("Email")}
                                 value={email}
                                 required
                                 onChange={(e) => setEmail(e.target.value)}>
@@ -103,7 +104,7 @@ function SignupCredentials() {
                             <PasswordInput
                                 id="password"
                                 autoComplete="new-password"
-                                placeholder="Password"
+                                placeholder={t("Password")}
                                 value={password}
                                 required
                                 onChange={(e) => setPassword(e.target.value)}
@@ -114,7 +115,7 @@ function SignupCredentials() {
                             <PasswordInput
                                 id="password-check"
                                 autoComplete="new-password"
-                                placeholder="Repeat password"
+                                placeholder={t("Repeat password")}
                                 value={passwordAgain}
                                 required
                                 onChange={(e) => setPasswordAgain(e.target.value)}
@@ -124,10 +125,10 @@ function SignupCredentials() {
                             <p className="error-message">{errorMessage}</p>
                         )}
                         <div id="login-action">
-                            <button type="submit">Sign up</button>
+                            <button type="submit">{t("Sign up")}</button>
                             <div>
-                                <p>Already have an account?</p>
-                                <NavLink to="/login">Log in</NavLink>
+                                <p>{t("Already have an account?")}</p>
+                                <NavLink to="/login">{t("Log in")}</NavLink>
                             </div>
                         </div>
                     </form>
@@ -136,27 +137,27 @@ function SignupCredentials() {
 
             {step === 2 && (
                 <section id="onboarding" className="loginsignup-form">
-                    <h1>Tell us about yourself</h1>
-                    <p>Used for your calorie targets and charts. You can change it later.</p>
+                    <h1>{t("Tell us about yourself")}</h1>
+                    <p>{t("Used for your calorie targets and charts. You can change it later.")}</p>
                     <form onSubmit={handleSignUp}>
                         <div>
                             <div>
-                                <label htmlFor="firstName">First name</label>
+                                <label htmlFor="firstName">{t("First name")}</label>
                                 <input
                                     type="text"
                                     id="firstName"
-                                    placeholder="First name"
+                                    placeholder={t("First name")}
                                     maxLength={100}
                                     required
                                     onChange={(e) => setFirstName(e.target.value)}>
                                 </input>
                             </div>
                             <div>
-                                <label htmlFor="lastName">Last name</label>
+                                <label htmlFor="lastName">{t("Last name")}</label>
                                 <input
                                     type="text"
                                     id="lastName"
-                                    placeholder="Last name"
+                                    placeholder={t("Last name")}
                                     maxLength={100}
                                     required
                                     onChange={(e) => setLastName(e.target.value)}>
@@ -164,12 +165,12 @@ function SignupCredentials() {
                             </div>
                         </div>
                         <div>
-                            <label htmlFor="username">What do you want to be called?</label>
+                            <label htmlFor="username">{t("What do you want to be called?")}</label>
                             <input
                                 type="text"
                                 id="username"
                                 autoComplete="nickname"
-                                placeholder="Username"
+                                placeholder={t("Username")}
                                 maxLength={50}
                                 required
                                 onChange={(e) => setUsername(e.target.value)}>
@@ -177,11 +178,11 @@ function SignupCredentials() {
                         </div>
                         <div>
                             <div>
-                                <label htmlFor="weight">Your weight? (kg)</label>
+                                <label htmlFor="weight">{t("Your weight? (kg)")}</label>
                                 <input
                                     type="number"
                                     id="weight"
-                                    placeholder="Weight (kg)"
+                                    placeholder={t("Weight (kg)")}
                                     min="0"
                                     max="500"
                                     step="0.1"
@@ -190,11 +191,11 @@ function SignupCredentials() {
                                 </input>
                             </div>
                             <div>
-                                <label htmlFor="height">Your height? (cm)</label>
+                                <label htmlFor="height">{t("Your height? (cm)")}</label>
                                 <input
                                     type="number"
                                     id="height"
-                                    placeholder="Height (cm)"
+                                    placeholder={t("Height (cm)")}
                                     min="0"
                                     max="300"
                                     required
@@ -203,11 +204,11 @@ function SignupCredentials() {
                             </div>
                         </div>
                         <div>
-                            <label htmlFor="activeDays">How many days per week do you want to exercise?</label>
+                            <label htmlFor="activeDays">{t("How many days per week do you want to exercise?")}</label>
                             <input
                                 type="number"
                                 id="activeDays"
-                                placeholder="Days per week"
+                                placeholder={t("Days per week")}
                                 min="0"
                                 max="7"
                                 required
@@ -215,13 +216,13 @@ function SignupCredentials() {
                             </input>
                         </div>
                         <div>
-                            <label htmlFor="birthDate">Date of birth</label>
+                            <label htmlFor="birthDate">{t("Date of birth")}</label>
                             <input
                                 type="text"
                                 id="birthDate"
                                 inputMode="numeric"
                                 autoComplete="bday"
-                                placeholder="DD/MM/YYYY"
+                                placeholder={t("DD/MM/YYYY")}
                                 maxLength={10}
                                 required
                                 value={birthText}
@@ -232,13 +233,13 @@ function SignupCredentials() {
                                 }} />
                         </div>
                         <div>
-                            <label htmlFor="sex">Sex</label>
+                            <label htmlFor="sex">{t("Sex")}</label>
                             <Select bare id="sex" value={sex} onChange={v => setSex(v as Sex | "")}
-                                options={[{ value: "", label: "Prefer not to say" }, { value: "Male", label: "Male" }, { value: "Female", label: "Female" }]} />
+                                options={[{ value: "", label: t("Prefer not to say") }, { value: "Male", label: t("Male") }, { value: "Female", label: t("Female") }]} />
                         </div>
                         <p className="error-message">{errorMessage}</p>
                         <div id="login-action">
-                            <button type="submit">Continue</button>
+                            <button type="submit">{t("Continue")}</button>
                         </div>
                     </form>
                 </section>
