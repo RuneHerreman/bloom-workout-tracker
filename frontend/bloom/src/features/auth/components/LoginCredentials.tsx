@@ -4,6 +4,7 @@ import { login } from "../api.ts";
 import { useAuth } from "../../../context/AuthContext.tsx";
 import type { ApiError } from "../../../assets/js/data/apiClient.ts";
 import PasswordInput from "./PasswordInput.tsx";
+import { t } from "../../../i18n/index.ts";
 
 function LoginCredentials() {
     const [email, setEmail] = useState("");
@@ -21,15 +22,15 @@ function LoginCredentials() {
             navigate("/dashboard");
         } catch (err) {
             const apiError = err as ApiError;
-            setErrorMessage(apiError.error || "Login failed");
+            setErrorMessage(apiError.error || t("Login failed"));
         }
     };
 
     return(
         <section id="login" className="loginsignup-form">
-            <h1>Log in</h1>
-            <p>Welcome back.</p>
-            {passwordReset && <p className="auth-notice" role="status">Your password is changed. Log in with the new one.</p>}
+            <h1>{t("Log in")}</h1>
+            <p>{t("Welcome back.")}</p>
+            {passwordReset && <p className="auth-notice" role="status">{t("Your password is changed. Log in with the new one.")}</p>}
             <form onSubmit={handleLogin}>
                 <div>
                     <label htmlFor="email"></label>
@@ -40,7 +41,7 @@ function LoginCredentials() {
                         autoComplete="username"
                         required
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Email">
+                        placeholder={t("Email")}>
                     </input>
                 </div>
                 <div>
@@ -48,20 +49,20 @@ function LoginCredentials() {
                     <PasswordInput
                         id="password"
                         autoComplete="current-password"
-                        placeholder="Password"
+                        placeholder={t("Password")}
                         required
                         onChange={(e) => setPassword(e.target.value)}
                     />
                 </div>
                 {errorMessage && <p className="error-message" role="alert">{errorMessage}</p>}
                 <div id="login-checks">
-                    <Link to="/forgot-password">Forgot password?</Link>
+                    <Link to="/forgot-password">{t("Forgot password?")}</Link>
                 </div>
                 <div id="login-action">
-                    <button type="submit">Log In</button>
+                    <button type="submit">{t("Log In")}</button>
                     <div>
-                        <p>No account yet?</p>
-                        <NavLink to="/signup">Sign up</NavLink>
+                        <p>{t("No account yet?")}</p>
+                        <NavLink to="/signup">{t("Sign up")}</NavLink>
                     </div>
                 </div>
             </form>

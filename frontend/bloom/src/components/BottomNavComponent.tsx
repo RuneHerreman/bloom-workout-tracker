@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext.tsx";
 import { usePreferences } from "../context/PreferencesContext.tsx";
 import { prefetchRoute } from "../routePrefetch.ts";
 import { visibleGroups } from "./navigation.ts";
+import { t } from "../i18n/index.ts";
 
 function tabClass({ isActive }: { isActive: boolean }) {
     return `tab-item${isActive ? " active" : ""}`;
@@ -59,27 +60,27 @@ export default function MobileNavComponent() {
 
     const go = (to: string, state?: unknown) => () => { close(); navigate(to, { state }); };
     const actions: LogAction[] = [
-        { label: "Workout", hint: "Start a session", icon: Dumbbell, go: go("/logbook", { openStart: true }) },
+        { label: t("Workout"), hint: t("Start a session"), icon: Dumbbell, go: go("/logbook", { openStart: true }) },
         ...(nutritionOn ? [
-            { label: "Food", hint: "Search or add", icon: Apple, go: go("/food", { addFood: true }) },
-            { label: "Scan", hint: "A barcode", icon: ScanBarcode, go: go("/food", { addFood: true, scan: true }) },
+            { label: t("Food"), hint: t("Search or add"), icon: Apple, go: go("/food", { addFood: true }) },
+            { label: t("Scan"), hint: t("A barcode"), icon: ScanBarcode, go: go("/food", { addFood: true, scan: true }) },
         ] : []),
-        { label: "Weight", hint: "Today's weigh-in", icon: Scale, go: go("/dashboard", { logWeight: true }) },
+        { label: t("Weight"), hint: t("Today's weigh-in"), icon: Scale, go: go("/dashboard", { logWeight: true }) },
     ];
 
     return (
         <>
-            <nav className="tab-bar" aria-label="Main">
+            <nav className="tab-bar" aria-label={t("Main")}>
                 <NavLink to="/dashboard" className={tabClass} onPointerDown={() => prefetchRoute("/dashboard")} onClick={close}>
-                    <LayoutDashboard size={20} aria-hidden /><span>Home</span>
+                    <LayoutDashboard size={20} aria-hidden /><span>{t("Home")}</span>
                 </NavLink>
                 <NavLink to="/logbook" className={tabClass} onPointerDown={() => prefetchRoute("/logbook")} onClick={close}>
-                    <BookOpen size={20} aria-hidden /><span>Logbook</span>
+                    <BookOpen size={20} aria-hidden /><span>{t("Logbook")}</span>
                 </NavLink>
                 <button
                     type="button"
                     className={`tab-log${sheet === "log" ? " open" : ""}`}
-                    aria-label="Log"
+                    aria-label={t("Log")}
                     aria-expanded={sheet === "log"}
                     aria-controls="log-sheet"
                     onClick={() => toggleSheet("log")}
@@ -87,7 +88,7 @@ export default function MobileNavComponent() {
                     <Plus size={24} aria-hidden />
                 </button>
                 <NavLink to={fourth.to} className={tabClass} onPointerDown={() => prefetchRoute(fourth.to)} onClick={close}>
-                    <fourth.icon size={20} aria-hidden /><span>{fourth.label}</span>
+                    <fourth.icon size={20} aria-hidden /><span>{t(fourth.label)}</span>
                 </NavLink>
                 <button
                     type="button"
@@ -96,14 +97,14 @@ export default function MobileNavComponent() {
                     aria-controls="more-sheet"
                     onClick={() => toggleSheet("more")}
                 >
-                    {sheet === "more" ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}<span>More</span>
+                    {sheet === "more" ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}<span>{t("More")}</span>
                 </button>
             </nav>
 
             {sheet && <div className="more-backdrop" onClick={close} />}
 
             <div id="log-sheet" className={`more-sheet log-sheet${sheet === "log" ? " open" : ""}`} aria-hidden={sheet !== "log"}>
-                <p className="more-title">Log</p>
+                <p className="more-title">{t("Log")}</p>
                 <div className="log-actions">
                     {actions.map(a => (
                         <button key={a.label} type="button" className="log-action" onClick={a.go}>
@@ -118,23 +119,23 @@ export default function MobileNavComponent() {
             <div id="more-sheet" className={`more-sheet${sheet === "more" ? " open" : ""}`} aria-hidden={sheet !== "more"}>
                 {groups.map(g => (
                     <div key={g.title ?? "top"} className="more-group">
-                        {g.title && <p className="more-title">{g.title}</p>}
+                        {g.title && <p className="more-title">{t(g.title)}</p>}
                         <div className="more-grid">
                             {g.pages.map(p => (
                                 <NavLink key={p.to} to={p.to} className="more-item" onClick={close}>
-                                    <p.icon size={18} aria-hidden /> {p.short ?? p.label}
+                                    <p.icon size={18} aria-hidden /> {t(p.short ?? p.label)}
                                 </NavLink>
                             ))}
                         </div>
                     </div>
                 ))}
                 <div className="more-row">
-                    <NavLink to="/profile" className="more-item" onClick={close}><UserRound size={18} aria-hidden /> {user?.username ?? "Profile"}</NavLink>
+                    <NavLink to="/profile" className="more-item" onClick={close}><UserRound size={18} aria-hidden /> {user?.username ?? t("Profile")}</NavLink>
                     <button type="button" className="more-item" onClick={toggle}>
-                        {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {dark ? "Light mode" : "Dark mode"}
+                        {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />} {dark ? t("Light mode") : t("Dark mode")}
                     </button>
                     <button type="button" className="more-item danger" onClick={logout}>
-                        <LogOut size={18} aria-hidden /> Log out
+                        <LogOut size={18} aria-hidden /> {t("Log out")}
                     </button>
                 </div>
             </div>

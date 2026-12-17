@@ -2,6 +2,7 @@
 // yyyy-MM-dd strings, weeks start on Monday (like the server's series).
 
 import { shiftDate } from "../food/timeline.ts";
+import { locale } from "../../i18n/index.ts";
 
 export type RangeKey = "1D" | "1W" | "1M" | "3M" | "1Y" | "All";
 /** Same names as the server's InsightBucket. */
@@ -69,8 +70,8 @@ export function windowLabel(from: string, to: string): string {
     const a = toDate(from), b = toDate(to);
     const thisYear = new Date().getFullYear();
     const yearOf = (d: Date) => (a.getFullYear() !== b.getFullYear() || d.getFullYear() !== thisYear ? "numeric" : undefined);
-    const end = b.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: yearOf(b) });
-    const start = a.toLocaleDateString("en-GB", {
+    const end = b.toLocaleDateString(locale(), { day: "numeric", month: "short", year: yearOf(b) });
+    const start = a.toLocaleDateString(locale(), {
         day: "numeric", month: a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? undefined : "short",
         year: a.getFullYear() !== b.getFullYear() ? "numeric" : undefined,
     });
@@ -104,9 +105,9 @@ export const bucketMs = (bucket: Bucket) => (bucket === "Day" ? 1 : bucket === "
 /** What a point covers, for the header while you scrub: "Tue 8 Dec", "Week of 7 Dec", "December 2026". */
 export function bucketLabel(start: string, bucket: Bucket): string {
     const d = toDate(start);
-    if (bucket === "Month") return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
-    return bucket === "Week" ? `Week of ${day}` : `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${day}`;
+    if (bucket === "Month") return d.toLocaleDateString(locale(), { month: "long", year: "numeric" });
+    const day = d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+    return bucket === "Week" ? `Week of ${day}` : `${d.toLocaleDateString(locale(), { weekday: "short" })} ${day}`;
 }
 
 /**

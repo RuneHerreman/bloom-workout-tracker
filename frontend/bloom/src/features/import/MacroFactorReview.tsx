@@ -3,11 +3,12 @@ import type { ParsedMacroFactor } from "../export/macroFactorImport.ts";
 import Button from "../../components/ui/Button.tsx";
 import StatGrid from "../../components/ui/StatGrid.tsx";
 import Card from "../../components/ui/Card.tsx";
+import { locale } from "../../i18n/index.ts";
 
 const plural = (n: number, w: string) => `${n.toLocaleString("en-GB")} ${w}${n === 1 ? "" : "s"}`;
 const fmtDay = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return new Date(y, m - 1, d).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 };
 const whole = (n: number) => Math.round(n).toLocaleString("en-GB");
 

@@ -1,3 +1,4 @@
+import { locale } from "../../../i18n/index.ts";
 // Time and value axes shared by the Insights line charts.
 
 const DAY = 86_400_000;
@@ -21,8 +22,8 @@ export function timeTicks(start: Date, end: Date): number[] {
 /** Month ticks carry the year on the first tick and whenever it changes: "Oct '24  Feb '25  Jun  Oct". */
 export function formatTick(t: number, prev: number | undefined, spanDays: number): string {
     const d = new Date(t);
-    if (spanDays <= 70) return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    const month = d.toLocaleDateString("en-GB", { month: "short" });
+    if (spanDays <= 70) return d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
+    const month = d.toLocaleDateString(locale(), { month: "short" });
     const showYear = spanDays > 300 && (prev === undefined || new Date(prev).getFullYear() !== d.getFullYear());
     return showYear ? `${month} ’${String(d.getFullYear()).slice(2)}` : month;
 }

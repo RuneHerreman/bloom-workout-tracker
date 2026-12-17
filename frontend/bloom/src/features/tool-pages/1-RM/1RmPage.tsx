@@ -20,6 +20,7 @@ import Card from "../../../components/ui/Card.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
+import { locale } from "../../../i18n/index.ts";
 
 const TABLE_REPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
 /** Rows most people rarely plan for: still shown, but quieter. */
@@ -32,8 +33,8 @@ const STEP_KEY = "bloom.1rm.step";
 
 const fmtKg = (n: number) => `${round1(n).toLocaleString("en-GB")} kg`;
 const fmtStep = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const fmtShortDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const fmtDate = (d: string) => new Date(d).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+const fmtShortDate = (d: string) => new Date(d).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const fmtSet = (s: BestSet) => `${round1(s.weightKg)} kg × ${s.reps}${s.rir ? ` @ ${s.rir} RIR` : ""}`;
 
 /** Parses a number field; empty or junk is null so the result can say what's missing. */

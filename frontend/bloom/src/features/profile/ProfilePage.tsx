@@ -14,6 +14,7 @@ import type { StravaStatus } from "../strava/api.ts";
 import ExportOverlay from "../export/ExportOverlay.tsx";
 import SettingsSection from "../settings/SettingsSection.tsx";
 import HealthImportCard from "../health/HealthImportCard.tsx";
+import LanguageSection from "../settings/LanguageSection.tsx";
 import ZonesSection from "../zones/ZonesSection.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import TestEmailSection from "../settings/TestEmailSection.tsx";
@@ -298,6 +299,7 @@ function ProfilePage() {
                     </>}
 
                     {section === "preferences" && <>
+                        <LanguageSection />
                         <SettingsSection group="modules" id="features" />
                         <SettingsSection group="feedback" id="feedback" />
                         <SettingsSection group="prompts" id="prompts" />

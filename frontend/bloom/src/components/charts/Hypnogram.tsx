@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import "./charts.css";
+import { locale } from "../../i18n/index.ts";
 
 export interface HypnogramRow {
     key: string;
@@ -31,7 +32,7 @@ interface HypnogramProps {
 
 const PAD = { top: 6, right: 52, bottom: 26, left: 4 };
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const clock = (ms: number) => new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
 /**
  * A night over time: one row per sleep stage, each stretch a block in its row, thin steps between them. Hover, drag

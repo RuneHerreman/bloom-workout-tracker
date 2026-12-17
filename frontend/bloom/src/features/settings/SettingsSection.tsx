@@ -11,6 +11,7 @@ import SettingRow from "../../components/ui/SettingRow.tsx";
 import Select from "../../components/ui/Select.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import { Check } from "lucide-react";
+import { t } from "../../i18n/index.ts";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -27,7 +28,7 @@ function useSave(def: SettingDef) {
             forgetSeries();
             if (which.key === "showOnLeaderboard" || which.key === "leaderboard") clearLeaderboardCache();
         } catch {
-            setError(`Couldn't save "${which.label}". Try again.`);
+            setError(t("Couldn't save \"{name}\". Try again.", { name: t(which.label) }));
         } finally {
             setSaving(false);
         }
@@ -42,16 +43,16 @@ function Setting({ def }: { def: SettingDef }) {
     const off = !loaded || saving;
 
     if (def.kind === "switch") {
-        return <><SettingRow label={def.label} hint={def.hint} checked={value === true} onChange={v => save(v)} disabled={off} />{error && <p className="ui-field-hint error" role="alert">{error}</p>}</>;
+        return <><SettingRow label={t(def.label)} hint={def.hint && t(def.hint)} checked={value === true} onChange={v => save(v)} disabled={off} />{error && <p className="ui-field-hint error" role="alert">{error}</p>}</>;
     }
     return (
         <>
-            <SettingRow label={def.label} hint={def.hint} control={id => def.kind === "choice" ? (
+            <SettingRow label={t(def.label)} hint={def.hint && t(def.hint)} control={id => def.kind === "choice" ? (
                 <Select size="sm" aria-labelledby={id} value={String(value)} disabled={off} onChange={v => save(Number(v))}
-                    options={def.options?.map(o => ({ value: String(o.value), label: o.label })) ?? []} />
+                    options={def.options?.map(o => ({ value: String(o.value), label: t(o.label) })) ?? []} />
             ) : (
                 <Select size="sm" aria-labelledby={id} value={value as PromptFrequency} disabled={off} onChange={v => save(v)}
-                    options={FREQUENCIES.map(f => ({ value: f.value, label: f.label }))} />
+                    options={FREQUENCIES.map(f => ({ value: f.value, label: t(f.label) }))} />
             )} />
             {error && <p className="ui-field-hint error" role="alert">{error}</p>}
         </>
@@ -67,12 +68,12 @@ function TimelineSetting({ from, to }: { from: SettingDef; to: SettingDef }) {
     const off = !loaded || saving;
     return (
         <>
-            <SettingRow label="Food timeline" control={
+            <SettingRow label={t("Food timeline")} control={
                 <span className="settings-range">
-                    <Select size="sm" aria-label="Food timeline starts at" value={String(start)} disabled={off} onChange={v => save(Number(v), from)}
+                    <Select size="sm" aria-label={t("Food timeline starts at")} value={String(start)} disabled={off} onChange={v => save(Number(v), from)}
                         options={HOURS.map(h => ({ value: String(h), label: hourLabel(h), disabled: h >= end }))} />
                     <span aria-hidden>–</span>
-                    <Select size="sm" aria-label="Food timeline ends at" value={String(end)} disabled={off} onChange={v => save(Number(v), to)}
+                    <Select size="sm" aria-label={t("Food timeline ends at")} value={String(end)} disabled={off} onChange={v => save(Number(v), to)}
                         options={HOURS.map(h => ({ value: String(h), label: hourLabel(h), disabled: h <= start }))} />
                 </span>
             } />
@@ -102,19 +103,19 @@ function InsightTopics() {
         setSaving(true);
         setError(null);
         try {
-            await update({ feedback: { mutedInsightTopics: muted.includes(topic) ? muted.filter(t => t !== topic) : [...muted, topic] } });
+            await update({ feedback: { mutedInsightTopics: muted.includes(topic) ? muted.filter(m => m !== topic) : [...muted, topic] } });
             forgetSeries();
         } catch {
-            setError("Couldn't save the insight topics. Try again.");
+            setError(t("Couldn't save the insight topics. Try again."));
         } finally {
             setSaving(false);
         }
     }
 
     return (
-        <div className="settings-sub" role="group" aria-label="Insights about">
-            {INSIGHT_TOPICS.filter(t => (!t.health || preferences.modules.healthData) && (!t.nutrition || preferences.modules.nutrition) && (!t.cardio || preferences.modules.cardio)).map(t => (
-                <Chip key={t.topic} icon={!muted.includes(t.topic) ? <Check size={13} aria-hidden /> : undefined} selected={!muted.includes(t.topic)} disabled={!loaded || saving} onClick={() => toggle(t.topic)}>{t.label}</Chip>
+        <div className="settings-sub" role="group" aria-label={t("Insights about")}>
+            {INSIGHT_TOPICS.filter(x => (!x.health || preferences.modules.healthData) && (!x.nutrition || preferences.modules.nutrition) && (!x.cardio || preferences.modules.cardio)).map(topic => (
+                <Chip key={topic.topic} icon={!muted.includes(topic.topic) ? <Check size={13} aria-hidden /> : undefined} selected={!muted.includes(topic.topic)} disabled={!loaded || saving} onClick={() => toggle(topic.topic)}>{t(topic.label)}</Chip>
             ))}
             {error && <p className="ui-field-hint error" role="alert">{error}</p>}
         </div>
@@ -132,7 +133,7 @@ function SettingsSection({ group, id }: { group: SettingDef["group"]; id: string
 
     return (
         <Card as="section" className="profile-section" id={id}>
-            <CardHeader title={meta.title} subtitle={group === "modules" ? meta.description : undefined} />
+            <CardHeader title={t(meta.title)} subtitle={group === "modules" ? t(meta.description) : undefined} />
             <div className="settings-rows">
                 {defs.map(def => (
                     <Fragment key={`${def.group}.${def.key}`}>

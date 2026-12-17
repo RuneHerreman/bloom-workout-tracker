@@ -7,6 +7,7 @@ import Segmented from "../../../components/general/Segmented.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Legend from "../../../components/ui/Legend.tsx";
 import type { BestSet } from "./liftHistory.ts";
+import { locale } from "../../../i18n/index.ts";
 
 export const RANGES = [
     { key: "3m", label: "3m", days: 91 },
@@ -22,7 +23,7 @@ const ALPHA = 0.3;
 
 interface Row { t: number; value: number; trend: number; best: number; record: boolean; set: BestSet }
 
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: string) => new Date(d).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 const fmtSet = (s: BestSet) => `${round1(s.weightKg)} kg × ${s.reps}${s.rir ? ` @ ${s.rir} RIR` : ""}`;
 
 /**

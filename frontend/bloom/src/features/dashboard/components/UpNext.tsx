@@ -3,10 +3,11 @@ import { PlayIcon } from "lucide-react";
 import MoreLink from "../../../components/ui/MoreLink.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { RESTED_DAYS, type MuscleRest, type UpNext as UpNextData } from "../transforms.ts";
+import { locale } from "../../../i18n/index.ts";
 
 function sinceLastDone(iso: string | null): string {
     if (!iso) return "Not done yet";
-    return `Last ${new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+    return `Last ${new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short" })}`;
 }
 
 const MAX_NAMED = 3;

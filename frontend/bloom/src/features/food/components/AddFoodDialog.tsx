@@ -35,6 +35,7 @@ import { MealOffers, PlateExtras } from "./Recommendations.tsx";
 import Select from "../../../components/ui/Select.tsx";
 import { FoodName, KcalMark, NUTRIENT_ROWS } from "./Macro.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
+import { locale } from "../../../i18n/index.ts";
 
 interface AddFoodDialogProps {
     date: string;
@@ -183,8 +184,8 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     const targets = date === initialDate ? pageTargets : elsewhere?.targets ?? null;
     const dayTotals = date === initialDate ? pageTotals : elsewhere?.totals ?? sumNutrients([]);
     const scanning = useMemo(canScanBarcodes, []);
-    // MacroFactor's order: Scan first (where there's a camera), then Search, Quick add, Library.
-    const [tab, setTab] = useState<"scan" | "foods" | "quick" | "library">(scan && scanning ? "scan" : "foods");
+    // MacroFactor's order: Scan first (where there's a camera), then Search, Describe, Quick add, Library.
+    const [tab, setTab] = useState<"scan" | "foods" | "describe" | "quick" | "library">(scan && scanning ? "scan" : "foods");
     const [libKind, setLibKind] = useState<"recipes" | "foods" | "meals">("foods");
     const [libSort, setLibSort] = useState<LibrarySort>("created");
     const [libFilter, setLibFilter] = useState("");
@@ -504,6 +505,11 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
         : step.kind === "quick-edit" ? () => setStep({ kind: "plate" })
         : step.kind === "amount" || step.kind === "plate" ? () => setStep({ kind: "pick" }) : undefined;
     const plateSum = { count: plate.length, kcal: plateTotals.kcal };
+    const logButton = plate.length > 0 && (
+        <Button variant="primary" className="food-dock-log" disabled={logging} onClick={() => logAll()}>
+            {`Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
+        </Button>
+    );
 
     return (
         <Overlay title={title} onClose={onClose} panelClassName="food-dialog food-sheet">
@@ -514,7 +520,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                     <button ref={whenButton} type="button" className="food-sheet-time-btn" aria-haspopup="dialog" aria-expanded={when}
                         onClick={() => setWhen(o => !o)}>
                         <b>{timeValue(at)}</b>
-                        <span className="food-sheet-day">{new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                        <span className="food-sheet-day">{new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" })}</span>
                         <span className="sr-only">, change the day or time</span>
                     </button>
                 </span>
@@ -572,6 +578,12 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                         <button type="button" role="tab" aria-selected={tab === "foods"} className="food-tab" onClick={() => setTab("foods")}>
                             <Search size={16} aria-hidden /> Search
                         </button>
+                        {/* A meal is built from picked foods, so there's nothing to describe for it. */}
+                        {describeMeal && !forMeal && (
+                            <button type="button" role="tab" aria-selected={tab === "describe"} className="food-tab" onClick={() => { setTab("describe"); setQuery(""); }}>
+                                <MessageSquareText size={16} aria-hidden /> Describe
+                            </button>
+                        )}
                         <button type="button" role="tab" aria-selected={tab === "quick"} className="food-tab" onClick={() => setTab("quick")}>
                             <Rocket size={16} aria-hidden /> Quick add
                         </button>
@@ -579,11 +591,12 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                             <BookOpen size={16} aria-hidden /> Library
                         </button>
                     </div>
-                    {/* Not a tab: it opens the meal builder (or goes back to it while foods are being picked for it). */}
-                    <button type="button" className="food-tab food-tab-action"
-                        onClick={() => { if (forMeal) { setStep({ kind: "meal" }); } else { setForMeal(true); setStep({ kind: "meal" }); } }}>
-                        <CookingPot size={16} aria-hidden /> <span className="food-tab-action-text">{forMeal ? "Back to meal" : "Create meal"}</span>
-                    </button>
+                    {/* Not a tab: the way back to the meal while foods are being picked for it. */}
+                    {forMeal && (
+                        <button type="button" className="food-tab food-tab-action" onClick={() => setStep({ kind: "meal" })}>
+                            <CookingPot size={16} aria-hidden /> <span className="food-tab-action-text">Back to meal</span>
+                        </button>
+                    )}
                 </div>
             )}
 
@@ -591,8 +604,6 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                 <div className="food-pick">
                     {loadError && <p className="food-error" role="alert">{loadError}</p>}
                     {pickError && <p className="food-error" role="alert">{pickError}</p>}
-                    {describeMeal && !q && <DescribeMeal parts={described} onParse={describe} onSearch={setQuery} initial={toDescribe} />}
-
                     {foods === null ? (
                         <p className="tool-hint">Loading your foods…</p>
                     ) : (
@@ -654,7 +665,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                                         <Button variant="secondary" icon={<Plus size={16} aria-hidden />} onClick={() => setStep({ kind: "new" })}>Add as a new food</Button>
                                         {describeMeal && !forMeal && !typedBarcode && (
                                             <Button variant="ghost" icon={<MessageSquareText size={16} aria-hidden />}
-                                                onClick={() => { setToDescribe(query.trim()); setQuery(""); setOnline(null); }}>
+                                                onClick={() => { setToDescribe(query.trim()); setQuery(""); setOnline(null); setTab("describe"); }}>
                                                 Describe it
                                             </Button>
                                         )}
@@ -701,13 +712,17 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                                 </button>
                             )}
                         </div>
-                            {plate.length > 0 && (
-                                <button type="button" className="button-component green food-primary food-dock-log" disabled={logging} onClick={() => logAll()}>
-                                    {`Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
-                                </button>
-                            )}
+                            {logButton}
                         </div>
                     </div>
+                </div>
+            )}
+
+            {step.kind === "pick" && tab === "describe" && (
+                <div className="food-pick">
+                    {plateError && <p className="food-error" role="alert">{plateError}</p>}
+                    <DescribeMeal parts={described} onParse={describe} initial={toDescribe} plated={plate.length > 0} logButton={logButton}
+                        onSearch={name => { setQuery(name); setTab("foods"); }} />
                 </div>
             )}
 
@@ -749,11 +764,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
                                 <input id="food-library-filter" type="search" value={libFilter} placeholder={`Filter ${libKind}`}
                                     onChange={e => setLibFilter(e.target.value)} />
                             </div>
-                            {plate.length > 0 && (
-                                <button type="button" className="button-component green food-primary food-dock-log" disabled={logging} onClick={() => logAll()}>
-                                    {`Log ${plate.length} ${plate.length === 1 ? "food" : "foods"}`}
-                                </button>
-                            )}
+                            {logButton}
                         </div>
                     </div>
                 </div>
