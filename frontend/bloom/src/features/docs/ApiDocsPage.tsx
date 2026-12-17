@@ -312,7 +312,7 @@ curl -X POST https://your-bloom/api/ingest/body \\
   }
 }`} />
                 <p className="docs-note">
-                    It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. A module you've turned
+                    It can read your workouts, exercise history, records, body log, health data, weekly summaries and food. With <code>write</code> it can log workouts, body weight, workout notes and food; it can't delete anything. A module you've turned
                     off in your settings is not shared. Over plain <code>http</code> (a server on your own network), add <code>"--allow-http"</code> to the arguments.
                 </p>
             </section>

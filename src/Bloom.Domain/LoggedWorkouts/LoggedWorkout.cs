@@ -118,6 +118,14 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return true;
     }
 
+    /// <summary>Adds to the note on a new line; what was there stays.</summary>
+    public void AppendNote(string addition)
+    {
+        Asserts.EnsureNotEmpty(addition);
+        Note = string.IsNullOrWhiteSpace(Note) ? addition.Trim() : $"{Note}\n{addition.Trim()}";
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+    }
+
     /// <summary>
     /// When the workout really started and ended, if that is known: from the device's recording, or from a GPS track
     /// (it starts at <see cref="LoggedAt"/> and lasts its cardio time). Null for a workout logged by hand, which is
