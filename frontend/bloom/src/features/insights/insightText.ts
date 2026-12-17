@@ -19,8 +19,8 @@ const checkIn = (what: string, more: string, less: string): PredictorText => ({
 });
 
 const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
-    HrvAboveNormal: () => ({ when: t("On days with HRV above your normal"), more: t("HRV above normal"), less: t("Other days"), axis: null }),
-    RestingHrAboveNormal: () => ({ when: t("On days with a resting heart rate above your normal"), more: t("Resting HR above normal"), less: t("Other days"), axis: null }),
+    HrvVsNormal: step => ({ when: t("With HRV over the week {value}% higher against your normal", { value: num(step ?? 5) }), more: t("HRV higher than usual"), less: t("HRV lower"), axis: t("HRV against your normal, compared with your usual, in %") }),
+    RestingHrVsNormal: step => ({ when: t("With resting heart rate over the week {value} bpm higher against your normal", { value: num(step ?? 2) }), more: t("Resting HR higher than usual"), less: t("Resting HR lower"), axis: t("Resting heart rate against your normal, compared with your usual, in bpm") }),
     LaterThanUsual: () => ({ when: t("On days you trained later than usual"), more: t("Later than usual"), less: t("Other days"), axis: null }),
     SleepLastNight: () => ({ when: t("With each extra hour of sleep the night before"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep compared with your usual, in hours") }),
     SleepThreeNights: () => ({ when: t("With each extra hour of sleep a night over three nights"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep over three nights compared with your usual, in hours") }),
@@ -33,7 +33,7 @@ const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
     KcalDayBefore: step => ({ when: t("With {value} kcal more the day before", { value: num(step ?? 250) }), more: t("More kcal than usual"), less: t("Fewer kcal"), axis: t("Energy the day before compared with your usual, in kcal") }),
     ProteinWeek: step => ({ when: t("With {value} g per kg more protein a day over the week before", { value: num(step ?? 0.2) }), more: t("More protein than usual"), less: t("Less protein"), axis: t("Protein over the week before compared with your usual, in g per kg") }),
     DeficitWeek: () => ({ when: t("After a week of eating below your expenditure"), more: t("After a week in a deficit"), less: t("Other days"), axis: null }),
-    Temperature: step => ({ when: t("With runs that felt {value} °C warmer", { value: num(step ?? 5) }), more: t("Warmer than usual"), less: "Cooler", axis: t("How warm it felt compared with your usual, in °C") }),
+    Temperature: step => ({ when: t("With runs that felt {value} °C warmer", { value: num(step ?? 5) }), more: t("Warmer than usual"), less: t("Cooler"), axis: t("How warm it felt compared with your usual, in °C") }),
     TrainingFatigue: step => ({ when: t("With training fatigue {value} points higher", { value: num(step ?? 1) }), more: t("More fatigue than usual"), less: t("Less fatigue"), axis: t("Training fatigue compared with your usual") }),
 };
 

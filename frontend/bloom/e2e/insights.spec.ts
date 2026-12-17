@@ -281,7 +281,7 @@ test.describe("predictions", () => {
 // #91: insight notes. The engine's answer is mocked: an insight needs months of data that goes together.
 test.describe("insight notes", () => {
     const insight = {
-        outcome: "Strength", predictor: "HrvAboveNormal", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
+        outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
         days: 40, groupDays: 20, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "Hrv", useful: null,
         points: Array.from({ length: 40 }, (_, i) => ({ date: `2026-${String(6 + Math.floor(i / 10)).padStart(2, "0")}-${String(1 + (i % 10) * 2).padStart(2, "0")}`, x: i % 2, y: (i % 2 ? 2 : -2) + (i % 7) - 3 })),
     };
@@ -346,7 +346,7 @@ test.describe("insight notes", () => {
             await p.getByRole("button", { name: "Dismiss this insight" }).click();
             await expect(p.getByRole("button", { name: "Don't show insights about HRV and resting heart rate" })).toBeVisible();
             await expect(p.getByRole("button", { name: "Undo" })).toBeVisible();
-            expect(JSON.parse(asked[asked.length - 1])).toMatchObject({ predictor: "HrvAboveNormal", dismissal: { low: 2.1, high: 5.8 } });
+            expect(JSON.parse(asked[asked.length - 1])).toMatchObject({ predictor: "LaterThanUsual", dismissal: { low: 2.1, high: 5.8 } });
         });
     });
 });

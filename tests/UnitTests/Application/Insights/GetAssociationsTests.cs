@@ -73,7 +73,7 @@ public sealed class GetAssociationsTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Four_percent_stronger_with_hrv_above_normal_is_found()
+    public async Task Stronger_the_higher_hrv_is_against_normal_is_found()
     {
         await StrongerWithHrv();
 
@@ -81,11 +81,38 @@ public sealed class GetAssociationsTests : ApplicationTestBase
 
         Assert.Equal("Found", r.State);
         var i = Assert.Single(r.Insights);
-        Assert.Equal(("Strength", "HrvAboveNormal", "Percent", true), (i.Outcome, i.Predictor, i.Unit, i.Better));
-        Assert.InRange(4, i.Low, i.High);
-        Assert.Equal((null, null), (i.Step, i.StepUnit));
+        Assert.Equal(("Strength", "HrvVsNormal", "Percent", true), (i.Outcome, i.Predictor, i.Unit, i.Better));
+        Assert.InRange(i.Effect, 1, 3);
+        Assert.Equal("Percent", i.StepUnit);
+        Assert.InRange(i.Step!.Value, 5, 15);
         Assert.Equal((60, Days(60).First(), LastDay), (i.Days, i.From, i.To));
-        Assert.InRange(i.GroupDays!.Value, 8, 52);
+        Assert.Null(i.GroupDays);
+    }
+
+    [Fact]
+    public async Task Days_without_a_readiness_state_are_left_out()
+    {
+        await StrongerWithHrv();
+        // Sessions from before there was any HRV: no baseline, so no state.
+        foreach (var (date, n) in Days(140).Take(30).Select((d, n) => (d, n))) Lift(date, 100 * (1 + Wobble(n)));
+
+        var i = Assert.Single((await Get())!.Insights);
+
+        Assert.Equal((60, Days(60).First()), (i.Days, i.From));
+    }
+
+    [Fact]
+    public async Task Resting_heart_rate_is_per_bpm()
+    {
+        // Ten days low, ten days high, and weaker the higher it is.
+        for (var ago = 250; ago >= 0; ago--)
+            await HeartMetricsRepository.Save(HeartMetrics.Create(_user.Id, Today.AddDays(-ago), HealthDataSource.Oura, $"r{ago}", ago / 10 % 2 == 0 ? 50 : 60, null));
+        foreach (var (date, n) in Days(60).Select((d, n) => (d, n)))
+            Lift(date, 100 * ((Today.DayNumber - date.DayNumber) / 10 % 2 == 0 ? 1.04 : 1) * (1 + Wobble(n)));
+
+        var i = Assert.Single((await Get())!.Insights);
+
+        Assert.Equal(("RestingHrVsNormal", "Bpm", false, InsightTopic.Hrv), (i.Predictor, i.StepUnit, i.Effect > 0, i.Topic));
     }
 
     [Fact]
@@ -221,8 +248,8 @@ public sealed class GetAssociationsTests : ApplicationTestBase
 
         var pace = Assert.Single((await Get())!.Insights);
 
-        Assert.Equal(("RunningPace", "HrvAboveNormal", "SecondsPerKm", true, "insights-running"), (pace.Outcome, pace.Predictor, pace.Unit, pace.Better, pace.Method));
-        Assert.InRange(pace.Effect, -18, -10);
+        Assert.Equal(("RunningPace", "HrvVsNormal", "SecondsPerKm", true, "insights-running"), (pace.Outcome, pace.Predictor, pace.Unit, pace.Better, pace.Method));
+        Assert.InRange(pace.Effect, -9, -3);
         Assert.True(pace.Low < pace.Effect && pace.Effect < pace.High);
 
         _user.UpdatePreferences(new PreferenceChanges { CardioModule = false });

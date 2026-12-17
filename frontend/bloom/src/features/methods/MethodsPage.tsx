@@ -156,7 +156,7 @@ function MethodsPage() {
                 <p>{t("How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.")}</p>
                 <h3>{t("What it's compared with")}</h3>
                 <ul>
-                    <li><b>{t("HRV and resting heart rate:")}</b>{" "}{t("days when your 7-day mean was above your normal range, against the other days.")}</li>
+                    <li><b>{t("HRV and resting heart rate:")}</b>{" "}{t("how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.")}</li>
                     <li><b>{t("Sleep:")}</b>{" "}{t("per hour more, last night and on average over three nights.")}</li>
                     <li><b>{t("Check-in:")}</b>{" "}{t("per point more, for each of the five questions.")}</li>
                     <li><b>{t("Training load:")}</b>{" "}{t("your fatigue of the day before, per one standard deviation more.")}</li>

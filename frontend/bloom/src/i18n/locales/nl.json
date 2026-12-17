@@ -3201,5 +3201,15 @@
   "Once a week": "Eén keer per week",
   "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Inzichten worden berekend uit je gegevens tot en met vorige zondag, dus ze blijven de hele week gelijk. Elke week is een nieuwe kans dat er toeval door glipt, daarom zijn de twee regels hierboven streng: in simulaties met mensen zonder echt patroon zag minder dan 1 op de 10 in een heel jaar ooit een inzicht.",
   "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Er wordt niets opgeslagen. Elk inzicht wordt opnieuw uit je gegevens berekend en kan dus veranderen of verdwijnen.",
-  "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Met deze scope kan hij ook trainingen, lichaamsgewicht, trainingsnotities en voeding loggen; verwijderen kan hij niets:"
+  "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Met deze scope kan hij ook trainingen, lichaamsgewicht, trainingsnotities en voeding loggen; verwijderen kan hij niets:",
+  "With HRV over the week {value}% higher against your normal": "Met een HRV over de week die {value}% hoger lag tegenover je normaal",
+  "HRV higher than usual": "HRV hoger dan gewoonlijk",
+  "HRV lower": "HRV lager",
+  "HRV against your normal, compared with your usual, in %": "HRV tegenover je normaal, vergeleken met gewoonlijk, in %",
+  "With resting heart rate over the week {value} bpm higher against your normal": "Met een rusthartslag over de week die {value} bpm hoger lag tegenover je normaal",
+  "Resting HR higher than usual": "Rusthartslag hoger dan gewoonlijk",
+  "Resting HR lower": "Rusthartslag lager",
+  "Resting heart rate against your normal, compared with your usual, in bpm": "Rusthartslag tegenover je normaal, vergeleken met gewoonlijk, in bpm",
+  "Cooler": "Koeler",
+  "how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.": "hoe ver je 7-daagse gemiddelde van je normaal lag, zoals op de paraatheidskaart: per standaardafwijking hoger, in % voor HRV en in bpm voor rusthartslag. Dagen met te weinig metingen daarvoor vallen weg."
 }

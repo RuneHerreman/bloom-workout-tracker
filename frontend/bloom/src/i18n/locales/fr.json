@@ -3201,5 +3201,15 @@
   "Once a week": "Une fois par semaine",
   "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Les constats sont calculés avec vos données jusqu'à dimanche dernier et restent donc les mêmes toute la semaine. Chaque semaine offre au hasard une nouvelle chance de passer, d'où la sévérité des deux règles ci-dessus : dans des simulations de personnes sans aucun vrai schéma, moins d'1 sur 10 a vu un constat en une année entière.",
   "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Rien n'est enregistré. Chaque constat est recalculé à partir de vos données, il peut donc changer ou disparaître.",
-  "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Avec cette portée, il peut aussi noter des séances, le poids, des notes de séance et l'alimentation ; il ne peut rien supprimer :"
+  "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Avec cette portée, il peut aussi noter des séances, le poids, des notes de séance et l'alimentation ; il ne peut rien supprimer :",
+  "With HRV over the week {value}% higher against your normal": "Avec une VFC sur la semaine plus élevée de {value} % par rapport à votre normale",
+  "HRV higher than usual": "VFC plus élevée que d’habitude",
+  "HRV lower": "VFC plus basse",
+  "HRV against your normal, compared with your usual, in %": "VFC par rapport à votre normale, comparée à votre habitude, en %",
+  "With resting heart rate over the week {value} bpm higher against your normal": "Avec une fréquence cardiaque au repos sur la semaine plus élevée de {value} bpm par rapport à votre normale",
+  "Resting HR higher than usual": "Fréquence au repos plus élevée que d’habitude",
+  "Resting HR lower": "Fréquence au repos plus basse",
+  "Resting heart rate against your normal, compared with your usual, in bpm": "Fréquence cardiaque au repos par rapport à votre normale, comparée à votre habitude, en bpm",
+  "Cooler": "Plus frais",
+  "how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.": "l'écart de votre moyenne sur 7 jours à votre normale, comme sur la carte de forme : par écart type de plus, en % pour la VFC et en bpm pour la fréquence au repos. Les jours sans assez de mesures sont écartés."
 }
