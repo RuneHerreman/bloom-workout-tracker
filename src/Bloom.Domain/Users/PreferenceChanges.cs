@@ -41,6 +41,8 @@ public sealed record PreferenceChanges
     public int? FoodTimelineFrom { get; init; }
     public int? FoodTimelineTo { get; init; }
     public int? MealsPerDay { get; init; }
+    public bool? WaterTracking { get; init; }
+    public int? WaterGoalMl { get; init; }
     public bool? FoodSuggestions { get; init; }
     public bool? Vo2MaxEstimate { get; init; }
     public bool? MealIdeas { get; init; }

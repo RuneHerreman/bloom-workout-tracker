@@ -96,6 +96,11 @@ export const SETTINGS: SettingDef[] = [
       options: [{ value: 0, label: "Auto" }, ...[2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))],
       hint: "Used for meals left today." },
 
+    { group: "loggingAids", key: "waterTracking", label: "Water tracking", kind: "switch", available: true,
+      hint: "Count what you drink on the food page." },
+    { group: "loggingAids", key: "waterGoalMl", label: "Water goal", kind: "choice", available: true,
+      options: [1500, 2000, 2500, 3000, 3500].map(ml => ({ value: ml, label: `${ml / 1000} L` })) },
+
     // Notifications
     { group: "notifications", key: "weeklyRecapEmail", label: "Weekly recap email", kind: "switch", available: false, hint: "Every Monday morning." },
     { group: "notifications", key: "monthlyRecapEmail", label: "Monthly recap email", kind: "switch", available: false, hint: "On the 1st of each month." },
@@ -116,9 +121,9 @@ export const FREQUENCIES: { value: PromptFrequency; label: string }[] = [
     { value: "Never", label: "Never" },
 ];
 
-/** Whether a setting counts as on (for its hint and the defaults test); an hour is always on. */
+/** Whether a setting counts as on (for its hint and the defaults test); an hour or a choice is always on. */
 export function isOn(def: SettingDef, value: unknown): boolean {
-    return def.kind === "switch" ? value === true : def.kind === "hour" ? true : def.kind === "choice" ? value === 0 : value !== "Never";
+    return def.kind === "switch" ? value === true : def.kind === "hour" || def.kind === "choice" ? true : value !== "Never";
 }
 
 export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;

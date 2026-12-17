@@ -66,6 +66,14 @@ public static class NutritionEndpoints
             .WithName(nameof(SetFoodDayStatusController))
             .WithDescription("Mark a day Complete or Incomplete (not everything was logged).");
 
+        food.MapGet("/days/{Date}/water", GetWaterDayController.Invoke)
+            .WithName(nameof(GetWaterDayController))
+            .WithDescription("Water drunk on a day and the daily goal. Null when Nutrition or Water tracking is off.");
+
+        food.MapPut("/days/{Date}/water", SetWaterDayController.Invoke)
+            .WithName(nameof(SetWaterDayController))
+            .WithDescription("Set the total water drunk on a day, in millilitres.");
+
         food.MapGet("/recent", GetRecentFoodsController.Invoke)
             .WithName(nameof(GetRecentFoodsController))
             .WithDescription("Foods logged in the 30 days up to today, most often logged first, each with the amount logged last time.");

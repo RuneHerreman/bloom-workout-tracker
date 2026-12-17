@@ -72,6 +72,40 @@ public sealed class LoggedWorkoutRepositoryTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Workouts_from_a_source_without_a_track_are_the_ones_not_yet_checked()
+    {
+        db.SkipIfUnavailable();
+        var (user, exercise) = await TestData.SeedUserWithExercise(db);
+        var start = new DateTime(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
+        LoggedWorkout New(string name, string? externalId, string? gpx = null, WorkoutActivity? recording = null)
+        {
+            var workout = LoggedWorkout.Create(user.Id, name,
+                [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 8, 80m, WeightUnit.Kg, 2)], gpx)],
+                externalId: externalId, loggedAt: start);
+            if (recording is not null) workout.AttachActivity(recording);
+            return workout;
+        }
+        WorkoutActivity Recording(string source) => WorkoutActivity.Create(source, Guid.NewGuid().ToString(), start, 600, null, null);
+
+        LoggedWorkout[] workouts =
+        [
+            New("imported", "strava:1"),
+            New("merged", null, recording: Recording("strava")),
+            New("has a file", "strava:2", gpx: "file"),
+            New("checked", "strava:3", recording: Recording("strava").WithTrackChecked()),
+            New("watch", "google-health:4", recording: Recording("google-health")),
+            New("by hand", null),
+        ];
+        foreach (var workout in workouts)
+            await TestData.Save(db, ctx => new LoggedWorkoutRepository(ctx).Save(workout));
+
+        await using var ctx = db.NewDomainContext();
+        var found = await new LoggedWorkoutRepository(ctx).WithoutTrack(user.Id, "strava", 10);
+
+        Assert.Equal(["imported", "merged"], found.Select(w => w.Name).Order());
+    }
+
+    [SkippableFact]
     public async Task Logged_workout_is_found_by_its_external_id_per_user()
     {
         db.SkipIfUnavailable();

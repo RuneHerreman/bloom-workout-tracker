@@ -119,6 +119,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, AttachInboxTracks>();
         services.AddScoped<IScheduledJob, AutoSyncHealthSources>();
         services.AddScoped<IUseCase<SyncConnectedSourcesInput, SyncConnectedSourcesOutput>, SyncConnectedSources>();
+        services.AddScoped<IScheduledJob, BackfillActivityTracks>();
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
@@ -207,6 +208,8 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetFoodDaysInput, GetFoodDaysOutput>, GetFoodDays>();
         services.AddScoped<IUseCase<ImportHealthArchiveInput, ImportHealthArchiveOutput>, ImportHealthArchive>();
         services.AddScoped<IUseCase<RemoveHealthArchiveDataInput, RemoveHealthArchiveDataOutput>, RemoveHealthArchiveData>();
+        services.AddScoped<IUseCase<GetWaterDayInput, GetWaterDayOutput>, GetWaterDay>();
+        services.AddScoped<IUseCase<SetWaterDayInput, SetWaterDayOutput>, SetWaterDay>();
         services.AddScoped<IUseCase<ExportFoodLogInput, ExportFoodLogOutput>, ExportFoodLog>();
         services.AddScoped<IUseCase<IngestFoodEntriesInput, IngestFoodEntriesOutput>, IngestFoodEntries>();
         services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();

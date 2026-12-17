@@ -25,6 +25,7 @@ public class StravaActivitySource(
     public string Name => SourceName;
 
     public bool PushesActivities => webhookState.SubscriptionId.HasValue;
+    public bool RecordsTracks => true;
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     public string BuildAuthUrl(string state)

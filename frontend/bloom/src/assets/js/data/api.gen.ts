@@ -1384,6 +1384,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/days/{Date}/water": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Water drunk on a day and the daily goal. Null when Nutrition or Water tracking is off. */
+        get: operations["GetWaterDayController"];
+        /** @description Set the total water drunk on a day, in millilitres. */
+        put: operations["SetWaterDayController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/recent": {
         parameters: {
             query?: never;
@@ -3086,6 +3104,9 @@ export interface components {
             hasWatchValue: boolean;
             estimate: null | components["schemas"]["Vo2MaxEstimateData"];
         };
+        GetWaterDayOutput: {
+            water: null | components["schemas"]["WaterDayData"];
+        };
         GetWeeklyCheckInOutput: {
             enabled: boolean;
             goal: null | components["schemas"]["NutritionGoalData"];
@@ -3832,6 +3853,9 @@ export interface components {
             foodTimelineTo?: null | number | string;
             /** Format: int32 */
             mealsPerDay?: null | number | string;
+            waterTracking?: null | boolean;
+            /** Format: int32 */
+            waterGoalMl?: null | number | string;
         };
         LoggingAidPreferences: {
             quickLog: boolean;
@@ -3846,6 +3870,9 @@ export interface components {
             mealsPerDay: number | string;
             describeMeal: boolean;
             trackDistance: boolean;
+            waterTracking: boolean;
+            /** Format: int32 */
+            waterGoalMl: number | string;
         };
         LoginUserBody: {
             email: string;
@@ -4661,6 +4688,16 @@ export interface components {
             minMinutes: number | string;
             categories: string[];
         };
+        SetWaterDayBody: {
+            /** Format: int32 */
+            ml: number | string;
+        };
+        SetWaterDayOutput: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            ml: number | string;
+        };
         SharedCatalogExerciseBody: {
             /** Format: uuid */
             id: string;
@@ -5051,6 +5088,14 @@ export interface components {
             label: string;
             /** Format: double */
             durationS: number | string;
+        };
+        WaterDayData: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            ml: number | string;
+            /** Format: int32 */
+            goalMl: number | string;
         };
         WorkoutHeartRatePoint: {
             /** Format: int32 */
@@ -7548,6 +7593,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodDayData"];
+                };
+            };
+        };
+    };
+    GetWaterDayController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWaterDayOutput"];
+                };
+            };
+        };
+    };
+    SetWaterDayController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetWaterDayBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetWaterDayOutput"];
                 };
             };
         };

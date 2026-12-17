@@ -35,11 +35,11 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
     }
 
     /// <summary>A 10-minute route, five points 150 s apart, with <paramref name="hr"/> as its own heart rate.</summary>
-    private async Task<ActivityRoute> Route(User user, int?[]? hr = null, DateTime? start = null)
+    private async Task<ActivityRoute> Route(User user, int?[]? hr = null, DateTime? start = null, LoggedWorkoutId? workout = null)
     {
         var s = start ?? Start;
         var readings = hr?.Where(HeartRateQuality.IsReading).Select(h => h!.Value).ToList() ?? [];
-        var route = ActivityRoute.CreateProcessed(user.Id, EntityId.New<LoggedWorkoutId>(Guid.NewGuid()), "Run", s, "hash", DateTime.UtcNow,
+        var route = ActivityRoute.CreateProcessed(user.Id, workout ?? EntityId.New<LoggedWorkoutId>(Guid.NewGuid()), "Run", s, "hash", DateTime.UtcNow,
             RouteStats.Create(2000, 600, 600, null, null, readings.Count > 0 ? readings.Average() : null, readings.Count > 0 ? readings.Max() : null, null, null, s), "poly",
             RouteStreams.Create([0, 500, 1000, 1500, 2000], [0, 150, 300, 450, 600], [50, 50.01, 50.02, 50.03, 50.04], [4, 4, 4, 4, 4], null, hr, null, null, null));
         await ActivityRouteRepository.Save(route);
@@ -151,6 +151,22 @@ public sealed class SubstituteHeartRateTests : ApplicationTestBase
         Assert.Equal(new int?[] { 140, null, 144, null, 148 }, route.Streams!.Hr);
         Assert.Null(route.Streams.HrFilled);
         Assert.Equal(148, route.Stats!.MaxHr);
+    }
+
+    [Fact]
+    public async Task A_recording_apps_heart_rate_is_kept_however_little_there_is_and_its_holes_are_filled_by_itself()
+    {
+        var user = await Seed(); // gap filling is off: an imported activity doesn't need it
+        var workout = LoggedWorkout.Create(user.Id, "Ride", [], externalId: "strava:1");
+        await LoggedWorkoutRepository.Save(workout);
+        var route = await Route(user, [null, null, null, 140, 152], workout: workout.Id);
+        await StoredAcrossRoute(user);
+
+        Assert.Equal(1, await Run(user));
+
+        Assert.Null(route.HeartRateSource);
+        Assert.Equal(new[] { true, true, true, false, false }, route.Streams!.HrFilled);
+        Assert.Equal((140, 152), (route.Streams.Hr![3], route.Streams.Hr[4]));
     }
 
     [Theory]

@@ -24,6 +24,9 @@ public record WorkoutActivity : ValueObject
     public int[] PeakSetOrders { get => _peakSets ?? []; init => _peakSets = value; }
     public int[] PeakSeconds { get => _peakSeconds ?? []; init => _peakSeconds = value; }
     private readonly int[]? _peakExercises, _peakSets, _peakSeconds;
+    /// <summary>The source was successfully asked for this recording's track, so it is never asked again (whether or not it had one).
+    /// Null for recordings stored before, and while a fetch still has to succeed.</summary>
+    public bool? TrackChecked { get; init; }
 
     public IEnumerable<SetHeartRatePeak> Peaks =>
         PeakSeconds.Select((s, i) => new SetHeartRatePeak(PeakExerciseOrders[i], PeakSetOrders[i], s));
@@ -51,6 +54,16 @@ public record WorkoutActivity : ValueObject
 
     public DateTime EndedAtUtc => StartedAtUtc.AddSeconds(ElapsedSeconds);
 
+    public WorkoutActivity WithTrackChecked() => this with { TrackChecked = true };
+
+    /// <summary>This recording taking over from <paramref name="previous"/>: confirmed set peaks move to the same moment
+    /// in this one; those outside it are dropped.</summary>
+    public WorkoutActivity TakingOver(WorkoutActivity previous)
+    {
+        var shift = (int)(previous.StartedAtUtc - StartedAtUtc).TotalSeconds;
+        return WithPeaks(previous.Peaks.Select(p => p with { Second = p.Second + shift }).Where(p => p.Second >= 0 && p.Second <= ElapsedSeconds));
+    }
+
     /// <summary>The same recording with these set peaks (one per set at most, inside the recording).</summary>
     public WorkoutActivity WithPeaks(IEnumerable<SetHeartRatePeak> peaks)
     {
@@ -72,7 +85,7 @@ public record WorkoutActivity : ValueObject
         other is not null && Source == other.Source && ActivityId == other.ActivityId && StartedAtUtc == other.StartedAtUtc
         && ElapsedSeconds == other.ElapsedSeconds && AvgHeartRate == other.AvgHeartRate && Kcal == other.Kcal
         && PeakExerciseOrders.SequenceEqual(other.PeakExerciseOrders) && PeakSetOrders.SequenceEqual(other.PeakSetOrders)
-        && PeakSeconds.SequenceEqual(other.PeakSeconds);
+        && PeakSeconds.SequenceEqual(other.PeakSeconds) && TrackChecked == other.TrackChecked;
 
     public override int GetHashCode() => HashCode.Combine(Source, ActivityId, StartedAtUtc, ElapsedSeconds);
 }

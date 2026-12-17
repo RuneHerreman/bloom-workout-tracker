@@ -60,6 +60,9 @@ public interface IActivitySource
     /// requests and nothing imported, and never deletes anything.</summary>
     bool IsEnabledFor(UserPreferences preferences) => preferences.CardioModule;
 
+    /// <summary>Its activities come with a recorded track (GPS, heart rate), so a missing one is worth asking for again.</summary>
+    bool RecordsTracks => false;
+
     string BuildAuthUrl(string state);
     Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default);
     /// <summary>Null when the source refused the refresh token.</summary>
@@ -69,6 +72,6 @@ public interface IActivitySource
     IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, CancellationToken ct = default);
     /// <summary>One activity, or null when the source no longer has it (deleted, or not visible to this token).</summary>
     Task<SourceActivity?> GetActivity(string accessToken, string activityId, CancellationToken ct = default);
-    /// <summary>The activity's recorded track; empty when there is none (indoor, manual entry).</summary>
+    /// <summary>The activity's recorded track; empty when there is none (indoor, manual entry). Throws when the request fails.</summary>
     Task<IReadOnlyList<ActivityTrackPoint>> GetTrack(string accessToken, SourceActivity activity, CancellationToken ct = default);
 }

@@ -10,6 +10,12 @@ public interface ILoggedWorkoutRepository : IRepository<LoggedWorkout, LoggedWor
     Task<Optional<LoggedWorkout>> ByExternalId(UserId userId, string externalId, CancellationToken ct = default);
     Task<IReadOnlySet<string>> GetExistingExternalIds(UserId userId, IEnumerable<string> externalIds, CancellationToken ct = default);
 
+    /// <summary>
+    /// The user's workouts that came from <paramref name="source"/> (imported from it, or carrying its recording), have no
+    /// file on any exercise and whose recording hasn't been checked for a track yet. Newest first, at most <paramref name="take"/>.
+    /// </summary>
+    Task<IReadOnlyList<LoggedWorkout>> WithoutTrack(UserId userId, string source, int take, CancellationToken ct = default);
+
     /// <summary>The user's own workouts among <paramref name="ids"/>; ids that are someone else's or don't exist are left out.</summary>
     Task<IReadOnlyList<LoggedWorkout>> ByIds(UserId userId, IReadOnlyCollection<LoggedWorkoutId> ids, CancellationToken ct = default);
 
