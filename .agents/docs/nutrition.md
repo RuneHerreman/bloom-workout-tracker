@@ -119,6 +119,13 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   (`OpenFoodFactsClient.NearFirst`; the search index calls the field `countries`, not `countries_tags`); among equally
   good matches, products only sold outside Europe come last. Dutch, French and British words become USDA's in
   `EuropeanFoodWords` (leave out words that are another food in English).
+- **Survey foods (FNDDS)** (#277, tested: `FdcDatasetTests`): the third download in `GenericFoods:Sources` (the 2024-10 survey
+  file, 4 MB zipped) adds ready-made drinks and dishes ("Coffee, Latte", "Cappuccino", "Cheese sandwich, American cheese, on
+  white bread"). They are `GenericFood`s with the usual `usda:<fdcId>` id (meal ideas already store ids that way) and dataset
+  "FNDDS". For search `FdcDataset.Map` leaves out the "NS as to" variants, drops ", NFS" and reads the survey's own
+  portion text ("1 cup (8 fl oz)" → "1 cup"; weights, volumes and "Quantity not specified" are skipped); `forMeals: true`
+  (meal ideas) keeps every food as it was. There is no plain "coffee with milk" in the survey, so `EuropeanFoodWords` maps
+  "koffie (met) melk", "koffie verkeerd", "café au lait" to the latte and "boterham met kaas" to the cheese sandwich.
 - NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
   agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
 

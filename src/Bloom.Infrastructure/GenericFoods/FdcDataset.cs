@@ -8,13 +8,16 @@ namespace Bloom.Infrastructure.GenericFoods;
 
 /// <summary>
 /// Reads a USDA FoodData Central download (public domain, https://fdc.nal.usda.gov/download-datasets): the JSON of
-/// "Foundation Foods" or "SR Legacy", zipped or not. Keeps kcal, protein, carbs, fat and fibre per 100 g, every other
+/// "Foundation Foods", "SR Legacy" or "Survey (FNDDS)" (ready-made drinks and dishes: "Coffee, Latte"), zipped or not. Keeps kcal, protein, carbs, fat and fibre per 100 g, every other
 /// nutrient the catalog knows (<see cref="FdcNutrients"/>) and the portions.
 /// </summary>
 public static class FdcDataset
 {
     public const string Dataset = "USDA";
     public const string IdPrefix = "usda:";
+
+    /// <summary>The label of the survey foods (FNDDS): everyday drinks and dishes as people eat them (#277).</summary>
+    public const string SurveyDataset = "FNDDS";
     private const decimal KilojoulesPerKcal = 4.184m;
 
     /// <summary>Energy in kcal, best first: as published, Atwater specific factors, Atwater general factors.</summary>
@@ -27,7 +30,7 @@ public static class FdcDataset
     /// <summary>The survey foods (FNDDS) by their food code, which is what NHANES records.</summary>
     public static async Task<IReadOnlyDictionary<long, GenericFood>> ReadByFoodCode(string path, CancellationToken ct = default) =>
         (await ReadRaw(path, ct))
-            .Select(f => (Code: long.TryParse(f.FoodCode?.ToString(), CultureInfo.InvariantCulture, out var code) ? code : 0, Food: Map(f)))
+            .Select(f => (Code: long.TryParse(f.FoodCode?.ToString(), CultureInfo.InvariantCulture, out var code) ? code : 0, Food: Map(f, forMeals: true)))
             .Where(f => f.Code > 0 && f.Food is not null)
             .DistinctBy(f => f.Code)
             .ToDictionary(f => f.Code, f => f.Food!);
@@ -48,7 +51,7 @@ public static class FdcDataset
             if (food is not null && Map(food) is { } mapped) yield return mapped;
     }
 
-    private static IEnumerable<GenericFood> Map(IEnumerable<FdcFood> foods) => foods.Select(Map).OfType<GenericFood>().DistinctBy(f => f.Id);
+    private static IEnumerable<GenericFood> Map(IEnumerable<FdcFood> foods) => foods.Select(f => Map(f)).OfType<GenericFood>().DistinctBy(f => f.Id);
 
     private static async Task<IEnumerable<FdcFood>> ReadRaw(string path, CancellationToken ct)
     {
@@ -75,9 +78,13 @@ public static class FdcDataset
         return file.Values.SelectMany(foods => foods);
     }
 
-    public static GenericFood? Map(FdcFood food)
+    /// <param name="forMeals">Meal ideas look survey foods up by what people ate, so they keep every one as it is; search leaves out the
+    /// "NS as to" variants, drops ", NFS" from names and reads the survey's own portion descriptions.</param>
+    public static GenericFood? Map(FdcFood food, bool forMeals = false)
     {
         if (food.FdcId <= 0 || string.IsNullOrWhiteSpace(food.Description)) return null;
+        var survey = !forMeals && food.DataType?.StartsWith("Survey", StringComparison.OrdinalIgnoreCase) == true;
+        if (survey && food.Description.Contains("NS as to", StringComparison.Ordinal)) return null;
         var amounts = (food.FoodNutrients ?? [])
             .Where(n => n.Nutrient?.Number is not null && n.Amount is not null)
             .GroupBy(n => n.Nutrient!.Number!)
@@ -89,8 +96,8 @@ public static class FdcDataset
         return new GenericFood
         {
             Id = $"{IdPrefix}{food.FdcId.ToString(CultureInfo.InvariantCulture)}",
-            Dataset = Dataset,
-            Name = Shorten(food.Description.Trim(), GenericFood.MaxNameLength),
+            Dataset = survey ? SurveyDataset : Dataset,
+            Name = Shorten(survey ? WithoutNfs(food.Description.Trim()) : food.Description.Trim(), GenericFood.MaxNameLength),
             Kcal = Round(kcal),
             ProteinG = Round(First(["203"])),
             CarbsG = Round(First(CarbNumbers)),
@@ -99,12 +106,33 @@ public static class FdcDataset
             Other = FdcNutrients.Read(amounts),
             Portions = (food.FoodPortions ?? [])
                 .OrderBy(p => p.SequenceNumber ?? int.MaxValue)
-                .Select(Portion)
+                .Select(p => survey ? SurveyPortion(p) : Portion(p))
                 .OfType<GenericFoodPortion>()
                 .DistinctBy(p => p.Name)
                 .ToList(),
         };
     }
+
+    /// <summary>"Chocolate milk, NFS" is just "Chocolate milk": NFS is "not further specified".</summary>
+    private static string WithoutNfs(string name) => name.EndsWith(", NFS", StringComparison.Ordinal) ? name[..^5] : name;
+
+    /// <summary>
+    /// A survey food's portions come as text ("1 cup (8 fl oz)", "1 small", "1 slice"; the modifier is only a code). Measures of
+    /// weight and volume are left out (grams and ml are there already), so are "Quantity not specified" and areas.
+    /// </summary>
+    public static GenericFoodPortion? SurveyPortion(FdcPortion p)
+    {
+        if (p.GramWeight is not (> 0 and <= ServingSize.MaxGrams) || string.IsNullOrWhiteSpace(p.PortionDescription)) return null;
+        var text = p.PortionDescription.Trim();
+        var bracket = text.IndexOf('(', StringComparison.Ordinal);
+        if (bracket > 0) text = text[..bracket].TrimEnd();
+        var lower = text.ToLowerInvariant();
+        if (lower.StartsWith("quantity", StringComparison.Ordinal) || lower.Contains(" yields", StringComparison.Ordinal)) return null;
+        if (SurveyMeasures.Any(m => lower.StartsWith($"1 {m}", StringComparison.Ordinal))) return null;
+        return new GenericFoodPortion(Shorten(text, ServingSize.MaxNameLength), Math.Round(p.GramWeight.Value, 1));
+    }
+
+    private static readonly string[] SurveyMeasures = ["fl oz", "oz", "cubic inch", "surface inch", "lb", "g ", "ml"];
 
     /// <summary>"1 medium (7" to 7-7/8" long)", "1 cup, chopped", "2 tablespoon"; null for RACC and unusable rows.</summary>
     public static GenericFoodPortion? Portion(FdcPortion p)
@@ -138,7 +166,8 @@ public static class FdcDataset
         [property: JsonPropertyName("description")] string? Description,
         [property: JsonPropertyName("foodNutrients")] List<FdcFoodNutrient>? FoodNutrients,
         [property: JsonPropertyName("foodPortions")] List<FdcPortion>? FoodPortions,
-        [property: JsonPropertyName("foodCode")] JsonElement? FoodCode = null);
+        [property: JsonPropertyName("foodCode")] JsonElement? FoodCode = null,
+        [property: JsonPropertyName("dataType")] string? DataType = null);
 
     public sealed record FdcFoodNutrient(
         [property: JsonPropertyName("nutrient")] FdcNutrient? Nutrient,

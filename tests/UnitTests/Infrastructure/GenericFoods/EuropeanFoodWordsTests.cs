@@ -55,6 +55,9 @@ public sealed class EuropeanFoodWordsTests
     [InlineData("kalkoenfilet", "turkey breast")]
     [InlineData("light witte kaas", "cheese cottage lowfat")]
     [InlineData("plattekaas", "cheese cottage lowfat")]
+    [InlineData("koffie met melk", "coffee latte")]
+    [InlineData("koffie verkeerd", "coffee latte")]
+    [InlineData("boterham met kaas", "cheese sandwich")]
     public void The_words_people_type_for_everyday_food_are_known(string query, string usda)
     {
         Assert.Equal(usda, EuropeanFoodWords.ToUsda(query));

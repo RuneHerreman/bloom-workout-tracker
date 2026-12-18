@@ -223,6 +223,11 @@ public static class EuropeanFoodWords
         // Drinks
         ("coffee", ["koffie", "cafe", "kaffee"]),
         ("tea", ["thee", "tee"]),
+        // Ready-made drinks and dishes of the survey foods (FNDDS): "coffee with milk" is a latte there.
+        ("coffee latte", ["koffie melk", "koffie met melk", "koffie verkeerd", "cafe au lait", "cafe lait", "milchkaffee",
+                          "kaffee milch", "latte macchiato"]),
+        ("cheese sandwich", ["boterham kaas", "boterham met kaas", "kaasboterham", "tartine fromage", "kasebrot", "kasebrotchen"]),
+        ("sandwich", ["boterham", "broodje", "tartine", "belegtes brot"]),
         ("chocolate milk", ["chocomelk", "chocolademelk", "lait chocolate", "lait au chocolat"]),
         // How it's made
         ("raw", ["rauw", "rauwe", "cru", "crue", "crus", "roh", "rohe"]),

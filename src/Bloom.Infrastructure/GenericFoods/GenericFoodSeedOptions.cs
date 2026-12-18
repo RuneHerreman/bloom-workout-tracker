@@ -15,5 +15,7 @@ public sealed class GenericFoodSeedOptions
     [
         "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_json_2026-10-29.zip",
         "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip",
+        // Survey foods (FNDDS): coffee with milk, cappuccino, sandwiches and the like, 4 MB zipped (#277).
+        "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_json_2024-10-31.zip",
     ];
 }

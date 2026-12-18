@@ -165,4 +165,57 @@ public sealed class FdcDatasetTests
         Assert.True(GenericFoodDatabase.Rank(better, words).CompareTo(GenericFoodDatabase.Rank(worse, words)) < 0,
             $"{better} {GenericFoodDatabase.Rank(better, words)} should rank before {worse} {GenericFoodDatabase.Rank(worse, words)}");
     }
+
+    private const string Survey = """
+        {"SurveyFoods":[
+          {"fdcId":2710386,"description":"Coffee, Latte","dataType":"Survey (FNDDS)","foodCode":"92161100",
+           "foodNutrients":[{"nutrient":{"number":"208"},"amount":42},{"nutrient":{"number":"203"},"amount":2.5},{"nutrient":{"number":"205"},"amount":3.8},{"nutrient":{"number":"204"},"amount":2}],
+           "foodPortions":[
+             {"measureUnit":{"name":"undetermined"},"modifier":"30000","gramWeight":30,"portionDescription":"1 fl oz"},
+             {"measureUnit":{"name":"undetermined"},"modifier":"10215","gramWeight":240,"portionDescription":"1 cup (8 fl oz)"},
+             {"measureUnit":{"name":"undetermined"},"modifier":"90000","gramWeight":360,"portionDescription":"Quantity not specified"},
+             {"measureUnit":{"name":"undetermined"},"modifier":"62015","gramWeight":360,"portionDescription":"1 small"}]},
+          {"fdcId":2705466,"description":"Chocolate milk, NFS","dataType":"Survey (FNDDS)","foodCode":"11511000","foodNutrients":[{"nutrient":{"number":"208"},"amount":80}],"foodPortions":[]},
+          {"fdcId":2707155,"description":"Egg, whole, fried, NS as to fat","dataType":"Survey (FNDDS)","foodCode":"31105000","foodNutrients":[{"nutrient":{"number":"208"},"amount":196}],"foodPortions":[]}
+        ]}
+        """;
+
+    [Fact]
+    public async Task Survey_foods_are_read_for_search_with_readable_names_and_portions()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"fndds-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, Survey);
+        try
+        {
+            var foods = new List<GenericFood>();
+            await foreach (var food in FdcDataset.Stream(path)) foods.Add(food);
+
+            // "NS as to" variants are left out and ", NFS" dropped; the ids keep the usda: prefix meal ideas know.
+            Assert.Equal([("usda:2710386", "Coffee, Latte", "FNDDS"), ("usda:2705466", "Chocolate milk", "FNDDS")], foods.Select(f => (f.Id, f.Name, f.Dataset)));
+            Assert.Equal([("1 cup", 240m), ("1 small", 360m)], foods[0].Portions.Select(p => (p.Name, p.Grams)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Meal_ideas_still_get_every_survey_food_as_it_was()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"fndds-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, Survey);
+        try
+        {
+            var byCode = await FdcDataset.ReadByFoodCode(path);
+
+            Assert.Equal(3, byCode.Count);
+            Assert.Equal("Egg, whole, fried, NS as to fat", byCode[31105000].Name);
+            Assert.Equal("USDA", byCode[31105000].Dataset);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }
