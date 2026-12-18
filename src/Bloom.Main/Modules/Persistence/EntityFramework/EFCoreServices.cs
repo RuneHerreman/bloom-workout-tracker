@@ -169,8 +169,10 @@ public static class EFCoreServices
 
         await seeder.SeedProductionData();
 
+        // Seed:RecentDays=false leaves out the dev user's last three weeks of health and food data (the e2e suite, which
+        // logs in as that user, expects its pages as they were).
         if (app.Environment.IsDevelopment())
-            await seeder.SeedDevelopmentData();
+            await seeder.SeedDevelopmentData(recentDays: app.Configuration.GetValue("Seed:RecentDays", true));
 
         return app;
     }

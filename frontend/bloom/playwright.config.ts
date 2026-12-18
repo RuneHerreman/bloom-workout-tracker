@@ -73,6 +73,7 @@ export default defineConfig({
                 OpenFoodFacts__Enabled: "false",   // no live calls; the food search tests answer /api/food/search themselves
                 OpenMeteo__Enabled: "false",       // no live weather calls
                 GenericFoods__Seed: "false",       // no USDA downloads
+                Seed__RecentDays: "false",         // the seeded user keeps its old pages: no recent heart rate, sleep or food
             },
         },
         {

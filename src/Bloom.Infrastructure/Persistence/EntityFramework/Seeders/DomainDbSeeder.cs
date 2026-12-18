@@ -29,12 +29,13 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
         await SeedExercises();
     }
 
-    /// <summary>Seeds development-only test data: users, templates and logs.</summary>
-    public async Task SeedDevelopmentData()
+    /// <summary>Seeds development-only test data: users, templates and logs, and (unless turned off) the last three weeks of health and food.</summary>
+    public async Task SeedDevelopmentData(bool recentDays = true)
     {
         await SeedUsers();
         await SeedTemplates();
         await SeedLogs();
+        if (recentDays) await SeedRecentDays();
     }
 
     private async Task SeedUsers()
@@ -618,5 +619,26 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
         context.LoggedWorkouts.AddRange(logs);
         await context.SaveChangesAsync();
         logger.LogInformation("Seeded {Count} logged workouts from the workout history", logs.Count);
+    }
+
+    /// <summary>
+    /// The dev user's last three weeks of heart rate, sleep, weigh-ins, food and recorded sessions (<see cref="RecentDaysSeed"/>),
+    /// once: a database that already has heart-rate days is left alone.
+    /// </summary>
+    private async Task SeedRecentDays()
+    {
+        if (await context.HeartRateDays.AnyAsync(d => d.UserId == SeededUserId) || !await context.Users.AnyAsync(u => u.Id == SeededUserId))
+            return;
+
+        var catalog = await context.Exercises.ToListAsync();
+        var seed = RecentDaysSeed.Build(SeededUserId, catalog, DateTime.UtcNow);
+        context.HeartRateDays.AddRange(seed.HeartRate);
+        context.SleepSessions.AddRange(seed.Sleep);
+        context.BodyMeasurements.AddRange(seed.Weights);
+        context.FoodDays.AddRange(seed.Food);
+        context.LoggedWorkouts.AddRange(seed.Workouts);
+        await context.SaveChangesAsync();
+        logger.LogInformation("Seeded the last {Days} days: {HeartRate} heart-rate days, {Sleep} nights, {Food} food days, {Workouts} recorded sessions",
+            seed.Weights.Count, seed.HeartRate.Count, seed.Sleep.Count, seed.Food.Count, seed.Workouts.Count);
     }
 }
