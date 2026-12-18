@@ -9,6 +9,7 @@ import { shiftDate } from "../../food/timeline.ts";
 import { getTrainingLoad, type TrainingLoadData } from "../api.ts";
 import { buildingNote, coverageNote, estimateNote, explain, rampNote, signed } from "../loadText.ts";
 import MetricPage from "../metric/MetricPage.tsx";
+import InsightNotes from "../components/InsightNotes.tsx";
 import { loadingModel, type MetricModel } from "../metric/model.ts";
 import type { MetricDef } from "../metrics.ts";
 import { dayLabel, rangeProps, toPoints, usePeriod } from "./shared.ts";
@@ -104,7 +105,8 @@ export function LoadMetric({ def }: { def: MetricDef }) {
     const ratingOff = !isSessionRpeEnabled(preferences.prompts.sessionRpe);
 
     return (
-        <MetricPage title={def.title} model={model} {...rangeProps(p)} buckets={["Day"]}>
+        <MetricPage title={def.title} model={model} {...rangeProps(p)} buckets={["Day"]}
+            insights={<InsightNotes page="load" topic={["Load", "CheckIn"]} max={2} reach />}>
             {(notes.length > 0 || ratingOff) && (
                 <Card as="section" className="metric-panel" aria-label={t("About these numbers")}>
                     {notes.map(n => <p key={n} className="metric-note">{n}</p>)}

@@ -17,8 +17,8 @@ interface InsightNotesProps {
     page: string;
     /** Only these outcomes; all when left out. */
     outcomes?: InsightOutcome[];
-    /** Only this topic (the sleep page: `Sleep`); any when left out. */
-    topic?: InsightTopic;
+    /** Only this topic, or these (the load page: `Load` and `CheckIn`); any when left out. */
+    topic?: InsightTopic | InsightTopic[];
     /** At most this many, per outcome when `outcomes` is given. */
     max: number;
     /** Where nothing was found: the smallest link that could have shown up (#249). */

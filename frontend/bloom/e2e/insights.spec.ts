@@ -357,6 +357,150 @@ test.describe("insight notes", () => {
         });
     });
 
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/hrv (hrv insight)", async ({ page }, info) => {
+        const asked = await mock(page, [insight]);
+        await checkPage(page, "/insights/hrv", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/resting-hr (resting-hr insight)", async ({ page }, info) => {
+        const asked = await mock(page, [insight]);
+        await checkPage(page, "/insights/resting-hr", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/calories (calories insight)", async ({ page }, info) => {
+        const asked = await mock(page, [{ ...insight, topic: "Nutrition" }]);
+        await checkPage(page, "/insights/calories", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/macros (macros insight)", async ({ page }, info) => {
+        const asked = await mock(page, [{ ...insight, topic: "Nutrition" }]);
+        await checkPage(page, "/insights/macros", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/protein (protein insight)", async ({ page }, info) => {
+        const asked = await mock(page, [{ ...insight, topic: "Nutrition" }]);
+        await checkPage(page, "/insights/protein", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/protein-per-kg (protein-per-kg insight)", async ({ page }, info) => {
+        const asked = await mock(page, [{ ...insight, topic: "Nutrition" }]);
+        await checkPage(page, "/insights/protein-per-kg", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/energy-balance (energy-balance insight)", async ({ page }, info) => {
+        const asked = await mock(page, [{ ...insight, topic: "Nutrition" }]);
+        await checkPage(page, "/insights/energy-balance", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/load (load insight)", async ({ page }, info) => {
+        const asked = await mock(page, [{ ...insight, topic: "Load" }]);
+        await checkPage(page, "/insights/load", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
+    // #310-#312: the same block on each of these pages, last on the page.
+    test("/insights/load (load, check-in insight)", async ({ page }, info) => {
+        const asked = await mock(page, [{ ...insight, topic: "CheckIn" }]);
+        await checkPage(page, "/insights/load", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
+    });
+
     test("dismissing hides it and offers the topic", async ({ page }, info) => {
         test.skip(allOff(info.project.name), "insights are hidden with the setting off");
         const asked = await mock(page, [insight]);
