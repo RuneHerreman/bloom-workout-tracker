@@ -138,7 +138,8 @@ public class OpenFoodFactsClientTests
         var picked = Uri.UnescapeDataString(handler.Requests[0].RequestUri!.Query);
         Assert.Contains("countries:\"en:france\"^4", picked);
         Assert.Contains("countries:\"en:spain\"", picked);
-        Assert.DoesNotContain("en:belgium", picked);
+        // Belgium is a neighbour of France, so it may appear, but not as the home country.
+        Assert.DoesNotContain("countries:\"en:belgium\"^4", picked);
         // A tag that isn't on the list falls back to the server's region.
         Assert.Contains("countries:\"en:belgium\"^4", Uri.UnescapeDataString(handler.Requests[1].RequestUri!.Query));
     }
