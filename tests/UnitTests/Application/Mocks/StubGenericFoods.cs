@@ -10,9 +10,13 @@ public sealed class StubGenericFoods(params string[] names) : IGenericFoods
     public bool Down { get; set; }
     public int Calls { get; private set; }
 
-    public Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, CancellationToken ct = default)
+    /// <summary>The language the last call asked for.</summary>
+    public string? LastLanguage { get; private set; }
+
+    public Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default)
     {
         Calls++;
+        LastLanguage = language;
         if (Down) throw new FoodDatabaseUnavailableException("down");
         return Task.FromResult<IReadOnlyList<FoodCandidate>>(names
             .Where(n => n.Contains(name, StringComparison.OrdinalIgnoreCase))

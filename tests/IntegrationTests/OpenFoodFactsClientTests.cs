@@ -92,7 +92,7 @@ public class OpenFoodFactsClientTests
 
         var product = await client.ByBarcode("5000159407236");
 
-        Assert.Equal(100m, product!.ServingGrams);
+        Assert.Equal([new FoodCandidatePortion("1 serving", 100m)], product!.Portions);
         Assert.Equal(450m, product.Per100G.Kcal);
     }
 
@@ -153,7 +153,7 @@ public class OpenFoodFactsClientTests
 
         Assert.Equal(5, found.Count);
         Assert.Equal(new FoodCandidate("5400119538442", "SKYR", "DELHAIZE",
-            new FoodCandidateNutrients(62m, 11m, 4m, 0.5m, 0.5m, new Dictionary<string, decimal> { ["sugars"] = 4m, ["sodium"] = 80m }), 100m), found[0]);
+            new FoodCandidateNutrients(62m, 11m, 4m, 0.5m, 0.5m, new Dictionary<string, decimal> { ["sugars"] = 4m, ["sodium"] = 80m }), null), found[0]);   // a serving of 100 g with no serving text is a copy of "per 100 g"
         // Long decimals are rounded (macros to one decimal, the others to two); a product without serving has none.
         Assert.Equal(new FoodCandidateNutrients(62.9m, 12m, 4.6m, 0m, 0m, new Dictionary<string, decimal> { ["sugars"] = 2.29m }), found[1].Per100G);
         Assert.Null(found[1].ServingGrams);

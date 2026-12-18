@@ -21,9 +21,9 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     /// <summary>The <see cref="Rank"/> match from which a word typed isn't a word of the name, or the start of one.</summary>
     private const int InsideAnotherWord = 2;
 
-    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default)
     {
-        query = EuropeanFoodWords.ToUsda(query);
+        query = EuropeanFoodWords.ToUsda(query, language);
         var words = Words(query);
         if (words.Count == 0 || limit <= 0) return new FoodSearchResult([]);
 
@@ -50,9 +50,9 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     /// Only whole words (plurals too) of a name that leads with them, so "skyr" or "coca cola" never becomes something
     /// close. Ordered by <see cref="MealRank"/>.
     /// </summary>
-    public async Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, CancellationToken ct = default)
+    public async Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default)
     {
-        var words = Words(EuropeanFoodWords.ToUsda(name)).Select(Singular).ToList();
+        var words = Words(EuropeanFoodWords.ToUsda(name, language)).Select(Singular).ToList();
         if (words.Count == 0 || limit <= 0) return [];
         // Every match is read: the cooked cuts USDA names at length are the ones a meal means.
         var all = await WithEvery(words).ToListAsync(ct);
@@ -212,10 +212,22 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
         ServingGrams: null,
         FoodSource.Generic,
         f.Dataset,
-        f.Portions
+        Portions(f));
+
+    /// <summary>
+    /// The dataset's portions, then what such a food usually weighs in a unit the dataset has no portion for ("slice",
+    /// "cherry tomato"), marked as an estimate (#277).
+    /// </summary>
+    private static List<FoodCandidatePortion> Portions(GenericFood f)
+    {
+        var own = f.Portions
             .Where(p => p.Grams is > 0 and <= ServingSize.MaxGrams && p.Name.Length is > 0 and <= ServingSize.MaxNameLength)
             .DistinctBy(p => p.Name)
             .Take(Food.MaxServings)
             .Select(p => new FoodCandidatePortion(p.Name, p.Grams))
-            .ToList());
+            .ToList();
+        var missing = TypicalPortions.For(f.Name)
+            .Where(t => !own.Any(o => o.Name.Contains(t.Name[(t.Name.LastIndexOf(' ') + 1)..], StringComparison.OrdinalIgnoreCase)));
+        return [.. own.Concat(missing).Take(Food.MaxServings)];
+    }
 }

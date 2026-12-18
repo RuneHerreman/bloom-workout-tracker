@@ -28,6 +28,9 @@ function amountOf(part: ParsedPartData): string | undefined {
     return part.generic.length > 0 ? describeAmount({ ...part.generic[0], foodId: "" }) : undefined;
 }
 
+/** An Open Food Facts product put on the plate because nothing generic matched: the person confirms it (#277). */
+const isGuess = (part: ParsedPartData) => part.items.length === 0 && part.generic[0]?.food.source === "OpenFoodFacts";
+
 /** The "Describe" tab (#135): a typed line fills the plate, with what each part matched. */
 function DescribeMeal({ parts, onParse, onSearch, initial = "", plated, logButton }: DescribeMealProps) {
     const [text, setText] = useState(initial);
@@ -79,6 +82,7 @@ function DescribeMeal({ parts, onParse, onSearch, initial = "", plated, logButto
                             <span className="food-pick-text">
                                 <span className="food-pick-name">{part.text}<InlineArrow />{part.match}</span>
                                 <span className="food-muted food-pick-amount">{amountOf(part)}</span>
+                                {isGuess(part) && <span className="food-muted food-pick-amount">{t("A guess from Open Food Facts: check it")}</span>}
                             </span>
                         </ListCardItem>
                     ))}

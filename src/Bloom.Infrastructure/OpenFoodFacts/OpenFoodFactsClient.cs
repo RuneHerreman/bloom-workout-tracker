@@ -20,7 +20,7 @@ namespace Bloom.Infrastructure.OpenFoodFacts;
 public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFoodFactsOptions> options, ILogger<OpenFoodFactsClient> logger)
     : IFoodDatabase
 {
-    private const string Fields = "code,product_name,brands,nutriments,serving_quantity";
+    private const string Fields = "code,product_name,brands,nutriments,serving_quantity,serving_size,quantity,product_quantity";
     /// <summary>What ranking and removing duplicates need besides; the names per language are added to these.</summary>
     private const string SearchFields = Fields + ",countries,unique_scans_n";
     /// <summary>One product fills many places, so more are asked for than shown.</summary>
@@ -32,7 +32,7 @@ public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFo
     /// <summary>Longer queries are searched as typed only: the brand guesses grow with every word.</summary>
     private const int MaxBrandSplitWords = 6;
 
-    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default)
     {
         var q = SearchQuery(query);
         if (q.Length == 0) return new FoodSearchResult([]);
@@ -220,7 +220,10 @@ public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFo
                 NonNegative(Number(n, "fat_100g")),
                 NonNegative(Number(n, "fiber_100g")),
                 OffNutrients.Read(n, Number))),
-            Number(p, "serving_quantity") is > 0 and var grams ? grams : null);
+            ServingGrams: null,
+            Portions: OffServings.Read(name, Text(p, "serving_size"), Number(p, "serving_quantity"), Text(p, "quantity"), Number(p, "product_quantity")) is { Count: > 0 } portions
+                ? portions
+                : null);
     }
 
     /// <summary>

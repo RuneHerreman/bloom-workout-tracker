@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Domain.Nutrition;
 using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
@@ -7,7 +8,8 @@ namespace Bloom.Application.Nutrition;
 
 /// <param name="Today">The client's date.</param>
 /// <param name="At">The time being logged for, so the amount you usually have then is used.</param>
-public sealed record ParseMealTextInput(string Text, DateOnly Today, DateTime? At = null);
+/// <param name="Language">The language the app is in ("nl", "fr", "de", "en"); null when unknown.</param>
+public sealed record ParseMealTextInput(string Text, DateOnly Today, DateTime? At = null, string? Language = null);
 
 /// <param name="Parts">In the order written; empty when the setting is off.</param>
 public sealed record ParseMealTextOutput(IReadOnlyList<ParsedPartData> Parts);
@@ -16,7 +18,8 @@ public sealed record ParseMealTextOutput(IReadOnlyList<ParsedPartData> Parts);
 /// <param name="Name">The food's name in it, to search for when nothing matched.</param>
 /// <param name="Match">What matched (the saved meal's or food's name); null when nothing did.</param>
 /// <param name="Items">What goes on the plate: one food, or a saved meal's items.</param>
-/// <param name="Generic">For a part none of your own foods match: the best generic foods, the first goes on the plate (#218).</param>
+/// <param name="Generic">For a part none of your own foods match: the best generic foods, the first goes on the plate (#218).
+/// When no generic food matches, the best Open Food Facts product for it, as a guess to confirm: its <c>Source</c> says so (#277).</param>
 public sealed record ParsedPartData(
     string Text, string Name, string? Match, IReadOnlyList<ParsedItemData> Items, IReadOnlyList<ParsedGenericData> Generic);
 
@@ -29,14 +32,15 @@ public sealed record ParsedGenericData(ProductData Food, decimal Grams, string? 
 
 /// <summary>
 /// Matches what was typed against your saved meals, then recently logged foods, then your own foods (#135), and for
-/// the rest looks up generic foods (#218). Nothing is saved or logged: the client puts the result on the plate.
+/// the rest looks up generic foods (#218), and for a part nothing generic matches, Open Food Facts for a guess (#277).
+/// "Coffee with milk" is tried as one dish before coffee and milk apart. Nothing is saved or logged: the client puts the result on the plate.
 /// </summary>
 public class ParseMealText(
     IUnitOfWork uow, ICurrentUser currentUser, IMealTextParser parser,
     IUseCase<ListSavedMealsInput, ListSavedMealsOutput> savedMeals,
     IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput> recentFoods,
     IUseCase<ListFoodsInput, ListFoodsOutput> ownFoods,
-    IGenericFoods genericFoods, ILogger<ParseMealText> logger) : IUseCase<ParseMealTextInput, ParseMealTextOutput>
+    IGenericFoods genericFoods, IFoodDatabase foodDatabase, ILogger<ParseMealText> logger) : IUseCase<ParseMealTextInput, ParseMealTextOutput>
 {
     /// <summary>The one on the plate and the ones to swap to.</summary>
     public const int MaxGeneric = 5;
@@ -52,22 +56,66 @@ public class ParseMealText(
         var recent = (await recentFoods.Execute(new GetRecentFoodsInput(input.Today, input.At), ct)).Foods;
         var foods = (await ownFoods.Execute(new ListFoodsInput(), ct)).Foods;
 
+        var country = user.Value.Preferences.FoodCountry;
         var parts = new List<ParsedPartData>();
         var available = true;
-        foreach (var part in parser.Parse(input.Text))
+        var parsed = parser.Parse(input.Text);
+        for (var i = 0; i < parsed.Count; i++)
         {
+            var part = parsed[i];
+            // "koffie met melk": the two together first, as one dish, unless something of yours is called so.
+            if (part.With is not null && i + 1 < parsed.Count)
+            {
+                var whole = part with { Text = part.WithText ?? part.Text, Name = part.With, With = null };
+                var ownWhole = Match(whole);
+                if (ownWhole.Match is null && available && await Generic(whole) is { Count: > 0 } together)
+                    ownWhole = ownWhole with { Match = together[0].Food.Name, Generic = together };
+                if (ownWhole.Match is not null)
+                {
+                    parts.Add(ownWhole);
+                    i++;
+                    continue;
+                }
+            }
+
             var own = Match(part);
             if (own.Match is null && available && await Generic(part) is { Count: > 0 } generic)
                 own = own with { Match = generic[0].Food.Name, Generic = generic };
+            else if (own.Match is null && available && await Guess(part) is { Count: > 0 } guess)
+                own = own with { Match = guess[0].Food.Name, Generic = guess };
             parts.Add(own);
         }
         return new ParseMealTextOutput(parts);
+
+        // What nothing generic has (a brand product like "wortelwrap"): Open Food Facts' best product in the person's region.
+        async Task<IReadOnlyList<ParsedGenericData>> Guess(MealTextPart part)
+        {
+            try
+            {
+                var found = await foodDatabase.Search(part.Name, MaxGeneric, country.Length > 0 ? country : null, input.Language, ct);
+                return [.. found.Found
+                    .Where(c => c.Source == FoodSource.OpenFoodFacts)
+                    .Select(c => c.ToData())
+                    .Where(p => p.Complete)
+                    .Take(1)
+                    .Select(p =>
+                    {
+                        var (grams, serving, count) = Amount(part, p.Servings, usual: null);
+                        return new ParsedGenericData(p, grams, serving, count);
+                    })];
+            }
+            catch (FoodDatabaseUnavailableException e)
+            {
+                logger.LogWarning("Open Food Facts unavailable, no guess for a part | Reason: {Reason}", e.Message);
+                return [];
+            }
+        }
 
         async Task<IReadOnlyList<ParsedGenericData>> Generic(MealTextPart part)
         {
             try
             {
-                return [.. (await genericFoods.ForMeal(part.Name, MaxGeneric, ct))
+                return [.. (await genericFoods.ForMeal(part.Name, MaxGeneric, input.Language, ct))
                     .Select(c => c.ToData())
                     .Where(p => p.Complete)
                     .Select(p =>
@@ -117,6 +165,25 @@ public class ParseMealText(
             : w.Length > 2 && w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal) ? w[..^1]
             : w));
 
+    private const decimal TablespoonGrams = 15m;
+    private const decimal TeaspoonGrams = 5m;
+
+    /// <summary>Words of a portion that is a measure, not one of the thing ("1 cup, sliced", "1 tbsp").</summary>
+    private static readonly string[] Measures = ["cup", "tbsp", "tsp", "oz", "ml", "fl ", "pint", "bowl", "pack", "package", "can", "serving", "glass", "mug"];
+
+    /// <summary>
+    /// Which portion "6 radishes" or "a mini pepper" counts in: one of the thing itself (a slice, a medium one) before a
+    /// measure (a cup), the small or large one when the text says so.
+    /// </summary>
+    private static ServingSizeData? Piece(IReadOnlyList<ServingSizeData> servings, string? size)
+    {
+        if (servings.Count == 0) return null;
+        var pieces = servings.Where(s => !Measures.Any(m => s.Name.Contains(m, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (pieces.Count == 0) pieces = [.. servings];
+        string[] wanted = size switch { "small" => ["mini", "small"], "large" => ["large", "big"], _ => [] };
+        return pieces.FirstOrDefault(s => wanted.Any(w => s.Name.Contains(w, StringComparison.OrdinalIgnoreCase))) ?? pieces[0];
+    }
+
     private static (decimal Grams, string? ServingName, decimal? ServingCount) Amount(
         MealTextPart part, IReadOnlyList<ServingSizeData> servings, RecentFoodData? usual)
     {
@@ -126,9 +193,12 @@ public class ParseMealText(
         if (part.Unit is "g" or "ml") return (quantity, null, null);
 
         var serving = part.Unit is null
-            ? servings.Count > 0 ? servings[0] : null
+            ? Piece(servings, part.Size)
             : servings.FirstOrDefault(s => s.Name.Contains(part.Unit, StringComparison.OrdinalIgnoreCase))
-              ?? (servings.Count > 0 ? servings[0] : null);
+              ?? (part.Unit is "tbsp" or "tsp" ? null : Piece(servings, part.Size));
+        // A spoon of something that has no spoon portion: a spoon is a spoon.
+        if (serving is null && part.Unit is "tbsp" or "tsp")
+            return (quantity * (part.Unit == "tbsp" ? TablespoonGrams : TeaspoonGrams), null, null);
         return serving is not null
             ? (quantity * serving.Grams, serving.Name, quantity)
             : (quantity * (usual?.Grams ?? 100), null, null);

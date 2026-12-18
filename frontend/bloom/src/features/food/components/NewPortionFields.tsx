@@ -10,14 +10,17 @@ interface NewPortionFieldsProps {
     /** Adds the portion to the food; rejects when it couldn't be saved. */
     onSave: (portion: ServingSizeData) => Promise<void>;
     onCancel: () => void;
+    /** A name to start from ("piece"), with the question that asks for its weight. */
+    initialName?: string;
+    question?: string;
 }
 
 /**
  * A portion for the food being logged ("witte pens", 100 g), in place of the amount. Not a form: it sits inside the
  * amount's form, so Enter saves the portion here instead of logging, and Escape only closes this.
  */
-function NewPortionFields({ existing, onSave, onCancel }: NewPortionFieldsProps) {
-    const [name, setName] = useState("");
+function NewPortionFields({ existing, onSave, onCancel, initialName = "", question }: NewPortionFieldsProps) {
+    const [name, setName] = useState(initialName);
     const [grams, setGrams] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -57,13 +60,14 @@ function NewPortionFields({ existing, onSave, onCancel }: NewPortionFieldsProps)
 
     return (
         <div className="food-new-portion" role="group" aria-label={t("New portion")} onKeyDown={onKeyDown}>
+            {question && <p className="food-muted">{question}</p>}
             <div className="food-new-portion-fields">
                 <label className="tool-field">
                     <span>{t("Portion name")}</span>
-                    <input type="text" value={name} maxLength={MAX_PORTION_NAME} placeholder={t("piece")} autoComplete="off" autoFocus
+                    <input type="text" value={name} maxLength={MAX_PORTION_NAME} placeholder={t("piece")} autoComplete="off" autoFocus={!initialName}
                         onChange={e => setName(e.target.value)} />
                 </label>
-                <NumberField label={t("Weight of one")} unit="g" value={grams} onChange={setGrams} placeholder="100" />
+                <NumberField label={t("Weight of one")} unit="g" value={grams} onChange={setGrams} placeholder="100" autoFocus={!!initialName} />
             </div>
             {error && <p className="food-error" role="alert">{error}</p>}
             <div className="food-foot-buttons">

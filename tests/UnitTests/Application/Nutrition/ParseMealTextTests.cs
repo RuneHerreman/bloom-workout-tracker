@@ -1,3 +1,4 @@
+using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Nutrition;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
@@ -17,6 +18,7 @@ public sealed class ParseMealTextTests : ApplicationTestBase
     private readonly User _user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
 
     private readonly StubGenericFoods _generic = new("Chicken, breast, cooked", "Rice, white, cooked", "Broccoli, raw");
+    private StubFoodDatabase _database = new();
 
     private async Task<Food> Food(string name, params ServingSize[] servings)
     {
@@ -25,15 +27,15 @@ public sealed class ParseMealTextTests : ApplicationTestBase
         return food;
     }
 
-    private async Task<IReadOnlyList<ParsedPartData>> Parse(string text, bool on = true)
+    private async Task<IReadOnlyList<ParsedPartData>> Parse(string text, bool on = true, string? language = null)
     {
         _user.UpdatePreferences(new PreferenceChanges { DescribeMeal = on });
         await UserRepository.Save(_user);
         var me = StubCurrentUser.With(_user.Id);
         var useCase = new ParseMealText(UnitOfWork, me, new RuleBasedMealTextParser(),
             new ListSavedMeals(UnitOfWork, me), new GetRecentFoods(UnitOfWork, me), new ListFoods(UnitOfWork, me),
-            _generic, NullLogger<ParseMealText>.Instance);
-        return (await useCase.Execute(new ParseMealTextInput(text, Today))).Parts;
+            _generic, _database, NullLogger<ParseMealText>.Instance);
+        return (await useCase.Execute(new ParseMealTextInput(text, Today, null, language))).Parts;
     }
 
     [Fact]
@@ -153,5 +155,105 @@ public sealed class ParseMealTextTests : ApplicationTestBase
         var part = Assert.Single(new RuleBasedMealTextParser().Parse(text));
 
         Assert.Equal((name, (decimal)quantity, unit), (part.Name, part.Quantity!.Value, part.Unit));
+    }
+
+    [Fact]
+    public void A_food_with_another_is_read_as_one_dish_as_well_as_two()
+    {
+        var parts = new RuleBasedMealTextParser().Parse("koffie met melk");
+
+        Assert.Equal([("koffie", "koffie melk", "koffie met melk"), ("melk", null, null)], parts.Select(p => (p.Name, p.With, p.WithText)));
+    }
+
+    [Fact]
+    public void Foods_listed_with_and_are_separate_dishes()
+    {
+        Assert.All(new RuleBasedMealTextParser().Parse("koffie en melk"), p => Assert.Null(p.With));
+    }
+
+    [Theory]
+    [InlineData("1 mini paprika", "paprika", "small")]
+    [InlineData("2 petites tomates", "tomates", "small")]
+    [InlineData("een grote appel", "appel", "large")]
+    [InlineData("1 appel", "appel", null)]
+    public void A_size_word_moves_out_of_the_name(string text, string name, string? size)
+    {
+        var part = Assert.Single(new RuleBasedMealTextParser().Parse(text));
+
+        Assert.Equal((name, size), (part.Name, part.Size));
+    }
+
+    [Fact]
+    public async Task Coffee_with_milk_becomes_one_item_when_a_generic_food_has_both()
+    {
+        _database = new StubFoodDatabase();
+        var generic = new StubGenericFoods("koffie melk, gezet");
+        var me = StubCurrentUser.With(_user.Id);
+        _user.UpdatePreferences(new PreferenceChanges { DescribeMeal = true });
+        await UserRepository.Save(_user);
+        var useCase = new ParseMealText(UnitOfWork, me, new RuleBasedMealTextParser(),
+            new ListSavedMeals(UnitOfWork, me), new GetRecentFoods(UnitOfWork, me), new ListFoods(UnitOfWork, me),
+            generic, _database, NullLogger<ParseMealText>.Instance);
+
+        var part = Assert.Single((await useCase.Execute(new ParseMealTextInput("koffie met melk", Today))).Parts);
+
+        Assert.Equal(("koffie met melk", "koffie melk, gezet"), (part.Text, part.Match));
+    }
+
+    [Fact]
+    public async Task Coffee_with_milk_stays_two_foods_when_no_generic_food_has_both()
+    {
+        var parts = await Parse("rice with broccoli");
+
+        Assert.Equal(["Rice, white, cooked", "Broccoli, raw"], parts.Select(p => p.Match));
+    }
+
+    [Fact]
+    public async Task What_no_generic_food_has_is_guessed_from_open_food_facts_and_marked_by_its_source()
+    {
+        _database = new StubFoodDatabase(new FoodCandidate("5400000000001", "Wortelwrap", "Delhaize", new FoodCandidateNutrients(250, 8, 40, 5, 2), null));
+
+        var part = Assert.Single(await Parse("wortelwrap"));
+
+        Assert.Equal(("Wortelwrap", "OpenFoodFacts"), (part.Match, part.Generic[0].Food.Source));
+    }
+
+    [Fact]
+    public async Task The_language_of_the_app_goes_to_the_generic_foods()
+    {
+        await Parse("rice", language: "nl");
+
+        Assert.Equal("nl", _generic.LastLanguage);
+    }
+
+    [Fact]
+    public async Task A_count_of_a_whole_food_becomes_grams_through_its_piece()
+    {
+        var radish = new FoodCandidate("usda:1", "Radishes, raw", null, new FoodCandidateNutrients(16, 0.7m, 3.4m, 0.1m, 1.6m), null,
+            FoodSource.Generic, "USDA", [new FoodCandidatePortion("1 cup slices", 116), new FoodCandidatePortion("≈ 1 radish", 8)]);
+        var me = StubCurrentUser.With(_user.Id);
+        _user.UpdatePreferences(new PreferenceChanges { DescribeMeal = true });
+        await UserRepository.Save(_user);
+        var useCase = new ParseMealText(UnitOfWork, me, new RuleBasedMealTextParser(),
+            new ListSavedMeals(UnitOfWork, me), new GetRecentFoods(UnitOfWork, me), new ListFoods(UnitOfWork, me),
+            new FixedGeneric(radish), _database, NullLogger<ParseMealText>.Instance);
+
+        var part = Assert.Single((await useCase.Execute(new ParseMealTextInput("4 radishes", Today))).Parts);
+
+        Assert.Equal((32m, "≈ 1 radish", 4m), (part.Generic[0].Grams, part.Generic[0].ServingName, part.Generic[0].ServingCount));
+    }
+
+    [Fact]
+    public async Task A_spoon_of_something_with_no_spoon_portion_is_a_spoon()
+    {
+        var part = Assert.Single(await Parse("2 tbsp rice"));
+
+        Assert.Equal((30m, (string?)null), (part.Generic[0].Grams, part.Generic[0].ServingName));
+    }
+
+    private sealed class FixedGeneric(params FoodCandidate[] foods) : Bloom.Application.Contracts.Ports.IGenericFoods
+    {
+        public Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<FoodCandidate>>(foods);
     }
 }

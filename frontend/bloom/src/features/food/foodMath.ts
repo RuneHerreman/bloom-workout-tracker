@@ -80,17 +80,28 @@ const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 
  * "2 slice (60 g)" (MacroFactor's way), "150 g", "Quick add", or for an imported entry its amount and where it came from (just the
  * amount with `source: false`, where a badge says where it's from).
  */
+/**
+ * "1 wrap" with a count: "1 wrap" stays, three of them read "3 × wrap" (an estimate keeps its "≈"). A name that doesn't
+ * start with "1" ("medium", "serving") is just put after the count, as it always was. Names are translated.
+ */
+export function servingLabel(name: string, count: number): string {
+    const m = /^(≈ )?1 (.+)$/.exec(name);
+    if (!m) return `${num(count)} ${name}`;
+    const rest = t(`${m[1] ?? ""}1 ${m[2]}`);
+    return count === 1 ? rest : `${m[1] ?? ""}${num(count)} × ${rest.replace(/^(≈ )?1 /, "")}`;
+}
+
 export function describeAmount(
     e: Pick<FoodEntryData, "grams" | "servingName" | "servingCount" | "foodId" | "imported" | "amount">, { source = true } = {},
 ): string {
     if (e.imported) {
         const amount = e.grams == null ? null
-            : e.servingName && e.servingCount ? `${num(e.servingCount)} ${e.servingName} (${num(e.grams)} g)` : `${num(e.grams)} g`;
+            : e.servingName && e.servingCount ? `${servingLabel(e.servingName, e.servingCount)} (${num(e.grams)} g)` : `${num(e.grams)} g`;
         if (!source) return amount ?? "Imported";
         return amount ? `${amount} · MacroFactor` : "MacroFactor";
     }
     if (e.foodId == null || e.grams == null) return e.amount ?? t("Quick add");
-    if (e.servingName && e.servingCount) return `${num(e.servingCount)} ${e.servingName} (${num(e.grams)} g)`;
+    if (e.servingName && e.servingCount) return `${servingLabel(e.servingName, e.servingCount)} (${num(e.grams)} g)`;
     return `${num(e.grams)} g`;
 }
 

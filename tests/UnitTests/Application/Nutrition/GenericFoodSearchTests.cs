@@ -46,7 +46,7 @@ public sealed class GenericFoodSearchTests : ApplicationTestBase
 
         Assert.Equal([new ServingSizeData("1 medium (7\" to 7-7/8\" long)", 118), new ServingSizeData("1 cup, sliced", 150)],
             found.Products[0].Servings);
-        Assert.Equal([new ServingSizeData("serving", 30)], found.Products[1].Servings);
+        Assert.Equal([new ServingSizeData("1 serving", 30)], found.Products[1].Servings);
     }
 
     [Fact]

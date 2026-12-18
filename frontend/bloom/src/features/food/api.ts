@@ -1,4 +1,5 @@
 import { persistedPeek } from "../../utils/persistedPeek.ts";
+import { currentLanguage } from "../../i18n/index.ts";
 import { fetchFromServer, peek, remember } from "../../assets/js/data/apiClient.ts";
 import type { AcceptCheckInBody, CheckInData, GetWeeklyCheckInOutput, NutritionGoalData, SetNutritionGoalBody, ExpenditureData, GetExpenditureOutput, EnergyBalanceData, GetEnergyBalanceOutput, CreateSavedMealBody, DatabaseFoodBody, FoodBody, FoodData, FoodDayData, FoodDayStatus, GetNutritionTargetsOutput, ParseMealTextBody, ParsedPartData, ParseMealTextOutput, GetNextMealOutput, GetRecentFoodsOutput, ListSavedMealsOutput, NutritionTargetsData, RecentFoodData, RecipeBody, SaveDatabaseFoodOutput, SavedMealData, SearchFoodsOutput, UpdateSavedMealBody, SetNutritionTargetsBody, UpdateFoodEntryBody, UpdateFoodEntryOutput } from "./types.ts";
 import type { NextMealData } from "./types.ts";
@@ -72,9 +73,12 @@ export async function createFood(body: FoodBody): Promise<FoodData> {
     return food;
 }
 
+/** The app's language, so the server reads a word the way the person means it ("paprika" is a bell pepper in Dutch, a spice in English; #265). */
+const languageHeader = (): Record<string, string> => ({ "Accept-Language": currentLanguage() });
+
 /** Your foods, generic foods (USDA) and Open Food Facts products for a name, brand or barcode. Needs the server (and Open Food Facts the internet). */
 export function searchFoods(query: string): Promise<SearchFoodsOutput> {
-    return fetchFromServer<SearchFoodsOutput>(`food/search?q=${encodeURIComponent(query)}`, "GET");
+    return fetchFromServer<SearchFoodsOutput>(`food/search?q=${encodeURIComponent(query)}`, "GET", undefined, { headers: languageHeader() });
 }
 
 /** Saves a product or generic food to your foods; one saved before returns that copy. */
@@ -148,7 +152,7 @@ export async function getTargets(date: string): Promise<GetNutritionTargetsOutpu
 /** Protein a day per kg over the past week; null without data or with insights off. */
 /** What a typed description of a meal matches; nothing is logged (#135). */
 export async function parseMealText(body: ParseMealTextBody): Promise<ParsedPartData[]> {
-    return (await fetchFromServer<ParseMealTextOutput>("food/parse", "POST", body)).parts;
+    return (await fetchFromServer<ParseMealTextOutput>("food/parse", "POST", body, { headers: languageHeader() })).parts;
 }
 
 /** Sets the targets from a day on. */

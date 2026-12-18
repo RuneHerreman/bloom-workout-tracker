@@ -7,7 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace Bloom.Application.Nutrition;
 
 /// <param name="Query">A name or brand, or a barcode (6 to 14 digits).</param>
-public sealed record SearchFoodsInput(string Query);
+/// <param name="Language">The language the app is in ("nl", "fr", "de", "en"); null when unknown.</param>
+public sealed record SearchFoodsInput(string Query, string? Language = null);
 
 /// <param name="Foods">The user's own foods first: those matching the text, and their copies of products found online.</param>
 /// <param name="Products">Generic foods and products from the food databases the user hasn't saved yet, best first.</param>
@@ -47,7 +48,7 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
             if (isBarcode)
                 found = await database.ByBarcode(query, ct) is { } product ? [product] : [];
             else
-                (found, unavailable, _) = await database.Search(query, MaxProducts, country.Length > 0 ? country : null, ct);
+                (found, unavailable, _) = await database.Search(query, MaxProducts, country.Length > 0 ? country : null, input.Language, ct);
         }
         catch (FoodDatabaseUnavailableException e)
         {

@@ -76,7 +76,9 @@ function AmountForm({ food, last, busy, plate, error: plateError, day, targets, 
             actions={onEdit && <RoundAction icon={<Pencil size={18} />} label={food.recipe ? t("Edit recipe") : t("Edit food")} onClick={onEdit} />}
             after={food.recipe && <RecipeInstructions recipe={food.recipe} />}
             foot={addingPortion && onAddPortion ? (
-                <NewPortionFields existing={food.servings} onSave={addPortion} onCancel={() => setAddingPortion(false)} />
+                <NewPortionFields existing={food.servings} onSave={addPortion} onCancel={() => setAddingPortion(false)}
+                    initialName={food.servings.length === 0 ? t("piece") : undefined}
+                    question={food.servings.length === 0 ? t("About how much does one weigh?") : undefined} />
             ) : <>
                 {plateError && <p className="food-error" role="alert">{plateError}</p>}
                 <AmountFields quantity={quantity} onQuantity={setQuantity} unit={unit} error={tried ? amountError : null} onUnit={u => {

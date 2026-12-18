@@ -12,12 +12,12 @@ namespace Bloom.Infrastructure.GenericFoods;
 /// </summary>
 public sealed class CombinedFoodDatabase(IFoodDatabase generic, IFoodDatabase products, ILogger<CombinedFoodDatabase> logger) : IFoodDatabase
 {
-    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default)
     {
         // At most half the list is generic, so branded products always get room too.
         var genericLimit = Math.Max(1, limit / 2);
-        var genericTask = generic.Search(query, genericLimit, ct: ct);
-        var productsTask = SearchProducts(query, limit, country, ct);
+        var genericTask = generic.Search(query, genericLimit, language: language, ct: ct);
+        var productsTask = SearchProducts(query, limit, country, language, ct);
         var (genericFound, _, guessed) = await genericTask;
         var (productsFound, productsDown) = await productsTask;
 
@@ -34,11 +34,11 @@ public sealed class CombinedFoodDatabase(IFoodDatabase generic, IFoodDatabase pr
 
     public Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default) => products.ByBarcode(barcode, ct);
 
-    private async Task<(IReadOnlyList<FoodCandidate> Found, bool Down)> SearchProducts(string query, int limit, string? country, CancellationToken ct)
+    private async Task<(IReadOnlyList<FoodCandidate> Found, bool Down)> SearchProducts(string query, int limit, string? country, string? language, CancellationToken ct)
     {
         try
         {
-            var result = await products.Search(query, limit, country, ct);
+            var result = await products.Search(query, limit, country, language, ct);
             return (result.Found, result.Incomplete);
         }
         catch (FoodDatabaseUnavailableException e)

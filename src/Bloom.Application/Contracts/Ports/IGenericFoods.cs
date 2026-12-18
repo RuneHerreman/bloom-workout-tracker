@@ -8,5 +8,5 @@ namespace Bloom.Application.Contracts.Ports;
 public interface IGenericFoods
 {
     /// <summary>Generic foods that have every word of the name, the most likely one meant first.</summary>
-    Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, CancellationToken ct = default);
+    Task<IReadOnlyList<FoodCandidate>> ForMeal(string name, int limit, string? language = null, CancellationToken ct = default);
 }

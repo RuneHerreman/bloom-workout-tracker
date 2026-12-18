@@ -39,7 +39,7 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         public static readonly FoodCandidate Product = new(ChiquitaBarcode, "Banana", "Chiquita",
             new FoodCandidateNutrients(90, 1.1m, 20, 0.3m, 2), 120);
 
-        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default) =>
+        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default) =>
             Task.FromResult(new FoodSearchResult([Product]));
 
         public Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default) =>
