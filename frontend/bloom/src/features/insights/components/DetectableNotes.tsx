@@ -12,7 +12,7 @@ function DetectableNotes({ outcome }: { outcome: "Strength" | "RunningPace" }) {
         <section className="insight-reach" aria-label={t("What your data could have shown")}>
             <Ruler size={16} className="insight-note-icon" aria-hidden />
             <div className="insight-reach-body">
-                <p className="insight-note-meta insight-reach-title">{t("Nothing found yet for these. Smaller links than this couldn't have shown up:")}</p>
+                <p className="insight-note-meta insight-reach-title">{t("Nothing found yet for these. The smallest link that could have shown up:")}</p>
                 <ul className="insight-reach-list">
                     {detectable.map(d => <li key={`${d.outcome}.${d.predictor}`}>{detectableText(d)}</li>)}
                 </ul>

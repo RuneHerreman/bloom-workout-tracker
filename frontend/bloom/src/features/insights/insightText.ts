@@ -65,10 +65,10 @@ export function evidence(i: InsightData): string {
     return t("90% interval {value} to {value2}{value3} {word} · {days} training days", { value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
 }
 
-/** "With each extra hour of sleep the night before, a change smaller than about ±4% wouldn't have shown up yet." */
+/** "With each extra hour of sleep the night before: about ±4%." */
 export function detectableText(d: DetectableInsight): string {
     const size = `±${num(d.effect)}${d.outcome === "RunningPace" ? " s/km" : "%"}`;
-    return t("{when}, a change smaller than about {size} wouldn't have shown up yet.", { when: PREDICTORS[d.predictor](d.step).when, size });
+    return t("{when}: about {size}", { when: PREDICTORS[d.predictor](d.step).when, size });
 }
 
 export const knowsDetectable = (d: DetectableInsight) => d.predictor in PREDICTORS && (d.outcome === "RunningPace" || d.outcome === "Strength");

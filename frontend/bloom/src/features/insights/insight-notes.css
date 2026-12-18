@@ -23,7 +23,7 @@
 .insight-reach { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; padding: 0.9rem 1rem; box-shadow: var(--shadow-card); border-radius: var(--radius-lg); background: var(--surface-lighter); }
 .insight-reach-body { flex: 1; min-width: 0; }
 .insight-reach-title { margin: 0; }
-.insight-reach-list { margin: 0.35rem 0 0; padding-left: 1.1rem; font-size: var(--text-sm); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+.insight-reach-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
 
 .workout-note { display: flex; gap: 0.6rem; margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--ink); }
 

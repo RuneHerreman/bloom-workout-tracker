@@ -36,9 +36,9 @@ describe("insight copy", () => {
 
     it("says how small a link wouldn't have shown up, per hour of sleep or in seconds per km", () => {
         const d = { outcome: "Strength", predictor: "SleepLastNight", effect: 4.2, unit: "Percent", step: 1, stepUnit: "Hours", topic: "Sleep" as const };
-        expect(detectableText(d)).toBe("With each extra hour of sleep the night before, a change smaller than about ±4.2% wouldn't have shown up yet.");
+        expect(detectableText(d)).toBe("With each extra hour of sleep the night before: about ±4.2%");
         expect(detectableText({ ...d, outcome: "RunningPace", effect: 7, unit: "SecondsPerKm" }))
-            .toBe("With each extra hour of sleep the night before, a change smaller than about ±7 s/km wouldn't have shown up yet.");
+            .toBe("With each extra hour of sleep the night before: about ±7 s/km");
     });
 
     it("never says one thing brings about the other", () => {
