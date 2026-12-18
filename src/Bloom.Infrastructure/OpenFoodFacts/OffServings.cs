@@ -19,7 +19,7 @@ public static partial class OffServings
     public const string Piece = "1 piece";
 
     /// <summary>A number, then maybe a word, then grams: "1 wrap (62 g)", "2 tranches 40g", "62 g".</summary>
-    [GeneratedRegex(@"^\s*(?:(?<n>\d+(?:[.,]\d+)?)\s*(?<w>[\p{L}][\p{L}' .-]*?)?\s*)?[(\[]?\s*(?<g>\d+(?:[.,]\d+)?)\s*(?<u>g|gr|gram|grams|ml)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:(?<n>\d+(?:[.,]\d+)?)(?![\d.,])\s*(?<w>[\p{L}][\p{L}' .-]*?)?\s*)?[(\[]?\s*(?<![\d.,])(?<g>\d+(?:[.,]\d+)?)\s*(?<u>g|gr|gram|grams|ml)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Labelled();
 
     /// <summary>"6 x 62 g", "6x62g", "6 × 62 g".</summary>

@@ -238,13 +238,14 @@ test.describe("food portions", () => {
         await checkPage(page, "/food", info, async p => {
             await openPens(p);
             const unit = p.getByRole("combobox", { name: "Unit" });
-            await unit.selectOption("New portion…");
-            await expect(p.getByRole("textbox", { name: "Portion name" })).toBeFocused();
+            await unit.selectOption("piece");   // a food with no portion offers "piece" and asks what one weighs
+            await expect(p.getByRole("textbox", { name: "Weight of one" })).toBeFocused();
+            await expect(p.getByRole("textbox", { name: "Portion name" })).toHaveValue("piece");
             await p.keyboard.press("Escape"); // only the new portion closes
             await expect(p.getByRole("textbox", { name: "Amount" })).toBeFocused();
             await expect(unit).toHaveValue("g");
 
-            await unit.selectOption("New portion…");
+            await unit.selectOption("piece");
             await p.getByRole("textbox", { name: "Portion name" }).fill("piece");
             await p.getByRole("textbox", { name: "Weight of one" }).fill("0");
             await p.keyboard.press("Enter");
@@ -264,7 +265,7 @@ test.describe("food portions", () => {
         });
         await checkPage(page, "/food", info, async p => {
             await openPens(p);
-            await p.getByRole("combobox", { name: "Unit" }).selectOption("New portion…");
+            await p.getByRole("combobox", { name: "Unit" }).selectOption("piece");
             await p.getByRole("textbox", { name: "Portion name" }).fill(portion.name);
             await p.getByRole("textbox", { name: "Weight of one" }).fill("100");
             await p.keyboard.press("Enter");
