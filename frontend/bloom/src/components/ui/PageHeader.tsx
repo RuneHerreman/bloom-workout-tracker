@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { cameFrom } from "../useScrollMemory.ts";
 import { ChevronLeft, Info } from "../icons/index.tsx";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";
@@ -21,11 +22,18 @@ export interface PageHeaderProps {
 
 /** The page's title with an optional back button on its left, a subtitle, and actions on the right. */
 function PageHeader({ title, subtitle, back, actions, shortcuts }: PageHeaderProps) {
+    const { key } = useLocation();
+    const navigate = useNavigate();
+    // Opened from the page this goes back to: step back, so that page is as you left it (scrolled, filtered).
+    const goBack = (e: MouseEvent<HTMLAnchorElement>) => {
+        if (back?.onClick) return back.onClick(e);
+        if (back && cameFrom(key, back.to)) { e.preventDefault(); navigate(-1); }
+    };
     return (
         <header className="page-header">
             <div className="page-header-main">
                 {back && (
-                    <Link to={back.to} state={back.state} onClick={back.onClick} className="ui-back" aria-label={t("Back to {label}", { label: back.label })}>
+                    <Link to={back.to} state={back.state} onClick={goBack} className="ui-back" aria-label={t("Back to {label}", { label: back.label })}>
                         <ChevronLeft size={22} aria-hidden />
                     </Link>
                 )}
