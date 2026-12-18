@@ -23,8 +23,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: 512m
-          cpus: "1.0"
+          memory: 1g
+          cpus: "2.0"
 
   bloom-db:
     image: postgres:16
@@ -44,8 +44,9 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256m
-          cpus: "0.5"
+          # 0.5 CPU throttled Postgres on every page load (a dozen queries at once): requests took 1-2 s.
+          memory: 1g
+          cpus: "2.0"
 
   frontend:
     build:
