@@ -1,8 +1,17 @@
 import { usePreferences } from "../../context/PreferencesContext.tsx";
+import type { InsightTopic } from "../settings/types.ts";
 import { localToday } from "../body/api.ts";
-import { associationsPath, getAssociations, peekSeries, type GetAssociationsOutput, type DetectableInsight, type InsightData } from "./api.ts";
+import { associationsPath, getAssociations, peekSeries, type AssociationsData, type GetAssociationsOutput, type DetectableInsight, type InsightData } from "./api.ts";
 import { knows, knowsDetectable } from "./insightText.ts";
 import { useLoad } from "./metric/useLoad.ts";
+
+export type InsightOutcome = "Strength" | "Volume" | "RunningPace";
+
+/** What a page shows: these outcomes (all when left out), and only this topic (any when left out). */
+export interface InsightFilter {
+    outcomes?: InsightOutcome[];
+    topic?: InsightTopic;
+}
 
 /** Insights and Training science are both on. */
 export function useInsightsOn(): boolean {
@@ -10,46 +19,57 @@ export function useInsightsOn(): boolean {
     return loaded && preferences.feedback.insights && preferences.modules.trainingScience;
 }
 
-/** The insights to show, the surest first; none while `loading`, when it fails or when switched off. */
-export function useInsights(outcome?: string): { insights: InsightData[]; loading: boolean } {
+/** The engine's answer for a filter; not asked for at all when switched off or the filter's topic is muted. */
+function useAssociations(filter: InsightFilter) {
     const on = useInsightsOn();
     const { preferences, loaded } = usePreferences();
     const muted = preferences.feedback.mutedInsightTopics;
+    const live = on && !(filter.topic && muted.includes(filter.topic));
     const path = associationsPath(localToday());
-    const { data, loading } = useLoad(on ? path : null, () => getAssociations(localToday()), () => peekSeries<GetAssociationsOutput>(path));
-    if (!on) return { insights: [], loading: !loaded && preferences.feedback.insights && preferences.modules.trainingScience };
-    const insights = (data?.associations?.insights ?? [])
-        .filter(i => knows(i) && (!outcome || i.outcome === outcome) && !(i.topic && muted.includes(i.topic)));
-    return { insights, loading };
+    const { data, loading } = useLoad(live ? path : null, () => getAssociations(localToday()), () => peekSeries<GetAssociationsOutput>(path));
+    const waiting = !loaded && preferences.feedback.insights && preferences.modules.trainingScience;
+    return { associations: live ? data?.associations ?? null : null, loading: live ? loading : waiting, muted };
 }
 
-/** Training days still needed before insights can be worked out; null once there are enough, or when switched off (#249). */
-export function useDaysNeeded(): number | null {
-    const on = useInsightsOn();
-    const path = associationsPath(localToday());
-    const { data } = useLoad(on ? path : null, () => getAssociations(localToday()), () => peekSeries<GetAssociationsOutput>(path));
-    const a = data?.associations;
-    return on && a?.state === "NotEnoughData" ? Math.max(1, a.neededDays - a.days) : null;
+const matches = (x: { outcome: string; topic: InsightTopic | null }, f: InsightFilter) =>
+    (!f.outcomes || (f.outcomes as string[]).includes(x.outcome)) && (!f.topic || x.topic === f.topic);
+
+/** The insights for a filter, the surest first, without muted topics. */
+export function pickInsights(a: AssociationsData | null, filter: InsightFilter, muted: InsightTopic[]): InsightData[] {
+    return (a?.insights ?? []).filter(i => knows(i) && matches(i, filter) && !(i.topic && muted.includes(i.topic)));
 }
 
 /**
- * How big a link the data could have found, for what was tested without an insight: the smallest per topic, for one outcome.
- * Not for a topic that has an insight.
+ * How big a link the data could have found, for what was tested without an insight: the smallest per outcome and topic.
+ * Not for a topic that has an insight for that outcome.
  */
-export function useDetectable(outcome: "Strength" | "RunningPace"): DetectableInsight[] {
-    const on = useInsightsOn();
-    const { preferences } = usePreferences();
-    const muted = preferences.feedback.mutedInsightTopics;
-    const path = associationsPath(localToday());
-    const { data } = useLoad(on ? path : null, () => getAssociations(localToday()), () => peekSeries<GetAssociationsOutput>(path));
-    if (!on || !data?.associations) return [];
-    const topicOf = (x: { topic: string | null; predictor: string }) => x.topic ?? x.predictor;
-    const found = new Set(data.associations.insights.filter(i => i.outcome === outcome).map(topicOf));
+export function pickDetectable(a: AssociationsData | null, filter: InsightFilter, muted: InsightTopic[]): DetectableInsight[] {
+    if (!a) return [];
+    const keyOf = (x: { outcome: string; topic: string | null; predictor: string }) => `${x.outcome}.${x.topic ?? x.predictor}`;
+    const found = new Set(a.insights.map(keyOf));
     const smallest = new Map<string, DetectableInsight>();
-    for (const d of data.associations.detectable) {
-        if (d.outcome !== outcome || !knowsDetectable(d) || (d.topic && muted.includes(d.topic)) || found.has(topicOf(d))) continue;
-        const best = smallest.get(topicOf(d));
-        if (!best || d.effect < best.effect) smallest.set(topicOf(d), d);
+    for (const d of a.detectable) {
+        if (!matches(d, filter) || !knowsDetectable(d) || (d.topic && muted.includes(d.topic)) || found.has(keyOf(d))) continue;
+        const best = smallest.get(keyOf(d));
+        if (!best || d.effect < best.effect) smallest.set(keyOf(d), d);
     }
     return [...smallest.values()];
+}
+
+/** The insights to show, the surest first; none while `loading`, when it fails or when switched off. */
+export function useInsights(filter: InsightFilter = {}): { insights: InsightData[]; loading: boolean } {
+    const { associations, loading, muted } = useAssociations(filter);
+    return { insights: pickInsights(associations, filter, muted), loading };
+}
+
+/** Training days still needed before insights can be worked out; null once there are enough, or when switched off (#249). */
+export function useDaysNeeded(filter: InsightFilter = {}): number | null {
+    const { associations: a } = useAssociations(filter);
+    return a?.state === "NotEnoughData" ? Math.max(1, a.neededDays - a.days) : null;
+}
+
+/** The smallest link that could have shown up where nothing did (#249), for a filter. */
+export function useDetectable(filter: InsightFilter = {}): DetectableInsight[] {
+    const { associations, muted } = useAssociations(filter);
+    return pickDetectable(associations, filter, muted);
 }

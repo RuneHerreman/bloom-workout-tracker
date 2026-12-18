@@ -4,6 +4,8 @@ import type { InsightData } from "../api.ts";
 import { CAVEAT, evidence, EXPLANATION, groups, headline, inGroup, outcomeAxis, predictorText, signedValue, standingText } from "../insightText.ts";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
+import "../../../components/ui/ui.css";
+import "../insight-notes.css";
 
 const W = 360, H = 200, LEFT = 46, RIGHT = 10, TOP = 10, BOTTOM = 28;
 
@@ -13,8 +15,8 @@ function InsightEvidence({ insight: i, onClose }: { insight: InsightData; onClos
         <Overlay title={t("How do we know?")} onClose={onClose}>
             <div className="insight-evidence">
                 <div>
-                    <p className="insight-note-text">{headline(i)}</p>
-                    <p className="insight-note-meta">{evidence(i)}</p>
+                    <p className="ui-note-text">{headline(i)}</p>
+                    <p className="ui-note-meta">{evidence(i)}</p>
                 </div>
                 <EvidenceChart insight={i} />
                 <dl className="insight-groups">
@@ -22,14 +24,14 @@ function InsightEvidence({ insight: i, onClose }: { insight: InsightData; onClos
                         <div key={g.label}>
                             <dt>{g.label}</dt>
                             <dd>{signedValue(i, g.median)}</dd>
-                            <dd className="insight-note-meta">{t("median of {days} days", { days: g.days })}</dd>
+                            <dd className="ui-note-meta">{t("median of {days} days", { days: g.days })}</dd>
                         </div>
                     ))}
                 </dl>
                 <p className="insight-evidence-text">{EXPLANATION}</p>
                 <p className="insight-evidence-text">{standingText(i)}</p>
                 <p className="insight-evidence-text">{CAVEAT}</p>
-                <Link className="insight-note-link" to={`/methods#${i.method}`}>{t("Read the full method")}</Link>
+                <Link className="ui-note-link" to={`/methods#${i.method}`}>{t("Read the full method")}</Link>
             </div>
         </Overlay>
     );
@@ -61,7 +63,7 @@ function EvidenceChart({ insight: i }: { insight: InsightData }) {
 
     return (
         <figure className="insight-chart">
-            <figcaption className="insight-note-meta">{outcomeAxis(i)}</figcaption>
+            <figcaption className="ui-note-meta">{outcomeAxis(i)}</figcaption>
             <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
                 {[yMax, yMax / 2, 0, -yMax / 2, -yMax].map(v => (
                     <g key={v}>
@@ -90,7 +92,7 @@ function EvidenceChart({ insight: i }: { insight: InsightData }) {
                     </>
                 )}
             </svg>
-            {text.axis && <p className="insight-note-meta insight-chart-x">{text.axis}</p>}
+            {text.axis && <p className="ui-note-meta insight-chart-x">{text.axis}</p>}
         </figure>
     );
 }
