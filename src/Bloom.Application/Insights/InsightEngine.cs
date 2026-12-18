@@ -22,9 +22,10 @@ public sealed record Outcome(string Key, IReadOnlyList<PerformanceSeries> Series
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those are in the group; null for a slope.</param>
 /// <param name="Points">Those days, oldest first.</param>
+/// <param name="Weeks">How many weeks in a row it passed, this one included (<see cref="InsightEngine.InARow"/>).</param>
 public sealed record Association(
     string Outcome, string Predictor, double Effect, double Low, double High, int Days, int? GroupDays, DateOnly From, DateOnly To, double PValue,
-    IReadOnlyList<AssociationPoint> Points);
+    IReadOnlyList<AssociationPoint> Points, int Weeks = 1);
 
 /// <param name="X">In the group (1) or not (0); for a slope, how far the predictor was from its own trend.</param>
 /// <param name="Y">How far the performance was from its own trend, in ln.</param>
@@ -67,6 +68,15 @@ public static class InsightEngine
     /// 7 in 100 instead of all).
     /// </summary>
     public const double LoadCoverage = 0.9;
+
+    /// <summary>
+    /// Weeks in a row before an insight is shown, as an early sign. Every weekly look is another chance for a fluke, and
+    /// two weeks in a row use nearly the same data: in simulations without any real link, 31% saw one within three years.
+    /// </summary>
+    public const int EarlyWeeks = 2;
+
+    /// <summary>Weeks in a row before an insight is steady: 8% fooled within three years, at the cost of finding real links later.</summary>
+    public const int SteadyWeeks = 8;
 
     private const int Resamples = 2000;
     /// <summary>Always the same resamples: the same data always gives the same insights.</summary>
@@ -147,11 +157,27 @@ public static class InsightEngine
     /// The insights of this week that passed last week too, in the same direction. A fluke often passes only once; with the
     /// numbers of this week.
     /// </summary>
-    public static EngineResult Confirmed(EngineResult thisWeek, EngineResult lastWeek) => thisWeek with
+    public static EngineResult Confirmed(EngineResult thisWeek, EngineResult lastWeek) => InARow([thisWeek, lastWeek]);
+
+    /// <summary>
+    /// The insights of the newest week that passed at least <see cref="EarlyWeeks"/> weeks in a row in the same direction,
+    /// each with how many (<see cref="Association.Weeks"/>, at most the weeks given). With the numbers of the newest week.
+    /// </summary>
+    /// <param name="weeks">The newest first, one week apart.</param>
+    public static EngineResult InARow(IReadOnlyList<EngineResult> weeks) => weeks[0] with
     {
-        Associations = [.. thisWeek.Associations.Where(a => lastWeek.Associations.Any(b =>
-            b.Outcome == a.Outcome && b.Predictor == a.Predictor && Math.Sign(b.Effect) == Math.Sign(a.Effect)))],
+        Associations = [.. Runs(weeks).Where(a => a.Weeks >= EarlyWeeks)],
     };
+
+    /// <summary>Whether a week further back could still make one of the newest week's runs of weeks longer.</summary>
+    public static bool StillInARow(IReadOnlyList<EngineResult> weeks) => weeks.Count < SteadyWeeks && Runs(weeks).Any(a => a.Weeks == weeks.Count);
+
+    private static IEnumerable<Association> Runs(IReadOnlyList<EngineResult> weeks) => weeks[0].Associations
+        .Select(a => a with
+        {
+            Weeks = weeks.TakeWhile(w => w.Associations.Any(b =>
+            b.Outcome == a.Outcome && b.Predictor == a.Predictor && Math.Sign(b.Effect) == Math.Sign(a.Effect))).Count()
+        });
 
     /// <param name="X">The predictor's value that day, as measured.</param>
     /// <param name="Sxx">Sum of squares of the detrended predictor.</param>

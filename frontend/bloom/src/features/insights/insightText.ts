@@ -57,12 +57,20 @@ export function headline(i: InsightData): string {
     return t("{when}, {what} on average.", { when: predictorText(i).when, what });
 }
 
-/** "90% interval 2.1 to 5.8% stronger · 60 training days" */
+/** "Early sign" or "Steady": how many weeks in a row it stood out. */
+export const standing = (i: InsightData) => (i.steady ? t("Steady") : t("Early sign"));
+
+/** Why it's an early sign or steady, for "How do we know?". */
+export const standingText = (i: InsightData) => i.steady
+    ? t("Steady: it has stood out every week for {weeks} weeks or more, which chance alone rarely does.", { weeks: i.weeks })
+    : t("An early sign: it has stood out {weeks} weeks in a row. After 8 weeks it's steady; until then it's more often a fluke.", { weeks: i.weeks });
+
+/** "Early sign · 90% interval 2.1 to 5.8% stronger · 60 training days" */
 export function evidence(i: InsightData): string {
     const [from, to] = [Math.abs(i.low), Math.abs(i.high)].sort((a, b) => a - b);
     const word = running(i) ? (i.better ? "faster" : "slower")
         : i.outcome === "Volume" ? (i.better ? t("more volume") : t("less volume")) : i.better ? "stronger" : "weaker";
-    return t("90% interval {value} to {value2}{value3} {word} · {days} training days", { value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
+    return t("{standing} · 90% interval {value} to {value2}{value3} {word} · {days} training days", { standing: standing(i), value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
 }
 
 /** "With each extra hour of sleep the night before: about ±4%." */

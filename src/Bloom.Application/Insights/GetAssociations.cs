@@ -58,10 +58,12 @@ public sealed record DetectableInsight(
 /// <param name="Topic">The topic that switches it off; null when it has none.</param>
 /// <param name="Useful">What this person said of it; null when they didn't.</param>
 /// <param name="Points">The days behind it, oldest first.</param>
+/// <param name="Weeks">How many weekly looks in a row it passed, at least 2 and at most 8.</param>
+/// <param name="Steady">It passed 8 weeks in a row; otherwise it's an early sign.</param>
 public sealed record InsightData(
     string Outcome, string Predictor, double Effect, double Low, double High, string Unit, bool Better,
     double? Step, string? StepUnit, int Days, int? GroupDays, DateOnly From, DateOnly To, string Method,
-    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points);
+    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points, int Weeks, bool Steady);
 
 /// <summary>One training day, with the predictor and the performance.</summary>
 /// <param name="X">Two groups: 1 if the predictor is true that day, else 0. Otherwise how far it was from its own trend, in <see cref="InsightData.StepUnit"/>.</param>
@@ -71,7 +73,8 @@ public sealed record InsightPoint(DateOnly Date, double X, double Y);
 /// <summary>
 /// What goes together with how someone performs (#90): gathers the last year and hands it to <see cref="InsightEngine"/>.
 /// Worked out when asked and never stored, so insights change and disappear along with the data. Only data from before this
-/// week's Monday counts, so they stay the same all week, and an insight has to pass with last week's data too (#247).
+/// week's Monday counts, so they stay the same all week, and an insight has to pass with last week's data too (#247): then
+/// it's an early sign, and after 8 weeks in a row steady. Earlier weeks are only worked out while that could still change.
 /// </summary>
 public class GetAssociations(
     IUnitOfWork uow, ICurrentUser currentUser, ITrainingSetsQuery setsQuery,
@@ -116,10 +119,11 @@ public class GetAssociations(
 
         var monday = input.Today.AddDays(-(((int)input.Today.DayOfWeek + 6) % 7));
         var thisWeek = await Analyse(user, monday.AddDays(-1), ct);
-        // Without anything this week there is nothing to confirm.
-        var result = thisWeek.Result.Associations.Count == 0
-            ? thisWeek.Result
-            : InsightEngine.Confirmed(thisWeek.Result, (await Analyse(user, monday.AddDays(-8), ct)).Result);
+        // The newest first; a week further back only while one of this week's insights has passed every week so far.
+        List<EngineResult> weeks = [thisWeek.Result];
+        while (InsightEngine.StillInARow(weeks))
+            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), ct)).Result);
+        var result = InsightEngine.InARow(weeks);
 
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
             OnePerTopic(result.Associations).Select(a => Describe(a, thisWeek.Predictors, thisWeek.Pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
@@ -401,7 +405,8 @@ public class GetAssociations(
         return new InsightData(a.Outcome, a.Predictor, effect, low, high, running ? "SecondsPerKm" : "Percent", a.Effect > 0,
             slope?.Step, slope is null ? null : StepUnit(slope.Key),
             a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : a.Outcome == Volume ? VolumeMethod : StrengthMethod,
-            Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))]);
+            Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))],
+            a.Weeks, a.Weeks >= InsightEngine.SteadyWeeks);
 
         static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
         double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);

@@ -191,7 +191,7 @@ function MethodsPage() {
                     <li><b>{t("Big enough to matter:")}</b>{" "}{t("more than the smallest worthwhile change, 0.2 times how much you vary from day to day. For amounts, such as hours of sleep, that's the difference between a typical low and a typical high day (Hopkins et al. 2009).")}</li>
                     <li><b>{t("Clearly not zero:")}</b>{" "}{t("the 90% confidence interval, from resampling your training days 2,000 times, is entirely on one side of zero.")}</li>
                     <li><b>{t("Not a lucky find:")}</b>{" "}{t("who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.")}</li>
-                    <li><b>{t("Twice in a row:")}</b>{" "}{t("it passed last week as well, and pointed the same way.")}</li>
+                    <li><b>{t("Twice in a row:")}</b>{" "}{t("it passed last week as well, and pointed the same way. Then it's an early sign; after 8 weeks in a row it's steady.")}</li>
                 </ul>
                 <h3 id="insights-load">{t("Training load")}</h3>
                 <p>{t("Heavy weeks can shorten sleep, lower HRV and weaken lifts all at once. So the training fatigue of the day before is taken out of both the performance and what it is compared with, before the two are compared. It is the only thing taken out, chosen in advance: adjusting for more (check-in answers, other predictors) can hide a real link. Unless training load is known on at least 9 in 10 of the days compared, nothing is taken out, as the other days would have to be left out. When several predictors say about the same, such as last night's and three nights' sleep, only the surest one per topic is shown.")}</p>
@@ -203,7 +203,7 @@ function MethodsPage() {
                 <p>{t("Nothing found doesn't mean there is no link. For every pair without an insight Bloom works out the smallest link your data could have found: with 80% chance, from the noise in your days and how much the predictor varied. It is careful: it uses the strictest threshold of the procedure above, so the real limit is a little lower.")}</p>
                 <p>{t("Realistic links are small. Acute sleep loss lowered strength by about 2.85% in a meta-analysis of 77 studies (Craven et al. 2022), about as much as a one rep max estimate varies from day to day. With a year of data, \"nothing found\" often means \"not enough data yet\".")}</p>
                 <h3>{t("Once a week")}</h3>
-                <p>{t("Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.")}</p>
+                <p>{t("Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year. Over three years about 3 in 10 saw an early sign, but fewer than 1 in 10 a steady one. That's why an early sign says so.")}</p>
                 <p>{t("Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.")}</p>
             </section>}
             <section id="references">

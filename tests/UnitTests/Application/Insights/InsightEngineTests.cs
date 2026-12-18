@@ -136,6 +136,52 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         Assert.True(before > after, $"{before} before, {after} after");
     }
 
+    /// <summary>Whether this person ever sees an insight (about HRV, when that's the real one) that passed this many weeks in a row.</summary>
+    private static bool EverSeesInARow(Person person, int seed, int weeks)
+    {
+        List<EngineResult> recent = [];
+        foreach (var week in person.Weekly(seed, InsightEngine.FalseDiscoveryRate))
+        {
+            recent.Insert(0, week);
+            if (recent.Count > InsightEngine.SteadyWeeks) recent.RemoveAt(recent.Count - 1);
+            if (InsightEngine.InARow(recent).Associations.Any(a => a.Weeks >= weeks && (person.Effect == 0 || a.Predictor == "Hrv"))) return true;
+        }
+        return false;
+    }
+
+    [Fact]
+    public void A_steady_insight_fools_far_fewer_people_than_an_early_sign()
+    {
+        var person = new Person(Days: 0);
+        var early = Count(1000, seed => EverSeesInARow(person, seed, InsightEngine.EarlyWeeks));
+        var steady = Count(1000, seed => EverSeesInARow(person, seed, InsightEngine.SteadyWeeks));
+        var real = Count(200, seed => EverSeesInARow(new Person(Days: 0, Effect: FourPercent), seed, InsightEngine.SteadyWeeks));
+
+        output.WriteLine($"Ever fooled in a year: {early / 10.0}% by an early sign, {steady / 10.0}% by a steady one; real effect steady within a year: {real / 2.0}%");
+        Assert.True(early <= 100, $"{early} of 1000");
+        Assert.True(steady * 2 <= early, $"{steady} steady, {early} early");
+        Assert.True(real >= 160, $"{real} of 200");
+    }
+
+    [Fact]
+    public void Weeks_in_a_row_count_back_until_one_did_not_pass()
+    {
+        static Association Found(string predictor, double effect) => new("Strength", predictor, effect, 0, 0, 40, null, Start, Start, 0.01, []);
+        static EngineResult Week(params Association[] found) => new(found, 10, 40);
+        var weeks = new[]
+        {
+            Week(Found("Long", 0.03), Found("Short", 0.03), Found("New", 0.03)),
+            Week(Found("Long", 0.02), Found("Short", 0.03)),
+            Week(Found("Long", 0.02), Found("Short", -0.03)),
+            Week(Found("Long", 0.02)),
+        };
+
+        Assert.Equal([("Long", 4), ("Short", 2)], InsightEngine.InARow(weeks).Associations.Select(a => (a.Predictor, a.Weeks)));
+        Assert.True(InsightEngine.StillInARow(weeks));
+        Assert.False(InsightEngine.StillInARow(weeks[..3].Append(Week()).ToArray()));
+        Assert.True(InsightEngine.StillInARow(weeks[..1]));
+    }
+
     [Fact]
     public void Asking_twice_does_not_lose_the_real_effects()
     {

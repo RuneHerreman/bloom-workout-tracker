@@ -90,6 +90,21 @@ public sealed class GetAssociationsTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task An_insight_that_passed_eight_weeks_in_a_row_is_steady_and_a_newer_one_an_early_sign()
+    {
+        await StrongerWithHrv();
+        var steady = Assert.Single((await Get())!.Insights);
+
+        Assert.Equal((InsightEngine.SteadyWeeks, true), (steady.Weeks, steady.Steady));
+
+        // The same days, but the last weeks' only: it can't have passed eight weeks ago.
+        _sets.Sets.RemoveAll(s => s.Day < LastDay.AddDays(-7 * 12));
+        var early = (await Get())!.Insights;
+        Assert.NotEmpty(early);
+        Assert.All(early, i => Assert.True(i is { Steady: false, Weeks: >= InsightEngine.EarlyWeeks and < InsightEngine.SteadyWeeks }, $"{i.Weeks} weeks"));
+    }
+
+    [Fact]
     public async Task Days_without_a_readiness_state_are_left_out()
     {
         await StrongerWithHrv();

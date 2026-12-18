@@ -17,6 +17,10 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 - **Once a week** (#247): `GetAssociations` only takes data from before this week's Monday, and shows what passed with last
   week's data too (`InsightEngine.Confirmed`). Neither alone is enough against repeated looks: a year of weekly looks fooled
   28% with one pass at q = 0.1, 20% with two, and under 10% with two at q = 0.05. Change neither without the simulation.
+- **Early sign and steady**: two weeks in a row use nearly the same data, so flukes still add up over the years (31% fooled
+  within three years). Two weeks in a row is an early sign, eight steady (`InsightEngine.InARow`, `EarlyWeeks`, `SteadyWeeks`;
+  `InsightData.Weeks`/`Steady`); simulated over a year 8.9% see an early-sign fluke and 3.4% a steady one. Earlier weeks are only
+  analysed while one of this week's insights has passed every week so far (`StillInARow`), so at most 8 analyses.
 - **Gates**: Benjamini–Hochberg (q = 0.05) over every pair tested, for all outcomes in one go; 90% block-bootstrap interval
   without 0; more than 0.2 × the SD of the detrended performance.
 - **The p-value is a score test**: ordinary cluster-robust errors gave 11-14% of simulated people without any effect an insight.

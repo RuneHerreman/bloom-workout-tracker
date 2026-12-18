@@ -1754,7 +1754,7 @@
   "{when}, {what} on average.": "{when}, {what} en moyenne.",
   "more volume": "plus de volume",
   "less volume": "moins de volume",
-  "90% interval {value} to {value2}{value3} {word} · {days} training days": "intervalle à 90 % {value} à {value2}{value3} {word} · {days} jours d'entraînement",
+  "{standing} · 90% interval {value} to {value2}{value3} {word} · {days} training days": "{standing} · intervalle à 90 % {value} à {value2}{value3} {word} · {days} jours d'entraînement",
   "Pace compared with your trend, in s/km (lower is faster)": "Allure par rapport à votre tendance, en s/km (plus bas = plus rapide)",
   "{value} compared with your trend, in %": "{value} par rapport à votre tendance, en %",
   "Each dot is one training day, compared with your own trend of the weeks around it, so your progress over time doesn't count. ": "Chaque point est un jour d'entraînement, comparé à votre tendance des semaines autour : vos progrès dans le temps ne comptent pas. ",
@@ -3204,9 +3204,9 @@
   "Drag across the chart to select a stretch; Escape clears it.": "Glissez sur le graphique pour sélectionner un tronçon ; Échap l'efface.",
   "who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.": "qui multiplie les comparaisons trouve toujours quelque chose. Avec la procédure de Benjamini–Hochberg, au plus 1 constat sur 20 par semaine devrait être dû au hasard.",
   "Twice in a row:": "Deux fois de suite :",
-  "it passed last week as well, and pointed the same way.": "il passait aussi la semaine dernière, dans le même sens.",
+  "it passed last week as well, and pointed the same way. Then it's an early sign; after 8 weeks in a row it's steady.": "il passait aussi la semaine dernière, dans le même sens. C'est alors un signe précoce ; après 8 semaines de suite, il est stable.",
   "Once a week": "Une fois par semaine",
-  "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Les constats sont calculés avec vos données jusqu'à dimanche dernier et restent donc les mêmes toute la semaine. Chaque semaine offre au hasard une nouvelle chance de passer, d'où la sévérité des deux règles ci-dessus : dans des simulations de personnes sans aucun vrai schéma, moins d'1 sur 10 a vu un constat en une année entière.",
+  "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year. Over three years about 3 in 10 saw an early sign, but fewer than 1 in 10 a steady one. That's why an early sign says so.": "Les constats sont calculés avec vos données jusqu'à dimanche dernier et restent donc les mêmes toute la semaine. Chaque semaine offre au hasard une nouvelle chance de passer, d'où la sévérité des deux règles ci-dessus : dans des simulations de personnes sans aucun vrai schéma, moins d'1 sur 10 a vu un constat en une année entière. Sur trois ans, environ 3 sur 10 ont vu un signe précoce, mais moins d'1 sur 10 un constat stable. C'est pourquoi un signe précoce est indiqué comme tel.",
   "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Rien n'est enregistré. Chaque constat est recalculé à partir de vos données, il peut donc changer ou disparaître.",
   "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Avec cette portée, il peut aussi noter des séances, le poids, des notes de séance et l'alimentation ; il ne peut rien supprimer :",
   "With HRV over the week {value}% higher against your normal": "Avec une VFC sur la semaine plus élevée de {value} % par rapport à votre normale",
@@ -3298,5 +3298,9 @@
   "Zoom start": "Début du zoom",
   "Zoom end": "Fin du zoom",
   "{name}, {from} to {to}": "{name}, de {from} à {to}",
-  "The weekend is taken out as well. A heavy Saturday after a long Friday night would otherwise look like a link with sleep, so weekend days are only compared with weekend days, and weekdays with weekdays.": "Le week-end est aussi retiré. Un samedi chargé après une longue nuit de vendredi ressemblerait sinon à un lien avec le sommeil : les jours de week-end ne sont donc comparés qu'aux jours de week-end, et les jours de semaine aux jours de semaine."
+  "The weekend is taken out as well. A heavy Saturday after a long Friday night would otherwise look like a link with sleep, so weekend days are only compared with weekend days, and weekdays with weekdays.": "Le week-end est aussi retiré. Un samedi chargé après une longue nuit de vendredi ressemblerait sinon à un lien avec le sommeil : les jours de week-end ne sont donc comparés qu'aux jours de week-end, et les jours de semaine aux jours de semaine.",
+  "Steady": "Stable",
+  "Early sign": "Signe précoce",
+  "Steady: it has stood out every week for {weeks} weeks or more, which chance alone rarely does.": "Stable : il est ressorti chaque semaine pendant {weeks} semaines ou plus, ce que le hasard seul fait rarement.",
+  "An early sign: it has stood out {weeks} weeks in a row. After 8 weeks it's steady; until then it's more often a fluke.": "Un signe précoce : il est ressorti {weeks} semaines de suite. Après 8 semaines, il est stable ; d'ici là, c'est plus souvent un hasard."
 }

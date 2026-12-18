@@ -12063,7 +12063,9 @@
           "method",
           "topic",
           "useful",
-          "points"
+          "points",
+          "weeks",
+          "steady"
         ],
         "type": "object",
         "properties": {
@@ -12167,6 +12169,17 @@
             "items": {
               "$ref": "#/components/schemas/InsightPoint"
             }
+          },
+          "weeks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "steady": {
+            "type": "boolean"
           }
         }
       },

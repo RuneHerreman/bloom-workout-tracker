@@ -1754,7 +1754,7 @@
   "{when}, {what} on average.": "{when}, gemiddeld {what}.",
   "more volume": "meer volume",
   "less volume": "minder volume",
-  "90% interval {value} to {value2}{value3} {word} · {days} training days": "90%-interval {value} tot {value2}{value3} {word} · {days} trainingsdagen",
+  "{standing} · 90% interval {value} to {value2}{value3} {word} · {days} training days": "{standing} · 90%-interval {value} tot {value2}{value3} {word} · {days} trainingsdagen",
   "Pace compared with your trend, in s/km (lower is faster)": "Tempo vergeleken met je trend, in s/km (lager is sneller)",
   "{value} compared with your trend, in %": "{value} vergeleken met je trend, in %",
   "Each dot is one training day, compared with your own trend of the weeks around it, so your progress over time doesn't count. ": "Elk punt is een trainingsdag, vergeleken met je eigen trend van de weken errond, dus je vooruitgang door de tijd telt niet mee. ",
@@ -3204,9 +3204,9 @@
   "Drag across the chart to select a stretch; Escape clears it.": "Sleep over de grafiek om een stuk te selecteren; Escape wist het.",
   "who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.": "wie veel vergelijkingen doet, vindt altijd iets. Met de Benjamini–Hochberg-procedure is naar verwachting hoogstens 1 op de 20 inzichten van een week toeval.",
   "Twice in a row:": "Twee keer na elkaar:",
-  "it passed last week as well, and pointed the same way.": "vorige week slaagde het ook, in dezelfde richting.",
+  "it passed last week as well, and pointed the same way. Then it's an early sign; after 8 weeks in a row it's steady.": "vorige week slaagde het ook, in dezelfde richting. Dan is het een vroeg teken; na 8 weken op rij is het stabiel.",
   "Once a week": "Eén keer per week",
-  "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.": "Inzichten worden berekend uit je gegevens tot en met vorige zondag, dus ze blijven de hele week gelijk. Elke week is een nieuwe kans dat er toeval door glipt, daarom zijn de twee regels hierboven streng: in simulaties met mensen zonder echt patroon zag minder dan 1 op de 10 in een heel jaar ooit een inzicht.",
+  "Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year. Over three years about 3 in 10 saw an early sign, but fewer than 1 in 10 a steady one. That's why an early sign says so.": "Inzichten worden berekend uit je gegevens tot en met vorige zondag, dus ze blijven de hele week gelijk. Elke week is een nieuwe kans dat er toeval door glipt, daarom zijn de twee regels hierboven streng: in simulaties met mensen zonder echt patroon zag minder dan 1 op de 10 in een heel jaar ooit een inzicht. Over drie jaar zag ongeveer 3 op de 10 een vroeg teken, maar minder dan 1 op de 10 een stabiel inzicht. Daarom staat er bij een vroeg teken dat het er een is.",
   "Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.": "Er wordt niets opgeslagen. Elk inzicht wordt opnieuw uit je gegevens berekend en kan dus veranderen of verdwijnen.",
   "With this scope it can also log workouts, body weight, workout notes and food; it can't delete anything:": "Met deze scope kan hij ook trainingen, lichaamsgewicht, trainingsnotities en voeding loggen; verwijderen kan hij niets:",
   "With HRV over the week {value}% higher against your normal": "Met een HRV over de week die {value}% hoger lag tegenover je normaal",
@@ -3298,5 +3298,9 @@
   "Zoom start": "Begin van de zoom",
   "Zoom end": "Einde van de zoom",
   "{name}, {from} to {to}": "{name}, {from} tot {to}",
-  "The weekend is taken out as well. A heavy Saturday after a long Friday night would otherwise look like a link with sleep, so weekend days are only compared with weekend days, and weekdays with weekdays.": "Ook het weekend wordt eruit gehaald. Een zware zaterdag na een lange vrijdagnacht zou anders op een verband met slaap lijken, dus weekenddagen worden alleen met weekenddagen vergeleken, en weekdagen met weekdagen."
+  "The weekend is taken out as well. A heavy Saturday after a long Friday night would otherwise look like a link with sleep, so weekend days are only compared with weekend days, and weekdays with weekdays.": "Ook het weekend wordt eruit gehaald. Een zware zaterdag na een lange vrijdagnacht zou anders op een verband met slaap lijken, dus weekenddagen worden alleen met weekenddagen vergeleken, en weekdagen met weekdagen.",
+  "Steady": "Stabiel",
+  "Early sign": "Vroeg teken",
+  "Steady: it has stood out every week for {weeks} weeks or more, which chance alone rarely does.": "Stabiel: het viel {weeks} weken of langer elke week op, wat toeval zelden doet.",
+  "An early sign: it has stood out {weeks} weeks in a row. After 8 weeks it's steady; until then it's more often a fluke.": "Een vroeg teken: het viel {weeks} weken op rij op. Na 8 weken is het stabiel; tot dan is het vaker toeval."
 }
