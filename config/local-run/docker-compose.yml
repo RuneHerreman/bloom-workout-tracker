@@ -20,11 +20,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-    deploy:
-      resources:
-        limits:
-          memory: 1g
-          cpus: "2.0"
 
   bloom-db:
     image: postgres:16
@@ -41,12 +36,6 @@ services:
       retries: 10
     networks:
       - bloom-network
-    deploy:
-      resources:
-        limits:
-          # 0.5 CPU throttled Postgres on every page load (a dozen queries at once): requests took 1-2 s.
-          memory: 1g
-          cpus: "2.0"
 
   frontend:
     build:
@@ -66,11 +55,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
-    deploy:
-      resources:
-        limits:
-          memory: 64m
-          cpus: "0.25"
 
 volumes:
   local-run-postgres-data:
