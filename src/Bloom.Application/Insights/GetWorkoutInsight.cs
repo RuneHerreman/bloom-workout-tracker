@@ -38,13 +38,13 @@ public class GetWorkoutInsight(IUnitOfWork uow, ICurrentUser currentUser, ITrain
         var sets = await setsQuery.Fetch(currentUser.UserId.Value, null, ct);
         var session = sets.Where(s => s.WorkoutId == input.WorkoutId).ToList();
         if (session.Count == 0) return new GetWorkoutInsightOutput(null);
-        var day = InsightSeries.Day(session[0].LoggedAt);
+        var day = session[0].Day;
         var lifts = session.Select(s => s.ExerciseId).ToHashSet();
         var from = day.AddDays(-GetAssociations.WindowDays);
 
         // Up to this session: what came after it isn't part of the trend going in.
         var history = GetAssociations.StrengthByLift(sets.Where(s =>
-                lifts.Contains(s.ExerciseId) && InsightSeries.Day(s.LoggedAt) >= from && InsightSeries.Day(s.LoggedAt) <= day))
+                lifts.Contains(s.ExerciseId) && s.Day >= from && s.Day <= day))
             .Where(l => l.Value.ContainsKey(day))
             .OrderByDescending(l => l.Value.Count).ThenBy(l => l.Key);
         foreach (var (lift, byDay) in history)

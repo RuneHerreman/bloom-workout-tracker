@@ -90,6 +90,22 @@ public sealed class GetEnergyBalanceTests : ApplicationTestBase
         Assert.False(days.Single(d => d.Date == day).Estimated);
     }
 
+    [Theory]
+    [InlineData("Europe/Brussels", -2)]
+    [InlineData(null, -3)]
+    public async Task A_workout_after_local_midnight_is_burned_on_the_persons_own_day(string? zone, int dayOffset)
+    {
+        var user = await SeedUser();
+        user.SetTimeZone(zone);
+        await Eat(user, 7);
+        // 23:30 UTC three days ago is 00:30 two days ago in Brussels (winter time).
+        var lift = new EnergyWorkoutData(Guid.NewGuid(), Today.AddDays(-3).ToDateTime(new TimeOnly(23, 30), DateTimeKind.Utc), 20, [], null, null);
+
+        var days = (await Get(user, workouts: lift))!.Weeks.Single().Days;
+
+        Assert.Equal([Today.AddDays(dayOffset)], days.Where(d => d.Estimated).Select(d => d.Date));
+    }
+
     [Fact]
     public async Task With_reliable_data_the_days_are_shifted_to_the_adaptive_estimate()
     {

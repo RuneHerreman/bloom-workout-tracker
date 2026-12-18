@@ -44,7 +44,7 @@ public sealed record LoadCoverage(int Sessions, int NotRated, int NoLength, int 
 
 /// <summary>
 /// Fitness, fatigue and form (#87): exponentially weighted averages of the daily session-RPE load, plus TRIMP for the
-/// cardio with a heart rate. Worked out when asked; nothing is stored. A day whose sessions have no load is missing, not
+/// cardio with a heart rate. Worked out when asked, on the person's own days; nothing is stored. A day whose sessions have no load is missing, not
 /// a rest day: the averages stay where they were.
 /// </summary>
 public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainingSessionsQuery sessionsQuery, TrainingLoadOptions options)
@@ -72,8 +72,9 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
             ? (await uow.Repo<IActivityRouteRepository>().EffortsOf(user.Id, ct)).GroupBy(e => e.WorkoutId)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<RouteEffort>)[.. g])
             : [];
-        var before = input.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var sessions = (await sessionsQuery.Fetch(user.Id.Value, before, ct)).Select(s => Rate(s, efforts.GetValueOrDefault(s.WorkoutId) ?? [])).ToList();
+        var zone = LocalDays.ZoneOf(user);
+        var before = LocalDays.StartUtc(input.To.AddDays(1), zone);
+        var sessions = (await sessionsQuery.Fetch(user.Id.Value, before, ct)).Select(s => Rate(s, efforts.GetValueOrDefault(s.WorkoutId) ?? [], zone)).ToList();
 
         var days = Averages(sessions, input.To, out var dataDays);
         var trimp = await TrimpFor(user, input.To, ct);
@@ -122,9 +123,9 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
         return known.Count == 0 ? null : known.Sum();
     }
 
-    private Session Rate(TrainingSessionData s, IReadOnlyList<RouteEffort> efforts)
+    private Session Rate(TrainingSessionData s, IReadOnlyList<RouteEffort> efforts, TimeZoneInfo zone)
     {
-        var date = DateOnly.FromDateTime(s.LoggedAt);
+        var date = LocalDays.Of(s.LoggedAt, zone);
         var cardio = s.CardioMinutes;
         if (s.UntimedCardioSets > 0)
         {

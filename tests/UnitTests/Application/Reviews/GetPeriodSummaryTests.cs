@@ -41,6 +41,30 @@ public sealed class GetPeriodSummaryTests : ApplicationTestBase
     private Task<GetPeriodSummaryOutput> Week(DateOnly? start = null) =>
         Build().Execute(new GetPeriodSummaryInput(start ?? WeekStart, (start ?? WeekStart).AddDays(6)));
 
+    [Theory]
+    [InlineData("Europe/Brussels", 1)]
+    [InlineData(null, 0)]
+    public async Task A_session_after_local_midnight_belongs_to_the_persons_own_day(string? zone, int sessions)
+    {
+        var user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
+        user.SetTimeZone(zone);
+        await UserRepository.Save(user);
+        // 23:30 UTC on Sunday the 8th is 00:30 on Monday the 9th in Brussels (winter time): the first day of the week.
+        _workouts.Add(new LoggedWorkoutData
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id.Value,
+            LoggedAt = new DateTime(2026, 3, 8, 23, 30, 0, DateTimeKind.Utc),
+            Name = "Session",
+            LoggedExercises = [new LoggedExerciseData { Id = Guid.NewGuid(), ExerciseId = _bench, Sets = [Strength(5, 100m)] }],
+        });
+
+        var week = await new GetPeriodSummary(StubCurrentUser.With(user.Id), new FakeTrainingHistoryQuery(_workouts, Exercises, 0), UnitOfWork)
+            .Execute(new GetPeriodSummaryInput(WeekStart, WeekEnd));
+
+        Assert.Equal(sessions, week.Current.Sessions);
+    }
+
     private static LoggedSetData Strength(int reps, decimal kg, WeightUnit unit = WeightUnit.Kg, SetMarker? marker = null) => new()
     {
         Id = Guid.NewGuid(),

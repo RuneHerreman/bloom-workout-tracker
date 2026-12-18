@@ -51,6 +51,20 @@ public sealed class InsightSeriesTests
         new(StubCurrentUser.With(User), new FakeTrainingSetsQuery(sets), new MockFindUsersQuery([new UserData { Id = User, ActiveDays = goal }]));
 
     [Fact]
+    public async Task A_set_after_local_midnight_lands_in_the_persons_own_week()
+    {
+        var early = Lift(W2, On(11, 3), Bench, 5, 100);
+        // 23:30 UTC on Sunday 8 November is 00:30 on Monday the 9th in Brussels: the query hands over that local day.
+        var late = Lift(W1, new DateTime(2026, 11, 8, 23, 30, 0, DateTimeKind.Utc), Bench, 5, 100) with { LocalDay = new DateOnly(2026, 11, 9) };
+
+        var weeks = await Training([early, late]).Execute(new GetTrainingSeriesInput(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 15), InsightBucket.Week));
+        var utc = await Training([early, late with { LocalDay = null }]).Execute(new GetTrainingSeriesInput(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 15), InsightBucket.Week));
+
+        Assert.Equal([1, 1], weeks.Points.Select(p => p.Workouts));
+        Assert.Equal([2, 0], utc.Points.Select(p => p.Workouts));
+    }
+
+    [Fact]
     public async Task Training_counts_workouts_sets_volume_effort_and_records_per_week()
     {
         var o = await Training(History()).Execute(new GetTrainingSeriesInput(new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 15), InsightBucket.Week));

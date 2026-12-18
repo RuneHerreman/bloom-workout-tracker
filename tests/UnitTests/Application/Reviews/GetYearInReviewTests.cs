@@ -43,7 +43,7 @@ public sealed class GetYearInReviewTests : ApplicationTestBase
     {
         var history = new FakeTrainingHistoryQuery(_workouts, Exercises, weeklyGoal);
         var summary = new GetPeriodSummary(StubCurrentUser.With(_user), history, UnitOfWork);
-        return new GetYearInReview(StubCurrentUser.With(_user), history, summary, new TrainingLoadOptions(), new FixedTime(_now)).Execute(new GetYearInReviewInput(year));
+        return new GetYearInReview(StubCurrentUser.With(_user), UnitOfWork, history, summary, new TrainingLoadOptions(), new FixedTime(_now)).Execute(new GetYearInReviewInput(year));
     }
 
     private static LoggedSetData Lift(int reps, decimal kg, SetMarker? marker = null) => new()
@@ -98,6 +98,32 @@ public sealed class GetYearInReviewTests : ApplicationTestBase
 
         var pr = Assert.Single(year.Prs);
         Assert.Equal(("Bench press", 100m, 90m), (pr.ExerciseName, pr.WeightKg, pr.PreviousBestKg));
+    }
+
+    [Theory]
+    [InlineData("Europe/Brussels", 0)]
+    [InlineData(null, 1)]
+    public async Task A_session_in_the_last_hour_of_the_year_counts_on_the_persons_own_new_year(string? zone, int sessions)
+    {
+        var user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
+        user.SetTimeZone(zone);
+        await UserRepository.Save(user);
+        // 23:30 UTC on New Year's Eve is 00:30 on the 1st in Brussels.
+        _workouts.Add(new LoggedWorkoutData
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id.Value,
+            LoggedAt = new DateTime(2026, 12, 31, 23, 30, 0, DateTimeKind.Utc),
+            Name = "Session",
+            LoggedExercises = [new LoggedExerciseData { Id = Guid.NewGuid(), ExerciseId = _bench, Sets = [Lift(5, 100m)] }],
+        });
+        var history = new FakeTrainingHistoryQuery(_workouts, Exercises, 0);
+        var summary = new GetPeriodSummary(StubCurrentUser.With(user.Id), history, UnitOfWork);
+
+        var year = await new GetYearInReview(StubCurrentUser.With(user.Id), UnitOfWork, history, summary, new TrainingLoadOptions(), new FixedTime(_now))
+            .Execute(new GetYearInReviewInput(2026));
+
+        Assert.Equal((sessions, sessions), ((int)year.Current.Sessions, year.ActiveDays.Count));
     }
 
     [Fact]

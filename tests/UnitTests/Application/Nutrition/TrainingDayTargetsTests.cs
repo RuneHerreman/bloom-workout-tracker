@@ -83,6 +83,20 @@ public sealed class TrainingDayTargetsTests : ApplicationTestBase
         Assert.Equal([2750, 2167], strip.Days.Select(d => d.Targets!.Kcal));
     }
 
+    [Theory]
+    [InlineData("Europe/Brussels", "Europe/Brussels")]
+    [InlineData(null, "UTC")]
+    public async Task Training_days_are_counted_on_the_persons_own_clock(string? zone, string expected)
+    {
+        var user = await SeedUser();
+        user.SetTimeZone(zone);
+        await SetGoal(user, 10);
+
+        await On(user, Today);
+
+        Assert.Equal(expected, _trained.LastZone!.Id);
+    }
+
     [Fact]
     public async Task Accepting_a_check_in_changes_both_and_averages_the_accepted_number()
     {

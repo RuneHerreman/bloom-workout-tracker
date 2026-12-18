@@ -1,3 +1,4 @@
+using Bloom.Application;
 using Bloom.Application.Contracts;
 using Bloom.Domain.Body;
 using Bloom.Domain.LoggedWorkouts;
@@ -12,11 +13,13 @@ internal sealed class BodyweightLoads
 {
     private readonly Dictionary<Guid, decimal> _shares;
     private readonly Dictionary<Guid, BodyWeightHistory> _bodyWeights;
+    private readonly Dictionary<Guid, TimeZoneInfo> _zones;
 
-    private BodyweightLoads(Dictionary<Guid, decimal> shares, Dictionary<Guid, BodyWeightHistory> bodyWeights)
+    private BodyweightLoads(Dictionary<Guid, decimal> shares, Dictionary<Guid, BodyWeightHistory> bodyWeights, Dictionary<Guid, TimeZoneInfo> zones)
     {
         _shares = shares;
         _bodyWeights = bodyWeights;
+        _zones = zones;
     }
 
     public static async Task<BodyweightLoads> For(QueryDbContext context, IReadOnlyCollection<Guid> userIds, CancellationToken ct)
@@ -25,18 +28,20 @@ internal sealed class BodyweightLoads
             .Where(e => e.BodyweightShare != null)
             .Select(e => new { e.Id, e.BodyweightShare })
             .ToDictionaryAsync(e => e.Id, e => e.BodyweightShare!.Value, ct);
-        if (shares.Count == 0 || userIds.Count == 0) return new BodyweightLoads([], []);
+        if (shares.Count == 0 || userIds.Count == 0) return new BodyweightLoads([], [], []);
 
-        var profiles = await context.Users.Where(u => userIds.Contains(u.Id)).Select(u => new { u.Id, u.Weight }).ToListAsync(ct);
+        var profiles = await context.Users.Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Weight, TimeZone = EF.Property<string?>(u, "TimeZone") }).ToListAsync(ct);
         var weighIns = (await context.WeighIns.Where(w => userIds.Contains(w.UserId)).ToListAsync(ct)).ToLookup(w => w.UserId);
         return new BodyweightLoads(shares, profiles.ToDictionary(
-            u => u.Id, u => new BodyWeightHistory(weighIns[u.Id].Select(w => (w.Date, w.WeightKg)), u.Weight)));
+            u => u.Id, u => new BodyWeightHistory(weighIns[u.Id].Select(w => (w.Date, w.WeightKg)), u.Weight)),
+            profiles.ToDictionary(u => u.Id, u => LocalDays.Zone(u.TimeZone)));
     }
 
     /// <summary>Null when the exercise isn't a bodyweight exercise.</summary>
     public decimal? Kg(Guid userId, Guid exerciseId, DateTime loggedAt, WeightData? weight) =>
         weight is not null && _shares.TryGetValue(exerciseId, out var share) && _bodyWeights.TryGetValue(userId, out var history)
-            ? decimal.Round(TotalLoad.Kg(weight.Value, weight.Unit, share, history.On(DateOnly.FromDateTime(loggedAt))), 2)
+            ? decimal.Round(TotalLoad.Kg(weight.Value, weight.Unit, share, history.On(LocalDays.Of(loggedAt, _zones.GetValueOrDefault(userId, TimeZoneInfo.Utc)))), 2)
             : null;
 
     public static async Task<IReadOnlyList<LoggedWorkoutData>> Fill(QueryDbContext context, IReadOnlyList<LoggedWorkoutData> workouts, CancellationToken ct)

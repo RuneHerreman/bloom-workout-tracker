@@ -35,8 +35,12 @@ public sealed class QueryTests(PostgresFixture db)
         var userId = user.Id.Value;
         var rows = await new FindLoggedWorkoutsQuery(qctx).Fetch(w => w.UserId == userId);
 
-        var trained = await new TrainingDaysQuery(qctx).Fetch(userId, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1));
+        var trained = await new TrainingDaysQuery(qctx).Fetch(userId, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1), TimeZoneInfo.Utc);
         Assert.Equal([new DateOnly(2026, 11, 1)], trained);
+
+        // 00:00 UTC is 01:00 in Brussels: the same day; the older workout stays out of the window either way.
+        var brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
+        Assert.Equal([new DateOnly(2026, 11, 1)], await new TrainingDaysQuery(qctx).Fetch(userId, new DateOnly(2026, 10, 2), new DateOnly(2026, 11, 1), brussels));
         Assert.Equal(["Newer", "Older"], rows.Select(r => r.Name));
         Assert.Equal(exercise.Id.Value, Assert.Single(rows[0].LoggedExercises).ExerciseId);
     }

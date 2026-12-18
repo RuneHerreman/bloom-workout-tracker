@@ -38,11 +38,12 @@ public class GetVo2MaxEstimate(IUnitOfWork uow, ICurrentUser currentUser) : IUse
         var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(currentUser.UserId, from, input.Today, ct);
         if (heart.Any(h => h.Vo2Max is not null)) return new GetVo2MaxEstimateOutput(true, true, null);
 
-        // A day of slack: the run's date is UTC, the client's today isn't.
+        // A day of slack, for a client whose clock isn't the stored time zone.
         var to = DateOnly.FromDayNumber(Math.Min(input.Today.DayNumber + 1, DateOnly.MaxValue.DayNumber));
         var routes = await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, ct);
+        var zone = LocalDays.ZoneOf(user.Value);
         var best = routes
-            .Select(r => (Route: r, Date: DateOnly.FromDateTime(r.StartedAt)))
+            .Select(r => (Route: r, Date: LocalDays.Of(r.StartedAt, zone)))
             .Where(x => x.Date >= from && x.Date <= to)
             .SelectMany(x => x.Route.Efforts, (x, effort) => (x.Route, x.Date, Effort: effort, Definition: BestEffortCatalogue.Find(effort.Key)))
             // Distance efforts are only found in runs.

@@ -91,14 +91,15 @@ public class GetEnergyBalance(IUnitOfWork uow, ICurrentUser currentUser, IEnergy
     private async Task<Dictionary<DateOnly, Burned>> Burns(
         User user, ExpenditureSync.Inputs inputs, DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var end = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var zone = LocalDays.ZoneOf(user);
+        var start = LocalDays.StartUtc(from, zone);
+        var end = LocalDays.StartUtc(to.AddDays(1), zone);
         var efforts = user.Preferences.CardioModule
             ? (await uow.Repo<IActivityRouteRepository>().EffortsOf(user.Id, ct)).ToLookup(e => e.WorkoutId)
             : Enumerable.Empty<RouteEffort>().ToLookup(e => e.WorkoutId);
         var workouts = (await workoutsQuery.Fetch(user.Id.Value, start, end, ct))
             .Select(w => WithFiles(w, [.. efforts[w.WorkoutId]]))
-            .ToLookup(w => DateOnly.FromDateTime(w.LoggedAt));
+            .ToLookup(w => LocalDays.Of(w.LoggedAt, zone));
 
         var activity = user.Preferences.HealthDataModule
             ? await uow.Repo<IDailyActivityRepository>().ForUser(user.Id, from, to, ct)

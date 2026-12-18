@@ -32,9 +32,11 @@ public sealed class GoalHistory
     private readonly IReadOnlyList<TrainingSetData> _sets;
     private readonly IReadOnlyList<RouteBestEfforts> _efforts;
     private readonly Dictionary<Guid, string> _exerciseNames;
+    private readonly TimeZoneInfo _zone;
 
-    private GoalHistory(IReadOnlyList<BodyMeasurement> body, IReadOnlyList<TrainingSetData> sets, IReadOnlyList<RouteBestEfforts> efforts, Dictionary<Guid, string> exerciseNames)
+    private GoalHistory(IReadOnlyList<BodyMeasurement> body, IReadOnlyList<TrainingSetData> sets, IReadOnlyList<RouteBestEfforts> efforts, Dictionary<Guid, string> exerciseNames, TimeZoneInfo zone)
     {
+        _zone = zone;
         _body = body;
         _sets = sets;
         _efforts = efforts;
@@ -46,7 +48,8 @@ public sealed class GoalHistory
         IUnitOfWork uow, ITrainingSetsQuery setsQuery, User user, IReadOnlyCollection<GoalTarget> targets, DateOnly start, CancellationToken ct)
     {
         var from = start.AddDays(-LookBackDays);
-        var fromTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var zone = LocalDays.ZoneOf(user);
+        var fromTime = LocalDays.StartUtc(from, zone);
         var body = targets.Any(t => t.IsBody) ? await uow.Repo<IBodyMeasurementRepository>().ForUser(user.Id, from, ct: ct) : [];
         var sets = targets.Any(t => !t.IsBody) ? await setsQuery.Fetch(user.Id.Value, fromTime, ct) : [];
 
@@ -59,7 +62,7 @@ public sealed class GoalHistory
                     names[id.Value] = exercise.Value.Name.Value;
             efforts = [.. (await uow.Repo<IActivityRouteRepository>().BestEffortsOf(user.Id, ct)).Where(e => e.StartedAt >= fromTime)];
         }
-        return new GoalHistory(body, sets, efforts, names);
+        return new GoalHistory(body, sets, efforts, names, zone);
     }
 
     /// <summary>Oldest first, one a day: the reading, the day's best, or (for a goal per week or month) the day's total.</summary>
@@ -69,9 +72,9 @@ public sealed class GoalHistory
         GoalKind.BodyFat => [.. _body.Where(m => m.BodyFatPct is not null).Select(m => new GoalPoint(m.Date, (double)m.BodyFatPct!.Value))],
         GoalKind.Lift => PerDay(Lifts(target), g => g.Max()),
         GoalKind.CardioTime => PerDay(Times(target), g => g.Min()),
-        GoalKind.Frequency => PerDay(_sets.Select(s => (s.WorkoutId, s.LoggedAt)).Distinct().Select(w => new GoalPoint(Day(w.LoggedAt), 1)), g => g.Sum()),
+        GoalKind.Frequency => PerDay(_sets.Select(s => (s.WorkoutId, s.Day)).Distinct().Select(w => new GoalPoint(w.Day, 1)), g => g.Sum()),
         _ => PerDay(_sets.Where(s => s.Type == ExerciseType.Cardio && s.Distance is not null && (target.ExerciseId is null || s.ExerciseId == target.ExerciseId.Value.Value))
-            .Select(s => new GoalPoint(Day(s.LoggedAt), Km(s.Distance!))), g => g.Sum()),
+            .Select(s => new GoalPoint(s.Day, Km(s.Distance!))), g => g.Sum()),
     };
 
     private IEnumerable<GoalPoint> Lifts(GoalTarget target)
@@ -81,7 +84,7 @@ public sealed class GoalHistory
             if (s.ExerciseId != target.ExerciseId!.Value.Value || s.Marker == SetMarker.WarmUp || s.TotalKg is not { } total || s.Reps is not { } reps) continue;
             var kg = (double)total;
             var value = target.Reps is { } needed ? (reps >= needed ? kg : null) : OneRepMax.Estimate(kg, reps, s.Rir);
-            if (value is > 0) yield return new GoalPoint(Day(s.LoggedAt), Math.Round(value.Value, 2));
+            if (value is > 0) yield return new GoalPoint(s.Day, Math.Round(value.Value, 2));
         }
     }
 
@@ -93,12 +96,12 @@ public sealed class GoalHistory
         {
             if (s.ExerciseId != exercise || s.Distance is null || s.Duration is not { } duration || Km(s.Distance) < km * DistanceTolerance) continue;
             // At the average pace of the whole set.
-            yield return new GoalPoint(Day(s.LoggedAt), Math.Round(duration.TotalSeconds * km / Km(s.Distance)));
+            yield return new GoalPoint(s.Day, Math.Round(duration.TotalSeconds * km / Km(s.Distance)));
         }
         if (EffortKey(target) is not { } key || !_exerciseNames.TryGetValue(exercise, out var name)) yield break;
         foreach (var route in _efforts.Where(r => string.Equals(r.Sport, name, StringComparison.OrdinalIgnoreCase)))
             foreach (var effort in route.Efforts.Where(e => e.Key == key))
-                yield return new GoalPoint(Day(route.StartedAt), Math.Round(effort.DurationS));
+                yield return new GoalPoint(LocalDays.Of(route.StartedAt, _zone), Math.Round(effort.DurationS));
     }
 
     /// <summary>The best effort (from GPX) over the goal's distance, if Bloom looks for one.</summary>
@@ -109,5 +112,4 @@ public sealed class GoalHistory
         [.. points.GroupBy(p => p.Date).OrderBy(g => g.Key).Select(g => new GoalPoint(g.Key, pick(g.Select(p => p.Value))))];
 
     private static double Km(DistanceData d) => (double)d.Value * (d.Unit == DistanceUnit.Miles ? KmPerMile : 1);
-    private static DateOnly Day(DateTime at) => DateOnly.FromDateTime(at);
 }

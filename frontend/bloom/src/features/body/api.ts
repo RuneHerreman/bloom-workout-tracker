@@ -1,6 +1,7 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import { invalidateMe } from "../auth/api.ts";
 import { locale } from "../../i18n/index.ts";
+import { localDay } from "../../utils/localDay.ts";
 
 export interface BodyEntry {
     /** yyyy-MM-dd */
@@ -56,8 +57,7 @@ export async function deleteBody(date: string): Promise<void> {
 
 /** Today in the viewer's time zone, as yyyy-MM-dd. */
 export function localToday(now = new Date()): string {
-    const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, "0"), d = String(now.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
+    return localDay(now);
 }
 
 /** "Mon 9 Nov", or with the year when it isn't this year. */

@@ -52,8 +52,8 @@ public interface ITrainingHistoryQuery
 
 public interface ITrainingDaysQuery
 {
-    /// <summary>The days (UTC) with a logged workout, from <paramref name="from"/> through <paramref name="to"/>.</summary>
-    Task<IReadOnlySet<DateOnly>> Fetch(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default);
+    /// <summary>The days, on the clock of <paramref name="zone"/>, with a logged workout, from <paramref name="from"/> through <paramref name="to"/>.</summary>
+    Task<IReadOnlySet<DateOnly>> Fetch(Guid userId, DateOnly from, DateOnly to, TimeZoneInfo zone, CancellationToken ct = default);
 }
 
 public interface IEnergyWorkoutsQuery

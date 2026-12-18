@@ -57,7 +57,7 @@ public class GetMuscleSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
 
         var byBucket = perArea
             .Where(x => x.Area.Equals(selected, StringComparison.OrdinalIgnoreCase))
-            .ToLookup(x => InsightSeries.StartOf(InsightSeries.Day(x.Set.LoggedAt), input.Bucket));
+            .ToLookup(x => InsightSeries.StartOf(x.Set.Day, input.Bucket));
         var points = selected is null
             ? []
             : InsightSeries.Buckets(from, to, input.Bucket).Select(start => new MusclePoint(start, byBucket[start].Count())).ToList();

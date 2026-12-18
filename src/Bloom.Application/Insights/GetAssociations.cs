@@ -135,12 +135,13 @@ public class GetAssociations(
         var p = user.Preferences;
         var from = to.AddDays(-WindowDays);
         var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
-            .Where(s => InsightSeries.Day(s.LoggedAt) <= to).ToList();
-        var runs = p.CardioModule ? await Runs(user.Id, from, to, ct) : [];
+            .Where(s => s.Day <= to).ToList();
+        var zone = LocalDays.ZoneOf(user);
+        var runs = p.CardioModule ? await Runs(user.Id, from, to, zone, ct) : [];
 
         Outcome strength = new(Strength, StrengthSeries(sets));
-        Outcome running = new(RunningPace, RunningSeries(runs));
-        var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => s.LoggedAt);
+        Outcome running = new(RunningPace, RunningSeries(runs, zone));
+        var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => LocalDays.ToLocal(s.LoggedAt, zone));
         var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
         var fatigue = days.Count == 0 ? [] : await Fatigue(days, from, to, ct);
         var shared = days.Count == 0 ? [] : await Predictors(user, days, fatigue, from, to, ct);
@@ -152,13 +153,13 @@ public class GetAssociations(
         Outcome volume = new(Volume, food.Count > 0 ? VolumeSeries(sets) : []);
 
         // Heat only matters to what is done outside: the runs' own weather (#94).
-        List<Predictor> heat = p.MutedInsightTopics.Contains(InsightTopic.Weather) ? [] : [ApparentTemperature(runs)];
+        List<Predictor> heat = p.MutedInsightTopics.Contains(InsightTopic.Weather) ? [] : [ApparentTemperature(runs, zone)];
 
         // The usual time differs between lifting and running, so each outcome has its own.
         var result = InsightEngine.Find(
         [
             (strength, [.. shared, .. food, LaterThanUsual(liftedAt)]),
-            (running, [.. shared, .. heat, LaterThanUsual(runs.Select(r => r.StartedAt))]),
+            (running, [.. shared, .. heat, LaterThanUsual(runs.Select(r => LocalDays.ToLocal(r.StartedAt, zone)))]),
             (volume, [.. food.Where(f => f.Key != NutritionPredictors.ProteinWeek)]),
         ], adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
 
@@ -214,7 +215,7 @@ public class GetAssociations(
     internal static Dictionary<Guid, Dictionary<DateOnly, double>> StrengthByLift(IEnumerable<TrainingSetData> sets) =>
         sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0 and <= MaxReps)
             .GroupBy(s => s.ExerciseId)
-            .ToDictionary(lift => lift.Key, lift => Attempts(NearFailure(lift).GroupBy(s => InsightSeries.Day(s.LoggedAt))
+            .ToDictionary(lift => lift.Key, lift => Attempts(NearFailure(lift).GroupBy(s => s.Day)
                 .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))));
 
     /// <summary>
@@ -226,7 +227,7 @@ public class GetAssociations(
     private static IEnumerable<TrainingSetData> NearFailure(IEnumerable<TrainingSetData> lift)
     {
         var sets = lift.ToList();
-        var logged = sets.Where(s => s.Rir is not null).Select(s => InsightSeries.Day(s.LoggedAt)).Distinct().Count();
+        var logged = sets.Where(s => s.Rir is not null).Select(s => s.Day).Distinct().Count();
         return logged >= MinSeriesDays ? sets.Where(s => s.Rir is <= MaxRir) : sets;
     }
 
@@ -234,22 +235,22 @@ public class GetAssociations(
     private static List<PerformanceSeries> VolumeSeries(IEnumerable<TrainingSetData> sets) =>
         [.. sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0)
             .GroupBy(s => s.ExerciseId)
-            .Select(lift => lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
+            .Select(lift => lift.GroupBy(s => s.Day)
                 .ToDictionary(d => d.Key, d => Math.Log((double)d.Sum(s => InsightSeries.Kg(s) * s.Reps!.Value))))
             .Where(d => d.Count >= MinSeriesDays)
             .Select(d => new PerformanceSeries(d))];
 
     /// <summary>Metres per heartbeat: how fast someone runs at a given heart rate.</summary>
-    private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs)
+    private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs, TimeZoneInfo zone)
     {
-        var byDay = Attempts(runs.GroupBy(r => InsightSeries.Day(r.StartedAt)).ToDictionary(g => g.Key,
+        var byDay = Attempts(runs.GroupBy(r => LocalDays.Of(r.StartedAt, zone)).ToDictionary(g => g.Key,
             g => Math.Log(g.Sum(r => r.DistanceM) / g.Sum(r => r.AvgHr!.Value * r.MovingSeconds!.Value / 60))));
         return byDay.Count < MinSeriesDays ? [] : [new PerformanceSeries(byDay)];
     }
 
-    private async Task<List<RouteEffort>> Runs(UserId userId, DateOnly from, DateOnly to, CancellationToken ct) =>
+    private async Task<List<RouteEffort>> Runs(UserId userId, DateOnly from, DateOnly to, TimeZoneInfo zone, CancellationToken ct) =>
         [.. (await uow.Repo<IActivityRouteRepository>().EffortsOf(userId, ct))
-            .Where(r => InsightSeries.Day(r.StartedAt) >= from && InsightSeries.Day(r.StartedAt) <= to
+            .Where(r => LocalDays.Of(r.StartedAt, zone) >= from && LocalDays.Of(r.StartedAt, zone) <= to
                         && BestEffortCatalogue.SportOf(r.Sport) == EffortSport.Running
                         && r is { MovingSeconds: >= MinRunSeconds, DistanceM: >= MinRunMetres, AvgHr: > 0 })];
 
@@ -375,14 +376,14 @@ public class GetAssociations(
     }
 
     /// <summary>How warm it felt during the day's runs.</summary>
-    private static Predictor ApparentTemperature(IEnumerable<RouteEffort> runs) =>
-        new(Temperature, PredictorKind.Slope, runs.Where(r => r.Weather is not null).GroupBy(r => InsightSeries.Day(r.StartedAt))
+    private static Predictor ApparentTemperature(IEnumerable<RouteEffort> runs, TimeZoneInfo zone) =>
+        new(Temperature, PredictorKind.Slope, runs.Where(r => r.Weather is not null).GroupBy(r => LocalDays.Of(r.StartedAt, zone))
             .ToDictionary(g => g.Key, g => g.Average(r => r.Weather!.ApparentTemperatureC)), DegreeStep);
 
-    /// <summary>Whether a day's first session was later than half of them are. Exactly midnight is an import without a time.</summary>
+    /// <summary>Whether a day's first session was later than half of them are, on the person's own clock. Exactly midnight is an import without a time.</summary>
     private static Predictor LaterThanUsual(IEnumerable<DateTime> sessions)
     {
-        var hours = sessions.Where(s => s.TimeOfDay != TimeSpan.Zero).GroupBy(InsightSeries.Day).ToDictionary(g => g.Key, g => g.Min(s => s.TimeOfDay.TotalHours));
+        var hours = sessions.Where(s => s.TimeOfDay != TimeSpan.Zero).GroupBy(DateOnly.FromDateTime).ToDictionary(g => g.Key, g => g.Min(s => s.TimeOfDay.TotalHours));
         var usual = hours.Count == 0 ? 0 : Median(hours.Values);
         return new Predictor("LaterThanUsual", PredictorKind.Grouped, hours.ToDictionary(h => h.Key, h => h.Value > usual ? 1d : 0));
     }

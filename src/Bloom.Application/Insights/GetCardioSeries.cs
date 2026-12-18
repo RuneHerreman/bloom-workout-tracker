@@ -39,7 +39,7 @@ public class GetCardioSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQu
             {
                 var km = g.Sum(InsightSeries.Km);
                 var minutes = (decimal)g.Where(s => s.Duration is not null).Sum(s => s.Duration!.Value.TotalMinutes);
-                return new CardioSession(g.Key.WorkoutId, g.Key.ExerciseId, InsightSeries.Day(g.First().LoggedAt),
+                return new CardioSession(g.Key.WorkoutId, g.Key.ExerciseId, g.First().Day,
                     decimal.Round(km, 2), decimal.Round(minutes, 1), Pace(km, minutes));
             })
             .ToList();

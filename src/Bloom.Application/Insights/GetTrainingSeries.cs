@@ -32,7 +32,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
 
         var recordDays = RecordDays(sets);
         var inPeriod = sets.Where(s => InsightSeries.InPeriod(s, from, to)).ToList();
-        var byBucket = inPeriod.ToLookup(s => InsightSeries.StartOf(InsightSeries.Day(s.LoggedAt), input.Bucket));
+        var byBucket = inPeriod.ToLookup(s => InsightSeries.StartOf(s.Day, input.Bucket));
 
         var points = InsightSeries.Buckets(from, to, input.Bucket).Select(start =>
         {
@@ -43,7 +43,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
             return new TrainingPoint(
                 start,
                 bucket.Select(s => s.WorkoutId).Distinct().Count(),
-                bucket.Select(s => InsightSeries.Day(s.LoggedAt)).Distinct().Count(),
+                bucket.Select(s => s.Day).Distinct().Count(),
                 working.Count,
                 decimal.Round(working.Where(s => s.Reps is > 0).Sum(s => s.Reps!.Value * InsightSeries.Kg(s)), 1),
                 avgRir is { } r ? decimal.Round(r, 1) : null,
@@ -64,7 +64,7 @@ public class GetTrainingSeries(ICurrentUser currentUser, ITrainingSetsQuery sets
             var heaviest = workout.Max(InsightSeries.Kg);
             var exerciseId = workout.Key.ExerciseId;
             if (best.TryGetValue(exerciseId, out var before) && heaviest > before)
-                days.Add(InsightSeries.Day(workout.First().LoggedAt));
+                days.Add(workout.First().Day);
             if (!best.TryGetValue(exerciseId, out var b) || heaviest > b) best[exerciseId] = heaviest;
         }
         return days;

@@ -39,6 +39,30 @@ public sealed class GetTrainingLoadTests : ApplicationTestBase
         await ActivityRouteRepository.Save(route);
     }
 
+    [Fact]
+    public async Task A_session_just_after_local_midnight_counts_on_the_persons_own_day()
+    {
+        _user.SetTimeZone("Europe/Brussels");
+        // 23:30 UTC the day before is 00:30 on Today in Brussels (winter time).
+        var late = new TrainingSessionData(Guid.NewGuid(), Today.AddDays(-1).ToDateTime(new TimeOnly(23, 30), DateTimeKind.Utc), 6, 0, 50, 0);
+
+        var load = (await Get(late))!;
+
+        Assert.Equal(50 * 6, load.Days[^1].Load);
+        Assert.Equal(0, load.Days[^2].Load ?? 0);
+    }
+
+    [Fact]
+    public async Task Without_a_time_zone_the_same_session_counts_on_its_utc_day()
+    {
+        var late = new TrainingSessionData(Guid.NewGuid(), Today.AddDays(-1).ToDateTime(new TimeOnly(23, 30), DateTimeKind.Utc), 6, 0, 50, 0);
+
+        var load = (await Get(late))!;
+
+        Assert.Equal(50 * 6, load.Days[^2].Load);
+        Assert.Equal(0, load.Days[^1].Load ?? 0);
+    }
+
     private static TrainingSessionData[] EveryOtherDay(int days) => [.. Enumerable.Range(0, days).Where(d => d % 2 == 0).Select(d => Session(d, 6, cardio: 50))];
 
     [Fact]
