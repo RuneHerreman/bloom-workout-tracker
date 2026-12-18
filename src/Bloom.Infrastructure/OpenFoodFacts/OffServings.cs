@@ -104,9 +104,33 @@ public static partial class OffServings
 
     private static string Clean(string word) => word.Trim(' ', '.', '-', ',', '(', ')', '/');
 
+    /// <summary>Plurals of the words labels count in, where taking off the s isn't enough (Dutch -en, German -n and umlauts).</summary>
+    private static readonly Dictionary<string, string> Plurals = new()
+    {
+        ["boterhammen"] = "boterham",
+        ["plakken"] = "plak",
+        ["sneden"] = "snede",
+        ["stukken"] = "stuk",
+        ["porties"] = "portie",
+        ["scheiben"] = "scheibe",
+        ["stücke"] = "stück",
+        ["stucke"] = "stuck",
+        ["portionen"] = "portion",
+        ["riegel"] = "riegel",
+        ["brötchen"] = "brötchen",
+        ["tranchen"] = "tranche",
+        ["œufs"] = "œuf",
+        ["oeufs"] = "oeuf",
+        ["eieren"] = "ei",
+        ["eier"] = "ei",
+        ["sandwiches"] = "sandwich",
+        ["wraps"] = "wrap",
+    };
+
     private static string Singular(string word)
     {
         var w = word.ToLowerInvariant();
+        if (Plurals.TryGetValue(w, out var known)) return known;
         return w.EndsWith("wiches", StringComparison.Ordinal) ? w[..^2]
             : w.Length > 3 && w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal) ? w[..^1]
             : w;

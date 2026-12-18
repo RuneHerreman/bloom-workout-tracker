@@ -72,4 +72,26 @@ public sealed class EuropeanFoodWordsTests
     {
         Assert.Equal(usda, EuropeanFoodWords.ToUsda(query));
     }
+
+    [Theory]
+    [InlineData("kippen", "nl", "chicken")]
+    [InlineData("boterhammen", "nl", "sandwich")]
+    [InlineData("poulets", "fr", "chicken")]
+    [InlineData("Zwiebeln", "de", "onion")]
+    [InlineData("Hähnchen", "de", "chicken")]
+    [InlineData("tomaten", "nl", "tomato")]
+    public void A_plural_that_is_not_listed_is_read_as_its_singular(string query, string language, string usda)
+    {
+        Assert.Equal(usda, EuropeanFoodWords.ToUsda(query, language));
+    }
+
+    [Theory]
+    [InlineData("pains")]   // English "pains" must not become bread
+    [InlineData("looks")]
+    [InlineData("tees")]
+    public void English_and_unknown_languages_never_depluralise(string query)
+    {
+        Assert.Equal(query, EuropeanFoodWords.ToUsda(query, "en"));
+        Assert.Equal(query, EuropeanFoodWords.ToUsda(query));
+    }
 }

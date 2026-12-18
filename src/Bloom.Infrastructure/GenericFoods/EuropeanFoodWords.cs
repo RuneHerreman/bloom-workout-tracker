@@ -35,6 +35,8 @@ public static class EuropeanFoodWords
                 (taken, replacement, found) = (length, usda, true);
             }
             if (!found && Compound(words[i]) is { } split) (replacement, found) = (split, true);
+            // A plural that isn't listed ("kippen", "poulets", "Zwiebeln"): only in the languages that make plurals this way.
+            if (!found && language is "nl" or "fr" or "de" && SingularOf(words[i], own) is { } single) (replacement, found) = (single, true);
             known |= found;
             result.Add(replacement);
             i += taken;
@@ -54,6 +56,29 @@ public static class EuropeanFoodWords
             if (!Usda.TryGetValue(word[..^head.Length], out var prefix)) continue;
             if (head == "filet") return prefix is "chicken" or "turkey" ? $"{prefix} breast" : null;
             return $"{usdaHead} {prefix}";
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// What a plural in Dutch, French or German would be called if its singular is a known word: "kippen" → kip, "poulets" →
+    /// poulet, "boterhammen" → boterham (the doubled consonant of -en plurals drops), "Zwiebeln" → zwiebel.
+    /// </summary>
+    private static string? SingularOf(string word, Dictionary<string, string>? own)
+    {
+        if (word.Length < 4) return null;
+        var candidates = new List<string>();
+        foreach (var ending in new[] { "en", "es", "s", "n", "x" })
+        {
+            if (!word.EndsWith(ending, StringComparison.Ordinal) || word.Length - ending.Length < 2) continue;
+            var stem = word[..^ending.Length];
+            candidates.Add(stem);
+            if (ending == "en" && stem.Length > 2 && stem[^1] == stem[^2]) candidates.Add(stem[..^1]);   // boterhammen, kippen
+        }
+        foreach (var candidate in candidates)
+        {
+            if (own is not null && own.TryGetValue(candidate, out var specific)) return specific;
+            if (Usda.TryGetValue(candidate, out var general)) return general;
         }
         return null;
     }

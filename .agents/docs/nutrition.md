@@ -148,6 +148,10 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   unchanged); `WebApi/AppLanguage` turns it into "nl" / "fr" / "de" / "en". `EuropeanFoodWords.ToUsda(query, language)`
   reads one table for all languages, plus per-language words (`ByLanguage`) for a word that is another food elsewhere
   ("paprika": bell pepper in nl/de, the spice in en/fr; "thé" is tea in fr only). A duplicate word keeps the first row.
+- Plurals: the table lists the common ones; one that isn't listed ("kippen", "poulets", "boterhammen") is read as its
+  singular, only for nl/fr/de and only when the singular is a known word (`SingularOf`), so English words like "pains" never
+  turn into bread. `TypicalPortions` matches a product's name through the same words ("Radijzen" → radish), and
+  `OffServings.Plurals` singularises the words labels count in ("2 Scheiben" → "1 scheibe").
 - A few Dutch compounds are split when the whole word isn't listed (`Heads`: filet, tomaat/tomaten, kaas, melk, brood, sla,
   yoghurt): the last part is the food, the first part must be a known word. No general compound splitter.
 

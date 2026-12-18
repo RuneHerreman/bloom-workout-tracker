@@ -16,7 +16,8 @@ public static class TypicalPortions
     /// <summary>The portions of the first kinds of food that match the name; nothing when it matches none.</summary>
     public static IReadOnlyList<FoodCandidatePortion> For(string name)
     {
-        var words = FoodIdentity.Words(name).Select(Singular).ToHashSet();
+        // A product named in Dutch, French or German ("Radijzen", "Tranches de jambon") is matched by its USDA words.
+        var words = FoodIdentity.Words(name).Concat(FoodIdentity.Words(EuropeanFoodWords.ToUsda(name))).Select(Singular).ToHashSet();
         var found = new List<FoodCandidatePortion>();
         foreach (var kind in Kinds)
         {

@@ -14,6 +14,9 @@ public sealed class TypicalPortionsTests
     [InlineData("Bread, wheat", "≈ 1 slice", 35)]
     [InlineData("Eggs, whole, raw", "≈ 1 egg", 50)]
     [InlineData("Coffee, brewed", "≈ 1 cup", 200)]
+    [InlineData("Radijzen", "≈ 1 radish", 8)]             // a product named in Dutch
+    [InlineData("Snoeptomaten", "≈ 1 cherry tomato", 15)]
+    [InlineData("Eieren", "≈ 1 egg", 50)]
     public void A_food_gets_its_typical_piece_marked_as_an_estimate(string name, string portion, double grams)
     {
         Assert.Contains(TypicalPortions.For(name), p => p.Name == portion && p.Grams == (decimal)grams);
