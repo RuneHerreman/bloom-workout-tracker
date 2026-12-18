@@ -3910,6 +3910,7 @@ export interface components {
             foodTimelineTo?: null | number | string;
             /** Format: int32 */
             mealsPerDay?: null | number | string;
+            foodCountry?: null | string;
             waterTracking?: null | boolean;
             /** Format: int32 */
             waterGoalMl?: null | number | string;
@@ -3925,6 +3926,7 @@ export interface components {
             foodTimelineTo: number | string;
             /** Format: int32 */
             mealsPerDay: number | string;
+            foodCountry: string;
             describeMeal: boolean;
             trackDistance: boolean;
             waterTracking: boolean;

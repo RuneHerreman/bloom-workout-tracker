@@ -13170,6 +13170,13 @@
             ],
             "format": "int32"
           },
+          "foodCountry": {
+            "maxLength": 40,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "waterTracking": {
             "type": [
               "null",
@@ -13199,6 +13206,7 @@
           "foodTimelineFrom",
           "foodTimelineTo",
           "mealsPerDay",
+          "foodCountry",
           "describeMeal",
           "trackDistance",
           "waterTracking",
@@ -13241,6 +13249,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "foodCountry": {
+            "type": "string"
           },
           "describeMeal": {
             "type": "boolean"
