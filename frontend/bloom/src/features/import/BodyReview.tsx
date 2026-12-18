@@ -1,4 +1,4 @@
-import { AlertTriangle, Upload, ArrowLeft } from "lucide-react";
+import { AlertTriangle, Upload, ArrowLeft } from "../../components/icons/index.tsx";
 import type { ParsedFile } from "../export/importData.ts";
 import type { ParsedBody } from "../export/bodyImport.ts";
 import Button from "../../components/ui/Button.tsx";

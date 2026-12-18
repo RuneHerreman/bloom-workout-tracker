@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { Plus } from "../icons/index.tsx";
 import "./ui.css";
 
 interface AddChipProps {

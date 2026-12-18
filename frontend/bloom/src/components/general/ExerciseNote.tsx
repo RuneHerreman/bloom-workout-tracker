@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { StickyNote, X } from "lucide-react";
+import { StickyNote, X } from "../icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 interface ExerciseNoteProps {

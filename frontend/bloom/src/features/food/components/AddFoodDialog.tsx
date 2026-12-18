@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X, Check, ChevronDown } from "lucide-react";
+import { ArrowDownWideNarrow, BookOpen, ListFilter, MessageSquareText, ChevronLeft, CookingPot, Pencil, Plus, Rocket, ScanBarcode, Search, UtensilsCrossed, X, Check, ChevronDown } from "../../../components/icons/index.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import { useNavigate } from "react-router-dom";

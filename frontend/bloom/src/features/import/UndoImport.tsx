@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Undo2 } from "lucide-react";
+import { Undo2 } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Sheet from "../../components/ui/Sheet.tsx";
 import {t} from "../../i18n/index.ts";

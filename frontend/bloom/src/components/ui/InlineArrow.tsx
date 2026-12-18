@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "../icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 /** The arrow inside a value change ("80 → 85 kg"): an icon, never the text glyph. Reads as "to" for assistive tech. */

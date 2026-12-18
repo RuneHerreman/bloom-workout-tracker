@@ -266,7 +266,7 @@ input[type="date"]:not(.log-date-input)::-webkit-calendar-picker-indicator {
     select:not([multiple]) option:checked { color: var(--ink); font-weight: 400; background: none; }
     select:not([multiple]) option:checked:hover,
     select:not([multiple]) option:checked:focus-visible { background: var(--surface-less-light); }
-    /* The lucide check, in the accent, on the right of the current choice. */
+    /* The check icon, in the accent, on the right of the current choice. */
     select:not([multiple]) option::checkmark {
         order: 1;
         margin-left: auto;

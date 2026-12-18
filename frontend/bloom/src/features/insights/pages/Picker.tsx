@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Search } from "../../../components/icons/index.tsx";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import Sparkline from "../../../components/viz/Sparkline.tsx";
 import "../../../components/viz/viz.css";

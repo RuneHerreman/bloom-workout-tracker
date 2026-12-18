@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { PlayIcon } from "lucide-react";
+import { Play as PlayIcon } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import MoreLink from "../../components/ui/MoreLink.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";

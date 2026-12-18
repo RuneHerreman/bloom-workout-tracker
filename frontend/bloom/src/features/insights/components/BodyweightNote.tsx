@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X } from "../../../components/icons/index.tsx";
 import { searchExercises } from "../../exercises/api.ts";
 import { useLoad } from "../metric/useLoad.ts";
 import {t} from "../../../i18n/index.ts";

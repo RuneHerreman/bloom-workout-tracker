@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trophy } from "lucide-react";
+import { Trophy } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
 import { markGoalSeen, type GoalData } from "../api.ts";

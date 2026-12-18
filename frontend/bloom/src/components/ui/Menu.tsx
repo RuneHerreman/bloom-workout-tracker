@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "../icons/index.tsx";
 import Sheet from "./Sheet.tsx";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";

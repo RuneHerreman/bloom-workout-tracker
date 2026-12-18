@@ -1,4 +1,4 @@
-import { Link2 } from "lucide-react";
+import { Link2 } from "../icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 interface SupersetLinkProps {

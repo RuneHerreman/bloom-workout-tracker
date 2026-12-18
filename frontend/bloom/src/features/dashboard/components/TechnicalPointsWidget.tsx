@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import DOMPurify from "dompurify";
-import { Bold, Italic, List, Underline } from "lucide-react";
+import { Bold, Italic, List, Underline } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import {t} from "../../../i18n/index.ts";
@@ -106,7 +106,7 @@ function TechnicalPointsWidget({ initialContent, onSave }: TechnicalPointsWidget
                                 title={`${label} (${hint})`}
                                 aria-label={label}
                             >
-                                <Icon size={14} strokeWidth={2.25} />
+                                <Icon size={14} />
                             </button>
                         ))}
                     </div>

@@ -1,4 +1,4 @@
-import { CloudCheck, CloudOff, TriangleAlert } from "lucide-react";
+import { CloudCheck, CloudOff, TriangleAlert } from "../../../components/icons/index.tsx";
 import {t} from "../../../i18n/index.ts";
 
 /** Where a session logged here stands: only on this device, accepted by the server, or refused by it. */

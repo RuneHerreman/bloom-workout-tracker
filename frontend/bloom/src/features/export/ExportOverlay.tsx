@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FileSpreadsheet, FileText, Braces, Download, Check } from "lucide-react";
+import { FileSpreadsheet, FileText, Braces, Download, Check } from "../../components/icons/index.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import { getLogsWithTracks } from "../logbook/api.ts";

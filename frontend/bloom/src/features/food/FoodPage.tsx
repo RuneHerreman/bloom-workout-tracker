@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, CircleCheck, CircleDashed, Goal, Settings2, SlidersHorizontal, TrendingUp, Upload } from "lucide-react";
-import { Salad } from "lucide-react";
+import { CalendarDays, CircleCheck, CirclePartial, Goal, Settings2, SlidersHorizontal, TrendingUp, Upload, Nutrition } from "../../components/icons/index.tsx";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
@@ -312,7 +311,7 @@ function FoodContent() {
         ...(phone ? [{ label: t("Goal"), icon: <Goal size={16} />, onSelect: () => setGoalSheet(true) }] : []),
         { label: targets ? t("Edit targets by hand") : t("Set targets by hand"), icon: <SlidersHorizontal size={16} />, onSelect: openTargets },
         ...(planOn && weekly?.goal ? [{ label: t("Check-in settings"), icon: <Settings2 size={16} />, onSelect: () => { setNotice(null); setDialog({ kind: "goal" }); } }] : []),
-        { label: incomplete ? t("Mark day as fully logged") : t("Mark day as incomplete"), icon: incomplete ? <CircleCheck size={16} /> : <CircleDashed size={16} />,
+        { label: incomplete ? t("Mark day as fully logged") : t("Mark day as incomplete"), icon: incomplete ? <CircleCheck size={16} /> : <CirclePartial size={16} />,
             disabled: statusBusy, onSelect: () => void changeStatus(incomplete ? "Complete" : "Incomplete") },
         { label: t("Nutrition graphs"), icon: <TrendingUp size={16} />, onSelect: () => navigate("/insights/calories") },
         { label: t("Import from MacroFactor"), icon: <Upload size={16} />, onSelect: () => navigate("/import?from=macrofactor") },
@@ -381,7 +380,7 @@ function FoodContent() {
                         {/* Every nutrient of the day (vitamins, minerals, the breakdowns), next to the day picker. */}
                         <button type="button" className="food-header-chip"
                             onClick={() => { setNotice(null); setDialog({ kind: "nutrients" }); }}>
-                            <Salad size={18} aria-hidden /><span>{t("Nutrients")}</span>
+                            <Nutrition size={18} aria-hidden /><span>{t("Nutrients")}</span>
                         </button>
                         <Menu label={t("Food actions")} actions={menuActions} />
                         <span className="food-date-picker">

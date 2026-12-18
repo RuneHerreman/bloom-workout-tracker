@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Moon, Sun, LogOut, UserRound } from "lucide-react";
+import { Moon, Sun, LogOut, UserRound } from "./icons/index.tsx";
 import { visibleGroups } from "./navigation.ts";
 import "../assets/css/sidebar.css";
 import { prefetchRoute } from "../routePrefetch.ts";
@@ -38,7 +38,7 @@ function SidebarComponent() {
                     {g.title && <span className="sidebar-section-label" id={`nav-${g.title}`}>{t(g.title)}</span>}
                     {g.pages.map(p => (
                         <NavLink key={p.to} to={p.to} className={navClass} onPointerEnter={() => prefetchRoute(p.to)} onFocus={() => prefetchRoute(p.to)}>
-                            <p.icon size={16} aria-hidden /> {t(p.label)}
+                            {({ isActive }) => <><p.icon size={16} filled={isActive} /> {t(p.label)}</>}
                         </NavLink>
                     ))}
                 </div>

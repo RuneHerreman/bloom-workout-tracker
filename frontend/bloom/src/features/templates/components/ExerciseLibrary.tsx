@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback, useDeferredValue, memo } from "react";
 import { createPortal } from "react-dom";
 import type { Exercise } from "../../exercises/api.ts";
-import { X, Info, Search, Plus, Pencil, Sparkles } from "lucide-react";
+import { X, Info, Search, Plus, Pencil, UserRound } from "../../../components/icons/index.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Input from "../../../components/ui/Input.tsx";
@@ -313,7 +313,7 @@ function ExerciseLibrary({ exercises: allExercises, onSelect, onSaved, suggested
             </div>
             <div className="exercise-library-chips">
                 {hasCustom && (
-                    <Chip selected={onlyCustom} icon={<Sparkles size={12} aria-hidden />} onClick={() => setOnlyCustom(v => !v)}>{t("My exercises")}</Chip>
+                    <Chip selected={onlyCustom} icon={<UserRound size={12} aria-hidden />} onClick={() => setOnlyCustom(v => !v)}>{t("My exercises")}</Chip>
                 )}
                 {MUSCLE_TREE.map(({ area, muscles }) => (
                     <MuscleChips key={area} area={area} muscles={muscles} active={activeMuscles} onToggle={toggleMuscle} />

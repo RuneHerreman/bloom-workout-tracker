@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, FormEvent, ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "../../../components/icons/index.tsx";
 import type { NutrientsData, NutritionTargetsData } from "../types.ts";
 import { FoodName } from "./Macro.tsx";
 import { FoodFacts, TargetImpact } from "./FoodFacts.tsx";

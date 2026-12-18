@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, RotateCcw } from "lucide-react";
+import { AlertTriangle, Check, RotateCcw } from "../../components/icons/index.tsx";
 import type { ImportMacroFactorOutput } from "../food/types.ts";
 import Button from "../../components/ui/Button.tsx";
 import UndoImport from "./UndoImport.tsx";

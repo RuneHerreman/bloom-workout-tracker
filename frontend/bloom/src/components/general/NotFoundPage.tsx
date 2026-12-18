@@ -1,4 +1,4 @@
-import { SearchX } from "lucide-react";
+import { SearchX } from "../icons/index.tsx";
 import HeaderComponent from "./HeaderComponent.tsx";
 import EmptyState from "../ui/EmptyState.tsx";
 import Button from "../ui/Button.tsx";

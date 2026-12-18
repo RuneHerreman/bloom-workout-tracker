@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from "react";
-import { Download } from "lucide-react";
+import { Download } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Input from "../../components/ui/Input.tsx";
 import Select from "../../components/ui/Select.tsx";

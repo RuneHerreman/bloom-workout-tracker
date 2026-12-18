@@ -1,5 +1,5 @@
 import { forwardRef, useState, type InputHTMLAttributes } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "../icons/index.tsx";
 import { useField } from "./Field.tsx";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";

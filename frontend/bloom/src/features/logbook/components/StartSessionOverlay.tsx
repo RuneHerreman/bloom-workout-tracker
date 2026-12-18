@@ -5,7 +5,7 @@ import type { LoggedWorkout } from "../api.ts";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import UiButton from "../../../components/ui/Button.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
-import { Plus, PenLine } from "lucide-react";
+import { Plus, PenLine } from "../../../components/icons/index.tsx";
 import {t, tn} from "../../../i18n/index.ts";
 
 interface StartSessionOverlayProps {

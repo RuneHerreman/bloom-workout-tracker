@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import "./ui.css";
 
 interface EmptyStateProps {
-    /** A lucide icon at 18–20px. */
+    /** An icon from components/icons at 18–20px. */
     icon?: ReactNode;
     /** The one line: what's missing. */
     children: ReactNode;

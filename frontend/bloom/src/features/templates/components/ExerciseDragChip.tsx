@@ -1,4 +1,4 @@
-import { GripVertical } from "lucide-react";
+import { GripVertical } from "../../../components/icons/index.tsx";
 import "../../../assets/css/templates-shared.css";
 import "../templates.css";
 import {t} from "../../../i18n/index.ts";

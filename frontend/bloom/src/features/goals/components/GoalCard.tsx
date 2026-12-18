@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";

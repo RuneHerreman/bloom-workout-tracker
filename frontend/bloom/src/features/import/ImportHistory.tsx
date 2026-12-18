@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileText } from "lucide-react";
+import { FileText } from "../../components/icons/index.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import ListCard, { ListCardItem } from "../../components/ui/ListCard.tsx";
 import type { ImportBatchSummary } from "../logbook/api.ts";

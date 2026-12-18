@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarRange, FileInput, Pencil, Play, Share2, Square, Trash2 } from "lucide-react";
+import { CalendarRange, FileInput, Pencil, Play, Share2, StopCircle, Trash2 } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
@@ -93,7 +93,7 @@ function ProgramsContent() {
     function actionsFor(p: ProgramData): MenuAction[] {
         return [
             p.startDate
-                ? { label: t("Stop"), icon: <Square size={16} />, onSelect: () => void change(() => setProgramStart(p.id, { startDate: null, repeats: false })) }
+                ? { label: t("Stop"), icon: <StopCircle size={16} />, onSelect: () => void change(() => setProgramStart(p.id, { startDate: null, repeats: false })) }
                 : { label: t("Start"), icon: <Play size={16} />, onSelect: () => setStarting(p) },
             { label: t("Edit"), icon: <Pencil size={16} />, onSelect: () => setEditing(p) },
             { label: t("Share"), icon: <Share2 size={16} />, onSelect: () => void share(p) },

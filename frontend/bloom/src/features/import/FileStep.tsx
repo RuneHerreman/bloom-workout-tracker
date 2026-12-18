@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Scale, ArrowLeft, Calendar, Upload, Download } from "lucide-react";
+import { Scale, ArrowLeft, Calendar, Upload, Download } from "../../components/icons/index.tsx";
 import type { ImportBatchSummary } from "../logbook/api.ts";
 import { LB, type BodyUnit } from "../export/bodyImport.ts";
 import type { DateOrder, ParsedFile } from "../export/importData.ts";

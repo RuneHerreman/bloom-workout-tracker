@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import Card from "../../components/ui/Card.tsx";

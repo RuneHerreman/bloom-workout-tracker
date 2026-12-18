@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Crosshair, Funnel, List, Map as MapIcon, Maximize2, X } from "lucide-react";
+import { Crosshair, Funnel, List, Map as MapIcon, Maximize2, X } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";

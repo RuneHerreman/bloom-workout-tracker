@@ -24,7 +24,7 @@ import StartSessionOverlay from "./components/StartSessionOverlay.tsx";
 import DetailSkeleton from "../../components/general/DetailSkeleton.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
 import { useToast } from "../../context/ToastContext.tsx";
-import { Plus, CalendarDays, ChevronLeft, Download, Upload, ListChecks } from "lucide-react";
+import { Plus, CalendarDays, ChevronLeft, Download, Upload, ListChecks } from "../../components/icons/index.tsx";
 import { recapYear } from "../year/api.ts";
 import { templateForToday } from "../programs/api.ts";
 import { useShortcut } from "../../hooks/useShortcut.ts";

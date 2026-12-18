@@ -12,7 +12,7 @@ import TemplateDetail from "./components/TemplateDetail.tsx";
 import HeaderAddButton from "../../components/general/HeaderAddButton.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import UnsavedChangesDialog from "../../components/general/UnsavedChangesDialog.tsx";
-import { CalendarRange, ChevronLeft, Download, FileInput, Upload } from "lucide-react";
+import { CalendarRange, ChevronLeft, Download, FileInput, Upload } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import Menu from "../../components/ui/Menu.tsx";

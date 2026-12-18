@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pin, PinOff, Plus } from "lucide-react";
+import { Pin, PinOff, Plus } from "../../../components/icons/index.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import ReorderList from "../../../components/ui/ReorderList.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";

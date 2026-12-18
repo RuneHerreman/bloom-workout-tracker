@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
+import { Download } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import { searchExercises, peekExercises, type Exercise } from "../exercises/api.ts";

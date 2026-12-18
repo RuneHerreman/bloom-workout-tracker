@@ -12,7 +12,7 @@ import { formatDuration } from "../../insights/analysis.ts";
 import BodyMap from "./BodyMap.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import type { Tile } from "../../activity/summaryTiles.ts";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "../../../components/icons/index.tsx";
 import { locale } from "../../../i18n/index.ts";
 import {t, tn} from "../../../i18n/index.ts";
 

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { HeartPulse } from "lucide-react";
+import { HeartPulse } from "../../../components/icons/index.tsx";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import TimeChart, { type ChartPoint } from "../../../components/charts/TimeChart.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";

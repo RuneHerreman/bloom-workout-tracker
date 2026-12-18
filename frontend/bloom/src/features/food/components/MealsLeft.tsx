@@ -1,4 +1,4 @@
-import { UtensilsCrossed } from "lucide-react";
+import { UtensilsCrossed } from "../../../components/icons/index.tsx";
 import { mealsLeftText } from "../mealsLeft.ts";
 import type { NextMealData } from "../types.ts";
 import {t} from "../../../i18n/index.ts";

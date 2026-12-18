@@ -14,7 +14,7 @@ import Button from "../../components/ui/Button.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import Input from "../../components/ui/Input.tsx";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X } from "../../components/icons/index.tsx";
 import {t, tn} from "../../i18n/index.ts";
 
 const SUGGESTIONS = [t("Running shoes"), t("Road bike"), t("Trail shoes"), t("Lifting belt"), t("Wrist wraps"), t("Heart-rate strap")];

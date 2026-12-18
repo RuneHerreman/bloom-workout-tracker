@@ -1,7 +1,7 @@
 import type { Exercise } from "../../exercises/api.ts";
 import type { LoggedExercise } from "../api.ts";
 import { describeGroup, groupSets } from "../groupSets.ts";
-import { MapPin } from "lucide-react";
+import { MapPin } from "../../../components/icons/index.tsx";
 import { groupAttrs, groupFlags, groupLabel } from "../../../utils/exerciseGroups.ts";
 import "../log-read.css";
 import {t} from "../../../i18n/index.ts";

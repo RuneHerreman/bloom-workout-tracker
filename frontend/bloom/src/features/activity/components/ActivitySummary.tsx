@@ -1,4 +1,4 @@
-import { CloudSun } from "lucide-react";
+import { CloudSun } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import StatGrid from "../../../components/ui/StatGrid.tsx";
 import type { Streams } from "../activityData.ts";

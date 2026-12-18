@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { isRecapSeason, recapYear } from "../../year/api.ts";

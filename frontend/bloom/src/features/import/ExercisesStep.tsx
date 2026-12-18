@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Ban, Check, CheckCheck, Plus, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ban, Check, CheckCheck, Plus, Search } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import Input from "../../components/ui/Input.tsx";

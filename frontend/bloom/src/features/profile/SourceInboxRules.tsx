@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "../../components/icons/index.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import Field from "../../components/ui/Field.tsx";

@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "../icons/index.tsx";
 import { useField } from "./Field.tsx";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";

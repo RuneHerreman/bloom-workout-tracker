@@ -1,4 +1,4 @@
-import { RotateCcw, Check, AlertTriangle } from "lucide-react";
+import { RotateCcw, Check, AlertTriangle } from "../../components/icons/index.tsx";
 import type { ImportResult } from "../logbook/api.ts";
 import Button from "../../components/ui/Button.tsx";
 import UndoImport from "./UndoImport.tsx";

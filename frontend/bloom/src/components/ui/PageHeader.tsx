@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, Info } from "lucide-react";
+import { ChevronLeft, Info } from "../icons/index.tsx";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";
 

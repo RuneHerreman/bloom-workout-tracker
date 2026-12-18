@@ -5,7 +5,7 @@ import {
     type ColumnDef, type ColumnFiltersState, type FilterFn, type Row, type RowData, type RowSelectionState, type SortingState,
     type Table, type VisibilityState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, ListChecks, ListFilter, X } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, ListChecks, ListFilter, X } from "../icons/index.tsx";
 import Chip from "./Chip.tsx";
 import Sheet from "./Sheet.tsx";
 import Button from "./Button.tsx";
@@ -346,7 +346,7 @@ function FacetsMenu<T>({ table, facets }: { table: Table<T>; facets: { column: s
                                             <li key={v}>
                                                 <button type="button" className="ui-menu-item" role="checkbox" aria-checked={on}
                                                     onClick={() => { const next = on ? picked.filter(p => p !== v) : [...picked, v]; col.setFilterValue(next.length ? next : undefined); }}>
-                                                    <span className={`ui-menu-check${on ? " on" : ""}`} aria-hidden>{on && <Check size={12} strokeWidth={3} />}</span>
+                                                    <span className={`ui-menu-check${on ? " on" : ""}`} aria-hidden>{on && <Check size={12} />}</span>
                                                     <span className="ui-menu-label">{v}</span>
                                                     <span className="ui-menu-count">{counts.get(v)}</span>
                                                 </button>

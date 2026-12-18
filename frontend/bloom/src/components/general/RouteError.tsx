@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
-import { RotateCw, TriangleAlert } from "lucide-react";
+import { RefreshCw, TriangleAlert } from "../icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 /** A page that failed to download: almost always a new version of Bloom went live while this tab was open. */
@@ -36,7 +36,7 @@ function RouteError() {
                 <div className="route-error-actions">
                     {!notFound && (
                         <button type="button" className="button-component green" onClick={() => window.location.reload()}>
-                            <RotateCw size={16} aria-hidden />{" "}{t("Reload")}
+                            <RefreshCw size={16} aria-hidden />{" "}{t("Reload")}
                         </button>
                     )}
                     {/* A plain link, not the router's: after a crash a full page load is the clean start. */}

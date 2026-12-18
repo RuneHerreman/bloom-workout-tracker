@@ -7,6 +7,7 @@
   "ignore": ["src/assets/js/data/api.gen.ts", "public/sw-sync.js"],
   // Used by the git hooks (lefthook.yml in the repo root, outside this package). Knip only sees that
   // locally, through the installed .git/hooks; CI doesn't install hooks.
-  "ignoreDependencies": ["lefthook"],
+  // @material-symbols/svg-600: scripts/icons.mjs reads its SVG files from disk to write src/components/icons.
+  "ignoreDependencies": ["lefthook", "@material-symbols/svg-600"],
   "ignoreExportsUsedInFile": true
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Search, X } from "lucide-react";
+import { Search, X } from "../icons/index.tsx";
 import Input from "./Input.tsx";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";

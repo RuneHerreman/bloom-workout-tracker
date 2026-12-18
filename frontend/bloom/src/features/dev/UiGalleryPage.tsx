@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Copy, Download, Dumbbell, Moon, Pencil, Plus, Settings2, Sun, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Copy, Download, Dumbbell, Moon, Pencil, Plus, Settings2, Sun, Trash2, Upload } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Tooltip from "../../components/ui/Tooltip.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { HeartPulse, RotateCcw } from "lucide-react";
+import { HeartPulse, RotateCcw } from "../../components/icons/index.tsx";
 import { getZones, saveZones, type AutomaticZones, type ZonesState } from "./api.ts";
 import {
     METHODS, ZONE_COUNT, ZONE_NAMES, boundsProblem, calculateBounds, formatRange, zoneColourVar, zoneRanges,

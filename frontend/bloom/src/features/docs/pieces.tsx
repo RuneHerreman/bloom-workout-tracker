@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import {t} from "../../i18n/index.ts";
 

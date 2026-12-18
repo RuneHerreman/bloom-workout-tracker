@@ -16,7 +16,7 @@ import ExerciseNote from "../../../components/general/ExerciseNote.tsx";
 import GearPicker from "../../../components/general/GearPicker.tsx";
 import SupersetLink from "../../../components/general/SupersetLink.tsx";
 import { groupAttrs, groupLabel, type GroupFlags } from "../../../utils/exerciseGroups.ts";
-import { PlusIcon, GripVertical, X, MapPin, StickyNote, Link2, ArrowLeftRight } from "lucide-react";
+import { Plus as PlusIcon, GripVertical, X, MapPin, StickyNote, Link2, ArrowLeftRight } from "../../../components/icons/index.tsx";
 import { muscleLine } from "../../../utils/muscleLine.ts";
 import { useMountEffect } from "../../../hooks/useMountEffect.ts";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";

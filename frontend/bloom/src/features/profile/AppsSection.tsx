@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, Download, Inbox } from "lucide-react";
+import { ChevronRight, Download, Inbox } from "../../components/icons/index.tsx";
 import { getActivityInbox } from "../activity-inbox/api.ts";
 import { setStravaInboxRules, stravaReconnectReason, type StravaStatus } from "../strava/api.ts";
 import SourceInboxRules from "./SourceInboxRules.tsx";

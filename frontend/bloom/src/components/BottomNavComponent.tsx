@@ -1,6 +1,6 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, BookOpen, TrendingUp, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Apple, Dumbbell, ScanBarcode, Scale, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, BookOpen, TrendingUp, Plus, Menu, Moon, Sun, LogOut, UserRound, X, Utensils, Dumbbell, ScanBarcode, Scale, type Icon as IconComponent } from "./icons/index.tsx";
 import "../assets/css/bottom-nav.css";
 import { getMe } from "../features/auth/api.ts";
 import type { User } from "../features/auth/api.ts";
@@ -17,10 +17,10 @@ function tabClass({ isActive }: { isActive: boolean }) {
 
 type Sheet = "more" | "log" | null;
 
-interface Tab { to: string; label: string; icon: LucideIcon }
+interface Tab { to: string; label: string; icon: IconComponent }
 
 /** One action in the + sheet: what to log, and where that happens. */
-interface LogAction { label: string; hint: string; icon: LucideIcon; go: () => void }
+interface LogAction { label: string; hint: string; icon: IconComponent; go: () => void }
 
 /**
  * Phone navigation: Home, Logbook, + (log anything), Food and More. Food gets its own tab (it's logged
@@ -52,7 +52,7 @@ export default function MobileNavComponent() {
 
     // With nutrition off, Insights takes Food's tab.
     const fourth: Tab = nutritionOn
-        ? { to: "/food", label: t("Food"), icon: Apple }
+        ? { to: "/food", label: t("Food"), icon: Utensils }
         : { to: "/insights", label: t("Insights"), icon: TrendingUp };
     const tabs = ["/dashboard", "/logbook", fourth.to];
     const groups = visibleGroups(m => preferences.modules[m], tabs);
@@ -62,7 +62,7 @@ export default function MobileNavComponent() {
     const actions: LogAction[] = [
         { label: t("Workout"), hint: t("Start a session"), icon: Dumbbell, go: go("/logbook", { openStart: true }) },
         ...(nutritionOn ? [
-            { label: t("Food"), hint: t("Search or add"), icon: Apple, go: go("/food", { addFood: true }) },
+            { label: t("Food"), hint: t("Search or add"), icon: Utensils, go: go("/food", { addFood: true }) },
             { label: t("Scan"), hint: t("A barcode"), icon: ScanBarcode, go: go("/food", { addFood: true, scan: true }) },
         ] : []),
         { label: t("Weight"), hint: t("Today's weigh-in"), icon: Scale, go: go("/dashboard", { logWeight: true }) },
@@ -72,10 +72,10 @@ export default function MobileNavComponent() {
         <>
             <nav className="tab-bar" aria-label={t("Main")}>
                 <NavLink to="/dashboard" className={tabClass} onPointerDown={() => prefetchRoute("/dashboard")} onClick={close}>
-                    <LayoutDashboard size={20} aria-hidden /><span>{t("Home")}</span>
+                    {({ isActive }) => <><LayoutDashboard size={20} filled={isActive} /><span>{t("Home")}</span></>}
                 </NavLink>
                 <NavLink to="/logbook" className={tabClass} onPointerDown={() => prefetchRoute("/logbook")} onClick={close}>
-                    <BookOpen size={20} aria-hidden /><span>{t("Logbook")}</span>
+                    {({ isActive }) => <><BookOpen size={20} filled={isActive} /><span>{t("Logbook")}</span></>}
                 </NavLink>
                 <button
                     type="button"
@@ -88,7 +88,7 @@ export default function MobileNavComponent() {
                     <Plus size={24} aria-hidden />
                 </button>
                 <NavLink to={fourth.to} className={tabClass} onPointerDown={() => prefetchRoute(fourth.to)} onClick={close}>
-                    <fourth.icon size={20} aria-hidden /><span>{t(fourth.label)}</span>
+                    {({ isActive }) => <><fourth.icon size={20} filled={isActive} /><span>{t(fourth.label)}</span></>}
                 </NavLink>
                 <button
                     type="button"

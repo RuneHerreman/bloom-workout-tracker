@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-    ArrowLeft, ArrowRight, BookOpen, Check, FileText, Loader2,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, FileText, Loader2 } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import { getImportHistory, getLogs, importLogs, undoImportBatch, type ImportBatchSummary } from "../logbook/api.ts";
 import { createTemplate, getTemplates } from "../templates/api.ts";

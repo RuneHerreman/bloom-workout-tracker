@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { GripVertical, X } from "lucide-react";
+import { GripVertical, X } from "../icons/index.tsx";
 import "./ui.css";
 import {t} from "../../i18n/index.ts";
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { Download, Share2, Sprout, Trophy } from "lucide-react";
+import { Download, Share2, Sprout, Trophy } from "../../components/icons/index.tsx";
 import ReviewTile, { ReviewTileSkeletons } from "../review/ReviewTile.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";

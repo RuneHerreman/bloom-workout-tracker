@@ -7,7 +7,7 @@ import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Button from "../../components/ui/Button.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "../../components/icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 

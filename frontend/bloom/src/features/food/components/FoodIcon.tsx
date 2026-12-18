@@ -1,4 +1,4 @@
-import { Utensils } from "lucide-react";
+import { Utensils } from "../../../components/icons/index.tsx";
 import { iconFor } from "../foodIcons.ts";
 
 /** A food's picture. Decorative: the name next to it says what it is. */

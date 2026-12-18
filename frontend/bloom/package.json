@@ -13,6 +13,7 @@
     "e2e:db": "docker run -d --rm --name bloom-e2e-db -e POSTGRES_USER=bloom_e2e -e POSTGRES_PASSWORD=bloom_e2e -e POSTGRES_DB=bloom_e2e -p 127.0.0.1:5433:5432 postgres:16",
     "e2e:report": "playwright show-report e2e/.report",
     "api:types": "openapi-typescript openapi.json -o src/assets/js/data/api.gen.ts && node scripts/api-contract.mjs",
+    "icons": "node scripts/icons.mjs",
     "knip": "node scripts/knip-check.mjs",
     "knip:baseline": "node scripts/knip-check.mjs --update"
   },
@@ -25,7 +26,6 @@
     "@types/leaflet": "^1.9.21",
     "dompurify": "^3.4.3",
     "leaflet": "^1.9.4",
-    "lucide-react": "^1.16.0",
     "maplibre-gl": "^6.22.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -38,6 +38,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.1",
+    "@material-symbols/svg-600": "^0.51.0",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",

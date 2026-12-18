@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check } from "../../../components/icons/index.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { checkInNow, getWeeklyCheckIn, setGoal } from "../../food/api.ts";
 import type { WeightGoal } from "../../food/types.ts";

@@ -1,4 +1,4 @@
-import { HeartPulse } from "lucide-react";
+import { HeartPulse } from "../../../components/icons/index.tsx";
 import { useId, useState } from "react";
 import Switch from "../../../components/ui/Switch.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";

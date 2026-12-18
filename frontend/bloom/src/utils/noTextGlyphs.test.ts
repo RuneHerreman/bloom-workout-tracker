@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// Unicode arrows and chevrons never reach the screen: use a lucide icon (ChevronRight, ArrowRight, InlineArrow).
+// Unicode arrows and chevrons never reach the screen: use an icon from components/icons (ChevronRight, ArrowRight, InlineArrow).
 const GLYPHS = /[→←›‹»«↗↘]/;
 const srcDir = fileURLToPath(new URL("../", import.meta.url));
 
@@ -36,6 +36,6 @@ describe("no text glyphs for arrows and chevrons", () => {
                 if (GLYPHS.test(line)) offenders.push(`${file.slice(srcDir.length)}:${i + 1}: ${line.trim().slice(0, 90)}`);
             });
         }
-        expect(offenders, "Use a lucide icon (or ui/InlineArrow) instead of a text arrow").toEqual([]);
+        expect(offenders, "Use an icon from components/icons (or ui/InlineArrow) instead of a text arrow").toEqual([]);
     });
 });

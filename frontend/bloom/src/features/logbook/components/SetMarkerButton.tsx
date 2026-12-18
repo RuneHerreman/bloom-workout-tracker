@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check } from "../../../components/icons/index.tsx";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import type { SetMarker } from "../api.ts";
 import { MARKERS, markerShort } from "../logbookUtils.ts";

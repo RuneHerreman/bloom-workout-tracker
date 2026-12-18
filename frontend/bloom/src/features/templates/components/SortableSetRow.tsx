@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, X } from "lucide-react";
+import { GripVertical, X } from "../../../components/icons/index.tsx";
 import type { PlannedSet } from "../api.ts";
 import DurationInput from "./DurationInput.tsx";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";

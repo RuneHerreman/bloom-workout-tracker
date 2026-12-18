@@ -35,7 +35,7 @@ import SwapExerciseDialog from "../../templates/components/SwapExerciseDialog.ts
 import { getTemplate, updateTemplate } from "../../templates/api.ts";
 import { useToast } from "../../../context/ToastContext.tsx";
 import { swapLogged } from "../swapExercise.ts";
-import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock } from "lucide-react";
+import { Save, Trash2, Plus, BookmarkPlus, Pencil, Rows3, Clock } from "../../../components/icons/index.tsx";
 import UiButton from "../../../components/ui/Button.tsx";
 import Menu from "../../../components/ui/Menu.tsx";
 import QuickLogField from "../../quicklog/QuickLogField.tsx";

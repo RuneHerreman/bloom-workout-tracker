@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
-import { Camera } from "lucide-react";
+import { ChevronLeft, Camera } from "../../../components/icons/index.tsx";
 import { canScanLive, createBarcodeDetector, isBarcode, readBarcodeFromImage } from "../barcode.ts";
 import {t} from "../../../i18n/index.ts";
 

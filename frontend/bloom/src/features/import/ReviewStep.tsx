@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { AlertTriangle, Upload, ArrowLeft, Scale } from "lucide-react";
+import { AlertTriangle, Upload, ArrowLeft, Scale } from "../../components/icons/index.tsx";
 import type { Exercise } from "../exercises/api.ts";
 import type { ParsedFile, ParsedExerciseRef } from "../export/importData.ts";
 import type { Prepared } from "./importSession.ts";

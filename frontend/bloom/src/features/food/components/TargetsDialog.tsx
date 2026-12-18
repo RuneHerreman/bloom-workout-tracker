@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check } from "../../../components/icons/index.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { EditedTargetsBody, NutritionGoalData, NutritionTargetsData } from "../types.ts";
 import { setTargets } from "../api.ts";

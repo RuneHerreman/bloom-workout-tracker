@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { PlayIcon } from "lucide-react";
+import { Play as PlayIcon } from "../../../components/icons/index.tsx";
 import MoreLink from "../../../components/ui/MoreLink.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { RESTED_DAYS, type MuscleRest, type UpNext as UpNextData } from "../transforms.ts";

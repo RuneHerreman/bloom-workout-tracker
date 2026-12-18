@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Search } from "lucide-react";
+import { Search } from "../../../components/icons/index.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Textarea from "../../../components/ui/Textarea.tsx";
 import ListCard, { ListCardItem } from "../../../components/ui/ListCard.tsx";

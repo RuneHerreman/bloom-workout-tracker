@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Tooltip from "../../components/ui/Tooltip.tsx";
 import type { ActivityMetaById } from "./routeFilters.ts";

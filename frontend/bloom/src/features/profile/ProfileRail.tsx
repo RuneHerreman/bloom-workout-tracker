@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { UserRound } from "lucide-react";
+import { UserRound } from "../../components/icons/index.tsx";
 import { SECTIONS, sectionPath, type SectionId } from "./profileSections.tsx";
 import { t } from "../../i18n/index.ts";
 

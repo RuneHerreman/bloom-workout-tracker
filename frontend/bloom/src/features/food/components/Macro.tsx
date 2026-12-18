@@ -1,4 +1,4 @@
-import { Flame } from "lucide-react";
+import { Flame } from "../../../components/icons/index.tsx";
 import type { NutrientsData } from "../types.ts";
 import { calmCaps, formatGrams, formatKcal } from "../foodMath.ts";
 import {t} from "../../../i18n/index.ts";

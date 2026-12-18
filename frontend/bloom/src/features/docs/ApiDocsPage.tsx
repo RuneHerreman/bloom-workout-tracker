@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Download } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import { downloadBlob } from "../export/exportData.ts";

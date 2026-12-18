@@ -1,4 +1,4 @@
-import { LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Apple, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, LayoutTemplate, BookOpen, Calculator, Dumbbell, TrendingUp, CalendarCheck, Trophy, Utensils, type Icon as IconComponent } from "./icons/index.tsx";
 import type { Module } from "../context/PreferencesContext.tsx";
 import {t} from "../i18n/index.ts";
 
@@ -7,7 +7,7 @@ export interface NavPage {
     label: string;
     /** Shorter label where space is tight (the phone's More sheet). */
     short?: string;
-    icon: LucideIcon;
+    icon: IconComponent;
     /** Hidden when this module is switched off. */
     module?: Module;
 }
@@ -34,7 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
     {
         title: t("Nutrition"),
         pages: [
-            { to: "/food", label: t("Food"), icon: Apple, module: "nutrition" },
+            { to: "/food", label: t("Food"), icon: Utensils, module: "nutrition" },
             { to: "/tools/macro-calculator", label: t("Macro calculator"), short: t("Macros"), icon: Calculator },
         ],
     },

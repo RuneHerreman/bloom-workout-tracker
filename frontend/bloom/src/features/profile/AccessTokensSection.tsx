@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Check, Copy, KeyRound, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, KeyRound, Plus, Trash2 } from "../../components/icons/index.tsx";
 import {
     createAccessToken, describeToken, EXPIRY_OPTIONS, listAccessTokens, revokeAccessToken, SCOPES,
     type AccessTokenData, type AccessTokenScope,

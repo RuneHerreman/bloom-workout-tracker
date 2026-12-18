@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { Scale } from "lucide-react";
+import { Scale } from "../../../components/icons/index.tsx";
 import Card from "../../../components/ui/Card.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import EmptyState from "../../../components/ui/EmptyState.tsx";

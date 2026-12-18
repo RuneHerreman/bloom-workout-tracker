@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { CornerDownLeft, Mic, Zap } from "lucide-react";
+import { CornerDownLeft, Mic, Zap } from "../../components/icons/index.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import Chip from "../../components/ui/Chip.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";

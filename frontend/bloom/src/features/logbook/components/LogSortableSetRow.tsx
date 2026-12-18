@@ -6,7 +6,7 @@ import DurationInput from "../../templates/components/DurationInput.tsx";
 import BodyweightCell from "./BodyweightCell.tsx";
 import SetMarkerButton from "./SetMarkerButton.tsx";
 import { markerShort } from "../logbookUtils.ts";
-import { GripVertical, X } from "lucide-react";
+import { GripVertical, X } from "../../../components/icons/index.tsx";
 import { moveBetweenCells } from "../../../utils/cellNavigation.ts";
 import {t} from "../../../i18n/index.ts";
 

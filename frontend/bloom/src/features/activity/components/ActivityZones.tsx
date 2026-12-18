@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import InfoHint from "../../../components/general/InfoHint.tsx";
-import { HeartPulse } from "lucide-react";
+import { HeartPulse } from "../../../components/icons/index.tsx";
 import { formatClock, type Streams } from "../activityData.ts";
 import { ZONE_NAMES, calculateBounds, formatRange, percentages, zoneColourVar, zoneRanges } from "../../zones/zones.ts";
 import "../../../assets/css/zones-shared.css";

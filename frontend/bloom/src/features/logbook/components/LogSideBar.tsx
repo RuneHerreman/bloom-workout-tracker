@@ -3,7 +3,7 @@ import { SearchField } from "../../../components/ui/Toolbar.tsx";
 import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Checkbox from "../../../components/ui/Checkbox.tsx";
-import { Check, Link2, MapPin, Trash2 } from "lucide-react";
+import { Check, Link2, MapPin, Trash2 } from "../../../components/icons/index.tsx";
 import { logHasRoute, type LoggedWorkout } from "../api.ts";
 import { type LogFilterType, dominantTypeFromLog, matchesLogFilter, groupByMonth } from "../logbookUtils.ts";
 import LogSidebarCard from "./LogSidebarCard.tsx";

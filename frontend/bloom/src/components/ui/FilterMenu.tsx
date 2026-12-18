@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ListFilter } from "lucide-react";
+import { Check, ChevronDown, ListFilter } from "../icons/index.tsx";
 import Tooltip from "./Tooltip.tsx";
 import Sheet from "./Sheet.tsx";
 import "./ui.css";
@@ -72,7 +72,7 @@ function FilterMenu<T extends string>({ label, options, selected, onChange, sing
                                 <li key={o.value}>
                                     <button type="button" className="ui-menu-item" role={single ? "option" : "checkbox"}
                                         aria-selected={single ? on : undefined} aria-checked={single ? undefined : on} onClick={() => toggle(o.value)}>
-                                        <span className={`ui-menu-check${on ? " on" : ""}${single ? " radio" : ""}`} aria-hidden>{on && <Check size={12} strokeWidth={3} />}</span>
+                                        <span className={`ui-menu-check${on ? " on" : ""}${single ? " radio" : ""}`} aria-hidden>{on && <Check size={12} />}</span>
                                         <span className="ui-menu-label">{o.label}</span>
                                         {o.count != null && <span className="ui-menu-count">{o.count}</span>}
                                     </button>

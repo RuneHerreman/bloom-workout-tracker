@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
-import { Save } from "lucide-react";
+import { Save } from "../../components/icons/index.tsx";
 import { readOpenReadOnly } from "../logbook/logViewPref.ts";
 import { getMe, updateMe, updateSex, changePassword, deleteMe } from "../auth/api.ts";
 import { getBody, type BodyEntry } from "../body/api.ts";

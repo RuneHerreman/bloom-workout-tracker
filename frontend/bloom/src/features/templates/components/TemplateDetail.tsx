@@ -13,7 +13,7 @@ import TemplateExerciseCard from "./TemplateExerciseCard.tsx";
 import SwapExerciseDialog from "./SwapExerciseDialog.tsx";
 import { useToast } from "../../../context/ToastContext.tsx";
 import Button from "../../../components/general/ButtonComponent.tsx";
-import { Save, Trash2, Play, Upload, Rows3, Pencil, Share2 } from "lucide-react";
+import { Save, Trash2, Play, Upload, Rows3, Pencil, Share2 } from "../../../components/icons/index.tsx";
 import UiButton from "../../../components/ui/Button.tsx";
 import Menu, { type MenuAction } from "../../../components/ui/Menu.tsx";
 import LogReadView from "../../logbook/components/LogReadView.tsx";

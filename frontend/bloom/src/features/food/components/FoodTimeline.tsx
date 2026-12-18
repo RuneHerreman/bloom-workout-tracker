@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CloudOff, Copy, Plus, ScanBarcode, Search, Trash2 } from "lucide-react";
+import { CloudOff, Copy, Plus, ScanBarcode, Search, Trash2 } from "../../../components/icons/index.tsx";
 import type { FoodEntryData } from "../types.ts";
 import { describeAmount, formatKcal } from "../foodMath.ts";
 import { clockLabel, hourLabel, timelineHours } from "../timeline.ts";
@@ -123,7 +123,7 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
                             <span className="food-hour-chip">{hourLabel(h.hour)}</span>
                             {!selecting && (
                                 <button type="button" className="food-hour-add" aria-label={t("Add food at {value}", { value: hourLabel(h.hour) })} onClick={() => onAdd(h.hour)}>
-                                    <Plus size={11} strokeWidth={2.5} aria-hidden />
+                                    <Plus size={11} aria-hidden />
                                 </button>
                             )}
                             {h.hour === nowHour && h.entries.length === 0 && <span className="food-hour-now">{t("Now")}</span>}

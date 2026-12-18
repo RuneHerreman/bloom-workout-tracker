@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { ArrowLeft, Trash2, Check } from "lucide-react";
+import { ArrowLeft, Trash2, Check } from "../../../components/icons/index.tsx";
 import type { ExerciseType } from "../../../types.ts";
 import type { Exercise } from "../api.ts";
 import { createCustomExercise, updateCustomExercise, deleteCustomExercise } from "../api.ts";

@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "../../components/icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 interface Props {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil } from "../../../components/icons/index.tsx";
 import type { FoodData, NutrientsData, NutritionTargetsData, RecentFoodData, RecipeData, ServingSizeData } from "../types.ts";
 import { defaultServing, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
 import AmountFields from "./AmountFields.tsx";

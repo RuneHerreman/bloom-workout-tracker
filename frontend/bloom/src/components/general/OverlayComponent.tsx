@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from "react";
 import { useFocusTrap, focusables } from "../../hooks/useFocusTrap.ts";
-import { X } from "lucide-react";
+import { X } from "../icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 interface OverlayProps {

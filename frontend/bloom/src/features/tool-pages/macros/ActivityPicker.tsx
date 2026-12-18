@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "../../../components/icons/index.tsx";
 import Sheet from "../../../components/ui/Sheet.tsx";
 import {t} from "../../../i18n/index.ts";
 

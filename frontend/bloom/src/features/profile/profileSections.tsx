@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { UserRound, Scale, Dumbbell, Link2, SlidersHorizontal } from "lucide-react";
+import { UserRound, Scale, Dumbbell, Link2, SlidersHorizontal } from "../../components/icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 export const SECTIONS = [

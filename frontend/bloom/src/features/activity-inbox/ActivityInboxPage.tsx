@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Bike, Check, Dumbbell, Footprints, GitMerge, Inbox, PersonStanding, Plus, Waves, X } from "lucide-react";
+import { Activity, Bike, Check, Dumbbell, Run, GitMerge, Inbox, Walk, Plus, Swim, X } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";
 import Card from "../../components/ui/Card.tsx";
@@ -21,7 +21,7 @@ const shortDay = (iso: string) => new Date(iso).toLocaleDateString(locale(), { w
 const time = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 const kind = (a: InboxActivityData) => KIND_LABELS[a.category] ?? a.category;
 const KIND_ICON: Record<string, React.ReactNode> = {
-    running: <Footprints />, walking: <PersonStanding />, cycling: <Bike />, swimming: <Waves />, strength: <Dumbbell />,
+    running: <Run />, walking: <Walk />, cycling: <Bike />, swimming: <Swim />, strength: <Dumbbell />,
 };
 
 /** Workouts connected apps reported that wait for a decision: search, filter by kind and app, log or dismiss. */

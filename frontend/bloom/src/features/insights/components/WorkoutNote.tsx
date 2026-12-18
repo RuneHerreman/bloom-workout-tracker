@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Lightbulb } from "../../../components/icons/index.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import { insightLoad } from "../../logbook/logLoads.ts";
 import { workoutNote } from "../insightText.ts";
@@ -14,7 +14,7 @@ function WorkoutNote({ workoutId, exercises }: { workoutId: string; exercises: R
     const lift = data && exercises[data.exerciseId]?.name;
     if (!on || !data || !lift) return null;
     return (
-        <p className="workout-note"><Sparkles size={16} className="insight-note-icon" aria-hidden /><span>{workoutNote(data, lift)}</span></p>
+        <p className="workout-note"><Lightbulb size={16} className="insight-note-icon" aria-hidden /><span>{workoutNote(data, lift)}</span></p>
     );
 }
 

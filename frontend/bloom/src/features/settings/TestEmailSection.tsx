@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail } from "lucide-react";
+import { Mail } from "../../components/icons/index.tsx";
 import Button from "../../components/general/ButtonComponent.tsx";
 import { sendTestEmail } from "./api.ts";
 import Card from "../../components/ui/Card.tsx";

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X } from "../components/icons/index.tsx";
 import {t} from "../i18n/index.ts";
 
 export interface ToastOptions {

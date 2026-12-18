@@ -1,4 +1,4 @@
-import { X, AlertTriangle } from "lucide-react";
+import { X, AlertTriangle } from "../../components/icons/index.tsx";
 import {t} from "../../i18n/index.ts";
 
 interface DeleteAccountDialogProps {

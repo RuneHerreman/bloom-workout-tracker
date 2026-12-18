@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { Download, KeyRound, Trash2, Upload } from "lucide-react";
+import { Download, KeyRound, Trash2, Upload } from "../../components/icons/index.tsx";
 import Card from "../../components/ui/Card.tsx";
 import CardHeader from "../../components/ui/CardHeader.tsx";
 import Field, { FieldGrid } from "../../components/ui/Field.tsx";

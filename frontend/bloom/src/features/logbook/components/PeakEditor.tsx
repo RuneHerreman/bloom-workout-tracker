@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, RotateCcw } from "../../../components/icons/index.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import TimeChart, { type ChartPoint } from "../../../components/charts/TimeChart.tsx";
 import Button from "../../../components/ui/Button.tsx";

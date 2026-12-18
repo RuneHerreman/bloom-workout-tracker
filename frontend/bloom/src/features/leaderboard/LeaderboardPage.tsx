@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Trophy, Sprout, Flame, CalendarDays, Dumbbell, EyeOff } from "lucide-react";
+import { Trophy, Sprout, Flame, CalendarDays, Dumbbell, EyeOff } from "../../components/icons/index.tsx";
 import HeaderComponent from "../../components/general/HeaderComponent.tsx";
 import InfoHint from "../../components/general/InfoHint.tsx";
 import Skeleton from "../../components/general/Skeleton.tsx";

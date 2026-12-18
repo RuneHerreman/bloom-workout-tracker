@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, Minus, Plus, X } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, X } from "../../../components/icons/index.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import Chip from "../../../components/ui/Chip.tsx";
 import { MUSCLE_HINTS, MUSCLE_TREE, areaOf, canonicalMuscle, inTree, normalizeMuscles } from "../muscles.ts";

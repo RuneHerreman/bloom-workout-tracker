@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Info } from "lucide-react";
+import { Info } from "../icons/index.tsx";
 import Sheet from "../ui/Sheet.tsx";
 import {t} from "../../i18n/index.ts";
 

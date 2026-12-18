@@ -10,7 +10,7 @@ import CardHeader from "../../components/ui/CardHeader.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import Select from "../../components/ui/Select.tsx";
 import Chip from "../../components/ui/Chip.tsx";
-import { Check } from "lucide-react";
+import { Check } from "../../components/icons/index.tsx";
 import { t } from "../../i18n/index.ts";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);

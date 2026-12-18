@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, Crosshair } from "lucide-react";
+import { Check, ChevronDown, Crosshair } from "../../../components/icons/index.tsx";
 import TimeChart, { type ChartPoint } from "../../../components/charts/TimeChart.tsx";
 import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Button from "../../../components/ui/Button.tsx";

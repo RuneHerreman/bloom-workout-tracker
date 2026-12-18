@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { MapContainer, Polyline, useMap } from "react-leaflet";
 import type { LatLngTuple } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "../../../components/icons/index.tsx";
 import BaseMap from "../../../components/map/BaseMap.tsx";
 import { parseGpxTrackPoints } from "../gpxUtils.ts";
 import { decodePolyline } from "../../routes/routeGeometry.ts";

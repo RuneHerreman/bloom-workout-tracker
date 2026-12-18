@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CloudOff } from "lucide-react";
+import { CloudOff } from "../icons/index.tsx";
 import EmptyState from "./EmptyState.tsx";
 import Button from "./Button.tsx";
 import {t} from "../../i18n/index.ts";

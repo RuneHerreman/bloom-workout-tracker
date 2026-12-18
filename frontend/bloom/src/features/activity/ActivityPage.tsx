@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { GitCompareArrows, MapPinOff } from "lucide-react";
+import { GitCompareArrows, MapPinOff } from "../../components/icons/index.tsx";
 import PageHeader from "../../components/ui/PageHeader.tsx";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";

@@ -1,4 +1,4 @@
-import { Ruler } from "lucide-react";
+import { Ruler } from "../../../components/icons/index.tsx";
 import { t } from "../../../i18n/index.ts";
 import { detectableText } from "../insightText.ts";
 import { useDetectable } from "../useInsights.ts";

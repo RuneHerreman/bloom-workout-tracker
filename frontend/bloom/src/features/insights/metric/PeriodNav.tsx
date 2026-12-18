@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "../../../components/icons/index.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { shiftWindow, windowLabel, type RangeKey } from "../range.ts";
 import {t} from "../../../i18n/index.ts";

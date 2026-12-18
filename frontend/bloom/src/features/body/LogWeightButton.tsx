@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Scale } from "lucide-react";
+import { Scale } from "../../components/icons/index.tsx";
 import { getBody, logBody, localToday, formatEntryDate, type BodyEntry } from "./api.ts";
 import Sheet from "../../components/ui/Sheet.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";

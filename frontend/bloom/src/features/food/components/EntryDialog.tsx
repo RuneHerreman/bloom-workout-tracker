@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Copy, Trash2 } from "lucide-react";
+import { Copy, Trash2 } from "../../../components/icons/index.tsx";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { FoodDayData, FoodEntryData, NutrientsData, NutritionTargetsData, ServingSizeData } from "../types.ts";
 import { deleteFoodEntry, getFoods, updateFoodEntry } from "../api.ts";

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { Check, Backpack, Settings2, X } from "lucide-react";
+import { Check, Backpack, Settings2, X } from "../icons/index.tsx";
 import Sheet from "../ui/Sheet.tsx";
 import {t} from "../../i18n/index.ts";
 
@@ -62,7 +62,7 @@ function GearPicker({ selected, available, onChange }: GearPickerProps) {
                                 return (
                                     <li key={g}>
                                         <button type="button" role="checkbox" aria-checked={active} className="ui-menu-item" onClick={() => toggle(g)}>
-                                            <span className={`ui-menu-check${active ? " on" : ""}`} aria-hidden>{active && <Check size={12} strokeWidth={3} />}</span>
+                                            <span className={`ui-menu-check${active ? " on" : ""}`} aria-hidden>{active && <Check size={12} />}</span>
                                             <span className="ui-menu-label">{g}</span>
                                         </button>
                                     </li>

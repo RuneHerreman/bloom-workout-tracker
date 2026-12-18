@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, ScanBarcode, X } from "lucide-react";
+import { Plus, ScanBarcode, X } from "../../../components/icons/index.tsx";
 import type { FoodBody, FoodData, NutrientData, ServingSizeData } from "../types.ts";
 import { getNutrients } from "../api.ts";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";

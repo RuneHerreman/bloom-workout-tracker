@@ -1,5 +1,5 @@
 import Button from "../../../components/general/ButtonComponent.tsx";
-import {Plus} from "lucide-react";
+import { Plus } from "../../../components/icons/index.tsx";
 import {t} from "../../../i18n/index.ts";
 
 function AddExerciseButton({ onClick }: { onClick: () => void }) {

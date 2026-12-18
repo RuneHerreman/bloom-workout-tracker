@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "../../../components/icons/index.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { DateSheet } from "../../../components/ui/DatePicker.tsx";
 import { nativeDatePicker } from "../../../components/ui/pickers.ts";

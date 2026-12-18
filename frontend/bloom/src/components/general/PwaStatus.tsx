@@ -1,5 +1,5 @@
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { WifiOff, X } from "lucide-react";
+import { WifiOff, X } from "../icons/index.tsx";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus.ts";
 import {t} from "../../i18n/index.ts";
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { Lightbulb, ThumbsDown, ThumbsUp, X } from "../../../components/icons/index.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import Skeleton from "../../../components/general/Skeleton.tsx";
 import { useRememberedHeight } from "../../../hooks/useRememberedHeight.ts";
@@ -77,7 +77,7 @@ function InsightNote({ insight: i }: { insight: InsightData }) {
 
     return (
         <div className="insight-note">
-            <Sparkles size={16} className="insight-note-icon" aria-hidden />
+            <Lightbulb size={16} className="insight-note-icon" aria-hidden />
             <div className="insight-note-body">
                 <p className="insight-note-text">{headline(i)}</p>
                 <p className="insight-note-meta">{evidence(i)}</p>

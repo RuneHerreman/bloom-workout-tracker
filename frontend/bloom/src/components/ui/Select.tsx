@@ -1,5 +1,5 @@
 import { Children, forwardRef, isValidElement, useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from "react";
-import { Check } from "lucide-react";
+import { Check } from "../icons/index.tsx";
 import { useField } from "./Field.tsx";
 import Sheet from "./Sheet.tsx";
 import { nativeListLooksRight } from "./pickers.ts";

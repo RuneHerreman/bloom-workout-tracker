@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Card from "../../components/ui/Card.tsx";
 import Chip from "../../components/ui/Chip.tsx";

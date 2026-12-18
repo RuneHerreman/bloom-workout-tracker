@@ -19,7 +19,7 @@ import Card from "../../components/ui/Card.tsx";
 import { SkeletonTile } from "../../components/ui/MetricTile.tsx";
 import LogWeightButton from "../body/LogWeightButton.tsx";
 import { localToday } from "../body/api.ts";
-import { PlusIcon, SlidersHorizontal } from "lucide-react";
+import { Plus as PlusIcon, SlidersHorizontal } from "../../components/icons/index.tsx";
 import { formatDate } from "../../utils/workoutUtils.ts";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { Plus } from "../icons/index.tsx";
 
 interface HeaderAddButtonProps {
     /** Extra classes, e.g. to hide it where the tab bar's + already does the same. */

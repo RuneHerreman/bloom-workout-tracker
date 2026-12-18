@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "../../../components/icons/index.tsx";
 import type { FoodDaySummaryData } from "../types.ts";
 import { fill, formatKcal } from "../foodMath.ts";
 import { atTime, shiftDate } from "../timeline.ts";

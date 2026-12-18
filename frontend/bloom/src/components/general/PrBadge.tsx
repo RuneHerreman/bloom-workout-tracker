@@ -1,4 +1,4 @@
-import { Trophy } from "lucide-react";
+import { Trophy } from "../icons/index.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import "../../assets/css/best-efforts.css";
 import {t} from "../../i18n/index.ts";

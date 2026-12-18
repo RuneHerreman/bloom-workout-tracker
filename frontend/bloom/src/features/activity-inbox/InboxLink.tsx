@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Button from "../../components/ui/Button.tsx";
-import { Inbox } from "lucide-react";
+import { Inbox } from "../../components/icons/index.tsx";
 import { getActivityInbox } from "./api.ts";
 import { readLast, writeLast } from "../../utils/lastSeen.ts";
 import {t} from "../../i18n/index.ts";
