@@ -7,6 +7,7 @@ import ChartReadout from "../../../components/ui/ChartReadout.tsx";
 import Legend from "../../../components/ui/Legend.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import EmptyState from "../../../components/ui/EmptyState.tsx";
+import InsightNotes from "../components/InsightNotes.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import StatGrid, { type Stat } from "../../../components/ui/StatGrid.tsx";
 import MethodLink from "../../methods/MethodLink.tsx";
@@ -148,6 +149,7 @@ function EnergyBalancePage({ def }: { def: MetricDef }) {
                                 </Card>
                             </>}
                     </>}
+                <InsightNotes page="energy-balance" topic="Nutrition" max={2} reach />
             </div>
         </div>
     );
