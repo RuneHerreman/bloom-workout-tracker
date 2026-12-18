@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<TABLE>
+<ALIM>
+      <alim_code> 19644 </alim_code>
+      <alim_nom_fr> Fromage blanc, nature, 0% MG </alim_nom_fr>
+      <alim_nom_eng> Quark, plain, 0% fat </alim_nom_eng>
+      <alim_nom_sci missing=" " />
+      <alim_grp_code> 05 </alim_grp_code>
+      <alim_ssgrp_code> 0502 </alim_ssgrp_code>
+      <alim_ssssgrp_code> 050202 </alim_ssssgrp_code>
+      <facteur_Jones> 6.38 </facteur_Jones>
+   </ALIM>
+<ALIM>
+      <alim_code> 19646 </alim_code>
+      <alim_nom_fr> Fromage blanc, nature, 2-3% MG </alim_nom_fr>
+      <alim_nom_eng> Quark, plain, 2-3% fat </alim_nom_eng>
+      <alim_nom_sci missing=" " />
+      <alim_grp_code> 05 </alim_grp_code>
+      <alim_ssgrp_code> 0502 </alim_ssgrp_code>
+      <alim_ssssgrp_code> 050202 </alim_ssssgrp_code>
+      <facteur_Jones> 6.38 </facteur_Jones>
+   </ALIM>
+</TABLE>

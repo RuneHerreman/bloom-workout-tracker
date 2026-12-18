@@ -36,6 +36,9 @@
         <Content Include="..\Fixtures\*.gpx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <!-- Weight trend cases shared with frontend/bloom/src/utils/bodyMath.test.ts. -->
         <Content Include="..\Fixtures\*.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <!-- Trimmed BLS and Ciqual downloads (#275, #276). -->
+        <Content Include="..\Fixtures\*.xlsx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\Fixtures\ciqual-sample\*.xml" Link="Fixtures\ciqual-sample\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

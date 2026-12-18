@@ -100,6 +100,73 @@ public sealed class GenericFoodsTests(PostgresFixture db)
         Assert.Equal("Bananas, raw", typo[0].Name);   // nothing as typed: typos forgiven, the plain food first
     }
 
+    /// <summary>Imports the BLS and Ciqual samples, runs <paramref name="test"/>, and takes them out again so other tests see only USDA.</summary>
+    private async Task WithGermanAndFrenchFoods(Func<GenericFoodDatabase, Task> test)
+    {
+        await using var ctx = db.NewDomainContext();
+        var importer = new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance);
+        try
+        {
+            Assert.Equal(3, await importer.ImportFdcFile(Path.Combine(AppContext.BaseDirectory, "Fixtures", "bls-sample.xlsx")));
+            Assert.Equal(2, await importer.ImportFdcFile(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ciqual-sample"), "ciqual-sample"));
+            await test(new GenericFoodDatabase(db.NewDomainContext()));
+        }
+        finally
+        {
+            await using var clean = db.NewDomainContext();
+            await clean.GenericFoods.Where(f => f.Id.StartsWith("bls:") || f.Id.StartsWith("ciqual:")).ExecuteDeleteAsync();
+            await clean.GenericFoodImports.Where(i => i.File == "bls-sample.xlsx" || i.File == "ciqual-sample").ExecuteDeleteAsync();
+        }
+    }
+
+    [SkippableFact]
+    public async Task BLS_and_Ciqual_foods_are_found_by_their_german_or_french_name_and_their_english_one()
+    {
+        db.SkipIfUnavailable();
+        await WithGermanAndFrenchFoods(async foods =>
+        {
+            Assert.Contains("bls:M713500", (await foods.Search("quark", 10)).Found.Select(f => f.ExternalId));
+            Assert.Contains("bls:M713500", (await foods.Search("speisequark", 10)).Found.Select(f => f.ExternalId));
+            var blanc = (await foods.Search("fromage blanc", 10, language: "fr")).Found;
+            Assert.Contains("ciqual:19646", blanc.Select(f => f.ExternalId));
+            Assert.All(blanc.Where(f => f.ExternalId.StartsWith("ciqual:")), f => Assert.Equal("Ciqual", f.Dataset));
+        });
+    }
+
+    [SkippableFact]
+    public async Task Each_dataset_shows_its_names_in_its_own_language_and_english_elsewhere()
+    {
+        db.SkipIfUnavailable();
+        await WithGermanAndFrenchFoods(async foods =>
+        {
+            Assert.Equal("Speisequark Fettstufe, 40 % Fett i. Tr.", (await foods.Search("quark", 10, language: "de")).Found.Single(f => f.ExternalId == "bls:M713500").Name);
+            Assert.Equal("Quark 40 % fat in dry matter", (await foods.Search("quark", 10, language: "fr")).Found.Single(f => f.ExternalId == "bls:M713500").Name);
+            Assert.Equal("Fromage blanc, nature, 2-3% MG", (await foods.Search("quark", 10, language: "fr")).Found.Single(f => f.ExternalId == "ciqual:19646").Name);
+        });
+    }
+
+    [SkippableFact]
+    public async Task The_same_food_in_two_datasets_is_listed_once()
+    {
+        db.SkipIfUnavailable();
+        await WithGermanAndFrenchFoods(async foods =>
+        {
+            await using var ctx = db.NewDomainContext();
+            // USDA also lists "Quark, plain, 2-3% fat": the same name as Ciqual's.
+            await new GenericFoodImporter(ctx, NullLogger<GenericFoodImporter>.Instance).Upsert(
+                [new GenericFood { Id = "usda:999001", Dataset = "USDA", Name = "Quark, plain, 2-3% fat", Kcal = 80 }]);
+            try
+            {
+                var found = (await foods.Search("quark plain 2-3% fat", 10)).Found;
+                Assert.Single(found, f => f.Name == "Quark, plain, 2-3% fat");
+            }
+            finally
+            {
+                await ctx.GenericFoods.Where(f => f.Id == "usda:999001").ExecuteDeleteAsync();
+            }
+        });
+    }
+
     [SkippableFact]
     public async Task A_typo_or_a_half_typed_word_finds_the_food()
     {

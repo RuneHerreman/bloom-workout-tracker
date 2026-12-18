@@ -17,10 +17,13 @@ public sealed class GenericFood
     /// <summary>The dataset's code with a prefix, e.g. "usda:173944". Users' copies keep it as their ExternalId.</summary>
     public required string Id { get; init; }
 
-    /// <summary>"USDA".</summary>
+    /// <summary>"USDA", "BLS" (German) or "Ciqual" (French).</summary>
     public required string Dataset { get; init; }
 
     public required string Name { get; init; }
+
+    /// <summary>The name in the dataset's own language when it isn't English (BLS: German, Ciqual: French), so a search in that language finds the food.</summary>
+    public string? LocalName { get; init; }
     public decimal? Kcal { get; init; }
     public decimal? ProteinG { get; init; }
     public decimal? CarbsG { get; init; }

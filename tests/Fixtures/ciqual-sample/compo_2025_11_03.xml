@@ -1,0 +1,1335 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<TABLE>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 327 </const_code>
+      <teneur> 206 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 328 </const_code>
+      <teneur> 48,4 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 332 </const_code>
+      <teneur> 208 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 333 </const_code>
+      <teneur> 49 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 400 </const_code>
+      <teneur> 86,5 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10000 </const_code>
+      <teneur> 0,89 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10004 </const_code>
+      <teneur> 0,09 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10110 </const_code>
+      <teneur> 36 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10120 </const_code>
+      <teneur> 12,7 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10150 </const_code>
+      <teneur> 131 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10170 </const_code>
+      <teneur> 103 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10190 </const_code>
+      <teneur> 168 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10200 </const_code>
+      <teneur> 150 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10251 </const_code>
+      <teneur> &lt; 0,02 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10260 </const_code>
+      <teneur> &lt; 0,25 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10290 </const_code>
+      <teneur> &lt; 0,02 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10300 </const_code>
+      <teneur> 0,58 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10340 </const_code>
+      <teneur> 5,1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 10530 </const_code>
+      <teneur> 33 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 25000 </const_code>
+      <teneur> 7,34 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 25003 </const_code>
+      <teneur> 7,19 </teneur>
+      <min missing=" " />
+      <max>         7,34 </max>
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 31000 </const_code>
+      <teneur> 4,22 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> B </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 32000 </const_code>
+      <teneur> 3,29 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 32210 </const_code>
+      <teneur> &lt; 0,08 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 32220 </const_code>
+      <teneur> 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 32250 </const_code>
+      <teneur> 0,72 </teneur>
+      <min missing=" " />
+      <max>         0,73 </max>
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 32410 </const_code>
+      <teneur> 2,41 </teneur>
+      <min missing=" " />
+      <max>         2,43 </max>
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 32430 </const_code>
+      <teneur> &lt; 0,08 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 32480 </const_code>
+      <teneur> &lt; 0,08 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 33110 </const_code>
+      <teneur> &lt; 0,1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 34000 </const_code>
+      <teneur> 0 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 34100 </const_code>
+      <teneur> 0,042 </teneur>
+      <min>            0 </min>
+      <max>          0,5 </max>
+      <code_confiance> A </code_confiance>
+      <source_code> 419 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 40000 </const_code>
+      <teneur> &lt; 0,1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 40302 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 40303 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 40304 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 40400 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 40600 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 40800 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41000 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41200 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41400 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41600 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41800 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41819 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41826 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 41833 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 42046 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 42053 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 42263 </const_code>
+      <teneur> &lt; 0,15 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 51104 </const_code>
+      <teneur> 8,25 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 51200 </const_code>
+      <teneur> &lt; 16 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 51330 </const_code>
+      <teneur> 3 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 107 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 52100 </const_code>
+      <teneur> 1,28 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 52200 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 52300 </const_code>
+      <teneur> 1,28 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 53100 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 54101 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 54104 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 55100 </const_code>
+      <teneur> &lt; 2 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56100 </const_code>
+      <teneur> 0,03 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56200 </const_code>
+      <teneur> 0,26 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56310 </const_code>
+      <teneur> &lt; 0,1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56400 </const_code>
+      <teneur> 0,41 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56500 </const_code>
+      <teneur> 0,04 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56600 </const_code>
+      <teneur> 0,28 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56700 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56702 </const_code>
+      <teneur> 15,4 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56704 </const_code>
+      <teneur> 14,5 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 56708 </const_code>
+      <teneur> &lt; 1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 60000 </const_code>
+      <teneur> 0 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 244 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 65000 </const_code>
+      <teneur> 0,92 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 71010 </const_code>
+      <teneur> &lt; 0,1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19644 </alim_code>
+      <const_code> 75100 </const_code>
+      <teneur> 4 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 327 </const_code>
+      <teneur> 318 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 328 </const_code>
+      <teneur> 75,7 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 332 </const_code>
+      <teneur> 320 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 333 </const_code>
+      <teneur> 76,3 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 400 </const_code>
+      <teneur> 84 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10000 </const_code>
+      <teneur> 0,76 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10004 </const_code>
+      <teneur> 0,088 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10110 </const_code>
+      <teneur> 35 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10120 </const_code>
+      <teneur> 11,9 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10150 </const_code>
+      <teneur> 125 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10170 </const_code>
+      <teneur> 103 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10190 </const_code>
+      <teneur> 162 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10200 </const_code>
+      <teneur> 131 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10251 </const_code>
+      <teneur> &lt; 0,02 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10260 </const_code>
+      <teneur> &lt; 0,25 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10290 </const_code>
+      <teneur> &lt; 0,02 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10300 </const_code>
+      <teneur> 0,54 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10340 </const_code>
+      <teneur> 5,4 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 10530 </const_code>
+      <teneur> 27,7 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 25000 </const_code>
+      <teneur> 7,28 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 25003 </const_code>
+      <teneur> 7,13 </teneur>
+      <min missing=" " />
+      <max>         7,28 </max>
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 31000 </const_code>
+      <teneur> 3,86 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> B </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 32000 </const_code>
+      <teneur> 3,86 </teneur>
+      <min missing=" " />
+      <max>         3,94 </max>
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 32210 </const_code>
+      <teneur> &lt; 0,08 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 32220 </const_code>
+      <teneur> 0,13 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 32250 </const_code>
+      <teneur> &lt; 0,08 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 32410 </const_code>
+      <teneur> 3,73 </teneur>
+      <min missing=" " />
+      <max>         3,74 </max>
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 32430 </const_code>
+      <teneur> &lt; 0,08 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 32480 </const_code>
+      <teneur> &lt; 0,08 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 33110 </const_code>
+      <teneur> 0 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 34000 </const_code>
+      <teneur> 0 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 34100 </const_code>
+      <teneur> 0,019 </teneur>
+      <min>            0 </min>
+      <max>          0,5 </max>
+      <code_confiance> A </code_confiance>
+      <source_code> 419 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 40000 </const_code>
+      <teneur> 3,23 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 40302 </const_code>
+      <teneur> 2,07 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 40303 </const_code>
+      <teneur> 0,65 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 40304 </const_code>
+      <teneur> 0,063 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 40400 </const_code>
+      <teneur> 0,11 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 40600 </const_code>
+      <teneur> 0,068 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 40800 </const_code>
+      <teneur> 0,039 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41000 </const_code>
+      <teneur> 0,093 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41200 </const_code>
+      <teneur> 0,11 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41400 </const_code>
+      <teneur> 0,35 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41600 </const_code>
+      <teneur> 0,94 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41800 </const_code>
+      <teneur> 0,26 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41819 </const_code>
+      <teneur> 0,5 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41826 </const_code>
+      <teneur> 0,049 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 41833 </const_code>
+      <teneur> 0,011 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 42046 </const_code>
+      <teneur> 0,003 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 42053 </const_code>
+      <teneur> &lt; 0,003 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 42263 </const_code>
+      <teneur> &lt; 0,003 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 51104 </const_code>
+      <teneur> 28,2 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 51200 </const_code>
+      <teneur> 26,5 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 51330 </const_code>
+      <teneur> 20 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 107 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 52100 </const_code>
+      <teneur> traces </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 52200 </const_code>
+      <teneur> 0 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> C </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 52300 </const_code>
+      <teneur> &lt; 0,4 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 53100 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 54101 </const_code>
+      <teneur> 0 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 284 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 54104 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 55100 </const_code>
+      <teneur> &lt; 2 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56100 </const_code>
+      <teneur> 0,02 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56200 </const_code>
+      <teneur> 0,25 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56310 </const_code>
+      <teneur> &lt; 0,1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56400 </const_code>
+      <teneur> 0,36 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56500 </const_code>
+      <teneur> 0,04 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56600 </const_code>
+      <teneur> 0,25 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56700 </const_code>
+      <teneur> - </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance missing=" " />
+      <source_code missing="." />
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56702 </const_code>
+      <teneur> 10,6 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 444 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56704 </const_code>
+      <teneur> 9,7 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 56708 </const_code>
+      <teneur> &lt; 1 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 60000 </const_code>
+      <teneur> 0 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> D </code_confiance>
+      <source_code> 1430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 65000 </const_code>
+      <teneur> 0,89 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 71010 </const_code>
+      <teneur> 0,54 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+<COMPO>
+      <alim_code> 19646 </alim_code>
+      <const_code> 75100 </const_code>
+      <teneur> 11,9 </teneur>
+      <min missing=" " />
+      <max missing=" " />
+      <code_confiance> A </code_confiance>
+      <source_code> 430 </source_code>
+   </COMPO>
+</TABLE>

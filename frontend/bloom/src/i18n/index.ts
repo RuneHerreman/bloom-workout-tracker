@@ -36,6 +36,22 @@ export const locale = (): string => LANGUAGES.find(l => l.value === currentLangu
 export const weekdayName = (day: number, style: "long" | "short" | "narrow" = "long"): string =>
     new Date(2024, 0, 1 + day).toLocaleDateString(locale(), { weekday: style });   // 1 January 2024 was a Monday
 
+const ZONE_KEY = "bloom.timeZone";
+
+/** The time zone the person chose on this device, or "" for the device's own. */
+export function chosenTimeZone(): string {
+    try { return localStorage.getItem(ZONE_KEY) ?? ""; } catch { return ""; }
+}
+
+/** The IANA zone Bloom reports to the server (days, recap emails, imports): the chosen one, else the device's. */
+export function timeZone(): string {
+    return chosenTimeZone() || Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+export function setTimeZone(zone: string): void {
+    if (zone) localStorage.setItem(ZONE_KEY, zone); else localStorage.removeItem(ZONE_KEY);
+}
+
 /** Loads the chosen language; called once before the first render. */
 export async function loadLanguage(): Promise<void> {
     const language = currentLanguage();

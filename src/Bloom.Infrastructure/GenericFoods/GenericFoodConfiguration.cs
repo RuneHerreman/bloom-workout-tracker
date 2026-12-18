@@ -13,6 +13,7 @@ public sealed class GenericFoodConfiguration : IEntityTypeConfiguration<GenericF
         builder.Property(f => f.Id).HasMaxLength(GenericFood.MaxIdLength).ValueGeneratedNever();
         builder.Property(f => f.Dataset).HasMaxLength(GenericFood.MaxDatasetLength).IsRequired();
         builder.Property(f => f.Name).HasMaxLength(GenericFood.MaxNameLength).IsRequired();
+        builder.Property(f => f.LocalName).HasMaxLength(GenericFood.MaxNameLength);
         foreach (var p in new[] { nameof(GenericFood.Kcal), nameof(GenericFood.ProteinG), nameof(GenericFood.CarbsG), nameof(GenericFood.FatG), nameof(GenericFood.FibreG) })
             builder.Property(p).HasPrecision(8, 2);
         builder.Property(f => f.Other).HasConversion(NutrientColumns.OtherConverter, NutrientColumns.OtherComparer).HasColumnType("jsonb").HasDefaultValueSql("'{}'::jsonb").IsRequired();

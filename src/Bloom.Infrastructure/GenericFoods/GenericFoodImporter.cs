@@ -32,7 +32,7 @@ public sealed class GenericFoodImporter(DomainDbContext context, ILogger<Generic
     {
         var count = 0;
         var batch = new List<GenericFood>(Batch);
-        await foreach (var food in FdcDataset.Stream(path, ct))
+        await foreach (var food in Foods(path, ct))
         {
             batch.Add(food);
             if (batch.Count < Batch) continue;
@@ -47,6 +47,17 @@ public sealed class GenericFoodImporter(DomainDbContext context, ILogger<Generic
         await context.SaveChangesAsync(ct);
         context.ChangeTracker.Clear();
         return count;
+    }
+
+    /// <summary>The foods of a download, whichever dataset it is: a Ciqual .7z, a BLS zip of Excel, else USDA's JSON.</summary>
+    private static async IAsyncEnumerable<GenericFood> Foods(string path, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        if (CiqualDataset.IsCiqual(path) || Directory.Exists(path))
+            foreach (var food in CiqualDataset.Stream(path)) yield return food;
+        else if (BlsDataset.IsBls(path) || path.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            foreach (var food in BlsDataset.Stream(path)) yield return food;
+        else
+            await foreach (var food in FdcDataset.Stream(path, ct)) yield return food;
     }
 
     private async Task<int> UpsertBatch(List<GenericFood> foods, CancellationToken ct)
