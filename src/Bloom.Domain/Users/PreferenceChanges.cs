@@ -42,6 +42,7 @@ public sealed record PreferenceChanges
     public int? FoodTimelineFrom { get; init; }
     public int? FoodTimelineTo { get; init; }
     public int? MealsPerDay { get; init; }
+    public string? FoodCountry { get; init; }
     public bool? WaterTracking { get; init; }
     public int? WaterGoalMl { get; init; }
     public bool? FoodSuggestions { get; init; }

@@ -145,6 +145,8 @@ public record UserPreferences : ValueObject
     public int FoodTimelineTo { get; init; } = 23;
     /// <summary>Meals a day for "meals left": 0 learns it from your log, 2-6 fixes it.</summary>
     public int MealsPerDay { get; init; }
+    /// <summary>The country whose products come first in food search, as an Open Food Facts tag ("en:france"); empty = the server's default.</summary>
+    public string FoodCountry { get; init; } = "";
 
     /// <summary>Water on the food page: what you drank today against your goal.</summary>
     public bool WaterTracking { get; init; } = true;
@@ -187,6 +189,7 @@ public record UserPreferences : ValueObject
         var from = changes.FoodTimelineFrom ?? FoodTimelineFrom;
         var to = changes.FoodTimelineTo ?? FoodTimelineTo;
         Asserts.EnsureTrue(from is >= 0 and <= 23 && to is >= 0 and <= 23 && from < to);
+        if (changes.FoodCountry is { } country) Asserts.EnsureTrue(country.Length == 0 || Bloom.Domain.Nutrition.FoodRegions.IsKnown(country));
         if (changes.MealsPerDay is { } meals) Asserts.EnsureTrue(meals == 0 || meals is >= 2 and <= 6);
         if (changes.WaterGoalMl is { } water) Asserts.EnsureTrue(water is >= 500 and <= 6000);
         foreach (var card in (changes.HiddenDashboardCards ?? []).Concat(changes.PinnedDashboardCards ?? []))
@@ -235,6 +238,7 @@ public record UserPreferences : ValueObject
             FoodTimelineFrom = from,
             FoodTimelineTo = to,
             MealsPerDay = changes.MealsPerDay ?? MealsPerDay,
+            FoodCountry = changes.FoodCountry ?? FoodCountry,
             WaterTracking = changes.WaterTracking ?? WaterTracking,
             WaterGoalMl = changes.WaterGoalMl ?? WaterGoalMl,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,

@@ -21,7 +21,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     /// <summary>The <see cref="Rank"/> match from which a word typed isn't a word of the name, or the start of one.</summary>
     private const int InsideAnotherWord = 2;
 
-    public async Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default)
     {
         query = EuropeanFoodWords.ToUsda(query);
         var words = Words(query);

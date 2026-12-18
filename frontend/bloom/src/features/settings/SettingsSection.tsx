@@ -48,7 +48,7 @@ function Setting({ def }: { def: SettingDef }) {
     return (
         <>
             <SettingRow label={t(def.label)} hint={def.hint && t(def.hint)} control={id => def.kind === "choice" ? (
-                <Select size="sm" aria-labelledby={id} value={String(value)} disabled={off} onChange={v => save(Number(v))}
+                <Select size="sm" aria-labelledby={id} value={String(value)} disabled={off} onChange={v => save(typeof def.options?.[0]?.value === "string" ? v : Number(v))}
                     options={def.options?.map(o => ({ value: String(o.value), label: t(o.label) })) ?? []} />
             ) : (
                 <Select size="sm" aria-labelledby={id} value={value as PromptFrequency} disabled={off} onChange={v => save(v)}

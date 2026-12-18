@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Nutrition;
+using Bloom.Domain.Nutrition;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -31,7 +32,7 @@ public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFo
     /// <summary>Longer queries are searched as typed only: the brand guesses grow with every word.</summary>
     private const int MaxBrandSplitWords = 6;
 
-    public async Task<FoodSearchResult> Search(string query, int limit, CancellationToken ct = default)
+    public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default)
     {
         var q = SearchQuery(query);
         if (q.Length == 0) return new FoodSearchResult([]);
@@ -39,14 +40,18 @@ public sealed partial class OpenFoodFactsClient(HttpClient http, IOptions<OpenFo
         var names = languages.Select(l => $"product_name_{l}").ToList();
         var fields = string.Join(',', names.Prepend(SearchFields));
         var pageSize = Math.Min(limit * DuplicatesFactor, Math.Max(limit, MaxPageSize));
-        var local = NearFirst(q, options.Value.HomeCountry, options.Value.NearbyCountries);
+        // A region the user picked replaces the server's; the list is checked again here because the tag goes into the query.
+        var picked = country is { Length: > 0 } && FoodRegions.IsKnown(country);
+        var home = picked ? country! : options.Value.HomeCountry.Trim();
+        var nearby = picked ? string.Join(',', FoodRegions.NearbyTo(country!)) : options.Value.NearbyCountries;
+        var local = NearFirst(q, home, nearby);
         var url = $"{options.Value.SearchUrl.TrimEnd('/')}/search?q={Uri.EscapeDataString(local)}"
                   + $"&langs={Uri.EscapeDataString(options.Value.SearchLanguages)}&page_size={pageSize}&fields={fields}";
         using var doc = await Get(url, ct);
         if (doc is null || !doc.RootElement.TryGetProperty("hits", out var hits) || hits.ValueKind != JsonValueKind.Array)
             return new FoodSearchResult([]);
         var found = hits.EnumerateArray().Select(h => Hit(h, names)).OfType<OffHit>().ToList();
-        return new FoodSearchResult(OffResults.Best(query, found, options.Value.HomeCountry.Trim()).Take(limit).ToList());
+        return new FoodSearchResult(OffResults.Best(query, found, home).Take(limit).ToList());
     }
 
     private static OffHit? Hit(JsonElement p, IEnumerable<string> names) => Map(p) is not { } food ? null : new OffHit(

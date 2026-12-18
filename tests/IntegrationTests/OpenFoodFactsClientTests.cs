@@ -128,6 +128,23 @@ public class OpenFoodFactsClientTests
     }
 
     [Fact]
+    public async Task A_search_puts_the_picked_country_and_its_neighbours_first()
+    {
+        var (client, handler) = Serving("search-skyr.json");
+
+        await client.Search("skyr", 5, "en:france");
+        await client.Search("skyr", 5, "en:atlantis\" OR code:1");
+
+        var picked = Uri.UnescapeDataString(handler.Requests[0].RequestUri!.Query);
+        Assert.Contains("countries:\"en:france\"^4", picked);
+        Assert.Contains("countries:\"en:spain\"", picked);
+        // Belgium is a neighbour of France, so it may appear, but not as the home country.
+        Assert.DoesNotContain("countries:\"en:belgium\"^4", picked);
+        // A tag that isn't on the list falls back to the server's region.
+        Assert.Contains("countries:\"en:belgium\"^4", Uri.UnescapeDataString(handler.Requests[1].RequestUri!.Query));
+    }
+
+    [Fact]
     public async Task A_search_returns_the_products_with_their_values()
     {
         var (client, handler) = Serving("search-skyr.json");

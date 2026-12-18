@@ -1,6 +1,7 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Nutrition;
 using Bloom.Domain.Users;
+using Bloom.Domain.Users.ValueObjects;
 using Bloom.Shared.Exceptions;
 using UnitTests.Application.Mocks;
 using UnitTests.Application.Shared;
@@ -39,6 +40,27 @@ public sealed class FoodSearchTests : ApplicationTestBase
         Assert.Equal(["Homemade skyr bowl"], result.Foods.Select(f => f.Name));
         Assert.Equal(["Skyr nature 0%", "Skyr drink"], result.Products.Select(p => p.Name));
         Assert.False(result.OnlineUnavailable);
+    }
+
+    [Fact]
+    public async Task Search_asks_for_the_region_the_user_picked_and_none_otherwise()
+    {
+        await Search(_alice).Execute(new SearchFoodsInput("skyr"));
+        Assert.Null(_database.LastCountry);
+
+        var user = User.Create("a@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
+        user.UpdatePreferences(new PreferenceChanges { FoodCountry = "en:france" });
+        await UserRepository.Save(user);
+        await Search(user.Id).Execute(new SearchFoodsInput("skyr"));
+
+        Assert.Equal("en:france", _database.LastCountry);
+    }
+
+    [Fact]
+    public void An_unknown_region_is_refused_and_an_empty_one_means_the_default()
+    {
+        Assert.ThrowsAny<Exception>(() => UserPreferences.Default.Apply(new PreferenceChanges { FoodCountry = "en:atlantis" }));
+        Assert.Equal("", UserPreferences.Default.Apply(new PreferenceChanges { FoodCountry = "en:france" }).Apply(new PreferenceChanges { FoodCountry = "" }).FoodCountry);
     }
 
     [Fact]

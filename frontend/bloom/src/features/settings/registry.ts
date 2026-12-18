@@ -1,6 +1,7 @@
 import type { Preferences, PreferencesPatch } from "./types.ts";
 import type { PromptFrequency } from "./types.ts";
 import {t} from "../../i18n/index.ts";
+import { FOOD_REGIONS, regionName } from "./foodRegions.ts";
 
 type Group = Exclude<keyof Preferences, "dashboard">;
 
@@ -13,7 +14,7 @@ export interface SettingDef {
     hint?: string;
     /** `hour`: an hour of the day (0-23), picked from a list. `choice`: one of `options`. */
     kind: "switch" | "frequency" | "hour" | "choice";
-    options?: { value: number; label: string }[];
+    options?: { value: number | string; label: string }[];
     /**
      * Whether the feature behind it exists yet. Settings for features that aren't built are kept
      * (with their default) but not shown, so the page never has switches that do nothing.
@@ -98,6 +99,9 @@ export const SETTINGS: SettingDef[] = [
     { group: "loggingAids", key: "mealsPerDay", label: t("Meals per day"), kind: "choice", available: true,
       options: [{ value: 0, label: t("Auto") }, ...[2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))],
       hint: t("Used for meals left today.") },
+    { group: "loggingAids", key: "foodCountry", label: t("Food region"), kind: "choice", available: true,
+      options: [{ value: "", label: t("Bloom default") }, ...FOOD_REGIONS.map(r => ({ value: r.tag, label: regionName(r.code) }))],
+      hint: t("Food search lists products sold here first.") },
 
     { group: "loggingAids", key: "waterTracking", label: t("Water tracking"), kind: "switch", available: true,
       hint: t("Count what you drink on the food page.") },

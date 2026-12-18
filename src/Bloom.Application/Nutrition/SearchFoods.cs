@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.Nutrition;
+using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 
@@ -39,12 +40,14 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
 
         IReadOnlyList<FoodCandidate> found;
         var unavailable = false;
+        // The user's food region (#264); empty = the server's default.
+        var country = (await uow.Repo<IUserRepository>().ById(currentUser.UserId)) is { HasValue: true } user ? user.Value.Preferences.FoodCountry : "";
         try
         {
             if (isBarcode)
                 found = await database.ByBarcode(query, ct) is { } product ? [product] : [];
             else
-                (found, unavailable, _) = await database.Search(query, MaxProducts, ct);
+                (found, unavailable, _) = await database.Search(query, MaxProducts, country.Length > 0 ? country : null, ct);
         }
         catch (FoodDatabaseUnavailableException e)
         {
