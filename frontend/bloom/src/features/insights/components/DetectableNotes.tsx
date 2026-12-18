@@ -10,10 +10,10 @@ function DetectableNotes({ outcome }: { outcome: "Strength" | "RunningPace" }) {
     const needed = useDaysNeeded();
     // Until there are enough training days nothing is tested: say how many are still to come.
     if (needed != null && outcome === "Strength") return (
-        <section className="insight-reach" aria-label={t("Insights")}>
+        <div className="insight-reach">
             <Lightbulb size={16} className="insight-note-icon" aria-hidden />
             <p className="insight-note-meta insight-reach-title">{tn(needed, "Insights can start after {count} more training day.", "Insights can start after {count} more training days.")}</p>
-        </section>
+        </div>
     );
     if (detectable.length === 0) return null;
     return (
