@@ -36,6 +36,7 @@ function Formula({ text, label }: { text: string; label: string }) {
 const OWN_REFERENCES: typeof REFERENCES = [
     { text: "Epley B. (1985). Poundage chart. Boyd Epley Workout." },
     { text: "Brzycki M. (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. JOPERD 64:88–90." },
+    { text: "Nuzzo J.L. et al. (2024). Maximal number of repetitions at percentages of the one repetition maximum: a meta-regression and moderator analysis of sex, age, training status, and exercise. Sports Med 54:303–321.", url: "https://pubmed.ncbi.nlm.nih.gov/37792272/" },
     { text: "Keytel L.R. et al. (2005). Prediction of energy expenditure from heart rate monitoring during submaximal exercise. J Sports Sci 23:289–297.", url: "https://pubmed.ncbi.nlm.nih.gov/15966347/" },
     { text: "Ainsworth B.E. et al. (2011). Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 43:1575–1581.", url: "https://pubmed.ncbi.nlm.nih.gov/21681120/" },
     { text: "Mifflin M.D. et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 51:241–247." },
@@ -168,6 +169,7 @@ function MethodsPage() {
                 <h3 id="insights-strength">{t("Strength")}</h3>
                 <p>{t("For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.")}</p>
                 <p>{t("Where you note reps in reserve on at least 8 days of a lift, only sets with at most 3 in reserve count, and a day without one isn't used. A set far from failure says little about what you could lift that day (reps in reserve are misjudged by about a rep, more the further from failure), and an easy day isn't a weak day. Where you rarely note it, every set counts.")}</p>
+                <p>{t("A lift you did on at least 20 days with sets of up to 5 reps and 20 days with 6 to 10 is compared within each of those two: heavy days with heavy days, light with light. The formulas read low and high reps a few percent apart, so a light day would look weaker, and if you go heavy after a good night, sleep would seem to matter when it was only the formula.")}</p>
                 <h3 id="insights-volume">{t("Volume")}</h3>
                 <p>{t("For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.")}</p>
                 <h3 id="insights-running">{t("Running")}</h3>

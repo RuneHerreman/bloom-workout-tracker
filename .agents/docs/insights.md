@@ -36,6 +36,13 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   (`NearFailure`); otherwise every set counts. `GetWorkoutInsight` uses the same series.
 - **Low readiness days** (#254): `SessionReadinessLow`, grouped, topic `Readiness`: the `GetSessionReadiness` rule (objective Low
   via `GetReadiness.From`, or the check-in clearly below normal) asked of every training day. Needs 8 low and 8 other days.
+- **Rep bands** (#315): a lift with 20+ days of sets of 1-5 reps and 20+ of 6-10 is two series, each with its own trend
+  (`StrengthByBand`, `HeavyReps`, `MinBandDays`); otherwise one. The formula reads rep ranges a few percent apart (Nuzzo et al.
+  2024). Simulated year, heavy days after a good night, formula 2% apart: a sleep link fooled 98% per lift, 1% per band (4% apart:
+  100% and 1%). Alternating heavy and light, a real 1%/h sleep link was found for 68% per lift and 98% per band (4% apart;
+  2%: 95% and 98%), fooled 0.5% and 0.7%. The cost: with heavy days after a good night and the formula *agreeing*, 77% instead
+  of 99.5% (60 sessions: 54% instead of 92%), as less sleep is left to compare within a band; per lift with a gap finds it
+  with 0% of intervals around the real effect. `GetWorkoutInsight` compares a session within its band too.
 - **Held-back weights**: with weight suggestions on, a low readiness day holds the suggested weight back and the lighter set reads
   as a weaker day (91% of simulated people who followed it got "about 1% weaker", strength unchanged; 0% with RIR logged). So then
   `SessionReadinessLow` is only asked of the lifts with RIR logged (`RirIsLogged`), as a question of its own.
