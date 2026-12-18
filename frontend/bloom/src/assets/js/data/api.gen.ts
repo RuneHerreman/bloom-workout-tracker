@@ -2364,6 +2364,7 @@ export interface components {
             tested: number | string;
             insights: components["schemas"]["InsightData"][];
             detectable: components["schemas"]["DetectableInsight"][];
+            runningNeeds: string[];
         };
         AutomaticZonesData: {
             /** Format: int32 */

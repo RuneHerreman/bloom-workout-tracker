@@ -69,6 +69,14 @@ export function useDaysNeeded(filter: InsightFilter = {}): number | null {
     return a?.state === "NotEnoughData" ? Math.max(1, a.neededDays - a.days) : null;
 }
 
+/** What running insights still need (`RestingHr`, `MaxHr`), on a page that shows them (#313). */
+export function useRunningNeeds(filter: InsightFilter = {}): string[] {
+    return pickRunningNeeds(useAssociations(filter).associations, filter);
+}
+
+export const pickRunningNeeds = (a: AssociationsData | null, filter: InsightFilter): string[] =>
+    filter.outcomes?.includes("RunningPace") ? a?.runningNeeds ?? [] : [];
+
 /** The smallest link that could have shown up where nothing did (#249), for a filter. */
 export function useDetectable(filter: InsightFilter = {}): DetectableInsight[] {
     const { associations, muted } = useAssociations(filter);

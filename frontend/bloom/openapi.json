@@ -6103,7 +6103,8 @@
           "neededDays",
           "tested",
           "insights",
-          "detectable"
+          "detectable",
+          "runningNeeds"
         ],
         "type": "object",
         "properties": {
@@ -6144,6 +6145,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DetectableInsight"
+            }
+          },
+          "runningNeeds": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

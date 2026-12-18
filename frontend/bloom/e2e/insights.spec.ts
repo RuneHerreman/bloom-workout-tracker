@@ -292,7 +292,7 @@ test.describe("insight notes", () => {
         const asked: string[] = [];
         await page.route(url => url.pathname.endsWith("/api/insights/associations"), route => {
             asked.push(route.request().url());
-            return route.fulfill({ json: { associations: { state: insights.length ? "Found" : "NoneFound", days: 40, neededDays: 20, tested: 5, insights, detectable: [] } } });
+            return route.fulfill({ json: { associations: { state: insights.length ? "Found" : "NoneFound", days: 40, neededDays: 20, tested: 5, insights, detectable: [], runningNeeds: [] } } });
         });
         await page.route(url => url.pathname.endsWith("/api/insights/associations/feedback"), route => {
             asked.push(route.request().postData() ?? "");

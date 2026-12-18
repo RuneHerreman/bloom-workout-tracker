@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AssociationsData, DetectableInsight, InsightData } from "./api.ts";
-import { pickDetectable, pickInsights } from "./useInsights.ts";
+import { pickDetectable, pickInsights, pickRunningNeeds } from "./useInsights.ts";
 
 const insight = (o: Partial<InsightData> = {}): InsightData => ({
     outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
@@ -11,7 +11,7 @@ const detectable = (o: Partial<DetectableInsight> = {}): DetectableInsight => ({
     outcome: "Strength", predictor: "SleepLastNight", effect: 3, unit: "Percent", step: 1, stepUnit: "Hours", topic: "Sleep", ...o,
 });
 const answer = (insights: InsightData[], found: DetectableInsight[]): AssociationsData =>
-    ({ state: "Found", days: 60, neededDays: 20, tested: 10, insights, detectable: found });
+    ({ state: "Found", days: 60, neededDays: 20, tested: 10, insights, detectable: found, runningNeeds: [] });
 
 const sleep = insight({ predictor: "SleepLastNight", step: 1, stepUnit: "Hours", topic: "Sleep" });
 const later = insight();
@@ -33,4 +33,14 @@ describe("insights for a page (#309)", () => {
     });
     it("shows no smallest link for a topic that has an insight", () =>
         expect(pickDetectable(answer([sleep], [detectable()]), { topic: "Sleep" }, [])).toEqual([]));
+});
+
+describe("what running insights need (#313)", () => {
+    const needs = { ...answer([], []), runningNeeds: ["RestingHr"] };
+    it("is said where running insights are shown", () =>
+        expect(pickRunningNeeds(needs, { outcomes: ["RunningPace"] })).toEqual(["RestingHr"]));
+    it("is not said on other pages", () => {
+        expect(pickRunningNeeds(needs, {})).toEqual([]);
+        expect(pickRunningNeeds(needs, { topic: "Sleep" })).toEqual([]);
+    });
 });

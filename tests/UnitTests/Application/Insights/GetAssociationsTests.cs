@@ -87,6 +87,7 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.InRange(i.Step!.Value, 5, 15);
         Assert.Equal((60, Days(60).First(), LastDay), (i.Days, i.From, i.To));
         Assert.Null(i.GroupDays);
+        Assert.Empty(r.RunningNeeds);
     }
 
     [Fact]
@@ -252,13 +253,17 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.Equivalent(before, (await Get())!.Insights);
     }
 
-    [Fact(Skip = "Running insights are paused (GetAssociations.RunningPaused): metres per heartbeat rises with pace alone.")]
+    /// <summary>Zones with the resting and maximum heart rate that running is measured against (#313).</summary>
+    private void KnowsHeartRates() => _user.SetHeartRateZones(HeartRateZones.Create(HeartRateZoneMethod.HeartRateReserve, 190, 50, null));
+
+    [Fact]
     public async Task Faster_running_at_the_same_heart_rate_is_in_seconds_per_km()
     {
+        KnowsHeartRates();
         await Hrv(180);
         foreach (var (date, i) in Days(60).Select((d, i) => (d, i)))
         {
-            // 6:00 per km at 150 bpm; 4% more metres per heartbeat when HRV is above normal.
+            // 6:00 per km at 150 bpm; 4% faster at that heart rate when HRV is above normal.
             var metres = 10_000 * (_hrvAbove[date] ? 1.04 : 1) * (1 + Wobble(i));
             await ActivityRouteRepository.Save(ActivityRoute.CreateProcessed(_user.Id, EntityId.New<LoggedWorkoutId>(), "Outdoor Run",
                 date.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), "hash", DateTime.UtcNow,
@@ -444,7 +449,7 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.DoesNotContain((await Get())!.Detectable, d => d.Predictor == "SessionReadinessLow");
     }
 
-    /// <summary>Runs every third day; fewer metres per heartbeat the warmer it felt.</summary>
+    /// <summary>Runs every third day at the same heart rate; slower the warmer it felt.</summary>
     private async Task SlowerInTheHeat(int sessions = 60)
     {
         foreach (var (date, i) in Days(sessions).Select((d, i) => (d, i)))
@@ -461,19 +466,30 @@ public sealed class GetAssociationsTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Running_insights_are_paused()
+    public async Task Without_a_resting_heart_rate_there_are_no_running_insights_and_it_says_so()
     {
-        Assert.True(GetAssociations.RunningPaused);
         await SlowerInTheHeat();
 
         var r = (await Get())!;
         Assert.DoesNotContain(r.Insights, i => i.Outcome == "RunningPace");
         Assert.DoesNotContain(r.Detectable, d => d.Outcome == "RunningPace");
+        Assert.Equal(["RestingHr"], r.RunningNeeds);
+
+        // What a device measured is enough.
+        for (var ago = 0; ago < 30; ago++)
+            await HeartMetricsRepository.Save(HeartMetrics.Create(_user.Id, Today.AddDays(-ago), HealthDataSource.Oura, $"r{ago}", 50));
+        r = (await Get())!;
+        Assert.Empty(r.RunningNeeds);
+        Assert.Contains(r.Insights, i => i.Outcome == "RunningPace");
+
+        _user.UpdatePreferences(new PreferenceChanges { CardioModule = false });
+        Assert.Empty((await Get())!.RunningNeeds);
     }
 
-    [Fact(Skip = "Running insights are paused (GetAssociations.RunningPaused): metres per heartbeat rises with pace alone.")]
+    [Fact]
     public async Task Slower_runs_when_it_felt_warmer_are_found_unless_weather_is_muted()
     {
+        KnowsHeartRates();
         await SlowerInTheHeat();
 
         var i = (await Get())!.Insights.Single(x => x.Predictor == "Temperature");

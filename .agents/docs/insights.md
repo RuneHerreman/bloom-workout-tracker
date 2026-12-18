@@ -5,8 +5,8 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 
 - `Application/Insights/InsightEngine.cs` is the pure statistics, `GetAssociations.cs` gathers the data.
 - **Food** (#134, `NutritionPredictors.cs`, topic Nutrition) is compared with strength and volume; only complete food days count.
-- **Outcomes** are in ln, so effects are percentages: each lift's best estimated 1RM of the day (sets ≤ 10 reps), and metres per
-  heartbeat for runs. A new one needs a section on `/methods` with the id that `InsightData.Method` carries.
+- **Outcomes** are in ln, so effects are percentages: each lift's best estimated 1RM of the day (sets ≤ 10 reps), and for runs the
+  speed per share of the heart rate reserve. A new one needs a section on `/methods` with the id that `InsightData.Method` carries.
 - **Trend**: performance *and* predictor lose their own local line (±28 days) before they are regressed. Detrending only the
   performance would shrink the effect of predictors that come in stretches (HRV) and let creeping ones through.
 - **The weekend** is taken out first: predictor, performance and load each lose the weekend's own mean and the weekdays',
@@ -39,9 +39,18 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 - **Held-back weights**: with weight suggestions on, a low readiness day holds the suggested weight back and the lighter set reads
   as a weaker day (91% of simulated people who followed it got "about 1% weaker", strength unchanged; 0% with RIR logged). So then
   `SessionReadinessLow` is only asked of the lifts with RIR logged (`RirIsLogged`), as a question of its own.
-- **Running is paused** (`GetAssociations.RunningPaused`): metres per heartbeat rises with pace alone, so a run that was just easier
-  read as fitness (82% of simulated people got a running insight with fitness unchanged). Runs aren't fetched and the running
-  tests are skipped; the code stays until the measure accounts for effort (resting and maximum heart rate).
+- **Running by effort** (#313): the day's speed (m/min) per share of the heart rate reserve, (HR − rest) / (max − rest)
+  (Vesterinen et al. 2014; `GetAssociations.RunningEconomy`), time-weighted over the day's runs, days under 20% of the reserve
+  left out. The heart rate rises in a straight line with speed from about the resting rate, so this stays put when someone
+  just runs faster or slower. Metres per heartbeat didn't: with fitness unchanged and runs 3% faster per hour slept, 94% of
+  simulated people got a running insight; with the reserve 0%, and 7% with the line meeting zero speed 10 bpm above the resting
+  rate. A real 2% per hour change in economy is found for 100% with 90% coverage (`InsightEngineTests`).
+- **Rest and max**: the max of the zones in use (set, or from activities or age) and their resting rate, else the 60-day median
+  of what devices measured, once per request so every week looked at measures alike. Without both, runs aren't an outcome and
+  `AssociationsData.RunningNeeds` says what's missing (only with 8+ run days), which the Cardio page's notes show.
+- **Small spreads, steady times, naps** (#317): the SD behind "per one SD" is rounded to whole units, to tenths under 1, so a
+  resting heart rate within half a bpm is still tested. `LaterThanUsual` counts from half an hour past the median start; days in
+  between are left out. A sleep that ends after noon is a nap and doesn't count as the night's sleep.
 - **No time-awake predictor** (#252): hours awake and the time of the session go together with a correlation above 0.7 (when sessions are as steady as the wake time it can drop to 0.6)
   (`HoursAwakeSpikeTests`), so it can't be told apart from `LaterThanUsual`. Don't add it without new evidence.
 - **Detectable effect** (#249): every tested pair without an insight gets the smallest effect it could have found at 80% power,

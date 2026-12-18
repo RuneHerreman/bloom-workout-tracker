@@ -169,7 +169,7 @@ function MethodsPage() {
                 <h3 id="insights-volume">{t("Volume")}</h3>
                 <p>{t("For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.")}</p>
                 <h3 id="insights-running">{t("Running")}</h3>
-                <p>{t("How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for. Running insights are paused for now: this also rises when you simply run faster, so an easier run looked like a worse day. They come back once effort is accounted for.")}</p>
+                <p>{t("How fast you run for the effort: your speed per share of your heart rate reserve (from your resting to your maximum heart rate), shown as seconds per kilometre at the same heart rate. Just running faster or slower doesn't change it; running faster for the same effort does. It needs a resting heart rate (from your heart-rate zones or a device) and a maximum one, and takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.")}</p>
                 <h3>{t("What it's compared with")}</h3>
                 <ul>
                     <li><b>{t("HRV and resting heart rate:")}</b>{" "}{t("how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.")}</li>
