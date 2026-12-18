@@ -6102,7 +6102,8 @@
           "days",
           "neededDays",
           "tested",
-          "insights"
+          "insights",
+          "detectable"
         ],
         "type": "object",
         "properties": {
@@ -6137,6 +6138,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InsightData"
+            }
+          },
+          "detectable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DetectableInsight"
             }
           }
         }
@@ -7515,6 +7522,62 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "DetectableInsight": {
+        "required": [
+          "outcome",
+          "predictor",
+          "effect",
+          "unit",
+          "step",
+          "stepUnit",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "predictor": {
+            "type": "string"
+          },
+          "effect": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "step": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "stepUnit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "topic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InsightTopic"
+              }
+            ]
           }
         }
       },

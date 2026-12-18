@@ -2363,6 +2363,7 @@ export interface components {
             /** Format: int32 */
             tested: number | string;
             insights: components["schemas"]["InsightData"][];
+            detectable: components["schemas"]["DetectableInsight"][];
         };
         AutomaticZonesData: {
             /** Format: int32 */
@@ -2682,6 +2683,17 @@ export interface components {
         DeleteLoggedWorkoutsOutput: {
             /** Format: int32 */
             deleted: number | string;
+        };
+        DetectableInsight: {
+            outcome: string;
+            predictor: string;
+            /** Format: double */
+            effect: number | string;
+            unit: string;
+            /** Format: double */
+            step: null | number | string;
+            stepUnit: null | string;
+            topic: null | components["schemas"]["InsightTopic"];
         };
         DisconnectGoogleHealthResponse: {
             /** Format: int32 */

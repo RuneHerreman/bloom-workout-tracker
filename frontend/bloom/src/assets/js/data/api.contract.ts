@@ -219,6 +219,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["InsightPoint"]>, Loose<T11.InsightPoint>>>,
     Assert<Fits<Wire<S["InsightData"]>, Loose<T11.InsightData>>>,
     Assert<Fits<Wire<S["AssociationsData"]>, Loose<T11.AssociationsData>>>,
+    Assert<Fits<Wire<S["DetectableInsight"]>, Loose<T11.DetectableInsight>>>,
     Assert<Fits<Wire<S["GetAssociationsOutput"]>, Loose<T11.GetAssociationsOutput>>>,
     Assert<Fits<Wire<S["WorkoutInsightData"]>, Loose<T11.WorkoutInsightData>>>,
     Assert<Fits<Wire<S["GetWorkoutInsightOutput"]>, Loose<T11.GetWorkoutInsightOutput>>>,
