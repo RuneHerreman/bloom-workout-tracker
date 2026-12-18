@@ -23,9 +23,10 @@ public sealed record Outcome(string Key, IReadOnlyList<PerformanceSeries> Series
 /// <param name="GroupDays">How many of those are in the group; null for a slope.</param>
 /// <param name="Points">Those days, oldest first.</param>
 /// <param name="Weeks">How many weeks in a row it passed, this one included (<see cref="InsightEngine.InARow"/>).</param>
+/// <param name="Exaggeration">How many times too big the effect probably is, as it only just passed (<see cref="InsightEngine.Exaggeration"/>); null when not by much.</param>
 public sealed record Association(
     string Outcome, string Predictor, double Effect, double Low, double High, int Days, int? GroupDays, DateOnly From, DateOnly To, double PValue,
-    IReadOnlyList<AssociationPoint> Points, int Weeks = 1);
+    IReadOnlyList<AssociationPoint> Points, int Weeks = 1, double? Exaggeration = null);
 
 /// <param name="X">In the group (1) or not (0); for a slope, how far the predictor was from its own trend.</param>
 /// <param name="Y">How far the performance was from its own trend, in ln.</param>
@@ -58,6 +59,11 @@ public static class InsightEngine
     public const double FalseDiscoveryRate = 0.05;
     /// <summary>The smallest worthwhile change, in within-person SDs of the outcome.</summary>
     public const double SwcFactor = 0.2;
+
+    /// <summary>From this many times too big on, "How do we know?" says the real size is probably smaller (#314).</summary>
+    public const double TooBig = 1.25;
+    /// <summary>Further than this it can't say by how much, only that it's much smaller.</summary>
+    public const double MuchTooBig = 3;
 
     /// <summary>The chance of finding an effect of the detectable size.</summary>
     public const double Power = 0.8;
@@ -106,9 +112,10 @@ public static class InsightEngine
                 if (Regress(outcome, predictor, days, used) is { } fit) fits.Add(fit);
             }
 
-        var found = Discoveries(fits, falseDiscoveryRate)
+        var (discoveries, threshold) = Discoveries(fits, falseDiscoveryRate);
+        var found = discoveries
             .Where(f => Worthwhile(f))
-            .Select(f => ToAssociation(f, Interval(f)))
+            .Select(f => ToAssociation(f, Interval(f)) with { Exaggeration = Exaggeration(Math.Abs(f.Z), threshold) })
             .Where(a => a.Low > 0 || a.High < 0)
             .OrderBy(a => a.PValue)
             .ToList();
@@ -132,6 +139,48 @@ public static class InsightEngine
         var sxx = fit.Days.Sum(d => d.Sxx);
         var room = sxx * sxx - k * k * fit.Spread * fit.Spread;
         return room <= Tiny ? double.NaN : k * fit.Noise / Math.Sqrt(room);
+    }
+
+    /// <summary>
+    /// How many times too big an effect that passed probably is (Gelman and Carlin 2014, type M error): only those that came out
+    /// far enough from zero are shown, so one that only just passed was more often lucky. The real size δ (in standard errors)
+    /// is the one whose results that pass average what was seen: δ + φ(c − δ) / (1 − Φ(c − δ)) = z, with c the threshold
+    /// Benjamini–Hochberg applied (Zhong and Prentice 2008). Null under <see cref="TooBig"/> times, at most <see cref="MuchTooBig"/>.
+    /// </summary>
+    /// <param name="z">The effect in standard errors of the score test, without its sign.</param>
+    /// <param name="threshold">The z it had to pass.</param>
+    public static double? Exaggeration(double z, double threshold)
+    {
+        double Passing(double delta) => delta + InverseMills(threshold - delta);
+        double real;
+        if (Passing(0) >= z) real = 0;
+        else
+        {
+            var (low, high) = (0d, z);
+            for (var i = 0; i < 60; i++)
+            {
+                var mid = (low + high) / 2;
+                if (Passing(mid) < z) low = mid; else high = mid;
+            }
+            real = (low + high) / 2;
+        }
+        var times = real * MuchTooBig <= z ? MuchTooBig : z / real;
+        return times < TooBig ? null : Math.Round(times, 1);
+    }
+
+    /// <summary>φ(x) / (1 − Φ(x)): how far past x a normal value that is past it lies on average, plus x.</summary>
+    private static double InverseMills(double x)
+    {
+        // Far in the tail a continued fraction (Laplace), as the tail itself gets too small for the approximation below.
+        if (x >= 3)
+        {
+            var fraction = x;
+            for (var k = 40; k >= 1; k--) fraction = x + k / fraction;
+            return fraction;
+        }
+        var density = Math.Exp(-x * x / 2) / Math.Sqrt(2 * Math.PI);
+        var above = x >= 0 ? TwoSidedP(x) / 2 : 1 - TwoSidedP(-x) / 2;
+        return density / above;
     }
 
     /// <summary>Inverse of the normal distribution (Acklam's approximation, relative error 1e-9).</summary>
@@ -190,7 +239,8 @@ public static class InsightEngine
     /// <param name="TrendParameters">What the trends used up of them.</param>
     internal sealed record Used(int Points, double TrendParameters, double Syy);
 
-    internal sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation, double Noise, double Spread);
+    /// <param name="Z">The score test's statistic: the effect in its standard errors.</param>
+    internal sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double Z, double PValue, double Inflation, double Noise, double Spread);
 
     /// <summary>One observation after the trends: a lift on a day.</summary>
     /// <param name="Leverage">What it used up of its own trend.</param>
@@ -318,7 +368,8 @@ public static class InsightEngine
         // adds to the noise of a score test (the main term is not centred), per unit of slope. Both are for the detectable effect.
         var noiseWithoutEffect = Math.Sqrt(LongRunVariance([.. days.Select(d => d.Sxy - slope * d.Sxx)])) * inflation;
         var spread = Math.Sqrt(days.Sum(d => d.Sxx * d.Sxx)) * inflation;
-        return new Fit(outcome, predictor, days, used, slope, TwoSidedP(slope * sxx / noise), inflation, noiseWithoutEffect, spread);
+        var z = slope * sxx / noise;
+        return new Fit(outcome, predictor, days, used, slope, z, TwoSidedP(z), inflation, noiseWithoutEffect, spread);
     }
 
     /// <summary>
@@ -341,12 +392,16 @@ public static class InsightEngine
 
     private static int BlockLength(int days) => (int)Math.Ceiling(Math.Cbrt(days));
 
-    /// <summary>The pairs that stay significant after accounting for how many were tried (Benjamini and Hochberg 1995).</summary>
-    private static IEnumerable<Fit> Discoveries(List<Fit> fits, double rate)
+    /// <summary>
+    /// The pairs that stay significant after accounting for how many were tried (Benjamini and Hochberg 1995), and the z they
+    /// had to pass: that of the highest p-value let through.
+    /// </summary>
+    private static (IEnumerable<Fit> Fits, double Threshold) Discoveries(List<Fit> fits, double rate)
     {
         var sorted = fits.OrderBy(f => f.PValue).ToList();
         var last = sorted.FindLastIndex(f => f.PValue <= rate * (sorted.IndexOf(f) + 1) / sorted.Count);
-        return sorted.Take(last + 1);
+        var alpha = rate * Math.Max(last + 1, 1) / Math.Max(sorted.Count, 1);
+        return (sorted.Take(last + 1), NormalQuantile(1 - alpha / 2));
     }
 
     /// <summary>

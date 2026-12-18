@@ -3316,5 +3316,9 @@
   "{off}% above your trend": "{off}% boven je trend",
   "{off}% below your trend": "{off}% onder je trend",
   "Insights can start after {count} more training day.": "Inzichten kunnen beginnen na nog {count} trainingsdag.",
-  "Insights can start after {count} more training days.": "Inzichten kunnen beginnen na nog {count} trainingsdagen."
+  "Insights can start after {count} more training days.": "Inzichten kunnen beginnen na nog {count} trainingsdagen.",
+  "It only just passed, so the real size is probably much smaller.": "Het kwam er net door, dus de echte grootte is waarschijnlijk veel kleiner.",
+  "It only just passed, so the real size is probably about {value}% smaller.": "Het kwam er net door, dus de echte grootte is waarschijnlijk zo'n {value}% kleiner.",
+  "When it's probably smaller": "Wanneer het waarschijnlijk kleiner is",
+  "A link that only just passed is usually smaller than it looks: only links far enough from zero are shown, so one near the threshold was often helped by chance (Gelman and Carlin 2014). Bloom works out which real size would, among results that pass, give what you saw on average (Zhong and Prentice 2008). When that is at least a fifth smaller, \"How do we know?\" says so. In simulations a real 0.5% per hour sleep link was flagged for 7 in 10 people who saw it, a 1.5% one for none. The number shown stays as it was measured.": "Een verband dat er net door kwam, is meestal kleiner dan het lijkt: alleen verbanden ver genoeg van nul worden getoond, dus een vlak bij de drempel kreeg vaak hulp van toeval (Gelman en Carlin 2014). Bloom berekent welke echte grootte, onder de resultaten die erdoor komen, gemiddeld zou geven wat je zag (Zhong en Prentice 2008). Is die minstens een vijfde kleiner, dan zegt \"Hoe weten we dat?\" dat. In simulaties werd een echt verband van 0,5% per uur slaap gemarkeerd bij 7 op 10 mensen die het zagen, een van 1,5% bij niemand. Het getoonde getal blijft zoals het gemeten is."
 }

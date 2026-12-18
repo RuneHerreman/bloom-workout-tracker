@@ -5,7 +5,7 @@ import { pickDetectable, pickInsights, pickRunningNeeds } from "./useInsights.ts
 const insight = (o: Partial<InsightData> = {}): InsightData => ({
     outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
     days: 60, groupDays: 24, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "CheckIn", useful: null,
-    points: [], weeks: 8, steady: true, ...o,
+    points: [], weeks: 8, steady: true, exaggeration: null, ...o,
 });
 const detectable = (o: Partial<DetectableInsight> = {}): DetectableInsight => ({
     outcome: "Strength", predictor: "SleepLastNight", effect: 3, unit: "Percent", step: 1, stepUnit: "Hours", topic: "Sleep", ...o,

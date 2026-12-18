@@ -471,6 +471,32 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         Assert.True(covered >= 0.85, $"{covered:P0} of the intervals contain the effect");
     }
 
+    // ── A size that only just passed (#314) ──
+
+    [Theory]
+    [InlineData(0.005, true)]
+    [InlineData(0.015, false)]
+    public void A_small_real_link_that_is_shown_is_usually_said_to_be_too_big_and_a_clear_one_rarely(double effect, bool usually)
+    {
+        var shown = Enumerable.Range(0, 400).AsParallel().Select(seed => InsightEngine.Find([FixedWeek(seed, effect)]))
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == "SleepLastNight")).ToList();
+        var flagged = shown.Count(a => a.Exaggeration is not null) / (double)shown.Count;
+        output.WriteLine($"{effect:P1}/h: shown {shown.Count} of 400, {shown.Average(a => a.Effect) / effect:F2}× too big on average, flagged {flagged:P0}");
+
+        Assert.True(shown.Count >= 20, $"shown {shown.Count} of 400");
+        if (usually) Assert.True(flagged > 0.6, $"{flagged:P0} flagged");
+        else Assert.True(flagged < 0.15, $"{flagged:P0} flagged");
+    }
+
+    [Theory]
+    [InlineData(2.6, 2.576, 3.0)]
+    [InlineData(3.2, 2.576, 1.6)]
+    [InlineData(3.3, 2.576, 1.4)]
+    [InlineData(3.6, 2.576, null)]
+    [InlineData(5.0, 2.576, null)]
+    public void How_much_too_big_follows_how_far_past_the_threshold_it_is(double z, double threshold, double? expected) =>
+        Assert.Equal(expected, InsightEngine.Exaggeration(z, threshold));
+
     /// <summary>
     /// A year of runs, every third day or so, by someone whose heart rate rises in a straight line with speed:
     /// HR = rest + <paramref name="offset"/> + b × speed, with b (bpm per m/min) their running economy (#313).

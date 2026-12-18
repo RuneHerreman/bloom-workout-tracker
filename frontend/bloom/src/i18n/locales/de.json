@@ -3316,5 +3316,9 @@
   "{off}% above your trend": "{off} % über deinem Trend",
   "{off}% below your trend": "{off} % unter deinem Trend",
   "Insights can start after {count} more training day.": "Erkenntnisse können nach {count} weiteren Trainingstag beginnen.",
-  "Insights can start after {count} more training days.": "Erkenntnisse können nach {count} weiteren Trainingstagen beginnen."
+  "Insights can start after {count} more training days.": "Erkenntnisse können nach {count} weiteren Trainingstagen beginnen.",
+  "It only just passed, so the real size is probably much smaller.": "Sie kam nur knapp durch, die echte Größe ist also wahrscheinlich viel kleiner.",
+  "It only just passed, so the real size is probably about {value}% smaller.": "Sie kam nur knapp durch, die echte Größe ist also wahrscheinlich etwa {value} % kleiner.",
+  "When it's probably smaller": "Wann es wahrscheinlich kleiner ist",
+  "A link that only just passed is usually smaller than it looks: only links far enough from zero are shown, so one near the threshold was often helped by chance (Gelman and Carlin 2014). Bloom works out which real size would, among results that pass, give what you saw on average (Zhong and Prentice 2008). When that is at least a fifth smaller, \"How do we know?\" says so. In simulations a real 0.5% per hour sleep link was flagged for 7 in 10 people who saw it, a 1.5% one for none. The number shown stays as it was measured.": "Ein Zusammenhang, der nur knapp durchkam, ist meist kleiner, als er aussieht: Nur Zusammenhänge, die weit genug von null liegen, werden gezeigt, also hat bei einem nahe der Schwelle oft der Zufall geholfen (Gelman und Carlin 2014). Bloom berechnet, welche echte Größe unter den Ergebnissen, die durchkommen, im Mittel das ergäbe, was du gesehen hast (Zhong und Prentice 2008). Ist sie mindestens ein Fünftel kleiner, sagt „Woher wissen wir das?“ das. In Simulationen wurde ein echter Zusammenhang von 0,5 % pro Stunde Schlaf bei 7 von 10 Menschen markiert, die ihn sahen, einer von 1,5 % bei niemandem. Die gezeigte Zahl bleibt, wie sie gemessen wurde."
 }
