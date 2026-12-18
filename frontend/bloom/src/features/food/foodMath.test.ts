@@ -49,6 +49,12 @@ describe("foodMath", () => {
         expect(gramsFor(150, { kind: "grams" })).toBe(150);
     });
 
+    it("logs exactly what was typed in grams, with or without portions on the food (#277)", () => {
+        expect(gramsFor(137, { kind: "grams" })).toBe(137);
+        expect(gramsFor(137.5, { kind: "grams" })).toBe(137.5);
+        expect(gramsFor(parseAmount("137")!, { kind: "grams" })).toBe(137);
+    });
+
     it("describes the amount the way it was entered", () => {
         expect(describeAmount({ foodId: "f", grams: 60, servingName: "slice", servingCount: 2 })).toBe("2 slice (60 g)");
         expect(describeAmount({ foodId: "f", grams: 150, servingName: null, servingCount: null })).toBe("150 g");
