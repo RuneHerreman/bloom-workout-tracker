@@ -9,7 +9,7 @@ public sealed class CombinedFoodDatabaseGuessTests
 {
     private sealed class Fixed(FoodSearchResult result) : IFoodDatabase
     {
-        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default) => Task.FromResult(result);
+        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default) => Task.FromResult(result);
         public Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default) => Task.FromResult<FoodCandidate?>(null);
     }
 

@@ -12,13 +12,17 @@ public sealed class StubFoodDatabase(params FoodCandidate[] products) : IFoodDat
     /// <summary>The region the last search asked for.</summary>
     public string? LastCountry { get; private set; }
 
+    /// <summary>The language the last search asked for.</summary>
+    public string? LastLanguage { get; private set; }
+
     /// <summary>The search found only part (a combined database with one source down).</summary>
     public bool Incomplete { get; set; }
 
-    public Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default)
+    public Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default)
     {
         Calls++;
         LastCountry = country;
+        LastLanguage = language;
         if (Down) throw new FoodDatabaseUnavailableException("down");
         return Task.FromResult(new FoodSearchResult(products
             .Where(p => p.Name.Contains(query, StringComparison.OrdinalIgnoreCase))

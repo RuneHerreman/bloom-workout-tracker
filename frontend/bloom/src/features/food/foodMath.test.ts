@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addNutrients, calmCaps, describeAmount, fill, formatKcal, gramsFor, newPortion, nutrientsFor, parseAmount, recipePer100G, suggestTargets, sumNutrients } from "./foodMath.ts";
+import { addNutrients, calmCaps, describeAmount, fill, defaultServing, formatKcal, gramsFor, newPortion, servingLabel, nutrientsFor, parseAmount, recipePer100G, suggestTargets, sumNutrients } from "./foodMath.ts";
 import { macroTargets } from "../../utils/bodyMath.ts";
 
 const bread = { kcal: 250, proteinG: 10, carbsG: 40, fatG: 4, fibreG: 7 };
@@ -124,5 +124,46 @@ describe("calmCaps", () => {
         expect(calmCaps("SMART SOUP, Moroccan Chick Pea")).toBe("Smart Soup, Moroccan Chick Pea");
         expect(calmCaps("Chicken, ground, raw")).toBe("Chicken, ground, raw");
         expect(calmCaps("BBQ sauce, USDA")).toBe("BBQ sauce, USDA");
+    });
+});
+
+describe("servingLabel", () => {
+    it("keeps one piece as named, with its estimate mark", () => {
+        expect(servingLabel("1 wrap", 1)).toBe("1 wrap");
+        expect(servingLabel("≈ 1 wrap", 1)).toBe("≈ 1 wrap");
+    });
+
+    it("counts pieces instead of repeating the 1", () => {
+        expect(servingLabel("≈ 1 cherry tomato", 6)).toBe("≈ 6 × cherry tomato");
+        expect(servingLabel("1 slice", 3)).toBe("3 × slice");
+    });
+
+    it("puts any other name after the count, as before", () => {
+        expect(servingLabel("serving", 2)).toBe("2 serving");
+        expect(servingLabel("medium", 1.5)).toBe("1.5 medium");
+    });
+
+    it("shows the grams next to it in an amount", () => {
+        expect(describeAmount({ foodId: "x", grams: 90, servingName: "≈ 1 cherry tomato", servingCount: 6 })).toBe("≈ 6 × cherry tomato (90 g)");
+    });
+});
+
+describe("defaultServing", () => {
+    it("opens on a piece before a measure", () => {
+        const cup = { name: "1 cup", grams: 149 };
+        const tomato = { name: "≈ 1 cherry tomato", grams: 15 };
+        expect(defaultServing([cup, tomato])).toBe(tomato);
+    });
+
+    it("keeps the first one when every portion is a measure or there is only one", () => {
+        const cup = { name: "1 cup", grams: 240 };
+        const mug = { name: "≈ 1 mug", grams: 300 };
+        expect(defaultServing([cup, mug])).toBe(cup);
+        expect(defaultServing([])).toBeUndefined();
+    });
+
+    it("doesn't take 'can' out of another word", () => {
+        const scan = { name: "1 scandinavian slice", grams: 30 };
+        expect(defaultServing([scan])).toBe(scan);
     });
 });

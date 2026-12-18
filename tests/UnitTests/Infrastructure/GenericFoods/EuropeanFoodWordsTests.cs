@@ -2,7 +2,7 @@ using Bloom.Infrastructure.GenericFoods;
 
 namespace UnitTests.Infrastructure.GenericFoods;
 
-/// <summary>Dutch, French and British food words in USDA's American English (#151).</summary>
+/// <summary>Dutch, French, German and British food words in USDA's American English (#151, #265).</summary>
 public sealed class EuropeanFoodWordsTests
 {
     [Theory]
@@ -19,5 +19,79 @@ public sealed class EuropeanFoodWordsTests
     public void Known_words_are_replaced_and_the_rest_stays(string query, string usda)
     {
         Assert.Equal(usda, EuropeanFoodWords.ToUsda(query));
+    }
+
+    [Theory]
+    [InlineData("kipfilet", "nl", "chicken breast")]
+    [InlineData("poulet", "fr", "chicken")]
+    [InlineData("Hähnchen", "de", "chicken")]
+    [InlineData("Hähnchenbrust", "de", "chicken breast")]
+    [InlineData("Reis", "de", "rice")]
+    [InlineData("Kartoffeln", "de", "potato")]
+    [InlineData("rijst", "nl", "rice")]
+    public void The_same_food_is_found_in_every_language(string query, string language, string usda)
+    {
+        Assert.Equal(usda, EuropeanFoodWords.ToUsda(query, language));
+    }
+
+    [Theory]
+    [InlineData("paprika", "nl", "peppers sweet")]
+    [InlineData("paprika", "de", "peppers sweet")]
+    [InlineData("paprika", "en", "paprika")]   // the spice
+    [InlineData("paprika", "fr", "paprika")]
+    [InlineData("paprika", null, "paprika")]
+    [InlineData("thé", "fr", "tea")]
+    [InlineData("thé", "en", "thé")]   // "the" is an English word
+    public void A_word_that_is_another_food_in_another_language_follows_the_app_language(string query, string? language, string usda)
+    {
+        Assert.Equal(usda, EuropeanFoodWords.ToUsda(query, language));
+    }
+
+    [Theory]
+    [InlineData("koffie", "coffee")]
+    [InlineData("thee", "tea")]
+    [InlineData("radijzen", "radishes")]
+    [InlineData("snoeptomaten", "tomato grape")]
+    [InlineData("kalkoenfilet", "turkey breast")]
+    [InlineData("light witte kaas", "cheese cottage lowfat")]
+    [InlineData("plattekaas", "cheese cottage lowfat")]
+    [InlineData("koffie met melk", "coffee latte")]
+    [InlineData("koffie verkeerd", "coffee latte")]
+    [InlineData("boterham met kaas", "cheese sandwich")]
+    public void The_words_people_type_for_everyday_food_are_known(string query, string usda)
+    {
+        Assert.Equal(usda, EuropeanFoodWords.ToUsda(query));
+    }
+
+    [Theory]
+    [InlineData("dindefilet", "turkey breast")]          // turkey + fillet
+    [InlineData("aardbeiyoghurt", "yogurt strawberries")] // strawberry + yoghurt
+    [InlineData("rundfilet", "rundfilet")]               // beef fillet isn't a breast
+    [InlineData("geitenkaas", "geitenkaas")]             // goat isn't known: stays as typed
+    public void A_compound_is_split_in_the_food_and_what_it_is_made_of(string query, string usda)
+    {
+        Assert.Equal(usda, EuropeanFoodWords.ToUsda(query));
+    }
+
+    [Theory]
+    [InlineData("kippen", "nl", "chicken")]
+    [InlineData("boterhammen", "nl", "sandwich")]
+    [InlineData("poulets", "fr", "chicken")]
+    [InlineData("Zwiebeln", "de", "onion")]
+    [InlineData("Hähnchen", "de", "chicken")]
+    [InlineData("tomaten", "nl", "tomato")]
+    public void A_plural_that_is_not_listed_is_read_as_its_singular(string query, string language, string usda)
+    {
+        Assert.Equal(usda, EuropeanFoodWords.ToUsda(query, language));
+    }
+
+    [Theory]
+    [InlineData("pains")]   // English "pains" must not become bread
+    [InlineData("looks")]
+    [InlineData("tees")]
+    public void English_and_unknown_languages_never_depluralise(string query)
+    {
+        Assert.Equal(query, EuropeanFoodWords.ToUsda(query, "en"));
+        Assert.Equal(query, EuropeanFoodWords.ToUsda(query));
     }
 }

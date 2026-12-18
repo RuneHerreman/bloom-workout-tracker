@@ -98,8 +98,35 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
         ["tl"] = ("tsp", 1),
     };
 
-    [GeneratedRegex(@"(?<!\d),|,(?!\d)|[;+\n]|\b(?:and|with|en|met|et|avec)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<!\d),|,(?!\d)|[;+\n]|\b(?:and|with|en|met|et|avec|und|mit)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Separators();
+
+    /// <summary>The separators that join two foods into one dish ("coffee with milk"), not a list ("coffee and milk").</summary>
+    private static readonly HashSet<string> Joiners = ["with", "met", "avec", "mit"];
+
+    /// <summary>Words that say how big one is, and what they come to: "mini paprika" is a small one.</summary>
+    private static readonly Dictionary<string, string> Sizes = new()
+    {
+        ["mini"] = "small",
+        ["small"] = "small",
+        ["klein"] = "small",
+        ["kleine"] = "small",
+        ["petit"] = "small",
+        ["petite"] = "small",
+        ["petits"] = "small",
+        ["petites"] = "small",
+        ["kleiner"] = "small",
+        ["large"] = "large",
+        ["big"] = "large",
+        ["groot"] = "large",
+        ["grote"] = "large",
+        ["grand"] = "large",
+        ["grande"] = "large",
+        ["gross"] = "large",
+        ["grosse"] = "large",
+        ["groß"] = "large",
+        ["große"] = "large",
+    };
 
     /// <summary>A leading number ("2", "1.5", "1/2"), possibly glued to its unit ("150g").</summary>
     [GeneratedRegex(@"^(?<n>\d+/\d+|\d+([.,]\d+)?)\s*(x\s+)?")]
@@ -108,8 +135,31 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
     [GeneratedRegex(@"^\d{1,3}[.,]000$|^\d{1,3}\.\d{3}$")]
     private static partial Regex Thousands();
 
-    public IReadOnlyList<MealTextPart> Parse(string text) =>
-        [.. Separators().Split(text).Select(p => p.Trim(' ', '.', '!')).Where(p => p.Length > 0).Select(Read)];
+    public IReadOnlyList<MealTextPart> Parse(string text)
+    {
+        // Each part with the word that came before it, to see which are joined by "with".
+        var pieces = new List<(string Text, string? After)>();
+        var start = 0;
+        foreach (Match m in Separators().Matches(text))
+        {
+            pieces.Add((text[start..m.Index], Joiners.Contains(m.Value.ToLowerInvariant()) ? m.Value : null));
+            start = m.Index + m.Length;
+        }
+        pieces.Add((text[start..], null));
+
+        var parts = new List<MealTextPart>();
+        for (var i = 0; i < pieces.Count; i++)
+        {
+            var written = pieces[i].Text.Trim(' ', '.', '!');
+            if (written.Length == 0) continue;
+            var part = Read(written);
+            var next = i + 1 < pieces.Count ? pieces[i + 1].Text.Trim(' ', '.', '!') : "";
+            if (pieces[i].After is { } joiner && next.Length > 0 && Read(next) is { Quantity: null } second && part.Name.Length > 0 && second.Name.Length > 0)
+                part = part with { With = $"{part.Name} {second.Name}", WithText = $"{written} {joiner} {next}" };
+            parts.Add(part);
+        }
+        return parts;
+    }
 
     private static MealTextPart Read(string part)
     {
@@ -146,8 +196,14 @@ public sealed partial class RuleBasedMealTextParser : IMealTextParser
             words.RemoveAt(0);
         }
         if (words.Count > 1 && words[0] is "of" or "van" or "de") words.RemoveAt(0);
+        string? size = null;
+        if (words.Count > 1 && Sizes.TryGetValue(words[0], out var big))
+        {
+            size = big;
+            words.RemoveAt(0);
+        }
         if (words.Count > 0 && words[0].Length > 2 && words[0].StartsWith("d'", StringComparison.Ordinal)) words[0] = words[0][2..];
 
-        return new MealTextPart(part, string.Join(' ', words), quantity is > 0 ? quantity : null, unit);
+        return new MealTextPart(part, string.Join(' ', words), quantity is > 0 ? quantity : null, unit, size);
     }
 }

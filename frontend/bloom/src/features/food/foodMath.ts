@@ -56,6 +56,16 @@ export function gramsFor(quantity: number, unit: AmountUnit): number {
     return unit.kind === "grams" ? quantity : round1(quantity * unit.serving.grams);
 }
 
+const MEASURES = ["cup", "tbsp", "tsp", "oz", "ml", "pint", "bowl", "glass", "mug", "pack", "package", "can"];
+
+/**
+ * The portion the amount opens on: one of the thing itself ("1 wrap", "≈ 1 cherry tomato", "1 medium") before a measure
+ * ("1 cup, sliced"), so "6" means six tomatoes, not six cups. A food with only measures opens on the first one.
+ */
+export function defaultServing(servings: readonly ServingSizeData[]): ServingSizeData | undefined {
+    return servings.find(s => !MEASURES.some(m => new RegExp(`\\b${m}\\b`, "i").test(s.name))) ?? servings[0];
+}
+
 /** The server's limits for a food's portions (Food.MaxServings, ServingSize). */
 export const MAX_PORTIONS = 10;
 export const MAX_PORTION_NAME = 40;
@@ -80,17 +90,28 @@ const num = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 1 
  * "2 slice (60 g)" (MacroFactor's way), "150 g", "Quick add", or for an imported entry its amount and where it came from (just the
  * amount with `source: false`, where a badge says where it's from).
  */
+/**
+ * "1 wrap" with a count: "1 wrap" stays, three of them read "3 × wrap" (an estimate keeps its "≈"). A name that doesn't
+ * start with "1" ("medium", "serving") is just put after the count, as it always was. Names are translated.
+ */
+export function servingLabel(name: string, count: number): string {
+    const m = /^(≈ )?1 (.+)$/.exec(name);
+    if (!m) return `${num(count)} ${name}`;
+    const rest = t(`${m[1] ?? ""}1 ${m[2]}`);
+    return count === 1 ? rest : `${m[1] ?? ""}${num(count)} × ${rest.replace(/^(≈ )?1 /, "")}`;
+}
+
 export function describeAmount(
     e: Pick<FoodEntryData, "grams" | "servingName" | "servingCount" | "foodId" | "imported" | "amount">, { source = true } = {},
 ): string {
     if (e.imported) {
         const amount = e.grams == null ? null
-            : e.servingName && e.servingCount ? `${num(e.servingCount)} ${e.servingName} (${num(e.grams)} g)` : `${num(e.grams)} g`;
+            : e.servingName && e.servingCount ? `${servingLabel(e.servingName, e.servingCount)} (${num(e.grams)} g)` : `${num(e.grams)} g`;
         if (!source) return amount ?? "Imported";
         return amount ? `${amount} · MacroFactor` : "MacroFactor";
     }
     if (e.foodId == null || e.grams == null) return e.amount ?? t("Quick add");
-    if (e.servingName && e.servingCount) return `${num(e.servingCount)} ${e.servingName} (${num(e.grams)} g)`;
+    if (e.servingName && e.servingCount) return `${servingLabel(e.servingName, e.servingCount)} (${num(e.grams)} g)`;
     return `${num(e.grams)} g`;
 }
 

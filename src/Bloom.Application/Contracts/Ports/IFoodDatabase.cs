@@ -51,9 +51,11 @@ public interface IFoodDatabase
 {
     /// <summary>
     /// Foods matching the text, best first. <paramref name="country"/> (an Open Food Facts tag like "en:france") puts the
-    /// products sold there first, its neighbours next; null keeps the server's default region.
+    /// products sold there first, its neighbours next; null keeps the server's default region. <paramref name="language"/>
+    /// is the language the person uses Bloom in ("nl", "fr", "de", "en"; null = unknown): it settles words that mean one
+    /// food in one language and another in the next ("paprika").
     /// </summary>
-    Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default);
+    Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default);
 
     /// <summary>The product with this barcode, or null when the database doesn't know it.</summary>
     Task<FoodCandidate?> ByBarcode(string barcode, CancellationToken ct = default);

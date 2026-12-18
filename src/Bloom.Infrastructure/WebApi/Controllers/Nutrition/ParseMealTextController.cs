@@ -14,6 +14,7 @@ public sealed record ParseMealTextBody([Required, StringLength(500)] string Text
 
 public sealed record ParseMealTextRequest(
     [FromServices] IUseCase<ParseMealTextInput, ParseMealTextOutput> UseCase,
+    HttpContext Http,
     [FromBody] ParseMealTextBody Body
 );
 
@@ -21,5 +22,5 @@ public static class ParseMealTextController
 {
     public static async Task<Ok<ParseMealTextOutput>> Invoke([AsParameters] ParseMealTextRequest request, CancellationToken ct) =>
         TypedResults.Ok(await request.UseCase.Execute(
-            new ParseMealTextInput(request.Body.Text, request.Body.Today, request.Body.At), ct));
+            new ParseMealTextInput(request.Body.Text, request.Body.Today, request.Body.At, AppLanguage.From(request.Http.Request.Headers.AcceptLanguage)), ct));
 }

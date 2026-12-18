@@ -3,34 +3,100 @@ using Bloom.Application.Nutrition;
 namespace Bloom.Infrastructure.GenericFoods;
 
 /// <summary>
-/// Everyday foods in Dutch, French and British English, in the words USDA uses: its names are American English only.
-/// Words that mean another food in English are left out ("raisin", "prune", "lard", "chips").
+/// Everyday foods in Dutch, French, German and British English, in the words USDA uses: its names are American English only.
+/// Words that mean another food in English are left out ("raisin", "prune", "lard", "chips"). A word that is a food in one
+/// language and another in the next ("paprika": bell pepper in Dutch and German, the spice in English and French) is listed
+/// per language and only read in the language the person uses Bloom in (#265).
 /// </summary>
 public static class EuropeanFoodWords
 {
     private const int LongestPhrase = 3;
 
     /// <summary>The words of a query, with the ones known here replaced. The food itself comes first, so ranking sees it lead.</summary>
-    public static string ToUsda(string query)
+    /// <param name="language">"nl", "fr", "de" or "en" (the app's language); null reads only the words that mean the same everywhere.</param>
+    public static string ToUsda(string query, string? language = null)
     {
         var words = FoodIdentity.Words(query);
+        var own = language is not null && ByLanguage.TryGetValue(language, out var map) ? map : null;
         var result = new List<string>();
         var known = false;
         for (var i = 0; i < words.Count;)
         {
             var taken = 1;
             var replacement = words[i];
-            for (var length = Math.Min(LongestPhrase, words.Count - i); length > 0; length--)
+            var found = false;
+            for (var length = Math.Min(LongestPhrase, words.Count - i); length > 0 && !found; length--)
             {
-                if (!Usda.TryGetValue(string.Join(' ', words.Skip(i).Take(length)), out var usda)) continue;
-                (taken, replacement, known) = (length, usda, true);
-                break;
+                var phrase = string.Join(' ', words.Skip(i).Take(length));
+                string? usda = null;
+                if (own is not null && own.TryGetValue(phrase, out var specific)) usda = specific;
+                else if (Usda.TryGetValue(phrase, out var general)) usda = general;
+                if (usda is null) continue;
+                (taken, replacement, found) = (length, usda, true);
             }
+            if (!found && Compound(words[i]) is { } split) (replacement, found) = (split, true);
+            // A plural that isn't listed ("kippen", "poulets", "Zwiebeln"): only in the languages that make plurals this way.
+            if (!found && language is "nl" or "fr" or "de" && SingularOf(words[i], own) is { } single) (replacement, found) = (single, true);
+            known |= found;
             result.Add(replacement);
             i += taken;
         }
         return known ? string.Join(' ', result) : query;
     }
+
+    /// <summary>
+    /// A Dutch compound whose whole word isn't listed: the last part is the food, the first part says which
+    /// (<i>kalkoen</i>+<i>filet</i> = turkey breast). Only these few heads; no general compound splitter.
+    /// </summary>
+    private static string? Compound(string word)
+    {
+        foreach (var (head, usdaHead) in Heads)
+        {
+            if (word.Length < head.Length + 3 || !word.EndsWith(head, StringComparison.Ordinal)) continue;
+            if (!Usda.TryGetValue(word[..^head.Length], out var prefix)) continue;
+            if (head == "filet") return prefix is "chicken" or "turkey" ? $"{prefix} breast" : null;
+            return $"{usdaHead} {prefix}";
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// What a plural in Dutch, French or German would be called if its singular is a known word: "kippen" → kip, "poulets" →
+    /// poulet, "boterhammen" → boterham (the doubled consonant of -en plurals drops), "Zwiebeln" → zwiebel.
+    /// </summary>
+    private static string? SingularOf(string word, Dictionary<string, string>? own)
+    {
+        if (word.Length < 4) return null;
+        var candidates = new List<string>();
+        foreach (var ending in new[] { "en", "es", "s", "n", "x" })
+        {
+            if (!word.EndsWith(ending, StringComparison.Ordinal) || word.Length - ending.Length < 2) continue;
+            var stem = word[..^ending.Length];
+            candidates.Add(stem);
+            if (ending == "en" && stem.Length > 2 && stem[^1] == stem[^2]) candidates.Add(stem[..^1]);   // boterhammen, kippen
+        }
+        foreach (var candidate in candidates)
+        {
+            if (own is not null && own.TryGetValue(candidate, out var specific)) return specific;
+            if (Usda.TryGetValue(candidate, out var general)) return general;
+        }
+        return null;
+    }
+
+    /// <summary>The compounds' last parts, longest first, with the word USDA uses.</summary>
+    private static readonly (string Head, string Usda)[] Heads =
+    [
+        ("tomaten", "tomato"), ("yoghurt", "yogurt"), ("tomaat", "tomato"), ("filet", "breast"), ("brood", "bread"),
+        ("kaas", "cheese"), ("melk", "milk"), ("sla", "lettuce"),
+    ];
+
+    /// <summary>Words only read in one language of the app.</summary>
+    private static readonly Dictionary<string, Dictionary<string, string>> ByLanguage = new()
+    {
+        ["nl"] = Build([("peppers sweet", ["paprika", "paprikas"])]),
+        ["de"] = Build([("peppers sweet", ["paprika", "paprikas"])]),
+        ["fr"] = Build([("tea", ["the"])]),
+    };
 
     private static readonly Dictionary<string, string> Usda = Build(
     [
@@ -118,9 +184,79 @@ public static class EuropeanFoodWords
         ("sugar", ["suiker", "sucre"]),
         ("olive oil", ["olijfolie", "huile d'olive"]),
         ("chocolate", ["chocolade", "chocolat"]),
+        // German, and the words people type most that were missing (#265)
+        ("apple", ["apfel", "aepfel"]),
+        ("pear", ["birne", "birnen"]),
+        ("strawberries", ["erdbeere", "erdbeeren"]),
+        ("raspberries", ["himbeere", "himbeeren"]),
+        ("blueberries", ["heidelbeere", "heidelbeeren"]),
+        ("grape", ["traube", "trauben"]),
+        ("peach", ["pfirsich", "pfirsiche"]),
+        ("plum", ["pflaume", "pflaumen"]),
+        ("cherries", ["kirsche", "kirschen"]),
+        ("lemon", ["zitrone", "zitronen"]),
+        ("watermelon", ["wassermelone"]),
+        ("potato", ["kartoffel", "kartoffeln"]),
+        ("carrot", ["karotte", "karotten", "mohre", "mohren"]),
+        ("onion", ["zwiebel", "zwiebeln"]),
+        ("garlic", ["knoblauch"]),
+        ("cucumber", ["gurke", "gurken"]),
+        ("spinach", ["spinat"]),
+        ("mushroom", ["pilz", "pilze"]),
+        ("cauliflower", ["blumenkohl"]),
+        ("leek", ["lauch"]),
+        ("beet", ["rote bete"]),
+        ("peas green", ["erbse", "erbsen"]),
+        ("beans", ["bohne", "bohnen"]),
+        ("lentil", ["linse"]),
+        ("chickpea", ["kichererbse", "kichererbsen"]),
+        ("radishes", ["radijs", "radijzen", "radis", "radieschen", "rettich"]),
+        ("tomato grape", ["snoeptomaat", "snoeptomaten", "cherrytomaat", "cherrytomaten", "cherry tomaat", "cherry tomaten",
+                          "tomate cerise", "tomates cerises", "kirschtomate", "kirschtomaten"]),
+        ("chicken", ["hahnchen", "haehnchen", "huhn", "huhnchen"]),
+        ("chicken breast", ["hahnchenbrust", "hahnchenfilet", "huhnerbrust", "huhnchenbrust"]),
+        ("turkey", ["pute", "truthahn"]),
+        ("turkey breast", ["kalkoenfilet", "putenbrust", "putenfilet", "filet de dinde", "blanc de dinde"]),
+        ("beef", ["rindfleisch"]),
+        ("ground beef", ["hackfleisch", "rinderhack", "gemischtes hack"]),
+        ("pork", ["schweinefleisch"]),
+        ("ham", ["schinken"]),
+        ("salmon", ["lachs"]),
+        ("tuna", ["thunfisch"]),
+        ("shrimp", ["garnelen", "garnele"]),
+        ("egg", ["eier"]),
+        ("milk", ["milch"]),
+        ("cheese", ["kase", "kaese"]),
+        ("cheese cottage lowfat", ["plattekaas", "platte kaas", "witte kaas", "light witte kaas", "fromage blanc", "magerquark", "quark"]),
+        ("yogurt", ["joghurt"]),
+        ("cream", ["sahne"]),
+        ("bread", ["brot"]),
+        ("rice", ["reis"]),
+        ("pasta", ["nudeln"]),
+        ("oats", ["haferflocken", "hafer"]),
+        ("flour wheat", ["mehl", "weizenmehl"]),
+        ("nuts", ["nusse"]),
+        ("almond", ["mandel", "mandeln"]),
+        ("walnut", ["walnuss", "walnusse"]),
+        ("hazelnut", ["haselnuss", "haselnusse"]),
+        ("peanut", ["erdnuss", "erdnusse"]),
+        ("peanut butter", ["erdnussbutter"]),
+        ("honey", ["honig"]),
+        ("sugar", ["zucker"]),
+        ("olive oil", ["olivenol"]),
+        ("chocolate", ["schokolade"]),
+        // Drinks
+        ("coffee", ["koffie", "cafe", "kaffee"]),
+        ("tea", ["thee", "tee"]),
+        // Ready-made drinks and dishes of the survey foods (FNDDS): "coffee with milk" is a latte there.
+        ("coffee latte", ["koffie melk", "koffie met melk", "koffie verkeerd", "cafe au lait", "cafe lait", "milchkaffee",
+                          "kaffee milch", "latte macchiato"]),
+        ("cheese sandwich", ["boterham kaas", "boterham met kaas", "kaasboterham", "tartine fromage", "kasebrot", "kasebrotchen"]),
+        ("sandwich", ["boterham", "broodje", "tartine", "belegtes brot"]),
+        ("chocolate milk", ["chocomelk", "chocolademelk", "lait chocolate", "lait au chocolat"]),
         // How it's made
-        ("raw", ["rauw", "rauwe", "cru", "crue", "crus"]),
-        ("cooked", ["gekookt", "gekookte", "cuit", "cuite", "cuits"]),
+        ("raw", ["rauw", "rauwe", "cru", "crue", "crus", "roh", "rohe"]),
+        ("cooked", ["gekookt", "gekookte", "cuit", "cuite", "cuits", "gekocht", "gekochte"]),
     ]);
 
     private static Dictionary<string, string> Build(IEnumerable<(string Usda, string[] European)> rows)
@@ -128,7 +264,7 @@ public static class EuropeanFoodWords
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (usda, european) in rows)
             foreach (var term in european)
-                map.Add(string.Join(' ', FoodIdentity.Words(term)), usda);
+                map.TryAdd(string.Join(' ', FoodIdentity.Words(term)), usda);
         return map;
     }
 }

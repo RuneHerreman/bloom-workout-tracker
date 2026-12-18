@@ -119,13 +119,52 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   (`OpenFoodFactsClient.NearFirst`; the search index calls the field `countries`, not `countries_tags`); among equally
   good matches, products only sold outside Europe come last. Dutch, French and British words become USDA's in
   `EuropeanFoodWords` (leave out words that are another food in English).
+- **Survey foods (FNDDS)** (#277, tested: `FdcDatasetTests`): the third download in `GenericFoods:Sources` (the 2024-10 survey
+  file, 4 MB zipped) adds ready-made drinks and dishes ("Coffee, Latte", "Cappuccino", "Cheese sandwich, American cheese, on
+  white bread"). They are `GenericFood`s with the usual `usda:<fdcId>` id (meal ideas already store ids that way) and dataset
+  "FNDDS". For search `FdcDataset.Map` leaves out the "NS as to" variants, drops ", NFS" and reads the survey's own
+  portion text ("1 cup (8 fl oz)" → "1 cup"; weights, volumes and "Quantity not specified" are skipped); `forMeals: true`
+  (meal ideas) keeps every food as it was. There is no plain "coffee with milk" in the survey, so `EuropeanFoodWords` maps
+  "koffie (met) melk", "koffie verkeerd", "café au lait" to the latte and "boterham met kaas" to the cheese sandwich.
 - NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
   agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
+
+## Portions and pieces **(tested: `OffServingsTests`, `TypicalPortionsTests`, `foodMath.test.ts`)**
+- Every food can be logged in pieces (#277); grams (ml) always stay in the unit picker. A portion comes from, in this order:
+  the source (USDA's `foodPortions`; Open Food Facts' label), then `GenericFoods/TypicalPortions` (a small table: food
+  words in USDA's English → named piece and grams), then the person: with no portion at all the picker offers "piece"
+  and asks once what one weighs (saved on their copy through `PUT /api/food/foods/{id}`).
+- `OpenFoodFacts/OffServings` reads the label: `serving_size` ("1 wrap (62 g)", "2 tranches (40 g)" = 20 g each),
+  `quantity` ("6 x 62 g", "370 g / 6 wraps"). The crowd-entered `serving_quantity` is only believed when it isn't 100 g
+  without serving text, isn't bigger than the pack (`product_quantity`) and is within 4x of the typical table. A serving
+  is always named: "1 serving (30 g)", never a bare "serving".
+- Estimates from the table are named "≈ 1 wrap" (the mark is part of the name, so it shows everywhere). A generic food
+  keeps its USDA portions and gets an estimate only for a unit USDA has none of ("slice", "cherry tomato").
+- Portion names are shown through `t()` (`servingLabel` in `foodMath.ts`: "≈ 6 × cherry tomato"); add a line to the
+  locales when you add a piece to the table.
+
+## Languages **(tested: `EuropeanFoodWordsTests`)**
+- The app language reaches search and describe as `Accept-Language` (not a query parameter, so the API contract is
+  unchanged); `WebApi/AppLanguage` turns it into "nl" / "fr" / "de" / "en". `EuropeanFoodWords.ToUsda(query, language)`
+  reads one table for all languages, plus per-language words (`ByLanguage`) for a word that is another food elsewhere
+  ("paprika": bell pepper in nl/de, the spice in en/fr; "thé" is tea in fr only). A duplicate word keeps the first row.
+- Plurals: the table lists the common ones; one that isn't listed ("kippen", "poulets", "boterhammen") is read as its
+  singular, only for nl/fr/de and only when the singular is a known word (`SingularOf`), so English words like "pains" never
+  turn into bread. `TypicalPortions` matches a product's name through the same words ("Radijzen" → radish), and
+  `OffServings.Plurals` singularises the words labels count in ("2 Scheiben" → "1 scheibe").
+- A few Dutch compounds are split when the whole word isn't listed (`Heads`: filet, tomaat/tomaten, kaas, melk, brood, sla,
+  yoghurt): the last part is the food, the first part must be a known word. No general compound splitter.
 
 ## Describe a meal **(tested: `ParseMealTextTests`, `MealRankTests`, `GenericFoodsTests`)**
 - `ParseMealText` matches saved meals, recent foods and own foods first; only a part none of them match asks `IGenericFoods`
   (USDA only, never Open Food Facts or a typo guess) for names that lead with every word. `GenericFoodDatabase.MealRank`
   prefers the plain food as eaten: meat, grains and pulses cooked, the rest raw.
+- "A with B" ("koffie met melk", "boterham met kaas"): the parser gives the first part `With` = both names; the whole is tried
+  as one generic food (or one of yours) before the two apart. Size words (mini, klein, groot, petit, grand, small, large)
+  move out of the name into `Size`, which picks the small or large portion. "1 tbsp"/"1 tsp" with no spoon portion is 15/5 g.
+- A part nothing generic matches (a brand product like "wortelwrap") asks Open Food Facts (`IFoodDatabase`, in the person's
+  food region) for its best product; it goes on the plate as a guess (`generic[0].food.source` is `OpenFoodFacts`, the
+  client says "a guess: check it").
 - Nothing is saved while it sits on the plate: the client saves the picked generic food (`foods/from-database`) on Log or
   Save as meal, so logging such a plate needs a connection.
 

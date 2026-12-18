@@ -13,7 +13,7 @@ public class FoodSearchApiTests(PostgresFixture db)
 {
     private sealed class OneProductDatabase(string barcode) : IFoodDatabase
     {
-        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default) =>
+        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default) =>
             Task.FromResult(new FoodSearchResult([Product]));
 
         public Task<FoodCandidate?> ByBarcode(string code, CancellationToken ct = default) =>

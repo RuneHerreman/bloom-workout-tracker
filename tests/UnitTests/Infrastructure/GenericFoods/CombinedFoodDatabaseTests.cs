@@ -107,7 +107,7 @@ public sealed class CombinedFoodDatabaseTests
     /// <summary>Finds a candidate when any word of the query is in its name, like a real full-text search.</summary>
     private sealed class BrandAwareStub(IReadOnlyList<FoodCandidate> all) : IFoodDatabase
     {
-        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, CancellationToken ct = default) =>
+        public Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default) =>
             Task.FromResult(new FoodSearchResult(all
                 .Where(c => query.Split(' ').Any(w => c.Name.Contains(w, StringComparison.OrdinalIgnoreCase)))
                 .Take(limit).ToList()));

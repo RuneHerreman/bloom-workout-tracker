@@ -40,8 +40,9 @@ function AmountFields({ quantity, onQuantity, unit, onUnit, servings, onNewPorti
                     onUnit(serving ? { kind: "serving", serving } : { kind: "grams" });
                 }} options={[
                     { value: "g", label: "grams" },
-                    ...servings.map(s => ({ value: `s:${s.name}`, label: `${s.name} (${s.grams} g)` })),
-                    ...(onNewPortion ? [{ value: "new", label: t("New portion…") }] : []),
+                    ...servings.map(s => ({ value: `s:${s.name}`, label: `${t(s.name)} (${s.grams} g)` })),
+                    // A food with no portion at all offers "piece", which asks once what one weighs.
+                    ...(onNewPortion ? [{ value: "new", label: servings.length === 0 ? t("piece") : t("New portion…") }] : []),
                 ]} />
             </div>
             {error && <span id={`${id}-error`} className="food-field-error food-amount-error" role="alert">{error}</span>}

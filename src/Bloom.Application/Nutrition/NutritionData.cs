@@ -170,7 +170,7 @@ internal static class NutritionMapping
     {
         var n = c.Per100G;
         var servings = new List<ServingSizeData>();
-        if (c.ServingGrams is > 0 and <= ServingSize.MaxGrams) servings.Add(new ServingSizeData("serving", c.ServingGrams.Value));
+        if (c.ServingGrams is > 0 and <= ServingSize.MaxGrams) servings.Add(new ServingSizeData("1 serving", c.ServingGrams.Value));
         servings.AddRange((c.Portions ?? [])
             .Where(p => p.Grams is > 0 and <= ServingSize.MaxGrams && p.Name.Trim().Length is > 0 and <= ServingSize.MaxNameLength)
             .Select(p => new ServingSizeData(p.Name.Trim(), p.Grams)));
