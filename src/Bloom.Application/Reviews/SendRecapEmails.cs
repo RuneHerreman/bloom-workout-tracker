@@ -76,8 +76,7 @@ public sealed class SendRecapEmails(
         }
     }
 
-    private static TimeZoneInfo ZoneOf(User user) =>
-        user.TimeZone is { } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TimeZoneInfo.Utc;
+    private static TimeZoneInfo ZoneOf(User user) => LocalDays.ZoneOf(user);
 
     private static IEnumerable<(RecapKind Kind, DateOnly From, DateOnly To)> Due(User user, DateTime local)
     {

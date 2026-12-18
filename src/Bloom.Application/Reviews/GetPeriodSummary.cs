@@ -74,7 +74,7 @@ public sealed record GetPeriodSummaryOutput(
 /// <summary>
 /// A review of any period (a week, a month, a year): sessions, volume, sets per muscle group, cardio, PRs, goal progress and
 /// health averages, set against the previous period and the average of the four before it. Weekly review, monthly and
-/// yearly recaps all read this. Periods are whole UTC days, like the leaderboard.
+/// yearly recaps all read this. Periods are whole days on the person's own clock.
 /// </summary>
 public class GetPeriodSummary(
     ICurrentUser currentUser,
@@ -101,7 +101,9 @@ public class GetPeriodSummary(
 
         var earliest = input.From.AddDays(-AverageOver * days);
 
-        var history = await trainingQuery.Fetch(userId.Value, ToUtc(input.To.AddDays(1)), ct);
+        var user = await uow.Repo<IUserRepository>().ById(userId);
+        var zone = user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc;
+        var history = await trainingQuery.Fetch(userId.Value, ToUtc(input.To.AddDays(1), zone), ct);
         var exercises = history.Exercises.ToDictionary(e => e.Id);
 
         var activity = HealthSourcePriority.PreferredPerDay(await uow.Repo<IDailyActivityRepository>().ForUser(userId, earliest, input.To, ct));
@@ -115,33 +117,34 @@ public class GetPeriodSummary(
         {
             var from = input.From.AddDays(-back * days);
             var to = input.To.AddDays(-back * days);
-            var workouts = history.Workouts.Where(w => InRange(w.LoggedAt, from, to)).ToList();
-            return BuildMetrics(workouts, exercises, from, to, activity, heart, sleepNights, weighIns);
+            var workouts = history.Workouts.Where(w => InRange(w.LoggedAt, from, to, zone)).ToList();
+            return BuildMetrics(workouts, exercises, zone, from, to, activity, heart, sleepNights, weighIns);
         }
 
         var current = Metrics(0);
         var previous = Metrics(1);
 
-        var firstWorkout = history.Workouts.Count == 0 ? (DateOnly?)null : DateOnly.FromDateTime(history.Workouts.Min(w => w.LoggedAt));
+        var firstWorkout = history.Workouts.Count == 0 ? (DateOnly?)null : LocalDays.Of(history.Workouts.Min(w => w.LoggedAt), zone);
         var averaged = Enumerable.Range(1, AverageOver)
             .Where(back => firstWorkout is { } first && input.To.AddDays(-back * days) >= first)
             .Select(Metrics)
             .ToList();
 
-        var from0 = ToUtc(input.From);
-        var inPeriod = history.Workouts.Where(w => InRange(w.LoggedAt, input.From, input.To)).ToList();
+        var from0 = ToUtc(input.From, zone);
+        var inPeriod = history.Workouts.Where(w => InRange(w.LoggedAt, input.From, input.To, zone)).ToList();
         var before = history.Workouts.Where(w => w.LoggedAt < from0).ToList();
 
         return new GetPeriodSummaryOutput(
             input.From, input.To, days,
             current, previous, Average(averaged), averaged.Count,
-            FindPrs(inPeriod, before, exercises),
+            FindPrs(inPeriod, before, exercises, zone),
             BuildGoal(history.WeeklyActiveDaysGoal, days, (int)current.ActiveDays));
     }
 
     private static PeriodMetrics BuildMetrics(
         List<LoggedWorkoutData> workouts,
         Dictionary<Guid, ExerciseData> exercises,
+        TimeZoneInfo zone,
         DateOnly from,
         DateOnly to,
         IReadOnlyList<DailyActivity> activity,
@@ -191,7 +194,7 @@ public class GetPeriodSummary(
 
         return new PeriodMetrics(
             workouts.Count,
-            workouts.Select(w => w.LoggedAt.Date).Distinct().Count(),
+            workouts.Select(w => LocalDays.Of(w.LoggedAt, zone)).Distinct().Count(),
             strengthSets.Count,
             decimal.Round(volume, 1),
             bySetsByGroup,
@@ -200,7 +203,7 @@ public class GetPeriodSummary(
     }
 
     private static IReadOnlyList<PeriodPr> FindPrs(
-        List<LoggedWorkoutData> inPeriod, List<LoggedWorkoutData> before, Dictionary<Guid, ExerciseData> exercises)
+        List<LoggedWorkoutData> inPeriod, List<LoggedWorkoutData> before, Dictionary<Guid, ExerciseData> exercises, TimeZoneInfo zone)
     {
         var bestBefore = BestKgPerExercise(before);
 
@@ -208,7 +211,7 @@ public class GetPeriodSummary(
             .OrderBy(w => w.LoggedAt)
             .SelectMany(w => w.LoggedExercises.SelectMany(e => e.Sets
                 .Where(s => s.Weight is not null && s.Marker != SetMarker.WarmUp)
-                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value, Date: DateOnly.FromDateTime(w.LoggedAt)))))
+                .Select(s => (e.ExerciseId, Kg: s.TotalKg!.Value, Date: LocalDays.Of(w.LoggedAt, zone)))))
             .GroupBy(x => x.ExerciseId)
             .Select(g => (Id: g.Key, Best: g.MaxBy(x => x.Kg), Rows: g))
             .Where(x => bestBefore.TryGetValue(x.Id, out var prev) && x.Best.Kg > prev)
@@ -265,10 +268,10 @@ public class GetPeriodSummary(
     private static decimal? MeanOrNull(IReadOnlyCollection<decimal> values) =>
         values.Count == 0 ? null : decimal.Round(values.Average(), 1);
 
-    private static bool InRange(DateTime loggedAt, DateOnly from, DateOnly to) =>
-        loggedAt >= ToUtc(from) && loggedAt < ToUtc(to.AddDays(1));
+    private static bool InRange(DateTime loggedAt, DateOnly from, DateOnly to, TimeZoneInfo zone) =>
+        loggedAt >= ToUtc(from, zone) && loggedAt < ToUtc(to.AddDays(1), zone);
 
-    private static DateTime ToUtc(DateOnly date) => date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+    private static DateTime ToUtc(DateOnly date, TimeZoneInfo zone) => LocalDays.StartUtc(date, zone);
 
     private static decimal ToKm(DistanceData distance) => distance.Unit == DistanceUnit.Miles ? distance.Value * MilesToKm : distance.Value;
 }

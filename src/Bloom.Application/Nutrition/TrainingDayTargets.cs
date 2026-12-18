@@ -16,12 +16,12 @@ internal static class TrainingDayTargets
         IUnitOfWork uow, ITrainingDaysQuery trainingDays, UserId userId, NutritionGoal? goal, DateOnly from, CancellationToken ct)
     {
         if (goal is not { TrainingShiftPct: > 0 }) return null;
-        var days = await trainingDays.Fetch(userId.Value, from.AddDays(-7 * Weeks), from.AddDays(-1), ct);
+        var user = await uow.Repo<IUserRepository>().ById(userId);
+        var days = await trainingDays.Fetch(userId.Value, from.AddDays(-7 * Weeks), from.AddDays(-1), user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc, ct);
         decimal perWeek = days.Count / (decimal)Weeks;
         if (perWeek == 0)
         {
             // Nothing logged lately: what the profile plans.
-            var user = await uow.Repo<IUserRepository>().ById(userId);
             perWeek = user.HasValue ? user.Value.ActiveDays : 0;
         }
         return perWeek is > 0 and < 7 ? TrainingSplit.Create(goal.TrainingShiftPct, perWeek) : null;
@@ -48,7 +48,7 @@ internal static class TrainingDayTargets
         var user = await uow.Repo<IUserRepository>().ById(userId);
         if (user.HasValue && !user.Value.Preferences.TrainingDayTargets) return d => targets.On(d)?.ToData();
 
-        var trained = await trainingDays.Fetch(userId.Value, from, to, ct);
+        var trained = await trainingDays.Fetch(userId.Value, from, to, user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc, ct);
         return d => targets.On(d) is not { IsSplit: true } average ? targets.On(d)?.ToData()
             : average.ForDay(trained.Contains(d)).ToData() with
             {

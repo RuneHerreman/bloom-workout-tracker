@@ -24,9 +24,9 @@ public class GetHeartRateDay(IUnitOfWork uow, ICurrentUser currentUser) : IUseCa
 
     public async Task<GetHeartRateDayOutput> Execute(GetHeartRateDayInput input, CancellationToken ct = default)
     {
-        var zone = FindZone(input.TimeZone);
-        var start = LocalMidnightUtc(input.Date, zone);
-        var end = LocalMidnightUtc(input.Date.AddDays(1), zone);
+        var zone = LocalDays.Zone(input.TimeZone);
+        var start = LocalDays.StartUtc(input.Date, zone);
+        var end = LocalDays.StartUtc(input.Date.AddDays(1), zone);
         var minutes = (int)Math.Round((end - start).TotalMinutes);
 
         var repo = uow.Repo<IHeartRateDayRepository>();
@@ -52,19 +52,5 @@ public class GetHeartRateDay(IUnitOfWork uow, ICurrentUser currentUser) : IUseCa
             .ToList();
         return new GetHeartRateDayOutput(input.Date, minutes, slots,
             Math.Round((decimal)samples.Average(s => s.Bpm), 1), samples.Min(s => s.Bpm), samples.Max(s => s.Bpm));
-    }
-
-    internal static TimeZoneInfo FindZone(string? id)
-    {
-        if (string.IsNullOrWhiteSpace(id)) return TimeZoneInfo.Utc;
-        return TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TimeZoneInfo.Utc;
-    }
-
-    /// <summary>The UTC moment the local day begins (a midnight the clocks skip counts from the first local minute after it).</summary>
-    internal static DateTime LocalMidnightUtc(DateOnly date, TimeZoneInfo zone)
-    {
-        var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-        while (zone.IsInvalidTime(local)) local = local.AddMinutes(30);
-        return TimeZoneInfo.ConvertTimeToUtc(local, zone);
     }
 }

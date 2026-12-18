@@ -4,6 +4,7 @@ using Bloom.Application.TrainingLoad;
 using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Reviews;
+using Bloom.Domain.Users;
 using Bloom.Shared.Exceptions;
 
 namespace Bloom.Application.Reviews;
@@ -56,6 +57,7 @@ public sealed record GetYearInReviewOutput(
 /// </summary>
 public class GetYearInReview(
     ICurrentUser currentUser,
+    IUnitOfWork uow,
     ITrainingHistoryQuery trainingQuery,
     IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput> periodSummary,
     TrainingLoadOptions loadOptions,
@@ -75,18 +77,20 @@ public class GetYearInReview(
         var summary = await periodSummary.Execute(new GetPeriodSummaryInput(first, last), ct);
 
         // A year that is still going is set against the same dates last year: eleven months against twelve always looks like a drop.
-        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var user = await uow.Repo<IUserRepository>().ById(currentUser.UserId);
+        var zone = user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc;
+        var today = LocalDays.Of(time.GetUtcNow().UtcDateTime, zone);
         var until = input.Year == today.Year ? today : last;
         var before = await periodSummary.Execute(new GetPeriodSummaryInput(first.AddYears(-1), until.AddYears(-1)), ct);
 
-        var history = await trainingQuery.Fetch(currentUser.UserId.Value, ToUtc(last.AddDays(1)), ct);
+        var history = await trainingQuery.Fetch(currentUser.UserId.Value, LocalDays.StartUtc(last.AddDays(1), zone), ct);
         var exercises = history.Exercises.ToDictionary(e => e.Id);
         var workouts = history.Workouts
-            .Where(w => w.LoggedAt >= ToUtc(first) && w.LoggedAt < ToUtc(last.AddDays(1)))
+            .Where(w => w.LoggedAt >= LocalDays.StartUtc(first, zone) && w.LoggedAt < LocalDays.StartUtc(last.AddDays(1), zone))
             .ToList();
 
         var perDay = workouts
-            .GroupBy(w => DateOnly.FromDateTime(w.LoggedAt))
+            .GroupBy(w => LocalDays.Of(w.LoggedAt, zone))
             .OrderBy(g => g.Key)
             .Select(g => new YearActiveDay(g.Key, g.Count()))
             .ToList();
@@ -99,7 +103,7 @@ public class GetYearInReview(
             TopExercises(workouts, exercises),
             summary.Prs,
             LongestStreak(perDay.Select(d => d.Date).ToList()),
-            BestMonth(workouts, out var byMonth),
+            BestMonth(workouts, zone, out var byMonth),
             byMonth,
             perDay,
             summary.Goal,
@@ -141,13 +145,13 @@ public class GetYearInReview(
     }
 
     /// <summary>The month with the most sessions; a tie goes to the one with more volume, then the earlier one.</summary>
-    private static YearBestMonth? BestMonth(List<LoggedWorkoutData> workouts, out IReadOnlyList<int> sessionsByMonth)
+    private static YearBestMonth? BestMonth(List<LoggedWorkoutData> workouts, TimeZoneInfo zone, out IReadOnlyList<int> sessionsByMonth)
     {
         var counts = new int[12];
         var volume = new decimal[12];
         foreach (var w in workouts)
         {
-            var m = w.LoggedAt.Month - 1;
+            var m = LocalDays.Of(w.LoggedAt, zone).Month - 1;
             counts[m]++;
             volume[m] += w.LoggedExercises
                 .SelectMany(e => e.Sets)
@@ -179,6 +183,5 @@ public class GetYearInReview(
         return new YearGoalWeeks(weekly, weeks, reached);
     }
 
-    private static DateTime ToUtc(DateOnly date) => date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
 }

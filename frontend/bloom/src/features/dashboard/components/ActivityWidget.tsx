@@ -6,6 +6,7 @@ import type { ActivityData, ActivityKind } from "../transforms.ts";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
 import { weekdayName } from "../../../i18n/index.ts";
+import { atLocalMidnight } from "../../../utils/localDay.ts";
 
 const KIND_LABEL: Record<ActivityKind, string> = {
     none: t("Rest day"), future: "", strength: "Strength", cardio: "Cardio", both: t("Strength and cardio"),
@@ -48,7 +49,7 @@ function ActivityWidget({ data, loading }: { data: ActivityData; loading?: boole
                         ))}
                         {data.weeks.map((week, c) => week.map((day, r) => {
                             const clickable = !!day.logId;
-                            const label = day.kind === "future" ? undefined : `${new Date(day.date).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}: ${day.names.length ? day.names.join(", ") : KIND_LABEL[day.kind]}`;
+                            const label = day.kind === "future" ? undefined : `${atLocalMidnight(day.date).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}: ${day.names.length ? day.names.join(", ") : KIND_LABEL[day.kind]}`;
                             return (
                                 <span
                                     key={day.date}

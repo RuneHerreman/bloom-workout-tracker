@@ -40,5 +40,7 @@ public class UserDataConfiguration : IEntityTypeConfiguration<UserData>
             .IsRequired();
         builder.Property(u => u.ShowOnLeaderboard).IsRequired();
         builder.Property(u => u.Sex).HasMaxLength(16).IsRequired(false);
+        // Read as a shadow property: the zone only sets which day a workout falls on, it isn't part of the record.
+        builder.Property<string?>("TimeZone").HasMaxLength(64).IsRequired(false);
     }
 }

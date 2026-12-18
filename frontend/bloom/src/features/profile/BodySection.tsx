@@ -47,7 +47,7 @@ function BodySection({
                     </div>
                 </Field>
                 <Field label={t("Height")}><Input type="number" inputMode="numeric" value={height} min={1} max={300} suffix="cm" onChange={e => setHeight(Number(e.target.value))} /></Field>
-                <Field label={t("Date of birth")}><DatePicker value={birthDate} max={new Date().toISOString().split("T")[0]} onChange={setBirthDate} /></Field>
+                <Field label={t("Date of birth")}><DatePicker value={birthDate} max={localToday()} onChange={setBirthDate} /></Field>
                 <Field label={t("Sex")} info={t("Used in the calorie formula and for heart-rate zones.")}>
                     <Segmented label={t("Sex")} fill value={sex || "unset"} onChange={v => setSex(v === "unset" ? "" : v)} options={SEXES} />
                 </Field>
