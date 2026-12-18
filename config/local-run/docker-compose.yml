@@ -53,8 +53,7 @@ services:
       args:
         VITE_API_BASE_URL: /api/
     ports:
-      # Localhost only: Caddy (host network) serves it over HTTPS on the tailnet.
-      - "127.0.0.1:8000:80"
+      - "8000:80"
     depends_on:
       bloom-api:
         condition: service_healthy
