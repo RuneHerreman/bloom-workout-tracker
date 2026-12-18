@@ -3,6 +3,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Health;
 using Bloom.Application.Routes;
 using Bloom.Application.TrainingLoad;
+using Bloom.Application.Users;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
 using Bloom.Domain.Insights;
@@ -25,8 +26,12 @@ public sealed record GetAssociationsOutput(AssociationsData? Associations);
 /// <param name="Tested">How many relationships were looked at.</param>
 /// <param name="Insights">The surest first, without the dismissed ones.</param>
 /// <param name="Detectable">Per pair tested without an insight: how big a link its data could have found. Empty without enough data.</param>
+/// <param name="RunningNeeds">
+/// What running insights still need, RestingHr and/or MaxHr (#313): only when there are enough runs to go by. Empty otherwise.
+/// </param>
 public sealed record AssociationsData(
-    string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights, IReadOnlyList<DetectableInsight> Detectable);
+    string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights, IReadOnlyList<DetectableInsight> Detectable,
+    IReadOnlyList<string> RunningNeeds);
 
 /// <summary>The smallest link a pair's data could have found (80% power, a careful estimate); there was none, or none this size.</summary>
 /// <param name="Effect">Always positive: found in either direction, in <see cref="Unit"/>.</param>
@@ -107,6 +112,8 @@ public class GetAssociations(
     /// <summary>The heart rate takes a while to settle.</summary>
     private const double MinRunSeconds = 600;
     private const double MinRunMetres = 1000;
+    /// <summary>The least share of the heart rate reserve a day's runs take to count.</summary>
+    private const double MinReserve = 0.2;
 
     public async Task<GetAssociationsOutput> Execute(GetAssociationsInput input, CancellationToken ct = default)
     {
@@ -118,11 +125,13 @@ public class GetAssociations(
         if (!p.TrainingScienceModule || !p.Insights) return new GetAssociationsOutput(null);
 
         var monday = input.Today.AddDays(-(((int)input.Today.DayOfWeek + 6) % 7));
-        var thisWeek = await Analyse(user, monday.AddDays(-1), ct);
+        // One resting and maximum heart rate for every week looked at, so the weeks measure running alike.
+        var effort = p.CardioModule ? await Effort(user, monday.AddDays(-1), ct) : null;
+        var thisWeek = await Analyse(user, monday.AddDays(-1), effort, ct);
         // The newest first; a week further back only while one of this week's insights has passed every week so far.
         List<EngineResult> weeks = [thisWeek.Result];
         while (InsightEngine.StillInARow(weeks))
-            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), ct)).Result);
+            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), effort, ct)).Result);
         var result = InsightEngine.InARow(weeks);
 
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
@@ -130,28 +139,51 @@ public class GetAssociations(
         return new GetAssociationsOutput(new AssociationsData(
             result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
             result.MostDays, InsightEngine.MinDays, result.Tested, insights,
-            [.. (result.Detectable ?? []).Select(d => Detectable(d, thisWeek.Predictors, thisWeek.Pace))]));
+            [.. (result.Detectable ?? []).Select(d => Detectable(d, thisWeek.Predictors, thisWeek.Pace))],
+            thisWeek.RunDays >= MinSeriesDays ? RunningNeeds(effort) : []));
+    }
+
+    /// <summary>The resting and maximum heart rate running is measured against (#313).</summary>
+    private sealed record HeartRateReserve(int? Rest, int? Max)
+    {
+        public bool Known => Rest is { } rest && Max is { } max && rest < max;
     }
 
     /// <summary>
-    /// Metres per heartbeat rises with pace alone, so a run that was just easier read as fitness: with fitness unchanged and
-    /// runs 3% faster per hour slept, 82% of simulated people got a running insight. No running insights until the measure
-    /// accounts for effort (resting and maximum heart rate); the code stays, so they can come back.
+    /// The maximum heart rate of the zones in use (set, or worked out from activities or age); the resting one set there, else
+    /// the median of what devices measured lately, as for training load.
     /// </summary>
-    internal static bool RunningPaused => true;
+    private async Task<HeartRateReserve> Effort(User user, DateOnly to, CancellationToken ct)
+    {
+        var zones = await AutomaticZones.InUse(uow, user, to, ct);
+        var rest = zones.RestingHr ?? (user.Preferences.HealthDataModule ? await AutomaticZones.TypicalRestingHr(uow, user.Id, to, ct) : null);
+        return new HeartRateReserve(rest, zones.MaxHr);
+    }
+
+    /// <summary>What's missing for running insights; a resting heart rate at or above the max is no use either.</summary>
+    private static List<string> RunningNeeds(HeartRateReserve? effort) => effort switch
+    {
+        null or { Known: true } => [],
+        { Rest: null, Max: null } => ["RestingHr", "MaxHr"],
+        { Max: null } => ["MaxHr"],
+        _ => ["RestingHr"],
+    };
 
     /// <summary>The engine on the year up to and including <paramref name="to"/>, as if nothing came after.</summary>
-    private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace)> Analyse(User user, DateOnly to, CancellationToken ct)
+    private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace, int RunDays)> Analyse(User user, DateOnly to, HeartRateReserve? effort, CancellationToken ct)
     {
         var p = user.Preferences;
         var from = to.AddDays(-WindowDays);
         var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
             .Where(s => s.Day <= to).ToList();
         var zone = LocalDays.ZoneOf(user);
-        var runs = p.CardioModule && !RunningPaused ? await Runs(user.Id, from, to, zone, ct) : [];
+        var runs = effort is null ? [] : await Runs(user.Id, from, to, zone, ct);
+        var runDays = runs.Select(r => LocalDays.Of(r.StartedAt, zone)).Distinct().Count();
+        // Without both heart rates there is no telling a fitter run from a harder one: no running insights.
+        if (effort is not { Known: true }) runs = [];
 
         Outcome strength = new(Strength, StrengthSeries(sets));
-        Outcome running = new(RunningPace, RunningSeries(runs, zone));
+        Outcome running = new(RunningPace, RunningSeries(runs, zone, effort));
         var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => LocalDays.ToLocal(s.LoggedAt, zone));
         var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
         var fatigue = days.Count == 0 ? [] : await Fatigue(days, from, to, ct);
@@ -182,7 +214,7 @@ public class GetAssociations(
         var result = InsightEngine.Find(questions, adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
-        return (result, [.. shared, .. food, .. heat], pace);
+        return (result, [.. shared, .. food, .. heat], pace, runDays);
     }
 
     /// <summary>
@@ -260,11 +292,27 @@ public class GetAssociations(
             .Where(d => d.Count >= MinSeriesDays)
             .Select(d => new PerformanceSeries(d))];
 
-    /// <summary>Metres per heartbeat: how fast someone runs at a given heart rate.</summary>
-    private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs, TimeZoneInfo zone)
+    /// <summary>
+    /// The ln of the speed (m/min) per heart rate reserve, (HR − rest) / (max − rest) (Vesterinen et al. 2014). The heart
+    /// rate rises with speed in a straight line from about the resting heart rate, so this stays put when someone just runs
+    /// faster or slower, and rises when they run faster for the same effort (#313). Metres per heartbeat rose with pace alone.
+    /// Null below <see cref="MinReserve"/>, where a beat or two either way changes it by a lot.
+    /// </summary>
+    internal static double? RunningEconomy(double metres, double seconds, double avgHr, int restingHr, int maxHr)
     {
-        var byDay = Attempts(runs.GroupBy(r => LocalDays.Of(r.StartedAt, zone)).ToDictionary(g => g.Key,
-            g => Math.Log(g.Sum(r => r.DistanceM) / g.Sum(r => r.AvgHr!.Value * r.MovingSeconds!.Value / 60))));
+        var reserve = (avgHr - restingHr) / (maxHr - restingHr);
+        return reserve < MinReserve ? null : Math.Log(metres / (seconds / 60) / reserve);
+    }
+
+    /// <summary>Per day: the speed of its runs for the share of the heart rate reserve they took (<see cref="RunningEconomy"/>).</summary>
+    private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs, TimeZoneInfo zone, HeartRateReserve? effort)
+    {
+        if (effort is not { Rest: { } rest, Max: { } max }) return [];
+        var byDay = Attempts(runs.GroupBy(r => LocalDays.Of(r.StartedAt, zone))
+            .Select(g => (Day: g.Key, Ln: RunningEconomy(g.Sum(r => r.DistanceM), g.Sum(r => r.MovingSeconds!.Value),
+                // The day's heart rate, weighted by time.
+                g.Sum(r => r.AvgHr!.Value * r.MovingSeconds!.Value) / g.Sum(r => r.MovingSeconds!.Value), rest, max)))
+            .Where(d => d.Ln is not null).ToDictionary(d => d.Day, d => d.Ln!.Value));
         return byDay.Count < MinSeriesDays ? [] : [new PerformanceSeries(byDay)];
     }
 

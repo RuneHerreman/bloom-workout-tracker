@@ -274,6 +274,8 @@ export interface AssociationsData {
     insights: InsightData[];
     /** Per pair tested without an insight: the smallest link its data could have found. */
     detectable: DetectableInsight[];
+    /** What running insights still need (#313), when there are enough runs: `RestingHr` and/or `MaxHr`. */
+    runningNeeds: string[];
 }
 
 export interface DetectableInsight {

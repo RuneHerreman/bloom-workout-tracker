@@ -471,6 +471,71 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         Assert.True(covered >= 0.85, $"{covered:P0} of the intervals contain the effect");
     }
 
+    /// <summary>
+    /// A year of runs, every third day or so, by someone whose heart rate rises in a straight line with speed:
+    /// HR = rest + <paramref name="offset"/> + b × speed, with b (bpm per m/min) their running economy (#313).
+    /// Per hour more sleep the night before they run <paramref name="faster"/> faster (in ln) and their economy is
+    /// <paramref name="fitter"/> better. Gives the engine's question with the measure Bloom uses, and the old metres per heartbeat.
+    /// </summary>
+    private static ((Outcome, List<Predictor>) Economy, (Outcome, List<Predictor>) PerBeat) Runner(int seed, double faster, double fitter, double offset = 0)
+    {
+        var random = new Random(seed);
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+        var (rest, max) = (48 + random.Next(16), 182 + random.Next(16));
+        Dictionary<DateOnly, double> sleep = [], economy = [], perBeat = [];
+        for (var i = 0; i < 364; i++)
+        {
+            if (i % 3 != 0 && random.NextDouble() >= 0.1) continue;
+            var (date, hours) = (Start.AddDays(i), 7 + Normal() * 0.9);
+            var speed = 180 * Math.Exp(0.05 * Normal() + faster * (hours - 7));
+            var hr = rest + offset + 0.5 * speed * Math.Exp(-fitter * (hours - 7) + 0.02 * Normal());
+            var (seconds, metres) = (2400.0, speed * 40);
+            sleep[date] = hours;
+            economy[date] = GetAssociations.RunningEconomy(metres, seconds, hr, rest, max)!.Value;
+            perBeat[date] = Math.Log(metres / (hr * seconds / 60));
+        }
+        List<Predictor> predictors =
+        [
+            new("SleepLastNight", PredictorKind.Slope, sleep),
+            .. Enumerable.Range(0, 15).Select(k => new Predictor($"Item{k}", PredictorKind.Slope, sleep.Keys.ToDictionary(d => d, _ => Normal()))),
+        ];
+        return ((new Outcome("RunningPace", [new(economy)]), predictors), (new Outcome("RunningPace", [new(perBeat)]), predictors));
+    }
+
+    private static double Share(IEnumerable<EngineResult> people) =>
+        people.Select(r => SeesSleep(r) ? 1d : 0).Average();
+
+    [Theory]
+    [InlineData(0.03, 0)]
+    [InlineData(-0.03, 0)]
+    // The line meets zero speed a little above the resting heart rate (standing rather than lying down).
+    [InlineData(0.03, 10)]
+    public void Running_only_faster_or_slower_is_not_a_running_insight(double faster, double offset)
+    {
+        var people = Enumerable.Range(0, 400).AsParallel().Select(seed => Runner(seed, faster, 0, offset)).ToList();
+        var perBeat = Share(people.Select(p => InsightEngine.Find([p.PerBeat])));
+        var economy = Share(people.Select(p => InsightEngine.Find([p.Economy])));
+        output.WriteLine($"fooled: {perBeat:P1} with metres per heartbeat, {economy:P1} with speed for the heart rate reserve");
+
+        Assert.True(perBeat > 0.5, $"{perBeat:P1} fooled by metres per heartbeat: the simulation shows no problem");
+        Assert.True(economy < 0.1, $"{economy:P1} fooled");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.03)] // Fitter and also running faster.
+    public void A_real_change_in_running_economy_is_still_found_and_covered(double faster)
+    {
+        const double fitter = 0.02;
+        var found = Enumerable.Range(0, 400).AsParallel().Select(seed => InsightEngine.Find([Runner(seed, faster, fitter).Economy]))
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == "SleepLastNight")).ToList();
+        var covered = found.Count(a => a.Low <= fitter && fitter <= a.High) / (double)found.Count;
+        output.WriteLine($"found {found.Count} of 400, {covered:P0} of the intervals contain the effect");
+
+        Assert.True(found.Count > 300, $"found {found.Count} of 400");
+        Assert.True(covered >= 0.85, $"{covered:P0} of the intervals contain the effect");
+    }
+
     [Fact]
     public void The_same_data_gives_the_same_insights() =>
         Assert.Equivalent(new Person(Effect: FourPercent).Run(5).Associations, new Person(Effect: FourPercent).Run(5).Associations, strict: true);

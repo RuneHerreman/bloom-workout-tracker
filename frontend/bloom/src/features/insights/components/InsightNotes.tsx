@@ -6,7 +6,7 @@ import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { saveInsightFeedback, type InsightData } from "../api.ts";
 import type { InsightTopic } from "../../settings/types.ts";
 import { detectableText, evidence, headline } from "../insightText.ts";
-import { useDaysNeeded, useDetectable, useInsights, type InsightOutcome } from "../useInsights.ts";
+import { useDaysNeeded, useDetectable, useInsights, useRunningNeeds, type InsightOutcome } from "../useInsights.ts";
 import InsightEvidence from "./InsightEvidence.tsx";
 import { t, tn } from "../../../i18n/index.ts";
 
@@ -36,13 +36,15 @@ function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded }: Insight
     const { insights: all, loading } = useInsights(filter);
     const detectable = useDetectable(filter);
     const needed = useDaysNeeded(filter);
+    const runningNeeds = useRunningNeeds(filter);
     const insights = outcomes ? outcomes.flatMap(o => all.filter(i => i.outcome === o).slice(0, max)) : all.slice(0, max);
     const waiting = daysNeeded && needed != null;
     const smallest = reach && !waiting ? detectable : [];
     return (
-        <InsightStack name={page} loading={loading} empty={insights.length === 0 && !waiting && smallest.length === 0}
+        <InsightStack name={page} loading={loading} empty={insights.length === 0 && !waiting && smallest.length === 0 && runningNeeds.length === 0}
             label={t("What goes together with your performance")}>
             {insights.map(i => <Note key={`${i.outcome}.${i.predictor}`} insight={i} />)}
+            {runningNeeds.length > 0 && <InsightReach title={runningNeedsText(runningNeeds)} />}
             {waiting && <InsightReach title={tn(needed, "Insights can start after {count} more training day.", "Insights can start after {count} more training days.")} />}
             {smallest.length > 0 && (
                 <InsightReach icon={<Ruler size={16} />} label={t("What your data could have shown")}
@@ -50,6 +52,14 @@ function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded }: Insight
             )}
         </InsightStack>
     );
+}
+
+/** Running is measured against the heart rate reserve, so without both ends there are no running insights. */
+function runningNeedsText(needs: string[]): string {
+    if (needs.length > 1) return t("Running insights need your resting and maximum heart rate: set them in your heart-rate zones.");
+    return needs[0] === "MaxHr"
+        ? t("Running insights need your maximum heart rate: set it in your heart-rate zones.")
+        : t("Running insights need your resting heart rate: set it in your heart-rate zones or sync it from a device.");
 }
 
 function Note({ insight: i }: { insight: InsightData }) {
