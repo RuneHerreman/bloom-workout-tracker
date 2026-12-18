@@ -3291,5 +3291,11 @@
   "Eaten and burned per day. Use the arrow keys to read each day.": "Gegessen und verbrannt pro Tag. Mit den Pfeiltasten liest du jeden Tag.",
   "A faint bar is a day whose food isn't complete yet; it doesn't count.": "Ein blasser Balken ist ein Tag, dessen Essen noch nicht vollständig ist; er zählt nicht.",
   "Resting energy, steps and workouts, checked against your weight trend.": "Ruheenergie, Schritte und Trainings, mit deinem Gewichtstrend abgeglichen.",
-  "Resting energy, steps and workouts. Not checked against your weight yet.": "Ruheenergie, Schritte und Trainings. Noch nicht mit deinem Gewicht abgeglichen."
+  "Resting energy, steps and workouts. Not checked against your weight yet.": "Ruheenergie, Schritte und Trainings. Noch nicht mit deinem Gewicht abgeglichen.",
+  "asleep": "im Schlaf",
+  "Reset zoom": "Zoom zurücksetzen",
+  "Zoom": "Zoomen",
+  "Zoom start": "Zoom-Anfang",
+  "Zoom end": "Zoom-Ende",
+  "{name}, {from} to {to}": "{name}, {from} bis {to}"
 }

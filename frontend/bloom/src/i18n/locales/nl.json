@@ -3291,5 +3291,11 @@
   "Eaten and burned per day. Use the arrow keys to read each day.": "Gegeten en verbrand per dag. Gebruik de pijltjestoetsen om elke dag te lezen.",
   "A faint bar is a day whose food isn't complete yet; it doesn't count.": "Een lichte balk is een dag waarvan het eten nog niet compleet is; die telt niet mee.",
   "Resting energy, steps and workouts, checked against your weight trend.": "Rustverbruik, stappen en trainingen, getoetst aan je gewichtstrend.",
-  "Resting energy, steps and workouts. Not checked against your weight yet.": "Rustverbruik, stappen en trainingen. Nog niet aan je gewicht getoetst."
+  "Resting energy, steps and workouts. Not checked against your weight yet.": "Rustverbruik, stappen en trainingen. Nog niet aan je gewicht getoetst.",
+  "asleep": "in slaap",
+  "Reset zoom": "Zoom herstellen",
+  "Zoom": "Inzoomen",
+  "Zoom start": "Begin van de zoom",
+  "Zoom end": "Einde van de zoom",
+  "{name}, {from} to {to}": "{name}, {from} tot {to}"
 }

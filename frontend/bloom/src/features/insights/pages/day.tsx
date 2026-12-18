@@ -6,7 +6,9 @@ import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { getBody, peekBody } from "../../body/api.ts";
 import { getFoodDay, getFoodDays } from "../../food/api.ts";
 import { shiftDate } from "../../food/timeline.ts";
-import { getLogs, peekLogs, type LoggedSet } from "../../logbook/api.ts";
+import { getLogs, peekLogs, type LoggedSet, type LoggedWorkout } from "../../logbook/api.ts";
+import type { ActivitySpan } from "../../../components/charts/ActivityRow.tsx";
+import { dominantType, parseDuration } from "../../../utils/workoutUtils.ts";
 import { peekExercises, searchExercises } from "../../exercises/api.ts";
 import { getHealth, getHeartRateDay, getSleepNight, type SleepStageKind } from "../../health/api.ts";
 import Hypnogram, { type HypnogramRow } from "../../../components/charts/Hypnogram.tsx";
@@ -54,6 +56,9 @@ interface DayChart {
     hideValues?: boolean;
     empty: string;
     rows?: DataRow[];
+    activities?: MetricModel["activities"];
+    zoomStart?: MetricModel["zoomStart"];
+    zoomStep?: number;
 }
 
 /** Marks side by side in order, not placed by date. */
@@ -69,6 +74,7 @@ function dayModel(day: string, c: DayChart): MetricModel {
         span: 1,
         ticks: c.marks.flatMap((m, i) => (m.tick && named++ % every === 0 ? [{ t: i, label: m.tick }] : [])),
         series: c.series, target: c.target, fromZero: c.fromZero, invert: c.invert, hideValues: c.hideValues,
+        activities: c.activities, zoomStart: c.zoomStart, zoomStep: c.zoomStep,
         summary: c.summary,
         pointHeadline: i => ({ label: c.marks[i].label, value: c.marks[i].value, unit: c.marks[i].unit }),
         legend: c.legend, facts: [],
@@ -332,6 +338,25 @@ function SleepDay({ def }: { def: MetricDef }) {
 
 const SLOT = 5;
 
+type SpanOf = (key: string, kind: ActivitySpan["kind"], from: number, to: number, name: string, href: string) => ActivitySpan | null;
+
+/** A session's stretch for the activity row: a linked recording's start and length, else a cardio session's logged
+ *  start and its sets' time. Lifting opens in the logbook, a session with a route in its analysis. */
+function sessionSpan(l: LoggedWorkout, span: SpanOf) {
+    const sets = l.exercises.flatMap(e => e.sets);
+    const kind = dominantType(sets.map(x => ({ type: x.type }))) === "cardio" ? "cardio" : "strength";
+    const routed = l.exercises.find(e => e.gpxData || e.hasRoute);
+    const href = routed ? `/activities/${l.id}?exercise=${routed.order}` : `/logbook/${l.id}`;
+    if (l.recording) {
+        const from = Date.parse(l.recording.startedAt);
+        return span(`log-${l.id}`, kind, from, from + l.recording.elapsedSeconds * 1000, l.name, href);
+    }
+    if (kind !== "cardio") return null;
+    const seconds = sets.reduce((sum, x) => { const [h, m, sec] = parseDuration(x.duration ?? null); return sum + h * 3600 + m * 60 + sec; }, 0);
+    const from = Date.parse(l.loggedAt);
+    return seconds > 0 ? span(`log-${l.id}`, kind, from, from + seconds * 1000, l.name, href) : null;
+}
+
 function HeartRateDay({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const from = shiftDate(p.realToday, -LOOK_BACK);
@@ -341,6 +366,8 @@ function HeartRateDay({ def }: { def: MetricDef }) {
     const summary = readings.data?.avgBpm != null ? readings.data : null;
     // Without zones (the request failed) the line just stays one colour.
     const zones = useLoad("hr-zones", getZones);
+    // Sessions for the activity row; the chart doesn't wait for them.
+    const logs = useLoad("logs", getLogs, peekLogs);
     const bounds = zones.data ? zones.data.zones?.upperBounds ?? zones.data.automatic.upperBounds : null;
 
     let model = pending(days.loading || readings.loading, days.error ?? readings.error);
@@ -350,10 +377,27 @@ function HeartRateDay({ def }: { def: MetricDef }) {
         const slots = Math.round(readings.data.minutes / SLOT);
         const midnight = new Date(`${day}T00:00:00`).getTime();
         const at = (slot: number) => hhmm(new Date(midnight + slot * SLOT * 60_000));
+        // The day's activity row: every sleep that touches it (last night's end, tonight's start, a nap) and every
+        // session with a known start and length, in slots. Each opens its own page.
+        const slotOf = (ms: number) => (ms - midnight) / (SLOT * 60_000);
+        const span: SpanOf = (key, kind, from, to, name, href) => {
+            const start = Math.max(0, slotOf(from)), end = Math.min(slots, slotOf(to));
+            return end > start ? { key, kind, start, end, href, label: t("{name}, {from} to {to}", { name, from: hhmm(new Date(from)), to: hhmm(new Date(to)) }) } : null;
+        };
+        const sleeps = days.data.sleep.map(z => span(`sleep-${z.startUtc}`, "sleep", Date.parse(z.startUtc), Date.parse(z.endUtc), t("Sleep"),
+            `${metricPath("sleep")}?range=1D&day=${localDate(z.endUtc)}`));
+        const sessions = (logs.data ?? []).map(l => sessionSpan(l, span));
+        const activities = [...sleeps, ...sessions].filter((a): a is ActivitySpan => a != null);
+        const asleep = (slot: number) => activities.some(a => a.kind === "sleep" && slot + 0.5 >= a.start && slot + 0.5 < a.end);
+        // The strip opens on the first session, else around the day's highest reading.
+        const session = activities.find(a => a.kind !== "sleep");
+        const peak = readings.data.slots.reduce<{ minute: number; bpm: number } | null>((m, r) => (!m || r.bpm > m.bpm ? r : m), null);
+        const around = (from: number, to: number): [number, number] => [Math.max(0, Math.floor(from) - 6), Math.min(slots - 1, Math.ceil(to) + 6)];
+        const zoomStart = session ? around(session.start, session.end) : peak ? around(peak.minute / SLOT - 18, peak.minute / SLOT + 18) : undefined;
         const marks: Mark[] = !bySlot.size ? [] : Array.from({ length: slots }, (_, i) => ({
             tick: i % 72 === 0 ? at(i) : "", label: at(i), values: { v: bySlot.get(i) ?? null },
             value: bySlot.has(i) ? fmt(bySlot.get(i)!) : "–",
-            unit: bounds && bySlot.has(i) ? `bpm · ${ZONE_NAMES[zoneOf(bounds, bySlot.get(i)!)]}` : "bpm",
+            unit: [bounds && bySlot.has(i) ? `bpm · ${ZONE_NAMES[zoneOf(bounds, bySlot.get(i)!)]}` : "bpm", asleep(i) ? t("asleep") : null].filter(Boolean).join(" · "),
         }));
         model = dayModel(day, {
             marks,
@@ -368,6 +412,7 @@ function HeartRateDay({ def }: { def: MetricDef }) {
                 : [{ label: t("Heart rate"), color: "var(--chart-1)", kind: "line", note: t("Averaged per five minutes. A break is time without readings.") }],
             empty: t("No heart-rate readings on this day."),
             rows: [],
+            activities, zoomStart, zoomStep: 3,
         });
     }
     return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;

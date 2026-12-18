@@ -1,3 +1,4 @@
+import type { ActivitySpan } from "../../../components/charts/ActivityRow.tsx";
 import type { ChartPoint, ChartSeries } from "../../../components/charts/TimeChart.tsx";
 import type { StatGroup } from "../../../components/ui/StatGrid.tsx";
 import type { Bucket } from "../range.ts";
@@ -54,6 +55,12 @@ export interface MetricModel {
     day?: string;
     /** X labels when the points aren't dates. */
     ticks?: { t: number; label: string }[];
+    /** The day's sleep and sessions above the chart (and in the zoom strip), in the points' `t` units. */
+    activities?: ActivitySpan[];
+    /** Where the zoom strip opens (indexes into `points`); without, on the last quarter. */
+    zoomStart?: [number, number];
+    /** The zoom strip moves in steps of this many points (3 = 15 minutes of 5-minute slots). */
+    zoomStep?: number;
     /** One point's width on the x axis, when the points aren't dates. */
     span?: number;
 }

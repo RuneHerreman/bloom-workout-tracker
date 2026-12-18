@@ -3291,5 +3291,11 @@
   "Eaten and burned per day. Use the arrow keys to read each day.": "Mangé et brûlé par jour. Utilise les flèches pour lire chaque jour.",
   "A faint bar is a day whose food isn't complete yet; it doesn't count.": "Une barre pâle est un jour dont les repas ne sont pas encore complets ; il ne compte pas.",
   "Resting energy, steps and workouts, checked against your weight trend.": "Énergie au repos, pas et séances, vérifiés avec ta tendance de poids.",
-  "Resting energy, steps and workouts. Not checked against your weight yet.": "Énergie au repos, pas et séances. Pas encore vérifiés avec ton poids."
+  "Resting energy, steps and workouts. Not checked against your weight yet.": "Énergie au repos, pas et séances. Pas encore vérifiés avec ton poids.",
+  "asleep": "endormi",
+  "Reset zoom": "Réinitialiser le zoom",
+  "Zoom": "Zoomer",
+  "Zoom start": "Début du zoom",
+  "Zoom end": "Fin du zoom",
+  "{name}, {from} to {to}": "{name}, de {from} à {to}"
 }

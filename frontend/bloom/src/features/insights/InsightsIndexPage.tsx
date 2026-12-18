@@ -7,12 +7,18 @@ import GoalsSection from "../goals/GoalsSection.tsx";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
 import DivergingBars from "../../components/viz/DivergingBars.tsx";
+import DayLine from "../../components/viz/DayLine.tsx";
 import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { effortValue } from "../activity/bestEfforts.ts";
 import { useLoad } from "./metric/useLoad.ts";
 import { getEnergyBalance } from "../food/api.ts";
 import type { EnergyBalanceData } from "../food/types.ts";
 import { localToday } from "../body/api.ts";
+import { shiftDate } from "../food/timeline.ts";
+import { getHeartRateDay, type GetHeartRateDayOutput } from "../health/api.ts";
+import { getZones } from "../zones/api.ts";
+import { zoneColourVar, ZONE_NAMES } from "../zones/zones.ts";
+import { dayLabel } from "./pages/shared.ts";
 import { METRICS, SECTIONS, metricPath, type MetricDef } from "./metrics.ts";
 import { useOverview, type Overview } from "./useOverview.ts";
 import type { OverviewFoodDay } from "./api.ts";
@@ -34,12 +40,28 @@ const LOADING_PERIOD: Record<string, string> = {
     lifts: t("Est. 1RM, 6 months"), workouts: t("Last 8 weeks"), volume: t("Last 8 weeks"), muscles: t("Sets a week, 4 weeks"), effort: t("Avg RIR, 8 weeks"),
     load: t("Fitness, 8 weeks"), weight: t("Last 30 days"), "body-fat": t("Last readings"), calories: t("Last 7 days"), protein: t("Last 7 days"),
     macros: t("Avg, last 7 days"), "protein-per-kg": t("Last 7 days"), expenditure: t("Last 8 weeks"), "energy-balance": t("Per day, 8 weeks"), sleep: t("Last 7 nights"),
-    hrv: t("Last 7 days"), "resting-hr": t("Last 7 days"), "heart-rate": t("Last 7 days"), "vo2-max": t("Last 90 days"), spo2: t("Last 7 days"), "respiratory-rate": t("Last 7 days"), steps: t("Last 7 days"), cardio: t("Distance, 8 weeks"), routes: t("Every GPS track"), gear: t("Shoes, bike, belt"),
+    hrv: t("Last 7 days"), "resting-hr": t("Last 7 days"), "heart-rate": t("Today"), "vo2-max": t("Last 90 days"), spo2: t("Last 7 days"), "respiratory-rate": t("Last 7 days"), steps: t("Last 7 days"), cardio: t("Distance, 8 weeks"), routes: t("Every GPS track"), gear: t("Shoes, bike, belt"),
     "best-efforts": t("From your GPS activities"),
 };
 
+/** The heart-rate day the tile draws, and the zone bounds that colour it. */
+interface HeartDay { day: string; readings: GetHeartRateDayOutput; bounds: number[] | null }
+
+const SLOT_MIN = 5;
+
+/** The latest day with readings, midnight to midnight, like the day view it opens. */
+function heartTile({ day, readings, bounds }: HeartDay): Tile {
+    const bySlot = new Map(readings.slots.map(s => [s.minute / SLOT_MIN, s.bpm]));
+    return {
+        period: day === localToday() ? t("Today") : dayLabel(day), to: `${metricPath("heart-rate")}?range=1D&day=${day}`,
+        chart: <DayLine values={Array.from({ length: Math.round(readings.minutes / SLOT_MIN) }, (_, i) => bySlot.get(i) ?? null)}
+            zones={bounds ? { bounds, colors: ZONE_NAMES.map((_, i) => zoneColourVar(i)) } : undefined} />,
+        value: readings.avgBpm == null ? undefined : one(readings.avgBpm), unit: t("bpm avg"),
+    };
+}
+
 /** What each metric's tile shows: a mini chart of its recent past and one number. Undefined while it loads. */
-function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: EnergyBalanceData | null | undefined): Tile | undefined {
+function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: EnergyBalanceData | null | undefined, heart: HeartDay | null | undefined): Tile | undefined {
     // Doors to a page of their own: nothing to wait for.
     if (m.key === "routes") return { period: t("Every GPS track"), chart: null, empty: t("Open the map") };
     if (m.key === "gear") return { period: t("Shoes, bike, belt"), chart: null, empty: t("See what each item did") };
@@ -148,6 +170,7 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: E
         }
         case "heart-rate": case "vo2-max": case "spo2": case "respiratory-rate": {
             if (!health) return undefined;
+            if (m.key === "heart-rate" && heart !== null) return heart && heartTile(heart);
             const [series, unit, decimals] = m.key === "heart-rate" ? [health.heartRate, t("bpm avg"), 0] as const
                 : m.key === "vo2-max" ? [health.vo2Max, "ml/kg/min", 1] as const
                 : m.key === "spo2" ? [health.spO2, "%", 1] as const
@@ -169,6 +192,23 @@ function tileFor(m: MetricDef, o: Overview | undefined, hide: boolean, energy: E
     }
 }
 
+/**
+ * The day the heart-rate tile draws, under the same keys as the day view, so opening it asks for nothing new.
+ * Undefined while it loads; null without a day to draw (no readings this week, or the request failed): the tile then
+ * shows the week's averages.
+ */
+function useHeartDay(o: Overview | undefined, today: string): HeartDay | null | undefined {
+    const week = o?.health?.heartRate ?? [];
+    const last = week.reduce<number>((b, v, i) => (v != null ? i : b), -1);
+    const day = last < 0 ? null : shiftDate(today, last - week.length + 1);
+    const readings = useLoad(day ? `hr-day:${day}` : null, () => getHeartRateDay(day!));
+    const zones = useLoad(day ? "hr-zones" : null, getZones);
+    if (!day || readings.error) return null;
+    if (!readings.data || zones.loading) return undefined;
+    if (readings.data.slots.length < 2) return null;
+    return { day, readings: readings.data, bounds: zones.data ? zones.data.zones?.upperBounds ?? zones.data.automatic.upperBounds : null };
+}
+
 /** Insights: every metric as a tile, grouped. Each opens its own graph. */
 function InsightsIndexPage() {
     const o = useOverview();
@@ -177,6 +217,7 @@ function InsightsIndexPage() {
     const showEnergy = preferences.modules.nutrition && preferences.feedback.energyBalance;
     const today = localToday();
     const { data: balance } = useLoad(showEnergy ? `energy-balance:${today}:8` : null, () => getEnergyBalance(today, today, 8));
+    const heart = useHeartDay(o, today);
     const sections = SECTIONS.filter(s => !s.module || preferences.modules[s.module]);
 
     return (
@@ -189,7 +230,7 @@ function InsightsIndexPage() {
                         <TileGrid>
                             {METRICS.filter(m => m.section === s.key && (!m.module || preferences.modules[m.module])
                                 && (m.key !== "energy-balance" || preferences.feedback.energyBalance)).map(m => {
-                                const entry = tileFor(m, o, hide, balance);
+                                const entry = tileFor(m, o, hide, balance, heart);
                                 return (
                                     <div key={m.key} className="ui-tile-cell ui-tile-cell-metric">
                                         {entry ? <MetricTile title={entry.title ?? m.title} period={entry.period} chart={entry.chart} value={entry.value} unit={entry.unit} empty={entry.empty} to={entry.to ?? metricPath(m.key)} />

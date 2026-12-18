@@ -36,6 +36,12 @@ export function dateTicks(from: number, to: number, count = 5): number[] {
     return ticks;
 }
 
+/** A label every so many of `count` points, at most five: steps that land on round times for five-minute slots (15 min, 1 h, 6 h). */
+export function tickStep(count: number, most = 5): number {
+    const steps = [1, 2, 3, 6, 12, 24, 36, 72, 144];
+    return steps.find(s => count / s <= most) ?? Math.ceil(count / most);
+}
+
 /** "8 Dec" for short spans, "Dec" for long ones, with the year on the first tick of a year: "Jan ’26". */
 export function dateTickLabel(t: number, prev: number | undefined, span: number): string {
     const d = new Date(t);

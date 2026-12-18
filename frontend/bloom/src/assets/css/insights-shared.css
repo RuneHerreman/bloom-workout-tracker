@@ -15,12 +15,12 @@
     --trend-down: #b8452a;
 }
 
-/* Not on metric pages: a heart-rate line needs the app's own, clearly different zone colours. */
-.insights-page, .dashboard, .insights-index {
+/* Not on metric pages or the overview: a heart-rate line needs the app's own, clearly different zone colours. */
+.insights-page, .dashboard {
     --zone-1: #f0a07a; --zone-2: #e7804f; --zone-3: #d95926; --zone-4: #b3441a; --zone-5: #86300f;
 }
 
-.dark .insights-page, .dark .dashboard, .dark .insights-index {
+.dark .insights-page, .dark .dashboard {
     --zone-1: #9a3f18; --zone-2: #bd4d1e; --zone-3: #e2652f; --zone-4: #ee8a5c; --zone-5: #f6b08c;
 }
 

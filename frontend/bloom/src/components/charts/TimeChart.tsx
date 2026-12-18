@@ -1,6 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { compactNumber, dateTickLabel, dateTicks, niceScale } from "./axis.ts";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { compactNumber, dateTickLabel, dateTicks, niceScale, tickStep } from "./axis.ts";
+import { useEasedRange } from "./motion.ts";
 import { nearestWithData, stepWithData } from "./nearest.ts";
+import { RotateCcw } from "../icons/index.tsx";
+import Button from "../ui/Button.tsx";
+import { locale, t as tr } from "../../i18n/index.ts";
+import ActivityRow, { type ActivitySpan } from "./ActivityRow.tsx";
 import "./charts.css";
 
 export interface ChartSeries {
@@ -61,23 +66,59 @@ interface TimeChartProps {
     onOpen?: (index: number) => void;
     /** Numbered pins on points of the first series (the sets on a heart-rate trace); `active` is the one being placed. */
     markers?: { index: number; label: string; active?: boolean }[];
+    /** The day's sleep and sessions as a row of lines and icons above the plot, in the points' `t` units. */
+    activities?: ActivitySpan[];
+    /** A point's own label ("06:35"): new axis labels when zoomed into a chart with its own `ticks`. */
+    pointLabel?: (index: number) => string;
+    /** Zoom held by the page (indexes into `points`, fractions while the strip is dragged), so it can put "Reset zoom" in its own controls. Without
+     *  `onZoom` the chart keeps it and shows its own reset. */
+    zoom?: [number, number] | null;
+    onZoom?: (zoom: [number, number] | null) => void;
 }
 
 const PAD = { top: 12, right: 44, bottom: 26, left: 4 };
 const MAX_BAR = 44;
 /** With more points than this, a line keeps no dots (only the selected one). */
 const DOT_LIMIT = 16;
+/** Zooming with a mouse: a press that moves this far is a drag across, not a click. (Touch zooms with the strip.) */
+const DRAG_PX = 6;
+/** A zoomed window shows at least this many points. */
+const MIN_ZOOM = 3;
+/** Room above the plot for the activity row (icons over their lines). */
+const ACTIVITY_ROOM = 30;
+
+interface Drag { anchor: number; x: number; active: boolean }
 
 /**
  * The one chart of Insights: time across, one value scale, lines, dots and bars from the same baseline. Press and drag
  * (or hover, or arrow keys) picks a point; the page's header shows it. Thin marks, a hairline grid, values on the right.
+ * Dragging across with a mouse zooms into that stretch (touch zooms with the page's zoom strip); double-click, Escape
+ * or "Reset zoom" zooms out.
  */
-function TimeChart({ points, span, series, target, selected, onSelect, label, height = 224, invert, fromZero, hideValues, focus = null, ticks, onOpen, markers }: TimeChartProps) {
+function TimeChart({ points: allPoints, span, series, target, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, zoom, onZoom }: TimeChartProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
     const pressed = useRef(false);
     const zoneId = useId();
     const downX = useRef(0);
+    const drag = useRef<Drag | null>(null);
+    const svgRef = useRef<SVGSVGElement>(null);
+    // The zoomed window, as indexes into all points; the brush is the stretch being dragged, in shown indexes.
+    const [ownView, setOwnView] = useState<[number, number] | null>(null);
+    const view = onZoom ? zoom ?? null : ownView;
+    const setView = useCallback((v: [number, number] | null) => (onZoom ? onZoom(v) : setOwnView(v)), [onZoom]);
+    const [brush, setBrush] = useState<[number, number] | null>(null);
+    // One point more on each side of the window: the line runs on to the plot's edges, where it's clipped.
+    const offset = view ? Math.max(0, Math.floor(view[0]) - 1) : 0;
+    const points = view ? allPoints.slice(offset, Math.ceil(view[1]) + 2) : allPoints;
+    /** The shown points whose middle is inside the window: what can be picked. */
+    const [first, last] = view ? [Math.max(0, Math.ceil(view[0] - 0.5) - offset), Math.min(points.length - 1, Math.floor(view[1] + 0.5) - offset)] : [0, points.length - 1];
+    const local = (i: number | null) => (i == null || i - offset < first || i - offset > last ? null : i - offset);
+    const selected = local(selectedAll);
+    const focus = local(focusAll);
+    const onSelect = useCallback((i: number | null) => onSelectAll(i == null ? null : i + offset), [onSelectAll, offset]);
+    const onOpen = onOpenAll ? (i: number) => onOpenAll(i + offset) : undefined;
+    const markers = markersAll?.flatMap(m => (local(m.index) == null ? [] : [{ ...m, index: m.index - offset }]));
 
     useLayoutEffect(() => {
         const el = boxRef.current;
@@ -90,13 +131,33 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     // A new range or bucket makes the old index meaningless (keyed on the data's shape, not its identity).
     const shape = `${points.length}:${points[0]?.t ?? ""}:${points[points.length - 1]?.t ?? ""}:${span}`;
     useEffect(() => { onSelect(null); }, [shape, onSelect]);
+    // Other data (another day, range or bucket) starts zoomed out.
+    const fullShape = `${allPoints.length}:${allPoints[0]?.t ?? ""}:${allPoints[allPoints.length - 1]?.t ?? ""}:${span}`;
+    useEffect(() => { setView(null); setBrush(null); }, [fullShape, setView]);
+    // Let go anywhere (off the chart, outside the window): a drag never stays half-made.
+    useEffect(() => {
+        // The chart's own pointerup runs first (React's listener sits below the window), so a finished zoom is already done.
+        const end = () => { if (drag.current) { drag.current = null; setBrush(null); } };
+        window.addEventListener("pointerup", end);
+        window.addEventListener("pointercancel", end);
+        window.addEventListener("blur", end);
+        return () => { window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); window.removeEventListener("blur", end); };
+    }, []);
 
     const n = points.length;
-    const t0 = n ? points[0].t : 0;
-    const t1 = n ? points[n - 1].t + span : 1;
+    /** The moment at a (fractional) index into all points; past the last one, the end of its bucket. */
+    const timeAt = (i: number) => {
+        const k = Math.min(allPoints.length - 1, Math.max(0, Math.floor(i)));
+        return allPoints[k].t + (i - k) * ((allPoints[k + 1]?.t ?? allPoints[k].t + span) - allPoints[k].t);
+    };
+    const t0 = !n ? 0 : view ? timeAt(view[0]) : points[0].t;
+    const t1 = !n ? 1 : view ? timeAt(view[1] + 1) : points[n - 1].t + span;
     const plotW = Math.max(1, width - PAD.left - PAD.right);
-    const plotH = height - PAD.top - PAD.bottom;
+    const padTop = activities?.length ? PAD.top + ACTIVITY_ROOM : PAD.top;
+    const plotH = height - padTop - PAD.bottom;
     const xOf = (t: number) => PAD.left + ((t + span / 2 - t0) / (t1 - t0)) * plotW;
+    /** The left edge of a moment, not the middle of its slot: where a shaded stretch starts or ends. */
+    const edgeOf = (t: number) => PAD.left + ((Math.min(t1, Math.max(t0, t)) - t0) / (t1 - t0)) * plotW;
 
     // Values per stack (bars on top of each other) and loose values, for the scale.
     const stacks = new Map<string, ChartSeries[]>();
@@ -112,10 +173,13 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
     if (hasBars || fromZero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
     else { const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.02 || 1; lo -= pad; hi += pad; }
-    const scale = niceScale(lo, hi);
+    const nice = niceScale(lo, hi);
+    // Zoomed, the scale eases to what the window needs instead of jumping while it's dragged along.
+    const [scaleLo, scaleHi] = useEasedRange(nice.lo, nice.hi, view != null);
+    const scale = { lo: scaleLo, hi: scaleHi, ticks: nice.ticks.filter(v => v >= scaleLo - 1e-6 && v <= scaleHi + 1e-6) };
     const yOf = (v: number) => {
         const f = (v - scale.lo) / (scale.hi - scale.lo || 1);
-        return PAD.top + (invert ? f : 1 - f) * plotH;
+        return padTop + (invert ? f : 1 - f) * plotH;
     };
     const base = yOf(Math.max(scale.lo, Math.min(0, scale.hi)));
 
@@ -128,6 +192,11 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     const groupW = Math.min(MAX_BAR * barGroups.length, slot * 0.7);
     const barW = Math.max(1.5, groupW / Math.max(1, barGroups.length) - (barGroups.length > 1 ? 2 : 0));
 
+    // Zoomed into a chart with its own labels: a label every so many points, always on the same ones, so they slide along
+    // with the data when the window moves.
+    const every = tickStep(last - first + 1);
+    const ticks = !ticksAll || !view || !pointLabel ? ticksAll?.filter(k => k.t >= t0 && k.t < t1)
+        : points.flatMap((p, i) => (i < first || i > last || (i + offset) % every ? [] : [{ t: p.t, label: pointLabel(i + offset) }]));
     const dated = n && !ticks ? dateTicks(t0, t1) : [];
     const xTicks = ticks
         ? ticks.map(k => ({ x: xOf(k.t), label: k.label }))
@@ -138,13 +207,51 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     const keys = series.map(s => s.key);
     const nearest = (clientX: number) => {
         const box = boxRef.current?.getBoundingClientRect();
-        return !box || !n ? null : nearestWithData(points, i => xOf(points[i].t), clientX - box.left, keys);
+        if (!box || !n) return null;
+        const i = nearestWithData(points.slice(first, last + 1), k => xOf(points[k + first].t), clientX - box.left, keys);
+        return i == null ? null : i + first;
     };
     const pick = (clientX: number) => onSelect(nearest(clientX));
-    const onPointerDown = (e: PointerEvent) => { pressed.current = true; downX.current = e.clientX; pick(e.clientX); };
-    const onPointerMove = (e: PointerEvent) => { if (e.pointerType === "mouse" || pressed.current) pick(e.clientX); };
+    /** The shown point nearest an x, data or not: where a zoom starts and ends. */
+    const indexAt = (clientX: number) => {
+        const box = boxRef.current?.getBoundingClientRect();
+        if (!box || !n) return 0;
+        const x = clientX - box.left;
+        let best = first;
+        points.forEach((p, i) => { if (i >= first && i <= last && Math.abs(xOf(p.t) - x) < Math.abs(xOf(points[best].t) - x)) best = i; });
+        return best;
+    };
+    /** A shown point's name for the zoom label: its own label ("06:35") or its date. */
+    const labelOf = (i: number) => pointLabel?.(i + offset)
+        ?? new Date(points[i].t).toLocaleDateString(locale(), { day: "numeric", month: "short" });
+    const endDrag = () => { drag.current = null; setBrush(null); };
+    const zoomTo = (a: number, b: number) => {
+        const [from, to] = a < b ? [a, b] : [b, a];
+        if (to - from + 1 >= MIN_ZOOM && to - from + 1 < last - first + 1) setView([from + offset, to + offset]);
+    };
+    const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+        pressed.current = true; downX.current = e.clientX; pick(e.clientX);
+        if (e.pointerType !== "mouse" || e.button !== 0) return;
+        try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
+        drag.current = { anchor: indexAt(e.clientX), x: e.clientX, active: false };
+    };
+    const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+        const d = drag.current;
+        if (d && !d.active && Math.abs(e.clientX - d.x) > DRAG_PX) d.active = true;
+        if (d?.active) { setBrush([d.anchor, indexAt(e.clientX)]); onSelect(null); return; }
+        if (e.pointerType === "mouse" || pressed.current) pick(e.clientX);
+    };
     const release = () => { pressed.current = false; onSelect(null); };
-    const onPointerUp = (e: PointerEvent) => {
+    const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
+        try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* the pointer is already gone */ }
+        const d = drag.current;
+        if (d?.active) {
+            zoomTo(d.anchor, indexAt(e.clientX));
+            endDrag();
+            pressed.current = false;
+            return;
+        }
+        endDrag();
         const i = pressed.current && Math.abs(e.clientX - downX.current) < 6 ? nearest(e.clientX) : null;
         if (e.pointerType !== "mouse") release(); else pressed.current = false;
         if (i != null) onOpen?.(i);
@@ -153,14 +260,15 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
         if (!n) return;
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
-            onSelect(stepWithData(points, selected, e.key === "ArrowLeft" ? -1 : 1, keys));
+            const next = stepWithData(points.slice(first, last + 1), selected == null ? null : selected - first, e.key === "ArrowLeft" ? -1 : 1, keys);
+            onSelect(next == null ? null : next + first);
         } else if (e.key === "Enter" && selected != null) onOpen?.(selected);
-        else if (e.key === "Escape") onSelect(null);
+        else if (e.key === "Escape") { if (selected == null && view) setView(null); else onSelect(null); }
     };
 
     // A vertical gradient with hard edges at the zone bounds, so one path takes every zone's colour.
     const zoneStops = ({ bounds, colors }: NonNullable<ChartSeries["zones"]>) => {
-        const edges = bounds.map(b => Math.min(1, Math.max(0, (yOf(b + 0.5) - PAD.top) / plotH))).reverse();
+        const edges = bounds.map(b => Math.min(1, Math.max(0, (yOf(b + 0.5) - padTop) / plotH))).reverse();
         const top = [...colors].reverse();
         return top.flatMap((color, i) => [
             <stop key={`${i}a`} offset={i === 0 ? 0 : edges[i - 1]} stopColor={color} />,
@@ -208,103 +316,137 @@ function TimeChart({ points, span, series, target, selected, onSelect, label, he
     };
 
     return (
-        <div ref={boxRef} className="tchart" style={{ height }} tabIndex={0} role="img" aria-label={label}
-            onKeyDown={onKey} onBlur={() => onSelect(null)}>
-            {width > 0 && (
-                <svg width={width} height={height} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-                    onPointerUp={onPointerUp}
-                    onPointerCancel={release} onPointerLeave={e => { if (e.pointerType === "mouse") release(); }}>
-                    {scale.ticks.map(v => (
-                        <g key={v}>
-                            <line x1={PAD.left} x2={PAD.left + plotW} y1={yOf(v)} y2={yOf(v)} className="tchart-grid" />
-                            {!hideValues && <text x={width - 2} y={yOf(v)} dy="0.32em" textAnchor="end" className="tchart-axis">{compactNumber(v)}</text>}
-                        </g>
-                    ))}
-                    {xTicks.map((k, i) => (
-                        <text key={i} x={k.x} y={height - 6} textAnchor="middle" className="tchart-axis">{k.label}</text>
-                    ))}
-                    {mark != null && points[mark] && (
-                        <line x1={xOf(points[mark].t)} x2={xOf(points[mark].t)} y1={PAD.top} y2={PAD.top + plotH} className="tchart-cursor" />
-                    )}
-
-                    {/* Bars on their own scale, behind everything else. */}
-                    {behindSeries.map(s => points.map((p, i) => {
-                        const v = p.values[s.key];
-                        if (v == null || v <= 0) return null;
-                        const bottom = PAD.top + plotH;
-                        const r = Math.min(3, behindW / 2);
-                        const top = bottom - Math.max(r, (v / behindMax) * plotH * 0.6);
-                        const x = xOf(p.t) - behindW / 2;
-                        return (
-                            <path key={`bh-${s.key}-${i}`} className={mark != null && mark !== i ? "tchart-behind tchart-dim" : "tchart-behind"} fill={s.color}
-                                d={`M${x},${bottom}V${top + r}Q${x},${top} ${x + r},${top}H${x + behindW - r}Q${x + behindW},${top} ${x + behindW},${top + r}V${bottom}Z`} />
-                        );
-                    }))}
-
-                    {/* Bars: each stack (or loose bar series) is a group side by side in the slot. */}
-                    {points.map((p, i) => barGroups.map((g, gi) => {
-                        const left = xOf(p.t) - groupW / 2 + gi * (groupW / barGroups.length) + (barGroups.length > 1 ? 1 : 0);
-                        const members = barSeries.filter(s => (s.stack ?? s.key) === g);
-                        const dim = mark != null && mark !== i;
-                        let up = 0;
-                        const visible = members.filter(s => (p.values[s.key] ?? 0) !== 0);
-                        return (
-                            <g key={`${i}-${g}`} className={dim ? "tchart-dim" : undefined}>
-                                {members.map(s => {
-                                    const v = p.values[s.key];
-                                    if (v == null || v === 0) return null;
-                                    if (v < 0) return bar(left, base, yOf(v), s.negativeColor ?? s.color, s.key, "bottom");
-                                    const isTop = visible[visible.length - 1] === s;
-                                    // A 2px surface gap between stacked segments.
-                                    const yBottom = yOf(up) - (up > 0 ? 2 : 0);
-                                    up += v;
-                                    return bar(left, yOf(up), yBottom, s.color, s.key, isTop ? "top" : "none");
-                                })}
+        // The chart is one image to a screen reader, so what can be pressed sits beside it, not inside.
+        <div className="tchart-box">
+            {view && !onZoom && (
+                <Button variant="soft" size="sm" className="tchart-reset" icon={<RotateCcw size={14} aria-hidden />}
+                    onClick={() => setView(null)}>{tr("Reset zoom")}</Button>
+            )}
+            <div ref={boxRef} className="tchart" style={{ height }} tabIndex={0} role="img" aria-label={label}
+                onKeyDown={onKey} onBlur={() => onSelect(null)}>
+                {width > 0 && (
+                    <svg ref={svgRef} width={width} height={height} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+                        onPointerUp={onPointerUp} onDoubleClick={() => setView(null)}
+                        onPointerCancel={() => { endDrag(); release(); }}
+                        onPointerLeave={e => { if (e.pointerType === "mouse" && !drag.current?.active) release(); }}>
+                        {scale.ticks.map(v => (
+                            <g key={v}>
+                                <line x1={PAD.left} x2={PAD.left + plotW} y1={yOf(v)} y2={yOf(v)} className="tchart-grid" />
+                                {!hideValues && <text x={width - 2} y={yOf(v)} dy="0.32em" textAnchor="end" className="tchart-axis">{compactNumber(v)}</text>}
                             </g>
-                        );
-                    }))}
+                        ))}
+                        {xTicks.map((k, i) => (
+                            <text key={i} x={k.x} y={height - 6} textAnchor="middle" className="tchart-axis">{k.label}</text>
+                        ))}
+                        {mark != null && points[mark] && (
+                            <line x1={xOf(points[mark].t)} x2={xOf(points[mark].t)} y1={padTop} y2={padTop + plotH} className="tchart-cursor" />
+                        )}
 
-                    {target != null && (
-                        <g>
-                            <line x1={PAD.left} x2={PAD.left + plotW} y1={yOf(target)} y2={yOf(target)} className="tchart-target" />
-                        </g>
-                    )}
+                        {view && <clipPath id={`${zoneId}plot`}><rect x={PAD.left} y={0} width={plotW} height={padTop + plotH + 2} /></clipPath>}
+                        <g clipPath={view ? `url(#${zoneId}plot)` : undefined}>
+                            {/* Bars on their own scale, behind everything else. */}
+                            {behindSeries.map(s => points.map((p, i) => {
+                                const v = p.values[s.key];
+                                if (v == null || v <= 0) return null;
+                                const bottom = padTop + plotH;
+                                const r = Math.min(3, behindW / 2);
+                                const top = bottom - Math.max(r, (v / behindMax) * plotH * 0.6);
+                                const x = xOf(p.t) - behindW / 2;
+                                return (
+                                    <path key={`bh-${s.key}-${i}`} className={mark != null && mark !== i ? "tchart-behind tchart-dim" : "tchart-behind"} fill={s.color}
+                                        d={`M${x},${bottom}V${top + r}Q${x},${top} ${x + r},${top}H${x + behindW - r}Q${x + behindW},${top} ${x + behindW},${top + r}V${bottom}Z`} />
+                                );
+                            }))}
 
-                    {series.map(s => s.band && <path key={`b-${s.key}`} d={bandPath(s.band)} fill="var(--chart-1-wash)" className="tchart-band" />)}
-                    {series.filter(s => s.kind === "line" && s.area).map(s => <path key={`a-${s.key}`} d={areaPath(s)} fill="var(--chart-1-wash)" />)}
-                    {series.filter(s => s.kind === "dots").map(s => points.map((p, i) => p.values[s.key] == null ? null : (
-                        <circle key={`${s.key}-${i}`} cx={xOf(p.t)} cy={yOf(p.values[s.key]!)} r={s.quiet ? 2.5 : 3.5}
-                            fill={s.color} className={s.quiet ? "tchart-quiet" : "tchart-dot"} />
-                    )))}
-                    {series.filter(s => s.kind === "line").map(s => (
-                        <g key={`l-${s.key}`}>
-                            {s.zones && (
-                                <linearGradient id={`${zoneId}${s.key}`} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={PAD.top} y2={PAD.top + plotH}>
-                                    {zoneStops(s.zones)}
-                                </linearGradient>
+                            {/* Bars: each stack (or loose bar series) is a group side by side in the slot. */}
+                            {points.map((p, i) => barGroups.map((g, gi) => {
+                                const left = xOf(p.t) - groupW / 2 + gi * (groupW / barGroups.length) + (barGroups.length > 1 ? 1 : 0);
+                                const members = barSeries.filter(s => (s.stack ?? s.key) === g);
+                                const dim = mark != null && mark !== i;
+                                let up = 0;
+                                const visible = members.filter(s => (p.values[s.key] ?? 0) !== 0);
+                                return (
+                                    <g key={`${i}-${g}`} className={dim ? "tchart-dim" : undefined}>
+                                        {members.map(s => {
+                                            const v = p.values[s.key];
+                                            if (v == null || v === 0) return null;
+                                            if (v < 0) return bar(left, base, yOf(v), s.negativeColor ?? s.color, s.key, "bottom");
+                                            const isTop = visible[visible.length - 1] === s;
+                                            // A 2px surface gap between stacked segments.
+                                            const yBottom = yOf(up) - (up > 0 ? 2 : 0);
+                                            up += v;
+                                            return bar(left, yOf(up), yBottom, s.color, s.key, isTop ? "top" : "none");
+                                        })}
+                                    </g>
+                                );
+                            }))}
+
+                            {target != null && (
+                                <g>
+                                    <line x1={PAD.left} x2={PAD.left + plotW} y1={yOf(target)} y2={yOf(target)} className="tchart-target" />
+                                </g>
                             )}
-                            <path d={linePath(s)} fill="none" stroke={s.zones ? `url(#${zoneId}${s.key})` : s.color} className={s.dashed ? "tchart-line tchart-dashed" : "tchart-line"} />
-                            {(n <= DOT_LIMIT && !s.dashed ? points.map((_, i) => i) : mark != null ? [mark] : []).map(i => {
-                                const v = points[i]?.values[s.key];
-                                return v == null ? null : (
-                                    <circle key={i} cx={xOf(points[i].t)} cy={yOf(v)} r={mark === i ? 4.5 : 2.75} fill={colorOf(s, v)} className={mark === i ? "tchart-dot" : "tchart-dot tchart-dot-small"} />
+
+                            {series.map(s => s.band && <path key={`b-${s.key}`} d={bandPath(s.band)} fill="var(--chart-1-wash)" className="tchart-band" />)}
+                            {series.filter(s => s.kind === "line" && s.area).map(s => <path key={`a-${s.key}`} d={areaPath(s)} fill="var(--chart-1-wash)" />)}
+                            {series.filter(s => s.kind === "dots").map(s => points.map((p, i) => p.values[s.key] == null ? null : (
+                                <circle key={`${s.key}-${i}`} cx={xOf(p.t)} cy={yOf(p.values[s.key]!)} r={s.quiet ? 2.5 : 3.5}
+                                    fill={s.color} className={s.quiet ? "tchart-quiet" : "tchart-dot"} />
+                            )))}
+                            {series.filter(s => s.kind === "line").map(s => (
+                                <g key={`l-${s.key}`}>
+                                    {s.zones && (
+                                        <linearGradient id={`${zoneId}${s.key}`} gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={padTop} y2={padTop + plotH}>
+                                            {zoneStops(s.zones)}
+                                        </linearGradient>
+                                    )}
+                                    <path d={linePath(s)} fill="none" stroke={s.zones ? `url(#${zoneId}${s.key})` : s.color} className={s.dashed ? "tchart-line tchart-dashed" : "tchart-line"} />
+                                    {(last - first < DOT_LIMIT && !s.dashed ? points.map((_, i) => i) : mark != null ? [mark] : []).map(i => {
+                                        const v = points[i]?.values[s.key];
+                                        return v == null ? null : (
+                                            <circle key={i} cx={xOf(points[i].t)} cy={yOf(v)} r={mark === i ? 4.5 : 2.75} fill={colorOf(s, v)} className={mark === i ? "tchart-dot" : "tchart-dot tchart-dot-small"} />
+                                        );
+                                    })}
+                                </g>
+                            ))}
+                            {markers?.map(m => {
+                                const v = points[m.index]?.values[series[0]?.key];
+                                if (v == null) return null;
+                                const x = xOf(points[m.index].t), y = yOf(v);
+                                return (
+                                    <g key={m.label} className={`tchart-pin${m.active ? " active" : ""}`} aria-hidden>
+                                        <line x1={x} x2={x} y1={y - 4} y2={y - 12} />
+                                        <circle cx={x} cy={y - 20} r={8} />
+                                        <text x={x} y={y - 20} textAnchor="middle" dominantBaseline="central">{m.label}</text>
+                                    </g>
                                 );
                             })}
                         </g>
-                    ))}
-                    {markers?.map(m => {
-                        const v = points[m.index]?.values[series[0]?.key];
-                        if (v == null) return null;
-                        const x = xOf(points[m.index].t), y = yOf(v);
-                        return (
-                            <g key={m.label} className={`tchart-pin${m.active ? " active" : ""}`} aria-hidden>
-                                <line x1={x} x2={x} y1={y - 4} y2={y - 12} />
-                                <circle cx={x} cy={y - 20} r={8} />
-                                <text x={x} y={y - 20} textAnchor="middle" dominantBaseline="central">{m.label}</text>
-                            </g>
-                        );
-                    })}
-                </svg>
+                        {brush && points[brush[0]] && points[brush[1]] && (() => {
+                            // What stays is sharp; the rest dims under a veil, two hairline edges and the span's start and end on top.
+                            const [a, b] = brush[0] < brush[1] ? brush : [brush[1], brush[0]];
+                            const x = edgeOf(points[a].t), x2 = edgeOf(points[b].t + span);
+                            const text = `${labelOf(a)} – ${labelOf(b)}`;
+                            const w = text.length * 6.2 + 16;
+                            const lx = Math.min(Math.max(PAD.left, (x + x2) / 2 - w / 2), PAD.left + plotW - w);
+                            return (
+                                <g className="tchart-brush" aria-hidden>
+                                    <rect x={PAD.left} y={padTop} width={Math.max(0, x - PAD.left)} height={plotH} className="tchart-veil" />
+                                    <rect x={x2} y={padTop} width={Math.max(0, PAD.left + plotW - x2)} height={plotH} className="tchart-veil" />
+                                    <line x1={x} x2={x} y1={padTop} y2={padTop + plotH} className="tchart-brush-edge" />
+                                    <line x1={x2} x2={x2} y1={padTop} y2={padTop + plotH} className="tchart-brush-edge" />
+                                    <rect x={lx} y={padTop + 4} width={w} height={20} rx={10} className="tchart-brush-pill" />
+                                    <text x={lx + w / 2} y={padTop + 14} textAnchor="middle" dominantBaseline="central" className="tchart-brush-text">{text}</text>
+                                </g>
+                            );
+                        })()}
+                    </svg>
+                )}
+            </div>
+            {width > 0 && activities && activities.length > 0 && (
+                <ActivityRow style={{ left: 0, right: 0, top: PAD.top - 6, height: ACTIVITY_ROOM }} items={activities
+                    .map(a => ({ ...a, left: edgeOf(a.start), width: edgeOf(a.end) - edgeOf(a.start) }))
+                    .filter(a => a.width > 0.5)} />
             )}
         </div>
     );

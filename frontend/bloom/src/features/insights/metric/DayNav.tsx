@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "../../../components/icons/index.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import { DateSheet } from "../../../components/ui/DatePicker.tsx";
@@ -13,7 +13,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
  * Which day the 1D view shows: the steps back and forward together on the left, the day in the middle (it opens a
  * calendar), and "Today" on the right when you're elsewhere. Nothing lies past today.
  */
-function DayNav({ day, today, onDay }: { day: string; today: string; onDay: (d: string) => void }) {
+/** `extra` sits next to "Today" (the chart's "Reset zoom"). */
+function DayNav({ day, today, onDay, extra }: { day: string; today: string; onDay: (d: string) => void; extra?: ReactNode }) {
     const input = useRef<HTMLInputElement>(null);
     const pick = useRef<HTMLSpanElement>(null);
     // A phone's own date wheel; elsewhere Bloom's calendar under the day.
@@ -42,6 +43,7 @@ function DayNav({ day, today, onDay }: { day: string; today: string; onDay: (d: 
                 )}
             </span>
             <span className="metric-day-end">
+                {extra}
                 {day < today && <Button variant="soft" size="sm" onClick={() => onDay(today)}>{t("Today")}</Button>}
             </span>
         </div>

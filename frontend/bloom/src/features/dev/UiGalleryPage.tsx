@@ -41,6 +41,8 @@ import ChangeArrow from "../../components/ui/ChangeArrow.tsx";
 import Segmented from "../../components/general/Segmented.tsx";
 import Skeleton, { SkeletonChart, SkeletonText } from "../../components/general/Skeleton.tsx";
 import TimeChart, { type ChartPoint, type ChartSeries } from "../../components/charts/TimeChart.tsx";
+import type { ActivitySpan } from "../../components/charts/ActivityRow.tsx";
+import ZoomStrip from "../../components/charts/ZoomStrip.tsx";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
 import TargetBar from "../../components/viz/TargetBar.tsx";
@@ -125,6 +127,35 @@ function ChartCardDemo({ kind }: { kind: "weight" | "macros" }) {
             <Legend items={weight
                 ? [{ label: "Trend", color: "var(--chart-1)" }, { label: "Weigh-ins", color: "var(--chart-1)" }, { label: "Goal 80 kg", color: "var(--chart-target)", dashed: true }]
                 : [{ label: "Protein", color: "var(--macro-protein)" }, { label: "Fat", color: "var(--macro-fat)" }, { label: "Carbs", color: "var(--macro-carbs)" }]} />
+        </Card>
+    );
+}
+
+/** A day of heart rate in five-minute slots with its activity row, and the zoom strip under it: drag a grip, the window, or tap a mark. */
+const HR_DAY: ChartPoint[] = Array.from({ length: 288 }, (_, i) => {
+    const h = i / 12, run = h >= 17 && h < 18.25;
+    return { t: i, values: { v: Math.round(h < 7 || h > 23 ? 52 + 3 * Math.sin(i / 5) : run ? 145 + 10 * Math.sin(i / 3) : 72 + 8 * Math.sin(i / 9)) } };
+});
+const HR_ACTIVITIES: ActivitySpan[] = [
+    { key: "n1", kind: "sleep", start: 0, end: 84, label: "Sleep, 23:20 to 07:00", href: "/insights/sleep" },
+    { key: "w1", kind: "strength", start: 132, end: 150, label: "Push, 11:00 to 12:30", href: "/logbook" },
+    { key: "r1", kind: "cardio", start: 204, end: 219, label: "Run, 17:00 to 18:15" },
+    { key: "n2", kind: "sleep", start: 278, end: 288, label: "Sleep, 23:10 to 06:50" },
+];
+const slotTime = (i: number) => `${String(Math.floor(i / 12)).padStart(2, "0")}:${String((i % 12) * 5).padStart(2, "0")}`;
+const HR_SERIES: ChartSeries[] = [{ key: "v", label: "Heart rate", kind: "line", color: "var(--chart-1)", gaps: true }];
+
+function ZoomDemo() {
+    const [sel, setSel] = useState<number | null>(null);
+    const [zoom, setZoom] = useState<[number, number] | null>([195, 228]);
+    const select = useCallback((i: number | null) => setSel(i), []);
+    const onZoom = useCallback((z: [number, number] | null) => setZoom(z), []);
+    return (
+        <Card>
+            <TimeChart points={HR_DAY} span={1} series={HR_SERIES} selected={sel} onSelect={select} label="Heart rate, a day"
+                activities={HR_ACTIVITIES} zoom={zoom} onZoom={onZoom} pointLabel={slotTime}
+                ticks={[0, 72, 144, 216].map(i => ({ t: i, label: slotTime(i) }))} />
+            <ZoomStrip points={HR_DAY} valueKey="v" view={zoom ?? [0, 287]} onView={setZoom} labelOf={slotTime} activities={HR_ACTIVITIES} step={3} min={6} />
         </Card>
     );
 }
@@ -434,6 +465,10 @@ function UiGalleryPage() {
                         <ChartCardDemo kind="weight" />
                         <ChartCardDemo kind="macros" />
                     </div>
+                </Demo>
+
+                <Demo name="ActivityRow · ZoomStrip" note="a day's sleep and sessions above the chart (each icon opens it); the strip under a zoomed chart: grips, drag the window, tap a mark to zoom to it">
+                    <ZoomDemo />
                 </Demo>
 
                 <Demo name="Skeleton" note="shown after ~200 ms; no shimmer under reduced motion">

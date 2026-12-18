@@ -1,7 +1,10 @@
 import { useCallback, useState, type ReactNode } from "react";
 import DayNav from "./DayNav.tsx";
 import PeriodNav from "./PeriodNav.tsx";
+import { RotateCcw, ZoomIn } from "../../../components/icons/index.tsx";
+import ZoomStrip from "../../../components/charts/ZoomStrip.tsx";
 import TimeChart from "../../../components/charts/TimeChart.tsx";
+import Button from "../../../components/ui/Button.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import DataTable, { type Columns } from "../../../components/ui/DataTable.tsx";
 import Card from "../../../components/ui/Card.tsx";
@@ -58,8 +61,21 @@ const DATA_COLUMNS: Columns<DataRow> = [
  * One metric, MacroFactor-style: the range's average and change on top (a point's value while you scrub), the chart,
  * range and averaging, then what the marks mean, a few facts and the numbers themselves.
  */
+/** Charts with at least this many points can zoom (a day of heart rate, a year of weigh-ins); fewer show everything anyway. */
+const ZOOM_MIN_POINTS = 48;
+
 function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, children, chart }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
+    // Zoom: the magnifier opens the strip under the chart on a window; reset closes it. Dragging across the chart with a
+    // mouse zooms too, and opens the strip on what you picked.
+    const [zoom, setZoom] = useState<[number, number] | null>(null);
+    const onZoom = useCallback((z: [number, number] | null) => setZoom(z), []);
+    const n = model.points.length;
+    const zoomable = !chart && !model.loading && !model.error && !model.empty && n >= ZOOM_MIN_POINTS;
+    const zoomButton = !zoomable ? null : zoom
+        ? <Button variant="soft" size="sm" iconOnly label={t("Reset zoom")} icon={<RotateCcw size={16} aria-hidden />} onClick={() => setZoom(null)} />
+        : <Button variant="ghost" size="sm" iconOnly label={t("Zoom")} icon={<ZoomIn size={16} aria-hidden />}
+            onClick={() => setZoom(model.zoomStart ?? [Math.floor(n * 0.75), n - 1])} />;
     const select = useCallback((i: number | null) => setSelected(i), []);
 
     const headAt = (i: number) => {
@@ -91,8 +107,9 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                             side={head.diff ? { ...head.diff, tone: head.diff.tone === "neutral" ? undefined : head.diff.tone } : undefined} />
                     </div>
 
-                    {isDay && <DayNav day={shownDay} today={today} onDay={onDay} />}
-                    {!isDay && shown && onWindowEnd && <PeriodNav range={range} from={shown.from} to={shown.to} today={today} onEnd={onWindowEnd} />}
+                    {isDay && <DayNav day={shownDay} today={today} onDay={onDay} extra={zoomButton} />}
+                    {!isDay && shown && onWindowEnd && <PeriodNav range={range} from={shown.from} to={shown.to} today={today} onEnd={onWindowEnd} extra={zoomButton} />}
+                    {!isDay && !(shown && onWindowEnd) && zoomButton && <div className="metric-day"><span /><span /><span className="metric-day-end">{zoomButton}</span></div>}
 
                     {model.error ? <p className="metric-empty">{model.error}</p>
                         : model.loading ? <div className="metric-chart-skeleton skeleton" aria-label={t("Loading")} />
@@ -101,9 +118,14 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                         : (
                             <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target}
                                 invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
-                                focus={focus} ticks={model.ticks} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
+                                focus={focus} ticks={model.ticks} activities={model.activities} pointLabel={model.ticks ? (i => headAt(i).label) : undefined} zoom={zoom} onZoom={onZoom} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
                                 label={t("{title}, {value}. Use the arrow keys to read each point.", { title, value: BUCKET_LABEL[model.bucket].toLowerCase() })} />
                         )}
+                    {zoomable && zoom && model.series[0] && (
+                        <ZoomStrip points={model.points} valueKey={model.series[0].key} view={zoom} onView={setZoom}
+                            labelOf={i => headAt(i).label} activities={model.activities} step={model.zoomStep ?? 1}
+                            min={Math.max(3, (model.zoomStep ?? 1) * 2)} />
+                    )}
 
                     {model.legend.length > 0 && (
                         <Legend items={model.legend.map(l => ({ label: l.label, color: l.color, dashed: l.kind === "target", hint: l.note }))} />
