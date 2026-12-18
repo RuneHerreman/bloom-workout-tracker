@@ -7,10 +7,10 @@ import { useLoad } from "./metric/useLoad.ts";
 
 export type InsightOutcome = "Strength" | "Volume" | "RunningPace";
 
-/** What a page shows: these outcomes (all when left out), and only this topic (any when left out). */
+/** What a page shows: these outcomes (all when left out), and only this topic or these topics (any when left out). */
 export interface InsightFilter {
     outcomes?: InsightOutcome[];
-    topic?: InsightTopic;
+    topic?: InsightTopic | InsightTopic[];
 }
 
 /** Insights and Training science are both on. */
@@ -24,7 +24,8 @@ function useAssociations(filter: InsightFilter) {
     const on = useInsightsOn();
     const { preferences, loaded } = usePreferences();
     const muted = preferences.feedback.mutedInsightTopics;
-    const live = on && !(filter.topic && muted.includes(filter.topic));
+    const topics = filter.topic ? [filter.topic].flat() : [];
+    const live = on && !(topics.length > 0 && topics.every(x => muted.includes(x)));
     const path = associationsPath(localToday());
     const { data, loading } = useLoad(live ? path : null, () => getAssociations(localToday()), () => peekSeries<GetAssociationsOutput>(path));
     const waiting = !loaded && preferences.feedback.insights && preferences.modules.trainingScience;
@@ -32,7 +33,7 @@ function useAssociations(filter: InsightFilter) {
 }
 
 const matches = (x: { outcome: string; topic: InsightTopic | null }, f: InsightFilter) =>
-    (!f.outcomes || (f.outcomes as string[]).includes(x.outcome)) && (!f.topic || x.topic === f.topic);
+    (!f.outcomes || (f.outcomes as string[]).includes(x.outcome)) && (!f.topic || (x.topic != null && [f.topic].flat().includes(x.topic)));
 
 /** The insights for a filter, the surest first, without muted topics. */
 export function pickInsights(a: AssociationsData | null, filter: InsightFilter, muted: InsightTopic[]): InsightData[] {

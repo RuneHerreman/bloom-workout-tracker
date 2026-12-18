@@ -52,7 +52,7 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**
 
-- `InsightNotes` (a lift's page, cardio, the sleep page, dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
+- `InsightNotes` (a lift's page, cardio, the sleep, HRV, resting HR, nutrition and load pages (`topic`: Sleep, Hrv, Nutrition, Load + CheckIn), dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
 - **One look everywhere** (#309): the cards are the kit's `InsightNote`, `InsightNoteGone`, `InsightReach` and `InsightStack`
   (`components/ui/InsightNote.tsx`, `/dev/ui`); `InsightNotes` only adds the data and the feedback. No per-page styling.
 - **Per page**: `InsightNotes page outcomes? topic? max reach? daysNeeded?`. `topic` shows only that topic (`/insights/sleep`: `Sleep`),
