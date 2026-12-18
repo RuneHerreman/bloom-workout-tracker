@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Pencil } from "lucide-react";
 import type { FoodData, NutrientsData, NutritionTargetsData, RecentFoodData, RecipeData, ServingSizeData } from "../types.ts";
-import { gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
+import { defaultServing, gramsFor, nutrientsFor, parseAmount, type AmountUnit } from "../foodMath.ts";
 import AmountFields from "./AmountFields.tsx";
 import NewPortionFields from "./NewPortionFields.tsx";
 import FoodDetail, { RoundAction } from "./FoodDetail.tsx";
@@ -36,7 +36,7 @@ interface AmountFormProps {
 
 /** A food: its numbers for the amount picked, what that does to the day, and a bottom bar with the amount and the two actions. */
 function AmountForm({ food, last, busy, plate, error: plateError, day, targets, date, onAdd, onLog, onAddPortion, onEdit, onBack, picking }: AmountFormProps) {
-    const first = food.servings[0];
+    const first = defaultServing(food.servings);
     const lastServing = last?.servingName ? food.servings.find(s => s.name === last.servingName) : undefined;
     const [unit, setUnit] = useState<AmountUnit>(
         lastServing ? { kind: "serving", serving: lastServing } : last ? { kind: "grams" } : first ? { kind: "serving", serving: first } : { kind: "grams" });

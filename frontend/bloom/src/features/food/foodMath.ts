@@ -56,6 +56,16 @@ export function gramsFor(quantity: number, unit: AmountUnit): number {
     return unit.kind === "grams" ? quantity : round1(quantity * unit.serving.grams);
 }
 
+const MEASURES = ["cup", "tbsp", "tsp", "oz", "ml", "pint", "bowl", "glass", "mug", "pack", "package", "can"];
+
+/**
+ * The portion the amount opens on: one of the thing itself ("1 wrap", "≈ 1 cherry tomato", "1 medium") before a measure
+ * ("1 cup, sliced"), so "6" means six tomatoes, not six cups. A food with only measures opens on the first one.
+ */
+export function defaultServing(servings: readonly ServingSizeData[]): ServingSizeData | undefined {
+    return servings.find(s => !MEASURES.some(m => new RegExp(`\\b${m}\\b`, "i").test(s.name))) ?? servings[0];
+}
+
 /** The server's limits for a food's portions (Food.MaxServings, ServingSize). */
 export const MAX_PORTIONS = 10;
 export const MAX_PORTION_NAME = 40;
