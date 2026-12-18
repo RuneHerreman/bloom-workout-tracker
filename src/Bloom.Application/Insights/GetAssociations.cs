@@ -65,10 +65,11 @@ public sealed record DetectableInsight(
 /// <param name="Points">The days behind it, oldest first.</param>
 /// <param name="Weeks">How many weekly looks in a row it passed, at least 2 and at most 8.</param>
 /// <param name="Steady">It passed 8 weeks in a row; otherwise it's an early sign.</param>
+/// <param name="Exaggeration">It only just passed, so it's probably this many times too big (from 1.25; 3 means 3 or more); null when it's clear.</param>
 public sealed record InsightData(
     string Outcome, string Predictor, double Effect, double Low, double High, string Unit, bool Better,
     double? Step, string? StepUnit, int Days, int? GroupDays, DateOnly From, DateOnly To, string Method,
-    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points, int Weeks, bool Steady);
+    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points, int Weeks, bool Steady, double? Exaggeration);
 
 /// <summary>One training day, with the predictor and the performance.</summary>
 /// <param name="X">Two groups: 1 if the predictor is true that day, else 0. Otherwise how far it was from its own trend, in <see cref="InsightData.StepUnit"/>.</param>
@@ -489,7 +490,7 @@ public class GetAssociations(
             slope?.Step, slope is null ? null : StepUnit(slope.Key),
             a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : a.Outcome == Volume ? VolumeMethod : StrengthMethod,
             Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))],
-            a.Weeks, a.Weeks >= InsightEngine.SteadyWeeks);
+            a.Weeks, a.Weeks >= InsightEngine.SteadyWeeks, a.Exaggeration);
 
         static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
         double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);

@@ -264,6 +264,8 @@ export interface InsightData {
     weeks: number;
     /** Passed 8 weeks in a row; otherwise an early sign. */
     steady: boolean;
+    /** It only just passed, so probably this many times too big (from 1.25; 3 means 3 or more); null when clear. */
+    exaggeration: number | null;
 }
 
 export interface AssociationsData {

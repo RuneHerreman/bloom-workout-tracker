@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { InsightData } from "../api.ts";
-import { CAVEAT, evidence, EXPLANATION, groups, headline, inGroup, outcomeAxis, predictorText, signedValue, standingText } from "../insightText.ts";
+import { CAVEAT, evidence, EXPLANATION, groups, headline, inGroup, outcomeAxis, predictorText, signedValue, standingText, tooBigText } from "../insightText.ts";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
 import "../../../components/ui/ui.css";
@@ -30,6 +30,7 @@ function InsightEvidence({ insight: i, onClose }: { insight: InsightData; onClos
                 </dl>
                 <p className="insight-evidence-text">{EXPLANATION}</p>
                 <p className="insight-evidence-text">{standingText(i)}</p>
+                {i.exaggeration != null && <p className="insight-evidence-text">{tooBigText(i)}</p>}
                 <p className="insight-evidence-text">{CAVEAT}</p>
                 <Link className="ui-note-link" to={`/methods#${i.method}`}>{t("Read the full method")}</Link>
             </div>

@@ -3692,6 +3692,8 @@ export interface components {
             /** Format: int32 */
             weeks: number | string;
             steady: boolean;
+            /** Format: double */
+            exaggeration: null | number | string;
         };
         InsightDismissalBody: {
             /** Format: double */

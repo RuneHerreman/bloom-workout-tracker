@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { InsightData } from "./api.ts";
-import { CAVEAT, detectableText, evidence, EXPLANATION, groups, headline, knows, outcomeAxis, predictorText, workoutNote } from "./insightText.ts";
+import { CAVEAT, detectableText, evidence, EXPLANATION, groups, headline, knows, outcomeAxis, predictorText, tooBigText, workoutNote } from "./insightText.ts";
 
 const insight = (o: Partial<InsightData> = {}): InsightData => ({
     outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
     days: 60, groupDays: 24, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "Hrv", useful: null,
-    points: [{ date: "2026-12-01", x: 1, y: 3 }, { date: "2026-12-04", x: 1, y: 1 }, { date: "2026-12-07", x: 0, y: -1 }], weeks: 8, steady: true, ...o,
+    points: [{ date: "2026-12-01", x: 1, y: 3 }, { date: "2026-12-04", x: 1, y: 1 }, { date: "2026-12-07", x: 0, y: -1 }], weeks: 8, steady: true, exaggeration: null, ...o,
 });
 
 const PREDICTORS = ["HrvVsNormal", "RestingHrVsNormal", "SleepLastNight", "SleepThreeNights", "CheckInFatigue", "CheckInSleepQuality",
@@ -43,9 +43,15 @@ describe("insight copy", () => {
             .toBe("With each extra hour of sleep the night before: about ±7 s/km");
     });
 
+    it("says a size that only just passed is probably smaller, and nothing for a clear one", () => {
+        expect(tooBigText(insight({ exaggeration: 1.7 }))).toBe("It only just passed, so the real size is probably about 40% smaller.");
+        expect(tooBigText(insight({ exaggeration: 3 }))).toBe("It only just passed, so the real size is probably much smaller.");
+        expect(tooBigText(insight())).toBeNull();
+    });
+
     it("never says one thing brings about the other", () => {
         const causal = /\b(caus\w*|because|due to|thanks to|leads? to|led to|results? in|makes?|made|improv\w*|boost\w*|increas\w*|decreas\w*|reduc\w*|helps?|hurts?|effects? of|affects?|impact\w*|so you (should|can)|should)\b/i;
-        const copy = [EXPLANATION, CAVEAT, ...["Within", "Above", "Below", null].flatMap(hrv => [2, -2, 0].map(percent => workoutNote({ exerciseId: "x", percent, spread: 3, days: 9, hrv }, "Squat")))];
+        const copy = [EXPLANATION, CAVEAT, tooBigText(insight({ exaggeration: 1.5 }))!, tooBigText(insight({ exaggeration: 3 }))!, ...["Within", "Above", "Below", null].flatMap(hrv => [2, -2, 0].map(percent => workoutNote({ exerciseId: "x", percent, spread: 3, days: 9, hrv }, "Squat")))];
         for (const predictor of PREDICTORS) for (const outcome of ["Strength", "Volume", "RunningPace"]) for (const better of [true, false]) {
             const i = insight({ predictor, outcome, better, step: 1 });
             expect(knows(i), predictor).toBe(true);

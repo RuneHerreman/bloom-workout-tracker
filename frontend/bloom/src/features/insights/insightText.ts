@@ -65,6 +65,13 @@ export const standingText = (i: InsightData) => i.steady
     ? t("Steady: it has stood out every week for {weeks} weeks or more, which chance alone rarely does.", { weeks: i.weeks })
     : t("An early sign: it has stood out {weeks} weeks in a row. After 8 weeks it's steady; until then it's more often a fluke.", { weeks: i.weeks });
 
+/** "It only just passed, so the real size is probably about 40% smaller." Null when it's clear. */
+export function tooBigText(i: InsightData): string | null {
+    if (i.exaggeration == null) return null;
+    if (i.exaggeration >= 3) return t("It only just passed, so the real size is probably much smaller.");
+    return t("It only just passed, so the real size is probably about {value}% smaller.", { value: Math.round((1 - 1 / i.exaggeration) * 10) * 10 });
+}
+
 /** "Early sign · 90% interval 2.1 to 5.8% stronger · 60 training days" */
 export function evidence(i: InsightData): string {
     const [from, to] = [Math.abs(i.low), Math.abs(i.high)].sort((a, b) => a - b);

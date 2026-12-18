@@ -57,6 +57,11 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   `(z(1 − α/2) + z(0.8)) × noise / Sxx × step, the noise growing with the effect`, α = q / tested (so on the careful side; `/methods#insights-detectable`).
   `AssociationsData.Detectable`, shown per outcome and topic on the pages that show notes (`InsightNotes reach`); none for NotEnoughData
   or a pair that has an insight. Tested by `InsightEngineTests` (analytic value, 70-90% power).
+- **Probably smaller** (#314): only what passes is shown, so a size that only just passed is overstated (Gelman and Carlin 2014,
+  type M). `InsightEngine.Exaggeration`: the real z δ with δ + φ(c − δ) / (1 − Φ(c − δ)) = the z seen, c the z of the
+  Benjamini–Hochberg threshold applied (Zhong and Prentice 2008); `InsightData.Exaggeration` = z / δ from 1.25, capped at 3, else null.
+  Only a sentence in "How do we know?" (`tooBigText`); the number shown isn't shrunk. Simulated (`FixedWeek`): a real 0.5%/h sleep
+  link shown is flagged for 70%, 1.5%/h for 0%.
 - Off topics (`MutedInsightTopics`) and modules aren't tested at all, which also leaves the others more power.
 
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**
