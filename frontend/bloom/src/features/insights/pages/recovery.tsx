@@ -168,7 +168,7 @@ export function HrvMetric({ def }: { def: MetricDef }) {
         kind: "line", format: v => fmt(v), unit: "ms", upIsGood: true,
         legend: "HRV (RMSSD)", note: t("Higher than your normal usually means you've recovered well."), empty: noSource,
     }), [p, data, loading, error, from]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="hrv" topic="Hrv" max={2} reach />} />;
 }
 
 export function RestingHrMetric({ def }: { def: MetricDef }) {
@@ -179,7 +179,7 @@ export function RestingHrMetric({ def }: { def: MetricDef }) {
         kind: "line", format: v => fmt(v), unit: "bpm", upIsGood: false,
         legend: t("Resting heart rate"), note: t("Lower than your normal usually means good fitness and recovery."), empty: noSource,
     }), [p, data, loading, error, from]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="resting-hr" topic="Hrv" max={2} reach />} />;
 }
 
 export function HeartRateMetric({ def }: { def: MetricDef }) {
