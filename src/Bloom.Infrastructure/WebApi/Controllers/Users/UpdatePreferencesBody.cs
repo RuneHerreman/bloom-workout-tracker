@@ -65,6 +65,7 @@ public sealed record LoggingAidPatch(
     [property: Range(0, 23)] int? FoodTimelineFrom = null,
     [property: Range(0, 23)] int? FoodTimelineTo = null,
     [property: Range(0, 6)] int? MealsPerDay = null,
+    [property: MaxLength(40)] string? FoodCountry = null,
     bool? WaterTracking = null,
     [property: Range(500, 6000)] int? WaterGoalMl = null);
 

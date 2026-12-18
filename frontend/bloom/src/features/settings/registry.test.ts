@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyPatch, withDefaults } from "./api.ts";
 import { DEFAULT_PREFERENCES } from "./defaults.ts";
+import { FOOD_REGIONS } from "./foodRegions.ts";
 import { SETTINGS, SETTING_GROUPS, isOn, patchFor, readSetting } from "./registry.ts";
 
 const allKeys = Object.entries(DEFAULT_PREFERENCES)
@@ -33,6 +34,13 @@ describe("settings registry", () => {
 
     it("food timeline: 06:00 to 23:00 by default", () => {
         expect([DEFAULT_PREFERENCES.loggingAids.foodTimelineFrom, DEFAULT_PREFERENCES.loggingAids.foodTimelineTo]).toEqual([6, 23]);
+    });
+
+    it("food region: Bloom default, and every pickable region is a known country", () => {
+        expect(DEFAULT_PREFERENCES.loggingAids.foodCountry).toBe("");
+        const def = SETTINGS.find(s => s.key === "foodCountry")!;
+        expect(def.options!.slice(1).map(o => o.value)).toEqual(FOOD_REGIONS.map(r => r.tag));
+        expect(patchFor(def, "en:france")).toEqual({ loggingAids: { foodCountry: "en:france" } });
     });
 
     it("patches one setting without touching the others", () => {

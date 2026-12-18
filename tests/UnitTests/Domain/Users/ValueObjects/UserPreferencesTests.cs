@@ -178,6 +178,7 @@ public sealed class UserPreferencesTests
         {
             bool b => !b,
             PromptFrequency f => f == PromptFrequency.Never ? PromptFrequency.Always : PromptFrequency.Never,
+            string when name == nameof(UserPreferences.FoodCountry) => "en:france",
             int meals when name == nameof(UserPreferences.MealsPerDay) => meals + 4,
             int water when name == nameof(UserPreferences.WaterGoalMl) => water + 500,
             int hour => name == nameof(UserPreferences.FoodTimelineFrom) ? hour + 1 : hour - 1,
