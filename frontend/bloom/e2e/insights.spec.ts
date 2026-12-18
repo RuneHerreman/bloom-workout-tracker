@@ -306,13 +306,13 @@ test.describe("insight notes", () => {
         await checkPage(page, "/insights/lifts", info, async p => {
             if (allOff(info.project.name)) {
                 await settle(p);
-                await expect(p.locator(".insight-note")).toHaveCount(0);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
                 expect(asked).toEqual([]);
                 return;
             }
-            await expect(p.locator(".insight-note")).toHaveCount(2);
-            await expect(p.locator(".insight-note").first()).toContainText("your lifts were 4% stronger on average");
-            await expect(p.locator(".insight-note").first()).toContainText("Early sign · 90% interval 2.1 to 5.8% stronger · 40 training days");
+            await expect(p.locator(".ui-note")).toHaveCount(2);
+            await expect(p.locator(".ui-note").first()).toContainText("your lifts were 4% stronger on average");
+            await expect(p.locator(".ui-note").first()).toContainText("Early sign · 90% interval 2.1 to 5.8% stronger · 40 training days");
         });
     });
 
@@ -336,7 +336,25 @@ test.describe("insight notes", () => {
         await page.goto("/insights/lifts");
         await expect.poll(() => asked.length).toBeGreaterThan(0);
         await settle(page);
-        await expect(page.locator(".insight-notes")).toHaveCount(0);
+        await expect(page.locator(".ui-notes")).toHaveCount(0);
+    });
+
+    // #309: a topic's own page shows only that topic's notes, last on the page.
+    test("/insights/sleep (sleep insight)", async ({ page }, info) => {
+        const asked = await mock(page, [insight, slope]);
+        await checkPage(page, "/insights/sleep", info, async p => {
+            if (allOff(info.project.name)) {
+                await settle(p);
+                await expect(p.locator(".ui-note")).toHaveCount(0);
+                expect(asked).toEqual([]);
+                return;
+            }
+            const notes = p.getByRole("region", { name: "What goes together with your performance" });
+            await expect(notes.locator(".ui-note")).toHaveCount(1);
+            await expect(notes).toContainText("Early sign");
+            await expect(notes.getByRole("button", { name: "How do we know?" })).toBeVisible();
+            await expect(p.locator(".metric-body > :last-child")).toHaveClass(/ui-notes/);
+        });
     });
 
     test("dismissing hides it and offers the topic", async ({ page }, info) => {

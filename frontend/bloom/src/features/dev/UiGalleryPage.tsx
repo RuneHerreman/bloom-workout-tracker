@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Copy, Download, Dumbbell, Moon, Pencil, Plus, Settings2, Sun, Trash2, Upload } from "../../components/icons/index.tsx";
+import { ChevronDown, Copy, Download, Dumbbell, Moon, Pencil, Plus, Ruler, Settings2, Sun, Trash2, Upload } from "../../components/icons/index.tsx";
 import Button from "../../components/ui/Button.tsx";
 import Tooltip from "../../components/ui/Tooltip.tsx";
 import Checkbox from "../../components/ui/Checkbox.tsx";
@@ -13,6 +13,7 @@ import Combobox from "../../components/ui/Combobox.tsx";
 import Switch from "../../components/ui/Switch.tsx";
 import SettingRow from "../../components/ui/SettingRow.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
+import InsightNote, { InsightNoteGone, InsightNoteLink, InsightReach, InsightThumbs } from "../../components/ui/InsightNote.tsx";
 import Toolbar, { SearchField } from "../../components/ui/Toolbar.tsx";
 import Stepper from "../../components/ui/Stepper.tsx";
 import Badge from "../../components/ui/Badge.tsx";
@@ -69,6 +70,24 @@ function Demo({ name, note, children }: { name: string; note?: string; children:
             <h3 className="gallery-demo-name">{name}{note && <span>{note}</span>}</h3>
             {children}
         </section>
+    );
+}
+
+function InsightNotesDemo() {
+    const [useful, setUseful] = useState<boolean | null>(null);
+    const [gone, setGone] = useState(false);
+    return (
+        <div className="ui-notes">
+            {gone
+                ? <InsightNoteGone actions={<InsightNoteLink onClick={() => setGone(false)}>Undo</InsightNoteLink>}>Hidden until it changes.</InsightNoteGone>
+                : <InsightNote meta="Early sign · 90% interval 1 to 3% stronger · 40 training days" onDismiss={() => setGone(true)} dismissLabel="Dismiss this insight"
+                    actions={<><InsightNoteLink aria-haspopup="dialog">How do we know?</InsightNoteLink><InsightThumbs value={useful} onChange={setUseful} /></>}>
+                    After an hour more sleep, your lifts were 2% stronger on average.
+                </InsightNote>}
+            <InsightReach icon={<Ruler size={16} />} label="What your data could have shown" title="Nothing found yet. The smallest link that would show:"
+                items={["After an hour more sleep: about ±3%", "Training later than usual: about ±4%"]} />
+            <InsightReach title="Insights can start after 6 more training days." />
+        </div>
     );
 }
 
@@ -358,6 +377,10 @@ function FormsDemo() {
                 <Card>
                     <EmptyState variant="block" icon={<Dumbbell size={20} />} action={<button type="button" className="gallery-btn">Log a workout</button>}>No workouts in December yet</EmptyState>
                 </Card>
+            </Demo>
+
+            <Demo name="InsightNote / InsightReach / InsightStack" note="every page's notes: a finding, dismissed, nothing found, days still needed. InsightStack holds the block's last height while loading">
+                <InsightNotesDemo />
             </Demo>
         </>
     );

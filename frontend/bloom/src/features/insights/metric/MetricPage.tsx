@@ -45,6 +45,8 @@ interface MetricPageProps {
     controls?: ReactNode;
     /** A panel of its own, before the facts (e.g. race predictions). */
     children?: ReactNode;
+    /** The page's insight notes (`InsightNotes`): always last, so when they arrive nothing under them moves. */
+    insights?: ReactNode;
     /** A chart of its own instead of the time chart (a night's stages); its points are the model's points. */
     chart?: (pick: { selected: number | null; onSelect: (i: number | null) => void; label: string }) => ReactNode;
 }
@@ -64,7 +66,7 @@ const DATA_COLUMNS: Columns<DataRow> = [
 /** Charts with at least this many points can zoom (a day of heart rate, a year of weigh-ins); fewer show everything anyway. */
 const ZOOM_MIN_POINTS = 48;
 
-function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, children, chart }: MetricPageProps) {
+function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, onBucket, day, today, onDay, window: shown, onWindowEnd, picker, controls, children, insights, chart }: MetricPageProps) {
     const [selected, setSelected] = useState<number | null>(null);
     // Zoom: the magnifier opens the strip under the chart on a window; reset closes it. Dragging across the chart with a
     // mouse zooms too, and opens the strip on what you picked.
@@ -158,6 +160,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                     </Card>
                 )}
 
+                {insights}
             </div>
         </div>
     );

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import Vo2EstimateCard from "../components/Vo2EstimateCard.tsx";
+import InsightNotes from "../components/InsightNotes.tsx";
 import { getVo2MaxEstimate } from "../api.ts";
 import { getHealth, peekHealth, type HealthData } from "../../health/api.ts";
 import { shiftDate } from "../../food/timeline.ts";
@@ -156,7 +157,7 @@ export function SleepMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { data, loading, error, from } = useHealth(p);
     const model = useMemo(() => sleepModel(p, data, loading, error, from), [p, data, loading, error, from]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="sleep" topic="Sleep" max={2} reach />} />;
 }
 
 export function HrvMetric({ def }: { def: MetricDef }) {

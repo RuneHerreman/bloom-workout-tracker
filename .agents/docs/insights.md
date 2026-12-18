@@ -46,14 +46,20 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   (`HoursAwakeSpikeTests`), so it can't be told apart from `LaterThanUsual`. Don't add it without new evidence.
 - **Detectable effect** (#249): every tested pair without an insight gets the smallest effect it could have found at 80% power,
   `(z(1 − α/2) + z(0.8)) × noise / Sxx × step, the noise growing with the effect`, α = q / tested (so on the careful side; `/methods#insights-detectable`).
-  `AssociationsData.Detectable`, shown per topic on the Training and Cardio pages (`DetectableNotes`); none for NotEnoughData
+  `AssociationsData.Detectable`, shown per outcome and topic on the pages that show notes (`InsightNotes reach`); none for NotEnoughData
   or a pair that has an insight. Tested by `InsightEngineTests` (analytic value, 70-90% power).
 - Off topics (`MutedInsightTopics`) and modules aren't tested at all, which also leaves the others more power.
 
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**
 
-- `InsightNotes` (a lift's page, cardio, dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
-- **Not enough data yet**: the Training page says how many training days are still needed (`DetectableNotes`, `useDaysNeeded`).
+- `InsightNotes` (a lift's page, cardio, the sleep page, dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
+- **One look everywhere** (#309): the cards are the kit's `InsightNote`, `InsightNoteGone`, `InsightReach` and `InsightStack`
+  (`components/ui/InsightNote.tsx`, `/dev/ui`); `InsightNotes` only adds the data and the feedback. No per-page styling.
+- **Per page**: `InsightNotes page outcomes? topic? max reach? daysNeeded?`. `topic` shows only that topic (`/insights/sleep`: `Sleep`),
+  and with the topic muted nothing is fetched. On a metric page it goes in `MetricPage`'s `insights` slot, which is always last.
+- **No layout shift**: `InsightStack` keeps the height the block had on that page last time while it loads (`useRememberedHeight`,
+  `insights.<page>`), nothing when it was empty; last on the page, so what it shows never pushes anything.
+- **Not enough data yet**: the Training page says how many training days are still needed (`InsightNotes daysNeeded`, `useDaysNeeded`).
 - **Copy** lives in `features/insights/insightText.ts` and never says one thing brings about the other; a test checks every
   sentence for causal words. A new predictor needs words there and a topic in `GetAssociations.Topics`.
 - **Dismissed** = hidden until the effect leaves the interval it had then, per unit of the predictor. Filtered on the server.

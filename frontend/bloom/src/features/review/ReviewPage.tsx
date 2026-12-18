@@ -218,7 +218,7 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
                     )}
                 </div>
             </div>
-            {recent && <InsightNotes max={2} />}
+            {recent && <InsightNotes page="review" max={2} />}
             <p className="review-foot">
                 {t("Weeks run Monday to Sunday (UTC), compared with the week before and the four before that.")}{" "}
                 <Link to={`/year/${monday.getFullYear()}`} className="review-link">{t("See your {value} in review", { value: monday.getFullYear() })}</Link>
