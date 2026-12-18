@@ -133,6 +133,13 @@ public class GetAssociations(
             [.. (result.Detectable ?? []).Select(d => Detectable(d, thisWeek.Predictors, thisWeek.Pace))]));
     }
 
+    /// <summary>
+    /// Metres per heartbeat rises with pace alone, so a run that was just easier read as fitness: with fitness unchanged and
+    /// runs 3% faster per hour slept, 82% of simulated people got a running insight. No running insights until the measure
+    /// accounts for effort (resting and maximum heart rate); the code stays, so they can come back.
+    /// </summary>
+    internal static bool RunningPaused => true;
+
     /// <summary>The engine on the year up to and including <paramref name="to"/>, as if nothing came after.</summary>
     private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace)> Analyse(User user, DateOnly to, CancellationToken ct)
     {
@@ -141,7 +148,7 @@ public class GetAssociations(
         var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
             .Where(s => s.Day <= to).ToList();
         var zone = LocalDays.ZoneOf(user);
-        var runs = p.CardioModule ? await Runs(user.Id, from, to, zone, ct) : [];
+        var runs = p.CardioModule && !RunningPaused ? await Runs(user.Id, from, to, zone, ct) : [];
 
         Outcome strength = new(Strength, StrengthSeries(sets));
         Outcome running = new(RunningPace, RunningSeries(runs, zone));
@@ -159,13 +166,20 @@ public class GetAssociations(
         // Heat only matters to what is done outside: the runs' own weather (#94).
         List<Predictor> heat = p.MutedInsightTopics.Contains(InsightTopic.Weather) ? [] : [ApparentTemperature(runs, zone)];
 
-        // The usual time differs between lifting and running, so each outcome has its own.
-        var result = InsightEngine.Find(
+        // With weight suggestions on, a low readiness day holds the suggested weight back, and the lighter set then reads as
+        // a weaker day: 91% of simulated people who followed it got "about 1% weaker" with their strength unchanged. Only a
+        // lift with reps in reserve logged tells a held-back set from a weak one, so only those are asked about it.
+        var low = p.AdjustedWeightSuggestions ? shared.Find(x => x.Key == SessionReadinessLow) : null;
+        var rirLogged = sets.GroupBy(s => s.ExerciseId).Where(RirIsLogged).Select(g => g.Key).ToHashSet();
+        List<(Outcome, List<Predictor>)> questions =
         [
-            (strength, [.. shared, .. food, LaterThanUsual(liftedAt)]),
+            // The usual time differs between lifting and running, so each outcome has its own.
+            (strength, [.. shared.Where(x => x != low), .. food, LaterThanUsual(liftedAt)]),
             (running, [.. shared, .. heat, LaterThanUsual(runs.Select(r => LocalDays.ToLocal(r.StartedAt, zone)))]),
             (volume, [.. food.Where(f => f.Key != NutritionPredictors.ProteinWeek)]),
-        ], adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
+        ];
+        if (low is not null) questions.Add((new Outcome(Strength, StrengthSeries(sets.Where(s => rirLogged.Contains(s.ExerciseId)))), [low]));
+        var result = InsightEngine.Find(questions, adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
         return (result, [.. shared, .. food, .. heat], pace);
@@ -231,9 +245,11 @@ public class GetAssociations(
     private static IEnumerable<TrainingSetData> NearFailure(IEnumerable<TrainingSetData> lift)
     {
         var sets = lift.ToList();
-        var logged = sets.Where(s => s.Rir is not null).Select(s => s.Day).Distinct().Count();
-        return logged >= MinSeriesDays ? sets.Where(s => s.Rir is <= MaxRir) : sets;
+        return RirIsLogged(sets) ? sets.Where(s => s.Rir is <= MaxRir) : sets;
     }
+
+    /// <summary>Reps in reserve are logged on enough days of a lift to go by.</summary>
+    private static bool RirIsLogged(IEnumerable<TrainingSetData> lift) => lift.Where(s => s.Rir is not null).Select(s => s.Day).Distinct().Count() >= MinSeriesDays;
 
     /// <summary>Per lift: the day's working weight times reps.</summary>
     private static List<PerformanceSeries> VolumeSeries(IEnumerable<TrainingSetData> sets) =>

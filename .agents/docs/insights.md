@@ -36,6 +36,12 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   (`NearFailure`); otherwise every set counts. `GetWorkoutInsight` uses the same series.
 - **Low readiness days** (#254): `SessionReadinessLow`, grouped, topic `Readiness`: the `GetSessionReadiness` rule (objective Low
   via `GetReadiness.From`, or the check-in clearly below normal) asked of every training day. Needs 8 low and 8 other days.
+- **Held-back weights**: with weight suggestions on, a low readiness day holds the suggested weight back and the lighter set reads
+  as a weaker day (91% of simulated people who followed it got "about 1% weaker", strength unchanged; 0% with RIR logged). So then
+  `SessionReadinessLow` is only asked of the lifts with RIR logged (`RirIsLogged`), as a question of its own.
+- **Running is paused** (`GetAssociations.RunningPaused`): metres per heartbeat rises with pace alone, so a run that was just easier
+  read as fitness (82% of simulated people got a running insight with fitness unchanged). Runs aren't fetched and the running
+  tests are skipped; the code stays until the measure accounts for effort (resting and maximum heart rate).
 - **No time-awake predictor** (#252): hours awake and the time of the session go together with a correlation above 0.7 (when sessions are as steady as the wake time it can drop to 0.6)
   (`HoursAwakeSpikeTests`), so it can't be told apart from `LaterThanUsual`. Don't add it without new evidence.
 - **Detectable effect** (#249): every tested pair without an insight gets the smallest effect it could have found at 80% power,
@@ -47,6 +53,7 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**
 
 - `InsightNotes` (a lift's page, cardio, dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
+- **Not enough data yet**: the Training page says how many training days are still needed (`DetectableNotes`, `useDaysNeeded`).
 - **Copy** lives in `features/insights/insightText.ts` and never says one thing brings about the other; a test checks every
   sentence for causal words. A new predictor needs words there and a topic in `GetAssociations.Topics`.
 - **Dismissed** = hidden until the effect leaves the interval it had then, per unit of the predictor. Filtered on the server.

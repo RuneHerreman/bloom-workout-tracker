@@ -52,9 +52,9 @@ public sealed class GetAssociationsTests : ApplicationTestBase
             _hrvAbove[r.Date] = ReadinessMath.Assess(readings.Where(x => x.Date <= r.Date), r.Date, new ReadinessOptions()).State == SignalState.Above;
     }
 
-    private void Lift(DateOnly date, double kg, int reps = 1) =>
+    private void Lift(DateOnly date, double kg, int reps = 1, int? rir = 0) =>
         _sets.Sets.Add(new TrainingSetData(Guid.NewGuid(), date.ToDateTime(new TimeOnly(18, 0), DateTimeKind.Utc), Squat, ExerciseType.Strength, null,
-            reps, 0, new WeightData { Value = (decimal)kg }, null, null));
+            reps, rir, new WeightData { Value = (decimal)kg }, null, null));
 
     /// <summary>Stronger by the day, plus 4% whenever HRV is above normal.</summary>
     private async Task StrongerWithHrv(int sessions = 60)
@@ -252,7 +252,7 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.Equivalent(before, (await Get())!.Insights);
     }
 
-    [Fact]
+    [Fact(Skip = "Running insights are paused (GetAssociations.RunningPaused): metres per heartbeat rises with pace alone.")]
     public async Task Faster_running_at_the_same_heart_rate_is_in_seconds_per_km()
     {
         await Hrv(180);
@@ -321,13 +321,13 @@ public sealed class GetAssociationsTests : ApplicationTestBase
     }
 
     /// <summary>A check-in every day; <paramref name="lowDays"/> training days in a row of three come in clearly below normal, and 4% lower lifts.</summary>
-    private async Task WeakerWhenCheckedInLow(int lowDays)
+    private async Task WeakerWhenCheckedInLow(int lowDays, int? rir = 0)
     {
         _user.UpdatePreferences(new PreferenceChanges { ReadinessCheckIn = PromptFrequency.Always });
         var low = Days(60).Select((d, i) => (d, i)).Where(x => x.i >= 10 && x.i % 3 == 0).Take(lowDays).Select(x => x.d).ToHashSet();
         for (var day = Days(60).First().AddDays(-1); day <= LastDay; day = day.AddDays(1))
             await WellnessCheckInRepository.Save(low.Contains(day) ? WellnessCheckIn.Create(_user.Id, day, 5, 1, 5, 5, 1) : WellnessCheckIn.Create(_user.Id, day, 2, 4, 2, 3, day.Day % 2 == 0 ? 4 : 5));
-        foreach (var (date, i) in Days(60).Select((d, i) => (d, i))) Lift(date, 100 * (low.Contains(date) ? 0.96 : 1) * (1 + Wobble(i)));
+        foreach (var (date, i) in Days(60).Select((d, i) => (d, i))) Lift(date, 100 * (low.Contains(date) ? 0.96 : 1) * (1 + Wobble(i)), rir: rir);
     }
 
     [Fact]
@@ -340,6 +340,29 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.InRange(low.Effect, -6, -2);
         Assert.InRange(low.GroupDays!.Value, 8, 20);
         Assert.Null(low.Step);
+    }
+
+    [Fact]
+    public async Task With_weight_suggestions_on_only_lifts_with_reps_in_reserve_are_compared_on_low_readiness_days()
+    {
+        // The suggested weight is held back on a low day, so without reps in reserve a lighter set can't be told from a weaker day.
+        await WeakerWhenCheckedInLow(16, rir: null);
+        _user.UpdatePreferences(new PreferenceChanges { AdjustedWeightSuggestions = true });
+
+        var r = (await Get())!;
+        Assert.DoesNotContain(r.Insights, i => i.Predictor == "SessionReadinessLow");
+        Assert.DoesNotContain(r.Detectable, d => d.Predictor == "SessionReadinessLow");
+
+        // The same sets, now with reps in reserve.
+        for (var i = 0; i < _sets.Sets.Count; i++) _sets.Sets[i] = _sets.Sets[i] with { Rir = 0 };
+        Assert.Contains((await Get())!.Insights, i => i.Predictor == "SessionReadinessLow");
+    }
+
+    [Fact]
+    public async Task Without_weight_suggestions_lifts_without_reps_in_reserve_are_compared_on_low_readiness_days()
+    {
+        await WeakerWhenCheckedInLow(16, rir: null);
+        Assert.Contains((await Get())!.Insights, i => i.Predictor == "SessionReadinessLow");
     }
 
     [Fact]
@@ -378,6 +401,17 @@ public sealed class GetAssociationsTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Running_insights_are_paused()
+    {
+        Assert.True(GetAssociations.RunningPaused);
+        await SlowerInTheHeat();
+
+        var r = (await Get())!;
+        Assert.DoesNotContain(r.Insights, i => i.Outcome == "RunningPace");
+        Assert.DoesNotContain(r.Detectable, d => d.Outcome == "RunningPace");
+    }
+
+    [Fact(Skip = "Running insights are paused (GetAssociations.RunningPaused): metres per heartbeat rises with pace alone.")]
     public async Task Slower_runs_when_it_felt_warmer_are_found_unless_weather_is_muted()
     {
         await SlowerInTheHeat();

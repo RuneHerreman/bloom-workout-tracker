@@ -169,7 +169,7 @@ function MethodsPage() {
                 <h3 id="insights-volume">{t("Volume")}</h3>
                 <p>{t("For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.")}</p>
                 <h3 id="insights-running">{t("Running")}</h3>
-                <p>{t("How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.")}</p>
+                <p>{t("How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for. Running insights are paused for now: this also rises when you simply run faster, so an easier run looked like a worse day. They come back once effort is accounted for.")}</p>
                 <h3>{t("What it's compared with")}</h3>
                 <ul>
                     <li><b>{t("HRV and resting heart rate:")}</b>{" "}{t("how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.")}</li>
@@ -196,7 +196,7 @@ function MethodsPage() {
                 <h3 id="insights-load">{t("Training load")}</h3>
                 <p>{t("Heavy weeks can shorten sleep, lower HRV and weaken lifts all at once. So the training fatigue of the day before is taken out of both the performance and what it is compared with, before the two are compared. It is the only thing taken out, chosen in advance: adjusting for more (check-in answers, other predictors) can hide a real link. Unless training load is known on at least 9 in 10 of the days compared, nothing is taken out, as the other days would have to be left out. When several predictors say about the same, such as last night's and three nights' sleep, only the surest one per topic is shown.")}</p>
                 <h3 id="insights-readiness">{t("Low readiness days")}</h3>
-                <p>{t("Whether your lifts differ on days Bloom marked your readiness as low: the same rule that holds back suggested weights (two signals off, or a check-in clearly below your normal). It checks whether that rule fits you. It's one more comparison like the others, and only tested with at least 8 low days and 8 other days.")}</p>
+                <p>{t("Whether your lifts differ on days Bloom marked your readiness as low: the same rule that holds back suggested weights (two signals off, or a check-in clearly below your normal). It checks whether that rule fits you. It's one more comparison like the others, and only tested with at least 8 low days and 8 other days. With weight suggestions on, only lifts where you note reps in reserve are compared: otherwise a held-back weight would look like a weaker day.")}</p>
                 <h3 id="insights-awake">{t("Hours awake")}</h3>
                 <p>{t("There is no insight about hours awake before a session. In sleep-deprivation studies performance falls by about 0.4% per hour awake, but on an ordinary day hours awake is nearly the same as the time of day: in simulated people who wake within an hour or so of their usual time, the two go together with a correlation above 0.7. They can't be told apart, and time of day is already covered.")}</p>
                 <h3 id="insights-detectable">{t("What nothing found can mean")}</h3>
