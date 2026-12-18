@@ -4290,6 +4290,7 @@ export interface components {
             match: null | string;
             items: components["schemas"]["ParsedItemData"][];
             generic: components["schemas"]["ParsedGenericData"][];
+            others: components["schemas"]["FoodData"][];
         };
         ParseMealTextBody: {
             text: string;

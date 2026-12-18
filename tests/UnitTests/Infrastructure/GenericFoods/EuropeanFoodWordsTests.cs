@@ -29,6 +29,13 @@ public sealed class EuropeanFoodWordsTests
     [InlineData("Reis", "de", "rice")]
     [InlineData("Kartoffeln", "de", "potato")]
     [InlineData("rijst", "nl", "rice")]
+    [InlineData("kiwi", "nl", "kiwifruit")]
+    [InlineData("gehakt", "nl", "ground beef")]
+    [InlineData("rode kool", "nl", "cabbage red")]
+    [InlineData("griekse yoghurt", "nl", "yogurt greek")]
+    [InlineData("volkorenbrood", "nl", "bread whole wheat")]
+    [InlineData("frietjes", "nl", "potatoes french fried")]
+    [InlineData("sinaasappelsap", "nl", "orange juice")]
     public void The_same_food_is_found_in_every_language(string query, string language, string usda)
     {
         Assert.Equal(usda, EuropeanFoodWords.ToUsda(query, language));
@@ -93,5 +100,14 @@ public sealed class EuropeanFoodWordsTests
     {
         Assert.Equal(query, EuropeanFoodWords.ToUsda(query, "en"));
         Assert.Equal(query, EuropeanFoodWords.ToUsda(query));
+    }
+
+    [Fact]
+    public void Variants_list_the_other_words_for_a_food_and_leave_out_short_ones()
+    {
+        Assert.Contains("kip", EuropeanFoodWords.Variants("chicken"));
+        Assert.Contains("banana", EuropeanFoodWords.Variants("banaan", "nl"));
+        Assert.DoesNotContain("ei", EuropeanFoodWords.Variants("egg"));
+        Assert.Empty(EuropeanFoodWords.Variants("Ben & Jerry's"));
     }
 }

@@ -44,6 +44,28 @@ public static class EuropeanFoodWords
         return known ? string.Join(' ', result) : query;
     }
 
+    private const int MinVariantLength = 3;
+    private const int MaxVariants = 8;
+
+    /// <summary>
+    /// Other words for the same food, to find your own foods saved under another language's name: what <see cref="ToUsda"/>
+    /// makes of the text, and every word the table lists for that food ("chicken" → kip, poulet, hahnchen). Short words
+    /// are left out: "ei" would find half the library.
+    /// </summary>
+    public static IReadOnlyList<string> Variants(string text, string? language = null)
+    {
+        var typed = string.Join(' ', FoodIdentity.Words(text));
+        if (typed.Length == 0) return [];
+        var usda = string.Join(' ', FoodIdentity.Words(ToUsda(text, language)));
+        var variants = new List<string>();
+        if (usda != typed) variants.Add(usda);
+        var own = language is not null && ByLanguage.TryGetValue(language, out var map) ? map : null;
+        variants.AddRange(Usda.Concat(own ?? [])
+            .Where(p => p.Value == usda && p.Key.Length >= MinVariantLength && p.Key != typed)
+            .Select(p => p.Key));
+        return [.. variants.Distinct().Take(MaxVariants)];
+    }
+
     /// <summary>
     /// A Dutch compound whose whole word isn't listed: the last part is the food, the first part says which
     /// (<i>kalkoen</i>+<i>filet</i> = turkey breast). Only these few heads; no general compound splitter.
@@ -245,6 +267,59 @@ public static class EuropeanFoodWords
         ("sugar", ["zucker"]),
         ("olive oil", ["olivenol"]),
         ("chocolate", ["schokolade"]),
+        // More everyday Dutch and French words (#265): fruit, vegetables, fish, cheese, bread and drinks
+        ("kiwifruit", ["kiwi", "kiwis"]),
+        ("melons", ["meloen", "meloenen", "melon"]),
+        ("grapefruit", ["pompelmoes", "pamplemousse"]),
+        ("lime", ["limoen", "limoenen"]),
+        ("tangerines", ["mandarijn", "mandarijnen", "mandarine", "mandarines"]),
+        ("figs", ["vijg", "vijgen", "figue", "figues"]),
+        ("apricots", ["abrikoos", "abrikozen", "abricot", "abricots"]),
+        ("blackberries", ["braam", "bramen", "mure", "mures"]),
+        ("cranberries", ["veenbes", "veenbessen", "canneberge", "canneberges"]),
+        ("pumpkin", ["pompoen", "pompoenen", "citrouille", "potiron"]),
+        ("cabbage", ["kool", "witte kool", "chou", "chou blanc"]),
+        ("cabbage red", ["rode kool", "chou rouge"]),
+        ("kale", ["boerenkool", "chou frise"]),
+        ("celery", ["selder", "selderij", "celeri"]),
+        ("fennel", ["venkel", "fenouil"]),
+        ("tomatoes", ["trostomaten", "trostomaat"]),
+        ("beans kidney", ["kidneybonen", "kidneyboon", "haricots rouges"]),
+        ("beans black", ["zwarte bonen", "haricots noirs"]),
+        ("beans white", ["witte bonen", "haricots blancs"]),
+        ("herring", ["haring", "hareng"]),
+        ("mackerel", ["makreel", "maquereau"]),
+        ("trout", ["forel", "truite"]),
+        ("sardines", ["sardien", "sardienen", "sardine"]),
+        ("mussels", ["mossel", "mosselen", "moules"]),
+        ("crab", ["krab", "crabe"]),
+        ("squid", ["inktvis", "calamar"]),
+        ("ground beef", ["gehakt", "rundsgehakt", "hache", "viande hachee"]),
+        ("sausage", ["worst", "worsten", "saucisse", "saucisses"]),
+        ("cheese parmesan", ["parmezaan", "parmezaanse kaas", "parmigiano"]),
+        ("cheese goat", ["fromage de chevre"]),
+        ("cheese cream", ["roomkaas", "fromage frais"]),
+        ("cheese cottage lowfat", ["kwark", "magere kwark"]),
+        ("yogurt greek", ["griekse yoghurt", "grieks yoghurt", "yaourt grec", "griechischer joghurt"]),
+        ("bread whole wheat", ["volkorenbrood", "volkoren brood", "bruin brood", "pain complet", "vollkornbrot"]),
+        ("bread white", ["wit brood", "witbrood", "pain blanc", "weissbrot"]),
+        ("pancakes", ["pannenkoek", "pannenkoeken", "crepe", "crepes"]),
+        ("tortillas", ["wrap", "wraps"]),
+        ("noodles", ["noedels", "nouilles"]),
+        ("potatoes french fried", ["friet", "frieten", "frietjes", "frites", "pommes frites"]),
+        ("ice cream", ["ijs", "roomijs", "glace"]),
+        ("cookies", ["koekje", "koekjes"]),
+        ("jam", ["confituur", "confiture"]),
+        ("chia seeds", ["chiazaad", "graines de chia"]),
+        ("flaxseed", ["lijnzaad", "lijnzaden", "graines de lin"]),
+        ("pumpkin seeds", ["pompoenpitten", "graines de courge"]),
+        ("sunflower seeds", ["zonnebloempitten", "zonnebloempit", "graines de tournesol"]),
+        ("cashew nuts", ["cashewnoot", "cashewnoten", "cajou", "noix de cajou"]),
+        ("pistachio", ["pistache", "pistaches"]),
+        ("soymilk", ["sojamelk", "lait de soja", "sojamilch"]),
+        ("almond milk", ["amandelmelk", "lait d'amande", "mandelmilch"]),
+        ("orange juice", ["sinaasappelsap", "jus d'orange", "orangensaft"]),
+        ("apple juice", ["appelsap", "jus de pomme", "apfelsaft"]),
         // Drinks
         ("coffee", ["koffie", "cafe", "kaffee"]),
         ("tea", ["thee", "tee"]),

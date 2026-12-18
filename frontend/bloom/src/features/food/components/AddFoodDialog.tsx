@@ -23,6 +23,7 @@ import AmountForm from "./AmountForm.tsx";
 import QuickAddForm from "./QuickAddForm.tsx";
 import { foodItem, logLabel, plateItem, type PlateItem } from "./plate.ts";
 import DescribeMeal from "./DescribeMeal.tsx";
+import { aliasFor, rememberAlias } from "../aliases.ts";
 import Menu from "../../../components/ui/Menu.tsx";
 import InlineArrow from "../../../components/ui/InlineArrow.tsx";
 import BarcodeScanner from "./BarcodeScanner.tsx";
@@ -101,11 +102,28 @@ function swapMatch(item: PlateItem, index: number): PlateItem {
     return genericItem(said, matches, index, amount);
 }
 
+/** An amount of one of your foods from a description: its portion when it has the one written, else grams. */
+function ownItem(food: FoodData, amount: { grams: number; servingName: string | null; servingCount: number | null }, said: string, others: FoodData[]): PlateItem {
+    const serving = food.servings.find(s => s.name === amount.servingName);
+    const item = serving && amount.servingCount ? foodItem(food, amount.servingCount, { kind: "serving", serving }) : foodItem(food, amount.grams, { kind: "grams" });
+    return others.length > 0 ? { ...item, others: { said, foods: others } } : item;
+}
+
+/** Another of your foods for the same words, keeping the amount; remembered for the next description. */
+function swapOwn(item: PlateItem, food: FoodData): PlateItem {
+    const { said, foods } = item.others!;
+    rememberAlias(said, food.id);
+    const count = item.preview.servingCount;
+    return ownItem(food, { grams: item.preview.grams ?? 0, servingName: item.preview.servingName, servingCount: count }, said,
+        [item.food!, ...foods.filter(f => f.id !== food.id)].filter(f => f.id !== food.id));
+}
+
 /** Saves the plate's generic foods to your foods (one saved before comes back), so they can be logged by id. */
 async function saveGeneric(items: PlateItem[]): Promise<PlateItem[]> {
     return Promise.all(items.map(async item => {
         if (!item.generic) return item;
         const saved = await saveDatabaseFood(productBody(item.generic.matches[item.generic.index].food));
+        if (item.generic.index > 0) rememberAlias(item.generic.said, saved.id);
         return { ...item, body: { ...item.body, foodId: saved.id }, preview: { ...item.preview, foodId: saved.id }, food: saved, generic: undefined };
     }));
 }
@@ -301,15 +319,23 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
     /** A typed description (#135): what matched goes on the plate, still to be checked and logged. */
     async function describe(text: string) {
         const parts = await parseMealText({ text, today: localToday(), at: at.toISOString() });
-        const items = parts.flatMap(p => (p.generic.length ? [genericItem(p.name, p.generic, 0, p.generic[0])] : p.items.flatMap(({ food, name, grams, servingName, servingCount, nutrients }) => {
-            if (food && grams != null) {
-                const serving = food.servings.find(s => s.name === servingName);
-                return [serving && servingCount ? foodItem(food, servingCount, { kind: "serving", serving }) : foodItem(food, grams, { kind: "grams" })];
-            }
-            return nutrients
-                ? [plateItem({ name, nutrients }, { name, brand: null, foodId: null, grams: null, servingName: null, servingCount: null, nutrients, per100G: null })]
-                : [];
-        })));
+        const items = parts.flatMap(p => {
+            // What you changed this word to last time, when it's still one of your foods.
+            const aliasId = aliasFor(p.name);
+            const alias = aliasId ? foods?.find(f => f.id === aliasId) : undefined;
+            const first = p.items[0]?.food;
+            const at = p.generic[0] ?? p.items[0];
+            if (alias && first?.id !== alias.id && at?.grams != null && p.items.length <= 1)
+                return [ownItem(alias, { grams: at.grams, servingName: at.servingName, servingCount: at.servingCount }, p.name,
+                    [...(first ? [first] : []), ...p.others].filter(f => f.id !== alias.id))];
+            if (p.generic.length) return [genericItem(p.name, p.generic, 0, p.generic[0])];
+            return p.items.flatMap(({ food, name, grams, servingName, servingCount, nutrients }) => {
+                if (food && grams != null) return [ownItem(food, { grams, servingName, servingCount }, p.name, p.items.length === 1 ? p.others : [])];
+                return nutrients
+                    ? [plateItem({ name, nutrients }, { name, brand: null, foodId: null, grams: null, servingName: null, servingCount: null, nutrients, per100G: null })]
+                    : [];
+            });
+        });
         setPlate(list => [...list, ...items]);
         setDescribed(parts);
         setToDescribe("");
@@ -915,6 +941,21 @@ function MatchPicker({ item, onPick }: { item: PlateItem; onPick: (index: number
     );
 }
 
+/** What a described word matched of your own foods; tapping it offers the other foods of yours that fit. */
+function OwnMatchPicker({ item, onPick }: { item: PlateItem; onPick: (food: FoodData) => void }) {
+    const { said, foods } = item.others!;
+    return (
+        <span className="food-plate-match">
+            <Menu label={t("Matches for “{said}”", { said })} trigger={<><span>{said}<InlineArrow />{item.preview.name}</span><ChevronDown size={14} aria-hidden /></>}
+                actions={[item.food!, ...foods].map((f, i) => ({
+                    label: f.name,
+                    icon: i === 0 ? <Check size={16} /> : <span />,
+                    onSelect: () => { if (i > 0) onPick(f); },
+                }))} />
+        </span>
+    );
+}
+
 /** One food on the plate: its name and calories, and its amount as a text box you change in place. */
 function PlateRow({ item, onChange, onEditQuick, onRemove }: {
     item: PlateItem;
@@ -942,7 +983,9 @@ function PlateRow({ item, onChange, onEditQuick, onRemove }: {
                     <span className="food-pick-text">
                         {item.generic
                             ? <MatchPicker item={item} onPick={i => onChange(swapMatch(item, i))} />
-                            : <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>}
+                            : item.others
+                                ? <OwnMatchPicker item={item} onPick={food => onChange(swapOwn(item, food))} />
+                                : <span className="food-pick-name"><FoodName name={p.name} brand={p.brand} /></span>}
                         {meta}
                     </span>
                     <label className={`food-plate-amount${invalid ? " has-error" : ""}`}>
@@ -955,7 +998,7 @@ function PlateRow({ item, onChange, onEditQuick, onRemove }: {
                                 if (!/^\d*[.,]?\d*$/.test(v)) return;
                                 setText(v);
                                 const n = parseAmount(v);
-                                if (n !== null && !Number.isNaN(n) && n > 0 && gramsFor(n, unit) <= 10_000) onChange({ ...foodItem(item.food!, n, unit), generic: item.generic });
+                                if (n !== null && !Number.isNaN(n) && n > 0 && gramsFor(n, unit) <= 10_000) onChange({ ...foodItem(item.food!, n, unit), generic: item.generic, others: item.others });
                             }} />
                         <span className="food-plate-unit" aria-hidden>{unitName}</span>
                     </label>

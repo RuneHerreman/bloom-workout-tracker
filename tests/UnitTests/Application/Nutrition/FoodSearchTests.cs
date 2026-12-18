@@ -42,6 +42,20 @@ public sealed class FoodSearchTests : ApplicationTestBase
         Assert.False(result.OnlineUnavailable);
     }
 
+    [Theory]
+    [InlineData("banaan", "nl", "Bananas, raw")]
+    [InlineData("chicken", "en", "Kipfilet")]
+    public async Task Search_finds_your_own_foods_saved_in_another_language(string query, string language, string saved)
+    {
+        await Create(_alice).Execute(new CreateFoodInput(saved, null, new NutrientsData(90, 8, 10, 2)));
+        var search = new SearchFoods(UnitOfWork, StubCurrentUser.With(_alice), _database, CreateLogger<SearchFoods>(),
+            new Bloom.Infrastructure.GenericFoods.FoodWords());
+
+        var result = await search.Execute(new SearchFoodsInput(query, language));
+
+        Assert.Equal([saved], result.Foods.Select(f => f.Name));
+    }
+
     [Fact]
     public async Task Search_asks_for_the_region_the_user_picked_and_none_otherwise()
     {

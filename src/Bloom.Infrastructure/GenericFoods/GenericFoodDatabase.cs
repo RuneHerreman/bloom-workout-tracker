@@ -28,7 +28,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
         if (words.Count == 0 || limit <= 0) return new FoodSearchResult([]);
 
         var pool = await WithEvery(words).OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(Pool).ToListAsync(ct);
-        if (pool.Count == 0) return new FoodSearchResult(await Fuzzy(query, limit, ct), Guessed: true);
+        if (pool.Count == 0) return new FoodSearchResult(await Fuzzy(query, limit, language, ct), Guessed: true);
 
         // A word inside another is another food: "kip" isn't skipjack.
         var ranked = pool
@@ -41,7 +41,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             .ThenBy(x => x.Food.Id, StringComparer.Ordinal)
             .DistinctBy(x => FoodIdentity.Of(x.Food.Name).Core)   // USDA's two datasets share some names
             .Take(limit)
-            .Select(x => ToCandidate(x.Food))
+            .Select(x => ToCandidate(x.Food, language))
             .ToList();
         return new FoodSearchResult(ranked);
     }
@@ -64,7 +64,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             .ThenBy(x => x.Food.Name, StringComparer.Ordinal)
             .DistinctBy(x => FoodIdentity.Of(x.Food.Name).Core)
             .Take(limit)
-            .Select(x => ToCandidate(x.Food))
+            .Select(x => ToCandidate(x.Food, language))
             .ToList();
     }
 
@@ -119,7 +119,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
     /// Nothing matched as typed: forgive typos ("chiken brest", "brocoli"), closest first, then ranked like the words
     /// that were probably meant (<see cref="Rank"/>), shorter names first. The names are kept in memory per database, read again when the table's size changes (an import).
     /// </summary>
-    private async Task<List<FoodCandidate>> Fuzzy(string query, int limit, CancellationToken ct)
+    private async Task<List<FoodCandidate>> Fuzzy(string query, int limit, string? language, CancellationToken ct)
     {
         var words = FuzzyWords.Words(query);
         if (words.Count == 0) return [];
@@ -141,7 +141,7 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             .ToList();
         if (ids.Count == 0) return [];
         var foods = await context.GenericFoods.AsNoTracking().Where(f => ids.Contains(f.Id)).ToListAsync(ct);
-        return ids.Select(id => ToCandidate(foods.First(f => f.Id == id))).ToList();
+        return ids.Select(id => ToCandidate(foods.First(f => f.Id == id), language)).ToList();
     }
 
     private static readonly ConcurrentDictionary<string, (int Count, List<(string Id, string Name, List<string> Words)> Names)> Names = new();
@@ -204,9 +204,12 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
             .Distinct()
             .ToList();
 
-    public static FoodCandidate ToCandidate(GenericFood f) => new(
+    private static string Shorten(string name) =>
+        name.Length <= Food.MaxNameLength ? name : name[..(Food.MaxNameLength - 1)].TrimEnd() + "…";
+
+    public static FoodCandidate ToCandidate(GenericFood f, string? language = null) => new(
         f.Id,
-        f.Name.Length <= Food.MaxNameLength ? f.Name : f.Name[..(Food.MaxNameLength - 1)].TrimEnd() + "…",
+        Shorten(FoodNames.Local(f.Name, language)),
         Brand: null,
         new FoodCandidateNutrients(f.Kcal, f.ProteinG, f.CarbsG, f.FatG, f.FibreG, f.Other),
         ServingGrams: null,

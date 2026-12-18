@@ -20,8 +20,10 @@ public sealed record ParseMealTextOutput(IReadOnlyList<ParsedPartData> Parts);
 /// <param name="Items">What goes on the plate: one food, or a saved meal's items.</param>
 /// <param name="Generic">For a part none of your own foods match: the best generic foods, the first goes on the plate (#218).
 /// When no generic food matches, the best Open Food Facts product for it, as a guess to confirm: its <c>Source</c> says so (#277).</param>
+/// <param name="Others">When one of your own foods matched: the others of yours that fit the words, closest first, to swap to (#279).</param>
 public sealed record ParsedPartData(
-    string Text, string Name, string? Match, IReadOnlyList<ParsedItemData> Items, IReadOnlyList<ParsedGenericData> Generic);
+    string Text, string Name, string? Match, IReadOnlyList<ParsedItemData> Items, IReadOnlyList<ParsedGenericData> Generic,
+    IReadOnlyList<FoodData> Others);
 
 /// <param name="Food">Null for a saved quick add, which only has its name and values.</param>
 public sealed record ParsedItemData(
@@ -40,7 +42,7 @@ public class ParseMealText(
     IUseCase<ListSavedMealsInput, ListSavedMealsOutput> savedMeals,
     IUseCase<GetRecentFoodsInput, GetRecentFoodsOutput> recentFoods,
     IUseCase<ListFoodsInput, ListFoodsOutput> ownFoods,
-    IGenericFoods genericFoods, IFoodDatabase foodDatabase, ILogger<ParseMealText> logger) : IUseCase<ParseMealTextInput, ParseMealTextOutput>
+    IGenericFoods genericFoods, IFoodDatabase foodDatabase, ILogger<ParseMealText> logger, IFoodWords? foodWords = null) : IUseCase<ParseMealTextInput, ParseMealTextOutput>
 {
     /// <summary>The one on the plate and the ones to swap to.</summary>
     public const int MaxGeneric = 5;
@@ -96,7 +98,7 @@ public class ParseMealText(
                 return [.. found.Found
                     .Where(c => c.Source == FoodSource.OpenFoodFacts)
                     .Select(c => c.ToData())
-                    .Where(p => p.Complete)
+                    .Where(p => p.Complete && PlausibleGuess(p.Name, part.Name))
                     .Take(1)
                     .Select(p =>
                     {
@@ -137,24 +139,58 @@ public class ParseMealText(
             // An amount can't be applied to a whole saved meal, so a meal only matches by its full name.
             if (meals.FirstOrDefault(m => Key(m.Name) == Key(part.Name)) is { } meal)
                 return new ParsedPartData(part.Text, part.Name, meal.Name, [.. meal.Items.Select(i => new ParsedItemData(
-                    foods.FirstOrDefault(f => f.Id == i.FoodId), i.Name, i.Grams, i.ServingName, i.ServingCount, i.Nutrients))], []);
+                    foods.FirstOrDefault(f => f.Id == i.FoodId), i.Name, i.Grams, i.ServingName, i.ServingCount, i.Nutrients))], [], []);
 
-            var food = Best(recent.Select(r => r.Food), part.Name) ?? Best(foods, part.Name);
-            if (food is null) return new ParsedPartData(part.Text, part.Name, null, [], []);
+            var ranked = Ranked(recent.Select(r => r.Food), foods, part);
+            // "banaan" for your "Bananas, raw", "chicken breast" for your "Kipfilet".
+            if (ranked.Count == 0 && foodWords is not null)
+                foreach (var variant in foodWords.Variants(part.Name, input.Language))
+                    if ((ranked = Ranked(recent.Select(r => r.Food), foods, part with { Name = variant, Text = variant })).Count > 0) break;
+            var food = ranked.FirstOrDefault();
+            if (food is null) return new ParsedPartData(part.Text, part.Name, null, [], [], []);
             var (grams, serving, count) = Amount(part, food.Servings, recent.FirstOrDefault(r => r.Food.Id == food.Id));
-            return new ParsedPartData(part.Text, part.Name, food.Name, [new ParsedItemData(food, food.Name, grams, serving, count)], []);
+            return new ParsedPartData(part.Text, part.Name, food.Name, [new ParsedItemData(food, food.Name, grams, serving, count)], [], [.. ranked.Skip(1).Take(MaxOthers)]);
         }
     }
 
-    /// <summary>The same name; otherwise the shortest one that has every word asked for.</summary>
-    private static FoodData? Best(IEnumerable<FoodData> foods, string name)
+    private const int GuessExtraWords = 1;
+
+    /// <summary>
+    /// A product is only a fair guess for what was typed when it is that thing: every word asked for is in its name and it
+    /// adds at most a word. "Lay's Oven Baked Grilled Paprika" is not "paprika": no guess beats a wrong one.
+    /// </summary>
+    private static bool PlausibleGuess(string productName, string asked)
     {
-        var key = Key(name);
+        var name = Key(productName).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var words = Key(asked).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length > 0 && words.All(name.Contains) && name.Length <= words.Length + GuessExtraWords;
+    }
+
+    /// <summary>Foods with more words than asked for, beyond which it is another food ("Lay's Oven Baked Grilled Paprika" is not "paprika").</summary>
+    private const int MaxExtraWords = 2;
+
+    /// <summary>The other foods of yours offered to swap to.</summary>
+    public const int MaxOthers = 4;
+
+    /// <summary>
+    /// Your foods for what was written, closest first, recently eaten before the rest only between equals: the same
+    /// name, a name made only of the words written ("mini paprika" finds "Mini Paprika", not a recent snack that has paprika
+    /// in its name), then the one that adds the fewest words. A food that adds more than <see cref="MaxExtraWords"/> is not it.
+    /// </summary>
+    private static List<FoodData> Ranked(IEnumerable<FoodData> recent, IEnumerable<FoodData> foods, MealTextPart part)
+    {
+        var key = Key(part.Name);
         var words = key.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return null;
-        var list = foods.ToList();
-        return list.FirstOrDefault(f => Key(f.Name) == key)
-            ?? list.Where(f => words.All(Key(f.Name).Split(' ').Contains)).MinBy(f => f.Name.Length);
+        if (words.Length == 0) return [];
+        var written = Key(part.Text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return recent.Concat(foods).DistinctBy(f => f.Id)
+            .Select((f, order) => (Food: f, Order: order, Name: Key(f.Name).Split(' ', StringSplitOptions.RemoveEmptyEntries)))
+            .Where(x => words.All(x.Name.Contains) && x.Name.Length <= words.Length + MaxExtraWords)
+            .OrderBy(x => string.Join(' ', x.Name) == key ? 0 : x.Name.All(written.Contains) ? 1 : 2)
+            .ThenBy(x => x.Name.Length)
+            .ThenBy(x => x.Order)
+            .Select(x => x.Food)
+            .ToList();
     }
 
     /// <summary>Lower case and singular, so "2 eggs" finds "Egg".</summary>
@@ -167,6 +203,7 @@ public class ParseMealText(
 
     private const decimal TablespoonGrams = 15m;
     private const decimal TeaspoonGrams = 5m;
+    private const decimal HandfulGrams = 30m;
 
     /// <summary>Words of a portion that is a measure, not one of the thing ("1 cup, sliced", "1 tbsp").</summary>
     private static readonly string[] Measures = ["cup", "tbsp", "tsp", "oz", "ml", "fl ", "pint", "bowl", "pack", "package", "can", "serving", "glass", "mug"];
@@ -195,10 +232,10 @@ public class ParseMealText(
         var serving = part.Unit is null
             ? Piece(servings, part.Size)
             : servings.FirstOrDefault(s => s.Name.Contains(part.Unit, StringComparison.OrdinalIgnoreCase))
-              ?? (part.Unit is "tbsp" or "tsp" ? null : Piece(servings, part.Size));
+              ?? (part.Unit is "tbsp" or "tsp" or "handful" ? null : Piece(servings, part.Size));
         // A spoon of something that has no spoon portion: a spoon is a spoon.
-        if (serving is null && part.Unit is "tbsp" or "tsp")
-            return (quantity * (part.Unit == "tbsp" ? TablespoonGrams : TeaspoonGrams), null, null);
+        if (serving is null && part.Unit is "tbsp" or "tsp" or "handful")
+            return (quantity * (part.Unit == "tbsp" ? TablespoonGrams : part.Unit == "tsp" ? TeaspoonGrams : HandfulGrams), null, null);
         return serving is not null
             ? (quantity * serving.Grams, serving.Name, quantity)
             : (quantity * (usual?.Grams ?? 100), null, null);

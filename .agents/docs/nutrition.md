@@ -165,6 +165,15 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
 - A part nothing generic matches (a brand product like "wortelwrap") asks Open Food Facts (`IFoodDatabase`, in the person's
   food region) for its best product; it goes on the plate as a guess (`generic[0].food.source` is `OpenFoodFacts`, the
   client says "a guess: check it").
+- Your own foods are matched closest first across recent and saved together (`ParseMealText.Ranked`): the same name, a name made
+  only of the words written ("mini paprika" finds "Mini Paprika"), then the fewest extra words; a food adding more than two
+  words isn't it. A recent snack never beats the plain food. `Others` carries the next ones of yours; the plate swaps to them
+  (`OwnMatchPicker`) and `aliases.ts` remembers the pick per word on the device, so the next description puts it first.
+- The Open Food Facts guess must be what was typed: every word in its name and at most one more (`PlausibleGuess`).
+- `IFoodWords` (adapter `FoodWords`, over `EuropeanFoodWords.Variants`) lets search and describe find your own foods saved in
+  another language ("banaan" finds "Bananas, raw", "chicken breast" finds "Kipfilet"). `FoodNames.Local` shows a generic food's
+  name in the app language only when every part is known ("Bananas, raw" is "Banaan, rauw"); display only.
+- The parser reads Dutch, French and German numbers to ten, "anderhalf", and plak/handvol/bakje/blik; a handful with no portion is 30 g.
 - Nothing is saved while it sits on the plate: the client saves the picked generic food (`foods/from-database`) on Log or
   Save as meal, so logging such a plate needs a connection.
 

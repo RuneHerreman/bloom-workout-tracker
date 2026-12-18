@@ -14946,7 +14946,8 @@
           "name",
           "match",
           "items",
-          "generic"
+          "generic",
+          "others"
         ],
         "type": "object",
         "properties": {
@@ -14972,6 +14973,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ParsedGenericData"
+            }
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodData"
             }
           }
         }
