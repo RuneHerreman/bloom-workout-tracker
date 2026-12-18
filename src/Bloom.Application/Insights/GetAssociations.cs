@@ -24,7 +24,17 @@ public sealed record GetAssociationsOutput(AssociationsData? Associations);
 /// <param name="NeededDays">How many that takes.</param>
 /// <param name="Tested">How many relationships were looked at.</param>
 /// <param name="Insights">The surest first, without the dismissed ones.</param>
-public sealed record AssociationsData(string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights);
+/// <param name="Detectable">Per pair tested without an insight: how big a link its data could have found. Empty without enough data.</param>
+public sealed record AssociationsData(
+    string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights, IReadOnlyList<DetectableInsight> Detectable);
+
+/// <summary>The smallest link a pair's data could have found (80% power, a careful estimate); there was none, or none this size.</summary>
+/// <param name="Effect">Always positive: found in either direction, in <see cref="Unit"/>.</param>
+/// <param name="Unit">Percent or SecondsPerKm.</param>
+/// <param name="Step">Like <see cref="InsightData.Step"/>.</param>
+/// <param name="StepUnit">Like <see cref="InsightData.StepUnit"/>.</param>
+public sealed record DetectableInsight(
+    string Outcome, string Predictor, double Effect, string Unit, double? Step, string? StepUnit, InsightTopic? Topic);
 
 /// <summary>Something that goes together with how this person performs; not necessarily its cause.</summary>
 /// <param name="Outcome">Strength, Volume or RunningPace.</param>
@@ -112,7 +122,8 @@ public class GetAssociations(
             result.Associations.Select(a => Describe(a, thisWeek.Predictors, thisWeek.Pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
         return new GetAssociationsOutput(new AssociationsData(
             result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
-            result.MostDays, InsightEngine.MinDays, result.Tested, insights));
+            result.MostDays, InsightEngine.MinDays, result.Tested, insights,
+            [.. (result.Detectable ?? []).Select(d => Detectable(d, thisWeek.Predictors, thisWeek.Pace))]));
     }
 
     /// <summary>The engine on the year up to and including <paramref name="to"/>, as if nothing came after.</summary>
@@ -332,6 +343,15 @@ public class GetAssociations(
 
         static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
         double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);
+    }
+
+    internal static DetectableInsight Detectable(DetectableEffect d, List<Predictor> predictors, double pace)
+    {
+        var slope = predictors.Find(x => x.Key == d.Predictor) is { Kind: PredictorKind.Slope } s ? s : null;
+        var running = d.Outcome == RunningPace;
+        return new DetectableInsight(d.Outcome, d.Predictor,
+            running ? Math.Round(Math.Abs(pace * (Math.Exp(d.Effect) - 1)), 1) : Math.Round((Math.Exp(Math.Abs(d.Effect)) - 1) * 100, 1),
+            running ? "SecondsPerKm" : "Percent", slope?.Step, slope is null ? null : StepUnit(slope.Key), Topics[d.Predictor]);
     }
 
     private static string StepUnit(string predictor) => predictor switch

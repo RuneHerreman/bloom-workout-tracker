@@ -18,6 +18,7 @@ const REFERENCES: { text: string; url?: string }[] = [
 const INSIGHT_REFERENCES: typeof REFERENCES = [
     { text: "Benjamini Y., Hochberg Y. (1995). Controlling the false discovery rate. J R Stat Soc B 57:289–300." },
     { text: "Hopkins W.G. et al. (2009). Progressive statistics for studies in sports medicine and exercise science. Med Sci Sports Exerc 41:3–13.", url: "https://pubmed.ncbi.nlm.nih.gov/19092709/" },
+    { text: "Craven J. et al. (2022). Effects of acute sleep loss on physical performance: a systematic review and meta-analysis. Sports Med 52:2669–2690.", url: "https://link.springer.com/article/10.1007/s40279-022-01706-y" },
     { text: "Robinson P.M. (1988). Root-N-consistent semiparametric regression. Econometrica 56:931–954." },
     { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
 ];
@@ -189,6 +190,9 @@ function MethodsPage() {
                     <li><b>{t("Not a lucky find:")}</b>{" "}{t("who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.")}</li>
                     <li><b>{t("Twice in a row:")}</b>{" "}{t("it passed last week as well, and pointed the same way.")}</li>
                 </ul>
+                <h3 id="insights-detectable">{t("What nothing found can mean")}</h3>
+                <p>{t("Nothing found doesn't mean there is no link. For every pair without an insight Bloom works out the smallest link your data could have found: with 80% chance, from the noise in your days and how much the predictor varied. It is careful: it uses the strictest threshold of the procedure above, so the real limit is a little lower.")}</p>
+                <p>{t("Realistic links are small. Acute sleep loss lowered strength by about 2.85% in a meta-analysis of 77 studies (Craven et al. 2022), about as much as a one rep max estimate varies from day to day. With a year of data, \"nothing found\" often means \"not enough data yet\".")}</p>
                 <h3>{t("Once a week")}</h3>
                 <p>{t("Insights are worked out from your data up to last Sunday, so they stay the same all week. Every week is another chance for a fluke to slip through, which is why the two rules above are strict: in simulations of people without any real pattern, fewer than 1 in 10 ever saw an insight in a whole year.")}</p>
                 <p>{t("Nothing is stored. Every insight is worked out again from your data, so it can change or disappear.")}</p>

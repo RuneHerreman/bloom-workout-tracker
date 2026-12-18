@@ -1,4 +1,4 @@
-import type { InsightData, InsightPoint, WorkoutInsightData } from "./api.ts";
+import type { DetectableInsight, InsightData, InsightPoint, WorkoutInsightData } from "./api.ts";
 import {t} from "../../i18n/index.ts";
 
 // Every sentence about an insight. They are associations in someone's own data: the wording never says that one thing
@@ -63,6 +63,14 @@ export function evidence(i: InsightData): string {
         : i.outcome === "Volume" ? (i.better ? t("more volume") : t("less volume")) : i.better ? "stronger" : "weaker";
     return t("90% interval {value} to {value2}{value3} {word} · {days} training days", { value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
 }
+
+/** "With each extra hour of sleep the night before, a change smaller than about ±4% wouldn't have shown up yet." */
+export function detectableText(d: DetectableInsight): string {
+    const size = `±${num(d.effect)}${d.outcome === "RunningPace" ? " s/km" : "%"}`;
+    return t("{when}, a change smaller than about {size} wouldn't have shown up yet.", { when: PREDICTORS[d.predictor](d.step).when, size });
+}
+
+export const knowsDetectable = (d: DetectableInsight) => d.predictor in PREDICTORS && (d.outcome === "RunningPace" || d.outcome === "Strength");
 
 export const outcomeAxis = (i: InsightData) =>
     running(i) ? t("Pace compared with your trend, in s/km (lower is faster)")

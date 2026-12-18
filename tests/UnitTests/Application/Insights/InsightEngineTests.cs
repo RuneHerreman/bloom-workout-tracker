@@ -204,6 +204,58 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         Assert.Single(Run(0.012).Associations);
     }
 
+    // ── How big a link the data could have found (#249) ──
+
+    private static double Hrv(EngineResult r) => Math.Abs(r.Detectable!.Single(d => d.Predictor == "Hrv").Effect);
+
+    [Fact]
+    public void The_detectable_effect_is_what_the_noise_and_the_number_of_days_allow()
+    {
+        // Independent days, a tested pair of one: the standard error of a difference of two equal groups is 2 σ / √n.
+        const double sigma = 0.02;
+        const int days = 1000;
+        var dates = Enumerable.Range(0, days).Select(i => Start.AddDays(i)).ToList();
+        var detectable = Enumerable.Range(0, 20).Select(seed =>
+        {
+            var random = new Random(seed);
+            double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            return InsightEngine.Find([(
+                new Outcome("Strength", [new PerformanceSeries(dates.ToDictionary(d => d, _ => sigma * Normal()))]),
+                [new Predictor("Hrv", PredictorKind.Grouped, dates.ToDictionary(d => d, d => (double)(random.Next(2))))])]);
+        }).Select(Hrv).Average();
+
+        var analytic = (InsightEngine.NormalQuantile(1 - InsightEngine.FalseDiscoveryRate / 2) + InsightEngine.NormalQuantile(InsightEngine.Power)) * 2 * sigma / Math.Sqrt(days);
+        Assert.InRange(detectable, analytic * 0.9, analytic * 1.1);
+    }
+
+    [Fact]
+    public void People_with_an_effect_exactly_that_size_mostly_get_the_insight()
+    {
+        var size = Enumerable.Range(0, 100).Select(seed => Hrv(new Person().Run(seed))).Average();
+        var found = Count(400, seed => new Person(Effect: size).Run(1000 + seed).Associations.Any(a => a.Predictor == "Hrv"));
+        output.WriteLine($"detectable {size:P2}, found {found} of 400");
+        Assert.InRange(found, 400 * 0.7, 400 * 0.9);
+    }
+
+    [Fact]
+    public void A_pair_with_an_insight_has_no_detectable_effect()
+    {
+        var result = new Person(Effect: FourPercent, Lifts: 1).Run(1, 0.1);
+
+        Assert.Contains(result.Associations, a => a.Predictor == "Hrv");
+        Assert.DoesNotContain(result.Detectable!, d => d.Predictor == "Hrv");
+        Assert.Equal(result.Tested, result.Associations.Count + result.Detectable!.Count);
+    }
+
+    [Fact]
+    public void Quantiles_of_the_normal_distribution_are_the_known_ones()
+    {
+        Assert.Equal(1.959964, InsightEngine.NormalQuantile(0.975), 5);
+        Assert.Equal(0.841621, InsightEngine.NormalQuantile(0.8), 5);
+        Assert.Equal(-2.575829, InsightEngine.NormalQuantile(0.005), 5);
+        Assert.Equal(3.719016, InsightEngine.NormalQuantile(1 - 1e-4), 5);
+    }
+
     [Fact]
     public void The_same_data_gives_the_same_insights() =>
         Assert.Equivalent(new Person(Effect: FourPercent).Run(5).Associations, new Person(Effect: FourPercent).Run(5).Associations, strict: true);

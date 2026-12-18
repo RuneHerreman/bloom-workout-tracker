@@ -19,6 +19,10 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   After touching the statistics, look at the simulated fluke rates and coverage in `InsightEngineTests`.
 - **HRV and resting HR** are slopes of the 7-day mean minus the baseline (#248), not above/not above: cutting in two loses about a
   third of the data and lumps "below" with "within".
+- **Detectable effect** (#249): every tested pair without an insight gets the smallest effect it could have found at 80% power,
+  `(z(1 − α/2) + z(0.8)) × noise / Sxx × step`, α = q / tested (so on the careful side; `/methods#insights-detectable`).
+  `AssociationsData.Detectable`, shown per topic on the Training and Cardio pages (`DetectableNotes`); none for NotEnoughData
+  or a pair that has an insight. Tested by `InsightEngineTests` (analytic value, 70-90% power).
 - Off topics (`MutedInsightTopics`) and modules aren't tested at all, which also leaves the others more power.
 
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**

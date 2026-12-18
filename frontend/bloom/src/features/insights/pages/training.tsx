@@ -14,6 +14,7 @@ import { avg, dayLabel, fmt, per, perLabel, present, rangeProps, toPoints, usePe
 import Picker from "./Picker.tsx";
 import BodyweightNote from "../components/BodyweightNote.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
+import DetectableNotes from "../components/DetectableNotes.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
 import { getLiftPrediction } from "../../predictions/api.ts";
 import { kgRange, liftNote, projectionPoints } from "../../predictions/predictionText.ts";
@@ -277,6 +278,7 @@ export function LiftsMetric({ def }: { def: MetricDef }) {
             <BodyweightNote exerciseId={lift} />
             <InsightNotes outcome="Strength" max={2} />
             <InsightNotes outcome="Volume" max={2} />
+            <DetectableNotes outcome="Strength" />
         </MetricPage>
     );
 }

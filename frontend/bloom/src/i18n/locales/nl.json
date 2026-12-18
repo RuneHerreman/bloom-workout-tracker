@@ -3237,5 +3237,11 @@
   "When the expenditure estimate is reliable enough, every day is shifted so the average matches it.": "Als de verbruiksschatting betrouwbaar genoeg is, schuift elke dag mee zodat het gemiddelde ermee overeenkomt.",
   "A week is a deficit below −100 kcal a day, a surplus above +100. It needs 4 days with complete food.": "Een week is een tekort onder −100 kcal per dag, een overschot boven +100. Er zijn 4 dagen met volledige voeding nodig.",
   "What you burned and ate, per day and week.": "Wat je verbrandde en at, per dag en week.",
-  "What you burned against what you ate": "Wat je verbrandde tegenover wat je at"
+  "What you burned against what you ate": "Wat je verbrandde tegenover wat je at",
+  "{when}, a change smaller than about {size} wouldn't have shown up yet.": "{when} zou een verschil kleiner dan ongeveer {size} nog niet zijn opgevallen.",
+  "What your data could have shown": "Wat je gegevens hadden kunnen tonen",
+  "Nothing found yet for these. Smaller links than this couldn't have shown up:": "Hierover is nog niets gevonden. Kleinere verbanden dan dit zouden niet zijn opgevallen:",
+  "What nothing found can mean": "Wat niets gevonden kan betekenen",
+  "Nothing found doesn't mean there is no link. For every pair without an insight Bloom works out the smallest link your data could have found: with 80% chance, from the noise in your days and how much the predictor varied. It is careful: it uses the strictest threshold of the procedure above, so the real limit is a little lower.": "Niets gevonden betekent niet dat er geen verband is. Voor elk paar zonder inzicht berekent Bloom het kleinste verband dat je gegevens met 80% kans hadden kunnen vinden, uit de ruis in je dagen en hoeveel de voorspeller varieerde. Het is voorzichtig: het gebruikt de strengste drempel van de procedure hierboven, dus de echte grens ligt iets lager.",
+  "Realistic links are small. Acute sleep loss lowered strength by about 2.85% in a meta-analysis of 77 studies (Craven et al. 2022), about as much as a one rep max estimate varies from day to day. With a year of data, \"nothing found\" often means \"not enough data yet\".": "Realistische verbanden zijn klein. Acuut slaaptekort verlaagde de kracht met ongeveer 2,85% in een meta-analyse van 77 studies (Craven et al. 2022), ongeveer evenveel als een schatting van je one-rep-max van dag tot dag schommelt. Met een jaar aan gegevens betekent \"niets gevonden\" vaak \"nog te weinig gegevens\"."
 }

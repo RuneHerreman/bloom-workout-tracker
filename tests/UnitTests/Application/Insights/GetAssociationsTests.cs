@@ -153,6 +153,9 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.Equal(("NoneFound", 60), (r.State, r.Days));
         Assert.True(r.Tested > 0);
         Assert.Empty(r.Insights);
+        // Every pair tested says how big a link it could have found, in percent and above zero.
+        Assert.Equal(r.Tested, r.Detectable.Count);
+        Assert.All(r.Detectable, d => Assert.True(d is { Unit: "Percent", Effect: > 0 }));
     }
 
     /// <summary>Stronger the day after more carbs; every day complete unless said otherwise.</summary>
@@ -217,6 +220,7 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         var r = (await Get())!;
         Assert.Equal(("NotEnoughData", 12, 20, 0), (r.State, r.Days, r.NeededDays, r.Tested));
         Assert.Empty(r.Insights);
+        Assert.Empty(r.Detectable);
     }
 
     [Fact]

@@ -13,6 +13,7 @@ import { metricPath, type MetricDef } from "../metrics.ts";
 import { avg, dayLabel, fmt, per, perLabel, rangeProps, toPoints, usePeriod } from "./shared.ts";
 import Picker from "./Picker.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
+import DetectableNotes from "../components/DetectableNotes.tsx";
 import RacePredictions from "../../predictions/RacePredictions.tsx";
 import {t} from "../../../i18n/index.ts";
 
@@ -85,6 +86,7 @@ export function CardioMetric({ def }: { def: MetricDef }) {
                     items={data.activities.map(a => ({ id: a.exerciseId, name: a.name, meta: t("{sessions} sessions · {value} km", { sessions: a.sessions, value: fmt(a.distanceKm, 1) }) }))} />
             ) : null}>
             <InsightNotes outcome="RunningPace" max={2} />
+            <DetectableNotes outcome="RunningPace" />
         </MetricPage>
     );
 }

@@ -268,6 +268,19 @@ export interface AssociationsData {
     neededDays: number;
     tested: number;
     insights: InsightData[];
+    /** Per pair tested without an insight: the smallest link its data could have found. */
+    detectable: DetectableInsight[];
+}
+
+export interface DetectableInsight {
+    outcome: string;
+    predictor: string;
+    /** Always positive, in `unit`. */
+    effect: number;
+    unit: string;
+    step: number | null;
+    stepUnit: string | null;
+    topic: InsightTopic | null;
 }
 
 export interface GetAssociationsOutput {

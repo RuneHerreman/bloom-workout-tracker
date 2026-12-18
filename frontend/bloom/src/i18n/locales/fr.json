@@ -3237,5 +3237,11 @@
   "When the expenditure estimate is reliable enough, every day is shifted so the average matches it.": "Quand l'estimation de la dépense est assez fiable, chaque jour est décalé pour que la moyenne y corresponde.",
   "A week is a deficit below −100 kcal a day, a surplus above +100. It needs 4 days with complete food.": "Une semaine est en déficit sous −100 kcal par jour, en surplus au-delà de +100. Il faut 4 jours avec des repas complets.",
   "What you burned and ate, per day and week.": "Ta dépense et tes repas, par jour et par semaine.",
-  "What you burned against what you ate": "Ta dépense face à ce que tu as mangé"
+  "What you burned against what you ate": "Ta dépense face à ce que tu as mangé",
+  "{when}, a change smaller than about {size} wouldn't have shown up yet.": "{when}, un écart inférieur à environ {size} ne serait pas encore apparu.",
+  "What your data could have shown": "Ce que tes données auraient pu montrer",
+  "Nothing found yet for these. Smaller links than this couldn't have shown up:": "Rien trouvé pour l'instant. Des liens plus petits que ceux-ci n'auraient pas pu apparaître :",
+  "What nothing found can mean": "Ce que « rien trouvé » peut signifier",
+  "Nothing found doesn't mean there is no link. For every pair without an insight Bloom works out the smallest link your data could have found: with 80% chance, from the noise in your days and how much the predictor varied. It is careful: it uses the strictest threshold of the procedure above, so the real limit is a little lower.": "Rien trouvé ne veut pas dire qu'il n'y a pas de lien. Pour chaque paire sans enseignement, Bloom calcule le plus petit lien que tes données auraient pu trouver avec 80 % de chances, d'après le bruit de tes journées et la variation du prédicteur. C'est prudent : il utilise le seuil le plus strict de la procédure ci-dessus, donc la vraie limite est un peu plus basse.",
+  "Realistic links are small. Acute sleep loss lowered strength by about 2.85% in a meta-analysis of 77 studies (Craven et al. 2022), about as much as a one rep max estimate varies from day to day. With a year of data, \"nothing found\" often means \"not enough data yet\".": "Les liens réalistes sont petits. Une perte de sommeil aiguë a réduit la force d'environ 2,85 % dans une méta-analyse de 77 études (Craven et al. 2022), à peu près autant que l'estimation de ton 1RM varie d'un jour à l'autre. Avec un an de données, « rien trouvé » veut souvent dire « pas encore assez de données »."
 }

@@ -32,7 +32,11 @@ public sealed record AssociationPoint(DateOnly Date, double X, double Y);
 
 /// <param name="Tested">How many pairs had enough data to test; 0 means not enough data.</param>
 /// <param name="MostDays">The most training days any pair had.</param>
-public sealed record EngineResult(IReadOnlyList<Association> Associations, int Tested, int MostDays);
+/// <param name="Detectable">For every pair tested without an insight: the smallest effect that would have shown up.</param>
+public sealed record EngineResult(IReadOnlyList<Association> Associations, int Tested, int MostDays, IReadOnlyList<DetectableEffect>? Detectable = null);
+
+/// <summary>The smallest effect a pair's data could have found (80% power), as a difference in ln performance per <see cref="Predictor.Step"/>.</summary>
+public sealed record DetectableEffect(string Outcome, string Predictor, double Effect);
 
 /// <summary>
 /// Finds what goes together with how someone performs, in their own data (#90). Pure. Both the performance and the
@@ -53,6 +57,9 @@ public static class InsightEngine
     public const double FalseDiscoveryRate = 0.05;
     /// <summary>The smallest worthwhile change, in within-person SDs of the outcome.</summary>
     public const double SwcFactor = 0.2;
+
+    /// <summary>The chance of finding an effect of the detectable size.</summary>
+    public const double Power = 0.8;
 
     private const int Resamples = 2000;
     /// <summary>Always the same resamples: the same data always gives the same insights.</summary>
@@ -81,7 +88,37 @@ public static class InsightEngine
             .Where(a => a.Low > 0 || a.High < 0)
             .OrderBy(a => a.PValue)
             .ToList();
-        return new EngineResult(found, fits.Count, mostDays);
+        var detectable = fits
+            .Where(f => !found.Any(a => a.Outcome == f.Outcome.Key && a.Predictor == f.Predictor.Key))
+            .Select(f => new DetectableEffect(f.Outcome.Key, f.Predictor.Key, Math.Round(DetectableSlope(f, falseDiscoveryRate / fits.Count) * f.Predictor.Step, 4)))
+            .ToList();
+        return new EngineResult(found, fits.Count, mostDays, detectable);
+    }
+
+    /// <summary>
+    /// The smallest slope that is found with <see cref="Power"/>: (z(1 − α/2) + z(power)) × noise / Sxx. α is the strictest
+    /// Benjamini–Hochberg threshold (rate / tested), so this is on the careful side.
+    /// </summary>
+    internal static double DetectableSlope(Fit fit, double alpha) =>
+        (NormalQuantile(1 - alpha / 2) + NormalQuantile(Power)) * fit.Noise / fit.Days.Sum(d => d.Sxx);
+
+    /// <summary>Inverse of the normal distribution (Acklam's approximation, relative error 1e-9).</summary>
+    public static double NormalQuantile(double p)
+    {
+        double[] a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+        double[] b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+        double[] c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+        double[] d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+        const double low = 0.02425;
+        if (p < low)
+        {
+            var q = Math.Sqrt(-2 * Math.Log(p));
+            return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+        }
+        if (p > 1 - low) return -NormalQuantile(1 - p);
+        var r = p - 0.5;
+        var t = r * r;
+        return (((((a[0] * t + a[1]) * t + a[2]) * t + a[3]) * t + a[4]) * t + a[5]) * r / (((((b[0] * t + b[1]) * t + b[2]) * t + b[3]) * t + b[4]) * t + 1);
     }
 
     /// <summary>
@@ -99,13 +136,13 @@ public static class InsightEngine
     /// <param name="Sxy">Sum of products of the detrended predictor and performance.</param>
     /// <param name="Off">The detrended predictor, the mean of the day's lifts.</param>
     /// <param name="Y">The detrended performance, the mean of the day's lifts.</param>
-    private sealed record Day(DateOnly Date, double X, double Sxx, double Sxy, int Lifts, double Off, double Y);
+    internal sealed record Day(DateOnly Date, double X, double Sxx, double Sxy, int Lifts, double Off, double Y);
 
     /// <param name="Points">Observations (a day has one per lift).</param>
     /// <param name="TrendParameters">What the trends used up of them.</param>
-    private sealed record Used(int Points, double TrendParameters, double Syy);
+    internal sealed record Used(int Points, double TrendParameters, double Syy);
 
-    private sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation);
+    internal sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation, double Noise);
 
     private static List<Day> Residuals(Outcome outcome, Predictor predictor, out Used used)
     {
@@ -191,7 +228,7 @@ public static class InsightEngine
         // effect, is too small with this few days and let through a fluke for 1 in 8 people instead of 1 in 10.
         var noise = Math.Sqrt(LongRunVariance([.. days.Select(d => d.Sxy)])) * inflation;
         if (noise <= Tiny) return null;
-        return new Fit(outcome, predictor, days, used, slope, TwoSidedP(slope * sxx / noise), inflation);
+        return new Fit(outcome, predictor, days, used, slope, TwoSidedP(slope * sxx / noise), inflation, noise);
     }
 
     /// <summary>
