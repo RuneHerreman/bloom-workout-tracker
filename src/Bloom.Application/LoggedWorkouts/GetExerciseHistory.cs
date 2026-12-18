@@ -63,7 +63,7 @@ public class GetExerciseHistory(ICurrentUser currentUser, ITrainingSetsQuery set
 
         return new ExerciseSessionData(
             workoutId,
-            InsightSeries.Day(sets[0].LoggedAt),
+            sets[0].Day,
             sets.Count,
             top is null ? null : new TopSetData(decimal.Round(top.TotalKg!.Value, 2), top.Reps, top.Rir),
             estimates.Count == 0 ? null : decimal.Round(estimates.Max(), 1),

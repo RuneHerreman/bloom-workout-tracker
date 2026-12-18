@@ -46,6 +46,22 @@ public sealed class GetVo2MaxEstimateTests : ApplicationTestBase
         Assert.Equal((run, Today.AddDays(-10), "5 km", 1500.0), (e.WorkoutId, e.Date, e.Label, e.DurationS));
     }
 
+    [Theory]
+    [InlineData("Europe/Brussels", 9)]
+    [InlineData(null, 10)]
+    public async Task A_run_after_local_midnight_is_dated_on_the_persons_own_day(string? zone, int daysAgo)
+    {
+        _user.SetTimeZone(zone);
+        // 23:30 UTC ten days ago is 00:30 nine days ago in Brussels (winter time).
+        var workout = EntityId.New<LoggedWorkoutId>();
+        var route = ActivityRoute.CreateProcessed(_user.Id, workout, "Outdoor Run", Today.AddDays(-10).ToDateTime(new TimeOnly(23, 30), DateTimeKind.Utc), "hash", DateTime.UtcNow,
+            RouteStats.Create(5000, 1500, 1500, null, null, null, null, null, null), "poly", RouteStreams.Create([0, 5000], null, [50, 50.05], [4, 4], null, null, null, null, null));
+        route.SetBestEfforts(BestEfforts.Create(1, "Running", [BestEffort.Create("5k", 0, 1, 0, 0, 5000, 1500, 3, null)]));
+        await ActivityRouteRepository.Save(route);
+
+        Assert.Equal(Today.AddDays(-daysAgo), (await Get()).Estimate!.Date);
+    }
+
     [Fact]
     public async Task The_highest_of_the_last_90_days_counts_and_older_runs_do_not()
     {

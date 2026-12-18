@@ -13,7 +13,7 @@ public enum InsightBucket
     Month,
 }
 
-/// <summary>The period and unit maths every Insights series shares. Days are UTC days, weeks start on Monday.</summary>
+/// <summary>The period and unit maths every Insights series shares. Days are the person's own days (see <see cref="TrainingSetData.Day"/>), weeks start on Monday.</summary>
 public static class InsightSeries
 {
     /// <summary>A day per point stops being readable well before this.</summary>
@@ -24,15 +24,13 @@ public static class InsightSeries
     /// <summary>Past this many reps to failure a set is scored as this many (same as the frontend's e1rm).</summary>
     private const int MaxReps = 15;
 
-    public static DateOnly Day(DateTime loggedAt) => DateOnly.FromDateTime(loggedAt);
-
     /// <summary>
     /// The period to show: <paramref name="from"/> null means everything, from the first logged set. Never starts before
     /// that first set, so "All" doesn't draw years of empty buckets.
     /// </summary>
     public static (DateOnly From, DateOnly To) Period(DateOnly? from, DateOnly to, InsightBucket bucket, IReadOnlyList<TrainingSetData> sets)
     {
-        var first = sets.Count == 0 ? to : Day(sets[0].LoggedAt);
+        var first = sets.Count == 0 ? to : sets[0].Day;
         var start = from is { } f && f > first ? f : first;
         if (start > to) start = to;
         if (from is { } asked && asked > to)
@@ -63,7 +61,7 @@ public static class InsightSeries
         return starts;
     }
 
-    public static bool InPeriod(TrainingSetData set, DateOnly from, DateOnly to) => Day(set.LoggedAt) >= from && Day(set.LoggedAt) <= to;
+    public static bool InPeriod(TrainingSetData set, DateOnly from, DateOnly to) => set.Day >= from && set.Day <= to;
 
     public static bool IsWorking(TrainingSetData set) => set.Marker != SetMarker.WarmUp;
 

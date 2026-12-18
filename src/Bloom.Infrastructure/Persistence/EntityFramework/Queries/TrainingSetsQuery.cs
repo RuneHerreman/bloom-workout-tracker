@@ -1,3 +1,4 @@
+using Bloom.Application;
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
@@ -47,6 +48,7 @@ public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
             }).ToListAsync(ct);
 
         var loads = await BodyweightLoads.For(context, [userId], ct);
+        var zone = LocalDays.Zone(await context.Users.Where(u => u.Id == userId).Select(u => EF.Property<string?>(u, "TimeZone")).FirstOrDefaultAsync(ct));
 
         return [.. sets.OrderBy(s => s.LoggedAt).Select(s =>
         {
@@ -56,7 +58,8 @@ public class TrainingSetsQuery(QueryDbContext context) : ITrainingSetsQuery
             weight,
             s.DistanceValue is { } d && s.DistanceUnit is { } du ? new DistanceData { Value = d, Unit = du } : null,
             s.Duration,
-            loads.Kg(userId, s.ExerciseId, s.LoggedAt, weight));
+            loads.Kg(userId, s.ExerciseId, s.LoggedAt, weight),
+            LocalDays.Of(s.LoggedAt, zone));
         })];
     }
 }

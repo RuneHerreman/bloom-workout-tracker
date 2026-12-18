@@ -7,8 +7,11 @@ namespace Bloom.Application.Contracts;
 /// <param name="LoadKg">Bodyweight exercises only: the total load, body weight included.</param>
 public sealed record TrainingSetData(
     Guid WorkoutId, DateTime LoggedAt, Guid ExerciseId, ExerciseType Type, SetMarker? Marker,
-    int? Reps, int? Rir, WeightData? Weight, DistanceData? Distance, TimeSpan? Duration, decimal? LoadKg = null)
+    int? Reps, int? Rir, WeightData? Weight, DistanceData? Distance, TimeSpan? Duration, decimal? LoadKg = null, DateOnly? LocalDay = null)
 {
+    /// <summary>The day on the person's own clock; the UTC day when the query had no zone for them.</summary>
+    public DateOnly Day => LocalDay ?? DateOnly.FromDateTime(LoggedAt);
+
     /// <summary>What the set moved, in kg (for a bodyweight exercise its total load). Null without a weight.</summary>
     public decimal? TotalKg => LoadKg ?? Weight?.Kg;
 }

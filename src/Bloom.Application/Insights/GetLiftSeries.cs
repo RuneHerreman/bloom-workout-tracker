@@ -75,7 +75,7 @@ public class GetLiftSeries(ICurrentUser currentUser, ITrainingSetsQuery setsQuer
         var best = sets.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir));
         return new LiftSession(
             workoutId,
-            InsightSeries.Day(sets[0].LoggedAt),
+            sets[0].Day,
             decimal.Round(best, 1),
             decimal.Round(InsightSeries.Kg(heaviest), 2),
             heaviest.Reps!.Value,
