@@ -3235,7 +3235,6 @@
   "No verdict yet": "Nog geen oordeel",
   "Based on {count} of 7 days": "Op basis van {count} van 7 dagen",
   "{count} of 7 days with complete food; a verdict needs 4.": "{count} van 7 dagen met volledige voeding; voor een oordeel zijn er 4 nodig.",
-  "These numbers aren't checked against your weight yet.": "Deze cijfers zijn nog niet aan je gewicht getoetst.",
   "What each day burns is added up from three parts, then compared with what you ate.": "Het verbruik van elke dag is de som van drie delen, vergeleken met wat je at.",
   "Daily burn formula": "Formule dagverbruik",
   "burned = resting energy + 10% of what you ate + activity": "verbrand = rustverbruik + 10% van wat je at + activiteit",
@@ -3286,5 +3285,11 @@
   "1 serving": "1 portie",
   "1 piece": "1 stuk",
   "Your food": "Jouw voedingsmiddel",
-  "A common food": "Een algemeen voedingsmiddel"
+  "A common food": "Een algemeen voedingsmiddel",
+  "Eaten so far": "Tot nu toe gegeten",
+  "Ate · Burned": "Gegeten · Verbrand",
+  "Eaten and burned per day. Use the arrow keys to read each day.": "Gegeten en verbrand per dag. Gebruik de pijltjestoetsen om elke dag te lezen.",
+  "A faint bar is a day whose food isn't complete yet; it doesn't count.": "Een lichte balk is een dag waarvan het eten nog niet compleet is; die telt niet mee.",
+  "Resting energy, steps and workouts, checked against your weight trend.": "Rustverbruik, stappen en trainingen, getoetst aan je gewichtstrend.",
+  "Resting energy, steps and workouts. Not checked against your weight yet.": "Rustverbruik, stappen en trainingen. Nog niet aan je gewicht getoetst."
 }

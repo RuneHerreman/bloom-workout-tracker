@@ -3235,7 +3235,6 @@
   "No verdict yet": "Pas encore de verdict",
   "Based on {count} of 7 days": "Sur la base de {count} jours sur 7",
   "{count} of 7 days with complete food; a verdict needs 4.": "{count} jours sur 7 avec des repas complets ; il en faut 4 pour un verdict.",
-  "These numbers aren't checked against your weight yet.": "Ces chiffres ne sont pas encore vérifiés avec ton poids.",
   "What each day burns is added up from three parts, then compared with what you ate.": "La dépense de chaque jour additionne trois parts, puis se compare à ce que tu as mangé.",
   "Daily burn formula": "Formule de la dépense journalière",
   "burned = resting energy + 10% of what you ate + activity": "dépense = énergie au repos + 10 % de ce que tu as mangé + activité",
@@ -3286,5 +3285,11 @@
   "1 serving": "1 portion",
   "1 piece": "1 pièce",
   "Your food": "Votre aliment",
-  "A common food": "Un aliment courant"
+  "A common food": "Un aliment courant",
+  "Eaten so far": "Mangé jusqu'ici",
+  "Ate · Burned": "Mangé · Brûlé",
+  "Eaten and burned per day. Use the arrow keys to read each day.": "Mangé et brûlé par jour. Utilise les flèches pour lire chaque jour.",
+  "A faint bar is a day whose food isn't complete yet; it doesn't count.": "Une barre pâle est un jour dont les repas ne sont pas encore complets ; il ne compte pas.",
+  "Resting energy, steps and workouts, checked against your weight trend.": "Énergie au repos, pas et séances, vérifiés avec ta tendance de poids.",
+  "Resting energy, steps and workouts. Not checked against your weight yet.": "Énergie au repos, pas et séances. Pas encore vérifiés avec ton poids."
 }

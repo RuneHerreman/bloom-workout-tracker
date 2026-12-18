@@ -665,8 +665,9 @@ test.describe("expenditure estimate", () => {
                 }
                 await expect(p.getByRole("heading", { name: "Deficit" })).toBeVisible();
                 await expect(p.getByText("Based on 5 of 7 days")).toBeVisible();
-                await expect(p.getByText("These numbers aren't checked against your weight yet.")).toBeVisible();
                 await expect(p.getByText("In progress")).toBeVisible();
+                await p.getByRole("button", { name: "About Burned" }).click();
+                await expect(p.getByText(/Not checked against your weight yet/)).toBeVisible();
             });
         });
     }

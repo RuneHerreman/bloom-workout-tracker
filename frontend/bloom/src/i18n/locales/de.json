@@ -3235,7 +3235,6 @@
   "No verdict yet": "Noch kein Urteil",
   "Based on {count} of 7 days": "Auf Basis von {count} von 7 Tagen",
   "{count} of 7 days with complete food; a verdict needs 4.": "{count} von 7 Tagen mit vollständigem Essen; für ein Urteil braucht es 4.",
-  "These numbers aren't checked against your weight yet.": "Diese Zahlen sind noch nicht mit deinem Gewicht abgeglichen.",
   "What each day burns is added up from three parts, then compared with what you ate.": "Der Verbrauch jedes Tages setzt sich aus drei Teilen zusammen und wird mit dem Gegessenen verglichen.",
   "Daily burn formula": "Formel für den Tagesverbrauch",
   "burned = resting energy + 10% of what you ate + activity": "verbrannt = Ruheumsatz + 10 % des Gegessenen + Aktivität",
@@ -3286,5 +3285,11 @@
   "1 serving": "1 Portion",
   "1 piece": "1 Stück",
   "Your food": "Dein Lebensmittel",
-  "A common food": "Ein gängiges Lebensmittel"
+  "A common food": "Ein gängiges Lebensmittel",
+  "Eaten so far": "Bisher gegessen",
+  "Ate · Burned": "Gegessen · Verbrannt",
+  "Eaten and burned per day. Use the arrow keys to read each day.": "Gegessen und verbrannt pro Tag. Mit den Pfeiltasten liest du jeden Tag.",
+  "A faint bar is a day whose food isn't complete yet; it doesn't count.": "Ein blasser Balken ist ein Tag, dessen Essen noch nicht vollständig ist; er zählt nicht.",
+  "Resting energy, steps and workouts, checked against your weight trend.": "Ruheenergie, Schritte und Trainings, mit deinem Gewichtstrend abgeglichen.",
+  "Resting energy, steps and workouts. Not checked against your weight yet.": "Ruheenergie, Schritte und Trainings. Noch nicht mit deinem Gewicht abgeglichen."
 }

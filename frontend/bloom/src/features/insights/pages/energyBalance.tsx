@@ -1,6 +1,10 @@
+import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Scale } from "../../../components/icons/index.tsx";
+import TimeChart, { type ChartSeries } from "../../../components/charts/TimeChart.tsx";
 import Card from "../../../components/ui/Card.tsx";
+import ChartReadout from "../../../components/ui/ChartReadout.tsx";
+import Legend from "../../../components/ui/Legend.tsx";
 import CardHeader from "../../../components/ui/CardHeader.tsx";
 import EmptyState from "../../../components/ui/EmptyState.tsx";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
@@ -13,7 +17,7 @@ import { getEnergyBalance } from "../../food/api.ts";
 import { shiftDate } from "../../food/timeline.ts";
 import type { EnergyDayData, EnergyWeekData } from "../../food/types.ts";
 import { localToday } from "../../body/api.ts";
-import { fmt } from "./shared.ts";
+import { fmt, toPoints } from "./shared.ts";
 import type { MetricDef } from "../metrics.ts";
 import { locale, t } from "../../../i18n/index.ts";
 import "../metric/metric.css";
@@ -25,6 +29,7 @@ const VERDICTS: Record<string, string> = { Deficit: t("Deficit"), Maintenance: t
 const MISSING: Record<string, string> = { weight: t("your weight"), height: t("your height"), birthDate: t("your birth date") };
 
 const mondayOf = (date: string) => shiftDate(date, -((new Date(`${date}T12:00:00`).getDay() + 6) % 7));
+const weekdayShort = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: "short" });
 const weekday = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric" });
 const signedKcal = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v))}`;
 
@@ -44,22 +49,59 @@ function dayStat(d: EnergyDayData, hide: boolean): Stat {
     };
 }
 
+const DAY_MS = 86_400_000;
+
+/** Eaten as bars (faint while the day's food isn't complete), burned as a dashed line: MacroFactor's view. */
+const SERIES: ChartSeries[] = [
+    { key: "ate", label: t("Eaten"), kind: "bars", color: "var(--chart-1)", stack: "food" },
+    { key: "partial", label: t("Eaten so far"), kind: "bars", color: "var(--chart-1-wash)", stack: "food" },
+    { key: "burned", label: t("Burned"), kind: "line", color: "var(--chart-2)", dashed: true },
+];
+
 function totals(w: EnergyWeekData, hide: boolean): Stat[] {
-    const kcal = (label: string, v: number | null, signed = false): Stat => ({
+    const kcal = (label: string, v: number | null): Stat => ({
         label,
-        value: v == null ? "–" : hide ? HIDDEN : signed ? signedKcal(v) : fmt(v),
+        value: v == null ? "–" : hide ? HIDDEN : fmt(v),
         unit: v == null || hide ? undefined : "kcal",
     });
-    return [
-        kcal(t("Eaten"), w.intakeKcal),
-        kcal(t("Burned"), w.burnKcal),
-        kcal(t("Balance per day"), w.balanceKcal, true),
-        {
-            label: t("Expected change per week"),
-            value: w.weeklyKg == null ? "–" : hide ? HIDDEN : `${w.weeklyKg > 0 ? "+" : w.weeklyKg < 0 ? "−" : ""}${fmt(Math.abs(w.weeklyKg), 2)}`,
-            unit: w.weeklyKg == null || hide ? undefined : "kg",
-        },
-    ];
+    return [kcal(t("Eaten"), w.intakeKcal), kcal(t("Burned"), w.burnKcal)];
+}
+
+const weeklyKg = (w: EnergyWeekData, hide: boolean) =>
+    w.weeklyKg == null ? "–" : hide ? HIDDEN : `${w.weeklyKg > 0 ? "+" : w.weeklyKg < 0 ? "−" : ""}${fmt(Math.abs(w.weeklyKg), 2)}`;
+
+/** The week as a chart: the headline is the week's balance, a picked day swaps in its own. */
+function WeekChart({ week, hide }: { week: EnergyWeekData; hide: boolean }) {
+    const [selected, setSelected] = useState<number | null>(null);
+    const onSelect = useCallback((i: number | null) => setSelected(i), []);
+    const n = (v: number | null) => (v == null ? "–" : hide ? HIDDEN : fmt(v));
+    const points = toPoints(week.days.map(d => d.date), {
+        ate: week.days.map(d => (d.balanceKcal != null ? d.intakeKcal : null)),
+        partial: week.days.map(d => (d.balanceKcal == null ? d.intakeKcal : null)),
+        burned: week.days.map(d => d.burnKcal),
+    });
+    const day = selected != null ? week.days[selected] : null;
+    const balance = (v: number | null) => ({ value: v == null ? "–" : hide ? HIDDEN : signedKcal(v), unit: v == null || hide ? undefined : "kcal" });
+    return (
+        <>
+            <div aria-live="polite">
+                <ChartReadout
+                    rest={{ label: t("Balance per day"), ...balance(week.balanceKcal) }}
+                    hovered={day ? { label: weekday(day.date), ...balance(day.balanceKcal) } : null}
+                    side={day
+                        ? { label: t("Ate · Burned"), value: `${n(day.intakeKcal)} · ${n(day.burnKcal)}` }
+                        : { label: t("Expected change per week"), value: weeklyKg(week, hide), unit: week.weeklyKg == null || hide ? undefined : "kg" }} />
+            </div>
+            <TimeChart points={points} span={DAY_MS} series={SERIES} selected={selected} onSelect={onSelect} fromZero hideValues={hide}
+                height={200} ticks={points.map((p, i) => ({ t: p.t, label: weekdayShort(week.days[i].date) }))} label={t("Eaten and burned per day. Use the arrow keys to read each day.")} />
+            <Legend items={[
+                { label: t("Eaten"), color: "var(--chart-1)", hint: t("A faint bar is a day whose food isn't complete yet; it doesn't count.") },
+                { label: t("Burned"), color: "var(--chart-2)", dashed: true,
+                    hint: week.anchored ? t("Resting energy, steps and workouts, checked against your weight trend.")
+                        : t("Resting energy, steps and workouts. Not checked against your weight yet.") },
+            ]} />
+        </>
+    );
 }
 
 /** /insights/energy-balance: one week's burn against its intake, day by day (#260). */
@@ -96,8 +138,8 @@ function EnergyBalancePage({ def }: { def: MetricDef }) {
                                         title={week.verdict ? VERDICTS[week.verdict] ?? week.verdict : t("No verdict yet")}
                                         subtitle={week.verdict ? t("Based on {count} of 7 days", { count: week.countedDays })
                                             : t("{count} of 7 days with complete food; a verdict needs 4.", { count: week.countedDays })} />
+                                    <WeekChart week={week} hide={hide} />
                                     <StatGrid stats={totals(week, hide)} />
-                                    {!week.anchored && <p className="metric-empty">{t("These numbers aren't checked against your weight yet.")}</p>}
                                     <MethodLink to="energy-balance" />
                                 </Card>
                                 <Card as="section" className="metric-panel" aria-label={t("Days")}>
