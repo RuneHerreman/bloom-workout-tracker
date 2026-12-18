@@ -90,7 +90,8 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
             .Where(r => r.Tested == 10).ToList();
         var found = runs.SelectMany(r => r.Associations.Where(a => a.Predictor == "Hrv")).ToList();
 
-        Assert.True(found.Count > runs.Count * 0.8, $"found {found.Count} of {runs.Count}");
+        // 82% before the weekend was taken out, 79% after: the price of not being fooled by a heavy weekend.
+        Assert.True(found.Count > runs.Count * 0.75, $"found {found.Count} of {runs.Count}");
         Assert.InRange(found.Average(a => a.Effect), FourPercent * 0.9, FourPercent * 1.15);
         var covered = found.Count(a => a.Low <= FourPercent && FourPercent <= a.High) / (double)found.Count;
         Assert.True(covered > 0.85, $"{covered:P0} of the intervals contain the effect");
@@ -319,6 +320,48 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_load_known_only_for_the_last_months_does_not_throw_the_rest_of_the_year_away()
+    {
+        var person = new Person(Days: 0, Effect: FourPercent);
+        var (found, withRecentLoad) = (0, 0);
+        foreach (var seed in Enumerable.Range(0, 100))
+        {
+            var (outcome, predictors) = person.Data(seed);
+            var last = outcome.Series[0].LnByDay.Keys.Max();
+            var load = new Predictor("TrainingFatigue", PredictorKind.Slope, outcome.Series[0].LnByDay.Keys.Where(d => d > last.AddDays(-90)).ToDictionary(d => d, d => (double)(d.DayNumber % 5)));
+            bool SeesHrv(EngineResult r) => r.Associations.Any(a => a.Predictor == "Hrv");
+            if (SeesHrv(InsightEngine.Find([(outcome, predictors)]))) found++;
+            if (SeesHrv(InsightEngine.Find([(outcome, predictors)], adjustment: load))) withRecentLoad++;
+        }
+        output.WriteLine($"found {found} of 100, {withRecentLoad} with load for the last 90 days");
+
+        Assert.True(found > 80, $"found {found} of 100");
+        Assert.Equal(found, withRecentLoad);
+    }
+
+    [Fact]
+    public void A_load_known_on_nearly_every_day_is_still_taken_out()
+    {
+        // As LoadDrivesBoth, with the load missing on one day in twenty.
+        var fooled = Enumerable.Range(0, 400).AsParallel().Count(seed =>
+        {
+            var random = new Random(seed);
+            double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            List<DateOnly> dates = [Start];
+            while (dates.Count < 60) dates.Add(dates[^1].AddDays(random.Next(2, 4)));
+            double load = 0;
+            var loads = dates.ToDictionary(d => d, _ => load = 0.8 * load + Normal() * 0.6);
+            var sleep = dates.ToDictionary(d => d, d => 7 - 0.7 * loads[d] + Normal() * 0.6);
+            var lift = new PerformanceSeries(dates.ToDictionary(d => d, d => 4.6 - 0.02 * loads[d] + Normal() * 0.015));
+            var known = loads.Where((_, i) => i % 20 != 7).ToDictionary();
+            return SeesSleep(InsightEngine.Find([(new Outcome("Strength", [lift]), [new Predictor("SleepLastNight", PredictorKind.Slope, sleep)])],
+                adjustment: new Predictor("TrainingFatigue", PredictorKind.Slope, known)));
+        });
+
+        Assert.True(fooled <= 40, $"{fooled} of 400 fooled");
+    }
+
+    [Fact]
     public void Of_predictors_in_one_topic_only_the_one_with_the_lowest_p_value_is_shown()
     {
         static Association Found(string outcome, string predictor, double p) => new(outcome, predictor, 0.03, 0.01, 0.05, 40, null, Start, Start, p, []);
@@ -330,6 +373,56 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         Assert.Equal(
             [("Strength", "SleepThreeNights"), ("Strength", "CheckInMood"), ("RunningPace", "SleepLastNight"), ("Strength", "LaterThanUsual")],
             shown.Select(a => (a.Outcome, a.Predictor)));
+    }
+
+    // ── The day of the week ──
+
+    /// <summary>
+    /// A fixed week, three lifts on Tuesday, Thursday and Saturday, and Saturday's heavier (3% higher, as with a heavy day
+    /// at the weekend). Sleep is an hour longer before the weekend. Sleep has <paramref name="sleepEffect"/> of its own (ln per hour).
+    /// </summary>
+    private static (Outcome, List<Predictor>) FixedWeek(int seed, double sleepEffect)
+    {
+        var random = new Random(seed);
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+        var dates = Enumerable.Range(0, 364).Select(i => Start.AddDays(i))
+            .Where(d => d.DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday or DayOfWeek.Saturday && random.NextDouble() < 0.9).ToList();
+        var sleep = dates.ToDictionary(d => d, d => 7 + (d.DayOfWeek == DayOfWeek.Saturday ? 1 : 0) + Normal() * 0.8);
+        double form = 0;
+        var shared = dates.ToDictionary(d => d, _ => form = 0.4 * form + Normal() * 0.012);
+        var lifts = Enumerable.Range(0, 3).Select(l => new PerformanceSeries(dates.ToDictionary(d => d,
+            d => 4.6 + l + (d.DayOfWeek == DayOfWeek.Saturday ? 0.03 : 0) + sleepEffect * sleep[d] + shared[d] + Normal() * 0.015))).ToList();
+        List<Predictor> predictors =
+        [
+            new("SleepLastNight", PredictorKind.Slope, sleep),
+            .. Enumerable.Range(0, 4).Select(i => new Predictor($"Item{i}", PredictorKind.Slope, dates.ToDictionary(d => d, _ => (double)random.Next(1, 6)))),
+        ];
+        return (new Outcome("Strength", lifts), predictors);
+    }
+
+    [Fact]
+    public void A_heavy_weekend_with_more_sleep_before_it_is_not_a_sleep_insight()
+    {
+        var people = Enumerable.Range(0, 200).AsParallel().Select(seed => FixedWeek(seed, 0)).ToList();
+        var before = people.Count(q => SeesSleep(InsightEngine.Find([q], weekdays: false))) / 200.0;
+        var after = people.Count(q => SeesSleep(InsightEngine.Find([q]))) / 200.0;
+        output.WriteLine($"fooled about sleep: {before:P1} with the weekday left in, {after:P1} with it taken out");
+
+        Assert.True(before > 0.25, $"{before:P1} fooled with the weekday left in: the simulation shows no problem");
+        Assert.True(after <= 0.1, $"{after:P1} fooled");
+    }
+
+    [Fact]
+    public void Sleep_with_an_effect_of_its_own_is_still_found_in_a_fixed_week()
+    {
+        const double effect = 0.015;
+        var found = Enumerable.Range(0, 200).AsParallel().Select(seed => InsightEngine.Find([FixedWeek(seed, effect)]))
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == "SleepLastNight")).ToList();
+        output.WriteLine($"found {found.Count} of 200");
+
+        Assert.True(found.Count > 140, $"found {found.Count} of 200");
+        var covered = found.Count(a => a.Low <= effect && effect <= a.High) / (double)found.Count;
+        Assert.True(covered >= 0.85, $"{covered:P0} of the intervals contain the effect");
     }
 
     [Fact]

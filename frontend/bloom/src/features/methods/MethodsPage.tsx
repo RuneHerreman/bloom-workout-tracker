@@ -183,6 +183,7 @@ function MethodsPage() {
                 <h3>{t("Leaving out your progress")}</h3>
                 <p>{t("You get stronger over the months, and other things change along. So both your performance and what it's compared with are taken relative to their own trend: a line through the four weeks before and after each day, where nearby days weigh more. What's left is compared with a regression (Robinson 1988).")}</p>
                 <Formula label={t("Insight effect formula")} text={t("a = performance − its trend\nb = predictor − its trend\neffect = sum(a × b) / sum(b × b)")} />
+                <p>{t("The weekend is taken out as well. A heavy Saturday after a long Friday night would otherwise look like a link with sleep, so weekend days are only compared with weekend days, and weekdays with weekdays.")}</p>
                 <h3>{t("When you get to see it")}</h3>
                 <p>{t("Most of what looks like a pattern is chance. An insight has to pass all of these:")}</p>
                 <ul>
@@ -193,7 +194,7 @@ function MethodsPage() {
                     <li><b>{t("Twice in a row:")}</b>{" "}{t("it passed last week as well, and pointed the same way.")}</li>
                 </ul>
                 <h3 id="insights-load">{t("Training load")}</h3>
-                <p>{t("Heavy weeks can shorten sleep, lower HRV and weaken lifts all at once. So the training fatigue of the day before is taken out of both the performance and what it is compared with, before the two are compared. It is the only thing taken out, chosen in advance: adjusting for more (check-in answers, other predictors) can hide a real link. Without enough days of training load nothing is taken out. When several predictors say about the same, such as last night's and three nights' sleep, only the surest one per topic is shown.")}</p>
+                <p>{t("Heavy weeks can shorten sleep, lower HRV and weaken lifts all at once. So the training fatigue of the day before is taken out of both the performance and what it is compared with, before the two are compared. It is the only thing taken out, chosen in advance: adjusting for more (check-in answers, other predictors) can hide a real link. Unless training load is known on at least 9 in 10 of the days compared, nothing is taken out, as the other days would have to be left out. When several predictors say about the same, such as last night's and three nights' sleep, only the surest one per topic is shown.")}</p>
                 <h3 id="insights-readiness">{t("Low readiness days")}</h3>
                 <p>{t("Whether your lifts differ on days Bloom marked your readiness as low: the same rule that holds back suggested weights (two signals off, or a check-in clearly below your normal). It checks whether that rule fits you. It's one more comparison like the others, and only tested with at least 8 low days and 8 other days.")}</p>
                 <h3 id="insights-awake">{t("Hours awake")}</h3>
