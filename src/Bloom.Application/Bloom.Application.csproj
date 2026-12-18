@@ -17,6 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Queries\IQuery.cs" />
     <Compile Remove="Commands\ICommandHandler.cs" />
   </ItemGroup>

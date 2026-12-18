@@ -11,7 +11,7 @@ import InsightEvidence from "./InsightEvidence.tsx";
 import "../insight-notes.css";
 import {t} from "../../../i18n/index.ts";
 
-const TOPIC_NAME: Record<string, string> = { Sleep: t("sleep"), Hrv: t("HRV and resting heart rate"), CheckIn: t("the check-in"), Weather: t("weather"), Load: t("training load") };
+const TOPIC_NAME: Record<string, string> = { Sleep: t("sleep"), Hrv: t("HRV and resting heart rate"), CheckIn: t("the check-in"), Weather: t("weather"), Load: t("training load"), Readiness: t("low readiness days") };
 
 /** What goes together with how you perform (#91), at most `max` at once; nothing at all without an insight. */
 function InsightNotes({ outcome, max }: { outcome?: "Strength" | "Volume" | "RunningPace"; max: number }) {

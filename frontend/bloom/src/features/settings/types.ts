@@ -1,6 +1,6 @@
 export type PromptFrequency = "Always" | "TemplateSessionsOnly" | "Never";
 
-export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition";
+export type InsightTopic = "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition" | "Readiness";
 
 export type DashboardCard = "UpNext" | "Workouts" | "Volume" | "Records" | "WeekStreak" | "EstimatedOneRepMax" | "Effort"
     | "TrainingDays" | "FoodLogging" | "WeighIns"

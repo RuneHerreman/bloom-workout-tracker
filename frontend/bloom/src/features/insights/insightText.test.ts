@@ -9,7 +9,7 @@ const insight = (o: Partial<InsightData> = {}): InsightData => ({
 });
 
 const PREDICTORS = ["HrvVsNormal", "RestingHrVsNormal", "SleepLastNight", "SleepThreeNights", "CheckInFatigue", "CheckInSleepQuality",
-    "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "LaterThanUsual", "Temperature"];
+    "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "SessionReadinessLow", "LaterThanUsual", "Temperature"];
 
 describe("insight copy", () => {
     it("shows the effect, the interval and the days", () => {

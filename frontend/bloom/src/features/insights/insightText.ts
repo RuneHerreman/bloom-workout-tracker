@@ -21,6 +21,7 @@ const checkIn = (what: string, more: string, less: string): PredictorText => ({
 const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
     HrvVsNormal: step => ({ when: t("With HRV over the week {value}% higher against your normal", { value: num(step ?? 5) }), more: t("HRV higher than usual"), less: t("HRV lower"), axis: t("HRV against your normal, compared with your usual, in %") }),
     RestingHrVsNormal: step => ({ when: t("With resting heart rate over the week {value} bpm higher against your normal", { value: num(step ?? 2) }), more: t("Resting HR higher than usual"), less: t("Resting HR lower"), axis: t("Resting heart rate against your normal, compared with your usual, in bpm") }),
+    SessionReadinessLow: () => ({ when: t("On days Bloom marked your readiness as low"), more: t("Low readiness"), less: t("Other days"), axis: null }),
     LaterThanUsual: () => ({ when: t("On days you trained later than usual"), more: t("Later than usual"), less: t("Other days"), axis: null }),
     SleepLastNight: () => ({ when: t("With each extra hour of sleep the night before"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep compared with your usual, in hours") }),
     SleepThreeNights: () => ({ when: t("With each extra hour of sleep a night over three nights"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep over three nights compared with your usual, in hours") }),

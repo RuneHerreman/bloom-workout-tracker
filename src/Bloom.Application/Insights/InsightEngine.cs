@@ -70,14 +70,19 @@ public static class InsightEngine
 
     /// <param name="questions">Each outcome with what might go together with it. All count as tries, so ask them at once.</param>
     /// <param name="falseDiscoveryRate">Only tests pass another, to compare with.</param>
-    public static EngineResult Find(IEnumerable<(Outcome Outcome, List<Predictor> Predictors)> questions, double falseDiscoveryRate = FalseDiscoveryRate)
+    /// <param name="adjustment">
+    /// A common cause chosen in advance (training fatigue, #250): taken out of every predictor and the performance, after
+    /// their own trends, before they're compared. Not for the pair of itself. Null tests everything as it is.
+    /// </param>
+    public static EngineResult Find(
+        IEnumerable<(Outcome Outcome, List<Predictor> Predictors)> questions, double falseDiscoveryRate = FalseDiscoveryRate, Predictor? adjustment = null)
     {
         var fits = new List<Fit>();
         var mostDays = 0;
         foreach (var (outcome, predictors) in questions)
             foreach (var predictor in predictors)
             {
-                var days = Residuals(outcome, predictor, out var used);
+                var days = Residuals(outcome, predictor, adjustment, out var used);
                 mostDays = Math.Max(mostDays, days.Count);
                 if (Regress(outcome, predictor, days, used) is { } fit) fits.Add(fit);
             }
@@ -144,36 +149,56 @@ public static class InsightEngine
 
     internal sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation, double Noise);
 
-    private static List<Day> Residuals(Outcome outcome, Predictor predictor, out Used used)
+    /// <summary>One observation after the trends: a lift on a day.</summary>
+    private sealed record Point(DateOnly Date, double X, double Y, double Z);
+
+    private static List<Day> Residuals(Outcome outcome, Predictor predictor, Predictor? adjustment, out Used used)
     {
-        var points = 0;
-        double parameters = 0, syy = 0;
-        var days = new SortedDictionary<DateOnly, Day>();
+        // Without enough days of load there is nothing to adjust for, and nothing is thrown away for it.
+        var adjust = adjustment is not null && adjustment.Key != predictor.Key
+            && outcome.Series.SelectMany(s => s.LnByDay.Keys).Distinct().Count(d => predictor.ByDay.ContainsKey(d) && adjustment.ByDay.ContainsKey(d)) >= MinDays;
+
+        double parameters = 0;
+        List<Point> points = [];
         foreach (var series in outcome.Series)
         {
-            var dates = series.LnByDay.Keys.Where(predictor.ByDay.ContainsKey).Order().ToArray();
+            var dates = series.LnByDay.Keys.Where(d => predictor.ByDay.ContainsKey(d) && (!adjust || adjustment!.ByDay.ContainsKey(d))).Order().ToArray();
             if (dates.Length < 3) continue;
             var x = Detrend(dates, predictor.ByDay, out var leverage);
             var y = Detrend(dates, series.LnByDay, out _);
+            var z = adjust ? Detrend(dates, adjustment!.ByDay, out _) : new double[dates.Length];
             for (var i = 0; i < dates.Length; i++)
             {
                 if (leverage[i] > MaxLeverage) continue;
-                points++;
                 parameters += leverage[i];
-                syy += y[i] * y[i];
-                var day = days.GetValueOrDefault(dates[i], new Day(dates[i], predictor.ByDay[dates[i]], 0, 0, 0, 0, 0));
-                var lifts = day.Lifts + 1;
-                days[dates[i]] = day with
-                {
-                    Sxx = day.Sxx + x[i] * x[i],
-                    Sxy = day.Sxy + x[i] * y[i],
-                    Lifts = lifts,
-                    Off = day.Off + (x[i] - day.Off) / lifts,
-                    Y = day.Y + (y[i] - day.Y) / lifts,
-                };
+                points.Add(new Point(dates[i], x[i], y[i], z[i]));
             }
         }
-        used = new Used(points, parameters, syy);
+
+        if (adjust && points.Sum(p => p.Z * p.Z) is var szz && szz > Tiny)
+        {
+            // Frisch–Waugh–Lovell: what is left of both after the part that goes along with the load, so that the score test,
+            // the bootstrap and the gates stay as they are, with one parameter more used up.
+            var (bx, by) = (points.Sum(p => p.X * p.Z) / szz, points.Sum(p => p.Y * p.Z) / szz);
+            points = [.. points.Select(p => p with { X = p.X - bx * p.Z, Y = p.Y - by * p.Z })];
+            parameters += 1;
+        }
+
+        var days = new SortedDictionary<DateOnly, Day>();
+        foreach (var p in points)
+        {
+            var day = days.GetValueOrDefault(p.Date, new Day(p.Date, predictor.ByDay[p.Date], 0, 0, 0, 0, 0));
+            var lifts = day.Lifts + 1;
+            days[p.Date] = day with
+            {
+                Sxx = day.Sxx + p.X * p.X,
+                Sxy = day.Sxy + p.X * p.Y,
+                Lifts = lifts,
+                Off = day.Off + (p.X - day.Off) / lifts,
+                Y = day.Y + (p.Y - day.Y) / lifts,
+            };
+        }
+        used = new Used(points.Count, parameters, points.Sum(p => p.Y * p.Y));
         return [.. days.Values];
     }
 

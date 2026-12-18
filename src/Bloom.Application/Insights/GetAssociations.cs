@@ -40,7 +40,7 @@ public sealed record DetectableInsight(
 /// <param name="Outcome">Strength, Volume or RunningPace.</param>
 /// <param name="Predictor">
 /// HrvVsNormal, RestingHrVsNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
-/// CheckInSoreness, CheckInStress, CheckInMood, Temperature (runs only), TrainingFatigue, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
+/// CheckInSoreness, CheckInStress, CheckInMood, Temperature (runs only), TrainingFatigue, SessionReadinessLow, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
 /// DeficitWeek.
 /// </param>
 /// <param name="Effect">How much the outcome differs, in <see cref="Unit"/>.</param>
@@ -89,11 +89,14 @@ public class GetAssociations(
     private const string Temperature = "Temperature";
     private const string HrvVsNormal = "HrvVsNormal";
     private const string RestingHrVsNormal = "RestingHrVsNormal";
+    private const string SessionReadinessLow = "SessionReadinessLow";
     /// <summary>The effect of temperature is given per this many degrees.</summary>
     private const double DegreeStep = 5;
 
     /// <summary>The one rep max estimate is only good for sets up to this many reps.</summary>
     private const int MaxReps = 10;
+    /// <summary>The most reps in reserve of a set that counts towards strength, where RIR is logged.</summary>
+    internal const int MaxRir = 3;
     /// <summary>A lift done less often has no trend of its own.</summary>
     private const int MinSeriesDays = 8;
     /// <summary>A day this far (in ln) from the usual of the weeks around it wasn't an attempt, or is a typo.</summary>
@@ -119,7 +122,7 @@ public class GetAssociations(
             : InsightEngine.Confirmed(thisWeek.Result, (await Analyse(user, monday.AddDays(-8), ct)).Result);
 
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
-            result.Associations.Select(a => Describe(a, thisWeek.Predictors, thisWeek.Pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
+            OnePerTopic(result.Associations).Select(a => Describe(a, thisWeek.Predictors, thisWeek.Pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
         return new GetAssociationsOutput(new AssociationsData(
             result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
             result.MostDays, InsightEngine.MinDays, result.Tested, insights,
@@ -139,7 +142,8 @@ public class GetAssociations(
         Outcome running = new(RunningPace, RunningSeries(runs));
         var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => s.LoggedAt);
         var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
-        var shared = days.Count == 0 ? [] : await Predictors(user, days, from, to, ct);
+        var fatigue = days.Count == 0 ? [] : await Fatigue(days, from, to, ct);
+        var shared = days.Count == 0 ? [] : await Predictors(user, days, fatigue, from, to, ct);
 
         var food = days.Count > 0 && p.NutritionModule && !p.MutedInsightTopics.Contains(InsightTopic.Nutrition)
             ? await NutritionPredictors.ForDays(uow, user, days, from, to, ct)
@@ -156,11 +160,18 @@ public class GetAssociations(
             (strength, [.. shared, .. food, LaterThanUsual(liftedAt)]),
             (running, [.. shared, .. heat, LaterThanUsual(runs.Select(r => r.StartedAt))]),
             (volume, [.. food.Where(f => f.Key != NutritionPredictors.ProteinWeek)]),
-        ]);
+        ], adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
         return (result, [.. shared, .. food, .. heat], pace);
     }
+
+    /// <summary>
+    /// Several predictors say almost the same (last night's sleep, three nights', the check-in's sleep quality): the one with the
+    /// lowest p-value per outcome and topic (#250). All were tested, so the false discovery rate stays as it was.
+    /// </summary>
+    internal static IEnumerable<Association> OnePerTopic(IEnumerable<Association> found) =>
+        found.GroupBy(a => (a.Outcome, Topic: Topics[a.Predictor]?.ToString() ?? a.Predictor)).Select(g => g.MinBy(a => a.PValue)!).OrderBy(a => a.PValue);
 
     private static List<InsightData> WithFeedback(IEnumerable<InsightData> insights, IReadOnlyList<InsightFeedback> feedback) =>
         [.. insights
@@ -172,6 +183,7 @@ public class GetAssociations(
     /// <summary>The insights there can be, each with the topic that switches it off.</summary>
     private static readonly Dictionary<string, InsightTopic?> Topics = new()
     {
+        [SessionReadinessLow] = InsightTopic.Readiness,
         [HrvVsNormal] = InsightTopic.Hrv,
         [RestingHrVsNormal] = InsightTopic.Hrv,
         ["SleepLastNight"] = InsightTopic.Sleep,
@@ -202,8 +214,21 @@ public class GetAssociations(
     internal static Dictionary<Guid, Dictionary<DateOnly, double>> StrengthByLift(IEnumerable<TrainingSetData> sets) =>
         sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0 and <= MaxReps)
             .GroupBy(s => s.ExerciseId)
-            .ToDictionary(lift => lift.Key, lift => Attempts(lift.GroupBy(s => InsightSeries.Day(s.LoggedAt))
+            .ToDictionary(lift => lift.Key, lift => Attempts(NearFailure(lift).GroupBy(s => InsightSeries.Day(s.LoggedAt))
                 .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))));
+
+    /// <summary>
+    /// A set far from failure says little about what someone could lift that day (RIR is misjudged by about a rep, more the
+    /// further away; Halperin et al. 2022), and an easy day isn't a weak day (#251). On a lift with RIR logged on enough
+    /// days only sets with at most <see cref="MaxRir"/> count, and a day without one isn't a data point. Where RIR is
+    /// rarely logged there is no telling, so every set counts.
+    /// </summary>
+    private static IEnumerable<TrainingSetData> NearFailure(IEnumerable<TrainingSetData> lift)
+    {
+        var sets = lift.ToList();
+        var logged = sets.Where(s => s.Rir is not null).Select(s => InsightSeries.Day(s.LoggedAt)).Distinct().Count();
+        return logged >= MinSeriesDays ? sets.Where(s => s.Rir is <= MaxRir) : sets;
+    }
 
     /// <summary>Per lift: the day's working weight times reps.</summary>
     private static List<PerformanceSeries> VolumeSeries(IEnumerable<TrainingSetData> sets) =>
@@ -235,7 +260,7 @@ public class GetAssociations(
 
     // ── Predictors ──
 
-    private async Task<List<Predictor>> Predictors(User user, HashSet<DateOnly> days, DateOnly from, DateOnly to, CancellationToken ct)
+    private async Task<List<Predictor>> Predictors(User user, HashSet<DateOnly> days, Dictionary<DateOnly, double> fatigue, DateOnly from, DateOnly to, CancellationToken ct)
     {
         var p = user.Preferences;
         var muted = p.MutedInsightTopics;
@@ -272,15 +297,51 @@ public class GetAssociations(
             Item("CheckInMood", c => c.Mood);
         }
 
-        if (!muted.Contains(InsightTopic.Load)
-            && (await trainingLoad.Execute(new GetTrainingLoadInput(from.AddDays(-1), to), ct)).Load is { } load)
-        {
-            // The day before's, as the session itself adds to today's. Without a form the average is still building up.
-            var fatigue = load.Days.Where(d => d.Form is not null && d.Fatigue is not null && days.Contains(d.Date.AddDays(1)))
-                .ToDictionary(d => d.Date.AddDays(1), d => d.Fatigue!.Value);
-            if (PerStandardDeviation("TrainingFatigue", fatigue) is { } byFatigue) predictors.Add(byFatigue);
-        }
+        if (!muted.Contains(InsightTopic.Readiness) && (p.HealthDataModule || p.ReadinessCheckIn != PromptFrequency.Never)
+            && await LowReadiness(user, days, from, to, ct) is { } low)
+            predictors.Add(low);
+
+        if (!muted.Contains(InsightTopic.Load) && PerStandardDeviation("TrainingFatigue", fatigue) is { } byFatigue) predictors.Add(byFatigue);
         return predictors;
+    }
+
+    /// <summary>
+    /// The training fatigue of the day before each day, the common cause of #250 chosen in advance. Worked out even when the
+    /// Load topic is muted, as that only hides its insights. Days without a form are still building up; empty without load.
+    /// </summary>
+    private async Task<Dictionary<DateOnly, double>> Fatigue(HashSet<DateOnly> days, DateOnly from, DateOnly to, CancellationToken ct) =>
+        (await trainingLoad.Execute(new GetTrainingLoadInput(from.AddDays(-1), to), ct)).Load is { } load
+            // The day before's, as the session itself adds to today's.
+            ? load.Days.Where(d => d.Form is not null && d.Fatigue is not null && days.Contains(d.Date.AddDays(1)))
+                .ToDictionary(d => d.Date.AddDays(1), d => d.Fatigue!.Value)
+            : [];
+
+    /// <summary>
+    /// Whether Bloom's own rule marked the day's readiness as low, the one behind the held-back weights (#254, same as
+    /// <c>GetSessionReadiness</c>): objective readiness Low, or the check-in clearly below normal. Grouped, as it's the rule
+    /// itself that is being checked. Days without any readiness to judge by are left out.
+    /// </summary>
+    private async Task<Predictor?> LowReadiness(User user, HashSet<DateOnly> days, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var p = user.Preferences;
+        var window = from.AddDays(-ReadinessMath.WindowDays);
+        var heart = p.HealthDataModule ? await uow.Repo<IHeartMetricsRepository>().ForUser(user.Id, window, to, ct) : [];
+        var sleep = p.HealthDataModule ? await uow.Repo<ISleepSessionRepository>().ForUser(user.Id, window, to, ct) : [];
+        var checkIns = p.ReadinessCheckIn != PromptFrequency.Never ? await uow.Repo<IWellnessCheckInRepository>().ForUser(user.Id, window, to, ct) : [];
+
+        var byDay = new Dictionary<DateOnly, double>();
+        foreach (var day in days)
+        {
+            var start = day.AddDays(1 - ReadinessMath.WindowDays);
+            var measured = p.HealthDataModule
+                ? GetReadiness.From([.. heart.Where(h => h.Date >= start && h.Date <= day)], [.. sleep.Where(s => s.Date >= start && s.Date <= day)], day, readiness).State
+                : null;
+            var today = checkIns.SingleOrDefault(c => c.Date == day);
+            var felt = today is not null && WellnessNorm.BelowNormal(today, [.. checkIns.Where(c => c.Date < day && c.Date >= day.AddDays(-WellnessNorm.WindowDays))]) is not null;
+            if (measured is not ("Normal" or "Reduced" or "Low") && today is null) continue;
+            byDay[day] = measured == "Low" || felt ? 1 : 0;
+        }
+        return byDay.Count == 0 ? null : new Predictor(SessionReadinessLow, PredictorKind.Grouped, byDay);
     }
 
     private static Predictor Slope(string key, Dictionary<DateOnly, double> byDay) => new(key, PredictorKind.Slope, byDay);

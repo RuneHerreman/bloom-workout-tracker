@@ -305,6 +305,47 @@ public sealed class GetAssociationsTests : ApplicationTestBase
         Assert.Empty((await Get())!.Insights);
     }
 
+    /// <summary>A check-in every day; <paramref name="lowDays"/> training days in a row of three come in clearly below normal, and 4% lower lifts.</summary>
+    private async Task WeakerWhenCheckedInLow(int lowDays)
+    {
+        _user.UpdatePreferences(new PreferenceChanges { ReadinessCheckIn = PromptFrequency.Always });
+        var low = Days(60).Select((d, i) => (d, i)).Where(x => x.i >= 10 && x.i % 3 == 0).Take(lowDays).Select(x => x.d).ToHashSet();
+        for (var day = Days(60).First().AddDays(-1); day <= LastDay; day = day.AddDays(1))
+            await WellnessCheckInRepository.Save(low.Contains(day) ? WellnessCheckIn.Create(_user.Id, day, 5, 1, 5, 5, 1) : WellnessCheckIn.Create(_user.Id, day, 2, 4, 2, 3, day.Day % 2 == 0 ? 4 : 5));
+        foreach (var (date, i) in Days(60).Select((d, i) => (d, i))) Lift(date, 100 * (low.Contains(date) ? 0.96 : 1) * (1 + Wobble(i)));
+    }
+
+    [Fact]
+    public async Task Lifts_on_days_the_check_in_was_clearly_low_are_compared_with_the_others()
+    {
+        await WeakerWhenCheckedInLow(16);
+
+        var low = Assert.Single((await Get())!.Insights, i => i.Predictor == "SessionReadinessLow");
+        Assert.Equal(InsightTopic.Readiness, low.Topic);
+        Assert.InRange(low.Effect, -6, -2);
+        Assert.InRange(low.GroupDays!.Value, 8, 20);
+        Assert.Null(low.Step);
+    }
+
+    [Fact]
+    public async Task Fewer_than_eight_low_days_are_not_tested()
+    {
+        await WeakerWhenCheckedInLow(7);
+
+        var r = (await Get())!;
+        Assert.DoesNotContain(r.Insights, i => i.Predictor == "SessionReadinessLow");
+        Assert.DoesNotContain(r.Detectable, d => d.Predictor == "SessionReadinessLow");
+    }
+
+    [Fact]
+    public async Task A_muted_readiness_topic_is_not_tested()
+    {
+        await WeakerWhenCheckedInLow(16);
+        _user.UpdatePreferences(new PreferenceChanges { MutedInsightTopics = [InsightTopic.Readiness] });
+        Assert.DoesNotContain((await Get())!.Insights, i => i.Predictor == "SessionReadinessLow");
+        Assert.DoesNotContain((await Get())!.Detectable, d => d.Predictor == "SessionReadinessLow");
+    }
+
     /// <summary>Runs every third day; fewer metres per heartbeat the warmer it felt.</summary>
     private async Task SlowerInTheHeat(int sessions = 60)
     {

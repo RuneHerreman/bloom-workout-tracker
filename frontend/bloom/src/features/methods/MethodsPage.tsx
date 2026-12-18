@@ -147,6 +147,7 @@ function MethodsPage() {
                     <li><b>{t("Normal range:")}</b>{" "}{t("your average, plus or minus half of how much your 7-day average usually varies.")}</li>
                     <li><b>{t("Normal")}</b>{" "}{t("when nothing is on its worse side,")}{" "}<b>{t("reduced")}</b>{" "}{t("when one is,")}{" "}<b>{t("low")}</b>{" "}{t("when two or more are.")}</li>
                     <li>{t("One unusual day is left out. With fewer than 14 days of readings a signal doesn't count yet.")}</li>
+                    <li><b>{t("Swings:")}</b>{" "}{t("how much your HRV swings from day to day (the coefficient of variation of ln RMSSD over 7 days) is compared with the usual of your last 60 days in the same way. When it is above, the card names it as a reason. It doesn't change normal, reduced or low: it isn't shown that it predicts performance. One unusual day on its own doesn't count, and with fewer than 14 days of readings there is no comparison.")}</li>
                 </ul>
             </section>}
             {predictions && <section id="predictions">
@@ -164,6 +165,7 @@ function MethodsPage() {
                 <p>{t("Bloom looks for things that go together with how well you perform, in your own data of the last year. You're only ever compared with yourself. An insight isn't proof of a cause: you may sleep badly and lift badly because of the same stressful week.")}</p>
                 <h3 id="insights-strength">{t("Strength")}</h3>
                 <p>{t("For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.")}</p>
+                <p>{t("Where you note reps in reserve on at least 8 days of a lift, only sets with at most 3 in reserve count, and a day without one isn't used. A set far from failure says little about what you could lift that day (reps in reserve are misjudged by about a rep, more the further from failure), and an easy day isn't a weak day. Where you rarely note it, every set counts.")}</p>
                 <h3 id="insights-volume">{t("Volume")}</h3>
                 <p>{t("For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.")}</p>
                 <h3 id="insights-running">{t("Running")}</h3>
@@ -190,6 +192,12 @@ function MethodsPage() {
                     <li><b>{t("Not a lucky find:")}</b>{" "}{t("who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.")}</li>
                     <li><b>{t("Twice in a row:")}</b>{" "}{t("it passed last week as well, and pointed the same way.")}</li>
                 </ul>
+                <h3 id="insights-load">{t("Training load")}</h3>
+                <p>{t("Heavy weeks can shorten sleep, lower HRV and weaken lifts all at once. So the training fatigue of the day before is taken out of both the performance and what it is compared with, before the two are compared. It is the only thing taken out, chosen in advance: adjusting for more (check-in answers, other predictors) risks hiding a real link. Without enough days of training load nothing is taken out. When several predictors say about the same, such as last night's and three nights' sleep, only the surest one per topic is shown.")}</p>
+                <h3 id="insights-readiness">{t("Low readiness days")}</h3>
+                <p>{t("Whether your lifts differ on days Bloom marked your readiness as low: the same rule that holds back suggested weights (two signals off, or a check-in clearly below your normal). It checks whether that rule fits you. It's one more comparison like the others, and only tested with at least 8 low days and 8 other days.")}</p>
+                <h3 id="insights-awake">{t("Hours awake")}</h3>
+                <p>{t("There is no insight about hours awake before a session. In sleep-deprivation studies performance falls by about 0.4% per hour awake, but on an ordinary day hours awake is nearly the same as the time of day: in simulated people who wake within an hour or so of their usual time, the two go together with a correlation above 0.9. They can't be told apart, and time of day is already covered.")}</p>
                 <h3 id="insights-detectable">{t("What nothing found can mean")}</h3>
                 <p>{t("Nothing found doesn't mean there is no link. For every pair without an insight Bloom works out the smallest link your data could have found: with 80% chance, from the noise in your days and how much the predictor varied. It is careful: it uses the strictest threshold of the procedure above, so the real limit is a little lower.")}</p>
                 <p>{t("Realistic links are small. Acute sleep loss lowered strength by about 2.85% in a meta-analysis of 77 studies (Craven et al. 2022), about as much as a one rep max estimate varies from day to day. With a year of data, \"nothing found\" often means \"not enough data yet\".")}</p>

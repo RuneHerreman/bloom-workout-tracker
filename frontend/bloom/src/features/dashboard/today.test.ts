@@ -7,7 +7,7 @@ const signal = (key: ReadinessSignalData["signal"], over: Partial<ReadinessSigna
 });
 const readiness = (over: Partial<ReadinessData> = {}): ReadinessData => ({
     date: "2026-12-10", state: "Normal", baseline: "Stable", reasons: ["a", "b", "c"],
-    signals: [signal("Hrv"), signal("RestingHr"), signal("Sleep", { latest: 450, weekMean: 440 })], ...over,
+    signals: [signal("Hrv"), signal("RestingHr"), signal("Sleep", { latest: 450, weekMean: 440 })], variation: null, ...over,
 });
 const day: HealthData = {
     activity: [{ date: "2026-12-10", source: "Garmin", steps: 6412, activeKcal: null, distanceM: null, floors: null, activeMinutes: null }],
@@ -49,6 +49,10 @@ describe("today", () => {
 
     it("gives the server's reasons when something is off, one line when nothing is, and notes always", () => {
         expect(readinessReasons(readiness({ state: "Low" }))).toEqual(["a", "b", "c"]);
+        // Day-to-day swings are one more reason, and only when above the usual.
+        const swings = (state: "Above" | "Within") => readinessReasons(readiness({ state: "Low", variation: { state, cv: 12.4, usual: 3.1, reason: "x" } }));
+        expect(swings("Above")).toEqual(["a", "b", "c", "HRV is more up and down than usual: 12.4% from day to day over the last 7 days, normally about 3.1%."]);
+        expect(swings("Within")).toEqual(["a", "b", "c"]);
         const normal = readinessReasons(readiness({ signals: [signal("Hrv", { note: "HRV now comes from Garmin." }), signal("Sleep")] }));
         expect(normal).toEqual(["Nothing is off: HRV and sleep compared with your own normal.", "HRV now comes from Garmin."]);
     });

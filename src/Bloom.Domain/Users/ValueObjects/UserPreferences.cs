@@ -19,6 +19,7 @@ public enum InsightTopic
     Weather,
     Load,
     Nutrition,
+    Readiness,
 }
 
 /// <summary>A card the dashboard can show. Its section (training, nutrition, body and recovery) follows from it.</summary>

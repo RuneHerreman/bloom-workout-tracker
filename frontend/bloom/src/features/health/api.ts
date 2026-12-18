@@ -167,6 +167,17 @@ export interface ReadinessData {
     baseline: "NoData" | "Building" | "Provisional" | "Stable";
     reasons: string[];
     signals: ReadinessSignalData[];
+    /** How much HRV swings from day to day against your normal; a reason of its own, not part of `state`. Null without 14 days of HRV. */
+    variation: ReadinessVariationData | null;
+}
+
+export interface ReadinessVariationData {
+    state: "Below" | "Within" | "Above";
+    /** Coefficient of variation of lnRMSSD over the last 7 days, in %. */
+    cv: number;
+    /** The same on average over the last 60 days. */
+    usual: number;
+    reason: string;
 }
 
 export interface GetReadinessOutput {

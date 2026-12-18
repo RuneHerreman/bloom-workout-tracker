@@ -44,6 +44,15 @@ test.describe("today card", () => {
         });
     });
 
+    test("/dashboard (today, HRV swinging more than usual)", async ({ page }, info) => {
+        test.skip(off(info.project.name), "health data is off for this user");
+        await mockToday(page, { ...reduced, variation: { state: "Above", cv: 12.4, usual: 3.1, reason: "x" } }, day);
+        await checkPage(page, "/dashboard", info, async p => {
+            await card(p).getByRole("button", { name: "Why?" }).click();
+            await expect(p.getByRole("dialog")).toContainText("HRV is more up and down than usual");
+        });
+    });
+
     test("/dashboard (today, dark)", async ({ page }, info) => {
         test.skip(off(info.project.name), "health data is off for this user");
         await page.addInitScript(() => localStorage.setItem("theme", "dark"));

@@ -11,6 +11,9 @@
 - **One baseline per source.** The preferred source (`HealthSourcePriority`) with at least 3 readings this week is used; a new
   source starts over, with a `Note`.
 - Combined: no signal on its worse side (HRV or sleep below, resting heart rate above) = Normal, one = Reduced, more = Low.
+- **Day-to-day variation** (#253, `ReadinessMath.AssessVariation`, `ReadinessData.Variation`): the coefficient of variation of lnRMSSD
+  over 7 days against the average of the rolling 7-day CVs of the last 60 days ± the same SWC; same baseline states, lone unusual
+  day left out. Only a reason on the card when Above; it does **not** count towards Normal / Reduced / Low.
 - Off (null) when Training science, Health data or the Readiness card is off.
 - Shown on the dashboard's Today card (#79: `features/dashboard/components/TodayWidget.tsx`, words in `today.ts`, tested by `today.test.ts` and `e2e/today.spec.ts`).
 

@@ -1,5 +1,5 @@
 import type { HealthData, ReadinessData, ReadinessSignalData } from "../health/api.ts";
-import {t} from "../../i18n/index.ts";
+import { locale, t } from "../../i18n/index.ts";
 
 /** The Today card's words (#79): what readiness (#88) and today's numbers say, and what's missing. */
 
@@ -26,7 +26,11 @@ export function readinessReasons(r: ReadinessData): string[] {
         : r.state === "NoData" && !r.signals.some(s => s.source)
             ? [t("HRV, resting heart rate and sleep show up here once an app sends them.")]
             : r.reasons;
-    return [...reasons, ...notes];
+    // Day-to-day swings are named when above the usual, but never change the state above.
+    const swings = r.variation?.state === "Above"
+        ? [t("HRV is more up and down than usual: {cv}% from day to day over the last 7 days, normally about {usual}%.", { cv: r.variation.cv.toLocaleString(locale(), { maximumFractionDigits: 1 }), usual: r.variation.usual.toLocaleString(locale(), { maximumFractionDigits: 1 }) })]
+        : [];
+    return [...reasons, ...swings, ...notes];
 }
 
 export interface TodayFact { label: string; value: string | null; note: string }

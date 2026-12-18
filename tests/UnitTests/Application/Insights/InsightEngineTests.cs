@@ -30,7 +30,7 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
             }
         }
 
-        private (Outcome, List<Predictor>) Data(int seed)
+        public (Outcome, List<Predictor>) Data(int seed)
         {
             var random = new Random(seed);
             double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
@@ -254,6 +254,77 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         Assert.Equal(0.841621, InsightEngine.NormalQuantile(0.8), 5);
         Assert.Equal(-2.575829, InsightEngine.NormalQuantile(0.005), 5);
         Assert.Equal(3.719016, InsightEngine.NormalQuantile(1 - 1e-4), 5);
+    }
+
+    // ── Training load as the common cause (#250) ──
+
+    /// <summary>
+    /// Hard weeks shorten sleep and weaken lifts; sleep has an effect of its own of <paramref name="sleepEffect"/> (ln per hour).
+    /// Returns the one sleep pair tested with and without taking the load out.
+    /// </summary>
+    private static (EngineResult Adjusted, EngineResult Unadjusted) LoadDrivesBoth(int seed, double sleepEffect)
+    {
+        var random = new Random(seed);
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+        List<DateOnly> dates = [Start];
+        while (dates.Count < 60) dates.Add(dates[^1].AddDays(random.Next(2, 4)));
+        double load = 0;
+        var loads = dates.ToDictionary(d => d, _ => load = 0.8 * load + Normal() * 0.6);
+        var sleep = dates.ToDictionary(d => d, d => 7 - 0.7 * loads[d] + Normal() * 0.6);
+        var lift = new PerformanceSeries(dates.ToDictionary(d => d, d => 4.6 - 0.02 * loads[d] + sleepEffect * sleep[d] + Normal() * 0.015));
+        (Outcome, List<Predictor>)[] questions = [(new Outcome("Strength", [lift]), [new Predictor("SleepLastNight", PredictorKind.Slope, sleep)])];
+        return (InsightEngine.Find(questions, adjustment: new Predictor("TrainingFatigue", PredictorKind.Slope, loads)), InsightEngine.Find(questions));
+    }
+
+    private static bool SeesSleep(EngineResult r) => r.Associations.Any(a => a.Predictor == "SleepLastNight");
+
+    [Fact]
+    public void Sleep_that_only_goes_along_with_hard_weeks_is_not_an_insight_once_the_load_is_taken_out()
+    {
+        var people = Enumerable.Range(0, 400).AsParallel().Select(seed => LoadDrivesBoth(seed, 0)).ToList();
+        var adjusted = people.Count(p => SeesSleep(p.Adjusted)) / 400.0;
+        var unadjusted = people.Count(p => SeesSleep(p.Unadjusted)) / 400.0;
+        output.WriteLine($"fooled: {unadjusted:P1} without the load, {adjusted:P1} with it");
+
+        Assert.True(unadjusted > 0.1, $"{unadjusted:P1} fooled without adjusting: the simulation shows no problem");
+        Assert.True(adjusted <= 0.1, $"{adjusted:P1} fooled");
+    }
+
+    [Fact]
+    public void Sleep_with_an_effect_of_its_own_is_still_found_and_covered_once_the_load_is_taken_out()
+    {
+        const double effect = 0.02;
+        var found = Enumerable.Range(0, 400).AsParallel().Select(seed => LoadDrivesBoth(seed, effect).Adjusted)
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == "SleepLastNight")).ToList();
+
+        Assert.True(found.Count > 200, $"found {found.Count} of 400");
+        var covered = found.Count(a => a.Low <= effect && effect <= a.High) / (double)found.Count;
+        Assert.True(covered >= 0.9, $"{covered:P0} of the intervals contain the effect");
+    }
+
+    [Fact]
+    public void Too_few_days_with_a_load_test_everything_as_it_is()
+    {
+        var person = new Person(Effect: FourPercent);
+        var (outcome, predictors) = person.Data(1);
+        var fewDays = outcome.Series[0].LnByDay.Keys.Take(InsightEngine.MinDays - 1).ToDictionary(d => d, _ => 1.0);
+
+        Assert.Equivalent(InsightEngine.Find([(outcome, predictors)]).Associations,
+            InsightEngine.Find([(outcome, predictors)], adjustment: new Predictor("TrainingFatigue", PredictorKind.Slope, fewDays)).Associations, strict: true);
+    }
+
+    [Fact]
+    public void Of_predictors_in_one_topic_only_the_one_with_the_lowest_p_value_is_shown()
+    {
+        static Association Found(string outcome, string predictor, double p) => new(outcome, predictor, 0.03, 0.01, 0.05, 40, null, Start, Start, p, []);
+
+        var shown = GetAssociations.OnePerTopic([
+            Found("Strength", "SleepLastNight", 0.004), Found("Strength", "SleepThreeNights", 0.001), Found("Strength", "CheckInMood", 0.002),
+            Found("RunningPace", "SleepLastNight", 0.003), Found("Strength", "LaterThanUsual", 0.01), Found("Strength", "CheckInStress", 0.02)]).ToList();
+
+        Assert.Equal(
+            [("Strength", "SleepThreeNights"), ("Strength", "CheckInMood"), ("RunningPace", "SleepLastNight"), ("Strength", "LaterThanUsual")],
+            shown.Select(a => (a.Outcome, a.Predictor)));
     }
 
     [Fact]

@@ -82,4 +82,36 @@ public sealed class ReadinessMathTests
 
         Assert.Null(Assess(readings).State);
     }
+
+    // ── Day-to-day variation (#253) ──
+
+    private static SignalAssessment Variation(List<Reading> r) => ReadinessMath.AssessVariation(r, Today, Options);
+
+    [Fact]
+    public void A_week_of_big_swings_with_the_same_mean_is_above_the_usual_variation()
+    {
+        var swinging = Series(60, i => 4 + Noise(i) + (i >= 53 ? (i % 2 == 0 ? 0.5 : -0.5) : 0));
+
+        Assert.Equal(SignalState.Within, Assess(swinging).State);
+        var a = Variation(swinging);
+        Assert.Equal(SignalState.Above, a.State);
+        Assert.True(a.Week > a.High);
+    }
+
+    [Fact]
+    public void Steady_readings_are_within_the_usual_variation()
+    {
+        Assert.Equal(SignalState.Within, Variation(Series(60, i => 4 + Noise(i))).State);
+        Assert.Equal(SignalState.Within, Variation(Series(60, _ => 4)).State);
+    }
+
+    [Fact]
+    public void One_very_unusual_reading_does_not_make_the_variation_above_on_its_own() =>
+        Assert.NotEqual(SignalState.Above, Variation(Series(60, i => 4 + Noise(i) - (i == 58 ? 0.6 : 0))).State);
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(13)]
+    public void Under_14_days_there_is_no_variation_state(int days) =>
+        Assert.Null(Variation(Series(days, i => 4 + Noise(i) + (i % 2 == 0 ? 0.5 : -0.5))).State);
 }
