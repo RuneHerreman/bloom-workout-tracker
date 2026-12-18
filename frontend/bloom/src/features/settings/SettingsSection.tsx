@@ -89,6 +89,7 @@ const INSIGHT_TOPICS: { topic: InsightTopic; label: string; health?: boolean; nu
     { topic: "Weather", label: t("Weather"), cardio: true },
     { topic: "Load", label: t("Training load") },
     { topic: "Nutrition", label: t("Nutrition"), nutrition: true },
+    { topic: "Readiness", label: t("Low readiness days") },
 ];
 
 /** What insights may be about: a switch per topic, indented under the Insights switch. */

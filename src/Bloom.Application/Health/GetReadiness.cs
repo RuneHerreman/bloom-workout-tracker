@@ -15,8 +15,19 @@ public sealed record GetReadinessOutput(ReadinessData? Readiness);
 /// <param name="State">NoData, Building (the baseline), Normal, Reduced (one signal is off) or Low (two or more are).</param>
 /// <param name="Baseline">NoData, Building, Provisional or Stable: the least settled baseline that counts.</param>
 /// <param name="Reasons">Why, in words: what's off, or that nothing is.</param>
+/// <param name="Variation">
+/// How much HRV swings from day to day against your own normal (#253). A reason of its own: it doesn't count towards
+/// <paramref name="State"/>. Null without 14 days of HRV.
+/// </param>
 public sealed record ReadinessData(
-    DateOnly Date, string State, string Baseline, IReadOnlyList<string> Reasons, IReadOnlyList<ReadinessSignalData> Signals);
+    DateOnly Date, string State, string Baseline, IReadOnlyList<string> Reasons, IReadOnlyList<ReadinessSignalData> Signals,
+    ReadinessVariationData? Variation);
+
+/// <param name="State">Below, Within or Above the usual swing of the last 60 days.</param>
+/// <param name="Cv">The coefficient of variation of lnRMSSD over the last 7 days, in percent.</param>
+/// <param name="Usual">The same over the last 60 days, on average.</param>
+/// <param name="Reason">In words; only worth showing when <paramref name="State"/> is Above.</param>
+public sealed record ReadinessVariationData(string State, double Cv, double Usual, string Reason);
 
 /// <summary>One signal: your last 7 days against your own normal range.</summary>
 /// <param name="Signal">Hrv, RestingHr or Sleep.</param>
@@ -61,7 +72,12 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
         var from = date.AddDays(1 - ReadinessMath.WindowDays);
         var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(userId, from, date, ct);
         var sleep = await uow.Repo<ISleepSessionRepository>().ForUser(userId, from, date, ct);
+        return From(heart, sleep, date, options);
+    }
 
+    /// <summary>Readiness on a day from the measurements of the 60 days up to it. Pure, so insights can ask it of every day (#254).</summary>
+    internal static ReadinessData From(IReadOnlyList<HeartMetrics> heart, IReadOnlyList<SleepSession> sleep, DateOnly date, ReadinessOptions options)
+    {
         ReadinessSignalData[] signals =
         [
             Assess(Hrv, BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), date, options),
@@ -69,7 +85,18 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
             Assess(Sleep, sleep.GroupBy(s => s.Source).ToDictionary(g => g.Key,
                 g => g.GroupBy(s => s.Date).Select(d => new Reading(d.Key, d.Sum(s => s.AsleepMin))).ToList()), date, options),
         ];
-        return Combine(date, signals);
+        return Combine(date, signals) with { Variation = HrvVariation(BySource(heart, h => h.HrvRmssdMs is { } v ? Math.Log((double)v) : null), date, options) };
+    }
+
+    private static ReadinessVariationData? HrvVariation(Dictionary<HealthDataSource, List<Reading>> bySource, DateOnly date, ReadinessOptions options)
+    {
+        if (Preferred(bySource, date) is not { } source) return null;
+        var a = ReadinessMath.AssessVariation(bySource[source], date, options);
+        if (a is not { State: { } state, Week: { } cv, Mean: { } usual }) return null;
+        var reason = state == SignalState.Above
+            ? $"HRV is more up and down than usual: {One(cv)}% day to day over the last {ReadinessMath.WeekDays} days, normally about {One(usual)}%."
+            : $"HRV swings about as much as usual from day to day: {One(cv)}% over the last {ReadinessMath.WeekDays} days.";
+        return new ReadinessVariationData(state.ToString(), Math.Round(cv, 1), Math.Round(usual, 1), reason);
     }
 
     /// <param name="Worse">The side of normal that speaks against training hard.</param>
@@ -146,16 +173,16 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
             var any = signals.Where(s => s.Source is not null).ToList();
             var building = any.Any(s => s.Baseline == nameof(BaselineState.Building));
             return any.Count == 0
-                ? new ReadinessData(date, nameof(BaselineState.NoData), nameof(BaselineState.NoData), ["No HRV, resting heart rate or sleep data in the last 60 days."], signals)
+                ? new ReadinessData(date, nameof(BaselineState.NoData), nameof(BaselineState.NoData), ["No HRV, resting heart rate or sleep data in the last 60 days."], signals, null)
                 : new ReadinessData(date, building ? nameof(BaselineState.Building) : nameof(BaselineState.NoData),
-                    building ? nameof(BaselineState.Building) : nameof(BaselineState.NoData), [.. any.Select(s => s.Reason)], signals);
+                    building ? nameof(BaselineState.Building) : nameof(BaselineState.NoData), [.. any.Select(s => s.Reason)], signals, null);
         }
 
         var off = judged.Where(s => s.State == Kinds.Single(k => k.Key == s.Signal).Worse.ToString()).ToList();
         var state = off.Count switch { 0 => "Normal", 1 => "Reduced", _ => "Low" };
         var baseline = judged.Any(s => s.Baseline == nameof(BaselineState.Provisional)) ? BaselineState.Provisional : BaselineState.Stable;
         IReadOnlyList<string> reasons = off.Count > 0 ? [.. off.Select(s => s.Reason)] : [.. judged.Select(s => s.Reason)];
-        return new ReadinessData(date, state, baseline.ToString(), reasons, signals);
+        return new ReadinessData(date, state, baseline.ToString(), reasons, signals, null);
     }
 
     private static string Lower(string name) => name == Hrv.Name ? name : name.ToLowerInvariant();

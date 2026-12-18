@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InsightData } from "./api.ts";
-import { CAVEAT, evidence, EXPLANATION, groups, headline, knows, outcomeAxis, predictorText, workoutNote } from "./insightText.ts";
+import { CAVEAT, detectableText, evidence, EXPLANATION, groups, headline, knows, outcomeAxis, predictorText, workoutNote } from "./insightText.ts";
 
 const insight = (o: Partial<InsightData> = {}): InsightData => ({
     outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
@@ -9,7 +9,7 @@ const insight = (o: Partial<InsightData> = {}): InsightData => ({
 });
 
 const PREDICTORS = ["HrvVsNormal", "RestingHrVsNormal", "SleepLastNight", "SleepThreeNights", "CheckInFatigue", "CheckInSleepQuality",
-    "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "LaterThanUsual", "Temperature"];
+    "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "SessionReadinessLow", "LaterThanUsual", "Temperature"];
 
 describe("insight copy", () => {
     it("shows the effect, the interval and the days", () => {
@@ -34,6 +34,13 @@ describe("insight copy", () => {
         expect(knows(insight({ outcome: "Juggling" }))).toBe(false);
     });
 
+    it("says how small a link wouldn't have shown up, per hour of sleep or in seconds per km", () => {
+        const d = { outcome: "Strength", predictor: "SleepLastNight", effect: 4.2, unit: "Percent", step: 1, stepUnit: "Hours", topic: "Sleep" as const };
+        expect(detectableText(d)).toBe("With each extra hour of sleep the night before: about ±4.2%");
+        expect(detectableText({ ...d, outcome: "RunningPace", effect: 7, unit: "SecondsPerKm" }))
+            .toBe("With each extra hour of sleep the night before: about ±7 s/km");
+    });
+
     it("never says one thing brings about the other", () => {
         const causal = /\b(caus\w*|because|due to|thanks to|leads? to|led to|results? in|makes?|made|improv\w*|boost\w*|increas\w*|decreas\w*|reduc\w*|helps?|hurts?|effects? of|affects?|impact\w*|so you (should|can)|should)\b/i;
         const copy = [EXPLANATION, CAVEAT, ...["Within", "Above", "Below", null].flatMap(hrv => [2, -2, 0].map(percent => workoutNote({ exerciseId: "x", percent, spread: 3, days: 9, hrv }, "Squat")))];
@@ -43,6 +50,8 @@ describe("insight copy", () => {
             const t = predictorText(i);
             copy.push(headline(i), evidence(i), outcomeAxis(i), t.more, t.less, t.axis ?? "");
         }
+        for (const predictor of PREDICTORS) for (const outcome of ["Strength", "RunningPace"])
+            copy.push(detectableText({ outcome, predictor, effect: 3, unit: "Percent", step: 1, stepUnit: null, topic: null }));
         for (const line of copy) expect(line).not.toMatch(causal);
     });
 });

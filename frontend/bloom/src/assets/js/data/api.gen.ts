@@ -2363,6 +2363,7 @@ export interface components {
             /** Format: int32 */
             tested: number | string;
             insights: components["schemas"]["InsightData"][];
+            detectable: components["schemas"]["DetectableInsight"][];
         };
         AutomaticZonesData: {
             /** Format: int32 */
@@ -2682,6 +2683,17 @@ export interface components {
         DeleteLoggedWorkoutsOutput: {
             /** Format: int32 */
             deleted: number | string;
+        };
+        DetectableInsight: {
+            outcome: string;
+            predictor: string;
+            /** Format: double */
+            effect: number | string;
+            unit: string;
+            /** Format: double */
+            step: null | number | string;
+            stepUnit: null | string;
+            topic: null | components["schemas"]["InsightTopic"];
         };
         DisconnectGoogleHealthResponse: {
             /** Format: int32 */
@@ -3694,7 +3706,7 @@ export interface components {
             y: number | string;
         };
         /** @enum {unknown} */
-        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition";
+        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition" | "Readiness";
         LeaderboardEntryResponse: {
             username: string;
             isCurrentUser: boolean;
@@ -4465,6 +4477,7 @@ export interface components {
             baseline: string;
             reasons: string[];
             signals: components["schemas"]["ReadinessSignalData"][];
+            variation: null | components["schemas"]["ReadinessVariationData"];
         };
         ReadinessSignalData: {
             signal: string;
@@ -4483,6 +4496,14 @@ export interface components {
             high: null | number | string;
             reason: string;
             note: null | string;
+        };
+        ReadinessVariationData: {
+            state: string;
+            /** Format: double */
+            cv: number | string;
+            /** Format: double */
+            usual: number | string;
+            reason: string;
         };
         RecentFoodData: {
             food: components["schemas"]["FoodData"];

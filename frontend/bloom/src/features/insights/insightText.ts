@@ -1,4 +1,4 @@
-import type { InsightData, InsightPoint, WorkoutInsightData } from "./api.ts";
+import type { DetectableInsight, InsightData, InsightPoint, WorkoutInsightData } from "./api.ts";
 import {t} from "../../i18n/index.ts";
 
 // Every sentence about an insight. They are associations in someone's own data: the wording never says that one thing
@@ -21,6 +21,7 @@ const checkIn = (what: string, more: string, less: string): PredictorText => ({
 const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
     HrvVsNormal: step => ({ when: t("With HRV over the week {value}% higher against your normal", { value: num(step ?? 5) }), more: t("HRV higher than usual"), less: t("HRV lower"), axis: t("HRV against your normal, compared with your usual, in %") }),
     RestingHrVsNormal: step => ({ when: t("With resting heart rate over the week {value} bpm higher against your normal", { value: num(step ?? 2) }), more: t("Resting HR higher than usual"), less: t("Resting HR lower"), axis: t("Resting heart rate against your normal, compared with your usual, in bpm") }),
+    SessionReadinessLow: () => ({ when: t("On days Bloom marked your readiness as low"), more: t("Low readiness"), less: t("Other days"), axis: null }),
     LaterThanUsual: () => ({ when: t("On days you trained later than usual"), more: t("Later than usual"), less: t("Other days"), axis: null }),
     SleepLastNight: () => ({ when: t("With each extra hour of sleep the night before"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep compared with your usual, in hours") }),
     SleepThreeNights: () => ({ when: t("With each extra hour of sleep a night over three nights"), more: t("More sleep than usual"), less: t("Less sleep"), axis: t("Sleep over three nights compared with your usual, in hours") }),
@@ -63,6 +64,14 @@ export function evidence(i: InsightData): string {
         : i.outcome === "Volume" ? (i.better ? t("more volume") : t("less volume")) : i.better ? "stronger" : "weaker";
     return t("90% interval {value} to {value2}{value3} {word} · {days} training days", { value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
 }
+
+/** "With each extra hour of sleep the night before: about ±4%." */
+export function detectableText(d: DetectableInsight): string {
+    const size = `±${num(d.effect)}${d.outcome === "RunningPace" ? " s/km" : "%"}`;
+    return t("{when}: about {size}", { when: PREDICTORS[d.predictor](d.step).when, size });
+}
+
+export const knowsDetectable = (d: DetectableInsight) => d.predictor in PREDICTORS && (d.outcome === "RunningPace" || d.outcome === "Strength");
 
 export const outcomeAxis = (i: InsightData) =>
     running(i) ? t("Pace compared with your trend, in s/km (lower is faster)")
