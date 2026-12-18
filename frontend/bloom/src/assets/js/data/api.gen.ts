@@ -3706,7 +3706,7 @@ export interface components {
             y: number | string;
         };
         /** @enum {unknown} */
-        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition";
+        InsightTopic: "Sleep" | "Hrv" | "CheckIn" | "Weather" | "Load" | "Nutrition" | "Readiness";
         LeaderboardEntryResponse: {
             username: string;
             isCurrentUser: boolean;
@@ -4477,6 +4477,7 @@ export interface components {
             baseline: string;
             reasons: string[];
             signals: components["schemas"]["ReadinessSignalData"][];
+            variation: null | components["schemas"]["ReadinessVariationData"];
         };
         ReadinessSignalData: {
             signal: string;
@@ -4495,6 +4496,14 @@ export interface components {
             high: null | number | string;
             reason: string;
             note: null | string;
+        };
+        ReadinessVariationData: {
+            state: string;
+            /** Format: double */
+            cv: number | string;
+            /** Format: double */
+            usual: number | string;
+            reason: string;
         };
         RecentFoodData: {
             food: components["schemas"]["FoodData"];
