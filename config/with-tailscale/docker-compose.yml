@@ -49,8 +49,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: 512m
-          cpus: "1.0"
+          memory: 1g
+          cpus: "2.0"
 
   bloom-db:
     image: postgres:16
@@ -69,8 +69,8 @@ services:
     deploy:
       resources:
         limits:
-          memory: 256m
-          cpus: "0.5"
+          memory: 1g
+          cpus: "2.0"
 
   frontend:
     build:
