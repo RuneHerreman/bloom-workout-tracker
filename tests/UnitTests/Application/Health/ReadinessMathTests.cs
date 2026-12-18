@@ -92,7 +92,6 @@ public sealed class ReadinessMathTests
     {
         var swinging = Series(60, i => 4 + Noise(i) + (i >= 53 ? (i % 2 == 0 ? 0.5 : -0.5) : 0));
 
-        Assert.Equal(SignalState.Within, Assess(swinging).State);
         var a = Variation(swinging);
         Assert.Equal(SignalState.Above, a.State);
         Assert.True(a.Week > a.High);

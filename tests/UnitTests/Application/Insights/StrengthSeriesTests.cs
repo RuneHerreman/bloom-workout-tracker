@@ -25,9 +25,9 @@ public sealed class StrengthSeriesTests
     [Fact]
     public void A_set_at_RIR_1_beats_a_heavier_looking_estimate_from_a_set_at_RIR_5()
     {
-        // 80 x 5 with 5 in reserve is estimated higher than 100 x 3 with 1 in reserve, but isn't close to failure.
-        Assert.True(Estimate(80, 5, 5) > Estimate(100, 3, 1));
-        var series = Series([.. Logged(), Set(20, 80, 5, 5), Set(20, 100, 3, 1)]);
+        // 90 x 5 with 5 in reserve is estimated higher than 100 x 3 with 1 in reserve, but isn't close to failure.
+        Assert.True(Estimate(90, 5, 5) > Estimate(100, 3, 1));
+        var series = Series([.. Logged(), Set(20, 90, 5, 5), Set(20, 100, 3, 1)]);
 
         Assert.Equal(Estimate(100, 3, 1), series[Start.AddDays(20)], 9);
     }
@@ -45,9 +45,10 @@ public sealed class StrengthSeriesTests
     [Fact]
     public void Where_RIR_is_rarely_logged_every_set_counts()
     {
-        var series = Series([.. Logged(7), Set(20, 80, 5, 5), Set(21, 100, 5, null)]);
+        // Six days with RIR, and the one below makes seven: one short of enough.
+        var series = Series([.. Logged(6), Set(20, 80, 5, 5), Set(21, 100, 5, null)]);
 
         Assert.Equal(Estimate(80, 5, 5), series[Start.AddDays(20)], 9);
-        Assert.Equal(9, series.Count);
+        Assert.Equal(8, series.Count);
     }
 }

@@ -27,10 +27,10 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   (`NearFailure`); otherwise every set counts. `GetWorkoutInsight` uses the same series.
 - **Low readiness days** (#254): `SessionReadinessLow`, grouped, topic `Readiness`: the `GetSessionReadiness` rule (objective Low
   via `GetReadiness.From`, or the check-in clearly below normal) asked of every training day. Needs 8 low and 8 other days.
-- **No time-awake predictor** (#252): hours awake and the time of the session go together with a correlation above 0.9
+- **No time-awake predictor** (#252): hours awake and the time of the session go together with a correlation above 0.7 (when sessions are as steady as the wake time it can drop to 0.6)
   (`HoursAwakeSpikeTests`), so it can't be told apart from `LaterThanUsual`. Don't add it without new evidence.
 - **Detectable effect** (#249): every tested pair without an insight gets the smallest effect it could have found at 80% power,
-  `(z(1 − α/2) + z(0.8)) × noise / Sxx × step`, α = q / tested (so on the careful side; `/methods#insights-detectable`).
+  `(z(1 − α/2) + z(0.8)) × noise / Sxx × step, the noise growing with the effect`, α = q / tested (so on the careful side; `/methods#insights-detectable`).
   `AssociationsData.Detectable`, shown per topic on the Training and Cardio pages (`DetectableNotes`); none for NotEnoughData
   or a pair that has an insight. Tested by `InsightEngineTests` (analytic value, 70-90% power).
 - Off topics (`MutedInsightTopics`) and modules aren't tested at all, which also leaves the others more power.

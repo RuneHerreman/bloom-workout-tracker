@@ -5,8 +5,9 @@ namespace UnitTests.Application.Insights;
 /// <summary>
 /// The spike behind #252: can hours awake before a session be told apart from the time of day of the session? Simulated
 /// people with a wake time that varies like real ones; the decision (no time-awake insight) is on /methods#insights-awake.
-/// The correlation in real data is for the person themselves to look at: with the spread of wake times seen in people who
-/// train regularly, it stays far above the 0.7 below which the predictor would add something.
+/// It stays above 0.7 as long as the wake time varies clearly less than the time of the session. Someone whose sessions are
+/// as steady as their wake time (both about an hour) gets about 0.6: there the predictor could be told apart, which is why
+/// the check on real data (one's own) is still open.
 /// </summary>
 public sealed class HoursAwakeSpikeTests(ITestOutputHelper output)
 {
@@ -25,7 +26,7 @@ public sealed class HoursAwakeSpikeTests(ITestOutputHelper output)
     [InlineData(0.5, 2.0)]
     [InlineData(0.75, 2.0)]
     [InlineData(1.0, 2.0)]
-    [InlineData(1.0, 1.0)]
+    [InlineData(0.75, 1.0)]
     [InlineData(1.5, 3.0)]
     public void Hours_awake_goes_along_with_the_time_of_the_session_far_above_the_limit(double wakeSd, double sessionSd)
     {

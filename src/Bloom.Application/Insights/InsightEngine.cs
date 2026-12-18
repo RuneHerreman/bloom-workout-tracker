@@ -95,17 +95,25 @@ public static class InsightEngine
             .ToList();
         var detectable = fits
             .Where(f => !found.Any(a => a.Outcome == f.Outcome.Key && a.Predictor == f.Predictor.Key))
+            .Where(f => !double.IsNaN(DetectableSlope(f, falseDiscoveryRate / fits.Count)))
             .Select(f => new DetectableEffect(f.Outcome.Key, f.Predictor.Key, Math.Round(DetectableSlope(f, falseDiscoveryRate / fits.Count) * f.Predictor.Step, 4)))
             .ToList();
         return new EngineResult(found, fits.Count, mostDays, detectable);
     }
 
     /// <summary>
-    /// The smallest slope that is found with <see cref="Power"/>: (z(1 − α/2) + z(power)) × noise / Sxx. α is the strictest
-    /// Benjamini–Hochberg threshold (rate / tested), so this is on the careful side.
+    /// The smallest slope that is found with <see cref="Power"/>. With k = z(1 − α/2) + z(power) it is k × noise / Sxx, where
+    /// the noise of the score test grows with the effect itself: noise² = noise₀² + slope² × spread², so
+    /// slope = k × noise₀ / √(Sxx² − k² × spread²). α is the strictest Benjamini–Hochberg threshold (rate / tested), so
+    /// this is on the careful side. NaN when the data is so thin that no effect could be found.
     /// </summary>
-    internal static double DetectableSlope(Fit fit, double alpha) =>
-        (NormalQuantile(1 - alpha / 2) + NormalQuantile(Power)) * fit.Noise / fit.Days.Sum(d => d.Sxx);
+    internal static double DetectableSlope(Fit fit, double alpha)
+    {
+        var k = NormalQuantile(1 - alpha / 2) + NormalQuantile(Power);
+        var sxx = fit.Days.Sum(d => d.Sxx);
+        var room = sxx * sxx - k * k * fit.Spread * fit.Spread;
+        return room <= Tiny ? double.NaN : k * fit.Noise / Math.Sqrt(room);
+    }
 
     /// <summary>Inverse of the normal distribution (Acklam's approximation, relative error 1e-9).</summary>
     public static double NormalQuantile(double p)
@@ -147,7 +155,7 @@ public static class InsightEngine
     /// <param name="TrendParameters">What the trends used up of them.</param>
     internal sealed record Used(int Points, double TrendParameters, double Syy);
 
-    internal sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation, double Noise);
+    internal sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation, double Noise, double Spread);
 
     /// <summary>One observation after the trends: a lift on a day.</summary>
     private sealed record Point(DateOnly Date, double X, double Y, double Z);
@@ -253,7 +261,11 @@ public static class InsightEngine
         // effect, is too small with this few days and let through a fluke for 1 in 8 people instead of 1 in 10.
         var noise = Math.Sqrt(LongRunVariance([.. days.Select(d => d.Sxy)])) * inflation;
         if (noise <= Tiny) return null;
-        return new Fit(outcome, predictor, days, used, slope, TwoSidedP(slope * sxx / noise), inflation, noise);
+        // Without the effect: what is left of each day's score once the slope is taken out of it, and how much the effect itself
+        // adds to the noise of a score test (the main term is not centred), per unit of slope. Both are for the detectable effect.
+        var noiseWithoutEffect = Math.Sqrt(LongRunVariance([.. days.Select(d => d.Sxy - slope * d.Sxx)])) * inflation;
+        var spread = Math.Sqrt(days.Sum(d => d.Sxx * d.Sxx)) * inflation;
+        return new Fit(outcome, predictor, days, used, slope, TwoSidedP(slope * sxx / noise), inflation, noiseWithoutEffect, spread);
     }
 
     /// <summary>
