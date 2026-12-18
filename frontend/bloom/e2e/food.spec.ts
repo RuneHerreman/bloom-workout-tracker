@@ -290,6 +290,18 @@ test.describe("food portions", () => {
         await expect(page.getByRole("textbox", { name: "Amount" })).toHaveValue("2");
         await expect(page.getByRole("combobox", { name: "Unit" })).toHaveValue("s:witte pens");
     });
+
+    test("/food (amount: last logged in grams opens on grams, even when the food has portions)", async ({ page }, info) => {
+        test.skip(info.project.name.endsWith("-all-off"), "nutrition is off for this user");
+        const food = { ...pens, servings: [{ name: "slice", grams: 20 }, portion] };
+        await mockPens(page, [{ food, grams: 137, servingName: null, servingCount: null, timesLogged: 1, timesAround: 0 }]);
+        await page.route(url => url.pathname.endsWith("/api/food/foods"), route => route.fulfill({ json: [food] }));
+        await page.goto("/food");
+        await settle(page);
+        await openPens(page);
+        await expect(page.getByRole("textbox", { name: "Amount" })).toHaveValue("137");
+        await expect(page.getByRole("combobox", { name: "Unit" })).toHaveValue("g");
+    });
 });
 
 // #109: the add-food sheet opens on what was eaten lately and the saved meals; the day, or entries picked from it, can
