@@ -1,5 +1,7 @@
 # Insight engine **(tested: `InsightEngineTests`, `GetAssociationsTests`, `AssociationsApiTests`)**
 
+An experiment with randomly assigned sessions, which may say "caused": [experiments.md](experiments.md) (#316, design only).
+
 `GET /api/insights/associations?today=` (#90): what goes together with how someone performs, in their own last 365 days.
 Worked out on request, nothing stored but what people say about an insight (`InsightFeedback`). Null with Training science or Insights off.
 
