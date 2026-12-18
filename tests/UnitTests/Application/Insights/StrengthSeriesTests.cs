@@ -15,7 +15,7 @@ public sealed class StrengthSeriesTests
         new(Guid.NewGuid(), Start.AddDays(day).ToDateTime(new TimeOnly(18, 0), DateTimeKind.Utc), Squat, ExerciseType.Strength, null,
             reps, rir, new WeightData { Value = (decimal)kg }, null, null);
 
-    private static Dictionary<DateOnly, double> Series(IEnumerable<TrainingSetData> sets) => GetAssociations.StrengthByLift(sets)[Squat];
+    private static Dictionary<DateOnly, double> Series(IEnumerable<TrainingSetData> sets) => GetAssociations.StrengthByBand(sets)[Squat].Single();
 
     private static double Estimate(double kg, int reps, int rir) => Math.Log((double)InsightSeries.E1rm((decimal)kg, reps, rir));
 
@@ -50,5 +50,20 @@ public sealed class StrengthSeriesTests
 
         Assert.Equal(Estimate(80, 5, 5), series[Start.AddDays(20)], 9);
         Assert.Equal(8, series.Count);
+    }
+
+    [Theory]
+    [InlineData(GetAssociations.MinBandDays, 2)]
+    [InlineData(GetAssociations.MinBandDays - 1, 1)]
+    public void A_lift_splits_into_heavy_and_light_sets_only_when_each_has_enough_days(int lightDays, int series)
+    {
+        // Heavy triples every other day, light tens on the days between (#315).
+        var sets = Enumerable.Range(0, GetAssociations.MinBandDays).Select(i => Set(2 * i, 100, 3, null))
+            .Concat(Enumerable.Range(0, lightDays).Select(i => Set(2 * i + 1, 75, 10, null)));
+        var bands = GetAssociations.StrengthByBand(sets)[Squat];
+
+        Assert.Equal(series, bands.Count);
+        Assert.Equal(GetAssociations.MinBandDays + lightDays, bands.SelectMany(b => b.Keys).Distinct().Count());
+        if (series == 2) Assert.All(bands[1], d => Assert.Equal(Estimate(75, 10, 0), d.Value, 9));
     }
 }

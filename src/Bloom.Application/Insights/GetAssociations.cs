@@ -108,6 +108,10 @@ public class GetAssociations(
     internal const int MaxRir = 3;
     /// <summary>A lift done less often has no trend of its own.</summary>
     private const int MinSeriesDays = 8;
+    /// <summary>Sets of up to this many reps are the heavy band, more the light one (#315).</summary>
+    internal const int HeavyReps = 5;
+    /// <summary>A lift is only split into rep bands when each has this many days.</summary>
+    internal const int MinBandDays = InsightEngine.MinDays;
     /// <summary>A day this far (in ln) from the usual of the weeks around it wasn't an attempt, or is a typo.</summary>
     private const double MaxDeviation = 0.2;
     /// <summary>The heart rate takes a while to settle.</summary>
@@ -258,16 +262,31 @@ public class GetAssociations(
 
     // ── Performance ──
 
-    /// <summary>Per lift: the day's best estimated one rep max.</summary>
+    /// <summary>Per lift (and rep band, where it splits): the day's best estimated one rep max.</summary>
     private static List<PerformanceSeries> StrengthSeries(IEnumerable<TrainingSetData> sets) =>
-        [.. StrengthByLift(sets).Values.Where(d => d.Count >= MinSeriesDays).Select(d => new PerformanceSeries(d))];
+        [.. StrengthByBand(sets).Values.SelectMany(bands => bands).Where(d => d.Count >= MinSeriesDays).Select(d => new PerformanceSeries(d))];
 
-    /// <summary>The ln of each lift's best estimated one rep max per day, without the days that weren't an attempt.</summary>
-    internal static Dictionary<Guid, Dictionary<DateOnly, double>> StrengthByLift(IEnumerable<TrainingSetData> sets) =>
+    /// <summary>
+    /// The ln of each lift's best estimated one rep max per day, without the days that weren't an attempt: one series per rep band (up to <see cref="HeavyReps"/> reps, and more) where each band
+    /// has <see cref="MinBandDays"/> days, else the lift's one series (#315). The formula reads sets of different rep ranges
+    /// a few percent apart (Nuzzo et al. 2024); each band having its own trend takes that out. With heavy days after a good
+    /// night, one series per lift showed a sleep link for 98% of simulated people with the formula 2% apart, per band 1%.
+    /// </summary>
+    internal static Dictionary<Guid, List<Dictionary<DateOnly, double>>> StrengthByBand(IEnumerable<TrainingSetData> sets) =>
+        StrengthSets(sets).ToDictionary(lift => lift.Key, lift =>
+        {
+            var (heavy, light) = (Best(lift.Value.Where(s => s.Reps <= HeavyReps)), Best(lift.Value.Where(s => s.Reps > HeavyReps)));
+            return heavy.Count >= MinBandDays && light.Count >= MinBandDays ? [heavy, light] : new List<Dictionary<DateOnly, double>> { Best(lift.Value) };
+        });
+
+    /// <summary>Per lift, the sets that say something about its strength.</summary>
+    private static Dictionary<Guid, List<TrainingSetData>> StrengthSets(IEnumerable<TrainingSetData> sets) =>
         sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0 and <= MaxReps)
             .GroupBy(s => s.ExerciseId)
-            .ToDictionary(lift => lift.Key, lift => Attempts(NearFailure(lift).GroupBy(s => s.Day)
-                .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))));
+            .ToDictionary(lift => lift.Key, lift => NearFailure(lift).ToList());
+
+    private static Dictionary<DateOnly, double> Best(IEnumerable<TrainingSetData> sets) =>
+        Attempts(sets.GroupBy(s => s.Day).ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir)))));
 
     /// <summary>
     /// A set far from failure says little about what someone could lift that day (RIR is misjudged by about a rep, more the

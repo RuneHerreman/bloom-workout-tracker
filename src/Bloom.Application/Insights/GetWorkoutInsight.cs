@@ -43,10 +43,14 @@ public class GetWorkoutInsight(IUnitOfWork uow, ICurrentUser currentUser, ITrain
         var from = day.AddDays(-GetAssociations.WindowDays);
 
         // Up to this session: what came after it isn't part of the trend going in.
-        var history = GetAssociations.StrengthByLift(sets.Where(s =>
+        // Per rep band where the lift splits, as the insights do: a light day against the heavy days' trend reads as weaker.
+        var history = GetAssociations.StrengthByBand(sets.Where(s =>
                 lifts.Contains(s.ExerciseId) && s.Day >= from && s.Day <= day))
-            .Where(l => l.Value.ContainsKey(day))
-            .OrderByDescending(l => l.Value.Count).ThenBy(l => l.Key);
+            .Select(l => (Lift: l.Key, Days: l.Value.SelectMany(b => b.Keys).Distinct().Count(),
+                ByDay: l.Value.Where(b => b.ContainsKey(day)).MaxBy(b => b.Count)))
+            .Where(l => l.ByDay is not null)
+            .OrderByDescending(l => l.Days).ThenBy(l => l.Lift)
+            .Select(l => (l.Lift, l.ByDay!));
         foreach (var (lift, byDay) in history)
         {
             if (OffTrend(byDay, day) is not { } off) continue;
