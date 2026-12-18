@@ -23,16 +23,23 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
 
     public async Task<FoodSearchResult> Search(string query, int limit, string? country = null, string? language = null, CancellationToken ct = default)
     {
+        var typed = Words(query);
         query = EuropeanFoodWords.ToUsda(query, language);
         var words = Words(query);
         if (words.Count == 0 || limit <= 0) return new FoodSearchResult([]);
 
-        var pool = await WithEvery(words).OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(Pool).ToListAsync(ct);
+        // BLS and Ciqual foods are also found by their German or French name, as typed ("Quark", "fromage blanc"),
+        // next to the English words the query was turned into (#275, #276).
+        var sets = typed.Count > 0 && !typed.SequenceEqual(words) ? new List<List<string>> { words, typed } : [words];
+        var pool = new List<GenericFood>();
+        foreach (var set in sets)
+            pool.AddRange(await WithEvery(set).OrderBy(f => f.Name.Length).ThenBy(f => f.Name).Take(Pool).ToListAsync(ct));
+        pool = pool.DistinctBy(f => f.Id).ToList();
         if (pool.Count == 0) return new FoodSearchResult(await Fuzzy(query, limit, language, ct), Guessed: true);
 
         // A word inside another is another food: "kip" isn't skipjack.
         var ranked = pool
-            .Select(f => (Food: f, Rank: Rank(f.Name, words)))
+            .Select(f => (Food: f, Rank: BestRank(f, sets)))
             .Where(x => x.Rank.Match < InsideAnotherWord)
             .OrderBy(x => x.Rank)
             .ThenBy(x => x.Food.Name.Length)
@@ -74,10 +81,14 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
         foreach (var word in words)
         {
             var pattern = $"%{word.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
-            q = q.Where(f => EF.Functions.ILike(f.Name, pattern, "\\"));
+            q = q.Where(f => EF.Functions.ILike(f.Name, pattern, "\\") || (f.LocalName != null && EF.Functions.ILike(f.LocalName, pattern, "\\")));
         }
         return q;
     }
+
+    /// <summary>The best <see cref="Rank"/> of a food's names (English and the dataset's own) against each way of reading the query.</summary>
+    private static (int Match, int Branded, int Offal, int Partial, int Lead, int NotRaw) BestRank(GenericFood f, IEnumerable<List<string>> sets) =>
+        sets.SelectMany(set => new[] { Rank(f.Name, set) }.Concat(f.LocalName is null ? [] : [Rank(f.LocalName, set)])).Min();
 
     private static string Singular(string word) =>
         word.Length > 4 && word.EndsWith("ies", StringComparison.Ordinal) ? word[..^3] + "y"
@@ -209,13 +220,17 @@ public sealed class GenericFoodDatabase(DomainDbContext context) : IFoodDatabase
 
     public static FoodCandidate ToCandidate(GenericFood f, string? language = null) => new(
         f.Id,
-        Shorten(FoodNames.Local(f.Name, language)),
+        Shorten(NameIn(f, language)),
         Brand: null,
         new FoodCandidateNutrients(f.Kcal, f.ProteinG, f.CarbsG, f.FatG, f.FibreG, f.Other),
         ServingGrams: null,
         FoodSource.Generic,
         f.Dataset,
         Portions(f));
+
+    /// <summary>BLS foods show their German name to someone using Bloom in German, Ciqual's their French one; else as <see cref="FoodNames.Local"/>.</summary>
+    private static string NameIn(GenericFood f, string? language) =>
+        f.LocalName is not null && language == GenericFoodLanguages.Of(f.Dataset) ? f.LocalName : FoodNames.Local(f.Name, language);
 
     /// <summary>
     /// The dataset's portions, then what such a food usually weighs in a unit the dataset has no portion for ("slice",

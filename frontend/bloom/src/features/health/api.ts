@@ -1,4 +1,5 @@
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
+import { timeZone } from "../../i18n/index.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 
 /** One day of movement from the preferred source. */
@@ -67,7 +68,7 @@ export interface GetHeartRateDayOutput {
 
 /** One local day (midnight to midnight on this device's clock) of heart rate. */
 export function getHeartRateDay(date: string): Promise<GetHeartRateDayOutput> {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tz = timeZone();
     return fetchFromServer<GetHeartRateDayOutput>(`health/heart-rate/${date}?tz=${encodeURIComponent(tz)}`, "GET");
 }
 

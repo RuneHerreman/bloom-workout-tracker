@@ -159,6 +159,15 @@ function productBody(p: ProductData): DatabaseFoodBody {
 /** Where a database food comes from, as the list and notices name it. */
 const sourceName = (p: ProductData) => (p.source === "Generic" ? (p.dataset ?? t("The generic food data")) : "Open Food Facts");
 
+/** The credit the licences ask for (#275, #276), for the datasets among these foods; empty for USDA's and Open Food Facts'. */
+function dataCredit(items: ProductData[]): string {
+    const credits = [
+        items.some(p => p.dataset === "BLS") && "BLS 4.0, Max Rubner-Institut (CC BY 4.0)",
+        items.some(p => p.dataset === "Ciqual") && "Anses. 2025. Ciqual French food composition table",
+    ].filter(Boolean);
+    return credits.length > 0 ? t("Food data: {value}", { value: credits.join("; ") }) : "";
+}
+
 /** "Open Food Facts has no calories for this product." or a hint that the values look off. */
 function productNotice(p: ProductData): string {
     const missing = (Object.keys(NUTRIENT_NAMES) as (keyof typeof NUTRIENT_NAMES)[])
@@ -665,6 +674,7 @@ function AddFoodDialog({ date: initialDate, at: initialAt, targets: pageTargets,
 </ListCardItem>
                                         ))}
                                     </ListCard>
+                                    {group.source === "Generic" && dataCredit(group.items) && <p className="tool-hint">{dataCredit(group.items)}</p>}
                                 </section>
                             ))}
 

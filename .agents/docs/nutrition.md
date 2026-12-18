@@ -128,6 +128,22 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   "koffie (met) melk", "koffie verkeerd", "café au lait" to the latte and "boterham met kaas" to the cheese sandwich.
 - NEVO (RIVM, Dutch) isn't included: its data is RIVM's copyright, may only be used unchanged and needs a signed use
   agreement, so it can't be bundled in this public repo. It would be another `FdcDataset`-like reader with a `nevo:` prefix.
+- **BLS 4.0 and Ciqual 2025** (#275, #276; tested: `BlsDatasetTests`, `CiqualDatasetTests`, `GenericFoodsTests`): two more downloads in
+  `GenericFoods:Sources`, imported by the same seeder (`GenericFoodImporter` picks the reader by file: `.7z` → Ciqual, a zip holding
+  an Excel file → BLS, else USDA). Ids are `bls:<code>` (letters and digits, e.g. `bls:M713500`) and `ciqual:<code>`; datasets "BLS"
+  and "Ciqual". `Name` is the English name; `GenericFood.LocalName` is the dataset's own (German / French), so search matches both
+  (`GenericFoodDatabase.WithEvery`, ranked on the best of the two) and a user in that language sees it (`NameIn`). The same food in two
+  datasets is listed once because search already keeps one food per `FoodIdentity` core (same words in the name; BLS wins a tie as `bls:` sorts first).
+  - **Licences, checked 18 Dec 2026.** BLS: CC BY 4.0, "the Max Rubner-Institut is to be named as publisher" (blsdb.de/download; the
+    FAQ says "free of licence barriers", app development included); cite as Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS),
+    Version 4.0, DOI 10.25826/Data20251217-134202-0. Ciqual: Open Licence (Etalab); reuse needs the data unaltered, its sense not
+    distorted, and the source and version date named: "Anses. 2025. Ciqual French food composition table" (ciqual.anses.fr, Download).
+    Neither file is in the repo; the server downloads them. The food picker shows this credit under the generic foods (`dataCredit`).
+  - BLS: `BLS_4_0_Daten_2025_DE.xlsx` inside the zip, 7,140 foods, one row each, 3 columns per nutrient (value, origin, reference);
+    `XlsxSheet` streams the 100 MB sheet XML (shared strings read up front). `BlsNutrients` maps codes; B6, copper and manganese are
+    µg in BLS and mg in the catalog. Ciqual: `alim_`, `const_`, `compo_` XML (the last is 69 MB, streamed with `XmlReader`); amounts use
+    decimal commas, "traces" = 0, "< x" = x/2, "-" = unknown. `CiqualNutrients` maps constituent codes. Kcal is the EU-regulation value.
+  - Neither dataset lists portions; `TypicalPortions` estimates by the English name as for any food.
 
 ## Portions and pieces **(tested: `OffServingsTests`, `TypicalPortionsTests`, `foodMath.test.ts`)**
 - Every food can be logged in pieces (#277); grams (ml) always stay in the unit picker. A portion comes from, in this order:

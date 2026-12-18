@@ -29,6 +29,8 @@
         <Content Include="..\Fixtures\*.gpx" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\OpenFoodFacts\*" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\Fixtures\fdc-sample.json" Link="Fixtures\fdc-sample.json" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\Fixtures\bls-sample.xlsx" Link="Fixtures\bls-sample.xlsx" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\Fixtures\ciqual-sample\*.xml" Link="Fixtures\ciqual-sample\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

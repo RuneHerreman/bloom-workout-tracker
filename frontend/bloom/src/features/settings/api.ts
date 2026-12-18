@@ -1,4 +1,5 @@
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
+import { timeZone } from "../../i18n/index.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import type { Preferences, PreferencesPatch } from "./types.ts";
 import { DEFAULT_PREFERENCES } from "./defaults.ts";
@@ -26,7 +27,7 @@ export function withDefaults(prefs: Preferences): Preferences {
 /** Changes only the settings in `patch`; resolves with every setting as saved. */
 export async function updatePreferences(patch: PreferencesPatch): Promise<Preferences> {
     // The time zone goes along so recap emails arrive in this device's morning.
-    const headers = { "X-Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone };
+    const headers = { "X-Time-Zone": timeZone() };
     return withDefaults(await fetchFromServer<Preferences>("users/me/preferences", "PATCH", patch, { headers }));
 }
 

@@ -46,7 +46,7 @@ public sealed class GenericFoodSeeder(
         var importer = scope.ServiceProvider.GetRequiredService<GenericFoodImporter>();
         foreach (var url in missing)
         {
-            var temp = Path.Combine(Path.GetTempPath(), $"bloom-{Guid.NewGuid():N}.zip");
+            var temp = Path.Combine(Path.GetTempPath(), $"bloom-{Guid.NewGuid():N}{Path.GetExtension(FileName(url))}");
             try
             {
                 logger.LogInformation("Seeding generic foods | Downloading {File}", FileName(url));

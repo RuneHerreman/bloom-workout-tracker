@@ -291,11 +291,11 @@ internal static class NutritionInput
         return code!;
     }
 
-    /// <summary>A generic food's dataset code: a lowercase prefix, a colon and digits ("usda:173944").</summary>
+    /// <summary>A generic food's dataset code: a lowercase prefix, a colon and its code: digits, or letters and digits for BLS ("usda:173944", "bls:C131000").</summary>
     public static bool IsGenericId(string? text) =>
         text is { Length: <= 32 } && text.IndexOf(':') is > 1 and var colon
                                   && text[..colon].All(char.IsAsciiLetterLower)
-                                  && text.Length > colon + 1 && text[(colon + 1)..].All(char.IsAsciiDigit);
+                                  && text.Length > colon + 1 && text[(colon + 1)..].All(char.IsAsciiLetterOrDigit);
 
     /// <summary>Where a food saved from a database comes from, and its id there, checked for that source.</summary>
     public static (FoodSource Source, string ExternalId) DatabaseFood(string? source, string? externalId)

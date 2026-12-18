@@ -99,7 +99,8 @@ export const SETTINGS: SettingDef[] = [
     { group: "loggingAids", key: "mealsPerDay", label: t("Meals per day"), kind: "choice", available: true,
       options: [{ value: 0, label: t("Auto") }, ...[2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))],
       hint: t("Used for meals left today.") },
-    { group: "loggingAids", key: "foodCountry", label: t("Food region"), kind: "choice", available: true,
+    // Shown under Language as "Location" (LanguageSection), not in the Logging aids list.
+    { group: "loggingAids", key: "foodCountry", label: t("Location"), kind: "choice", available: false,
       options: [{ value: "", label: t("Bloom default") }, ...FOOD_REGIONS.map(r => ({ value: r.tag, label: regionName(r.code) }))],
       hint: t("Food search lists products sold here first.") },
 
