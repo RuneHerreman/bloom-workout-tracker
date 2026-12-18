@@ -183,6 +183,42 @@ public sealed class ParseMealTextTests : ApplicationTestBase
         Assert.Equal((name, size), (part.Name, part.Size));
     }
 
+    [Theory]
+    [InlineData("2 plakken ham", "ham", 2, "slice")]
+    [InlineData("zes plakjes kaas", "kaas", 6, "slice")]
+    [InlineData("een handvol noten", "noten", 1, "handful")]
+    [InlineData("anderhalve appel", "appel", 1.5, null)]
+    [InlineData("six tranches de jambon", "jambon", 6, "slice")]
+    [InlineData("zwei Scheiben Käse", "scheiben käse", 2, null)]
+    [InlineData("een blikje tonijn", "tonijn", 1, "can")]
+    public void Dutch_French_and_German_amounts_are_read(string text, string name, double quantity, string? unit)
+    {
+        var part = Assert.Single(new RuleBasedMealTextParser().Parse(text));
+
+        Assert.Equal((name, (decimal)quantity, unit), (part.Name, part.Quantity, part.Unit));
+    }
+
+    [Fact]
+    public async Task The_other_foods_of_yours_that_fit_are_offered_to_swap_to()
+    {
+        await Food("Rice");
+        await Food("Brown rice");
+        await Food("Rice cakes with chocolate and nuts");
+
+        var part = Assert.Single(await Parse("rice"));
+
+        Assert.Equal("Rice", part.Match);
+        Assert.Equal(["Brown rice"], part.Others.Select(f => f.Name));
+    }
+
+    [Fact]
+    public async Task A_handful_with_no_portion_of_its_own_is_thirty_grams()
+    {
+        var part = Assert.Single(await Parse("a handful rice"));
+
+        Assert.Equal(30m, part.Generic[0].Grams);
+    }
+
     [Fact]
     public async Task Coffee_with_milk_becomes_one_item_when_a_generic_food_has_both()
     {
@@ -216,6 +252,49 @@ public sealed class ParseMealTextTests : ApplicationTestBase
         var part = Assert.Single(await Parse("wortelwrap"));
 
         Assert.Equal(("Wortelwrap", "OpenFoodFacts"), (part.Match, part.Generic[0].Food.Source));
+    }
+
+    [Theory]
+    [InlineData("mini paprika")]
+    [InlineData("2 mini paprika")]
+    [InlineData("paprika")]
+    public async Task A_recent_snack_that_only_has_the_word_in_its_name_does_not_beat_the_food_you_mean(string text)
+    {
+        var chips = await Food("Lay's Oven Baked Grilled Paprika");
+        await Food("Mini Paprika");
+        var day = FoodDay.Create(_user.Id, Today.AddDays(-1));
+        day.LogFood(null, chips, 30);
+        await FoodDayRepository.Save(day);
+
+        var part = Assert.Single(await Parse(text));
+
+        Assert.Equal("Mini Paprika", part.Match);
+    }
+
+    [Fact]
+    public async Task Your_food_saved_in_another_language_is_found_before_a_generic_one()
+    {
+        await Food("Kipfilet");
+        _user.UpdatePreferences(new PreferenceChanges { DescribeMeal = true });
+        await UserRepository.Save(_user);
+        var me = StubCurrentUser.With(_user.Id);
+        var useCase = new ParseMealText(UnitOfWork, me, new RuleBasedMealTextParser(),
+            new ListSavedMeals(UnitOfWork, me), new GetRecentFoods(UnitOfWork, me), new ListFoods(UnitOfWork, me),
+            _generic, _database, NullLogger<ParseMealText>.Instance, new Bloom.Infrastructure.GenericFoods.FoodWords());
+
+        var part = Assert.Single((await useCase.Execute(new ParseMealTextInput("chicken breast", Today, null, "en"))).Parts);
+
+        Assert.Equal("Kipfilet", part.Match);
+    }
+
+    [Fact]
+    public async Task A_branded_snack_that_only_has_the_word_in_its_name_is_not_a_guess()
+    {
+        _database = new StubFoodDatabase(new FoodCandidate("5400000000002", "Lay's Oven Baked Grilled Paprika", "Lay's", new FoodCandidateNutrients(450, 6, 70, 15, 4), null));
+
+        var part = Assert.Single(await Parse("paprika"));
+
+        Assert.Null(part.Match);
     }
 
     [Fact]

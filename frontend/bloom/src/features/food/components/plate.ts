@@ -11,6 +11,8 @@ export interface PlateItem {
     food?: FoodData;
     /** A generic food from a description (#218): the others it could have been. It's saved to your foods on Log. */
     generic?: { said: string; matches: ParsedGenericData[]; index: number };
+    /** One of your own foods from a description: the others of yours that fit the words, to swap to. */
+    others?: { said: string; foods: FoodData[] };
 }
 
 /** How many items are on the plate and their calories. */

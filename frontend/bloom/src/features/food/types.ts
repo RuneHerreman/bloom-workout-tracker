@@ -311,6 +311,8 @@ export interface ParsedPartData {
     items: ParsedItemData[];
     /** For a part none of your own foods match: the best generic foods, the first goes on the plate. */
     generic: ParsedGenericData[];
+    /** When one of your own foods matched: the others of yours that fit the words, closest first, to swap to. */
+    others: FoodData[];
 }
 
 export interface ParseMealTextOutput {

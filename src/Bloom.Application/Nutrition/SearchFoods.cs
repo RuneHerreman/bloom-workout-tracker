@@ -19,7 +19,7 @@ public sealed record SearchFoodsOutput(IReadOnlyList<FoodData> Foods, IReadOnlyL
 /// Searches the user's foods and the public food databases (generic foods, Open Food Facts) together. A barcode finds
 /// the user's food with it, else looks the product up directly. A food the user already saved comes back as their food, so picking it again reuses that copy.
 /// </summary>
-public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabase database, ILogger<SearchFoods> logger)
+public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabase database, ILogger<SearchFoods> logger, IFoodWords? words = null)
     : IUseCase<SearchFoodsInput, SearchFoodsOutput>
 {
     public const int MinQueryLength = 2;
@@ -38,6 +38,11 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         if (isBarcode && await FoodBarcodes.Own(repo, currentUser.UserId, query, ct) is { Count: > 0 } mine)
             return new SearchFoodsOutput(mine.Select(f => f.ToData()).ToList(), [], false);
         var own = isBarcode ? [] : (await repo.ForUser(currentUser.UserId, query, MaxOwnResults, ct)).ToList();
+        // Your foods under another language's name: "banaan" finds "Bananas, raw", "chicken" finds "Kipfilet".
+        if (!isBarcode && words is not null)
+            foreach (var variant in words.Variants(query, input.Language))
+                foreach (var food in await repo.ForUser(currentUser.UserId, variant, MaxOwnResults, ct))
+                    if (own.Count < MaxOwnResults && own.All(o => o.Id != food.Id)) own.Add(food);
 
         IReadOnlyList<FoodCandidate> found;
         var unavailable = false;

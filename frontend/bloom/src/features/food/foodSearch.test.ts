@@ -23,4 +23,9 @@ describe("food search ranking", () => {
         const never = food("a", "Oat bar"), often = food("b", "Oat milk");
         expect(rankFoods([never, often], "oat", [logged(often)])).toEqual([often, never]);
     });
+
+    it("puts the food that is what you typed above a recent snack that only has the word in its name", () => {
+        const plain = food("a", "Mini Paprika"), snack = food("b", "Lay's Oven Baked Grilled Paprika");
+        expect(rankFoods([snack, plain], "paprika", [logged(snack)])).toEqual([plain, snack]);
+    });
 });
