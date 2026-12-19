@@ -39,12 +39,13 @@ public class GetRacePredictions(IUnitOfWork uow, ICurrentUser currentUser) : IUs
         if (!user.HasValue) throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
         if (user.Value.Preferences is not { Predictions: true, CardioModule: true }) return new GetRacePredictionsOutput(null);
 
+        var zone = LocalDays.ZoneOf(user.Value);
         var routes = await uow.Repo<IActivityRouteRepository>().BestEffortsOf(currentUser.UserId, ct);
-        // A day of slack: the run's date is UTC, the client's today isn't.
+        // A day of slack, for a client whose clock isn't the stored time zone.
         var to = DateOnly.FromDayNumber(Math.Min(input.Today.DayNumber + 1, DateOnly.MaxValue.DayNumber));
-        var bests = RacePredictor.Bests(routes, DateOnly.FromDayNumber(Math.Max(0, input.Today.DayNumber - RacePredictor.RecentDays)), to);
+        var bests = RacePredictor.Bests(routes, DateOnly.FromDayNumber(Math.Max(0, input.Today.DayNumber - RacePredictor.RecentDays)), to, zone);
 
-        var backtest = RacePredictor.Backtest(routes);
+        var backtest = RacePredictor.Backtest(routes, zone);
         var margin = Math.Max(MinMarginPct, backtest?.Pct ?? UncheckedMarginPct) / 100;
         var races = RacePredictor.Races
             .Select(race => (Race: race, Estimate: RacePredictor.Predict(bests, race)))

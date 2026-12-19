@@ -15,9 +15,11 @@ public sealed class RacePredictionTests : ApplicationTestBase
     private static readonly DateOnly Today = new(2026, 12, 10);
     private readonly User _user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
 
-    private async Task Run(int daysAgo, params (string Key, double Seconds)[] efforts)
+    private Task Run(int daysAgo, params (string Key, double Seconds)[] efforts) => RunAt(Today.AddDays(-daysAgo).ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), efforts);
+
+    private async Task RunAt(DateTime startedAt, params (string Key, double Seconds)[] efforts)
     {
-        var route = ActivityRoute.CreateProcessed(_user.Id, EntityId.New<LoggedWorkoutId>(), "Outdoor Run", Today.AddDays(-daysAgo).ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), "hash", DateTime.UtcNow,
+        var route = ActivityRoute.CreateProcessed(_user.Id, EntityId.New<LoggedWorkoutId>(), "Outdoor Run", startedAt, "hash", DateTime.UtcNow,
             RouteStats.Create(5000, 1500, 1500, null, null, null, null, null, null), "poly", RouteStreams.Create([0, 5000], null, [50, 50.05], [4, 4], null, null, null, null, null));
         route.SetBestEfforts(BestEfforts.Create(1, "Running", [.. efforts.Select(e => BestEffort.Create(e.Key, 0, 1, 0, 0, 5000, e.Seconds, 3, null))]));
         await ActivityRouteRepository.Save(route);
@@ -127,5 +129,27 @@ public sealed class RacePredictionTests : ApplicationTestBase
         Assert.Null(await Get());
         _user.UpdatePreferences(new PreferenceChanges { CardioModule = true, Predictions = true });
         Assert.NotNull(await Get());
+    }
+
+    [Fact]
+    public async Task A_run_just_after_local_midnight_is_dated_on_the_local_day()
+    {
+        _user.SetTimeZone("Europe/Brussels");
+        // 00:30 on 3 Dec in Brussels is 23:30 UTC on 2 Dec.
+        await RunAt(new DateTime(2026, 12, 2, 23, 30, 0, DateTimeKind.Utc), ("5k", 1500));
+
+        var tenK = Race((await Get())!, "10k");
+
+        Assert.Equal(new DateOnly(2026, 12, 3), tenK.FromDate);
+    }
+
+    [Fact]
+    public async Task Without_a_time_zone_days_are_UTC_days()
+    {
+        await RunAt(new DateTime(2026, 12, 2, 23, 30, 0, DateTimeKind.Utc), ("5k", 1500));
+
+        var tenK = Race((await Get())!, "10k");
+
+        Assert.Equal(new DateOnly(2026, 12, 2), tenK.FromDate);
     }
 }

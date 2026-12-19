@@ -37,15 +37,16 @@ public static class RacePredictor
     /// The fastest over each distance in [from, to], shortest first. The fastest 5 km inside the fastest 10 km isn't an
     /// effort of its own, so it's left out.
     /// </summary>
-    public static IReadOnlyList<RaceEffort> Bests(IEnumerable<RouteBestEfforts> routes, DateOnly from, DateOnly to)
+    public static IReadOnlyList<RaceEffort> Bests(IEnumerable<RouteBestEfforts> routes, DateOnly from, DateOnly to, TimeZoneInfo zone)
     {
         var bests = routes
-            .Where(r => DateOnly.FromDateTime(r.StartedAt) >= from && DateOnly.FromDateTime(r.StartedAt) <= to)
-            .SelectMany(r => r.Efforts.Select(e => (Race: Races.FirstOrDefault(d => d.Key == e.Key), Route: r, Effort: e)))
+            .Select(r => (Route: r, Day: LocalDays.Of(r.StartedAt, zone)))
+            .Where(r => r.Day >= from && r.Day <= to)
+            .SelectMany(r => r.Route.Efforts.Select(e => (Race: Races.FirstOrDefault(d => d.Key == e.Key), r.Route, r.Day, Effort: e)))
             .Where(x => x.Race is not null)
             .GroupBy(x => x.Race!)
             .Select(g => g.MinBy(x => x.Effort.DurationS))
-            .Select(x => new RaceEffort(x.Race!.Key, x.Race.Target, x.Effort.DurationS, x.Route.WorkoutId, DateOnly.FromDateTime(x.Route.StartedAt)))
+            .Select(x => new RaceEffort(x.Race!.Key, x.Race.Target, x.Effort.DurationS, x.Route.WorkoutId, x.Day))
             .OrderBy(e => e.DistanceM)
             .ToList();
         return [.. bests.Where(e => !bests.Any(longer => longer.DistanceM > e.DistanceM && longer.WorkoutId == e.WorkoutId))];
@@ -77,7 +78,7 @@ public static class RacePredictor
     /// wasn't raced. Null with too few to compare.
     /// </summary>
     /// <returns>The median miss as a share of the real time, in %, and how many were compared.</returns>
-    public static (double Pct, int Checks)? Backtest(IReadOnlyList<RouteBestEfforts> routes)
+    public static (double Pct, int Checks)? Backtest(IReadOnlyList<RouteBestEfforts> routes, TimeZoneInfo zone)
     {
         var misses = new List<double>();
         var flagged = BestEffortRecords.Flag(routes);
@@ -86,8 +87,8 @@ public static class RacePredictor
             foreach (var record in flagged.GetValueOrDefault(race.Key) ?? [])
             {
                 if (!record.Effort.IsPr || longestOf[record.WorkoutId] > race.Target) continue;
-                var day = DateOnly.FromDateTime(record.StartedAt);
-                var before = Bests(routes, day.AddDays(-RecentDays), day.AddDays(-1)).Where(e => e.Key != race.Key).ToList();
+                var day = LocalDays.Of(record.StartedAt, zone);
+                var before = Bests(routes, day.AddDays(-RecentDays), day.AddDays(-1), zone).Where(e => e.Key != race.Key).ToList();
                 if (Predict(before, race) is { Seconds: { } predicted })
                     misses.Add(Math.Abs(predicted - record.Effort.DurationS) / record.Effort.DurationS * 100);
             }
