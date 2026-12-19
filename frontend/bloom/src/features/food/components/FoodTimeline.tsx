@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CloudOff, Copy, Plus, ScanBarcode, Search, Trash2 } from "../../../components/icons/index.tsx";
 import type { FoodEntryData } from "../types.ts";
-import { describeAmount, formatKcal } from "../foodMath.ts";
+import { describeAmount, formatKcal, formatMl } from "../foodMath.ts";
 import { clockLabel, hourLabel, timelineHours } from "../timeline.ts";
 import { FoodIcon } from "./FoodIcon.tsx";
 import { useFoodIcons } from "../foodIcons.ts";
@@ -191,6 +191,18 @@ function FoodTimeline({ day, entries, from, to, nowHour, onAdd, onScan, onOpen, 
 
 function EntryText({ entry, icon }: { entry: FoodEntryData; icon?: string }) {
     const n = entry.nutrients;
+    if (entry.isWater && entry.grams != null) {
+        // Water is an amount, not a meal: no macros, no calories.
+        return (
+            <>
+                <span className="food-entry-icon"><FoodIcon name={entry.name} icon={icon} size={24} /></span>
+                <span className="food-entry-text">
+                    <span className="food-entry-name"><FoodName name={entry.name} brand={entry.brand} /></span>
+                </span>
+                <span className="food-entry-kcal"><b>{formatMl(entry.grams)}</b></span>
+            </>
+        );
+    }
     return (
         <>
             {/* MacroFactor's food picture: what it is (from its name), in its main macro's colour. */}

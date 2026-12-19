@@ -31,6 +31,9 @@ public class FoodDay : AggregateRoot<FoodDayId>
     public FoodDayStatus Status { get; private set; }
     public IReadOnlyList<FoodEntry> Entries => _entries.AsReadOnly();
 
+    /// <summary>Millilitres of drinking water logged (1 g of water is 1 ml); other foods' water content doesn't count.</summary>
+    public int WaterMl => (int)Math.Round(_entries.Where(e => e.IsWater).Sum(e => e.Nutrients[NutrientCatalog.Water] ?? 0), MidpointRounding.AwayFromZero);
+
     public Nutrients Totals => _entries.Aggregate(Nutrients.Zero, (sum, e) => sum.Plus(e.Nutrients));
 
     private FoodDay() { }
@@ -58,7 +61,7 @@ public class FoodDay : AggregateRoot<FoodDayId>
     {
         if (food.UserId != UserId) throw new ArgumentException("A food can only be logged by its owner.", nameof(food));
         if (Existing(clientId) is { } existing) return existing;
-        return Add(FoodEntry.ForFood(clientId, food.Id, food.Name, food.Brand, food.Per100G, grams, servingName, servingCount), at);
+        return Add(FoodEntry.ForFood(clientId, food.Id, food.Name, food.Brand, food.Per100G, grams, servingName, servingCount, food.IsDrinkingWater), at);
     }
 
     /// <summary>Logs totals without a food ("restaurant, ~900 kcal"). Idempotent by <paramref name="clientId"/> like <see cref="LogFood"/>.</summary>

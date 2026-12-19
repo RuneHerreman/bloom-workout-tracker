@@ -242,6 +242,8 @@ export interface FoodEntryData {
     /** Who pushed it through the ingest API, and the amount as they worded it; null otherwise. */
     source?: string | null;
     amount?: string | null;
+    /** Drinking water: its grams are millilitres that count toward the day's water; shown as an amount only. */
+    isWater?: boolean;
     /** When it was eaten (ISO 8601, UTC): its place on the day's timeline. */
     loggedAt: string;
 }

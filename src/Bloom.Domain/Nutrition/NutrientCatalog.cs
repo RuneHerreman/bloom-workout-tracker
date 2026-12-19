@@ -26,6 +26,7 @@ public static class NutrientCatalog
     public const string Carbs = "carbs";
     public const string Fat = "fat";
     public const string Fibre = "fibre";
+    public const string Water = "water";
 
     public static readonly IReadOnlySet<string> CoreKeys = new HashSet<string>(StringComparer.Ordinal) { Energy, Protein, Carbs, Fat, Fibre };
 
@@ -89,7 +90,7 @@ public static class NutrientCatalog
         new("sodium", "Sodium", NutrientUnit.Mg, NutrientGroup.Minerals),
         new("zinc", "Zinc", NutrientUnit.Mg, NutrientGroup.Minerals),
 
-        new("water", "Water", NutrientUnit.G, NutrientGroup.Other),
+        new(Water, "Water", NutrientUnit.G, NutrientGroup.Other),
         new("caffeine", "Caffeine", NutrientUnit.Mg, NutrientGroup.Other),
         new("alcohol", "Alcohol", NutrientUnit.G, NutrientGroup.Other),
     ];
