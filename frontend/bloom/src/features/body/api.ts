@@ -68,3 +68,8 @@ export function formatEntryDate(date: string, now = new Date()): string {
         weekday: "short", day: "numeric", month: "short", ...(y !== now.getFullYear() ? { year: "numeric" } : {}),
     });
 }
+
+/** How big a weight change has to be to stand out from the day-to-day noise; null threshold: no tag (Insights off, or too few weigh-ins). */
+export function getWeightNoise(today: string): Promise<{ thresholdKg: number | null }> {
+    return fetchFromServer<{ thresholdKg: number | null }>(`body/noise?today=${today}`, "GET");
+}

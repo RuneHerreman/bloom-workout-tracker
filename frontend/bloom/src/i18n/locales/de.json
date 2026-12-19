@@ -3366,5 +3366,17 @@
   "about equally well": "ungefähr gleich gut",
   "critical speed did better": "schnitt die kritische Geschwindigkeit besser ab",
   "Riegel did better": "schnitt Riegel besser ab",
-  "{label}: critical speed {value}% off, Riegel {value2}% off over {checks} of your records, so {verdict}.": "{label}: Die kritische Geschwindigkeit lag {value} % daneben, Riegel {value2} %, über {checks} deiner Rekorde, also {verdict}."
+  "{label}: critical speed {value}% off, Riegel {value2}% off over {checks} of your records, so {verdict}.": "{label}: Die kritische Geschwindigkeit lag {value} % daneben, Riegel {value2} %, über {checks} deiner Rekorde, also {verdict}.",
+  "a clear change": "eine deutliche Veränderung",
+  "within your normal range": "innerhalb deiner normalen Spanne",
+  "Normal range": "Normale Spanne",
+  "Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.": "Deine Zahlen schwanken von Tag zu Tag. Bloom unterscheidet eine echte Veränderung von diesem Schwanken mit Hopkins' typischem Fehler: wie weit deine Messwerte in den letzten 90 Tagen von ihrem eigenen Trend abweichen.",
+  "Normal range formula": "Formel der normalen Spanne",
+  "typical error = spread of your readings around a straight trend line\nclear change  = bigger than 2 × √2 × typical error": "typischer Fehler = Streuung deiner Messwerte um eine gerade Trendlinie\ndeutliche Veränderung = größer als 2 × √2 × typischer Fehler",
+  "The √2 is there because a change is the difference of two noisy readings. Beyond that size, chance alone would produce it about 1 time in 20.": "Die √2 steht da, weil eine Veränderung die Differenz zweier verrauschter Messwerte ist. Darüber würde der Zufall allein sie etwa 1 Mal in 20 hervorbringen.",
+  "It needs 8 readings": "Es braucht 8 Messwerte",
+  "in the last 90 days. With fewer, Bloom doesn't tag a change.": "in den letzten 90 Tagen. Mit weniger kennzeichnet Bloom eine Veränderung nicht.",
+  "are judged on the gain in estimated one rep max, against that lift's own noise.": "werden am Zuwachs des geschätzten Einwiederholungsmaximums beurteilt, im Vergleich zum eigenen Schwanken dieser Übung.",
+  "Within your normal range": "Innerhalb deiner normalen Spanne",
+  "doesn't mean nothing happened. It means one change alone can't tell it apart from a normal wobble; a trend over weeks can.": "heißt nicht, dass nichts passiert ist. Es heißt, dass sich eine einzelne Veränderung nicht von normalem Schwanken unterscheiden lässt; ein Trend über Wochen schon."
 }

@@ -3007,6 +3007,40 @@
         ]
       }
     },
+    "/api/body/noise": {
+      "get": {
+        "tags": [
+          "Body"
+        ],
+        "description": "How big a weight change has to be to stand out from the person\u0027s day-to-day noise (null when Insights is off or there are fewer than 8 weigh-ins in 90 days).",
+        "operationId": "GetWeightNoiseController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetWeightNoiseOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/body/{Date}": {
       "put": {
         "tags": [
@@ -10251,6 +10285,23 @@
           }
         }
       },
+      "GetWeightNoiseOutput": {
+        "required": [
+          "thresholdKg"
+        ],
+        "type": "object",
+        "properties": {
+          "thresholdKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "GetWorkoutHeartRateOutput": {
         "required": [
           "startedAt",
@@ -10944,6 +10995,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "weightChangeClear": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -15428,6 +15485,12 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "clearChange": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

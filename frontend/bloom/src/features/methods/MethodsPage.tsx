@@ -19,6 +19,7 @@ const REFERENCES: { text: string; url?: string }[] = [
 ];
 
 const INSIGHT_REFERENCES: typeof REFERENCES = [
+    { text: "Hopkins W.G. (2000). Measures of reliability in sports medicine and science. Sports Med 30:1–15.", url: "https://pubmed.ncbi.nlm.nih.gov/10907753/" },
     { text: "Benjamini Y., Hochberg Y. (1995). Controlling the false discovery rate. J R Stat Soc B 57:289–300." },
     { text: "Hopkins W.G. et al. (2009). Progressive statistics for studies in sports medicine and exercise science. Med Sci Sports Exerc 41:3–13.", url: "https://pubmed.ncbi.nlm.nih.gov/19092709/" },
     { text: "Craven J. et al. (2022). Effects of acute sleep loss on physical performance: a systematic review and meta-analysis. Sports Med 52:2669–2690.", url: "https://link.springer.com/article/10.1007/s40279-022-01706-y" },
@@ -70,6 +71,7 @@ function MethodsPage() {
         ["fitness", t("Fitness, fatigue and form")],
         ["ramp", t("How fast it changes")],
         ["trimp", t("Cardio load (TRIMP)")],
+        ...(insights ? [["change-noise", t("Normal range")] as const] : []),
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
@@ -121,6 +123,17 @@ function MethodsPage() {
                 <p>{t("Used otherwise, with your")}{" "}<Link to="/profile/body#zones">{t("heart-rate zones")}</Link>.</p>
                 <Formula label={t("Edwards TRIMP formula")} text={t("zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5")} />
             </section>
+            {insights && <section id="change-noise">
+                <SectionHeader title={t("Normal range")} />
+                <p>{t("Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.")}</p>
+                <Formula label={t("Normal range formula")} text={t("typical error = spread of your readings around a straight trend line\nclear change  = bigger than 2 × √2 × typical error")} />
+                <p>{t("The √2 is there because a change is the difference of two noisy readings. Beyond that size, chance alone would produce it about 1 time in 20.")}</p>
+                <ul>
+                    <li><b>{t("It needs 8 readings")}</b>{" "}{t("in the last 90 days. With fewer, Bloom doesn't tag a change.")}</li>
+                    <li><b>{t("Personal records")}</b>{" "}{t("are judged on the gain in estimated one rep max, against that lift's own noise.")}</li>
+                    <li><b>{t("Within your normal range")}</b>{" "}{t("doesn't mean nothing happened. It means one change alone can't tell it apart from a normal wobble; a trend over weeks can.")}</li>
+                </ul>
+            </section>}
             {vo2 && <section id="vo2max">
                 <SectionHeader title={t("VO2 max estimate")} />
                 <p>{t("Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 5 km and up from the last 90 days and shows the highest result.")}</p>

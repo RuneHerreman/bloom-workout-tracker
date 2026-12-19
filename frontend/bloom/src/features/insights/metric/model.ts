@@ -51,6 +51,8 @@ export interface MetricModel {
     factGroups?: StatGroup[];
     /** Newest first. */
     rows: DataRow[];
+    /** Whether the summary's change beats the usual noise (#327); null or left out: no tag. */
+    changeClear?: boolean | null;
     /** Set by a page that charts the inside of one day (meals, sets, readings): the day shown. */
     day?: string;
     /** X labels when the points aren't dates. */

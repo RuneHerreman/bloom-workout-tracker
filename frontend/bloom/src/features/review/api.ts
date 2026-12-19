@@ -11,6 +11,8 @@ export interface HealthSummary {
     avgSteps: number | null;
     weightKg: number | null;
     weightChangeKg: number | null;
+    /** Bigger than the usual day-to-day noise? Null: no tag. */
+    weightChangeClear?: boolean | null;
 }
 
 /** One period's numbers; in `average` the counts are means, so they can have decimals. */
@@ -30,6 +32,8 @@ export interface PeriodPr {
     weightKg: number;
     previousBestKg: number;
     date: string;
+    /** The gain in estimated 1RM against the lift's usual noise. Null: no tag. */
+    clearChange?: boolean | null;
 }
 
 export interface GoalProgress {
