@@ -212,7 +212,7 @@ public class McpCoachToolsTests(PostgresFixture db)
     }
 
     [SkippableFact]
-    public async Task A_food_entry_is_deleted_in_two_calls_and_water_is_set()
+    public async Task A_food_entry_is_deleted_in_two_calls_and_water_is_added()
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
@@ -226,7 +226,9 @@ public class McpCoachToolsTests(PostgresFixture db)
         await Run(writer, "delete_food_entry", new { date = "2020-02-02", entryId = entry, confirm = preview.GetProperty("confirmCode").GetString() });
 
         Assert.Empty((await Run(writer, "get_food_day", new { date = "2020-02-02" })).GetProperty("day").GetProperty("entries").EnumerateArray());
-        Assert.Equal(750, (await Run(writer, "log_water", new { ml = 750, date = "2020-02-02" })).GetProperty("ml").GetInt32());
+        await Run(writer, "log_water", new { ml = 500, date = "2020-02-02" });
+        // Each call adds a drink to the day; the answer has the day's water so far.
+        Assert.Equal(750, (await Run(writer, "log_water", new { ml = 250, date = "2020-02-02" })).GetProperty("water").GetProperty("ml").GetInt32());
     }
 
     [SkippableFact]

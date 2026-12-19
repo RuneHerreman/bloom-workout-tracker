@@ -47,7 +47,10 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
         IReadOnlyList<FoodCandidate> found;
         var unavailable = false;
         // The user's food region (#264); empty = the server's default.
-        var country = (await uow.Repo<IUserRepository>().ById(currentUser.UserId)) is { HasValue: true } user ? user.Value.Preferences.FoodCountry : "";
+        var preferences = (await uow.Repo<IUserRepository>().ById(currentUser.UserId)) is { HasValue: true } user ? user.Value.Preferences : null;
+        var country = preferences?.FoodCountry ?? "";
+        // One "Water" for every plain water, while water tracking is on; off, water is a food like any other.
+        var oneWater = !isBarcode && preferences is { NutritionModule: true, WaterTracking: true };
         try
         {
             if (isBarcode)
@@ -85,6 +88,15 @@ public class SearchFoods(IUnitOfWork uow, ICurrentUser currentUser, IFoodDatabas
             .DistinctBy(p => (p.Source, p.ExternalId))
             .Select(p => p.ToData())
             .ToList();
+
+        if (oneWater)
+        {
+            // Still, sparkling, tap and the like are all "Water": hide the variants from search (a day that logged one still shows it).
+            own.RemoveAll(f => f.Source == FoodSource.Generic && !f.IsDrinkingWater && DrinkingWater.IsVariant(f.Name));
+            products.RemoveAll(p => p.Source == nameof(FoodSource.Generic) && p.ExternalId != Food.DrinkingWaterId && DrinkingWater.IsVariant(p.Name));
+            if (DrinkingWater.IsQuery(query) && !own.Any(f => f.IsDrinkingWater))
+                products.Insert(0, DrinkingWater.Candidate.ToData());
+        }
 
         return new SearchFoodsOutput(own.Select(f => f.ToData()).ToList(), products, unavailable);
     }

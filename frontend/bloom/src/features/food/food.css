@@ -33,10 +33,6 @@
 .food-log { grid-area: log; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .food-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .food-details { gap: 0.75rem; padding: 1rem 1.15rem; }
-.food-water { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 1.15rem; }
-.food-water-total { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
-.food-water-total b { font-size: var(--text-lg); color: var(--ink); }
-.food-water-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .food-load-error { grid-area: log; font-size: var(--text-sm); }
 
 .food-muted { color: var(--ink-muted); }

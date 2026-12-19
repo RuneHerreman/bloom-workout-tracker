@@ -59,12 +59,12 @@ public sealed class FoodTools
         CancellationToken ct = default) =>
         project.Execute(new ProjectWeightInput(DateOnly.FromDateTime(DateTime.UtcNow), intakeKcal, weeks, training), ct);
 
-    [McpServerTool(Name = "log_water", Destructive = true, Idempotent = true), Description(
-        "Set the water drunk on a day, in millilitres. A day has one total, so this replaces the number: add to what get_food_day or the last answer said.")]
-    public static Task<SetWaterDayOutput> Water(
-        IUseCase<SetWaterDayInput, SetWaterDayOutput> water,
-        [Description("The day's total in millilitres.")] int ml,
+    [McpServerTool(Name = "log_water", Destructive = false, Idempotent = false), Description(
+        "Log water drunk, in millilitres. It is added to the day as a Water entry, so call it once per drink; the answer has the day's water so far.")]
+    public static Task<LogWaterOutput> Water(
+        IUseCase<LogWaterInput, LogWaterOutput> water,
+        [Description("Millilitres drunk now, not the day's total.")] int ml,
         [Description("yyyy-MM-dd; today when left out.")] string? date = null,
         CancellationToken ct = default) =>
-        water.Execute(new SetWaterDayInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), ml), ct);
+        water.Execute(new LogWaterInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), ml), ct);
 }

@@ -105,7 +105,7 @@ export const SETTINGS: SettingDef[] = [
       hint: t("Food search lists products sold here first.") },
 
     { group: "loggingAids", key: "waterTracking", label: t("Water tracking"), kind: "switch", available: true,
-      hint: t("Count what you drink on the food page.") },
+      hint: t("Log plain water as one Water from the food search.") },
     { group: "loggingAids", key: "waterGoalMl", label: t("Water goal"), kind: "choice", available: true,
       options: [1500, 2000, 2500, 3000, 3500].map(ml => ({ value: ml, label: `${ml / 1000} L` })) },
 

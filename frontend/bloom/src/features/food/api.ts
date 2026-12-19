@@ -7,7 +7,6 @@ import type { CompletePlateOutput, GetFoodsGoingWithOutput, GetUsualMealsOutput,
 import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput, ListNutrientsOutput, NutrientData, NutrientSummaryData } from "./types.ts";
 import type { ExportFoodLogOutput } from "./types.ts";
 import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
-import type { WaterDayData } from "./types.ts";
 import type { ProjectWeightBody, ProjectWeightOutput, WeightProjectionData } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { forgetBody } from "../body/api.ts";
@@ -126,17 +125,6 @@ export function deleteFoodEntry(date: string, entryId: string): Promise<FoodDayD
 
 export function setFoodDayStatus(date: string, status: FoodDayStatus): Promise<FoodDayData> {
     return fetchFromServer<FoodDayData>(`food/days/${date}/status`, "PUT", { status });
-}
-
-/** Water drunk on a day and the goal; null when water tracking is off. Remembered on the device for offline. */
-export function getWaterDay(date: string): Promise<WaterDayData | null> {
-    return offlineCache.withFallback(`food:water:${date}`,
-        () => fetchFromServer<{ water: WaterDayData | null }>(`food/days/${date}/water`, "GET").then(r => r.water));
-}
-
-/** Sets the day's total, so a repeated request counts once. */
-export function setWaterDay(date: string, ml: number): Promise<unknown> {
-    return fetchFromServer(`food/days/${date}/water`, "PUT", { ml });
 }
 
 /**

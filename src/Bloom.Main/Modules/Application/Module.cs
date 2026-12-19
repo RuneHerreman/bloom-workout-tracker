@@ -219,7 +219,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ImportHealthArchiveInput, ImportHealthArchiveOutput>, ImportHealthArchive>();
         services.AddScoped<IUseCase<RemoveHealthArchiveDataInput, RemoveHealthArchiveDataOutput>, RemoveHealthArchiveData>();
         services.AddScoped<IUseCase<GetWaterDayInput, GetWaterDayOutput>, GetWaterDay>();
-        services.AddScoped<IUseCase<SetWaterDayInput, SetWaterDayOutput>, SetWaterDay>();
+        services.AddScoped<IUseCase<LogWaterInput, LogWaterOutput>, LogWater>();
         services.AddScoped<IUseCase<ExportFoodLogInput, ExportFoodLogOutput>, ExportFoodLog>();
         services.AddScoped<IUseCase<IngestFoodEntriesInput, IngestFoodEntriesOutput>, IngestFoodEntries>();
         services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();

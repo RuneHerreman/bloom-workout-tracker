@@ -41,6 +41,9 @@ public class FoodEntry : Entity<FoodEntryId>
     public const int MaxExternalIdLength = 200;
     public const int MaxAmountTextLength = 60;
 
+    /// <summary>Drinking water (<see cref="Food.DrinkingWaterId"/>): its water counts toward the day's water total.</summary>
+    public bool IsWater { get; private set; }
+
     public bool IsQuickAdd => FoodId is null;
 
     private FoodEntry() { }
@@ -53,11 +56,12 @@ public class FoodEntry : Entity<FoodEntryId>
 
     internal static FoodEntry ForFood(
         Guid? clientId, FoodId foodId, string name, string? brand, Nutrients per100G,
-        decimal grams, string? servingName, decimal? servingCount)
+        decimal grams, string? servingName, decimal? servingCount, bool water = false)
     {
         var e = new FoodEntry(EntityId.New<FoodEntryId>(), clientId)
         {
             FoodId = foodId,
+            IsWater = water,
             Name = name.Trim(),
             Brand = brand,
             // Its own copy: EF tracks owned values by instance, so one shared with the food (or a saved meal) would be moved.

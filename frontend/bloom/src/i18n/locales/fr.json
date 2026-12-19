@@ -189,7 +189,6 @@
   "Weather": "Météo",
   "Training load": "Charge d'entraînement",
   "Water tracking": "Suivi de l'eau",
-  "Count what you drink on the food page.": "Comptez ce que vous buvez sur la page alimentation.",
   "Water goal": "Objectif d'eau",
   "Actions for {name}": "Actions pour {name}",
   "Add": "Ajouter",
@@ -1242,12 +1241,7 @@
   "From {burned}{value}.": "D'après {burned}{value}.",
   ", to keep your weight": ", pour garder votre poids",
   "From {burned}, {value}{value2} for {value3} {ratePct}% a week.": "D'après {burned}, {value}{value2} pour {value3} {ratePct} % par semaine.",
-  "Couldn't save your water. Try again when you're online.": "Impossible d'enregistrer l'eau. Réessayez en ligne.",
   "Water": "Eau",
-  "of {value} L water": "sur {value} L d'eau",
-  "−250 ml": "−250 ml",
-  "+250 ml": "+250 ml",
-  "+500 ml": "+500 ml",
   "{value} to {value2}": "{value} à {value2}",
   "Week of {range}": "Semaine du {range}",
   "Previous week": "Semaine précédente",
@@ -3344,5 +3338,9 @@
   "It only just passed, so the real size is probably much smaller.": "Il est passé de justesse, donc la taille réelle est probablement bien plus petite.",
   "It only just passed, so the real size is probably about {value}% smaller.": "Il est passé de justesse, donc la taille réelle est probablement environ {value} % plus petite.",
   "When it's probably smaller": "Quand c'est probablement plus petit",
-  "A link that only just passed is usually smaller than it looks: only links far enough from zero are shown, so one near the threshold was often helped by chance (Gelman and Carlin 2014). Bloom works out which real size would, among results that pass, give what you saw on average (Zhong and Prentice 2008). When that is at least a fifth smaller, \"How do we know?\" says so. In simulations a real 0.5% per hour sleep link was flagged for 7 in 10 people who saw it, a 1.5% one for none. The number shown stays as it was measured.": "Un lien passé de justesse est généralement plus petit qu'il n'y paraît : seuls les liens assez loin de zéro sont affichés, donc un lien proche du seuil a souvent été aidé par le hasard (Gelman et Carlin 2014). Bloom calcule quelle taille réelle donnerait en moyenne, parmi les résultats qui passent, ce que vous avez vu (Zhong et Prentice 2008). Si elle est au moins un cinquième plus petite, « Comment le sait-on ? » le dit. Dans des simulations, un vrai lien de 0,5 % par heure de sommeil a été signalé pour 7 personnes sur 10 qui l'ont vu, un lien de 1,5 % pour personne. Le nombre affiché reste tel qu'il a été mesuré."
+  "A link that only just passed is usually smaller than it looks: only links far enough from zero are shown, so one near the threshold was often helped by chance (Gelman and Carlin 2014). Bloom works out which real size would, among results that pass, give what you saw on average (Zhong and Prentice 2008). When that is at least a fifth smaller, \"How do we know?\" says so. In simulations a real 0.5% per hour sleep link was flagged for 7 in 10 people who saw it, a 1.5% one for none. The number shown stays as it was measured.": "Un lien passé de justesse est généralement plus petit qu'il n'y paraît : seuls les liens assez loin de zéro sont affichés, donc un lien proche du seuil a souvent été aidé par le hasard (Gelman et Carlin 2014). Bloom calcule quelle taille réelle donnerait en moyenne, parmi les résultats qui passent, ce que vous avez vu (Zhong et Prentice 2008). Si elle est au moins un cinquième plus petite, « Comment le sait-on ? » le dit. Dans des simulations, un vrai lien de 0,5 % par heure de sommeil a été signalé pour 7 personnes sur 10 qui l'ont vu, un lien de 1,5 % pour personne. Le nombre affiché reste tel qu'il a été mesuré.",
+  "1 glass": "1 verre",
+  "1 bottle": "1 bouteille",
+  "1 sip": "1 gorgée",
+  "Log plain water as one Water from the food search.": "Enregistre l'eau nature comme une seule Eau via la recherche d'aliments."
 }

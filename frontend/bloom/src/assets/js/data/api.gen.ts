@@ -1393,9 +1393,9 @@ export interface paths {
         };
         /** @description Water drunk on a day and the daily goal. Null when Nutrition or Water tracking is off. */
         get: operations["GetWaterDayController"];
-        /** @description Set the total water drunk on a day, in millilitres. */
-        put: operations["SetWaterDayController"];
-        post?: never;
+        put?: never;
+        /** @description Log water drunk: adds millilitres to the day as a Water entry. 400 when Water tracking is off. */
+        post: operations["LogWaterController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2941,6 +2941,8 @@ export interface components {
             imported: boolean;
             source?: null | string;
             amount?: null | string;
+            /** @default false */
+            isWater: boolean;
         };
         FoodEntryItem: {
             /** Format: uuid */
@@ -3984,6 +3986,16 @@ export interface components {
             entries: components["schemas"]["FoodEntryData"][];
             day: components["schemas"]["FoodDayData"];
         };
+        LogWaterBody: {
+            /** Format: int32 */
+            ml: number | string;
+            /** Format: uuid */
+            clientId?: null | string;
+        };
+        LogWaterOutput: {
+            entry: components["schemas"]["FoodEntryData"];
+            water: components["schemas"]["WaterDayData"];
+        };
         /** @enum {unknown} */
         MaxHrSource: "Activities" | "Age";
         MealIdeaFood: {
@@ -4844,16 +4856,6 @@ export interface components {
             /** Format: int32 */
             minMinutes: number | string;
             categories: string[];
-        };
-        SetWaterDayBody: {
-            /** Format: int32 */
-            ml: number | string;
-        };
-        SetWaterDayOutput: {
-            /** Format: date */
-            date: string;
-            /** Format: int32 */
-            ml: number | string;
         };
         SharedCatalogExerciseBody: {
             /** Format: uuid */
@@ -7807,7 +7809,7 @@ export interface operations {
             };
         };
     };
-    SetWaterDayController: {
+    LogWaterController: {
         parameters: {
             query?: never;
             header?: never;
@@ -7818,7 +7820,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetWaterDayBody"];
+                "application/json": components["schemas"]["LogWaterBody"];
             };
         };
         responses: {
@@ -7828,7 +7830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SetWaterDayOutput"];
+                    "application/json": components["schemas"]["LogWaterOutput"];
                 };
             };
         };

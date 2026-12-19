@@ -3606,12 +3606,12 @@
           {}
         ]
       },
-      "put": {
+      "post": {
         "tags": [
           "Food"
         ],
-        "description": "Set the total water drunk on a day, in millilitres.",
-        "operationId": "SetWaterDayController",
+        "description": "Log water drunk: adds millilitres to the day as a Water entry. 400 when Water tracking is off.",
+        "operationId": "LogWaterController",
         "parameters": [
           {
             "name": "Date",
@@ -3627,7 +3627,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetWaterDayBody"
+                "$ref": "#/components/schemas/LogWaterBody"
               }
             }
           },
@@ -3639,7 +3639,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SetWaterDayOutput"
+                  "$ref": "#/components/schemas/LogWaterOutput"
                 }
               }
             }
@@ -8660,6 +8660,10 @@
               "null",
               "string"
             ]
+          },
+          "isWater": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -13459,6 +13463,44 @@
           }
         }
       },
+      "LogWaterBody": {
+        "required": [
+          "ml"
+        ],
+        "type": "object",
+        "properties": {
+          "ml": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "LogWaterOutput": {
+        "required": [
+          "entry",
+          "water"
+        ],
+        "type": "object",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/FoodEntryData"
+          },
+          "water": {
+            "$ref": "#/components/schemas/WaterDayData"
+          }
+        }
+      },
       "MaxHrSource": {
         "enum": [
           "Activities",
@@ -17330,43 +17372,6 @@
             "items": {
               "type": "string"
             }
-          }
-        }
-      },
-      "SetWaterDayBody": {
-        "required": [
-          "ml"
-        ],
-        "type": "object",
-        "properties": {
-          "ml": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "SetWaterDayOutput": {
-        "required": [
-          "date",
-          "ml"
-        ],
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "ml": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
           }
         }
       },

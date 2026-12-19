@@ -189,7 +189,6 @@
   "Weather": "Weer",
   "Training load": "Trainingsbelasting",
   "Water tracking": "Water bijhouden",
-  "Count what you drink on the food page.": "Tel wat je drinkt op de voedingspagina.",
   "Water goal": "Waterdoel",
   "Actions for {name}": "Acties voor {name}",
   "Add": "Toevoegen",
@@ -1242,12 +1241,7 @@
   "From {burned}{value}.": "Uit {burned}{value}.",
   ", to keep your weight": ", om je gewicht te behouden",
   "From {burned}, {value}{value2} for {value3} {ratePct}% a week.": "Uit {burned}, {value}{value2} voor {value3} {ratePct}% per week.",
-  "Couldn't save your water. Try again when you're online.": "Kon je water niet opslaan. Probeer opnieuw zodra je online bent.",
   "Water": "Water",
-  "of {value} L water": "van {value} L water",
-  "−250 ml": "−250 ml",
-  "+250 ml": "+250 ml",
-  "+500 ml": "+500 ml",
   "{value} to {value2}": "{value} tot {value2}",
   "Week of {range}": "Week van {range}",
   "Previous week": "Vorige week",
@@ -3344,5 +3338,9 @@
   "It only just passed, so the real size is probably much smaller.": "Het kwam er net door, dus de echte grootte is waarschijnlijk veel kleiner.",
   "It only just passed, so the real size is probably about {value}% smaller.": "Het kwam er net door, dus de echte grootte is waarschijnlijk zo'n {value}% kleiner.",
   "When it's probably smaller": "Wanneer het waarschijnlijk kleiner is",
-  "A link that only just passed is usually smaller than it looks: only links far enough from zero are shown, so one near the threshold was often helped by chance (Gelman and Carlin 2014). Bloom works out which real size would, among results that pass, give what you saw on average (Zhong and Prentice 2008). When that is at least a fifth smaller, \"How do we know?\" says so. In simulations a real 0.5% per hour sleep link was flagged for 7 in 10 people who saw it, a 1.5% one for none. The number shown stays as it was measured.": "Een verband dat er net door kwam, is meestal kleiner dan het lijkt: alleen verbanden ver genoeg van nul worden getoond, dus een vlak bij de drempel kreeg vaak hulp van toeval (Gelman en Carlin 2014). Bloom berekent welke echte grootte, onder de resultaten die erdoor komen, gemiddeld zou geven wat je zag (Zhong en Prentice 2008). Is die minstens een vijfde kleiner, dan zegt \"Hoe weten we dat?\" dat. In simulaties werd een echt verband van 0,5% per uur slaap gemarkeerd bij 7 op 10 mensen die het zagen, een van 1,5% bij niemand. Het getoonde getal blijft zoals het gemeten is."
+  "A link that only just passed is usually smaller than it looks: only links far enough from zero are shown, so one near the threshold was often helped by chance (Gelman and Carlin 2014). Bloom works out which real size would, among results that pass, give what you saw on average (Zhong and Prentice 2008). When that is at least a fifth smaller, \"How do we know?\" says so. In simulations a real 0.5% per hour sleep link was flagged for 7 in 10 people who saw it, a 1.5% one for none. The number shown stays as it was measured.": "Een verband dat er net door kwam, is meestal kleiner dan het lijkt: alleen verbanden ver genoeg van nul worden getoond, dus een vlak bij de drempel kreeg vaak hulp van toeval (Gelman en Carlin 2014). Bloom berekent welke echte grootte, onder de resultaten die erdoor komen, gemiddeld zou geven wat je zag (Zhong en Prentice 2008). Is die minstens een vijfde kleiner, dan zegt \"Hoe weten we dat?\" dat. In simulaties werd een echt verband van 0,5% per uur slaap gemarkeerd bij 7 op 10 mensen die het zagen, een van 1,5% bij niemand. Het getoonde getal blijft zoals het gemeten is.",
+  "1 glass": "1 glas",
+  "1 bottle": "1 fles",
+  "1 sip": "1 slokje",
+  "Log plain water as one Water from the food search.": "Log gewoon water als één Water via zoeken in eten."
 }

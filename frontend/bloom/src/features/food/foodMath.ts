@@ -118,6 +118,9 @@ export function describeAmount(
 /** Whole calories with a thousands separator: "1,240". */
 export const formatKcal = (kcal: number) => Math.round(kcal).toLocaleString("en-US");
 
+/** Millilitres of water: "250 ml". */
+export const formatMl = (ml: number) => `${Math.round(ml)} ml`;
+
 /** Whole grams: "62". */
 export const formatGrams = (g: number) => String(Math.round(g));
 
