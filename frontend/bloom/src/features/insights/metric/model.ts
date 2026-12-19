@@ -38,6 +38,8 @@ export interface MetricModel {
     points: ChartPoint[];
     series: ChartSeries[];
     target?: number | null;
+    /** Shaded range behind the chart; see TimeChart. */
+    refBand?: { from: number; to: number; label: string } | null;
     invert?: boolean;
     fromZero?: boolean;
     /** Privacy: the chart keeps its shape but no numbers. */

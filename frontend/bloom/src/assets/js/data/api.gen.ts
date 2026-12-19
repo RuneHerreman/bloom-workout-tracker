@@ -2936,6 +2936,7 @@ export interface components {
             vo2MaxEstimate?: null | boolean;
             energyBalance?: null | boolean;
             sleepTiming?: null | boolean;
+            peerComparison?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2958,6 +2959,7 @@ export interface components {
             vo2MaxEstimate: boolean;
             energyBalance: boolean;
             sleepTiming: boolean;
+            peerComparison: boolean;
         };
         FoodBody: {
             name: string;

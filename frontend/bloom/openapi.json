@@ -8505,6 +8505,12 @@
               "null",
               "boolean"
             ]
+          },
+          "peerComparison": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -8530,7 +8536,8 @@
           "setHeartRate",
           "vo2MaxEstimate",
           "energyBalance",
-          "sleepTiming"
+          "sleepTiming",
+          "peerComparison"
         ],
         "type": "object",
         "properties": {
@@ -8595,6 +8602,9 @@
             "type": "boolean"
           },
           "sleepTiming": {
+            "type": "boolean"
+          },
+          "peerComparison": {
             "type": "boolean"
           }
         }
