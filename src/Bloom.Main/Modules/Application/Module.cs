@@ -269,6 +269,12 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<LogSavedMealInput, LogSavedMealOutput>, LogSavedMeal>();
         services.AddScoped<IUseCase<CreateRecipeInput, CreateRecipeOutput>, CreateRecipe>();
         services.AddScoped<IUseCase<UpdateRecipeInput, UpdateRecipeOutput>, UpdateRecipe>();
+        services.AddScoped<IUseCase<SaveRecipeInput, SaveRecipeOutput>, SaveRecipe>();
+        services.AddScoped<IUseCase<SaveMealInput, SaveMealOutput>, SaveMeal>();
+        services.AddScoped<IUseCase<ScaleMealInput, ScaleMealOutput>, ScaleMeal>();
+        services.AddScoped<IUseCase<SwapIngredientInput, SwapIngredientOutput>, SwapIngredient>();
+        services.AddScoped<IUseCase<FitMealInput, FitMealOutput>, FitMeal>();
+        services.AddScoped<IUseCase<LogMealOnDaysInput, LogMealOnDaysOutput>, LogMealOnDays>();
         //      LEADERBOARD
         services.AddScoped<IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>, GetMonthlyLeaderboard>();
         //      STRAVA

@@ -57,6 +57,12 @@ public static class BloomMcp
         ["save_database_food"] = Nutrition,
         ["delete_food_entry"] = Nutrition,
         ["delete_saved_meal"] = Nutrition,
+        ["save_recipe"] = Nutrition,
+        ["save_meal"] = Nutrition,
+        ["scale_meal"] = Nutrition,
+        ["swap_ingredient"] = Nutrition,
+        ["fit_meal"] = ("Meal ideas are turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.MealIdeas),
+        ["log_meal"] = Nutrition,
         ["get_up_next"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["plan_week"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_readiness"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
@@ -77,6 +83,7 @@ public static class BloomMcp
             .WithTools<DeleteTools>()
             .WithTools<CoachTools>()
             .WithTools<ManageTools>()
+            .WithTools<MealTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters

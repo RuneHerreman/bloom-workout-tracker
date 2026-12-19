@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -30,6 +30,15 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   `complete_plate` / `suggest_meal` (`CompletePlate`, `GetNextMeal`, `SuggestNextMeal`, `GetUsualMeals`, `GetFoodsGoingWith`; follow Food suggestions),
   `close_food_day` (`SetFoodDayStatus`, marks the expenditure stale), `get_nutrients`, `search_food_database` (read, name or barcode) and
   `save_database_food` (write; saves a found product so `log_food` can use its foodId). Describing and searching never log or save.
+- Meals and recipes by talking (`MealTools`, #290, tested: `McpMealToolsTests`, `MealsByTalkingTests`, `MealTuningTests`), all Nutrition-gated, through
+  the food page's own saved-meal and recipe use cases: `save_recipe` / `save_meal` (`SaveRecipe`, `SaveMeal`; ingredients by foodId or name, resolved
+  like `log_food` (`FoodNames`), grams or a portion of the food, else last time's amount; an unclear name or amount saves nothing and returns the
+  candidates; with an id they replace what an existing one holds), `scale_meal` (`ScaleMeal`: a factor, or a recipe's servings so a serving stays
+  the same), `swap_ingredient` (`SwapIngredient`: the new food at the same kcal, then the ingredient richest in the kept macro makes up the
+  difference; says what changed and the kcal/macro difference), `fit_meal` (`FitMeal`, read: amounts of the user's foods for given macros or
+  what is left of the day, saves nothing; also follows Feedback → Meal ideas) and `log_meal` (`LogMealOnDays`: a saved meal or recipe on the
+  days asked). The maths is pure in `MealTuning` (bounded least squares for the fit, the swap rule). No meal plan is stored: a 'plan' is
+  `log_meal` on days, a shopping list stays in the chat. Changing a meal or recipe never touches entries already logged.
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
