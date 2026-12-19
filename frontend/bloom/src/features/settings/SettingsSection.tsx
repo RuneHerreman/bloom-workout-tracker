@@ -127,8 +127,10 @@ function InsightTopics() {
 function SettingsSection({ group, id }: { group: SettingDef["group"]; id: string }) {
     const meta = SETTING_GROUPS.find(g => g.group === group)!;
     const { preferences } = usePreferences();
-    // Meal ideas are one of the food suggestions: nothing to set while those are off.
-    const defs = SETTINGS.filter(s => s.group === group && s.available && (s.key !== "mealIdeas" || preferences.feedback.foodSuggestions));
+    // Meal ideas are one of the food suggestions, recovery speed part of training science: nothing to set while those are off.
+    const defs = SETTINGS.filter(s => s.group === group && s.available
+        && (s.key !== "mealIdeas" || preferences.feedback.foodSuggestions)
+        && (s.key !== "recoverySpeed" || preferences.modules.trainingScience));
     if (defs.length === 0) return null;
     const to = defs.find(d => d.key === "foodTimelineTo");
 

@@ -29,6 +29,14 @@ const VO2_REFERENCES: typeof REFERENCES = [
     { text: "Daniels J., Gilbert J. (1979). Oxygen Power: Performance Tables for Distance Runners." },
 ];
 
+const RECOVERY_REFERENCES: typeof REFERENCES = [
+    { text: "Sousa et al. (2024). The importance of recovery in resistance training microcycle construction. J Hum Kinet 91:205–223.", url: "https://pubmed.ncbi.nlm.nih.gov/38689583/" },
+    { text: "Morán-Navarro R. et al. (2017). Time course of recovery following resistance training leading or not to failure. Eur J Appl Physiol 117:2387–2399.", url: "https://pubmed.ncbi.nlm.nih.gov/28965198/" },
+    { text: "Refalo M.C. et al. (2023). Influence of resistance training proximity-to-failure, determined by repetitions-in-reserve, on neuromuscular fatigue in resistance-trained males and females. Sports Med Open 9:10.", url: "https://link.springer.com/article/10.1186/s40798-023-00554-y" },
+    { text: "Robinson Z.P. et al. (2025). The effect of resistance training proximity to failure on muscular adaptations and longitudinal fatigue in trained men. Int J Strength Cond 5(1).", url: "https://journal.iusca.org/index.php/Journal/article/view/393" },
+    { text: "Pelland J.C. et al. (2024). The resistance training dose-response: meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gain. SportRxiv preprint.", url: "https://sportrxiv.org/index.php/server/preprint/view/460" },
+];
+
 function Formula({ text, label }: { text: string; label: string }) {
     return <div className="docs-code"><pre tabIndex={0} aria-label={label}>{text}</pre></div>;
 }
@@ -60,6 +68,7 @@ function MethodsPage() {
         ["fitness", t("Fitness, fatigue and form")],
         ["ramp", t("How fast it changes")],
         ["trimp", t("Cardio load (TRIMP)")],
+        ["recovery", t("Muscle recovery")],
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
@@ -110,6 +119,21 @@ function MethodsPage() {
                 <h3>{t("Edwards")}</h3>
                 <p>{t("Used otherwise, with your")}{" "}<Link to="/profile/body#zones">{t("heart-rate zones")}</Link>.</p>
                 <Formula label={t("Edwards TRIMP formula")} text={t("zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5")} />
+            </section>
+            <section id="recovery">
+                <SectionHeader title={t("Muscle recovery")} />
+                <p>{t("How long a muscle needs after a session, in hours, from how much it did and how close to failure. Up next waits until a template's muscles are rested.")}</p>
+                <Formula label={t("Muscle recovery formula")} text={t("sets   = sets as a main muscle + ½ × sets as a helper\nhours  = 36 when sets ≤ 3 and every set had 3+ reps in reserve\n       = 48 + 3 per set over 4 (at most +12)\n            + 12 at 1 rep in reserve or fewer\n       + 6 after a lower-body compound\n       at most 60\nFaster × 0.75, Slower × 1.25")} />
+                <p>{t("2 sets of curls with 3 reps in reserve: biceps are rested after 36 h. 6 sets of squats to 1 rep in reserve: quads after 60 h.")}</p>
+                <ul>
+                    <li><b>{t("About 48 hours")}</b>{" "}{t("is how long strength and muscle function usually take to come back after a normal session (Sousa et al. 2024).")}</li>
+                    <li><b>{t("Close to failure")}</b>{" "}{t("adds 24 to 48 hours (Morán-Navarro et al. 2017), and fatigue grows the closer sets get (Refalo et al. 2023). Over weeks of training the difference was smaller (Robinson et al. 2025), so Bloom adds 12 hours, not 48.")}</li>
+                    <li><b>{t("Lower body")}</b>{" "}{t("compounds such as squats and deadlifts tend to take longer, so they get 6 hours more.")}</li>
+                    <li><b>{t("Small or large muscles")}</b>{" "}{t("don't recover at clearly different speeds, so biceps and quads start from the same window.")}</li>
+                    <li><b>{t("A helper muscle")}</b>{" "}{t("counts half a set. Pelland et al. (2024) found that counting indirect sets as ½ fits the research on volume best.")}</li>
+                    <li><b>{t("Recovery speed")}</b>{" "}{t("shifts every window: Faster makes it 25% shorter, Slower 25% longer.")}{" "}<Link to="/profile/preferences#feedback">{t("Change it in your settings")}</Link>.</li>
+                    <li>{t("Warm-ups and cardio don't count. A set without reps in reserve counts as 2 in reserve.")}</li>
+                </ul>
             </section>
             {vo2 && <section id="vo2max">
                 <SectionHeader title={t("VO2 max estimate")} />
@@ -227,7 +251,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...RECOVERY_REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>

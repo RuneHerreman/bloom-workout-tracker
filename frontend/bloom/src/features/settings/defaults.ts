@@ -9,7 +9,7 @@ export const DEFAULT_PREFERENCES: PreferencesResponse = {
     modules: { cardio: true, healthData: true, nutrition: true, trainingScience: true, goals: true, progressPhotos: true, leaderboard: true, programs: true },
     feedback: {
         insights: true, mutedInsightTopics: [], predictions: true, prCelebrations: true,
-        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, energyBalance: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, stepAdjustedTargets: false, substituteHeartRate: true, fillHeartRateGaps: false, setHeartRate: false, foodSuggestions: true, mealIdeas: true, vo2MaxEstimate: true,
+        readinessCard: true, lastSessionPlaceholders: true, adjustedWeightSuggestions: false, expenditureEstimate: true, energyBalance: true, weeklyCheckIn: true, nutrientTargets: true, trainingDayTargets: true, stepAdjustedTargets: false, substituteHeartRate: true, fillHeartRateGaps: false, setHeartRate: false, foodSuggestions: true, mealIdeas: true, vo2MaxEstimate: true, recoverySpeed: "Normal",
     },
     prompts: { sessionRpe: "Always", readinessCheckIn: "Never" },
     loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0, foodCountry: "", describeMeal: false, trackDistance: true, waterTracking: true, waterGoalMl: 2000 },

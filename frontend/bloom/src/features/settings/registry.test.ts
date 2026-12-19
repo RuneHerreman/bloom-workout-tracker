@@ -32,6 +32,13 @@ describe("settings registry", () => {
         }
     });
 
+    it("recovery speed: Normal by default, Faster, Normal or Slower", () => {
+        expect(DEFAULT_PREFERENCES.feedback.recoverySpeed).toBe("Normal");
+        const def = SETTINGS.find(s => s.key === "recoverySpeed")!;
+        expect(def.options!.map(o => o.value)).toEqual(["Faster", "Normal", "Slower"]);
+        expect(patchFor(def, "Faster")).toEqual({ feedback: { recoverySpeed: "Faster" } });
+    });
+
     it("food timeline: 06:00 to 23:00 by default", () => {
         expect([DEFAULT_PREFERENCES.loggingAids.foodTimelineFrom, DEFAULT_PREFERENCES.loggingAids.foodTimelineTo]).toEqual([6, 23]);
     });

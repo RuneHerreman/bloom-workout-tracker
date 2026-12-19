@@ -188,6 +188,21 @@ test("/methods explains the insights", async ({ page }, info) => {
     await expect(page.getByText("Benjamini Y., Hochberg Y. (1995)")).toBeVisible();
 });
 
+// #299: recovery in hours, explained with its sources; its setting sits with the feedback while Training science is on.
+test("/methods explains muscle recovery, and recovery speed is a setting", async ({ page }, info) => {
+    await page.goto("/profile/preferences");
+    await settle(page);
+    const speed = page.getByRole("combobox", { name: "Recovery speed" });
+    if (allOff(info.project.name)) { await expect(speed).toHaveCount(0); return; }
+    await expect(speed).toContainText("Normal");
+
+    await page.goto("/methods");
+    await expect(page.locator("#recovery")).toBeAttached();
+    await expect(page.getByText("2 sets of curls with 3 reps in reserve: biceps are rested after 36 h.", { exact: false })).toBeVisible();
+    for (const source of ["Morán-Navarro R. et al. (2017)", "Pelland J.C. et al. (2024)", "Robinson Z.P. et al. (2025)"])
+        await expect(page.getByText(source)).toBeVisible();
+});
+
 // #92: race times under the best efforts and a band ahead of a lift, with the API's answers mocked.
 test.describe("predictions", () => {
     const off = (name: string) => name.endsWith("-all-off");

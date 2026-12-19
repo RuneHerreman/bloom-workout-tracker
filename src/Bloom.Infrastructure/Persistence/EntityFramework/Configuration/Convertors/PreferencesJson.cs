@@ -62,6 +62,7 @@ internal static class PreferencesJson
         FoodSuggestions = p.FoodSuggestions,
         MealIdeas = p.MealIdeas,
         Vo2MaxEstimate = p.Vo2MaxEstimate,
+        RecoverySpeed = p.RecoverySpeed,
         WeeklyRecapEmail = p.WeeklyRecapEmail,
         MonthlyRecapEmail = p.MonthlyRecapEmail,
         YearInReviewEmail = p.YearInReviewEmail,

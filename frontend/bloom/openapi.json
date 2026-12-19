@@ -8270,6 +8270,16 @@
               "null",
               "boolean"
             ]
+          },
+          "recoverySpeed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecoverySpeed"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -8294,7 +8304,8 @@
           "fillHeartRateGaps",
           "setHeartRate",
           "vo2MaxEstimate",
-          "energyBalance"
+          "energyBalance",
+          "recoverySpeed"
         ],
         "type": "object",
         "properties": {
@@ -8357,6 +8368,9 @@
           },
           "energyBalance": {
             "type": "boolean"
+          },
+          "recoverySpeed": {
+            "$ref": "#/components/schemas/RecoverySpeed"
           }
         }
       },
@@ -16380,6 +16394,13 @@
             "format": "double"
           }
         }
+      },
+      "RecoverySpeed": {
+        "enum": [
+          "Faster",
+          "Normal",
+          "Slower"
+        ]
       },
       "RegisterUserBody": {
         "required": [

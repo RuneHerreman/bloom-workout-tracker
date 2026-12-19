@@ -65,6 +65,14 @@ public enum DashboardRing
     Steps,
 }
 
+/// <summary>How fast this user says they recover: shifts every muscle's recovery window (#299).</summary>
+public enum RecoverySpeed
+{
+    Faster,
+    Normal,
+    Slower,
+}
+
 /// <summary>How the Today card shows its numbers.</summary>
 public enum DashboardTodayStyle
 {
@@ -123,6 +131,8 @@ public record UserPreferences : ValueObject
     public bool MealIdeas { get; init; } = true;
     /// <summary>Without a watch value, VO2 max is estimated from your best run efforts (#211). Needs the cardio module.</summary>
     public bool Vo2MaxEstimate { get; init; } = true;
+    /// <summary>How fast your muscles recover: Faster shortens every recovery window by 25%, Slower lengthens it by 25% (#299).</summary>
+    public RecoverySpeed RecoverySpeed { get; init; } = RecoverySpeed.Normal;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -196,6 +206,7 @@ public record UserPreferences : ValueObject
             Asserts.EnsureTrue(Enum.IsDefined(card));
         if (changes.DashboardRings is { } rings)
             Asserts.EnsureTrue(rings.Count >= 1 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
+        if (changes.RecoverySpeed is { } speed) Asserts.EnsureTrue(Enum.IsDefined(speed));
         if (changes.DashboardTodayStyle is { } style) Asserts.EnsureTrue(Enum.IsDefined(style));
 
         return this with
@@ -227,6 +238,7 @@ public record UserPreferences : ValueObject
             FoodSuggestions = changes.FoodSuggestions ?? FoodSuggestions,
             MealIdeas = changes.MealIdeas ?? MealIdeas,
             Vo2MaxEstimate = changes.Vo2MaxEstimate ?? Vo2MaxEstimate,
+            RecoverySpeed = changes.RecoverySpeed ?? RecoverySpeed,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,

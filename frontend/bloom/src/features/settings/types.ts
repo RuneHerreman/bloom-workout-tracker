@@ -9,6 +9,7 @@ export type DashboardCard = "UpNext" | "Workouts" | "Volume" | "Records" | "Week
     | "YearCalendar" | "TechniqueNotes" | "RecentWorkouts" | "KeyLifts" | "TrainingFocus" | "Goals";
 export type DashboardRing = "Calories" | "Training" | "Protein" | "Sleep" | "Steps";
 export type DashboardTodayStyle = "Rings" | "Bars";
+export type RecoverySpeed = "Faster" | "Normal" | "Slower";
 
 /** Every setting, grouped the way the settings page shows them. */
 export interface PreferencesResponse {
@@ -33,6 +34,7 @@ export interface PreferencesResponse {
         vo2MaxEstimate: boolean;
         foodSuggestions: boolean;
         mealIdeas: boolean;
+        recoverySpeed: RecoverySpeed;
     };
     prompts: { sessionRpe: PromptFrequency; readinessCheckIn: PromptFrequency };
     loggingAids: { quickLog: boolean; voiceInput: boolean; recentFoodsFirst: boolean; detailedNutrients: boolean; foodTimelineFrom: number; foodTimelineTo: number; mealsPerDay: number; foodCountry: string; describeMeal: boolean; trackDistance: boolean; waterTracking: boolean; waterGoalMl: number };

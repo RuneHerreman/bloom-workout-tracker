@@ -282,6 +282,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["DashboardCard"]>, Loose<T21.DashboardCard>>>,
     Assert<Fits<Wire<S["DashboardRing"]>, Loose<T21.DashboardRing>>>,
     Assert<Fits<Wire<S["DashboardTodayStyle"]>, Loose<T21.DashboardTodayStyle>>>,
+    Assert<Fits<Wire<S["RecoverySpeed"]>, Loose<T21.RecoverySpeed>>>,
     Assert<Fits<Wire<S["PreferencesResponse"]>, Loose<T21.PreferencesResponse>>>,
     Assert<Fits<T21.UpdatePreferencesBody, Wire<S["UpdatePreferencesBody"]>>>,
     Assert<Fits<Wire<S["SourceToReconnectResponse"]>, Loose<T22.SourceToReconnectResponse>>>,

@@ -13,3 +13,11 @@ nothing stored. Shown on the Load tab of Insights; every formula is explained on
   HR (the zones', else the devices' median), else Edwards on the stored zone times; none without zones or with Cardio off.
 - **The ramp is never called an injury risk** (`loadText.test.ts` fails on such words): the evidence doesn't support it.
 - Off (null) when Training science is off.
+
+## Muscle recovery **(tested: `MuscleRecoveryTests`, `e2e/insights.spec.ts`)**
+
+`Application/TrainingLoad/MuscleRecovery.cs` (#299) is the pure model, written up on `/methods#recovery` (change both together):
+per muscle per session, fractional sets (main 1, helper ½) and the hardest RIR → hours. 36 h light (≤ 3 sets, RIR ≥ 3), else 48 h
++ 3 h per set over 4 (max +12) + 12 h at RIR ≤ 1; +6 h after a lower-body compound; capped at 60 h; then the `RecoverySpeed` setting
+(Faster × 0.75, Slower × 1.25). `MuscleRecovery.RestedAt(sets, musclesByExercise, speed)` gives each muscle's (and area's) rested-at
+time for Up next (#300). The setting is hidden while Training science is off.

@@ -2854,6 +2854,7 @@ export interface components {
             setHeartRate?: null | boolean;
             vo2MaxEstimate?: null | boolean;
             energyBalance?: null | boolean;
+            recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2875,6 +2876,7 @@ export interface components {
             setHeartRate: boolean;
             vo2MaxEstimate: boolean;
             energyBalance: boolean;
+            recoverySpeed: components["schemas"]["RecoverySpeed"];
         };
         FoodBody: {
             name: string;
@@ -4616,6 +4618,8 @@ export interface components {
             /** Format: double */
             servingCount?: null | number | string;
         };
+        /** @enum {unknown} */
+        RecoverySpeed: "Faster" | "Normal" | "Slower";
         RegisterUserBody: {
             email: string;
             username: string;
