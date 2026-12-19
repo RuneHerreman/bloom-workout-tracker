@@ -76,7 +76,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   `ComparePeriods` on `GetPeriodSummary`: figures side by side with the change and percentage; one pair or the other).
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
-  dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
+  dialog from the first call instead and deletes in one call; that is why the server keeps sessions for clients on a protocol that has them (`HttpServerSessionMode.StatefulForInitializeClients`; 2026-07-28 and later are served statelessly and get the two calls, **tested**),
   in memory, so one instance or session affinity; a restart or deploy drops open sessions and clients reconnect). Tests talk to
   it with the initialize handshake (`McpTestClient`).
 - Errors: the call filter uses `BloomExceptionHandler.Classify`, the table the web API answers with, so the assistant hears
