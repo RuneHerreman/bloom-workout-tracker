@@ -300,7 +300,10 @@ public class GetAssociations(
         if (p.HealthDataModule && !muted.Contains(InsightTopic.Sleep))
         {
             var sessions = await uow.Repo<ISleepSessionRepository>().ForUser(user.Id, from.AddDays(-2), to, ct);
-            var hours = HealthSourcePriority.PreferredSleepPerDay(sessions).GroupBy(s => s.Date).ToDictionary(g => g.Key, g => g.Sum(s => s.AsleepMin) / 60.0);
+            // Only the night counts: a sleep that ends after noon is a nap, and a nap after training isn't last night's sleep.
+            var hours = HealthSourcePriority.PreferredSleepPerDay(sessions)
+                .Where(s => s.EndUtc.AddMinutes(s.UtcOffsetMinutes).TimeOfDay < NapFrom)
+                .GroupBy(s => s.Date).ToDictionary(g => g.Key, g => g.Sum(s => s.AsleepMin) / 60.0);
             predictors.Add(Slope("SleepLastNight", hours));
             predictors.Add(Slope("SleepThreeNights", hours.Keys
                 .Where(d => hours.ContainsKey(d.AddDays(-1)) && hours.ContainsKey(d.AddDays(-2)))
@@ -367,12 +370,16 @@ public class GetAssociations(
 
     private static Predictor Slope(string key, Dictionary<DateOnly, double> byDay) => new(key, PredictorKind.Slope, byDay);
 
-    /// <summary>A slope whose effect is given per one rounded SD of it; null when that rounds to nothing.</summary>
+    /// <summary>
+    /// A slope whose effect is given per one rounded SD of it: whole units, or tenths when it's under 1 (a resting heart
+    /// rate that barely moves still has a step); null when even that rounds to nothing.
+    /// </summary>
     private static Predictor? PerStandardDeviation(string key, Dictionary<DateOnly, double> byDay)
     {
         if (byDay.Count < 2) return null;
         var mean = byDay.Values.Average();
-        var sd = Math.Round(Math.Sqrt(byDay.Values.Sum(v => (v - mean) * (v - mean)) / (byDay.Count - 1)));
+        var raw = Math.Sqrt(byDay.Values.Sum(v => (v - mean) * (v - mean)) / (byDay.Count - 1));
+        var sd = raw >= 1 ? Math.Round(raw) : Math.Round(raw, 1);
         return sd > 0 ? new Predictor(key, PredictorKind.Slope, byDay, sd) : null;
     }
 
@@ -400,12 +407,24 @@ public class GetAssociations(
         new(Temperature, PredictorKind.Slope, runs.Where(r => r.Weather is not null).GroupBy(r => LocalDays.Of(r.StartedAt, zone))
             .ToDictionary(g => g.Key, g => g.Average(r => r.Weather!.ApparentTemperatureC)), DegreeStep);
 
-    /// <summary>Whether a day's first session was later than half of them are, on the person's own clock. Exactly midnight is an import without a time.</summary>
+    /// <summary>How much later than the median a session has to start to count as later. A few minutes is the same time.</summary>
+    private const double LaterByHours = 0.5;
+
+    /// <summary>A sleep that ends after this local time is a nap, not the night.</summary>
+    private static readonly TimeSpan NapFrom = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// Whether a day's first session was clearly later than half of them are, on the person's own clock: more than
+    /// <see cref="LaterByHours"/> after the median is later, at or before it is not, and days in between are left out.
+    /// Exactly midnight is an import without a time.
+    /// </summary>
     private static Predictor LaterThanUsual(IEnumerable<DateTime> sessions)
     {
         var hours = sessions.Where(s => s.TimeOfDay != TimeSpan.Zero).GroupBy(DateOnly.FromDateTime).ToDictionary(g => g.Key, g => g.Min(s => s.TimeOfDay.TotalHours));
         var usual = hours.Count == 0 ? 0 : Median(hours.Values);
-        return new Predictor("LaterThanUsual", PredictorKind.Grouped, hours.ToDictionary(h => h.Key, h => h.Value > usual ? 1d : 0));
+        return new Predictor("LaterThanUsual", PredictorKind.Grouped, hours
+            .Where(h => h.Value <= usual || h.Value > usual + LaterByHours)
+            .ToDictionary(h => h.Key, h => h.Value > usual ? 1d : 0));
     }
 
     // ── In words and units ──
