@@ -1,3 +1,4 @@
+using Bloom.Domain.Exercises;
 using Bloom.Domain.LoggedWorkouts.DomainEvents;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
@@ -107,6 +108,50 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
 
         ValidateState();
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+    }
+
+    public int ExerciseCount => _loggedExercises.Count;
+
+    /// <summary>How many sets the workout has of an exercise, so new ones carry on from there.</summary>
+    public int SetCount(ExerciseId exerciseId) => _loggedExercises.FirstOrDefault(e => e.ExerciseId == exerciseId)?.Sets.Count ?? 0;
+
+    /// <summary>
+    /// Adds sets to the workout, after the ones already logged. An exercise that is in the workout gets them on its end;
+    /// a new one goes last. <paramref name="added"/> is built to follow on (see <see cref="ExerciseCount"/> and <see cref="SetCount"/>).
+    /// </summary>
+    public void AddSets(LoggedExercise added)
+    {
+        var existing = _loggedExercises.FirstOrDefault(e => e.ExerciseId == added.ExerciseId);
+        if (existing is null) _loggedExercises.Add(added);
+        else existing.AppendSets(added.Sets);
+
+        ValidateState();
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+    }
+
+    /// <summary>A workout keeps at least one set.</summary>
+    public bool CanRemoveLastSet => _loggedExercises.Sum(e => e.Sets.Count) >= 2;
+
+    /// <summary>
+    /// Takes off the set that was logged last (the last of the last exercise); an exercise left without sets goes too.
+    /// A workout with a single set can't lose it: delete the workout instead.
+    /// </summary>
+    public (ExerciseId ExerciseId, LoggedSet Set) RemoveLastSet()
+    {
+        var last = _loggedExercises.MaxBy(e => e.Order);
+        if (last is null || !CanRemoveLastSet)
+            throw new InvalidOperationException("A workout keeps at least one set.");
+
+        var set = last.RemoveLastSet();
+        if (last.Sets.Count == 0) _loggedExercises.Remove(last);
+        if (Activity is { PeakSeconds.Length: > 0 } a)
+        {
+            var sets = _loggedExercises.SelectMany(e => e.Sets.Select(s => (e.Order, s.Order))).ToHashSet();
+            Activity = a.WithPeaks(a.Peaks.Where(p => sets.Contains((p.ExerciseOrder, p.SetOrder))));
+        }
+
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return (last.ExerciseId, set);
     }
 
     /// <summary>Rates the whole session (null clears the rating). Returns whether anything changed.</summary>

@@ -24,6 +24,7 @@ public static class BloomMcp
         ["get_food_day"] = Nutrition,
         ["search_my_foods"] = Nutrition,
         ["log_food"] = Nutrition,
+        ["get_readiness"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
         ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
     };
 

@@ -68,6 +68,14 @@ public sealed class HealthTools
         return new McpHealthMetrics(start, end, days);
     }
 
+    [McpServerTool(Name = "get_readiness", ReadOnly = true), Description(
+        "How recovered the user is: HRV, resting heart rate and sleep against their own baseline, with the reasons in words.")]
+    public static async Task<GetReadinessOutput> Readiness(
+        IUseCase<GetReadinessInput, GetReadinessOutput> readiness,
+        [Description("yyyy-MM-dd; today when left out.")] string? date = null,
+        CancellationToken ct = default) =>
+        await readiness.Execute(new GetReadinessInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+
     [McpServerTool(Name = "get_weekly_summary", ReadOnly = true), Description(
         "One week (Monday to Sunday) next to the week before: sessions, sets per muscle group, volume, cardio, sleep, records and the weekly goal.")]
     public static async Task<McpWeekSummary> Week(

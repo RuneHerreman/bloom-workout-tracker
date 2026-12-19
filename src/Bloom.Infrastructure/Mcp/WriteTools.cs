@@ -26,6 +26,25 @@ public sealed class WriteTools
         CancellationToken ct = default) =>
         log.Execute(new LogWorkoutByNameInput(exercises, name, note, McpArguments.Moment(at)?.UtcDateTime, sessionRpe), ct);
 
+    [McpServerTool(Name = "log_sets", Destructive = false), Description(
+        "Log a few sets at a time while training. They go on the given workout, or on today's workout (started when there is none), " +
+        "after the sets already there; an exercise that is already in it gets them on its end. When a name is unclear nothing is logged and the candidates come back.")]
+    public static Task<AddSetsToWorkoutOutput> Sets(
+        IUseCase<AddSetsToWorkoutInput, AddSetsToWorkoutOutput> add,
+        NamedExerciseRequest[] exercises,
+        [Description("The workout's id, from list_workouts or an earlier log_sets; today's workout when left out.")] Guid? workoutId = null,
+        [Description("The name of the workout when one is started; 'Workout' when left out.")] string? name = null,
+        CancellationToken ct = default) =>
+        add.Execute(new AddSetsToWorkoutInput(exercises, DateOnly.FromDateTime(DateTime.UtcNow), workoutId, name), ct);
+
+    [McpServerTool(Name = "undo_last_set", Destructive = true), Description(
+        "Take the set that was logged last off a workout (today's when no id is given), for when the wrong one was logged.")]
+    public static Task<UndoLastSetOutput> Undo(
+        IUseCase<UndoLastSetInput, UndoLastSetOutput> undo,
+        [Description("The workout's id; today's workout when left out.")] Guid? workoutId = null,
+        CancellationToken ct = default) =>
+        undo.Execute(new UndoLastSetInput(DateOnly.FromDateTime(DateTime.UtcNow), workoutId), ct);
+
     [McpServerTool(Name = "log_body_weight", Destructive = true, Idempotent = true), Description(
         "Log body weight in kg for a day. A day has one weigh-in, so logging it again replaces the weight.")]
     public static Task<LogBodyMeasurementOutput> Weigh(
