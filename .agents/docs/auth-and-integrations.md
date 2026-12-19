@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -39,6 +39,14 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   what is left of the day, saves nothing; also follows Feedback → Meal ideas) and `log_meal` (`LogMealOnDays`: a saved meal or recipe on the
   days asked). The maths is pure in `MealTuning` (bounded least squares for the fit, the swap rule). No meal plan is stored: a 'plan' is
   `log_meal` on days, a shopping list stays in the chat. Changing a meal or recipe never touches entries already logged.
+- Macros by talking (`MacroTools`, #291, tested: `McpMacroToolsTests`), through the macro page's use cases, no new logic: `get_check_in` (read; the waiting
+  check-in's proposal next to the current targets, with `why`: expenditure, weight trend, goal rate, limit or floor), `run_check_in`, `answer_check_in`
+  (accept, optionally with own figures, or skip; says the targets before and after), `get_energy_balance` and `get_expenditure` (read),
+  `set_nutrition_goal` (`kgPerWeek` is turned into % of the trend weight; then this week's check-in is worked out and **accepted, so the targets change**
+  from today on and the answer lists what changed; `applyTargets: false` only shows the proposal; with the check-in off or already answered this week the
+  targets stay), `set_nutrition_targets` and `set_nutrient_targets` (replaces the user's own nutrient targets). Gates: the check-in tools follow
+  Feedback → Weekly check-in, `get_energy_balance` Energy balance, `get_expenditure` Expenditure estimate; the setters follow Nutrition. All take an
+  optional local `today`/`from`.
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,

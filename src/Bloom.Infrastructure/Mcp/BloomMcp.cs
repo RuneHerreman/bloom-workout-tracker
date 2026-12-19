@@ -63,11 +63,22 @@ public static class BloomMcp
         ["swap_ingredient"] = Nutrition,
         ["fit_meal"] = ("Meal ideas are turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.MealIdeas),
         ["log_meal"] = Nutrition,
+        ["get_check_in"] = CheckIn,
+        ["run_check_in"] = CheckIn,
+        ["answer_check_in"] = CheckIn,
+        ["get_energy_balance"] = ("Energy balance is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.EnergyBalance),
+        ["get_expenditure"] = ("The expenditure estimate is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.ExpenditureEstimate),
+        ["set_nutrition_goal"] = Nutrition,
+        ["set_nutrition_targets"] = Nutrition,
+        ["set_nutrient_targets"] = Nutrition,
         ["get_up_next"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["plan_week"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_readiness"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
     };
+
+    private static (string, Func<UserPreferences, bool>) CheckIn =>
+        ("The weekly check-in is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.WeeklyCheckIn);
 
     private static (string, Func<UserPreferences, bool>) Nutrition => ("Nutrition is turned off in Bloom's settings.", p => p.NutritionModule);
 
@@ -84,6 +95,7 @@ public static class BloomMcp
             .WithTools<CoachTools>()
             .WithTools<ManageTools>()
             .WithTools<MealTools>()
+            .WithTools<MacroTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters
