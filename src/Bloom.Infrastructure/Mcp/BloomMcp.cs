@@ -75,7 +75,17 @@ public static class BloomMcp
         ["plan_week"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_readiness"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
+        ["get_sleep_night"] = Health,
+        ["get_heart_rate_day"] = Health,
+        ["get_workout_heart_rate"] = Health,
+        ["get_heart_rate_zones"] = Health,
+        ["set_heart_rate_zones"] = Health,
+        ["reset_heart_rate_zones"] = Health,
+        ["confirm_set_heart_rate_peaks"] = ("Heart rate per set is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.SetHeartRate),
+        ["get_vo2_max"] = ("The VO2 max estimate is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.Vo2MaxEstimate),
     };
+
+    private static (string, Func<UserPreferences, bool>) Health => ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule);
 
     private static (string, Func<UserPreferences, bool>) CheckIn =>
         ("The weekly check-in is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.WeeklyCheckIn);
@@ -96,6 +106,7 @@ public static class BloomMcp
             .WithTools<ManageTools>()
             .WithTools<MealTools>()
             .WithTools<MacroTools>()
+            .WithTools<HeartTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters

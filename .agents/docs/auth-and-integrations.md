@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -47,6 +47,12 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   targets stay), `set_nutrition_targets` and `set_nutrient_targets` (replaces the user's own nutrient targets). Gates: the check-in tools follow
   Feedback → Weekly check-in, `get_energy_balance` Energy balance, `get_expenditure` Expenditure estimate; the setters follow Nutrition. All take an
   optional local `today`/`from`.
+- Heart and sleep (`HeartTools`, #292, tested: `McpHeartToolsTests`, `GetWorkoutSetHeartRateTests`), Health data-gated: `get_sleep_night` (stages joined,
+  minutes after falling asleep), `get_heart_rate_day` (per five minutes), `get_workout_heart_rate` (curve per five minutes plus, per set, the peak and the
+  average of the 40 s around it; a set's peak is the confirmed one, else Bloom's guess, `GetWorkoutSetHeartRate`, the logbook's peak rules ported;
+  the per-set part is left out with Feedback → Heart rate per set off), `confirm_set_heart_rate_peaks` (write; saves the guess or the given peaks; also
+  follows Heart rate per set), `get_vo2_max` (also Feedback → VO2 max estimate), `get_heart_rate_zones`, `set_heart_rate_zones` and
+  `reset_heart_rate_zones` (write). No raw samples ever.
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,

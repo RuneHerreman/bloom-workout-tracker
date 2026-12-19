@@ -179,6 +179,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DeleteLoggedWorkoutsInput, DeleteLoggedWorkoutsOutput>, DeleteLoggedWorkouts>();
         services.AddScoped<IUseCase<GetWorkoutHeartRateInput, GetWorkoutHeartRateOutput>, GetWorkoutHeartRate>();
         services.AddScoped<IUseCase<ConfirmSetHeartRatePeaksInput>, ConfirmSetHeartRatePeaks>();
+        services.AddScoped<IUseCase<GetWorkoutSetHeartRateInput, GetWorkoutSetHeartRateOutput>, GetWorkoutSetHeartRate>();
         //      BODY LOG
         services.AddScoped<IUseCase<LogBodyMeasurementInput, LogBodyMeasurementOutput>, LogBodyMeasurement>();
         services.AddScoped<IUseCase<DeleteBodyMeasurementInput>, DeleteBodyMeasurement>();
