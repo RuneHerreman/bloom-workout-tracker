@@ -37,7 +37,22 @@ public static class BloomMcp
             .WithTools<WorkoutTools>()
             .WithTools<HealthTools>()
             .WithTools<WriteTools>()
+            .WithResources<TodayResource>()
+            .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters
+                .AddListPromptsFilter(next => async (request, ct) =>
+                {
+                    var result = await next(request, ct);
+                    if (!(await Preferences(request.Services!, ct)).NutritionModule)
+                        result.Prompts = result.Prompts.Where(p => p.Name != CoachPrompts.MealPrompt).ToList();
+                    return result;
+                })
+                .AddGetPromptFilter(next => async (request, ct) =>
+                {
+                    if (request.Params?.Name == CoachPrompts.MealPrompt && !(await Preferences(request.Services!, ct)).NutritionModule)
+                        throw new McpException("Nutrition is turned off in Bloom's settings.");
+                    return await next(request, ct);
+                })
                 .AddListToolsFilter(next => async (request, ct) =>
                 {
                     var result = await next(request, ct);
