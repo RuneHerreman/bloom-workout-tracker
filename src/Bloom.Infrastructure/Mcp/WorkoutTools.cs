@@ -3,6 +3,8 @@ using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Exercises;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Application.Reviews;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
 namespace Bloom.Infrastructure.Mcp;
@@ -18,6 +20,9 @@ public sealed record McpWorkout(Guid Id, DateTime LoggedAt, string Name, string?
 public sealed record McpExerciseMatch(Guid Id, string Name, string Type, IReadOnlyList<string> Muscles, IReadOnlyList<string> MainMuscles);
 
 public sealed record McpExerciseMatches(IReadOnlyList<McpExerciseMatch> Exercises, int Total);
+
+/// <summary>Two workouts or two periods side by side; the one that was asked for is filled.</summary>
+public sealed record McpComparison(CompareWorkoutsOutput? Workouts, ComparePeriodsOutput? Periods);
 
 /// <summary>Read-only MCP tools for training (#70). A driving adapter like a controller: it only calls use cases.</summary>
 [McpServerToolType]
@@ -52,6 +57,55 @@ public sealed class WorkoutTools
             log.LoggedExercises.OrderBy(e => e.Order).Select(e => new McpExercise(
                 names.GetValueOrDefault(e.ExerciseId, "Unknown exercise"), e.Note,
                 e.Sets.OrderBy(s => s.Order).Select(ToSet).ToList())).ToList());
+    }
+
+    [McpServerTool(Name = "find_workout", ReadOnly = true), Description(
+        "Find a workout from a loose description: words from its name or note, an exercise, a weight, a distance, dates. 'The leg day where I first hit 140 on squat' is text 'leg day', exercise 'squat', weightKg 140: " +
+        "the first workout with a working set that heavy comes first. Without a match it says so and lists the nearest. An unclear exercise name returns the candidates.")]
+    public static Task<FindWorkoutByDescriptionOutput> Find(
+        IUseCase<FindWorkoutByDescriptionInput, FindWorkoutByDescriptionOutput> find,
+        [Description("Words of the workout's name, note or exercises, for example 'leg day'.")] string? text = null,
+        [Description("An exercise it had, for example 'squat'.")] string? exercise = null,
+        [Description("A working set at least this heavy (kg), on the exercise when given. Earliest first.")] decimal? weightKg = null,
+        [Description("Total distance in km, within a tenth.")] decimal? distanceKm = null,
+        [Description("First day, yyyy-MM-dd.")] string? from = null,
+        [Description("Last day, yyyy-MM-dd.")] string? to = null,
+        [Description("How many at most (1-20).")] int limit = 5,
+        CancellationToken ct = default) =>
+        find.Execute(new FindWorkoutByDescriptionInput(text, exercise, weightKg, distanceKm,
+            McpArguments.OptionalDate(from), McpArguments.OptionalDate(to), McpArguments.Limit(limit, 20)), ct);
+
+    [McpServerTool(Name = "compare", ReadOnly = true), Description(
+        "Two workouts (firstWorkoutId, secondWorkoutId, from find_workout or list_workouts): per exercise the sets, top set, estimated 1RM and volume side by side, and the change from the first to the second. " +
+        "Or two periods (firstFrom, firstTo, secondFrom, secondTo): the period summaries side by side with the change. Give one pair or the other.")]
+    public static async Task<McpComparison> Compare(
+        IUseCase<CompareWorkoutsInput, CompareWorkoutsOutput> workouts,
+        IUseCase<ComparePeriodsInput, ComparePeriodsOutput> periods,
+        Guid? firstWorkoutId = null,
+        Guid? secondWorkoutId = null,
+        [Description("yyyy-MM-dd.")] string? firstFrom = null,
+        [Description("yyyy-MM-dd.")] string? firstTo = null,
+        [Description("yyyy-MM-dd.")] string? secondFrom = null,
+        [Description("yyyy-MM-dd.")] string? secondTo = null,
+        CancellationToken ct = default)
+    {
+        var hasWorkouts = firstWorkoutId is not null || secondWorkoutId is not null;
+        var hasPeriods = firstFrom is not null || firstTo is not null || secondFrom is not null || secondTo is not null;
+        if (hasWorkouts == hasPeriods)
+            throw new McpException("Give two workouts (firstWorkoutId and secondWorkoutId) or two periods (firstFrom, firstTo, secondFrom, secondTo), not both and not neither.");
+
+        if (hasWorkouts)
+        {
+            if (firstWorkoutId is not { } a || secondWorkoutId is not { } b)
+                throw new McpException("Give both firstWorkoutId and secondWorkoutId.");
+            return new McpComparison(await workouts.Execute(new CompareWorkoutsInput(a, b), ct), null);
+        }
+
+        if (firstFrom is null || firstTo is null || secondFrom is null || secondTo is null)
+            throw new McpException("Give all four dates: firstFrom, firstTo, secondFrom and secondTo.");
+        var (f1, t1) = McpArguments.Range(firstFrom, firstTo, 7, 366);
+        var (f2, t2) = McpArguments.Range(secondFrom, secondTo, 7, 366);
+        return new McpComparison(null, await periods.Execute(new ComparePeriodsInput(f1, t1, f2, t2), ct));
     }
 
     [McpServerTool(Name = "get_exercise_history", ReadOnly = true), Description(

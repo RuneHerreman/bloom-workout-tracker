@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -69,6 +69,11 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   `list_imports` and `undo_import` (in `DeleteTools`: two calls through `Deletions`), `get_leaderboard` (Leaderboard-gated; usernames and totals only), `get_settings` and
   `change_setting` (write; `UpdateUserPreferences`, one setting by its camelCase `PreferenceChanges` name or `showOnLeaderboard`; scalar settings only, the lists on the dashboard stay in the app;
   answers old → new; an unknown name changes nothing and returns near names). Passwords, tokens and connected sources are not settings and stay in the app **(tested)**.
+- Find and compare (`WorkoutTools`, #296, tested: `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`), ungated reads of the user's own log: `find_workout`
+  (`FindWorkoutByDescription`: words of the name, note or exercise names, an exercise by name, a weight, a distance within a tenth, dates; every given thing must fit;
+  with a weight the earliest workout comes first, else the newest; nothing fitting says so and lists the nearest by how much of it fits; an unclear exercise returns
+  the candidates and searches nothing) and `compare` (two workouts, `CompareWorkouts`: per exercise sets, top set, e1RM and volume side by side with the change; or two periods,
+  `ComparePeriods` on `GetPeriodSummary`: figures side by side with the change and percentage; one pair or the other).
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,

@@ -83,6 +83,9 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
         services.AddScoped<IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput>, ListWorkoutSummaries>();
         services.AddScoped<IUseCase<GetExerciseHistoryInput, GetExerciseHistoryOutput>, GetExerciseHistory>();
+        services.AddScoped<IUseCase<FindWorkoutByDescriptionInput, FindWorkoutByDescriptionOutput>, FindWorkoutByDescription>();
+        services.AddScoped<IUseCase<CompareWorkoutsInput, CompareWorkoutsOutput>, CompareWorkouts>();
+        services.AddScoped<IUseCase<ComparePeriodsInput, ComparePeriodsOutput>, ComparePeriods>();
         services.AddScoped<IUseCase<LogWorkoutByNameInput, LogWorkoutByNameOutput>, LogWorkoutByName>();
         services.AddScoped<IUseCase<AddSetsToWorkoutInput, AddSetsToWorkoutOutput>, AddSetsToWorkout>();
         services.AddScoped<IUseCase<UndoLastSetInput, UndoLastSetOutput>, UndoLastSet>();
