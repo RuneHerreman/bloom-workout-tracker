@@ -64,6 +64,39 @@ public sealed class EnergyBurnTests
     }
 
     [Fact]
+    public void A_recorded_figure_wins_less_the_resting_energy_of_that_time()
+    {
+        var run = Run(30, 150) with { RecordedSeconds = 1800, AvgHeartRate = 150, RecordedKcal = 400 };
+
+        var burn = Burn(run);
+
+        Assert.Equal(400 - Resting / 1440 * 30, burn.Kcal, 3);
+        Assert.False(burn.Estimated);
+    }
+
+    [Fact]
+    public void Running_speed_sets_the_mets()
+    {
+        // 10 km in 60 minutes: 166.7 m/min, (0.2 × 166.7 + 3.5) / 3.5 METs.
+        var run = new EnergyWorkoutData(Guid.NewGuid(), DateTime.UtcNow, 0, [new EnergyCardioData("Outdoor Run", 3600, 10_000)], null, null);
+
+        Assert.Equal((0.2 * 10_000 / 60 + 3.5) / 3.5 - 1, Burn(run).Kcal / 80, 3);
+        Assert.Null(EnergyBurn.MetAtSpeed(ActivityKind.Running, 10_000, 600)); // 60 km/h: not a run
+        Assert.Null(EnergyBurn.MetAtSpeed(ActivityKind.Running, null, 3600));
+        Assert.Equal(8.0, EnergyBurn.MetAtSpeed(ActivityKind.Cycling, 20_000, 3600));
+    }
+
+    [Fact]
+    public void Workouts_that_beat_the_wearable_count_instead()
+    {
+        var run = Burn(Run(60));
+
+        var (kcal, _) = EnergyBurn.Activity(200, null, [run], 80);
+
+        Assert.Equal(run.Kcal, kcal, 3);
+    }
+
+    [Fact]
     public void A_day_is_resting_plus_digestion_plus_activity()
     {
         Assert.Equal(1750 + 300 + 250, EnergyBurn.Day(1750, 300, 2500), 3);

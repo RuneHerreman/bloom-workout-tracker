@@ -19,6 +19,7 @@ public class EnergyWorkoutsQuery(QueryDbContext context) : IEnergyWorkoutsQuery
                 l.LoggedAt,
                 RecordedSeconds = (int?)l.Activity!.ElapsedSeconds,
                 AvgHeartRate = l.Activity.AvgHeartRate,
+                RecordedKcal = l.Activity.Kcal,
             }).ToListAsync(ct);
         // Picked out by the database, so the GPX files inside the exercises are never read.
         var sets = await (
@@ -50,6 +51,6 @@ public class EnergyWorkoutsQuery(QueryDbContext context) : IEnergyWorkoutsQuery
                     : 0);
                 return new EnergyCardioData(names.GetValueOrDefault(g.Key) ?? "", seconds > 0 ? seconds : null, metres > 0 ? metres : null);
             })],
-            w.RecordedSeconds, w.AvgHeartRate))];
+            w.RecordedSeconds, w.AvgHeartRate, w.RecordedKcal))];
     }
 }
