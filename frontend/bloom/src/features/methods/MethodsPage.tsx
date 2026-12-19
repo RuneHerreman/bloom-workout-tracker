@@ -36,6 +36,7 @@ const OWN_REFERENCES: typeof REFERENCES = [
     { text: "Brzycki M. (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. JOPERD 64:88–90." },
     { text: "Keytel L.R. et al. (2005). Prediction of energy expenditure from heart rate monitoring during submaximal exercise. J Sports Sci 23:289–297.", url: "https://pubmed.ncbi.nlm.nih.gov/15966347/" },
     { text: "Ainsworth B.E. et al. (2011). Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 43:1575–1581.", url: "https://pubmed.ncbi.nlm.nih.gov/21681120/" },
+    { text: "Hall K.D. et al. (2011). Quantification of the effect of energy imbalance on bodyweight. Lancet 378:826–837.", url: "https://pubmed.ncbi.nlm.nih.gov/21872751/" },
     { text: "Mifflin M.D. et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 51:241–247." },
     { text: "Plews D.J. et al. (2013). Training adaptation and heart rate variability in elite endurance athletes. Sports Med 43:773–781." },
     { text: "Riegel P.S. (1981). Athletic records and human endurance. American Scientist 69:285–290." },
@@ -57,7 +58,7 @@ function MethodsPage() {
         ["ramp", t("How fast it changes")],
         ["trimp", t("Cardio load (TRIMP)")],
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
-        ...(nutrition ? [["expenditure", "Expenditure"] as const, ["energy-balance", t("Energy balance")] as const] : []),
+        ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
         ...(insights ? [["insights", "Insights"] as const] : []),
@@ -127,6 +128,17 @@ function MethodsPage() {
                     <li>{t("It looks at the last 21 days, and only at food days you logged in full.")}</li>
                     <li>{t("It needs 7 of those days and 6 weigh-ins. Until then it stays where it was.")}</li>
                     <li>{t("It moves at most 50 kcal a day, so one odd week doesn't swing it.")}</li>
+                </ul>
+            </section>}
+            {nutrition && <section id="what-if">
+                <SectionHeader title={t("What if")} />
+                <p>{t("Where your weight goes if you eat a steady amount. Each week the gap between what you eat and what you burn moves your weight.")}</p>
+                <Formula label={t("What if formula")} text={t("weight change per week = (eaten − burned) × 7 ÷ 7,700 kcal per kg")} />
+                <ul>
+                    <li>{t("What you burn follows your weight: about 22 kcal a day for every kg lost or gained, so a deficit shrinks as you get lighter.")}</li>
+                    <li>{t("It starts from your measured expenditure and weight trend. Without enough data, or with the expenditure estimate off, it uses the formula and says so.")}</li>
+                    <li>{t("The band is one standard deviation: how much your weekly expenditure estimate and your weigh-ins have scattered lately. An expenditure error adds up week after week, so the band widens. With less than two weeks of data it is wide.")}</li>
+                    <li>{t("More or fewer sessions change what you burn by what your own past sessions of that kind burned; without any, by a standard estimate (MET, usual length, your weight).")}</li>
                 </ul>
             </section>}
             {nutrition && <section id="energy-balance">

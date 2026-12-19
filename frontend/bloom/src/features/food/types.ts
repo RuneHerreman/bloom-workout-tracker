@@ -762,3 +762,53 @@ export interface WaterDayData {
     ml: number;
     goalMl: number;
 }
+
+/** More (+2) or fewer (-1) sessions of a kind a week than now (#304). */
+export interface TrainingChange {
+    /** Strength, Running, Walking, Hiking, Cycling, Swimming, Rowing, Elliptical or Other. */
+    kind: string;
+    sessionsPerWeek: number;
+}
+
+export interface ProjectWeightBody {
+    /** yyyy-MM-dd */
+    today: string;
+    intakeKcal: number;
+    weeks: number;
+    training?: TrainingChange[] | null;
+}
+
+export interface ProjectedWeekData {
+    week: number;
+    ends: string;
+    weightKg: number;
+    lowKg: number;
+    highKg: number;
+    expenditureKcal: number;
+}
+
+export interface TrainingEffectData {
+    kind: string;
+    sessionsPerWeek: number;
+    kcalPerSession: number;
+    /** Sessions (your last sessions of the kind) or MetEstimate (none logged, so a standard estimate). */
+    basis: string;
+}
+
+export interface WeightProjectionData {
+    startWeightKg: number;
+    expenditureKcal: number;
+    /** Estimate (measured from your food and weight) or Formula. */
+    expenditureSource: string;
+    intakeKcal: number;
+    /** Why the band is as wide as it is, in words. */
+    rangeBasis: string;
+    /** Week 0 is where you are now. */
+    weeks: ProjectedWeekData[];
+    training: TrainingEffectData[];
+}
+
+export interface ProjectWeightOutput {
+    /** Null when Nutrition is off. */
+    projection: WeightProjectionData | null;
+}

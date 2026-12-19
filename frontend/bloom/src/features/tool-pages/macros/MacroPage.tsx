@@ -31,6 +31,7 @@ import Input from "../../../components/ui/Input.tsx";
 import Button from "../../../components/ui/Button.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
 import UsePlanButton from "./UsePlanButton.tsx";
+import WhatIfCard from "./WhatIfCard.tsx";
 import { useFeature, usePreferences } from "../../../context/PreferencesContext.tsx";
 import {t} from "../../../i18n/index.ts";
 
@@ -192,7 +193,8 @@ function MacroPage() {
     const bodyFat = typedBodyFat ?? (recentBodyFat ? num(recentBodyFat.value) : "");
 
     const nutritionOn = useFeature("nutrition");
-    const checkInOn = usePreferences().preferences.feedback.weeklyCheckIn;
+    const feedback = usePreferences().preferences.feedback;
+    const checkInOn = feedback.weeklyCheckIn;
     const canPlan = nutritionOn && checkInOn;
 
     // What you really burn, and what you eat to now: the plan is only worth as much as the maintenance it starts from.
@@ -475,6 +477,8 @@ function MacroPage() {
                             )}
                         </Card>
                     )}
+
+                    {plan && feedback.expenditureEstimate && <WhatIfCard defaultIntake={Math.round(plan.kcal / 10) * 10} planKgPerWeek={realKgPerWeek} />}
                 </div>
             </div>
         </div>

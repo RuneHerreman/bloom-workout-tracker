@@ -1521,6 +1521,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/food/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Weight per week from a steady daily intake, with a range, the expenditure used and what changed training sessions burn. Writes nothing. Null when Nutrition is off. */
+        post: operations["ProjectWeightController"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/food/energy-balance": {
         parameters: {
             query?: never;
@@ -4436,6 +4453,32 @@ export interface components {
             setDelta: number | string;
             deload: boolean;
         };
+        ProjectedWeekData: {
+            /** Format: int32 */
+            week: number | string;
+            /** Format: date */
+            ends: string;
+            /** Format: double */
+            weightKg: number | string;
+            /** Format: double */
+            lowKg: number | string;
+            /** Format: double */
+            highKg: number | string;
+            /** Format: int32 */
+            expenditureKcal: number | string;
+        };
+        ProjectWeightBody: {
+            /** Format: date */
+            today: string;
+            /** Format: int32 */
+            intakeKcal: number | string;
+            /** Format: int32 */
+            weeks: number | string;
+            training?: null | components["schemas"]["TrainingChange"][];
+        };
+        ProjectWeightOutput: {
+            projection: null | components["schemas"]["WeightProjectionData"];
+        };
         /** @enum {unknown} */
         PromptFrequency: "Always" | "TemplateSessionsOnly" | "Never";
         PromptPatch: {
@@ -4977,6 +5020,19 @@ export interface components {
             gear?: null | string[];
             group?: null | components["schemas"]["ExerciseGroupBody"];
         };
+        TrainingChange: {
+            kind: string;
+            /** Format: int32 */
+            sessionsPerWeek: number | string;
+        };
+        TrainingEffectData: {
+            kind: string;
+            /** Format: int32 */
+            sessionsPerWeek: number | string;
+            /** Format: int32 */
+            kcalPerSession: number | string;
+            basis: string;
+        };
         TrainingLoadData: {
             days: components["schemas"]["TrainingLoadDay"][];
             /** Format: int32 */
@@ -5213,6 +5269,18 @@ export interface components {
             ml: number | string;
             /** Format: int32 */
             goalMl: number | string;
+        };
+        WeightProjectionData: {
+            /** Format: double */
+            startWeightKg: number | string;
+            /** Format: int32 */
+            expenditureKcal: number | string;
+            expenditureSource: string;
+            /** Format: int32 */
+            intakeKcal: number | string;
+            rangeBasis: string;
+            weeks: components["schemas"]["ProjectedWeekData"][];
+            training: components["schemas"]["TrainingEffectData"][];
         };
         WorkoutHeartRatePoint: {
             /** Format: int32 */
@@ -7919,6 +7987,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetExpenditureOutput"];
+                };
+            };
+        };
+    };
+    ProjectWeightController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectWeightBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectWeightOutput"];
                 };
             };
         };
