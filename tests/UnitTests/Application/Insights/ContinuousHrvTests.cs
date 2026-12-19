@@ -4,6 +4,7 @@ using Bloom.Application.Insights;
 namespace UnitTests.Application.Insights;
 
 /// <summary>HRV as how far it is from normal instead of above it or not (#248), on made-up people.</summary>
+[Trait("Category", "Simulation")]
 public sealed class ContinuousHrvTests
 {
     private static readonly DateOnly Start = new(2026, 1, 5);

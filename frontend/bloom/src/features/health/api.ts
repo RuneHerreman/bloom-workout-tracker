@@ -228,3 +228,30 @@ export interface SaveWellnessCheckInBody extends CheckInAnswers {
 export async function saveCheckIn(body: SaveWellnessCheckInBody): Promise<void> {
     await fetchFromServer("health/check-in", "PUT", body);
 }
+
+export interface SleepRegularity {
+    /** Sleep Regularity Index, 0 to 100, over the last 14 nights. Null when there is none (see `gap`). */
+    sri: number | null;
+    nights: number;
+    nightsNeeded: number;
+    gap: "NeedsNights" | "GapInNights" | null;
+    /** The person's own mean over the last 60 days. */
+    mean60: number | null;
+    trend: { date: string; value: number | null }[];
+}
+
+export interface SocialJetlag {
+    /** Between mid-sleep on free days and on workdays; null with too few nights of either. */
+    minutes: number | null;
+    /** Minutes after local midnight. */
+    workdayMid: number | null;
+    freeDayMid: number | null;
+    workdayNights: number;
+    freeNights: number;
+}
+
+export interface SleepTimingData { regularity: SleepRegularity; socialJetlag: SocialJetlag }
+
+/** How regular sleep is and how far free days drift from workdays (#323); null when Sleep timing or Health data are off. */
+export const getSleepTiming = async (today: string) =>
+    (await fetchFromServer<{ timing: SleepTimingData | null }>(`health/sleep-timing?today=${today}`, "GET")).timing;

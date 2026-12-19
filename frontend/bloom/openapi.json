@@ -5256,6 +5256,41 @@
         ]
       }
     },
+    "/api/health/sleep-timing": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "description": "How regular sleep is (Sleep Regularity Index over the last 14 nights, its 14-day trend and the person\u0027s own 60-day mean) and social jetlag over the last 4 weeks. Null when Sleep timing or Health data are switched off.",
+        "operationId": "GetSleepTimingController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSleepTimingOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/health/readiness": {
       "get": {
         "tags": [
@@ -8464,6 +8499,12 @@
               "null",
               "boolean"
             ]
+          },
+          "sleepTiming": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -8488,7 +8529,8 @@
           "fillHeartRateGaps",
           "setHeartRate",
           "vo2MaxEstimate",
-          "energyBalance"
+          "energyBalance",
+          "sleepTiming"
         ],
         "type": "object",
         "properties": {
@@ -8550,6 +8592,9 @@
             "type": "boolean"
           },
           "energyBalance": {
+            "type": "boolean"
+          },
+          "sleepTiming": {
             "type": "boolean"
           }
         }
@@ -10051,6 +10096,24 @@
               },
               {
                 "$ref": "#/components/schemas/SleepNightData"
+              }
+            ]
+          }
+        }
+      },
+      "GetSleepTimingOutput": {
+        "required": [
+          "timing"
+        ],
+        "type": "object",
+        "properties": {
+          "timing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SleepTimingData"
               }
             ]
           }
@@ -17796,6 +17859,87 @@
           }
         }
       },
+      "SleepRegularityData": {
+        "required": [
+          "sri",
+          "nights",
+          "nightsNeeded",
+          "gap",
+          "mean60",
+          "trend"
+        ],
+        "type": "object",
+        "properties": {
+          "sri": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "nights": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "nightsNeeded": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "gap": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mean60": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SleepRegularityPoint"
+            }
+          }
+        }
+      },
+      "SleepRegularityPoint": {
+        "required": [
+          "date",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "SleepSessionData": {
         "required": [
           "date",
@@ -18031,6 +18175,76 @@
             "format": "int32"
           },
           "endMin": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SleepTimingData": {
+        "required": [
+          "regularity",
+          "socialJetlag"
+        ],
+        "type": "object",
+        "properties": {
+          "regularity": {
+            "$ref": "#/components/schemas/SleepRegularityData"
+          },
+          "socialJetlag": {
+            "$ref": "#/components/schemas/SocialJetlagData"
+          }
+        }
+      },
+      "SocialJetlagData": {
+        "required": [
+          "minutes",
+          "workdayMid",
+          "freeDayMid",
+          "workdayNights",
+          "freeNights"
+        ],
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "workdayMid": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeDayMid": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "workdayNights": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "freeNights": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

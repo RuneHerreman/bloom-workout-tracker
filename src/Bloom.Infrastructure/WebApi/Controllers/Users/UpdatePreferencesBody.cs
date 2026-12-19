@@ -47,7 +47,8 @@ public sealed record FeedbackPatch(
     bool? FillHeartRateGaps = null,
     bool? SetHeartRate = null,
     bool? Vo2MaxEstimate = null,
-    bool? EnergyBalance = null);
+    bool? EnergyBalance = null,
+    bool? SleepTiming = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(

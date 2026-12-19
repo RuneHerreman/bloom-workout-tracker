@@ -49,14 +49,21 @@ jobs:
       # instead of skip if it isn't). Coverage is collected for UnitTests only.
       # Threshold reflects actual coverage today (Application ~62%, Domain ~93%);
       # raise it as coverage improves.
+      # Simulation tests (Category=Simulation: the insight engine's Monte Carlo runs) are
+      # CPU-heavy and coverlet's instrumentation made them take 20-40 minutes, so they run
+      # in the next step without coverage.
       - name: Run tests with coverage
         run: |
           dotnet test --configuration Release \
+          --filter 'Category!=Simulation' \
           /p:CollectCoverage=true \
           /p:CoverletOutputFormat=opencover \
           /p:Threshold=60 \
           /p:ThresholdType=line \
           '/p:Include="[Bloom.Application]*,[Bloom.Domain]*"'
+
+      - name: Run simulation tests
+        run: dotnet test tests/UnitTests --configuration Release --no-build --filter 'Category=Simulation'
 
   frontend-build:
     name: Frontend (lint, tests, dead code, API types, build)

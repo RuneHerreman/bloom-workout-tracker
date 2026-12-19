@@ -6,6 +6,7 @@ import DocsPage, { type DocsSection } from "../docs/DocsPage.tsx";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getCriticalSpeed } from "../predictions/api.ts";
 import { csComparison } from "../predictions/predictionText.ts";
+import { SLEEP_TIMING_REFERENCES } from "./sleepTimingReferences.ts";
 import "./methods.css";
 import {t} from "../../i18n/index.ts";
 
@@ -59,7 +60,7 @@ function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const nutrition = useFeature("nutrition");
     const health = useFeature("healthData");
-    const { insights, predictions, vo2MaxEstimate } = usePreferences().preferences.feedback;
+    const { insights, predictions, vo2MaxEstimate, sleepTiming } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
     const cardio = useFeature("cardio");
     const { data: cs } = useLoad(enabled && predictions && cardio ? "critical-speed" : null, getCriticalSpeed);
@@ -75,6 +76,7 @@ function MethodsPage() {
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
+        ...(health && sleepTiming ? [["sleep-timing", t("Sleep timing")] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
         ...(insights ? [["insights", "Insights"] as const] : []),
         ["references", "References"],
@@ -133,6 +135,24 @@ function MethodsPage() {
                     <li><b>{t("Personal records")}</b>{" "}{t("are judged on the gain in estimated one rep max, against that lift's own noise.")}</li>
                     <li><b>{t("Within your normal range")}</b>{" "}{t("doesn't mean nothing happened. It means one change alone can't tell it apart from a normal wobble; a trend over weeks can.")}</li>
                 </ul>
+            </section>}
+            {health && sleepTiming && <section id="sleep-timing">
+                <SectionHeader title={t("Sleep timing")} />
+                <p>{t("Two ways to look at when you sleep, not just how long. Both use the start and end of each sleep on your own clock, with the time zone it was recorded in.")}</p>
+                <h3>{t("Sleep regularity")}</h3>
+                <p>{t("The Sleep Regularity Index is the chance that you're in the same state, asleep or awake, at two moments exactly 24 hours apart. Bloom looks at every minute of your last 14 nights: 100 means every minute matches the day before, and the lower it is, the more your sleep moves around from day to day.")}</p>
+                <Formula label={t("Sleep Regularity Index formula")} text={t("SRI = 100 × minutes in the same state as 24 h before / minutes compared")} />
+                <ul>
+                    <li><b>{t("Naps")}</b>{" "}{t("count as sleep, like any other minute you spent asleep. Time you were awake inside a sleep, when your source reports it, counts as awake.")}</li>
+                    <li><b>{t("It needs 5 nights")}</b>{" "}{t("in the last 14, and no more than 2 missing in a row. Days without any sleep recorded are left out, not counted as awake.")}</li>
+                    <li><b>{t("A shifted night")}</b>{" "}{t("doesn't take the score to zero: the hours you're awake on both days still match. Even sleep that moves by 12 hours every other night scores about a third.")}</li>
+                    <li><b>{t("Your own mean")}</b>{" "}{t("is the average of this score over the last 60 days, so you're compared with yourself.")}</li>
+                </ul>
+                <p>{t("In about 61,000 people in the UK who wore a wrist device for a week, those with more regular sleep were less likely to die over the following years, and it predicted this at least as well as how long they slept (Windred et al. 2024). That is a difference between groups of people, not a prediction for you, and the link isn't a straight line (Cribb et al. 2023).")}</p>
+                <h3>{t("Social jetlag")}</h3>
+                <p>{t("The difference between the middle of your sleep on free days and on workdays, over the last 4 weeks (Wittmann et al. 2006). Bloom takes Saturday and Sunday mornings as free days, as it has no calendar yet. It uses the main sleep of each night only, so a nap doesn't move it, and it needs at least 3 workday and 2 weekend nights.")}</p>
+                <Formula label={t("Social jetlag formula")} text={t("mid-sleep = halfway between falling asleep and waking\nsocial jetlag = |mean mid-sleep on free days − mean mid-sleep on workdays|")} />
+                <p>{t("Bloom doesn't correct it for catching up on lost sleep, and it doesn't tell you when to sleep.")}</p>
             </section>}
             {vo2 && <section id="vo2max">
                 <SectionHeader title={t("VO2 max estimate")} />
@@ -260,7 +280,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>
