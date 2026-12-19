@@ -65,3 +65,34 @@ export const getRacePredictions = async () =>
 
 export const getLiftPrediction = async (exerciseId: string) =>
     (await fetchFromServer<GetLiftPredictionOutput>(`predictions/lifts/${encodeURIComponent(exerciseId)}?today=${localToday()}`, "GET")).prediction;
+
+export interface CriticalSpeedComparison {
+    key: string;
+    label: string;
+    /** Median miss in %, over `checks` of their own records. */
+    csMissPct: number;
+    riegelMissPct: number;
+    checks: number;
+    better: "CriticalSpeed" | "Riegel" | "Equal";
+}
+
+export interface CriticalSpeedData {
+    paceSecondsPerKm: number;
+    dPrimeM: number;
+    fastSecondsPerKm: number | null;
+    slowSecondsPerKm: number | null;
+    stdErrPct: number | null;
+    /** The error is unknown or above 2%. */
+    provisional: boolean;
+    comparisons: CriticalSpeedComparison[];
+}
+
+export interface CriticalSpeedOutput {
+    /** Null when switched off, or there is no fit yet (see `gap`). */
+    data: CriticalSpeedData | null;
+    gap: "NeedsEfforts" | "NeedsSpread" | "NoFit" | null;
+    used: { label: string; distanceM: number; seconds: number }[];
+}
+
+export const getCriticalSpeed = () =>
+    fetchFromServer<CriticalSpeedOutput>(`predictions/critical-speed?today=${localToday()}`, "GET");

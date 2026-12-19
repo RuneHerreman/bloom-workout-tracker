@@ -1,6 +1,6 @@
 import { formatTime } from "../goals/goalText.ts";
 import { bucketStart, bucketStarts, nextBucket, type Bucket, type RangeKey } from "../insights/range.ts";
-import type { LiftPredictionData, LiftPredictionDay, RacePredictionData, RacePredictionsData } from "./api.ts";
+import type { CriticalSpeedComparison, CriticalSpeedData, CriticalSpeedOutput, LiftPredictionData, LiftPredictionDay, RacePredictionData, RacePredictionsData } from "./api.ts";
 import {t} from "../../i18n/index.ts";
 
 // Predictions in words and as chart points: pure, so tested (predictionText.test.ts).
@@ -46,4 +46,39 @@ export function projectionPoints(p: LiftPredictionData, today: string, bucket: B
     const ahead = bucketStarts(nextBucket(now, bucket), days[days.length - 1].date, bucket)
         .flatMap(start => (byDate.has(start) ? [{ start, day: byDate.get(start)! }] : []));
     return [{ start: now, day: days[0] }, ...ahead];
+}
+
+/** A pace as m:ss per kilometre. */
+export const paceText = (secondsPerKm: number) => t("{value} /km", { value: formatTime(secondsPerKm) });
+
+/** Under the pace: the range when there is one, and how many efforts it is from. */
+export function csDetail(d: CriticalSpeedData, efforts: number): string {
+    const from = t("from your best {count} efforts of 2 to 15 minutes", { count: efforts });
+    return d.fastSecondsPerKm != null && d.slowSecondsPerKm != null
+        ? `${formatTime(d.fastSecondsPerKm)}–${formatTime(d.slowSecondsPerKm)} /km · ${from}`
+        : from;
+}
+
+/** What is missing when there is no critical speed. */
+export function csGap(gap: NonNullable<CriticalSpeedOutput["gap"]>): string {
+    switch (gap) {
+        case "NeedsEfforts": return t("Needs two best efforts of 2 to 15 minutes from the last 12 weeks, such as a hard 1 km, 1 mile or 3 km.");
+        case "NeedsSpread": return t("Needs one effort at least twice as long as the shortest. Add a longer one, such as a hard 3 km next to a 1 km.");
+        case "NoFit": return t("Your best efforts don't fit the model yet: they're all at about the same pace. A hard short one and a hard longer one would.");
+    }
+}
+
+/** Provisional, or how steady the fit is. */
+export function csNote(d: CriticalSpeedData): string {
+    return d.stdErrPct == null
+        ? t("Provisional: two efforts fit any line exactly, so there's no error to measure. A third effort would show how steady it is.")
+        : d.provisional
+            ? t("Provisional: the fit is off by {value}% (the standard error of critical speed), more than the 2% it takes to lean on it.", { value: d.stdErrPct })
+            : t("The fit is steady: critical speed is off by about {value}%.", { value: d.stdErrPct });
+}
+
+/** How critical speed and Riegel compared on this person's own records. */
+export function csComparison(c: CriticalSpeedComparison): string {
+    const verdict = c.better === "Equal" ? t("about equally well") : c.better === "CriticalSpeed" ? t("critical speed did better") : t("Riegel did better");
+    return t("{label}: critical speed {value}% off, Riegel {value2}% off over {checks} of your records, so {verdict}.", { label: c.label, value: c.csMissPct, value2: c.riegelMissPct, checks: c.checks, verdict });
 }

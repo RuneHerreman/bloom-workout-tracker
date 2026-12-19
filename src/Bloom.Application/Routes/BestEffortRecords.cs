@@ -3,7 +3,7 @@ using Bloom.Domain.Routes.ValueObjects;
 
 namespace Bloom.Application.Routes;
 
-/// <param name="Key">"400m", "1k", "5k", "10k", "half", "marathon", "power-5m", "power-20m", "power-60m", "speed-5m", "speed-20m" or "speed-60m".</param>
+/// <param name="Key">"400m", "1k", "1mi", "3k", "2mi", "5k", "10k", "half", "marathon", "power-5m", "power-20m", "power-60m", "speed-5m", "speed-20m" or "speed-60m".</param>
 /// <param name="Kind">"Distance" (fastest time over the distance), "Power" (highest average power over the duration) or "Speed" (highest average speed).</param>
 /// <param name="DistanceM">Metres covered.</param>
 /// <param name="DurationS">Seconds it took.</param>

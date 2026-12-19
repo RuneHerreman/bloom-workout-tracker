@@ -14,6 +14,7 @@ import { avg, dayLabel, fmt, per, perLabel, rangeProps, toPoints, usePeriod } fr
 import Picker from "./Picker.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import RacePredictions from "../../predictions/RacePredictions.tsx";
+import CriticalSpeed from "../../predictions/CriticalSpeed.tsx";
 import {t} from "../../../i18n/index.ts";
 
 type Show = "distance" | "time" | "pace";
@@ -127,6 +128,7 @@ export function BestEffortsMetric({ def }: { def: MetricDef }) {
                     items={data.map(r => ({ id: recordId(r), name: `${r.label} ${r.sport === "Running" ? "run" : "ride"}`, meta: t("Best {value}", { value: effortValue(r.best.effort) }) }))} />
             ) : null}>
             {record?.sport === "Running" && <RacePredictions />}
+            {record?.sport === "Running" && <CriticalSpeed />}
         </MetricPage>
     );
 }

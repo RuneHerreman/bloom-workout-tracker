@@ -2883,6 +2883,41 @@
         ]
       }
     },
+    "/api/predictions/critical-speed": {
+      "get": {
+        "tags": [
+          "Predictions"
+        ],
+        "description": "Critical speed (as a pace) and D\u2032 from your best efforts of 2 to 15 minutes in the last 12 weeks, how steady the fit is, and how it compared with Riegel on your 5 and 10 km records. Gap says what is missing when there is no fit. Nothing when Predictions or Cardio are switched off.",
+        "operationId": "GetCriticalSpeedController",
+        "parameters": [
+          {
+            "name": "Today",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCriticalSpeedOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/predictions/lifts/{ExerciseId}": {
       "get": {
         "tags": [
@@ -7200,6 +7235,147 @@
           }
         }
       },
+      "CriticalSpeedComparisonData": {
+        "required": [
+          "key",
+          "label",
+          "csMissPct",
+          "riegelMissPct",
+          "checks",
+          "better"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "csMissPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "riegelMissPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "checks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "better": {
+            "type": "string"
+          }
+        }
+      },
+      "CriticalSpeedData": {
+        "required": [
+          "paceSecondsPerKm",
+          "dPrimeM",
+          "fastSecondsPerKm",
+          "slowSecondsPerKm",
+          "stdErrPct",
+          "provisional",
+          "comparisons"
+        ],
+        "type": "object",
+        "properties": {
+          "paceSecondsPerKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dPrimeM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fastSecondsPerKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "slowSecondsPerKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "stdErrPct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "provisional": {
+            "type": "boolean"
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriticalSpeedComparisonData"
+            }
+          }
+        }
+      },
+      "CriticalSpeedEffortData": {
+        "required": [
+          "label",
+          "distanceM",
+          "seconds"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "distanceM": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "CustomExerciseBody": {
         "required": [
           "name",
@@ -8941,6 +9117,38 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CardioSession"
+            }
+          }
+        }
+      },
+      "GetCriticalSpeedOutput": {
+        "required": [
+          "data",
+          "gap",
+          "used"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CriticalSpeedData"
+              }
+            ]
+          },
+          "gap": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "used": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CriticalSpeedEffortData"
             }
           }
         }

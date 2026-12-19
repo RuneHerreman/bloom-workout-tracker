@@ -102,6 +102,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetTrainingLoadInput, GetTrainingLoadOutput>, GetTrainingLoad>();
         //      PREDICTIONS
         services.AddScoped<IUseCase<GetRacePredictionsInput, GetRacePredictionsOutput>, GetRacePredictions>();
+        services.AddScoped<IUseCase<GetCriticalSpeedInput, GetCriticalSpeedOutput>, GetCriticalSpeed>();
         services.AddScoped<IUseCase<GetLiftPredictionInput, GetLiftPredictionOutput>, GetLiftPrediction>();
         //      GOALS
         services.AddScoped<IUseCase<GetGoalsInput, GetGoalsOutput>, GetGoals>();

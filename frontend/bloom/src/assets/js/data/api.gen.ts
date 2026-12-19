@@ -1159,6 +1159,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/predictions/critical-speed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Critical speed (as a pace) and D′ from your best efforts of 2 to 15 minutes in the last 12 weeks, how steady the fit is, and how it compared with Riegel on your 5 and 10 km records. Gap says what is missing when there is no fit. Nothing when Predictions or Cardio are switched off. */
+        get: operations["GetCriticalSpeedController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/predictions/lifts/{ExerciseId}": {
         parameters: {
             query?: never;
@@ -2630,6 +2647,38 @@ export interface components {
             /** Format: uuid */
             workoutTemplateId: string;
         };
+        CriticalSpeedComparisonData: {
+            key: string;
+            label: string;
+            /** Format: double */
+            csMissPct: number | string;
+            /** Format: double */
+            riegelMissPct: number | string;
+            /** Format: int32 */
+            checks: number | string;
+            better: string;
+        };
+        CriticalSpeedData: {
+            /** Format: double */
+            paceSecondsPerKm: number | string;
+            /** Format: double */
+            dPrimeM: number | string;
+            /** Format: double */
+            fastSecondsPerKm: null | number | string;
+            /** Format: double */
+            slowSecondsPerKm: null | number | string;
+            /** Format: double */
+            stdErrPct: null | number | string;
+            provisional: boolean;
+            comparisons: components["schemas"]["CriticalSpeedComparisonData"][];
+        };
+        CriticalSpeedEffortData: {
+            label: string;
+            /** Format: double */
+            distanceM: number | string;
+            /** Format: double */
+            seconds: number | string;
+        };
         CustomExerciseBody: {
             name: string;
             description: string;
@@ -3003,6 +3052,11 @@ export interface components {
             selected: null | string;
             points: components["schemas"]["CardioPoint"][];
             sessions: components["schemas"]["CardioSession"][];
+        };
+        GetCriticalSpeedOutput: {
+            data: null | components["schemas"]["CriticalSpeedData"];
+            gap: null | string;
+            used: components["schemas"]["CriticalSpeedEffortData"][];
         };
         GetEnergyBalanceOutput: {
             balance: null | components["schemas"]["EnergyBalanceData"];
@@ -7379,6 +7433,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetRacePredictionsOutput"];
+                };
+            };
+        };
+    };
+    GetCriticalSpeedController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetCriticalSpeedOutput"];
                 };
             };
         };
