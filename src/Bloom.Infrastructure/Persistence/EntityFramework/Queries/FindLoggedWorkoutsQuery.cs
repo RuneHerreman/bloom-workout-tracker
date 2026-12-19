@@ -11,6 +11,13 @@ public class FindLoggedWorkoutsQuery(QueryDbContext context) : IFindLoggedWorkou
     public Task<IReadOnlyList<LoggedWorkoutData>> Fetch(Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default) =>
         Read(context.LoggedWorkoutsWithoutTracks(), filter, ct);
 
+    public async Task<IReadOnlyList<WorkoutWhenData>> FetchWhen(Guid userId, CancellationToken ct = default) =>
+        await context.LoggedWorkouts
+            .Where(l => l.UserId == userId)
+            .OrderByDescending(l => l.LoggedAt)
+            .Select(l => new WorkoutWhenData(l.Name, l.LoggedAt))
+            .ToListAsync(ct);
+
     public Task<IReadOnlyList<LoggedWorkoutData>> FetchWithTracks(Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default) =>
         Read(context.LoggedWorkouts, filter, ct);
 

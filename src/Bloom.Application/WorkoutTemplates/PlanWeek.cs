@@ -64,7 +64,7 @@ public class PlanWeek(
         // Days are the person's own, as everywhere else in Bloom.
         var zone = LocalDays.ZoneOf(user);
 
-        var workouts = await workoutsQuery.Fetch(w => w.UserId == userId, ct);
+        var workouts = await workoutsQuery.FetchWhen(userId, ct);
         var trainedDays = workouts.Select(w => LocalDays.Of(w.LoggedAt, zone)).Where(d => d >= monday && d <= sunday).ToHashSet();
         var first = trainedDays.Contains(today) ? today.AddDays(1) : today;
         var weekDays = Days(first, sunday);

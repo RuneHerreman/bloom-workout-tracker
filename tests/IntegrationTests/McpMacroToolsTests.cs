@@ -5,7 +5,7 @@ namespace IntegrationTests;
 
 using static McpTestClient;
 
-/// <summary>#291: the weekly macro check-in, energy balance and setting a cut or bulk by talking. Dates are 2021–2022 and unique per test: the seeded user is shared.</summary>
+/// <summary>#291: the weekly macro check-in, energy balance and setting a cut or bulk by talking. Each test signs up its own user: setting a goal can't be undone, and the seeded user is shared.</summary>
 [Collection(PostgresCollection.Name)]
 public class McpMacroToolsTests(PostgresFixture db)
 {
@@ -29,7 +29,7 @@ public class McpMacroToolsTests(PostgresFixture db)
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
-        using var session = await SignedIn(factory);
+        using var session = await SignedUpFresh(factory);
         using var reader = await WithToken(factory, session, "read");
         await Ok(session.PutAsJsonAsync("/api/food/targets", new { kcal = 2400, proteinG = 170, carbsG = 260, fatG = 75, from = "2022-03-01" }));
         await Ok(session.PutAsJsonAsync("/api/body/2022-03-05", new { weightKg = 80m }));
@@ -55,7 +55,7 @@ public class McpMacroToolsTests(PostgresFixture db)
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
-        using var session = await SignedIn(factory);
+        using var session = await SignedUpFresh(factory);
         using var writer = await WithToken(factory, session, "read", "write");
         await Ok(session.PutAsJsonAsync("/api/food/targets", new { kcal = 2400, proteinG = 170, carbsG = 260, fatG = 75, from = "2022-03-01" }));
         await Ok(session.PutAsJsonAsync("/api/body/2022-04-02", new { weightKg = 80m }));
@@ -84,7 +84,7 @@ public class McpMacroToolsTests(PostgresFixture db)
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
-        using var session = await SignedIn(factory);
+        using var session = await SignedUpFresh(factory);
         using var writer = await WithToken(factory, session, "read", "write");
         for (var i = 0; i < 28; i++)
         {
@@ -118,7 +118,7 @@ public class McpMacroToolsTests(PostgresFixture db)
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
-        using var session = await SignedIn(factory);
+        using var session = await SignedUpFresh(factory);
         using var writer = await WithToken(factory, session, "read", "write");
         await Ok(session.PutAsJsonAsync("/api/food/targets", new { kcal = 2500, proteinG = 170, carbsG = 270, fatG = 80, from = "2022-05-01" }));
         await Ok(session.PutAsJsonAsync("/api/body/2022-05-01", new { weightKg = 80m }));
@@ -148,7 +148,7 @@ public class McpMacroToolsTests(PostgresFixture db)
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
-        using var session = await SignedIn(factory);
+        using var session = await SignedUpFresh(factory);
         using var writer = await WithToken(factory, session, "read", "write");
         Assert.Contains(tool, Names(await Tools(writer)));
         await Ok(session.PatchAsJsonAsync("/api/users/me/preferences", new { feedback = new Dictionary<string, bool> { [setting] = false } }));

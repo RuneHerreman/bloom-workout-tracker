@@ -62,7 +62,7 @@ public class GetUpNext(
             .ToDictionary(e => e.Id, e => e.TargetMuscles);
         var restedAt = MuscleRecovery.RestedAt(sets, muscles, preferences.RecoverySpeed);
 
-        var lastDone = (await workoutsQuery.Fetch(w => w.UserId == userId, ct))
+        var lastDone = (await workoutsQuery.FetchWhen(userId, ct))
             .GroupBy(w => Key(w.Name))
             .ToDictionary(g => g.Key, g => g.Max(w => w.LoggedAt));
 

@@ -16,6 +16,27 @@ internal static class McpTestClient
         return client;
     }
 
+    /// <summary>A new user of its own, signed in: for tests that leave state the shared seeded user must not keep (a nutrition goal).</summary>
+    public static async Task<HttpClient> SignedUpFresh(BloomApiFactory factory)
+    {
+        var client = factory.NewClient();
+        var email = $"mcp-{Guid.NewGuid():N}@example.com";
+        (await client.PostAsJsonAsync("/api/users/register", new
+        {
+            email,
+            username = $"mcp{Guid.NewGuid():N}"[..20],
+            password = "Str0ng-Passw0rd!",
+            firstName = "Fresh",
+            lastName = "Person",
+            weight = 80,
+            height = 180,
+            activeDays = 3,
+            birthDate = "1990-01-01",
+        })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/users/login", new { email, password = "Str0ng-Passw0rd!" })).EnsureSuccessStatusCode();
+        return client;
+    }
+
     public static async Task<HttpClient> WithToken(BloomApiFactory factory, HttpClient session, params string[] scopes)
     {
         var response = await session.PostAsJsonAsync("/api/users/me/access-tokens", new { name = $"mcp {Guid.NewGuid():N}", scopes });
