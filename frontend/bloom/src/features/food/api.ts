@@ -8,6 +8,7 @@ import type { FoodDaySummaryData, ImportMacroFactorBody, ImportMacroFactorOutput
 import type { ExportFoodLogOutput } from "./types.ts";
 import type { GetNutrientTargetsOutput, NutrientTargetsData, SetNutrientTargetsBody } from "./types.ts";
 import type { WaterDayData } from "./types.ts";
+import type { ProjectWeightBody, ProjectWeightOutput, WeightProjectionData } from "./types.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import { forgetBody } from "../body/api.ts";
 
@@ -305,4 +306,9 @@ export async function getEnergyBalance(today: string, date = today, weeks = 1): 
     const out = await offlineCache.withFallback(`food:energy-balance:${date}:${weeks}`,
         () => fetchFromServer<GetEnergyBalanceOutput>(`food/energy-balance?today=${today}&date=${date}&weeks=${weeks}`, "GET"));
     return out.balance;
+}
+
+/** Where weight goes from a steady intake, with a range (#305). Writes nothing. */
+export async function projectWeight(body: ProjectWeightBody): Promise<WeightProjectionData | null> {
+    return (await fetchFromServer<ProjectWeightOutput>("food/what-if", "POST", body, { invalidates: false })).projection;
 }

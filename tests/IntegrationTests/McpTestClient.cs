@@ -26,20 +26,45 @@ internal static class McpTestClient
         return client;
     }
 
-    /// <summary>One JSON-RPC call; the answer comes as JSON or as one server-sent event.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, string> Sessions = new();
+
+    /// <summary>One JSON-RPC call, after the initialize handshake once per client; the answer comes as JSON or as one server-sent event.</summary>
     public static async Task<JsonElement> Call(HttpClient client, string method, object parameters)
+    {
+        if (!Sessions.TryGetValue(client, out var session))
+        {
+            var (_, id) = await Post(client, null, "initialize", new
+            {
+                protocolVersion = "2025-06-18",
+                capabilities = new { },
+                clientInfo = new { name = "bloom-tests", version = "1" },
+            });
+            session = id ?? "";
+            Sessions.Add(client, session);
+            await Post(client, session, "notifications/initialized", new { }, notification: true);
+        }
+        return (await Post(client, session, method, parameters)).Result;
+    }
+
+    private static async Task<(JsonElement Result, string? SessionId)> Post(
+        HttpClient client, string? session, string method, object parameters, bool notification = false)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/mcp")
         {
-            Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1, method, @params = parameters }),
+            Content = notification
+                ? JsonContent.Create(new { jsonrpc = "2.0", method, @params = parameters })
+                : JsonContent.Create(new { jsonrpc = "2.0", id = 1, method, @params = parameters }),
         };
         request.Headers.Accept.ParseAdd("application/json");
         request.Headers.Accept.ParseAdd("text/event-stream");
+        if (!string.IsNullOrEmpty(session)) request.Headers.Add("Mcp-Session-Id", session);
         var response = await client.SendAsync(request);
         var text = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}: {text}");
+        var id = response.Headers.TryGetValues("Mcp-Session-Id", out var ids) ? ids.First() : null;
+        if (notification || string.IsNullOrWhiteSpace(text)) return (default, id);
         var json = text.TrimStart().StartsWith('{') ? text : text.Split('\n').Last(l => l.StartsWith("data:", StringComparison.Ordinal))[5..];
-        return JsonElement.Parse(json).GetProperty("result");
+        return (JsonElement.Parse(json).GetProperty("result"), id);
     }
 
     public static Task<JsonElement> Tools(HttpClient client) => Call(client, "tools/list", new { });

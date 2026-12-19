@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Exercises;
 using Bloom.Application.Health;
+using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Reviews;
 using Bloom.Application.Users;
 using ModelContextProtocol.Server;
@@ -17,8 +19,12 @@ public sealed record McpHealthDay(
 
 public sealed record McpHealthMetrics(DateOnly From, DateOnly To, IReadOnlyList<McpHealthDay> Days);
 
+/// <summary>One day of the week for the heatmap: how many sessions and sets, and which muscle groups they trained.</summary>
+public sealed record McpWeekDay(DateOnly Date, int Sessions, int Sets, IReadOnlyList<string> Muscles);
+
 public sealed record McpWeekSummary(
-    DateOnly From, DateOnly To, PeriodMetrics Week, PeriodMetrics WeekBefore, IReadOnlyList<PeriodPr> Prs, GoalProgress? Goal);
+    DateOnly From, DateOnly To, PeriodMetrics Week, PeriodMetrics WeekBefore, IReadOnlyList<PeriodPr> Prs, GoalProgress? Goal,
+    IReadOnlyList<McpWeekDay> Days);
 
 /// <summary>Read-only MCP tools for body, health and the week as a whole (#70).</summary>
 [McpServerToolType]
@@ -68,11 +74,21 @@ public sealed class HealthTools
         return new McpHealthMetrics(start, end, days);
     }
 
+    [McpServerTool(Name = "get_readiness", ReadOnly = true), Description(
+        "How recovered the user is: HRV, resting heart rate and sleep against their own baseline, with the reasons in words.")]
+    public static async Task<GetReadinessOutput> Readiness(
+        IUseCase<GetReadinessInput, GetReadinessOutput> readiness,
+        [Description("yyyy-MM-dd; today when left out.")] string? date = null,
+        CancellationToken ct = default) =>
+        await readiness.Execute(new GetReadinessInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow)), ct);
+
     [McpServerTool(Name = "get_weekly_summary", ReadOnly = true), Description(
         "One week (Monday to Sunday) next to the week before: sessions, sets per muscle group, volume, cardio, sleep, records and the weekly goal.")]
     public static async Task<McpWeekSummary> Week(
         IUseCase<GetPeriodSummaryInput, GetPeriodSummaryOutput> summary,
         IUseCase<GetUserPreferencesInput, GetUserPreferencesOutput> preferences,
+        IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput> workouts,
+        IUseCase<SearchExerciseCatalogInput, SearchExerciseCatalogOutput> catalog,
         [Description("Any day in the week, yyyy-MM-dd; this week when left out.")] string? week = null,
         CancellationToken ct = default)
     {
@@ -90,6 +106,19 @@ public sealed class HealthTools
             return m with { Health = h, Cardio = p.CardioModule ? m.Cardio : new CardioSummary(0, 0, 0) };
         }
 
-        return new McpWeekSummary(output.From, output.To, Shown(output.Current), Shown(output.Previous), output.Prs, output.Goal);
+        // Per day, for the heatmap: sessions, sets and the muscle groups of the exercises trained.
+        var muscles = (await catalog.Execute(new SearchExerciseCatalogInput(null, null, null), ct)).Exercises
+            .GroupBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().TargetMuscles.Select(m => m.Value).ToList(), StringComparer.OrdinalIgnoreCase);
+        var done = (await workouts.Execute(new ListWorkoutSummariesInput(output.From, output.To, null, 100), ct)).Workouts;
+        var days = Enumerable.Range(0, 7).Select(i => output.From.AddDays(i)).Select(date =>
+        {
+            var that = done.Where(w => DateOnly.FromDateTime(w.LoggedAt) == date).ToList();
+            return new McpWeekDay(
+                date, that.Count, that.Sum(w => w.Sets),
+                that.SelectMany(w => w.Exercises).SelectMany(e => muscles.GetValueOrDefault(e) ?? []).Distinct().Order().ToList());
+        }).ToList();
+
+        return new McpWeekSummary(output.From, output.To, Shown(output.Current), Shown(output.Previous), output.Prs, output.Goal, days);
     }
 }

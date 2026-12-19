@@ -281,3 +281,7 @@
 .tool-use-plan { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; margin-left: auto; }
 /* Room between a card's header row (title + picker) and the figures under it. */
 .macro-figures { margin-top: 0.75rem; }
+
+/* What if (#305): the three inputs side by side, stacked on narrow cards. */
+.what-if-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr); gap: 1rem; align-items: start; }
+@media (max-width: 1024px) { .what-if-controls { grid-template-columns: minmax(0, 1fr); } }

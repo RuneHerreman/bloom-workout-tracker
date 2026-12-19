@@ -46,4 +46,25 @@ public sealed class FoodTools
 
         return log.Execute(new LogFoodItemsInput(items, on, eaten?.UtcDateTime), ct);
     }
+
+    [McpServerTool(Name = "what_if", ReadOnly = true), Description(
+        "Where will weight be if the user eats a steady number of kcal a day for some weeks, optionally with more or fewer training sessions? " +
+        "Gives weight per week with a range, the expenditure used (measured, or the formula when the estimate is off) and what changed sessions burn. " +
+        "Changes nothing: it does not set targets.")]
+    public static Task<ProjectWeightOutput> WhatIf(
+        IUseCase<ProjectWeightInput, ProjectWeightOutput> project,
+        [Description("Daily intake in kcal.")] int intakeKcal,
+        [Description("How many weeks ahead (1-52).")] int weeks = 8,
+        [Description("More or fewer sessions a week than now, such as [{kind: 'Running', sessionsPerWeek: 2}]; a negative number is fewer.")] TrainingChange[]? training = null,
+        CancellationToken ct = default) =>
+        project.Execute(new ProjectWeightInput(DateOnly.FromDateTime(DateTime.UtcNow), intakeKcal, weeks, training), ct);
+
+    [McpServerTool(Name = "log_water", Destructive = true, Idempotent = true), Description(
+        "Set the water drunk on a day, in millilitres. A day has one total, so this replaces the number: add to what get_food_day or the last answer said.")]
+    public static Task<SetWaterDayOutput> Water(
+        IUseCase<SetWaterDayInput, SetWaterDayOutput> water,
+        [Description("The day's total in millilitres.")] int ml,
+        [Description("yyyy-MM-dd; today when left out.")] string? date = null,
+        CancellationToken ct = default) =>
+        water.Execute(new SetWaterDayInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), ml), ct);
 }

@@ -73,7 +73,7 @@ public class LogWorkoutByName(
     }
 
     /// <summary>The limits the HTTP request has, with a reason the assistant can act on.</summary>
-    private static void Check(LogWorkoutByNameInput input)
+    internal static void Check(LogWorkoutByNameInput input)
     {
         Ensure(input.Exercises is { Count: > 0 and <= MaxExercises }, $"Give 1 to {MaxExercises} exercises.");
         Ensure(input.Name is null || input.Name.Trim().Length <= MaxNameLength, $"A name is at most {MaxNameLength} characters.");
@@ -98,7 +98,7 @@ public class LogWorkoutByName(
         }
     }
 
-    private static LoggedSetInput ToSet(ExerciseData exercise, NamedSetRequest set, int order)
+    internal static LoggedSetInput ToSet(ExerciseData exercise, NamedSetRequest set, int order)
     {
         var type = Enum.Parse<ExerciseType>(exercise.Type, ignoreCase: true);
         Ensure(type == ExerciseType.Cardio || set.Reps is not null, $"Say how many reps for {exercise.Name}.");

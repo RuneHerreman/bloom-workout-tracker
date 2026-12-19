@@ -102,6 +102,10 @@ public static class NutritionEndpoints
             .WithName(nameof(GetExpenditureController))
             .WithDescription("Estimated daily expenditure from your intake and weight trend, how sure it is, and weekly intake, expenditure and weight trend. Null when switched off.");
 
+        food.MapPost("/what-if", ProjectWeightController.Invoke)
+            .WithName(nameof(ProjectWeightController))
+            .WithDescription("Weight per week from a steady daily intake, with a range, the expenditure used and what changed training sessions burn. Writes nothing. Null when Nutrition is off.");
+
         food.MapGet("/energy-balance", GetEnergyBalanceController.Invoke)
             .WithName(nameof(GetEnergyBalanceController))
             .WithDescription("Burn, intake and balance per day with a verdict per week (date=any day of the last week, weeks=1-12). Null when switched off.");
