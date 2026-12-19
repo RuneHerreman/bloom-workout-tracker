@@ -46,4 +46,16 @@ public sealed class FoodTools
 
         return log.Execute(new LogFoodItemsInput(items, on, eaten?.UtcDateTime), ct);
     }
+
+    [McpServerTool(Name = "what_if", ReadOnly = true), Description(
+        "Where will weight be if the user eats a steady number of kcal a day for some weeks, optionally with more or fewer training sessions? " +
+        "Gives weight per week with a range, the expenditure used (measured, or the formula when the estimate is off) and what changed sessions burn. " +
+        "Changes nothing: it does not set targets.")]
+    public static Task<ProjectWeightOutput> WhatIf(
+        IUseCase<ProjectWeightInput, ProjectWeightOutput> project,
+        [Description("Daily intake in kcal.")] int intakeKcal,
+        [Description("How many weeks ahead (1-52).")] int weeks = 8,
+        [Description("More or fewer sessions a week than now, such as [{kind: 'Running', sessionsPerWeek: 2}]; a negative number is fewer.")] TrainingChange[]? training = null,
+        CancellationToken ct = default) =>
+        project.Execute(new ProjectWeightInput(DateOnly.FromDateTime(DateTime.UtcNow), intakeKcal, weeks, training), ct);
 }

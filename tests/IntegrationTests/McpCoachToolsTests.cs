@@ -110,4 +110,58 @@ public class McpCoachToolsTests(PostgresFixture db)
             (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { healthData = true } })).EnsureSuccessStatusCode();
         }
     }
+
+    [SkippableFact]
+    public async Task What_if_gives_weight_per_week_with_a_range_and_says_when_it_uses_the_formula()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        await Run(writer, "log_body_weight", new { weightKg = 80, date = DateTime.UtcNow.ToString("yyyy-MM-dd") });
+
+        (await session.PatchAsJsonAsync("/api/users/me/preferences", new { feedback = new { expenditureEstimate = false } })).EnsureSuccessStatusCode();
+        try
+        {
+            var projection = (await Run(writer, "what_if", new
+            {
+                intakeKcal = 2200,
+                weeks = 8,
+                training = new[] { new { kind = "Running", sessionsPerWeek = 2 } },
+            })).GetProperty("projection");
+
+            Assert.Equal("Formula", projection.GetProperty("expenditureSource").GetString());
+            Assert.Equal(9, projection.GetProperty("weeks").GetArrayLength());
+            var last = projection.GetProperty("weeks")[8];
+            Assert.True(last.GetProperty("lowKg").GetDouble() < last.GetProperty("weightKg").GetDouble());
+            Assert.True(last.GetProperty("highKg").GetDouble() > last.GetProperty("weightKg").GetDouble());
+            Assert.Contains(projection.GetProperty("training")[0].GetProperty("basis").GetString(), new[] { "Sessions", "MetEstimate" });
+            Assert.True(projection.GetProperty("training")[0].GetProperty("kcalPerSession").GetInt32() > 0);
+            Assert.Contains("formula", projection.GetProperty("rangeBasis").GetString());
+        }
+        finally
+        {
+            (await session.PatchAsJsonAsync("/api/users/me/preferences", new { feedback = new { expenditureEstimate = true } })).EnsureSuccessStatusCode();
+        }
+    }
+
+    [SkippableFact]
+    public async Task What_if_follows_the_nutrition_module()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var reader = await WithToken(factory, session, "read");
+        Assert.Contains("what_if", (await Tools(reader)).GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()));
+
+        (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { nutrition = false } })).EnsureSuccessStatusCode();
+        try
+        {
+            Assert.DoesNotContain("what_if", (await Tools(reader)).GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()));
+        }
+        finally
+        {
+            (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { nutrition = true } })).EnsureSuccessStatusCode();
+        }
+    }
 }

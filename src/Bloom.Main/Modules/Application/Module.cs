@@ -251,6 +251,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<CompletePlateInput, CompletePlateOutput>, CompletePlate>();
         services.AddScoped<IUseCase<GetFoodsGoingWithInput, GetFoodsGoingWithOutput>, GetFoodsGoingWith>();
         services.AddScoped<IUseCase<GetExpenditureInput, GetExpenditureOutput>, GetExpenditure>();
+        services.AddScoped<IUseCase<ProjectWeightInput, ProjectWeightOutput>, ProjectWeight>();
         services.AddScoped<IUseCase<GetEnergyBalanceInput, GetEnergyBalanceOutput>, GetEnergyBalance>();
         services.AddScoped<IUseCase<CopyFoodEntriesInput, CopyFoodEntriesOutput>, CopyFoodEntries>();
         services.AddScoped<IUseCase<CreateSavedMealInput, CreateSavedMealOutput>, CreateSavedMeal>();
