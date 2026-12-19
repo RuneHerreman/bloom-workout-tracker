@@ -82,8 +82,13 @@ public static class BloomMcp
         ["set_heart_rate_zones"] = Health,
         ["reset_heart_rate_zones"] = Health,
         ["confirm_set_heart_rate_peaks"] = ("Heart rate per set is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.SetHeartRate),
+        ["get_best_efforts"] = Cardio,
+        ["get_activity_best_efforts"] = Cardio,
+        ["get_splits"] = Cardio,
         ["get_vo2_max"] = ("The VO2 max estimate is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.Vo2MaxEstimate),
     };
+
+    private static (string, Func<UserPreferences, bool>) Cardio => ("Cardio & routes is turned off in Bloom's settings.", p => p.CardioModule);
 
     private static (string, Func<UserPreferences, bool>) Health => ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule);
 
@@ -107,6 +112,7 @@ public static class BloomMcp
             .WithTools<MealTools>()
             .WithTools<MacroTools>()
             .WithTools<HeartTools>()
+            .WithTools<RouteTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters

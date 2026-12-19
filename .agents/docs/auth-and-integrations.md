@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -53,6 +53,10 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   the per-set part is left out with Feedback → Heart rate per set off), `confirm_set_heart_rate_peaks` (write; saves the guess or the given peaks; also
   follows Heart rate per set), `get_vo2_max` (also Feedback → VO2 max estimate), `get_heart_rate_zones`, `set_heart_rate_zones` and
   `reset_heart_rate_zones` (write). No raw samples ever.
+- Best efforts and splits (`RouteTools`, #293, tested: `McpRouteToolsTests`, `RouteSplitsTests`), Cardio & routes-gated: `get_best_efforts` (`GetBestEfforts`, one record
+  per distance/duration: time, when, workout, times improved; optional sport), `get_activity_best_efforts` (`GetRouteBestEfforts`, one run's efforts with PR
+  flags) and `get_splits` (`GetRouteSplits`, new: per km pace, average heart rate and climb from the streams, the activity table's maths in `RouteSplits`).
+  Never polylines or points.
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,

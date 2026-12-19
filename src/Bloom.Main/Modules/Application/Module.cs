@@ -133,6 +133,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
+        services.AddScoped<IUseCase<GetRouteSplitsInput, GetRouteSplitsOutput>, GetRouteSplits>();
         services.AddScoped<IUseCase<SetRouteHeartRateGapFillInput, SetRouteHeartRateGapFillOutput>, SetRouteHeartRateGapFill>();
         services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES
