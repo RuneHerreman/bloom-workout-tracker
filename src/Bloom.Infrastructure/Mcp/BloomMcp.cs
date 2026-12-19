@@ -85,8 +85,15 @@ public static class BloomMcp
         ["get_best_efforts"] = Cardio,
         ["get_activity_best_efforts"] = Cardio,
         ["get_splits"] = Cardio,
+        ["get_series"] = InsightsOn,
+        ["get_workout_insight"] = InsightsOn,
+        ["list_insights"] = InsightsOn,
+        ["rate_insight"] = InsightsOn,
         ["get_vo2_max"] = ("The VO2 max estimate is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.Vo2MaxEstimate),
     };
+
+    private static (string, Func<UserPreferences, bool>) InsightsOn =>
+        ("Insights are turned off in Bloom's settings (or Training science is).", p => p.TrainingScienceModule && p.Insights);
 
     private static (string, Func<UserPreferences, bool>) Cardio => ("Cardio & routes is turned off in Bloom's settings.", p => p.CardioModule);
 
@@ -113,6 +120,7 @@ public static class BloomMcp
             .WithTools<MacroTools>()
             .WithTools<HeartTools>()
             .WithTools<RouteTools>()
+            .WithTools<InsightTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters
