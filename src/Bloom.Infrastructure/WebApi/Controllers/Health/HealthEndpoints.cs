@@ -27,6 +27,10 @@ public static class HealthEndpoints
             .WithName(nameof(GetSleepNightController))
             .WithDescription("The main sleep that ended on this morning, from the preferred source, with its stages over time. Null when nothing was recorded.");
 
+        healthGroup.MapGet("/sleep-timing", GetSleepTimingController.Invoke)
+            .WithName(nameof(GetSleepTimingController))
+            .WithDescription("How regular sleep is (Sleep Regularity Index over the last 14 nights, its 14-day trend and the person's own 60-day mean) and social jetlag over the last 4 weeks. Null when Sleep timing or Health data are switched off.");
+
         healthGroup.MapGet("/readiness", GetReadinessController.Invoke)
             .WithName(nameof(GetReadinessController))
             .WithDescription("HRV, resting heart rate and sleep over the last 7 days against your own normal range, with the reasons. Null when Training science, Health data or the Readiness card is off.");
