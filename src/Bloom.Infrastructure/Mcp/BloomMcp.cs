@@ -32,12 +32,14 @@ public static class BloomMcp
 
     public static IServiceCollection AddBloomMcp(this IServiceCollection services)
     {
+        services.AddScoped<Deletions>();
         services.AddMcpServer()
             .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
             .WithTools<FoodTools>()
             .WithTools<WorkoutTools>()
             .WithTools<HealthTools>()
             .WithTools<WriteTools>()
+            .WithTools<DeleteTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters
