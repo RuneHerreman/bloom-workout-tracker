@@ -263,4 +263,93 @@ public class McpCoachToolsTests(PostgresFixture db)
 
         Assert.Equal(7, week.GetProperty("days").GetArrayLength());
     }
+
+    [SkippableFact]
+    public async Task A_workout_is_edited_and_finished_without_touching_its_sets()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        var logged = await Run(writer, "log_workout", new
+        {
+            name = "Typo day",
+            at = "2020-03-03T10:00:00Z",
+            exercises = new[] { new { exercise = "Bench Press", sets = new[] { new { reps = 5, weight = 60 } } } },
+        });
+        var id = logged.GetProperty("workoutId").GetGuid();
+
+        var edited = await Run(writer, "edit_workout", new { workoutId = id, name = "Chest day", note = "felt strong" });
+        Assert.Equal("Chest day", edited.GetProperty("name").GetString());
+        var finished = await Run(writer, "finish_workout", new { workoutId = id, sessionRpe = 7 });
+        Assert.Equal(7, finished.GetProperty("sessionRpe").GetInt32());
+        Assert.Equal("felt strong", finished.GetProperty("note").GetString());
+
+        var workout = await Run(writer, "get_workout", new { id });
+        Assert.Contains("Bench Press", workout.ToString());
+    }
+
+    [SkippableFact]
+    public async Task A_template_becomes_a_program_and_a_goal_is_set_and_archived()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+
+        var saved = await Run(writer, "save_template", new
+        {
+            name = "Mcp push",
+            exercises = new[] { new { exercise = "Bench Press", sets = new[] { new { reps = 8 }, new { reps = 8 } } } },
+        });
+        Assert.True(saved.TryGetProperty("templateId", out var templateId) && templateId.ValueKind == JsonValueKind.String, saved.ToString());
+
+        var program = await Run(writer, "save_program", new { name = "Mcp plan", days = new[] { new { weekday = "Monday", template = "Mcp push" } } });
+        var programId = program.GetProperty("program").GetProperty("id").GetGuid();
+        await Run(writer, "start_program", new { programId, startDate = "2030-01-07", repeats = true });
+        Assert.Contains("Mcp plan", (await Run(writer, "list_programs", new { })).ToString());
+
+        var goal = await Run(writer, "create_goal", new { kind = "Frequency", target = 3, periods = 4 });
+        var goalId = goal.GetProperty("id").GetGuid();
+        await Run(writer, "archive_goal", new { goalId });
+
+        var unclear = await Call(writer, "tools/call", new { name = "save_program", arguments = new { name = "Bad", days = new[] { new { weekday = "Friday", template = "No such template" } } } });
+        Assert.True(unclear.GetProperty("isError").GetBoolean());
+    }
+
+    [SkippableFact]
+    public async Task A_food_entry_and_a_food_can_be_changed()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        await Run(writer, "log_food", new { date = "2020-04-04", items = new[] { new { name = "Mcp bar", kcal = 200 } } });
+        var entry = (await Run(writer, "get_food_day", new { date = "2020-04-04" })).GetProperty("day").GetProperty("entries")[0].GetProperty("id").GetGuid();
+
+        var updated = await Run(writer, "update_food_entry", new { date = "2020-04-04", entryId = entry, name = "Mcp bar (big)" });
+
+        Assert.Contains("Mcp bar (big)", updated.ToString());
+    }
+
+    [SkippableFact]
+    public async Task A_read_token_cannot_use_the_new_write_tools()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var reader = await WithToken(factory, session, "read");
+
+        foreach (var (tool, arguments) in new (string, object)[]
+        {
+            ("edit_workout", new { workoutId = Guid.NewGuid(), name = "x" }),
+            ("check_in", new { fatigue = 3, sleepQuality = 3, soreness = 3, stress = 3, mood = 3 }),
+            ("create_goal", new { kind = "Frequency", target = 3 }),
+            ("save_template", new { name = "x", exercises = Array.Empty<object>() }),
+        })
+        {
+            var refused = await Call(reader, "tools/call", new { name = tool, arguments });
+            Assert.True(refused.GetProperty("isError").GetBoolean(), tool);
+        }
+    }
 }

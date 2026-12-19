@@ -25,6 +25,17 @@ public static class BloomMcp
         ["search_my_foods"] = Nutrition,
         ["log_food"] = Nutrition,
         ["what_if"] = Nutrition,
+        ["create_goal"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["extend_goal"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["archive_goal"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["save_program"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
+        ["start_program"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
+        ["move_program_workout"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
+        ["check_in"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
+        ["suggest_weight"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
+        ["update_food_entry"] = Nutrition,
+        ["update_food"] = Nutrition,
+        ["delete_food"] = Nutrition,
         ["get_goals"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
         ["delete_goal"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
         ["get_training_load"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
@@ -53,6 +64,7 @@ public static class BloomMcp
             .WithTools<WriteTools>()
             .WithTools<DeleteTools>()
             .WithTools<CoachTools>()
+            .WithTools<ManageTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters

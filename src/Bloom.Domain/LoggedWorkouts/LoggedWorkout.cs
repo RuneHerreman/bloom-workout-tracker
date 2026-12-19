@@ -154,6 +154,25 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return (last.ExerciseId, set);
     }
 
+    /// <summary>
+    /// Changes what is written on the workout and when it was done; what is left out (null) stays. An empty note clears it.
+    /// Returns whether anything changed.
+    /// </summary>
+    public bool Edit(string? name, string? note, DateTime? loggedAt)
+    {
+        var newName = string.IsNullOrWhiteSpace(name) ? Name : name.Trim();
+        var newNote = note is null ? Note : string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        var newAt = loggedAt ?? LoggedAt;
+        if (newName == Name && newNote == Note && newAt == LoggedAt) return false;
+
+        Name = newName;
+        Note = newNote;
+        LoggedAt = newAt;
+        ValidateState();
+        RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
+        return true;
+    }
+
     /// <summary>Rates the whole session (null clears the rating). Returns whether anything changed.</summary>
     public bool RateSession(SessionRpe? sessionRpe)
     {

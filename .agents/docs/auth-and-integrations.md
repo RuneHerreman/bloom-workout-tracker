@@ -20,7 +20,10 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   (`WriteTools`), `log_food` (#132). An unclear name logs nothing and returns candidates.
 - Coach reads (`CoachTools`, #287): goals, training load, insights, year in review, lift and race predictions, templates, programs;
   each follows its module (Goals, Training science, Insights, Predictions, Programs). `log_water` follows Nutrition.
-- Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
+- Changes by name (`ManageTools`, #287/#288): `edit_workout`, `finish_workout`, `check_in`, `suggest_weight`, goals (create/extend/archive),
+  templates and programs (`save_template`, `save_program`, `start_program`, `move_program_workout`), `update_food_entry`, `update_food`,
+  `update_custom_exercise`, `get_period_summary`. Names that are unclear change nothing and return the candidates; each follows its module.
+- Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
   in memory, so one instance or session affinity). Tests talk to it with the initialize handshake (`McpTestClient`).

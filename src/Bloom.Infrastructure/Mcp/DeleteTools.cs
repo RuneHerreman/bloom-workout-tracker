@@ -167,4 +167,18 @@ public sealed class DeleteTools
         deletions.Run(server, "exercise", exerciseId.ToString("N"), confirm,
             async () => (await find.Execute(new FindExerciseByIdInput(exerciseId), ct)).Exercise.Name,
             () => delete.Execute(new DeleteCustomExerciseInput(exerciseId), ct), ct);
+
+    [McpServerTool(Name = "delete_food", Destructive = true), Description("Delete one of the user's own foods. Entries logged from it stay, with the values they had." + Intro)]
+    public static Task<McpDeletion> Food(
+        McpServer server,
+        IUseCase<ListFoodsInput, ListFoodsOutput> list,
+        IUseCase<DeleteFoodInput> delete,
+        Deletions deletions,
+        [Description("The food's id, from search_my_foods.")] Guid foodId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default) =>
+        deletions.Run(server, "food", foodId.ToString("N"), confirm,
+            async () => (await list.Execute(new ListFoodsInput(), ct)).Foods.FirstOrDefault(f => f.Id == foodId)?.Name
+                ?? throw new McpException("Nothing of yours has that id."),
+            () => delete.Execute(new DeleteFoodInput(foodId), ct), ct);
 }
