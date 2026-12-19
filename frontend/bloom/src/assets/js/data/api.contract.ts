@@ -253,6 +253,7 @@ export type ApiContract = [
     Assert<Fits<Wire<S["LiftPredictionDay"]>, Loose<T14.LiftPredictionDay>>>,
     Assert<Fits<Wire<S["LiftPredictionData"]>, Loose<T14.LiftPredictionData>>>,
     Assert<Fits<Wire<S["GetLiftPredictionOutput"]>, Loose<T14.GetLiftPredictionOutput>>>,
+    Assert<Fits<Wire<S["CriticalSpeedData"]>, Loose<T14.CriticalSpeedData>>>,
     Assert<Fits<Wire<S["AccessTokenData"]>, Loose<T15.AccessTokenData>>>,
     Assert<Fits<T15.CreateAccessTokenBody, Wire<S["CreateAccessTokenBody"]>>>,
     Assert<Fits<Wire<S["CreateAccessTokenResponse"]>, Loose<T15.CreateAccessTokenResponse>>>,
