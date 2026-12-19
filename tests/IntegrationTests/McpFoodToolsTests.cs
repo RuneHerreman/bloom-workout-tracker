@@ -55,6 +55,9 @@ public class McpFoodToolsTests(PostgresFixture db)
         var food = await session.PostAsJsonAsync("/api/food/foods", new { name = word, per100G = new { kcal = 380, proteinG = 13, carbsG = 60, fatG = 7 } });
         food.EnsureSuccessStatusCode();
         const string date = "2020-04-06";
+        // Off by default: hidden and refused with the reason, like every switched-off tool.
+        var off = await Call(reader, "tools/call", new { name = "describe_meal", arguments = new { text = $"200 g {word}", date } });
+        Assert.Contains("Describe a meal is turned off", off.GetProperty("content")[0].GetProperty("text").GetString());
         (await session.PatchAsJsonAsync("/api/users/me/preferences", new { loggingAids = new { describeMeal = true } })).EnsureSuccessStatusCode();
         try
         {
@@ -159,7 +162,6 @@ public class McpFoodToolsTests(PostgresFixture db)
     }
 
     [SkippableTheory]
-    [InlineData("describe_meal")]
     [InlineData("copy_food")]
     [InlineData("complete_plate")]
     [InlineData("suggest_meal")]

@@ -47,7 +47,7 @@ public static class BloomMcp
         ["list_programs"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
         ["delete_program"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
         ["log_water"] = Nutrition,
-        ["describe_meal"] = Nutrition,
+        ["describe_meal"] = ("Describe a meal is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.DescribeMeal),
         ["copy_food"] = Nutrition,
         ["complete_plate"] = Nutrition,
         ["suggest_meal"] = Nutrition,
