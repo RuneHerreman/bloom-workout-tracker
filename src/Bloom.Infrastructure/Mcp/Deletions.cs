@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using Bloom.Application.Contracts.Ports;
 using Microsoft.AspNetCore.DataProtection;
 using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace Bloom.Infrastructure.Mcp;
 
@@ -38,17 +40,51 @@ public sealed class Deletions(IDataProtectionProvider provider, ICurrentUser cur
         throw new McpException("That confirm code is not for this item or has expired. Call again without confirm to get a new one; nothing was deleted.");
     }
 
-    /// <summary>The first call shows <paramref name="willDelete"/> and a code; the second, with the code, runs <paramref name="delete"/>.</summary>
-    public async Task<McpDeletion> Run(string kind, string key, string? confirm, Func<Task<string>> willDelete, Func<Task> delete)
+    /// <summary>
+    /// The first call shows <paramref name="willDelete"/> and a code; the second, with the code, runs <paramref name="delete"/>.
+    /// A client that can ask the user (elicitation) gets a yes/no dialog instead and deletes in one call on yes; one that can't,
+    /// or that fails to answer, gets the two calls.
+    /// </summary>
+    public async Task<McpDeletion> Run(McpServer server, string kind, string key, string? confirm, Func<Task<string>> willDelete, Func<Task> delete, CancellationToken ct)
     {
-        if (confirm is null)
+        if (confirm is not null)
         {
-            var what = await willDelete();
-            return new McpDeletion(false, "Nothing is deleted yet. Show the user what goes and, once they say yes, call again with confirm.", what, Issue(kind, key));
+            Check(kind, key, confirm);
+            await delete();
+            return new McpDeletion(true, "Deleted.");
         }
 
-        Check(kind, key, confirm);
-        await delete();
-        return new McpDeletion(true, "Deleted.");
+        var what = await willDelete();
+        if (server.ClientCapabilities?.Elicitation is not null)
+        {
+            ElicitResult? answer = null;
+            try
+            {
+                answer = await server.ElicitAsync(new ElicitRequestParams
+                {
+                    Message = $"Delete {what}? This cannot be undone.",
+                    RequestedSchema = new ElicitRequestParams.RequestSchema
+                    {
+                        Properties = { ["confirm"] = new ElicitRequestParams.BooleanSchema { Title = "Delete it", Default = false } },
+                    },
+                }, ct);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or McpException)
+            {
+                // The client said it could and could not: fall back to the two calls.
+            }
+
+            if (answer is not null)
+            {
+                if (answer.IsAccepted && answer.Content?.TryGetValue("confirm", out var yes) == true && yes.ValueKind == System.Text.Json.JsonValueKind.True)
+                {
+                    await delete();
+                    return new McpDeletion(true, "Deleted.", what);
+                }
+                return new McpDeletion(false, "The user said no. Nothing was deleted.", what);
+            }
+        }
+
+        return new McpDeletion(false, "Nothing is deleted yet. Show the user what goes and, once they say yes, call again with confirm.", what, Issue(kind, key));
     }
 }

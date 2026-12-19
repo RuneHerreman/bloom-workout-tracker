@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 namespace IntegrationTests;
 
@@ -108,5 +110,49 @@ public class McpDeleteToolsTests(PostgresFixture db)
 
         Assert.True(refused.GetProperty("isError").GetBoolean());
         Assert.Contains("write scope", refused.GetProperty("content")[0].GetProperty("text").GetString());
+    }
+
+    private static async Task<McpClient> ClientThatAnswers(HttpClient http, string answer, List<string> asked)
+    {
+        var transport = new HttpClientTransport(new HttpClientTransportOptions { Endpoint = new Uri(http.BaseAddress!, "/api/mcp") }, http, ownsHttpClient: false);
+        return await McpClient.CreateAsync(transport, new McpClientOptions
+        {
+            Capabilities = new ClientCapabilities { Elicitation = new ElicitationCapability { Form = new FormElicitationCapability() } },
+            Handlers = new McpClientHandlers
+            {
+                ElicitationHandler = (request, _) =>
+                {
+                    asked.Add(request!.Message);
+                    return ValueTask.FromResult(new ElicitResult
+                    {
+                        Action = answer == "cancel" ? "cancel" : "accept",
+                        Content = answer == "cancel" ? null : new Dictionary<string, JsonElement> { ["confirm"] = JsonSerializer.SerializeToElement(answer == "yes") },
+                    });
+                },
+            },
+        });
+    }
+
+    [SkippableTheory]
+    [InlineData("yes", true)]
+    [InlineData("no", false)]
+    [InlineData("cancel", false)]
+    public async Task A_client_that_can_ask_gets_a_yes_no_dialog_and_deletes_in_one_call(string answer, bool deleted)
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        var id = await LogWorkout(writer);
+        var asked = new List<string>();
+        await using var client = await ClientThatAnswers(writer, answer, asked);
+
+        var result = await client.CallToolAsync("delete_workout", new Dictionary<string, object?> { ["workoutId"] = id });
+
+        Assert.Single(asked);
+        Assert.Contains("1 sets", asked[0]);
+        var body = JsonElement.Parse(((TextContentBlock)result.Content[0]).Text);
+        Assert.Equal(deleted, body.GetProperty("deleted").GetBoolean());
+        Assert.Equal(deleted ? HttpStatusCode.NotFound : HttpStatusCode.OK, (await session.GetAsync($"/api/logs/{id}")).StatusCode);
     }
 }

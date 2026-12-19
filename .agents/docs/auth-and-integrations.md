@@ -11,7 +11,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 
 
 ## MCP server **(tested: `McpFoodTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
-- `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateless), with a personal access token only. Tools are driving
+- `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
 - Reads: workouts, exercise history, records, exercise search (`WorkoutTools`), body log, health data, weekly summary
@@ -19,8 +19,9 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Writes: `log_workout`, `log_sets` (onto a workout, today's by default), `undo_last_set`, `log_body_weight`, `add_workout_note`
   (`WriteTools`), `log_food` (#132). An unclear name logs nothing and returns candidates.
 - Deletes (`DeleteTools`, #288): two calls. Without `confirm` nothing goes and the answer shows what would, with a code
-  (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. Elicitation (a real yes/no
-  dialog) needs a stateful server, so it waits.
+  (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
+  dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
+  in memory, so one instance or session affinity). Tests talk to it with the initialize handshake (`McpTestClient`).
 - `get_readiness` follows Health data; `what_if` (`ProjectWeight`, #303/#304) follows Nutrition and says when it used the formula.
 - A tool of a module that can be off goes in `BloomMcp.Gated`: hidden and refused. Figures inside a summary follow the
   module and "hide sensitive numbers" settings like the review page does.

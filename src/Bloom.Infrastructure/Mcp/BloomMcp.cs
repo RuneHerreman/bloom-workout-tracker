@@ -35,7 +35,7 @@ public static class BloomMcp
     {
         services.AddScoped<Deletions>();
         services.AddMcpServer()
-            .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
+            .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateful)
             .WithTools<FoodTools>()
             .WithTools<WorkoutTools>()
             .WithTools<HealthTools>()
