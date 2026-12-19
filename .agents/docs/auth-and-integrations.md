@@ -10,30 +10,96 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `McpAppsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
 - Reads: workouts, exercise history, records, exercise search (`WorkoutTools`), body log, health data, weekly summary
   (`HealthTools`), food (`FoodTools`).
 - Writes: `log_workout`, `log_sets` (onto a workout, today's by default), `undo_last_set`, `log_body_weight`, `add_workout_note`
-  (`WriteTools`), `log_food` (#132). An unclear name logs nothing and returns candidates.
+  (`WriteTools`), `log_food` (#132). An unclear name logs nothing and returns candidates. `log_sets` keeps the order sets were
+  done (`LoggedWorkout.NextSlot`/`AddSets`): onto the last exercise when it's the same, else a new exercise at the end, so
+  bench, squat, bench is three exercises and `undo_last_set` (last set of the last exercise) always takes the newest set **(tested)**.
 - Coach reads (`CoachTools`, #287): goals, training load, insights, year in review, lift and race predictions, templates, programs;
   each follows its module (Goals, Training science, Insights, Predictions, Programs). `log_water` follows Nutrition.
 - Changes by name (`ManageTools`, #287/#288): `edit_workout`, `finish_workout`, `check_in`, `suggest_weight`, goals (create/extend/archive),
   templates and programs (`save_template`, `save_program`, `start_program`, `move_program_workout`), `update_food_entry`, `update_food`,
   `update_custom_exercise`, `get_period_summary`. Names that are unclear change nothing and return the candidates; each follows its module.
+- Food by talking (`FoodTools`, #289, tested: `McpFoodToolsTests`), all Nutrition-gated: `describe_meal` (`ParseMealText`, logs nothing; also needs
+  Logging aids → Describe a meal, else empty), `copy_food` (`CopyFoodEntries`: a day, or one meal picked by time window or entry ids),
+  `complete_plate` / `suggest_meal` (`CompletePlate`, `GetNextMeal`, `SuggestNextMeal`, `GetUsualMeals`, `GetFoodsGoingWith`; follow Food suggestions),
+  `close_food_day` (`SetFoodDayStatus`, marks the expenditure stale), `get_nutrients`, `search_food_database` (read, name or barcode) and
+  `save_database_food` (write; saves a found product so `log_food` can use its foodId). Describing and searching never log or save.
+- Meals and recipes by talking (`MealTools`, #290, tested: `McpMealToolsTests`, `MealsByTalkingTests`, `MealTuningTests`), all Nutrition-gated, through
+  the food page's own saved-meal and recipe use cases: `save_recipe` / `save_meal` (`SaveRecipe`, `SaveMeal`; ingredients by foodId or name, resolved
+  like `log_food` (`FoodNames`), grams or a portion of the food, else last time's amount; an unclear name or amount saves nothing and returns the
+  candidates; with an id they replace what an existing one holds), `scale_meal` (`ScaleMeal`: a factor, or a recipe's servings so a serving stays
+  the same), `swap_ingredient` (`SwapIngredient`: the new food at the same kcal, then the ingredient richest in the kept macro makes up the
+  difference; says what changed and the kcal/macro difference), `fit_meal` (`FitMeal`, read: amounts of the user's foods for given macros or
+  what is left of the day, saves nothing; also follows Feedback → Meal ideas) and `log_meal` (`LogMealOnDays`: a saved meal or recipe on the
+  days asked). The maths is pure in `MealTuning` (bounded least squares for the fit, the swap rule). No meal plan is stored: a 'plan' is
+  `log_meal` on days, a shopping list stays in the chat. Changing a meal or recipe never touches entries already logged.
+- Macros by talking (`MacroTools`, #291, tested: `McpMacroToolsTests`), through the macro page's use cases, no new logic: `get_check_in` (read; the waiting
+  check-in's proposal next to the current targets, with `why`: expenditure, weight trend, goal rate, limit or floor), `run_check_in`, `answer_check_in`
+  (accept, optionally with own figures, or skip; says the targets before and after), `get_energy_balance` and `get_expenditure` (read),
+  `set_nutrition_goal` (`kgPerWeek` is turned into % of the trend weight; then this week's check-in is worked out and **accepted, so the targets change**
+  from today on and the answer lists what changed; `applyTargets: false` only shows the proposal; with the check-in off or already answered this week the
+  targets stay), `set_nutrition_targets` and `set_nutrient_targets` (replaces the user's own nutrient targets). Gates: the check-in tools follow
+  Feedback → Weekly check-in, `get_energy_balance` Energy balance, `get_expenditure` Expenditure estimate; the setters follow Nutrition. All take an
+  optional local `today`/`from`.
+- Heart and sleep (`HeartTools`, #292, tested: `McpHeartToolsTests`, `GetWorkoutSetHeartRateTests`), Health data-gated: `get_sleep_night` (stages joined,
+  minutes after falling asleep), `get_heart_rate_day` (per five minutes), `get_workout_heart_rate` (curve per five minutes plus, per set, the peak and the
+  average of the 40 s around it; a set's peak is the confirmed one, else Bloom's guess, `GetWorkoutSetHeartRate`, the logbook's peak rules ported;
+  the per-set part is left out with Feedback → Heart rate per set off), `confirm_set_heart_rate_peaks` (write; saves the guess or the given peaks; also
+  follows Heart rate per set), `get_vo2_max` (also Feedback → VO2 max estimate), `get_heart_rate_zones`, `set_heart_rate_zones` and
+  `reset_heart_rate_zones` (write). No raw samples ever.
+- Best efforts and splits (`RouteTools`, #293, tested: `McpRouteToolsTests`, `RouteSplitsTests`), Cardio & routes-gated: `get_best_efforts` (`GetBestEfforts`, one record
+  per distance/duration: time, when, workout, times improved; optional sport), `get_activity_best_efforts` (`GetRouteBestEfforts`, one run's efforts with PR
+  flags) and `get_splits` (`GetRouteSplits`, new: per km pace, average heart rate and climb from the streams, the activity table's maths in `RouteSplits`).
+  Never polylines or points.
+- Series, a workout's insight and rating insights (`InsightTools`, #294, tested: `McpInsightToolsTests`), gated by Training science and Feedback → Insights:
+  `get_series` (kind lift / muscle / training / cardio through the Insights pages' `GetLiftSeries`, `GetMuscleSeries`, `GetTrainingSeries`, `GetCardioSeries`; the last
+  year by default; per day or session up to 90 days, weekly up to ~2 years, monthly beyond, a lift's sessions rolled up per week; an unclear lift, activity or
+  body area returns the candidates; cardio also needs Cardio), `get_workout_insight` (`GetWorkoutInsight`, what the session page shows), `list_insights`
+  (`GetAssociations` without the days behind each) and `rate_insight` (write; `SaveInsightFeedback`: `down` is the app's thumbs-down `useful = false`, `up`,
+  `none` takes it back; `dismiss` also hides it, needs the insight to be shown right now, leaving it out shows it again).
+- Gear, shared templates, imports, the leaderboard and settings (`SetupTools`, #295, tested: `McpSetupToolsTests`), all through existing use cases: `get_gear`, `update_gear`
+  (add / retire / rename / icon; a name can be part of the item's; unclear or several matches change nothing and return the gear; retiring takes it off the list only, the workouts
+  keep the name so its history stays; rename goes through `RenameUserGear`), `import_template` (the shared file's JSON text, `ImportSharedTemplate`, `preview` saves nothing),
+  `list_imports` and `undo_import` (in `DeleteTools`: two calls through `Deletions`), `get_leaderboard` (Leaderboard-gated; usernames and totals only), `get_settings` and
+  `change_setting` (write; `UpdateUserPreferences`, one setting by its camelCase `PreferenceChanges` name or `showOnLeaderboard`; scalar settings only, the lists on the dashboard stay in the app;
+  answers old → new; an unknown name changes nothing and returns near names). Passwords, tokens and connected sources are not settings and stay in the app **(tested)**.
+- Find and compare (`WorkoutTools`, #296, tested: `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`), ungated reads of the user's own log: `find_workout`
+  (`FindWorkoutByDescription`: words of the name, note or exercise names, an exercise by name, a weight, a distance within a tenth, dates; every given thing must fit;
+  with a weight the earliest workout comes first, else the newest; nothing fitting says so and lists the nearest by how much of it fits; an unclear exercise returns
+  the candidates and searches nothing) and `compare` (two workouts, `CompareWorkouts`: per exercise sets, top set, e1RM and volume side by side with the change; or two periods,
+  `ComparePeriods` on `GetPeriodSummary`: figures side by side with the change and percentage; one pair or the other).
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
-  in memory, so one instance or session affinity). Tests talk to it with the initialize handshake (`McpTestClient`).
-- `get_readiness` follows Health data; `what_if` (`ProjectWeight`, #303/#304) follows Nutrition and says when it used the formula.
+  in memory, so one instance or session affinity; a restart or deploy drops open sessions and clients reconnect). Tests talk to
+  it with the initialize handshake (`McpTestClient`).
+- Errors: the call filter uses `BloomExceptionHandler.Classify`, the table the web API answers with, so the assistant hears
+  the app's words; a 404 (not found or not yours) is "Nothing of yours has that id." Add a new exception there, not in `BloomMcp`.
+- `get_up_next` (`GetUpNext`, the dashboard card's answer, #301) and `plan_week` (`PlanWeek`) follow Training science. `plan_week` spreads
+  the sessions still needed for the weekly goal (`User.ActiveDays`, Monday to Sunday) over the days left: each on the earliest day a template's
+  muscles are rested by (noon UTC, or now for today), picked like Up next with the planned sessions counted as trained; low readiness
+  (`GetSessionReadiness`) puts the first one a day later when the week leaves room; an unreachable goal is said plainly. Without a goal
+  (Goals off or `ActiveDays` 0) only the next session **(tested: `PlanWeekTests`)**.
+- `get_readiness` follows Training science (like the readiness card); `what_if` (`ProjectWeight`, #303/#304) follows Nutrition and says when it used the formula.
 - A tool of a module that can be off goes in `BloomMcp.Gated`: hidden and refused. Figures inside a summary follow the
   module and "hide sensitive numbers" settings like the review page does.
 - Answers are compact (summaries first, `get_workout` for the sets) and never carry GPS tracks.
-- `bloom://today` (`TodayResource`) is one resource of what the user stands on today; parts of an off module are null. Four prompts
-  (`CoachPrompts`) only name the tools to use; the meal prompt follows Nutrition. Elicitation for deletes, Up next and widgets
-  wait for the delete tools, Up next and `log_sets` (#288, #297, #287).
+- `bloom://today` (`TodayResource`) is one resource of what the user stands on today, Up next included; parts of an off module are null. Four prompts
+  (`CoachPrompts`) only name the tools to use; the meal prompt follows Nutrition.
+- MCP Apps widgets (`McpApps`, #308, tested: `McpAppsTests`; spec: ext-apps 2026-01-26): `ui://bloom/set-logger` (`log_sets`), `ui://bloom/readiness`
+  (`get_readiness`) and `ui://bloom/week` (`get_weekly_summary`), mime `text/html;profile=mcp-app`. A tool links its widget with
+  `[McpMeta("ui", ...)]` (`_meta.ui.resourceUri`) plus the legacy flat `ui/resourceUri` key; the call filter copies `_meta.ui` onto the result.
+  The content stays the same JSON text, so clients without MCP Apps see no change. Pages are the files in `Mcp/Apps` (embedded), with
+  `widget.css` (Bloom's colours, light/dark by `prefers-color-scheme` or the host's theme) and `bridge.js` (the postMessage JSON-RPC:
+  `ui/initialize`, tool result, `tools/call`, size changes) put inline when served: no network, no external scripts or fonts. Widgets only
+  call tools through the host (the set logger: `get_workout`, `log_sets`; a read-only token gets the call filter's "can only read"), never the API.
+  A widget of a gated tool is gated too (`GatedResources`: not listed, reading it says why). English only.
 - How to connect a client is on the in-app API reference (`/docs/api`, "AI assistants").
 
 ## Signing in and resetting a password **(tested: `PasswordResetTests`, `PasswordResetApiTests`, `e2e/password-reset.spec.ts`)**

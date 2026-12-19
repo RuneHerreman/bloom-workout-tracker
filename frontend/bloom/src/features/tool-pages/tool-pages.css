@@ -283,5 +283,6 @@
 .macro-figures { margin-top: 0.75rem; }
 
 /* What if (#305): the three inputs side by side, stacked on narrow cards. */
-.what-if-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr); gap: 1rem; align-items: start; }
-@media (max-width: 1024px) { .what-if-controls { grid-template-columns: minmax(0, 1fr); } }
+.what-if-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 1rem; align-items: start; }
+@media (max-width: 1500px) { .what-if-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .what-if-controls { grid-template-columns: minmax(0, 1fr); } }

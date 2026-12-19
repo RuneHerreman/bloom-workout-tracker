@@ -37,8 +37,20 @@ const CS_REFERENCES: typeof REFERENCES = [
     { text: "Smyth B., Muniz-Pumares D. (2020). Calculation of critical speed from raw training data in recreational marathon runners. Med Sci Sports Exerc 52:2637–2645.", url: "https://uhra.herts.ac.uk/id/eprint/8225/1/Calculation_of_Critical_Speed_from_Raw_Training.96275.pdf" },
 ];
 
+const PEER_REFERENCES: typeof REFERENCES = [
+    { text: "Cooper Institute, VO2 max percentile norms by age and sex (as published in Garmin owner manuals, VO2 Max. Standard Ratings).", url: "https://www8.garmin.com/manuals/webhelp/edge530/EN-US/GUID-1FBCCD9E-19E1-4E4C-BD60-1793B5B97EB3.html" },
+];
+
 const VO2_REFERENCES: typeof REFERENCES = [
     { text: "Daniels J., Gilbert J. (1979). Oxygen Power: Performance Tables for Distance Runners." },
+];
+
+const RECOVERY_REFERENCES: typeof REFERENCES = [
+    { text: "Sousa et al. (2024). The importance of recovery in resistance training microcycle construction. J Hum Kinet 91:205–223.", url: "https://pubmed.ncbi.nlm.nih.gov/38689583/" },
+    { text: "Morán-Navarro R. et al. (2017). Time course of recovery following resistance training leading or not to failure. Eur J Appl Physiol 117:2387–2399.", url: "https://pubmed.ncbi.nlm.nih.gov/28965198/" },
+    { text: "Refalo M.C. et al. (2023). Influence of resistance training proximity-to-failure, determined by repetitions-in-reserve, on neuromuscular fatigue in resistance-trained males and females. Sports Med Open 9:10.", url: "https://link.springer.com/article/10.1186/s40798-023-00554-y" },
+    { text: "Robinson Z.P. et al. (2025). The effect of resistance training proximity to failure on muscular adaptations and longitudinal fatigue in trained men. Int J Strength Cond 5(1).", url: "https://journal.iusca.org/index.php/Journal/article/view/393" },
+    { text: "Pelland J.C. et al. (2024). The resistance training dose-response: meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gain. SportRxiv preprint.", url: "https://sportrxiv.org/index.php/server/preprint/view/460" },
 ];
 
 function Formula({ text, label }: { text: string; label: string }) {
@@ -62,9 +74,10 @@ function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const nutrition = useFeature("nutrition");
     const health = useFeature("healthData");
-    const { insights, predictions, vo2MaxEstimate, sleepTiming } = usePreferences().preferences.feedback;
+    const { insights, predictions, vo2MaxEstimate, sleepTiming, peerComparison } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
     const cardio = useFeature("cardio");
+    const peers = cardio && peerComparison;
     const { data: cs } = useLoad(enabled && predictions && cardio ? "critical-speed" : null, getCriticalSpeed);
     if (!enabled) return <ModuleOffPage title={t("Training science")} />;
 
@@ -74,8 +87,10 @@ function MethodsPage() {
         ["fitness", t("Fitness, fatigue and form")],
         ["ramp", t("How fast it changes")],
         ["trimp", t("Cardio load (TRIMP)")],
+        ["recovery", t("Muscle recovery")],
         ...(insights ? [["change-noise", t("Normal range")] as const] : []),
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
+        ...(peers ? [["peer-norms", t("Compared with others")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(health && sleepTiming ? [["sleep-timing", t("Sleep timing")] as const] : []),
@@ -127,6 +142,21 @@ function MethodsPage() {
                 <p>{t("Used otherwise, with your")}{" "}<Link to="/profile/body#zones">{t("heart-rate zones")}</Link>.</p>
                 <Formula label={t("Edwards TRIMP formula")} text={t("zone 1 min × 1 + zone 2 min × 2 + zone 3 min × 3 + zone 4 min × 4 + zone 5 min × 5")} />
             </section>
+            <section id="recovery">
+                <SectionHeader title={t("Muscle recovery")} />
+                <p>{t("How long a muscle needs after a session, in hours, from how much it did and how close to failure. Up next waits until a template's muscles are rested.")}</p>
+                <Formula label={t("Muscle recovery formula")} text={t("sets   = sets as a main muscle + ½ × sets as a helper\nhours  = 36 when sets ≤ 3 and every set had 3+ reps in reserve\n       = 48 + 3 per set over 4 (at most +12)\n            + 12 at 1 rep in reserve or fewer\n       + 6 after a lower-body compound\n       at most 60\nFaster × 0.75, Slower × 1.25")} />
+                <p>{t("2 sets of curls with 3 reps in reserve: biceps are rested after 36 h. 6 sets of squats to 1 rep in reserve: quads after 60 h.")}</p>
+                <ul>
+                    <li><b>{t("About 48 hours")}</b>{" "}{t("is how long strength and muscle function usually take to come back after a normal session (Sousa et al. 2024).")}</li>
+                    <li><b>{t("Close to failure")}</b>{" "}{t("adds 24 to 48 hours (Morán-Navarro et al. 2017), and fatigue grows the closer sets get (Refalo et al. 2023). Over weeks of training the difference was smaller (Robinson et al. 2025), so Bloom adds 12 hours, not 48.")}</li>
+                    <li><b>{t("Lower body")}</b>{" "}{t("compounds such as squats and deadlifts tend to take longer, so they get 6 hours more.")}</li>
+                    <li><b>{t("Small or large muscles")}</b>{" "}{t("don't recover at clearly different speeds, so biceps and quads start from the same window.")}</li>
+                    <li><b>{t("A helper muscle")}</b>{" "}{t("counts half a set. Pelland et al. (2024) found that counting indirect sets as ½ fits the research on volume best.")}</li>
+                    <li><b>{t("Recovery speed")}</b>{" "}{t("shifts every window: Faster makes it 25% shorter, Slower 25% longer.")}{" "}<Link to="/profile/preferences#feedback">{t("Change it in your settings")}</Link>.</li>
+                    <li>{t("Warm-ups and cardio don't count. A set without reps in reserve counts as 2 in reserve.")}</li>
+                </ul>
+            </section>
             {insights && <section id="change-noise">
                 <SectionHeader title={t("Normal range")} />
                 <p>{t("Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.")}</p>
@@ -155,6 +185,16 @@ function MethodsPage() {
                 <p>{t("The difference between the middle of your sleep on free days and on workdays, over the last 4 weeks (Wittmann et al. 2006). Bloom takes Saturday and Sunday mornings as free days, as it has no calendar yet. It uses the main sleep of each night only, so a nap doesn't move it, and it needs at least 3 workday and 2 weekend nights.")}</p>
                 <Formula label={t("Social jetlag formula")} text={t("mid-sleep = halfway between falling asleep and waking\nsocial jetlag = |mean mid-sleep on free days − mean mid-sleep on workdays|")} />
                 <p>{t("Bloom doesn't correct it for catching up on lost sleep, and it doesn't tell you when to sleep.")}</p>
+            </section>}
+            {peers && <section id="peer-norms">
+                <SectionHeader title={t("Compared with others")} />
+                <p>{t("Bloom places your VO2 max in published tables for people of your sex and age, in 10-year bands from 20 to 79. Nothing is sent anywhere: the tables are part of the app.")}</p>
+                <ul>
+                    <li><b>{t("Percentiles")}</b>{" "}{t("The tables give the 40th, 60th, 80th and 95th percentile. Between them Bloom draws a straight line; below the 40th it says so rather than guessing.")}</li>
+                    <li><b>{t("The shaded band")}</b>{" "}{t("on the chart runs from the 40th to the 80th percentile for your age and sex.")}</li>
+                    <li><b>{t("It's a rough guide.")}</b>{" "}{t("The groups are broad, a watch estimate isn't a lab test, and a fit person can still sit low for their age. Compare with your own trend first.")}</li>
+                    <li><b>{t("Off by default.")}</b>{" "}{t("Turn it on or off under Settings, Feedback. It needs your sex and birth date in your profile.")}</li>
+                </ul>
             </section>}
             {vo2 && <section id="vo2max">
                 <SectionHeader title={t("VO2 max estimate")} />
@@ -291,7 +331,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...RECOVERY_REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(peers ? PEER_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>

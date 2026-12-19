@@ -100,6 +100,33 @@ test.describe("today card", () => {
         await expect.poll(async () => `${await page.locator("main").innerText()} ${(await page.locator("main input").evaluateAll(els => els.map(e => (e as HTMLInputElement).value))).join(" ")}`).toContain(name);
     });
 
+    test("/dashboard (today, up next from the server, offline too)", async ({ page }, info) => {
+        test.skip(info.project.name !== "desktop" && info.project.name !== "phone", "one run per form factor");
+        // #300: the card shows what the server works out, the same answer the assistant's tool gets.
+        const answer = page.waitForResponse(r => r.url().endsWith("/api/templates/up-next"));
+        await page.goto("/dashboard");
+        const { next } = await (await answer).json() as { next: { name: string } | null };
+        expect(next).not.toBeNull();
+        await expect(card(page).locator(".up-next-name")).toHaveText(next!.name);
+        // Offline, the last answer still shows.
+        await page.route(url => url.pathname.endsWith("/api/templates/up-next"), route => route.abort("internetdisconnected"));
+        await page.reload();
+        await expect(card(page).locator(".up-next-name")).toHaveText(next!.name);
+    });
+
+    test("/dashboard (today, up next still recovering)", async ({ page }, info) => {
+        test.skip(off(info.project.name), "Up next is part of Training science");
+        const readyAt = new Date(Date.now() + 18 * 3_600_000 - 60_000).toISOString();
+        await page.route(url => url.pathname.endsWith("/api/templates/up-next"), route => route.fulfill({ json: { next: {
+            templateId: "00000000-0000-0000-0000-000000000001", name: "Push", exercises: 2, lastDone: null, ready: false, readyAt,
+            rested: [], recovering: [{ muscle: "Chest", sets: 6, restedAt: readyAt }, { muscle: "Triceps", sets: 3, restedAt: readyAt }],
+        } } }));
+        await checkPage(page, "/dashboard", info, async p => {
+            await expect(card(p).locator(".up-next")).toContainText("Ready in 18 h");
+            await expect(card(p).locator(".up-next-tag").first()).toHaveText("Chest");
+        });
+    });
+
     test("/dashboard (today with everything off)", async ({ page }, info) => {
         test.skip(!off(info.project.name), "only for the user with everything off");
         await page.goto("/dashboard");

@@ -175,4 +175,35 @@ public sealed class CustomExerciseUseCasesTests : ApplicationTestBase
         await Assert.ThrowsAsync<ExerciseNotFoundException>(
             () => DeleteUseCase(user.Id).Execute(new DeleteCustomExerciseInput(Guid.NewGuid())));
     }
+
+    // ------------------------- Main muscles (#298) -------------------------
+
+    [Fact]
+    public async Task Create_and_update_save_the_main_muscles_first()
+    {
+        var user = await SeedUser();
+        var output = await CreateUseCase(user.Id).Execute(new CreateCustomExerciseInput(
+            "Chest Row", "Supported row.", "Strength", ["Biceps", "Mid back", "Lats"], MainMuscles: ["Lats", "Mid back"]));
+
+        var saved = (await ExerciseRepository.ById(new ExerciseId(output.ExerciseId))).Value;
+        Assert.Equal(["Mid back", "Lats", "Biceps"], saved.TargetMuscles.Select(m => m.Value));
+        Assert.Equal(["Mid back", "Lats"], saved.MainMuscles);
+
+        await UpdateUseCase(user.Id).Execute(new UpdateCustomExerciseInput(
+            output.ExerciseId, "Chest Row", "Supported row.", "Strength", ["Biceps", "Mid back", "Lats"], MainMuscles: ["Biceps"]));
+        Assert.Equal(["Biceps"], (await ExerciseRepository.ById(new ExerciseId(output.ExerciseId))).Value.MainMuscles);
+    }
+
+    [Fact]
+    public async Task A_main_muscle_that_isnt_listed_is_refused_as_a_bad_request()
+    {
+        var user = await SeedUser();
+
+        await Assert.ThrowsAsync<InvalidExerciseException>(() => CreateUseCase(user.Id).Execute(new CreateCustomExerciseInput(
+            "Odd Press", "Push.", "Strength", ["Chest", "Triceps"], MainMuscles: ["Quads"])));
+
+        var output = await CreateUseCase(user.Id).Execute(new CreateCustomExerciseInput("Odd Press", "Push.", "Strength", ["Chest", "Triceps"]));
+        await Assert.ThrowsAsync<InvalidExerciseException>(() => UpdateUseCase(user.Id).Execute(new UpdateCustomExerciseInput(
+            output.ExerciseId, "Odd Press", "Push.", "Strength", ["Chest", "Triceps"], MainMuscles: ["Quads"])));
+    }
 }

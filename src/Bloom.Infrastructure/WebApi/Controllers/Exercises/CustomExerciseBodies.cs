@@ -22,5 +22,9 @@ public sealed record CustomExerciseBody(
 
     /// <summary>The share of body weight a bodyweight exercise moves (1 = all of it); null for any other exercise.</summary>
     [Range(0.01, 1, ErrorMessage = "A bodyweight exercise moves between 1% and 100% of your body weight")]
-    decimal? BodyweightShare = null
+    decimal? BodyweightShare = null,
+
+    /// <summary>The one or two of the target muscles it mainly works; the others help. Left out: the first listed.</summary>
+    [MaxLength(2, ErrorMessage = "An exercise mainly works one or two muscles")]
+    List<string>? MainMuscles = null
 );

@@ -4,8 +4,10 @@ using Bloom.Application.Users;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Infrastructure.Auth;
+using Bloom.Infrastructure.ExceptionHandlers;
 using Bloom.Shared.Exceptions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
@@ -21,6 +23,7 @@ public static class BloomMcp
     /// <summary>The tools of a module that can be switched off: off = not listed, and calling one anyway says why.</summary>
     private static readonly Dictionary<string, (string Off, Func<UserPreferences, bool> IsOn)> Gated = new()
     {
+        ["get_leaderboard"] = ("The leaderboard is turned off in Bloom's settings.", p => p.LeaderboardModule),
         ["get_food_day"] = Nutrition,
         ["search_my_foods"] = Nutrition,
         ["log_food"] = Nutrition,
@@ -45,11 +48,66 @@ public static class BloomMcp
         ["list_programs"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
         ["delete_program"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
         ["log_water"] = Nutrition,
+        ["describe_meal"] = ("Describe a meal is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.DescribeMeal),
+        ["copy_food"] = Nutrition,
+        ["complete_plate"] = Nutrition,
+        ["suggest_meal"] = Nutrition,
+        ["close_food_day"] = Nutrition,
+        ["get_nutrients"] = Nutrition,
+        ["search_food_database"] = Nutrition,
+        ["save_database_food"] = Nutrition,
         ["delete_food_entry"] = Nutrition,
         ["delete_saved_meal"] = Nutrition,
-        ["get_readiness"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
+        ["save_recipe"] = Nutrition,
+        ["save_meal"] = Nutrition,
+        ["scale_meal"] = Nutrition,
+        ["swap_ingredient"] = Nutrition,
+        ["fit_meal"] = ("Meal ideas are turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.MealIdeas),
+        ["log_meal"] = Nutrition,
+        ["get_check_in"] = CheckIn,
+        ["run_check_in"] = CheckIn,
+        ["answer_check_in"] = CheckIn,
+        ["get_energy_balance"] = ("Energy balance is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.EnergyBalance),
+        ["get_expenditure"] = ("The expenditure estimate is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.ExpenditureEstimate),
+        ["set_nutrition_goal"] = Nutrition,
+        ["set_nutrition_targets"] = Nutrition,
+        ["set_nutrient_targets"] = Nutrition,
+        ["get_up_next"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
+        ["plan_week"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
+        ["get_readiness"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
+        ["get_sleep_night"] = Health,
+        ["get_heart_rate_day"] = Health,
+        ["get_workout_heart_rate"] = Health,
+        ["get_heart_rate_zones"] = Health,
+        ["set_heart_rate_zones"] = Health,
+        ["reset_heart_rate_zones"] = Health,
+        ["confirm_set_heart_rate_peaks"] = ("Heart rate per set is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.SetHeartRate),
+        ["get_best_efforts"] = Cardio,
+        ["get_activity_best_efforts"] = Cardio,
+        ["get_splits"] = Cardio,
+        ["get_series"] = InsightsOn,
+        ["get_workout_insight"] = InsightsOn,
+        ["list_insights"] = InsightsOn,
+        ["rate_insight"] = InsightsOn,
+        ["get_vo2_max"] = ("The VO2 max estimate is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.Vo2MaxEstimate),
     };
+
+    /// <summary>Widgets (<see cref="McpApps"/>) that show a gated tool follow its gate: not listed, and reading one says why.</summary>
+    private static readonly Dictionary<string, string> GatedResources = new()
+    {
+        [McpApps.Readiness] = "get_readiness",
+    };
+
+    private static (string, Func<UserPreferences, bool>) InsightsOn =>
+        ("Insights are turned off in Bloom's settings (or Training science is).", p => p.TrainingScienceModule && p.Insights);
+
+    private static (string, Func<UserPreferences, bool>) Cardio => ("Cardio & routes is turned off in Bloom's settings.", p => p.CardioModule);
+
+    private static (string, Func<UserPreferences, bool>) Health => ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule);
+
+    private static (string, Func<UserPreferences, bool>) CheckIn =>
+        ("The weekly check-in is turned off in Bloom's settings (or Nutrition is).", p => p.NutritionModule && p.WeeklyCheckIn);
 
     private static (string, Func<UserPreferences, bool>) Nutrition => ("Nutrition is turned off in Bloom's settings.", p => p.NutritionModule);
 
@@ -65,7 +123,14 @@ public static class BloomMcp
             .WithTools<DeleteTools>()
             .WithTools<CoachTools>()
             .WithTools<ManageTools>()
+            .WithTools<MealTools>()
+            .WithTools<MacroTools>()
+            .WithTools<HeartTools>()
+            .WithTools<RouteTools>()
+            .WithTools<InsightTools>()
+            .WithTools<SetupTools>()
             .WithResources<TodayResource>()
+            .WithResources<McpApps>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters
                 .AddListPromptsFilter(next => async (request, ct) =>
@@ -79,6 +144,21 @@ public static class BloomMcp
                 {
                     if (request.Params?.Name == CoachPrompts.MealPrompt && !(await Preferences(request.Services!, ct)).NutritionModule)
                         throw new McpException("Nutrition is turned off in Bloom's settings.");
+                    return await next(request, ct);
+                })
+                .AddListResourcesFilter(next => async (request, ct) =>
+                {
+                    var result = await next(request, ct);
+                    var preferences = await Preferences(request.Services!, ct);
+                    result.Resources = result.Resources
+                        .Where(r => !GatedResources.TryGetValue(r.Uri, out var tool) || Gated[tool].IsOn(preferences)).ToList();
+                    return result;
+                })
+                .AddReadResourceFilter(next => async (request, ct) =>
+                {
+                    if (request.Params?.Uri is { } uri && GatedResources.TryGetValue(uri, out var tool)
+                        && Gated[tool] is var gate && !gate.IsOn(await Preferences(request.Services!, ct)))
+                        throw new McpException(gate.Off);
                     return await next(request, ct);
                 })
                 .AddListToolsFilter(next => async (request, ct) =>
@@ -99,18 +179,22 @@ public static class BloomMcp
                         throw new McpException("This access token can only read. Logging needs a token with the write scope.");
                     try
                     {
-                        return await next(request, ct);
+                        var result = await next(request, ct);
+                        // A tool with a widget says so on its result too (MCP Apps); clients without them ignore _meta.
+                        if ((request.MatchedPrimitive as McpServerTool)?.ProtocolTool.Meta?["ui"] is { } ui)
+                        {
+                            result.Meta ??= [];
+                            result.Meta["ui"] = ui.DeepClone();
+                        }
+                        return result;
                     }
-                    catch (BloomGeneralException ex)
+                    catch (Exception ex) when (BloomExceptionHandler.Classify(ex) is ({ } status and >= 400 and < 500, { } detail))
                     {
-                        throw new McpException(ex.Message);
-                    }
-                    catch (Exception ex) when (ex.GetType().Name.EndsWith("NotFoundException", StringComparison.Ordinal)
-                        || ex.GetType().Name.EndsWith("AccessDeniedException", StringComparison.Ordinal)
-                        || ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException)
-                    {
-                        // The same answer for both: whether someone else's workout exists is not ours to tell.
-                        throw new McpException(ex.GetType().Name.StartsWith("LoggedWorkout", StringComparison.Ordinal) ? "No workout of yours has that id." : "Nothing of yours has that id.");
+                        // Not found and not yours get the same answer, as in the app: whether someone else's item exists
+                        // is not ours to tell. Everything else the app explains, the assistant hears in the same words.
+                        throw new McpException(status != StatusCodes.Status404NotFound ? detail
+                            : ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException ? "No workout of yours has that id."
+                            : "Nothing of yours has that id.");
                     }
                 }));
         return services;

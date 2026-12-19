@@ -16,6 +16,27 @@ internal static class McpTestClient
         return client;
     }
 
+    /// <summary>A new user of its own, signed in: for tests that leave state the shared seeded user must not keep (a nutrition goal).</summary>
+    public static async Task<HttpClient> SignedUpFresh(BloomApiFactory factory)
+    {
+        var client = factory.NewClient();
+        var email = $"mcp-{Guid.NewGuid():N}@example.com";
+        (await client.PostAsJsonAsync("/api/users/register", new
+        {
+            email,
+            username = $"mcp{Guid.NewGuid():N}"[..20],
+            password = "Str0ng-Passw0rd!",
+            firstName = "Fresh",
+            lastName = "Person",
+            weight = 80,
+            height = 180,
+            activeDays = 3,
+            birthDate = "1990-01-01",
+        })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/users/login", new { email, password = "Str0ng-Passw0rd!" })).EnsureSuccessStatusCode();
+        return client;
+    }
+
     public static async Task<HttpClient> WithToken(BloomApiFactory factory, HttpClient session, params string[] scopes)
     {
         var response = await session.PostAsJsonAsync("/api/users/me/access-tokens", new { name = $"mcp {Guid.NewGuid():N}", scopes });
@@ -29,7 +50,11 @@ internal static class McpTestClient
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, string> Sessions = new();
 
     /// <summary>One JSON-RPC call, after the initialize handshake once per client; the answer comes as JSON or as one server-sent event.</summary>
-    public static async Task<JsonElement> Call(HttpClient client, string method, object parameters)
+    public static async Task<JsonElement> Call(HttpClient client, string method, object parameters) =>
+        (await Message(client, method, parameters)).GetProperty("result");
+
+    /// <summary>As <see cref="Call"/>, but the whole JSON-RPC answer, so an error can be looked at.</summary>
+    public static async Task<JsonElement> Message(HttpClient client, string method, object parameters)
     {
         if (!Sessions.TryGetValue(client, out var session))
         {
@@ -43,10 +68,10 @@ internal static class McpTestClient
             Sessions.Add(client, session);
             await Post(client, session, "notifications/initialized", new { }, notification: true);
         }
-        return (await Post(client, session, method, parameters)).Result;
+        return (await Post(client, session, method, parameters)).Message;
     }
 
-    private static async Task<(JsonElement Result, string? SessionId)> Post(
+    private static async Task<(JsonElement Message, string? SessionId)> Post(
         HttpClient client, string? session, string method, object parameters, bool notification = false)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/mcp")
@@ -64,7 +89,7 @@ internal static class McpTestClient
         var id = response.Headers.TryGetValues("Mcp-Session-Id", out var ids) ? ids.First() : null;
         if (notification || string.IsNullOrWhiteSpace(text)) return (default, id);
         var json = text.TrimStart().StartsWith('{') ? text : text.Split('\n').Last(l => l.StartsWith("data:", StringComparison.Ordinal))[5..];
-        return (JsonElement.Parse(json).GetProperty("result"), id);
+        return (JsonElement.Parse(json), id);
     }
 
     public static Task<JsonElement> Tools(HttpClient client) => Call(client, "tools/list", new { });

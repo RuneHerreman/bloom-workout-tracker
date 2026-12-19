@@ -181,4 +181,24 @@ public sealed class DeleteTools
             async () => (await list.Execute(new ListFoodsInput(), ct)).Foods.FirstOrDefault(f => f.Id == foodId)?.Name
                 ?? throw new McpException("Nothing of yours has that id."),
             () => delete.Execute(new DeleteFoodInput(foodId), ct), ct);
+
+    [McpServerTool(Name = "undo_import", Destructive = true), Description(
+        "Undo one import from list_imports: the workouts, templates, weigh-ins and food it brought in go, and exercises it created unless something else uses them now." + Intro)]
+    public static Task<McpDeletion> Import(
+        McpServer server,
+        IUseCase<ListImportBatchesInput, ListImportBatchesOutput> list,
+        IUseCase<UndoImportBatchInput, UndoImportBatchOutput> undo,
+        Deletions deletions,
+        [Description("The import's id, from list_imports.")] Guid importId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default) =>
+        deletions.Run(server, "import", importId.ToString("N"), confirm,
+            async () =>
+            {
+                var batch = (await list.Execute(new ListImportBatchesInput(), ct)).Imports.FirstOrDefault(b => b.Id == importId)
+                    ?? throw new McpException("Nothing of yours has that id.");
+                if (batch.UndoneAt is not null) throw new McpException("That import is already undone.");
+                return string.Create(Invariant, $"the import of {batch.FileName} ({batch.ImportedAt:yyyy-MM-dd}): {batch.Workouts} workouts, {batch.Templates} templates, {batch.BodyEntries} weigh-ins, {batch.FoodDays} food days");
+            },
+            () => undo.Execute(new UndoImportBatchInput(importId), ct), ct);
 }

@@ -4,6 +4,8 @@ import Vo2EstimateCard from "../components/Vo2EstimateCard.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
 import type { InsightOutcome } from "../useInsights.ts";
 import SleepTimingCard from "../components/SleepTimingCard.tsx";
+import { PeerCard } from "../components/PeerChip.tsx";
+import { usePeerBand } from "../usePeer.ts";
 import { getVo2MaxEstimate } from "../api.ts";
 import { getHealth, peekHealth, type HealthData } from "../../health/api.ts";
 import { shiftDate } from "../../food/timeline.ts";
@@ -227,16 +229,19 @@ export function Vo2MaxMetric({ def }: { def: MetricDef }) {
         legend: t("VO2 max"), note: t("Your watch's estimate of how much oxygen you can use; higher is fitter."),
         empty: needsRun ? noEstimate : noSource,
     }), [p, data, loading, asked.loading, error, from, needsRun]);
+    const latest = data?.heart.filter(x => x.vo2Max != null).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.vo2Max ?? estimate?.value;
+    const band = usePeerBand("vo2Max", t("Typical range for your age and sex (40th to 80th percentile)"));
     const card = estimate && <Vo2EstimateCard estimate={estimate} />;
+    const peer = <PeerCard metric="vo2Max" value={latest} source={t("Cooper Institute norms.")} />;
     // Without watch readings in the range there's no chart to draw: the estimate is the page.
     if (card && !model.loading && !model.error && model.empty)
         return (
             <div className="metric-page">
                 <PageHeader title={def.title} back={{ to: "/insights", label: t("Insights") }} />
-                <div className="metric-body">{card}</div>
+                <div className="metric-body">{card}{peer}</div>
             </div>
         );
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)}>{card}</MetricPage>;
+    return <MetricPage title={def.title} model={{ ...model, refBand: band }} {...rangeProps(p)}>{card}{peer}</MetricPage>;
 }
 
 export function Spo2Metric({ def }: { def: MetricDef }) {

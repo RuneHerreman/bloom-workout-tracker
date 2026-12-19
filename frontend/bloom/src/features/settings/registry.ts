@@ -50,6 +50,8 @@ export const SETTINGS: SettingDef[] = [
       hint: t("From your best runs, without a watch value. Needs Cardio.") },
     { group: "feedback", key: "sleepTiming", label: t("Sleep timing"), kind: "switch", available: true,
       hint: t("How regular your sleep is, and how far free days drift from workdays. Needs Health data.") },
+    { group: "feedback", key: "peerComparison", label: t("Compare with others"), kind: "switch", available: true,
+      hint: t("Shows where you sit for your age and sex, from published tables.") },
     { group: "feedback", key: "lastSessionPlaceholders", label: t("Last session as placeholders"), kind: "switch", available: true,
       hint: t("New sets show last time's numbers.") },
     { group: "feedback", key: "insights", label: t("Insights"), kind: "switch", available: true },
@@ -79,6 +81,10 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "mealIdeas", label: t("Meal ideas"), kind: "switch", available: true,
       hint: t("Common meals from public eating data among the suggestions.") },
     { group: "feedback", key: "adjustedWeightSuggestions", label: t("Weight suggestions"), kind: "switch", available: true },
+    // Part of Training science: hidden while that module is off (SettingsSection).
+    { group: "feedback", key: "recoverySpeed", label: t("Recovery speed"), kind: "choice", available: true,
+      options: [{ value: "Faster", label: t("Faster") }, { value: "Normal", label: t("Normal") }, { value: "Slower", label: t("Slower") }],
+      hint: t("How soon a trained muscle counts as rested.") },
 
     // Prompts
     { group: "prompts", key: "sessionRpe", label: t("Session effort (RPE)"), kind: "frequency", available: true },

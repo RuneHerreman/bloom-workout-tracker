@@ -27,7 +27,8 @@ public static class UpdateCustomExerciseController
             request.Body.Description,
             request.Body.Type,
             request.Body.TargetMuscles,
-            request.Body.BodyweightShare
+            request.Body.BodyweightShare,
+            request.Body.MainMuscles
         ), ct);
 
         return TypedResults.Ok(new UpdateCustomExerciseResponse(output.ExerciseId));

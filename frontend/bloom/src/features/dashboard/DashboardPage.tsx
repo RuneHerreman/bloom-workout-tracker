@@ -7,7 +7,7 @@ import { getMe, lastUser, peekMe, updateTechnicalPoints } from "../auth/api.ts";
 import type { User } from "../auth/api.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import { searchExercises, peekExercises } from "../exercises/api.ts";
-import { getTemplates, peekTemplates } from "../templates/api.ts";
+import { getTemplates, getUpNext, peekTemplates, peekUpNext, type GetUpNextOutput } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
 import type { LoggedWorkout } from "../logbook/api.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
@@ -51,7 +51,7 @@ import GoalNotice from "../goals/components/GoalNotice.tsx";
 import type { GoalData } from "../goals/api.ts";
 import { goalTitle, privateTitle } from "../goals/goalText.ts";
 import {
-    buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, buildTrainingSeries, calculateDashboardStats, effortPerWeek, estimatedOneRepMax, formatVolume, suggestNext,
+    buildActivity, buildKeyLifts, buildMuscleFocus, buildRecentWorkouts, buildTrainingSeries, calculateDashboardStats, effortPerWeek, estimatedOneRepMax, formatVolume,
 } from "./transforms.ts";
 import "./dashboard.css";
 import { locale } from "../../i18n/index.ts";
@@ -88,6 +88,7 @@ function DashboardPage() {
     const [logs, setLogs] = useState<LoggedWorkout[] | null>(() => peekLogs() ?? null);
     const [exerciseList, setExerciseList] = useState<Exercise[] | null>(() => peekExercises() ?? null);
     const [templates, setTemplates] = useState<WorkoutTemplate[] | null>(() => peekTemplates() ?? null);
+    const [upNext, setUpNext] = useState<GetUpNextOutput | null>(() => peekUpNext() ?? null);
     const goalsOn = useFeature("goals");
     const [error, setError] = useState<string | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -101,6 +102,7 @@ function DashboardPage() {
     useEffect(() => {
         getMe().then(setUser).catch(() => null);
         getTemplates().then(setTemplates).catch(() => setTemplates(prev => prev ?? []));
+        getUpNext().then(setUpNext).catch(() => setUpNext(prev => prev ?? { next: null }));
         Promise.all([getLogs(), searchExercises()])
             .then(([l, e]) => { setLogs(l); setExerciseList(e); })
             .catch(e => setError(e instanceof Error ? e.message : t("Failed to load dashboard")));
@@ -118,7 +120,6 @@ function DashboardPage() {
     const lifts = useMemo(() => buildKeyLifts(logs ?? [], exercises, 3), [logs, exercises]);
     const focus = useMemo(() => buildMuscleFocus(logs ?? [], exercises), [logs, exercises]);
     const recent = useMemo(() => buildRecentWorkouts(logs ?? []), [logs]);
-    const next = useMemo(() => suggestNext(templates ?? [], logs ?? [], exercises), [templates, logs, exercises]);
     const weight = useMemo(() => (data.body ? summarizeWeight(data.body) : null), [data.body]);
     const series = useMemo(() => buildTrainingSeries(logs ?? [], goal), [logs, goal]);
     const oneRepMax = useMemo(() => estimatedOneRepMax(logs ?? []), [logs]);
@@ -250,7 +251,7 @@ function DashboardPage() {
     const isLoading = (c: DashboardCard): boolean => {
         if (!stats) return true;
         switch (c) {
-            case "UpNext": return templates === null;
+            case "UpNext": return templates === null || upNext === null;
             case "Calories": case "Protein": case "Fat": case "Carbs": return food === undefined;
             case "FoodLogging": return data.foodDays === undefined;
             case "WeighIns": case "WeightTrend": return data.body === undefined;
@@ -266,7 +267,7 @@ function DashboardPage() {
     const renderCard = (c: DashboardCard): ReactNode => {
         if (!stats || isLoading(c)) return skeletonCard(c);
         switch (c) {
-            case "UpNext": return <TodayWidget next={next} hasTemplates={!!templates?.length} />;
+            case "UpNext": return <TodayWidget next={upNext?.next ?? null} hasTemplates={!!templates?.length} />;
             case "Goals": return <GoalsWidget goals={goals} failed={goalsFailed} titleOf={titleOf} hideNumbers={hideNumbers} />;
             case "Workouts":
                 return <MetricTile title={t("Workouts")} period={t("Last 8 weeks")} to={metricPath("workouts")}

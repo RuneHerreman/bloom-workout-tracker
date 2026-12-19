@@ -4,16 +4,13 @@ import { totalKg } from "../../utils/bodyweight.ts";
 // activity and where the last four weeks of sets went.
 
 import type { LoggedWorkout } from "../logbook/api.ts";
-import type { WorkoutTemplate } from "../templates/api.ts";
 import type { Exercise } from "../exercises/api.ts";
-import { areaOf, covers, isArea, musclesOf, MUSCLE_TREE } from "../exercises/muscles.ts";
+import { covers, musclesOf } from "../exercises/muscles.ts";
 import { exerciseProgress, muscleBalance, type MuscleVolume, type Range } from "../insights/analysis.ts";
 import { e1rm } from "../../utils/bodyMath.ts";
 import { locale } from "../../i18n/index.ts";
 
 const DAY = 86_400_000;
-
-const musclesInArea = (area: string) => MUSCLE_TREE.find(a => a.area === area)?.muscles ?? [];
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -342,86 +339,6 @@ export function buildMuscleFocus(workouts: LoggedWorkout[], exercises: Record<st
         strengthSessions: recent.filter(w => !isCardioOnly(w)).length,
         cardioSessions: recent.filter(isCardioOnly).length,
     };
-}
-
-// ── Readiness & up next ───────────────────────────────────────────────────────
-
-/** Days of rest after which a muscle counts as recovered (a common 48–72 h guideline, rounded up). */
-export const RESTED_DAYS = 3;
-
-export interface MuscleRest { muscle: string; days: number }
-
-export interface UpNext {
-    template: WorkoutTemplate;
-    lastDone: string | null;
-    rested: MuscleRest[];
-    recovering: MuscleRest[];
-}
-
-/** Whole days since each muscle last got working sets. */
-export function muscleRest(workouts: LoggedWorkout[], exercises: Record<string, Exercise>, now = new Date()): Map<string, number> {
-    const last = new Map<string, number>();
-    for (const w of workouts) {
-        const t = startOfDay(new Date(w.loggedAt)).getTime();
-        for (const ex of w.exercises) {
-            if (!ex.sets.some(s => s.type !== "Cardio" && s.marker !== "WarmUp")) continue;
-            for (const m of musclesOf(exercises[ex.exerciseId])) {
-                // A muscle tires its area; an area trained in general tires every muscle in it.
-                for (const k of [m, areaOf(m), ...(isArea(m) ? musclesInArea(m) : [])]) {
-                    if (t > (last.get(k) ?? 0)) last.set(k, t);
-                }
-            }
-        }
-    }
-    const today = startOfDay(now).getTime();
-    return new Map([...last].map(([m, t]) => [m, Math.round((today - t) / DAY)]));
-}
-
-/**
- * Follows the rotation you actually train: of the templates whose muscles are
- * (nearly) all rested, the one you did longest ago. Templates you've never
- * logged come after those. If nothing is fully rested, the most rested wins.
- */
-export function suggestNext(
-    templates: WorkoutTemplate[], workouts: LoggedWorkout[], exercises: Record<string, Exercise>, now = new Date(),
-): UpNext | null {
-    const rest = muscleRest(workouts, exercises, now);
-    const lastDoneByName = new Map<string, string>();
-    for (const w of workouts) {
-        const k = w.name.trim().toLowerCase();
-        if (!lastDoneByName.has(k) || w.loggedAt > lastDoneByName.get(k)!) lastDoneByName.set(k, w.loggedAt);
-    }
-
-    const scored = templates
-        .filter(t => t.exercises.length > 0)
-        .map(t => {
-            const weight = new Map<string, number>();
-            for (const ex of t.exercises) {
-                for (const m of musclesOf(exercises[ex.exerciseId])) {
-                    weight.set(m, (weight.get(m) ?? 0) + Math.max(1, ex.sets.length));
-                }
-            }
-            let total = 0, score = 0;
-            const rested: MuscleRest[] = [], recovering: MuscleRest[] = [];
-            for (const [m, w] of weight) {
-                const days = rest.get(m) ?? Infinity;
-                total += w;
-                score += w * Math.min(1, days / RESTED_DAYS);
-                (days >= RESTED_DAYS ? rested : recovering).push({ muscle: m, days });
-            }
-            const lastDone = lastDoneByName.get(t.name.trim().toLowerCase()) ?? null;
-            const byWeight = (a: MuscleRest, b: MuscleRest) => (weight.get(b.muscle) ?? 0) - (weight.get(a.muscle) ?? 0);
-            return { template: t, lastDone, rested: rested.sort(byWeight), recovering: recovering.sort(byWeight), score: total ? score / total : 0 };
-        });
-
-    const READY = 0.9; // sets-weighted share of the template's muscles that are rested
-    const rank = (x: typeof scored[number]) => (x.score >= READY ? (x.lastDone ? 0 : 1) : 2);
-    scored.sort((a, b) =>
-        rank(a) - rank(b)
-        || (rank(a) === 2 ? b.score - a.score : 0)
-        || (a.lastDone ?? "").localeCompare(b.lastDone ?? ""));
-    const best = scored[0];
-    return best ? { template: best.template, lastDone: best.lastDone, rested: best.rested, recovering: best.recovering } : null;
 }
 
 // ── Recent workouts ───────────────────────────────────────────────────────────

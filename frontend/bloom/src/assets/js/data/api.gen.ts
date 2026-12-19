@@ -372,6 +372,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates/up-next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The template to do next: of those whose muscles are rested, the one done longest ago; else the most rested, with when its muscles are ready. Null when Training science is off or no template has exercises. */
+        get: operations["GetUpNextController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/templates/{TemplateId}": {
         parameters: {
             query?: never;
@@ -2720,6 +2737,7 @@ export interface components {
             targetMuscles: string[];
             /** Format: double */
             bodyweightShare?: null | number | string;
+            mainMuscles?: null | string[];
         };
         DailyActivityData: {
             /** Format: date */
@@ -2853,6 +2871,7 @@ export interface components {
             targetMuscles: string[];
             /** Format: double */
             bodyweightShare: null | number | string;
+            mainMuscles: string[];
         };
         ExerciseGroup: {
             letter: string;
@@ -2935,7 +2954,9 @@ export interface components {
             setHeartRate?: null | boolean;
             vo2MaxEstimate?: null | boolean;
             energyBalance?: null | boolean;
+            recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
             sleepTiming?: null | boolean;
+            peerComparison?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2957,7 +2978,9 @@ export interface components {
             setHeartRate: boolean;
             vo2MaxEstimate: boolean;
             energyBalance: boolean;
+            recoverySpeed: components["schemas"]["RecoverySpeed"];
             sleepTiming: boolean;
+            peerComparison: boolean;
         };
         FoodBody: {
             name: string;
@@ -3275,6 +3298,9 @@ export interface components {
             /** Format: int32 */
             weeklyGoal: number | string;
             points: components["schemas"]["TrainingPoint"][];
+        };
+        GetUpNextOutput: {
+            next: null | components["schemas"]["UpNextData"];
         };
         GetUsualMealsOutput: {
             meals: components["schemas"]["UsualMealData"][];
@@ -4725,6 +4751,8 @@ export interface components {
             /** Format: double */
             servingCount?: null | number | string;
         };
+        /** @enum {unknown} */
+        RecoverySpeed: "Faster" | "Normal" | "Slower";
         RegisterUserBody: {
             email: string;
             username: string;
@@ -5353,6 +5381,27 @@ export interface components {
             /** Format: uuid */
             workoutTemplateId: string;
         };
+        UpNextData: {
+            /** Format: uuid */
+            templateId: string;
+            name: string;
+            /** Format: int32 */
+            exercises: number | string;
+            /** Format: date-time */
+            lastDone: null | string;
+            ready: boolean;
+            /** Format: date-time */
+            readyAt: null | string;
+            rested: components["schemas"]["UpNextMuscle"][];
+            recovering: components["schemas"]["UpNextMuscle"][];
+        };
+        UpNextMuscle: {
+            muscle: string;
+            /** Format: double */
+            sets: number | string;
+            /** Format: date-time */
+            restedAt: null | string;
+        };
         User: {
             /** Format: uuid */
             id: string;
@@ -5417,6 +5466,7 @@ export interface components {
             /** Format: int32 */
             intakeKcal: number | string;
             rangeBasis: string;
+            rangeSource: string;
             weeks: components["schemas"]["ProjectedWeekData"][];
             training: components["schemas"]["TrainingEffectData"][];
         };
@@ -6288,6 +6338,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetUpNextController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetUpNextOutput"];
+                };
             };
         };
     };

@@ -27,6 +27,7 @@ public sealed class UserPreferencesTests
         Assert.True(d.TrainingDayTargets);
         Assert.True(d.SubstituteHeartRate);
         Assert.True(d.Vo2MaxEstimate);
+        Assert.Equal(RecoverySpeed.Normal, d.RecoverySpeed);
         Assert.True(d.SleepTiming);
 
         // The opt-in ones.
@@ -38,6 +39,7 @@ public sealed class UserPreferencesTests
         Assert.False(d.AdjustedWeightSuggestions);
         Assert.False(d.FillHeartRateGaps);
         Assert.False(d.SetHeartRate);
+        Assert.False(d.PeerComparison);
         Assert.Equal((6, 23), (d.FoodTimelineFrom, d.FoodTimelineTo));
     }
 
@@ -133,6 +135,8 @@ public sealed class UserPreferencesTests
             UserPreferences.Default.Apply(new PreferenceChanges { SessionRpePrompt = (PromptFrequency)42 }));
         Assert.ThrowsAny<ArgumentException>(() =>
             UserPreferences.Default.Apply(new PreferenceChanges { MutedInsightTopics = [(InsightTopic)42] }));
+        Assert.ThrowsAny<ArgumentException>(() =>
+            UserPreferences.Default.Apply(new PreferenceChanges { RecoverySpeed = (RecoverySpeed)42 }));
     }
 
     [Fact]
@@ -187,6 +191,7 @@ public sealed class UserPreferencesTests
             IReadOnlySet<DashboardCard> or IReadOnlyList<DashboardCard> => new List<DashboardCard> { DashboardCard.Steps },
             IReadOnlyList<DashboardRing> => new List<DashboardRing> { DashboardRing.Protein },
             DashboardTodayStyle => DashboardTodayStyle.Bars,
+            RecoverySpeed => RecoverySpeed.Faster,
             _ => throw new InvalidOperationException($"Add a case for {name} ({before.GetType().Name}) to this test."),
         };
         var change = new PreferenceChanges();

@@ -31,7 +31,16 @@ public interface IFindLoggedWorkoutsQuery
         Expression<Func<LoggedWorkoutData, bool>> filter,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Only each workout's name and time, newest first: for "when was this template last done" over all of
+    /// someone's history without reading their exercises and sets.
+    /// </summary>
+    Task<IReadOnlyList<WorkoutWhenData>> FetchWhen(Guid userId, CancellationToken ct = default);
 }
+
+/// <summary>A logged workout's name and when it was done.</summary>
+public sealed record WorkoutWhenData(string Name, DateTime LoggedAt);
 
 public interface IFindUsersQuery
 {

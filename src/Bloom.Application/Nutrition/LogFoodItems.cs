@@ -61,8 +61,7 @@ public class LogFoodItems(
             var candidates = Find(item, meals, foods);
             if (candidates.Count != 1)
             {
-                unclear.Add(new UnclearItemData(asked,
-                    candidates.Count == 0 ? "Not found." : "More than one matches; ask which and use its id.", candidates));
+                unclear.Add(FoodNames.Unclear(asked, candidates));
                 continue;
             }
 
@@ -81,19 +80,8 @@ public class LogFoodItems(
         return new LogFoodItemsOutput([.. ready.Select(r => r.Name)], []);
     }
 
-    /// <summary>By id; by name the exact ones, else those that contain it.</summary>
-    private static List<FoodCandidateData> Find(FoodItemRequest item, IReadOnlyList<SavedMealData> meals, IReadOnlyList<FoodData> foods)
-    {
-        List<FoodCandidateData> all =
-        [
-            .. meals.Select(m => new FoodCandidateData(null, m.Id, m.Name, null)),
-            .. foods.Select(f => new FoodCandidateData(f.Id, null, f.Name, f.Brand)),
-        ];
-        if (item.FoodId is { } foodId) return all.Where(c => c.FoodId == foodId).ToList();
-        if (item.SavedMealId is { } mealId) return all.Where(c => c.SavedMealId == mealId).ToList();
-        if (string.IsNullOrWhiteSpace(item.Name)) return [];
-        var name = item.Name.Trim();
-        var exact = all.Where(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
-        return exact.Count > 0 ? exact : all.Where(c => c.Name.Contains(name, StringComparison.OrdinalIgnoreCase)).Take(10).ToList();
-    }
+    private static List<FoodCandidateData> Find(FoodItemRequest item, IReadOnlyList<SavedMealData> meals, IReadOnlyList<FoodData> foods) =>
+        FoodNames.Match(
+            [.. meals.Select(m => new FoodCandidateData(null, m.Id, m.Name, null)), .. foods.Select(FoodNames.Candidate)],
+            item.FoodId ?? item.SavedMealId, item.Name);
 }

@@ -441,6 +441,12 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
 
         };
 
+        foreach (var exercise in allExercises)
+        {
+            var muscles = exercise.TargetMuscles.Select(m => m.Value).ToList();
+            exercise.SetMuscles(muscles, CatalogMainMuscles(exercise.Name.Value, muscles));
+        }
+
         var toAdd = allExercises.Where(e => !existingSet.Contains(e.Id.Value)).ToList();
         if (toAdd.Count > 0)
             context.Exercises.AddRange(toAdd);
@@ -455,9 +461,8 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
         foreach (var wanted in allExercises)
         {
             if (!stored.TryGetValue(wanted.Id, out var current)) continue;
-            var muscles = wanted.TargetMuscles.Select(m => m.Value).ToList();
-            if (current.HasMuscles(muscles) && current.BodyweightShare == wanted.BodyweightShare) continue;
-            current.SetMuscles(muscles);
+            if (current.TargetMuscles.SequenceEqual(wanted.TargetMuscles) && current.BodyweightShare == wanted.BodyweightShare) continue;
+            current.SetMuscles(wanted.TargetMuscles.Select(m => m.Value), wanted.MainMuscles);
             current.SetBodyweightShare(wanted.BodyweightShare);
             retagged++;
         }
@@ -467,6 +472,26 @@ public class DomainDbSeeder(DomainDbContext context, ILogger<DomainDbSeeder> log
             await context.SaveChangesAsync();
             logger.LogInformation("Exercise catalog seeded | Added: {Added} - Retagged: {Retagged}", toAdd.Count, retagged);
         }
+    }
+
+    /// <summary>Where the rule below picks the wrong main muscles.</summary>
+    private static readonly Dictionary<string, string[]> MainMuscleOverrides = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Deadlift"] = ["Glutes", "Hamstrings"],
+    };
+
+    /// <summary>
+    /// The muscles a catalog exercise mainly works: the first listed, and the second too when it is a
+    /// muscle in the same area (a row: mid back and lats; a squat: quads and glutes). The rest help.
+    /// </summary>
+    internal static IReadOnlyList<string> CatalogMainMuscles(string name, IReadOnlyList<string> muscles)
+    {
+        if (MainMuscleOverrides.TryGetValue(name, out var main)) return main;
+        if (muscles.Count == 0) return [];
+        if (muscles.Count > 1 && !MuscleTree.IsArea(muscles[0]) && !MuscleTree.IsArea(muscles[1])
+            && MuscleTree.AreaOf(muscles[0]) == MuscleTree.AreaOf(muscles[1]))
+            return [muscles[0], muscles[1]];
+        return [muscles[0]];
     }
 
     private async Task SeedTemplates()

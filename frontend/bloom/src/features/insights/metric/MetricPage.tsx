@@ -119,7 +119,7 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                         : model.empty ? <p className="metric-empty">{model.empty}</p>
                         : chart ? chart({ selected, onSelect: select, label: t("{title}. Use the arrow keys to read each part.", { title }) })
                         : (
-                            <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target}
+                            <TimeChart points={model.points} span={model.span ?? bucketMs(model.bucket)} series={model.series} target={model.target} refBand={model.refBand}
                                 invert={model.invert} fromZero={model.fromZero} hideValues={model.hideValues} selected={selected} onSelect={select}
                                 focus={focus} ticks={model.ticks} activities={model.activities} pointLabel={model.ticks ? (i => headAt(i).label) : undefined} zoom={zoom} onZoom={onZoom} onOpen={daily ? (i => onDay(model.starts[i])) : undefined}
                                 label={t("{title}, {value}. Use the arrow keys to read each point.", { title, value: BUCKET_LABEL[model.bucket].toLowerCase() })} />

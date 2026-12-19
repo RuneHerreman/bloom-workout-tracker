@@ -9,7 +9,9 @@ public record Exercise(
      string Type,
      bool IsCustom,
      IReadOnlyList<string> TargetMuscles,
-     decimal? BodyweightShare
+     decimal? BodyweightShare,
+     // The one or two of TargetMuscles it mainly works (listed first there); the others help.
+     IReadOnlyList<string> MainMuscles
 );
 
 public static class ExerciseExtensions
@@ -23,7 +25,8 @@ public static class ExerciseExtensions
             data.Type,
             data.OwnerUserId is not null,
             data.TargetMuscles.Select(mg => mg.Value).ToList(),
-            data.BodyweightShare
+            data.BodyweightShare,
+            data.TargetMuscles.Where(mg => mg.IsMain).Select(mg => mg.Value).ToList()
         );
     }
 }

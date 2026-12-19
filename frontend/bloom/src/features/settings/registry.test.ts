@@ -22,7 +22,7 @@ describe("settings registry", () => {
     });
 
     it("defaults: everything on except recap emails, the check-in and adjusted suggestions", () => {
-        const optIn = ["notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail", "notifications.checkInEmail",
+        const optIn = ["feedback.peerComparison", "notifications.weeklyRecapEmail", "notifications.monthlyRecapEmail", "notifications.yearInReviewEmail", "notifications.checkInEmail",
             "prompts.readinessCheckIn", "feedback.adjustedWeightSuggestions", "feedback.stepAdjustedTargets", "loggingAids.describeMeal", "privacy.hideSensitiveNumbers",
             "feedback.fillHeartRateGaps", "feedback.setHeartRate"];
         for (const def of SETTINGS) {
@@ -30,6 +30,13 @@ describe("settings registry", () => {
             const on = isOn(def, value);
             expect(on, `${def.group}.${def.key}`).toBe(!optIn.includes(`${def.group}.${def.key}`));
         }
+    });
+
+    it("recovery speed: Normal by default, Faster, Normal or Slower", () => {
+        expect(DEFAULT_PREFERENCES.feedback.recoverySpeed).toBe("Normal");
+        const def = SETTINGS.find(s => s.key === "recoverySpeed")!;
+        expect(def.options!.map(o => o.value)).toEqual(["Faster", "Normal", "Slower"]);
+        expect(patchFor(def, "Faster")).toEqual({ feedback: { recoverySpeed: "Faster" } });
     });
 
     it("food timeline: 06:00 to 23:00 by default", () => {

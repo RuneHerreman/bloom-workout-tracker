@@ -47,6 +47,8 @@ interface TimeChartProps {
     series: ChartSeries[];
     /** A horizontal reference line (goal, target). */
     target?: number | null;
+    /** A shaded range behind the data (what is typical for people like you). */
+    refBand?: { from: number; to: number; label: string } | null;
     selected: number | null;
     onSelect: (index: number | null) => void;
     /** What the chart shows, for screen readers; the data list below carries the numbers. */
@@ -95,7 +97,7 @@ interface Drag { anchor: number; x: number; active: boolean }
  * Dragging across with a mouse zooms into that stretch (touch zooms with the page's zoom strip); double-click, Escape
  * or "Reset zoom" zooms out.
  */
-function TimeChart({ points: allPoints, span, series, target, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, zoom, onZoom }: TimeChartProps) {
+function TimeChart({ points: allPoints, span, series, target, refBand, selected: selectedAll, onSelect: onSelectAll, label, height = 224, invert, fromZero, hideValues, focus: focusAll = null, ticks: ticksAll, onOpen: onOpenAll, markers: markersAll, activities, pointLabel, zoom, onZoom }: TimeChartProps) {
     const boxRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
     const pressed = useRef(false);
@@ -169,6 +171,7 @@ function TimeChart({ points: allPoints, span, series, target, selected: selected
     });
     series.forEach(s => s.band?.forEach(k => points.forEach(p => { if (p.values[k] != null) all.push(p.values[k]!); })));
     if (target != null) all.push(target);
+    if (refBand) all.push(refBand.from, refBand.to);
     const hasBars = series.some(s => s.kind === "bars" && !s.behind);
     let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
     if (hasBars || fromZero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
@@ -380,6 +383,12 @@ function TimeChart({ points: allPoints, span, series, target, selected: selected
                                     </g>
                                 );
                             }))}
+
+                            {refBand && (
+                                <g>
+                                    <rect x={PAD.left} width={plotW} y={yOf(refBand.to)} height={Math.max(0, yOf(refBand.from) - yOf(refBand.to))} className="tchart-refband"><title>{refBand.label}</title></rect>
+                                </g>
+                            )}
 
                             {target != null && (
                                 <g>

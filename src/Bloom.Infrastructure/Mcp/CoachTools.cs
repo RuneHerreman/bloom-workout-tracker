@@ -80,4 +80,17 @@ public sealed class CoachTools
     [McpServerTool(Name = "list_programs", ReadOnly = true), Description("The user's training programs: days, weeks, start date and changes.")]
     public static Task<ListProgramsOutput> Programs(IUseCase<ListProgramsInput, ListProgramsOutput> programs, CancellationToken ct) =>
         programs.Execute(new ListProgramsInput(), ct);
+
+    [McpServerTool(Name = "get_up_next", ReadOnly = true), Description(
+        "The template to do next, as on the dashboard's Today card: the rotation you train, by which muscles are rested " +
+        "(rested and recovering muscles with when each is rested, UTC). Null when there are no templates with exercises.")]
+    public static Task<GetUpNextOutput> UpNext(IUseCase<GetUpNextInput, GetUpNextOutput> upNext, CancellationToken ct) =>
+        upNext.Execute(new GetUpNextInput(), ct);
+
+    [McpServerTool(Name = "plan_week", ReadOnly = true), Description(
+        "Can the weekly goal still be reached, and how: sessions still needed, days left, and for each session a day and a template " +
+        "whose muscles are rested by then (low readiness moves the first one a day when the week allows). Says plainly when the goal " +
+        "can't be reached. Without a weekly goal (or with Goals off) only the next session.")]
+    public static Task<PlanWeekOutput> Plan(IUseCase<PlanWeekInput, PlanWeekOutput> plan, CancellationToken ct) =>
+        plan.Execute(new PlanWeekInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct);
 }

@@ -4,7 +4,7 @@ import { offlineCache } from "../../offline/offlineCache.ts";
 import { API_BASE_URL, fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import { newId } from "../../utils/id.ts";
 import { forgetExercises } from "../exercises/api.ts";
-import { forgetTemplates } from "../templates/api.ts";
+import { forgetTemplates, forgetUpNext } from "../templates/api.ts";
 import type { DistanceUnit } from "../../types.ts";
 import type { ExerciseGroup } from "../../assets/js/data/apiShared.ts";
 import { forgetSeries } from "../insights/api.ts";
@@ -267,6 +267,7 @@ export function getLogs(): Promise<LoggedWorkout[]> {
 /** Drops the cached logs, e.g. after gear was renamed across them on the server. */
 export function forgetLogs(): void {
     _logsCache = null;
+    forgetUpNext();
     forgetRoutePolylines();
     forgetSeries();
 }
