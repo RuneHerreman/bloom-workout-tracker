@@ -3295,6 +3295,7 @@
   "Zoom start": "Begin van de zoom",
   "Zoom end": "Einde van de zoom",
   "{name}, {from} to {to}": "{name}, {from} tot {to}",
+  "Can't reach Bloom, showing what's saved on this device. It reconnects by itself.": "Bloom is niet bereikbaar, je ziet wat op dit toestel is bewaard. Het verbindt vanzelf opnieuw.",
   "The weekend is taken out as well. A heavy Saturday after a long Friday night would otherwise look like a link with sleep, so weekend days are only compared with weekend days, and weekdays with weekdays.": "Ook het weekend wordt eruit gehaald. Een zware zaterdag na een lange vrijdagnacht zou anders op een verband met slaap lijken, dus weekenddagen worden alleen met weekenddagen vergeleken, en weekdagen met weekdagen.",
   "Steady": "Stabiel",
   "Early sign": "Vroeg teken",

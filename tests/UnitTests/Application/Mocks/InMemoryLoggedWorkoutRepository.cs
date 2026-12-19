@@ -45,8 +45,13 @@ public sealed class InMemoryLoggedWorkoutRepository : ILoggedWorkoutRepository
             .OrderByDescending(lw => lw.LoggedAt)
             .Take(take)]);
 
+    public int ByIdsCalls { get; private set; }
+
     public Task<IReadOnlyList<LoggedWorkout>> ByIds(UserId userId, IReadOnlyCollection<LoggedWorkoutId> ids, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<LoggedWorkout>>([.. _store.Values.Where(lw => lw.UserId == userId && ids.Contains(lw.Id))]);
+    {
+        ByIdsCalls++;
+        return Task.FromResult<IReadOnlyList<LoggedWorkout>>([.. _store.Values.Where(lw => lw.UserId == userId && ids.Contains(lw.Id))]);
+    }
 
     public Task<IReadOnlySet<string>> GetExistingExternalIds(UserId userId, IEnumerable<string> externalIds, CancellationToken ct = default)
     {

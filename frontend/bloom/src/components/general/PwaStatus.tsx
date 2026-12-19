@@ -1,6 +1,7 @@
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { WifiOff, X } from "../icons/index.tsx";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus.ts";
+import { useServerReachable } from "../../utils/serverReachability.ts";
 import {t} from "../../i18n/index.ts";
 
 /**
@@ -9,6 +10,7 @@ import {t} from "../../i18n/index.ts";
  */
 function PwaStatus() {
     const online = useOnlineStatus();
+    const reachable = useServerReachable();
     const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW();
 
     return (
@@ -17,6 +19,12 @@ function PwaStatus() {
                 <div className="offline-banner" role="status">
                     <WifiOff size={14} aria-hidden />
                     <span>{t("You're offline. Workouts you log are saved on this device and sync later.")}</span>
+                </div>
+            )}
+            {online && !reachable && (
+                <div className="offline-banner" role="status">
+                    <WifiOff size={14} aria-hidden />
+                    <span>{t("Can't reach Bloom, showing what's saved on this device. It reconnects by itself.")}</span>
                 </div>
             )}
             {needRefresh && (

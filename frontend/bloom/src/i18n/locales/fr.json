@@ -3295,6 +3295,7 @@
   "Zoom start": "Début du zoom",
   "Zoom end": "Fin du zoom",
   "{name}, {from} to {to}": "{name}, de {from} à {to}",
+  "Can't reach Bloom, showing what's saved on this device. It reconnects by itself.": "Bloom est injoignable, vous voyez ce qui est enregistré sur cet appareil. La reconnexion se fait toute seule.",
   "The weekend is taken out as well. A heavy Saturday after a long Friday night would otherwise look like a link with sleep, so weekend days are only compared with weekend days, and weekdays with weekdays.": "Le week-end est aussi retiré. Un samedi chargé après une longue nuit de vendredi ressemblerait sinon à un lien avec le sommeil : les jours de week-end ne sont donc comparés qu'aux jours de week-end, et les jours de semaine aux jours de semaine.",
   "Steady": "Stable",
   "Early sign": "Signe précoce",

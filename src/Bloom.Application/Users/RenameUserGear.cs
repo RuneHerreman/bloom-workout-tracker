@@ -56,28 +56,30 @@ public class RenameUserGear(
         var workoutRepo = uow.Repo<ILoggedWorkoutRepository>();
         var workoutIds = (await logsQuery.Fetch(l => l.UserId == uid, ct))
             .Where(l => l.LoggedExercises.Any(e => e.Gear.Contains(from)))
-            .Select(l => l.Id);
+            .Select(l => EntityId.New<LoggedWorkoutId>(l.Id))
+            .ToList();
         var workouts = 0;
-        foreach (var id in workoutIds)
-        {
-            var log = await workoutRepo.ById(EntityId.New<LoggedWorkoutId>(id));
-            if (!log.HasValue || log.Value.UserId != userId || !log.Value.RenameGear(from, to)) continue;
-            await workoutRepo.Save(log.Value);
-            workouts++;
-        }
+        if (workoutIds.Count > 0)
+            foreach (var log in await workoutRepo.ByIds(userId, workoutIds, ct))
+            {
+                if (!log.RenameGear(from, to)) continue;
+                await workoutRepo.Save(log);
+                workouts++;
+            }
 
         var templateRepo = uow.Repo<IWorkoutTemplateRepository>();
         var templateIds = (await templatesQuery.Fetch(t => t.UserId == uid, ct))
             .Where(t => t.TemplateExercises.Any(e => e.Gear.Contains(from)))
-            .Select(t => t.Id);
+            .Select(t => EntityId.New<WorkoutTemplateId>(t.Id))
+            .ToList();
         var templates = 0;
-        foreach (var id in templateIds)
-        {
-            var template = await templateRepo.ById(EntityId.New<WorkoutTemplateId>(id));
-            if (!template.HasValue || template.Value.UserId != userId || !template.Value.RenameGear(from, to)) continue;
-            await templateRepo.Save(template.Value);
-            templates++;
-        }
+        if (templateIds.Count > 0)
+            foreach (var template in await templateRepo.ByIds(userId, templateIds, ct))
+            {
+                if (!template.RenameGear(from, to)) continue;
+                await templateRepo.Save(template);
+                templates++;
+            }
 
         await uow.Do(ct);
         logger.LogInformation("Gear renamed | Id: {UserId} | Workouts: {Workouts} | Templates: {Templates}", userId, workouts, templates);
