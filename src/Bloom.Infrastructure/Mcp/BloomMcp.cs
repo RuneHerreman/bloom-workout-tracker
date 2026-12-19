@@ -93,6 +93,12 @@ public static class BloomMcp
         ["get_vo2_max"] = ("The VO2 max estimate is turned off in Bloom's settings (or Health data is).", p => p.HealthDataModule && p.Vo2MaxEstimate),
     };
 
+    /// <summary>Widgets (<see cref="McpApps"/>) that show a gated tool follow its gate: not listed, and reading one says why.</summary>
+    private static readonly Dictionary<string, string> GatedResources = new()
+    {
+        [McpApps.Readiness] = "get_readiness",
+    };
+
     private static (string, Func<UserPreferences, bool>) InsightsOn =>
         ("Insights are turned off in Bloom's settings (or Training science is).", p => p.TrainingScienceModule && p.Insights);
 
@@ -124,6 +130,7 @@ public static class BloomMcp
             .WithTools<InsightTools>()
             .WithTools<SetupTools>()
             .WithResources<TodayResource>()
+            .WithResources<McpApps>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters
                 .AddListPromptsFilter(next => async (request, ct) =>
@@ -137,6 +144,21 @@ public static class BloomMcp
                 {
                     if (request.Params?.Name == CoachPrompts.MealPrompt && !(await Preferences(request.Services!, ct)).NutritionModule)
                         throw new McpException("Nutrition is turned off in Bloom's settings.");
+                    return await next(request, ct);
+                })
+                .AddListResourcesFilter(next => async (request, ct) =>
+                {
+                    var result = await next(request, ct);
+                    var preferences = await Preferences(request.Services!, ct);
+                    result.Resources = result.Resources
+                        .Where(r => !GatedResources.TryGetValue(r.Uri, out var tool) || Gated[tool].IsOn(preferences)).ToList();
+                    return result;
+                })
+                .AddReadResourceFilter(next => async (request, ct) =>
+                {
+                    if (request.Params?.Uri is { } uri && GatedResources.TryGetValue(uri, out var tool)
+                        && Gated[tool] is var gate && !gate.IsOn(await Preferences(request.Services!, ct)))
+                        throw new McpException(gate.Off);
                     return await next(request, ct);
                 })
                 .AddListToolsFilter(next => async (request, ct) =>
@@ -157,7 +179,14 @@ public static class BloomMcp
                         throw new McpException("This access token can only read. Logging needs a token with the write scope.");
                     try
                     {
-                        return await next(request, ct);
+                        var result = await next(request, ct);
+                        // A tool with a widget says so on its result too (MCP Apps); clients without them ignore _meta.
+                        if ((request.MatchedPrimitive as McpServerTool)?.ProtocolTool.Meta?["ui"] is { } ui)
+                        {
+                            result.Meta ??= [];
+                            result.Meta["ui"] = ui.DeepClone();
+                        }
+                        return result;
                     }
                     catch (Exception ex) when (BloomExceptionHandler.Classify(ex) is ({ } status and >= 400 and < 500, { } detail))
                     {

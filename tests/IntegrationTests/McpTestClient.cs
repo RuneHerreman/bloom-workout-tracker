@@ -29,7 +29,11 @@ internal static class McpTestClient
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, string> Sessions = new();
 
     /// <summary>One JSON-RPC call, after the initialize handshake once per client; the answer comes as JSON or as one server-sent event.</summary>
-    public static async Task<JsonElement> Call(HttpClient client, string method, object parameters)
+    public static async Task<JsonElement> Call(HttpClient client, string method, object parameters) =>
+        (await Message(client, method, parameters)).GetProperty("result");
+
+    /// <summary>As <see cref="Call"/>, but the whole JSON-RPC answer, so an error can be looked at.</summary>
+    public static async Task<JsonElement> Message(HttpClient client, string method, object parameters)
     {
         if (!Sessions.TryGetValue(client, out var session))
         {
@@ -43,10 +47,10 @@ internal static class McpTestClient
             Sessions.Add(client, session);
             await Post(client, session, "notifications/initialized", new { }, notification: true);
         }
-        return (await Post(client, session, method, parameters)).Result;
+        return (await Post(client, session, method, parameters)).Message;
     }
 
-    private static async Task<(JsonElement Result, string? SessionId)> Post(
+    private static async Task<(JsonElement Message, string? SessionId)> Post(
         HttpClient client, string? session, string method, object parameters, bool notification = false)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/mcp")
@@ -64,7 +68,7 @@ internal static class McpTestClient
         var id = response.Headers.TryGetValues("Mcp-Session-Id", out var ids) ? ids.First() : null;
         if (notification || string.IsNullOrWhiteSpace(text)) return (default, id);
         var json = text.TrimStart().StartsWith('{') ? text : text.Split('\n').Last(l => l.StartsWith("data:", StringComparison.Ordinal))[5..];
-        return (JsonElement.Parse(json).GetProperty("result"), id);
+        return (JsonElement.Parse(json), id);
     }
 
     public static Task<JsonElement> Tools(HttpClient client) => Call(client, "tools/list", new { });

@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpFindCompareToolsTests`, `FindAndCompareWorkoutsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `McpAppsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -92,6 +92,14 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Answers are compact (summaries first, `get_workout` for the sets) and never carry GPS tracks.
 - `bloom://today` (`TodayResource`) is one resource of what the user stands on today, Up next included; parts of an off module are null. Four prompts
   (`CoachPrompts`) only name the tools to use; the meal prompt follows Nutrition.
+- MCP Apps widgets (`McpApps`, #308, tested: `McpAppsTests`; spec: ext-apps 2026-01-26): `ui://bloom/set-logger` (`log_sets`), `ui://bloom/readiness`
+  (`get_readiness`) and `ui://bloom/week` (`get_weekly_summary`), mime `text/html;profile=mcp-app`. A tool links its widget with
+  `[McpMeta("ui", ...)]` (`_meta.ui.resourceUri`) plus the legacy flat `ui/resourceUri` key; the call filter copies `_meta.ui` onto the result.
+  The content stays the same JSON text, so clients without MCP Apps see no change. Pages are the files in `Mcp/Apps` (embedded), with
+  `widget.css` (Bloom's colours, light/dark by `prefers-color-scheme` or the host's theme) and `bridge.js` (the postMessage JSON-RPC:
+  `ui/initialize`, tool result, `tools/call`, size changes) put inline when served: no network, no external scripts or fonts. Widgets only
+  call tools through the host (the set logger: `get_workout`, `log_sets`; a read-only token gets the call filter's "can only read"), never the API.
+  A widget of a gated tool is gated too (`GatedResources`: not listed, reading it says why). English only.
 - How to connect a client is on the in-app API reference (`/docs/api`, "AI assistants").
 
 ## Signing in and resetting a password **(tested: `PasswordResetTests`, `PasswordResetApiTests`, `e2e/password-reset.spec.ts`)**

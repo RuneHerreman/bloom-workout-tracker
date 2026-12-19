@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week</title>
+<style>
+/*WIDGET_CSS*/
+.stats { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.stat { display: grid; }
+.stat b { font-size: var(--text-xl); color: var(--heading); line-height: 1.2; }
+.stat span { color: var(--ink-muted); font-size: var(--text-xs); }
+.scroll { overflow-x: auto; }
+table { border-collapse: separate; border-spacing: 0.1875rem; width: 100%; min-width: 15.5rem; table-layout: fixed; }
+th, td { padding: 0; text-align: center; font-weight: 400; }
+thead th { font-size: var(--text-xs); color: var(--ink-muted); }
+thead th b { display: block; color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
+col.label { width: 6.5rem; }
+@media (max-width: 480px) { col.label { width: 5.5rem; } }
+th[scope="row"] { text-align: left; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day td { height: 2.75rem; border-radius: var(--radius-md); font-weight: 650; font-size: var(--text-sm); }
+.muscle td { height: 1.375rem; border-radius: var(--radius-md); }
+.h0 { background: var(--heat-0); color: var(--ink-muted); }
+.h1 { background: var(--heat-1); color: var(--ink); }
+.h2 { background: var(--heat-2); color: var(--ink); }
+.h3 { background: var(--heat-3); color: #FFFFFF; }
+.h4 { background: var(--heat-4); color: #FFFFFF; }
+th.today b { color: var(--primary); }
+.legend { display: flex; align-items: center; gap: 0.25rem; color: var(--ink-muted); font-size: var(--text-xs); justify-content: flex-end; }
+.legend i { width: 0.875rem; height: 0.875rem; border-radius: 0.2rem; display: inline-block; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .h2 { color: #FFFFFF; } :root:not([data-theme="light"]) .h4 { color: #01110A; } }
+:root[data-theme="dark"] .h2 { color: #FFFFFF; }
+:root[data-theme="dark"] .h4 { color: #01110A; }
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+    <p class="message">Loading your week…</p>
+</main>
+<script>
+/*BRIDGE_JS*/
+const main = document.querySelector("main");
+const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    node.append(...children);
+    return node;
+};
+const day = iso => new Date(iso + "T12:00:00");
+const level = (sets, most) => sets <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil(sets / most * 4)));
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const todayIso = new Date().toISOString().slice(0, 10);
+
+function stat(value, label) { return el("div", { class: "stat" }, el("b", {}, String(value)), el("span", {}, label)); }
+
+function render(w) {
+    main.replaceChildren();
+    const from = day(w.from).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    const to = day(w.to).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    main.append(el("div", { class: "head" }, el("h1", {}, "Your week"), el("span", { class: "meta" }, `${from} – ${to}`)));
+
+    const stats = el("div", { class: "stats" },
+        stat(w.week.sessions, `sessions (${w.weekBefore.sessions} the week before)`),
+        stat(w.week.sets, "sets"));
+    if (w.goal) stats.append(stat(`${w.goal.activeDays}/${w.goal.weeklyActiveDays}`, w.goal.reached ? "goal reached" : "days to goal"));
+    if (w.prs?.length) stats.append(stat(w.prs.length, w.prs.length === 1 ? "record" : "records"));
+    main.append(stats);
+
+    const days = w.days ?? [];
+    const most = Math.max(1, ...days.map(d => d.sets));
+    const muscles = [...new Set(days.flatMap(d => d.muscles))]
+        .map(m => [m, days.filter(d => d.muscles.includes(m)).length])
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m]) => m);
+
+    const head = el("tr", {}, el("td", {}));
+    const sessions = el("tr", { class: "day" }, el("th", { scope: "row" }, "Sessions"));
+    for (const d of days) {
+        const date = day(d.date);
+        const th = el("th", { scope: "col" },
+            date.toLocaleDateString(undefined, { weekday: "narrow" }),
+            el("b", {}, String(date.getDate())));
+        if (d.date === todayIso) th.classList.add("today");
+        th.setAttribute("aria-label", date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }));
+        head.append(th);
+        const text = d.sessions ? `${plural(d.sessions, "session", "sessions")}, ${plural(d.sets, "set", "sets")}` : "Rest";
+        sessions.append(el("td", { class: `h${level(d.sets, most)}`, title: text, "aria-label": text }, d.sessions ? String(d.sessions) : ""));
+    }
+    const body = el("tbody", {}, sessions);
+    for (const m of muscles) {
+        const row = el("tr", { class: "muscle" }, el("th", { scope: "row", title: m }, m));
+        for (const d of days) {
+            const trained = d.muscles.includes(m);
+            row.append(el("td", { class: trained ? `h${level(d.sets, most)}` : "h0", "aria-label": trained ? "trained" : "not trained" }));
+        }
+        body.append(row);
+    }
+    const table = el("table", {}, el("caption", { class: "visually-hidden" }, "Sessions and muscle groups per day"),
+        el("colgroup", {}, el("col", { class: "label" }), ...days.map(() => el("col"))), el("thead", {}, head), body);
+    main.append(el("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Week heatmap" }, table));
+    if (!muscles.length) main.append(el("p", { class: "message" }, "No sessions logged this week yet."));
+    main.append(el("div", { class: "legend", "aria-hidden": "true" }, "fewer sets",
+        ...[0, 1, 2, 3, 4].map(i => el("i", { class: `h${i}` })), "more"));
+}
+
+bloom.onResult(result => {
+    try { render(bloom.data(result)); } catch (e) { main.replaceChildren(el("p", { class: "error" }, e.message)); }
+});
+bloom.start("bloom-week");
+</script>
+</body>
+</html>
