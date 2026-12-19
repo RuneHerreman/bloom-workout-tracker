@@ -55,7 +55,7 @@ public sealed class BestEffortTests : ApplicationTestBase
 
         var best = BestEffortCalculator.Calculate("Outdoor Run", streams);
 
-        Assert.Equal(["400m", "1k", "5k", "10k"], best.Efforts.Select(e => e.Key));
+        Assert.Equal(["400m", "1k", "1mi", "3k", "2mi", "5k", "10k"], best.Efforts.Select(e => e.Key));
         var k1 = Effort(best, "1k")!;
         Assert.Equal(166.7, k1.DurationS, 0.5);
         Assert.Equal(4000, k1.StartDistanceM, 10);
@@ -75,7 +75,7 @@ public sealed class BestEffortTests : ApplicationTestBase
     {
         var best = BestEffortCalculator.Calculate("Outdoor Run", Track(4_200, _ => 3));
 
-        Assert.Equal(["400m", "1k"], best.Efforts.Select(e => e.Key));
+        Assert.Equal(["400m", "1k", "1mi", "3k", "2mi"], best.Efforts.Select(e => e.Key));
         Assert.Null(Effort(best, "5k"));
     }
 
@@ -242,7 +242,7 @@ public sealed class BestEffortTests : ApplicationTestBase
 
         var stored = (await RouteOf(workout)).BestEfforts!;
         Assert.Equal(BestEffortCalculator.Version, stored.Version);
-        Assert.Equal(["400m", "1k", "5k", "10k"], stored.Efforts.Select(e => e.Key));
+        Assert.Equal(["400m", "1k", "1mi", "3k", "2mi", "5k", "10k"], stored.Efforts.Select(e => e.Key));
         // The fixture is 10.4 km in an hour with a pause: its pace is about 5:45/km, never faster than a sprint.
         Assert.InRange(Effort(stored, "1k")!.DurationS, 250, 450);
     }

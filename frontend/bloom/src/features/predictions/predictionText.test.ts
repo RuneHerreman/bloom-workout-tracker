@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { shiftDate } from "../food/timeline.ts";
 import type { LiftPredictionData, RacePredictionData } from "./api.ts";
-import { kgRange, liftNote, projectionPoints, raceDetail, raceNote } from "./predictionText.ts";
+import { csComparison, csDetail, csGap, csNote, kgRange, liftNote, projectionPoints, raceDetail, raceNote } from "./predictionText.ts";
 
 const race = (r: Partial<RacePredictionData> = {}): RacePredictionData =>
     ({ key: "10k", label: "10 km", seconds: 3127, fastSeconds: 2971, slowSeconds: 3283, neededLabel: null, fromLabel: "5 km", fromSeconds: 1500, fromDate: "2026-12-01", ...r });
@@ -37,4 +37,23 @@ describe("a lift's projection", () => {
         expect(projectionPoints(lift, "2026-12-10", "Month", "All").map(m => m.start)).toEqual(["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01"]);
         expect(projectionPoints(lift, "2026-12-10", "Day", "1W")).toHaveLength(8);
     });
+});
+
+describe("critical speed", () => {
+    const fit = { paceSecondsPerKm: 235, dPrimeM: 149, fastSecondsPerKm: 230, slowSecondsPerKm: 240, stdErrPct: 1.2, provisional: false, comparisons: [] };
+
+    it("says the pace, with its range and what it is from", () => expect(csDetail(fit, 3)).toBe("3:50–4:00 /km · from your best 3 efforts of 2 to 15 minutes"));
+    it("has no range with two efforts, and says why it's provisional", () => {
+        const two = { ...fit, fastSecondsPerKm: null, slowSecondsPerKm: null, stdErrPct: null, provisional: true };
+        expect(csDetail(two, 2)).toBe("from your best 2 efforts of 2 to 15 minutes");
+        expect(csNote(two)).toMatch(/^Provisional: two efforts/);
+    });
+    it("calls a fit above 2% provisional and a lower one steady", () => {
+        expect(csNote({ ...fit, stdErrPct: 3.4, provisional: true })).toMatch(/^Provisional: the fit is off by 3\.4%/);
+        expect(csNote(fit)).toBe("The fit is steady: critical speed is off by about 1.2%.");
+    });
+    it("says what is missing", () => expect(csGap("NeedsEfforts")).toMatch(/two best efforts of 2 to 15 minutes/));
+    it("says which of critical speed and Riegel did better on their own records", () =>
+        expect(csComparison({ key: "5k", label: "5 km", csMissPct: 0.9, riegelMissPct: 2.4, checks: 6, better: "CriticalSpeed" })).toBe(
+            "5 km: critical speed 0.9% off, Riegel 2.4% off over 6 of your records, so critical speed did better."));
 });

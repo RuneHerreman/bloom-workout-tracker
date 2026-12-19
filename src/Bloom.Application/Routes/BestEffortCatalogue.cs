@@ -25,6 +25,9 @@ public static partial class BestEffortCatalogue
     [
         new("400m", "400 m", EffortKind.Distance, 400, EffortSport.Running),
         new("1k", "1 km", EffortKind.Distance, 1000, EffortSport.Running),
+        new("1mi", "1 mile", EffortKind.Distance, 1609.344, EffortSport.Running),
+        new("3k", "3 km", EffortKind.Distance, 3000, EffortSport.Running),
+        new("2mi", "2 mile", EffortKind.Distance, 3218.688, EffortSport.Running),
         new("5k", "5 km", EffortKind.Distance, 5000, EffortSport.Running),
         new("10k", "10 km", EffortKind.Distance, 10000, EffortSport.Running),
         new("half", "Half marathon", EffortKind.Distance, 21097.5, EffortSport.Running),

@@ -3,6 +3,9 @@ import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import DocsPage, { type DocsSection } from "../docs/DocsPage.tsx";
+import { useLoad } from "../insights/metric/useLoad.ts";
+import { getCriticalSpeed } from "../predictions/api.ts";
+import { csComparison } from "../predictions/predictionText.ts";
 import { SLEEP_TIMING_REFERENCES } from "./sleepTimingReferences.ts";
 import "./methods.css";
 import {t} from "../../i18n/index.ts";
@@ -25,6 +28,11 @@ const INSIGHT_REFERENCES: typeof REFERENCES = [
     { text: "Gelman A., Carlin J. (2014). Beyond power calculations: assessing type S (sign) and type M (magnitude) errors. Perspect Psychol Sci 9:641–651.", url: "https://pubmed.ncbi.nlm.nih.gov/26186114/" },
     { text: "Zhong H., Prentice R.L. (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics 9:621–634." },
     { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
+];
+
+const CS_REFERENCES: typeof REFERENCES = [
+    { text: "Jones A.M., Vanhatalo A. (2017). The 'critical power' concept: applications to sports performance with a focus on intermittent high-intensity exercise. Sports Med 47:65–78.", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5371646" },
+    { text: "Smyth B., Muniz-Pumares D. (2020). Calculation of critical speed from raw training data in recreational marathon runners. Med Sci Sports Exerc 52:2637–2645.", url: "https://uhra.herts.ac.uk/id/eprint/8225/1/Calculation_of_Critical_Speed_from_Raw_Training.96275.pdf" },
 ];
 
 const VO2_REFERENCES: typeof REFERENCES = [
@@ -54,6 +62,8 @@ function MethodsPage() {
     const health = useFeature("healthData");
     const { insights, predictions, vo2MaxEstimate, sleepTiming } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
+    const cardio = useFeature("cardio");
+    const { data: cs } = useLoad(enabled && predictions && cardio ? "critical-speed" : null, getCriticalSpeed);
     if (!enabled) return <ModuleOffPage title={t("Training science")} />;
 
     const sections: DocsSection[] = [
@@ -204,6 +214,16 @@ function MethodsPage() {
                 <p>{t("Riegel's formula, from your best efforts of 5 km and up in the last 12 weeks, to at most four times the distance.")}</p>
                 <Formula label={t("Riegel formula")} text={t("time = known time × (distance / known distance)^1.06")} />
                 <p>{t("When two of your own distances show that you slow down more or less than that, Bloom uses your number instead of 1.06.")}</p>
+                <h3 id="critical-speed">{t("Critical speed")}</h3>
+                <p>{t("The pace you can hold steadily, and D′: the distance you can run above it before you're spent. It comes from your best efforts of 2 to 15 minutes in the last 12 weeks (in practice your fastest 1 km, 1 mile, 3 km and 2 mile), with at least two, the longest at least twice as long as the shortest.")}</p>
+                <Formula label={t("Critical speed formula")} text={t("distance = critical speed × time + D′")} />
+                <p>{t("Distance is fitted against time, not the other way round: the time is what you measured exactly, and the distance is what the line has to get right. Some common ways of fitting it don't do this and give different numbers.")}</p>
+                <ul>
+                    <li><b>{t("Provisional")}</b>{" "}{t("when the standard error of critical speed is more than 2%, or when there are only two efforts and so no error to measure.")}</li>
+                    <li><b>{t("How it compares with Riegel:")}</b>{" "}{cs?.data?.comparisons.length
+                        ? cs.data.comparisons.map(c => csComparison(c)).join(" ")
+                        : t("there aren't enough 5 km and 10 km records of yours yet to compare them.")}</li>
+                </ul>
                 <h3>{t("Lifts")}</h3>
                 <p>{t("A line through your last 12 weeks that flattens out over time, as progress does. It takes at least 8 sessions over 8 weeks and never looks further than 12 weeks ahead. The band is where 8 in 10 sessions should land.")}</p>
                 <p>{t("The typical error comes from trying the same prediction on your past and seeing how far off it was.")}</p>
@@ -260,7 +280,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>
