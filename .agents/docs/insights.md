@@ -9,10 +9,18 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   heartbeat for runs. A new one needs a section on `/methods` with the id that `InsightData.Method` carries.
 - **Trend**: performance *and* predictor lose their own local line (±28 days) before they are regressed. Detrending only the
   performance would shrink the effect of predictors that come in stretches (HRV) and let creeping ones through.
+- **The weekend** is taken out first: predictor, performance and load each lose the weekend's own mean and the weekdays',
+  once per outcome (`WithoutWeekdays`). A heavier Saturday with an hour more sleep before it fooled over a quarter of simulated
+  people about sleep; with it taken out at most 1 in 10 (`InsightEngineTests`). Weekend or not, not seven weekdays: each group
+  costs a parameter, and seven found a real effect in 40 days for 61% instead of 82% (weekend or not: 79%).
 - **The training day is the unit** (`MinDays` 20, 8 per group): lifts of one day aren't independent.
 - **Once a week** (#247): `GetAssociations` only takes data from before this week's Monday, and shows what passed with last
   week's data too (`InsightEngine.Confirmed`). Neither alone is enough against repeated looks: a year of weekly looks fooled
   28% with one pass at q = 0.1, 20% with two, and under 10% with two at q = 0.05. Change neither without the simulation.
+- **Early sign and steady**: two weeks in a row use nearly the same data, so flukes still add up over the years (31% fooled
+  within three years). Two weeks in a row is an early sign, eight steady (`InsightEngine.InARow`, `EarlyWeeks`, `SteadyWeeks`;
+  `InsightData.Weeks`/`Steady`); simulated over a year 8.9% see an early-sign fluke and 3.4% a steady one. Earlier weeks are only
+  analysed while one of this week's insights has passed every week so far (`StillInARow`), so at most 8 analyses.
 - **Gates**: Benjamini–Hochberg (q = 0.05) over every pair tested, for all outcomes in one go; 90% block-bootstrap interval
   without 0; more than 0.2 × the SD of the detrended performance.
 - **The p-value is a score test**: ordinary cluster-robust errors gave 11-14% of simulated people without any effect an insight.
@@ -20,13 +28,20 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 - **HRV and resting HR** are slopes of the 7-day mean minus the baseline (#248), not above/not above: cutting in two loses about a
   third of the data and lumps "below" with "within".
 - **Training load is adjusted for** (#250): the day-before training fatigue, the one common cause chosen in advance, is taken out of
-  predictor and performance after their trends (Frisch–Waugh–Lovell, one parameter more used up). Also with the Load topic muted;
-  without 20 days of it nothing is adjusted. Not for the pair `TrainingFatigue` itself, and not for anything else. At most one
+  predictor and performance after their trends (Frisch–Waugh–Lovell, one parameter more used up). Also with the Load topic muted.
+  Only when the load is known on 90% of the pair's days (`LoadCoverage`) and at least 20: adjusting drops the days without it,
+  and load known for only the last 90 days of a year dropped a real link from 100 in 100 people to 13. Not for the pair `TrainingFatigue` itself, and not for anything else. At most one
   insight per outcome and topic (the lowest p-value, `OnePerTopic`); every pair is still tested, so Benjamini–Hochberg is unchanged.
 - **Strength sets** (#251): on a lift with RIR logged on 8+ days only sets at RIR ≤ 3 count, and a day without one is no data point
   (`NearFailure`); otherwise every set counts. `GetWorkoutInsight` uses the same series.
 - **Low readiness days** (#254): `SessionReadinessLow`, grouped, topic `Readiness`: the `GetSessionReadiness` rule (objective Low
   via `GetReadiness.From`, or the check-in clearly below normal) asked of every training day. Needs 8 low and 8 other days.
+- **Held-back weights**: with weight suggestions on, a low readiness day holds the suggested weight back and the lighter set reads
+  as a weaker day (91% of simulated people who followed it got "about 1% weaker", strength unchanged; 0% with RIR logged). So then
+  `SessionReadinessLow` is only asked of the lifts with RIR logged (`RirIsLogged`), as a question of its own.
+- **Running is paused** (`GetAssociations.RunningPaused`): metres per heartbeat rises with pace alone, so a run that was just easier
+  read as fitness (82% of simulated people got a running insight with fitness unchanged). Runs aren't fetched and the running
+  tests are skipped; the code stays until the measure accounts for effort (resting and maximum heart rate).
 - **No time-awake predictor** (#252): hours awake and the time of the session go together with a correlation above 0.7 (when sessions are as steady as the wake time it can drop to 0.6)
   (`HoursAwakeSpikeTests`), so it can't be told apart from `LaterThanUsual`. Don't add it without new evidence.
 - **Detectable effect** (#249): every tested pair without an insight gets the smallest effect it could have found at 80% power,
@@ -38,6 +53,7 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**
 
 - `InsightNotes` (a lift's page, cardio, dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
+- **Not enough data yet**: the Training page says how many training days are still needed (`DetectableNotes`, `useDaysNeeded`).
 - **Copy** lives in `features/insights/insightText.ts` and never says one thing brings about the other; a test checks every
   sentence for causal words. A new predictor needs words there and a topic in `GetAssociations.Topics`.
 - **Dismissed** = hidden until the effect leaves the interval it had then, per unit of the predictor. Filtered on the server.
