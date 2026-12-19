@@ -2170,6 +2170,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                             b1.Property<bool>("Imported");
 
+                            b1.Property<bool>("IsWater");
+
                             b1.Property<DateTime>("LoggedAt");
 
                             b1.Property<string>("Name")

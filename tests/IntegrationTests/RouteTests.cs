@@ -444,7 +444,7 @@ public sealed class RouteTests(PostgresFixture db)
         var loaded = (await routes.ByWorkout(calculated.Id)).Value.BestEfforts!;
         Assert.Equal(routeCalculated.BestEfforts!.Efforts.Select(e => e.Key), loaded.Efforts.Select(e => e.Key));
         Assert.Equal(routeCalculated.BestEfforts.Efforts[0], loaded.Efforts[0]);
-        Assert.Equal(["400m", "1k", "5k", "10k"], loaded.Efforts.Select(e => e.Key));
+        Assert.Equal(["400m", "1k", "1mi", "3k", "2mi", "5k", "10k"], loaded.Efforts.Select(e => e.Key));
         Assert.Empty((await routes.ByWorkout(empty.Id)).Value.BestEfforts!.Efforts);
 
         // Missing efforts are listed for the job; calculated and "nothing to find" ones are not, until the algorithm version is bumped.
@@ -457,7 +457,7 @@ public sealed class RouteTests(PostgresFixture db)
         var all = await routes.BestEffortsOf(user.Id);
         var item = Assert.Single(all);
         Assert.Equal(calculated.Id.Value, item.WorkoutId);
-        Assert.Equal(4, item.Efforts.Count);
+        Assert.Equal(7, item.Efforts.Count);
     }
 
     [SkippableFact]
@@ -473,7 +473,7 @@ public sealed class RouteTests(PostgresFixture db)
         {
             var body = await client.GetFromJsonAsync<JsonElement>($"/api/routes/{older}/best-efforts");
             var efforts = body.GetProperty("efforts").EnumerateArray().ToList();
-            Assert.Equal(["400m", "1k", "5k", "10k"], efforts.Select(e => e.GetProperty("key").GetString()));
+            Assert.Equal(["400m", "1k", "1mi", "3k", "2mi", "5k", "10k"], efforts.Select(e => e.GetProperty("key").GetString()));
             var fiveK = efforts.Single(e => e.GetProperty("key").GetString() == "5k");
             Assert.Equal(5000, fiveK.GetProperty("distanceM").GetDouble());
             Assert.InRange(fiveK.GetProperty("durationS").GetDouble(), 1200, 2400);

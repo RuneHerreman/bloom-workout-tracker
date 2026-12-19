@@ -24,7 +24,9 @@ public class GetWaterDay(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<G
         var prefs = found.Value.Preferences;
         if (!prefs.NutritionModule || !prefs.WaterTracking) return new GetWaterDayOutput(null);
 
-        var day = await uow.Repo<IWaterDayRepository>().OnDate(currentUser.UserId, input.Date, ct);
-        return new GetWaterDayOutput(new WaterDayData(input.Date, day?.Ml ?? 0, prefs.WaterGoalMl));
+        // Water logged as Water entries, plus a total set before water became a food (the old water card), which stays.
+        var logged = await uow.Repo<IFoodDayRepository>().OnDate(currentUser.UserId, input.Date, ct);
+        var legacy = await uow.Repo<IWaterDayRepository>().OnDate(currentUser.UserId, input.Date, ct);
+        return new GetWaterDayOutput(new WaterDayData(input.Date, (logged?.WaterMl ?? 0) + (legacy?.Ml ?? 0), prefs.WaterGoalMl));
     }
 }

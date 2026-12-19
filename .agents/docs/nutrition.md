@@ -16,8 +16,10 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   tile; `GET /api/food/energy-balance?today=&date=&weeks=` (`GetEnergyBalance`), computed on read, off with
   `feedback.energyBalance` or Nutrition.
 - Pure maths in `Application/Nutrition/EnergyBurn.cs`: resting energy + 10 % of intake + activity. A wearable's active
-  calories win and hold the workouts; else steps plus each workout (Keytel with heart rate, else MET), a run's or walk's
-  steps taken off the count. With a medium or high quality estimate (and `feedback.expenditureEstimate` on), each week's
+  calories win and hold the workouts, unless the logged workouts alone add up to more (the wearable missed them); else
+  steps plus each workout, a run's or walk's steps taken off the count. A workout uses, in order: the kcal its device or
+  app recorded (less resting energy for that time), Keytel with heart rate, else MET, which follows speed for running,
+  walking and cycling when distance and time are known. With a medium or high quality estimate (and `feedback.expenditureEstimate` on), each week's
   days are shifted so their 21-day average over complete days matches it. Today and incomplete days get no balance.
 
 ## Goal and weekly check-in **(tested: `CheckInMathTests`, `WeeklyCheckInTests`, `CheckInApiTests`, `e2e/food.spec.ts`)**
@@ -144,6 +146,17 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
     µg in BLS and mg in the catalog. Ciqual: `alim_`, `const_`, `compo_` XML (the last is 69 MB, streamed with `XmlReader`); amounts use
     decimal commas, "traces" = 0, "< x" = x/2, "-" = unknown. `CiqualNutrients` maps constituent codes. Kcal is the EU-regulation value.
   - Neither dataset lists portions; `TypicalPortions` estimates by the English name as for any food.
+
+## One water **(tested: `OneWaterTests`, `McpCoachToolsTests`)**
+- Plain drinking water (still, sparkling, tap, mineral; nl/fr/de/en) is one food, "Water" (`DrinkingWater`, id `bloom:1`, because the save endpoint only takes ids like `usda:173944`,
+  a generic food with 100 g water per 100 g, 0 kcal, portions glass/bottle/sip). With Nutrition and Water tracking on, `SearchFoods`
+  puts it first for a water query and hides the variants (`DrinkingWater.IsVariant`: every word must be a water or "kind" word, so
+  flavoured water, "water chestnuts" and coconut water stay normal foods). Off, search is unchanged. Variants already logged stay.
+- Logging it makes a normal `FoodEntry` with `IsWater` (set from the food, not the name). The day's water is `FoodDay.WaterMl`, the
+  sum of those entries' `water` nutrient (1 g = 1 ml); other foods' water content never counts. Editing or deleting the entry
+  changes the total. `GetWaterDay` adds the old `WaterDay` total (set by the former water card), which stays read-only.
+- `POST /api/food/days/{date}/water` and MCP `log_water` (`LogWater`) add ml as a Water entry; they no longer set a total.
+  The food page has no water card; the goal is `loggingAids.waterGoalMl`.
 
 ## Portions and pieces **(tested: `OffServingsTests`, `TypicalPortionsTests`, `foodMath.test.ts`)**
 - Every food can be logged in pieces (#277); grams (ml) always stay in the unit picker. A portion comes from, in this order:

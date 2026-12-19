@@ -68,6 +68,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
         services.AddScoped<IUseCase<GetHeartRateDayInput, GetHeartRateDayOutput>, GetHeartRateDay>();
         services.AddScoped<IUseCase<GetSleepNightInput, GetSleepNightOutput>, GetSleepNight>();
+        services.AddScoped<IUseCase<GetSleepTimingInput, GetSleepTimingOutput>, GetSleepTiming>();
         services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 0.5)));
         services.AddScoped<IUseCase<GetReadinessInput, GetReadinessOutput>, GetReadiness>();
         services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();
@@ -105,6 +106,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetTrainingLoadInput, GetTrainingLoadOutput>, GetTrainingLoad>();
         //      PREDICTIONS
         services.AddScoped<IUseCase<GetRacePredictionsInput, GetRacePredictionsOutput>, GetRacePredictions>();
+        services.AddScoped<IUseCase<GetCriticalSpeedInput, GetCriticalSpeedOutput>, GetCriticalSpeed>();
         services.AddScoped<IUseCase<GetLiftPredictionInput, GetLiftPredictionOutput>, GetLiftPrediction>();
         //      GOALS
         services.AddScoped<IUseCase<GetGoalsInput, GetGoalsOutput>, GetGoals>();
@@ -217,6 +219,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetLoggedExerciseVolumeInput, GetLoggedExerciseVolumeOutput>, GetLoggedExerciseVolume>();
         //      BODY LOG
         services.AddScoped<IUseCase<ListBodyMeasurementsInput, ListBodyMeasurementsOutput>, ListBodyMeasurements>();
+        services.AddScoped<IUseCase<GetWeightNoiseInput, GetWeightNoiseOutput>, GetWeightNoise>();
         services.AddScoped<IUseCase<ListFoodsInput, ListFoodsOutput>, ListFoods>();
         services.AddScoped<IUseCase<CreateFoodInput, CreateFoodOutput>, CreateFood>();
         services.AddScoped<IUseCase<UpdateFoodInput, UpdateFoodOutput>, UpdateFood>();
@@ -226,7 +229,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ImportHealthArchiveInput, ImportHealthArchiveOutput>, ImportHealthArchive>();
         services.AddScoped<IUseCase<RemoveHealthArchiveDataInput, RemoveHealthArchiveDataOutput>, RemoveHealthArchiveData>();
         services.AddScoped<IUseCase<GetWaterDayInput, GetWaterDayOutput>, GetWaterDay>();
-        services.AddScoped<IUseCase<SetWaterDayInput, SetWaterDayOutput>, SetWaterDay>();
+        services.AddScoped<IUseCase<LogWaterInput, LogWaterOutput>, LogWater>();
         services.AddScoped<IUseCase<ExportFoodLogInput, ExportFoodLogOutput>, ExportFoodLog>();
         services.AddScoped<IUseCase<IngestFoodEntriesInput, IngestFoodEntriesOutput>, IngestFoodEntries>();
         services.AddScoped<IUseCase<LogFoodEntryInput, LogFoodEntryOutput>, LogFoodEntry>();

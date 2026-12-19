@@ -45,6 +45,7 @@ public static class UpdateUserPreferencesController
             Vo2MaxEstimate = b.Feedback?.Vo2MaxEstimate,
             EnergyBalance = b.Feedback?.EnergyBalance,
             RecoverySpeed = b.Feedback?.RecoverySpeed,
+            SleepTiming = b.Feedback?.SleepTiming,
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
             QuickLog = b.LoggingAids?.QuickLog,

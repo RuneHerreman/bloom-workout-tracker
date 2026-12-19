@@ -3,6 +3,10 @@ import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature, usePreferences } from "../../context/PreferencesContext.tsx";
 import DocsPage, { type DocsSection } from "../docs/DocsPage.tsx";
+import { useLoad } from "../insights/metric/useLoad.ts";
+import { getCriticalSpeed } from "../predictions/api.ts";
+import { csComparison } from "../predictions/predictionText.ts";
+import { SLEEP_TIMING_REFERENCES } from "./sleepTimingReferences.ts";
 import "./methods.css";
 import {t} from "../../i18n/index.ts";
 
@@ -16,6 +20,7 @@ const REFERENCES: { text: string; url?: string }[] = [
 ];
 
 const INSIGHT_REFERENCES: typeof REFERENCES = [
+    { text: "Hopkins W.G. (2000). Measures of reliability in sports medicine and science. Sports Med 30:1–15.", url: "https://pubmed.ncbi.nlm.nih.gov/10907753/" },
     { text: "Benjamini Y., Hochberg Y. (1995). Controlling the false discovery rate. J R Stat Soc B 57:289–300." },
     { text: "Hopkins W.G. et al. (2009). Progressive statistics for studies in sports medicine and exercise science. Med Sci Sports Exerc 41:3–13.", url: "https://pubmed.ncbi.nlm.nih.gov/19092709/" },
     { text: "Craven J. et al. (2022). Effects of acute sleep loss on physical performance: a systematic review and meta-analysis. Sports Med 52:2669–2690.", url: "https://link.springer.com/article/10.1007/s40279-022-01706-y" },
@@ -23,6 +28,11 @@ const INSIGHT_REFERENCES: typeof REFERENCES = [
     { text: "Gelman A., Carlin J. (2014). Beyond power calculations: assessing type S (sign) and type M (magnitude) errors. Perspect Psychol Sci 9:641–651.", url: "https://pubmed.ncbi.nlm.nih.gov/26186114/" },
     { text: "Zhong H., Prentice R.L. (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics 9:621–634." },
     { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
+];
+
+const CS_REFERENCES: typeof REFERENCES = [
+    { text: "Jones A.M., Vanhatalo A. (2017). The 'critical power' concept: applications to sports performance with a focus on intermittent high-intensity exercise. Sports Med 47:65–78.", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5371646" },
+    { text: "Smyth B., Muniz-Pumares D. (2020). Calculation of critical speed from raw training data in recreational marathon runners. Med Sci Sports Exerc 52:2637–2645.", url: "https://uhra.herts.ac.uk/id/eprint/8225/1/Calculation_of_Critical_Speed_from_Raw_Training.96275.pdf" },
 ];
 
 const VO2_REFERENCES: typeof REFERENCES = [
@@ -58,8 +68,10 @@ function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const nutrition = useFeature("nutrition");
     const health = useFeature("healthData");
-    const { insights, predictions, vo2MaxEstimate } = usePreferences().preferences.feedback;
+    const { insights, predictions, vo2MaxEstimate, sleepTiming } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
+    const cardio = useFeature("cardio");
+    const { data: cs } = useLoad(enabled && predictions && cardio ? "critical-speed" : null, getCriticalSpeed);
     if (!enabled) return <ModuleOffPage title={t("Training science")} />;
 
     const sections: DocsSection[] = [
@@ -69,9 +81,11 @@ function MethodsPage() {
         ["ramp", t("How fast it changes")],
         ["trimp", t("Cardio load (TRIMP)")],
         ["recovery", t("Muscle recovery")],
+        ...(insights ? [["change-noise", t("Normal range")] as const] : []),
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
+        ...(health && sleepTiming ? [["sleep-timing", t("Sleep timing")] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
         ...(insights ? [["insights", "Insights"] as const] : []),
         ["references", "References"],
@@ -135,6 +149,35 @@ function MethodsPage() {
                     <li>{t("Warm-ups and cardio don't count. A set without reps in reserve counts as 2 in reserve.")}</li>
                 </ul>
             </section>
+            {insights && <section id="change-noise">
+                <SectionHeader title={t("Normal range")} />
+                <p>{t("Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.")}</p>
+                <Formula label={t("Normal range formula")} text={t("typical error = spread of your readings around a straight trend line\nclear change  = bigger than 2 × √2 × typical error")} />
+                <p>{t("The √2 is there because a change is the difference of two noisy readings. Beyond that size, chance alone would produce it about 1 time in 20.")}</p>
+                <ul>
+                    <li><b>{t("It needs 8 readings")}</b>{" "}{t("in the last 90 days. With fewer, Bloom doesn't tag a change.")}</li>
+                    <li><b>{t("Personal records")}</b>{" "}{t("are judged on the gain in estimated one rep max, against that lift's own noise.")}</li>
+                    <li><b>{t("Within your normal range")}</b>{" "}{t("doesn't mean nothing happened. It means one change alone can't tell it apart from a normal wobble; a trend over weeks can.")}</li>
+                </ul>
+            </section>}
+            {health && sleepTiming && <section id="sleep-timing">
+                <SectionHeader title={t("Sleep timing")} />
+                <p>{t("Two ways to look at when you sleep, not just how long. Both use the start and end of each sleep on your own clock, with the time zone it was recorded in.")}</p>
+                <h3>{t("Sleep regularity")}</h3>
+                <p>{t("The Sleep Regularity Index is the chance that you're in the same state, asleep or awake, at two moments exactly 24 hours apart. Bloom looks at every minute of your last 14 nights: 100 means every minute matches the day before, and the lower it is, the more your sleep moves around from day to day.")}</p>
+                <Formula label={t("Sleep Regularity Index formula")} text={t("SRI = 100 × minutes in the same state as 24 h before / minutes compared")} />
+                <ul>
+                    <li><b>{t("Naps")}</b>{" "}{t("count as sleep, like any other minute you spent asleep. Time you were awake inside a sleep, when your source reports it, counts as awake.")}</li>
+                    <li><b>{t("It needs 5 nights")}</b>{" "}{t("in the last 14, and no more than 2 missing in a row. Days without any sleep recorded are left out, not counted as awake.")}</li>
+                    <li><b>{t("A shifted night")}</b>{" "}{t("doesn't take the score to zero: the hours you're awake on both days still match. Even sleep that moves by 12 hours every other night scores about a third.")}</li>
+                    <li><b>{t("Your own mean")}</b>{" "}{t("is the average of this score over the last 60 days, so you're compared with yourself.")}</li>
+                </ul>
+                <p>{t("In about 61,000 people in the UK who wore a wrist device for a week, those with more regular sleep were less likely to die over the following years, and it predicted this at least as well as how long they slept (Windred et al. 2024). That is a difference between groups of people, not a prediction for you, and the link isn't a straight line (Cribb et al. 2023).")}</p>
+                <h3>{t("Social jetlag")}</h3>
+                <p>{t("The difference between the middle of your sleep on free days and on workdays, over the last 4 weeks (Wittmann et al. 2006). Bloom takes Saturday and Sunday mornings as free days, as it has no calendar yet. It uses the main sleep of each night only, so a nap doesn't move it, and it needs at least 3 workday and 2 weekend nights.")}</p>
+                <Formula label={t("Social jetlag formula")} text={t("mid-sleep = halfway between falling asleep and waking\nsocial jetlag = |mean mid-sleep on free days − mean mid-sleep on workdays|")} />
+                <p>{t("Bloom doesn't correct it for catching up on lost sleep, and it doesn't tell you when to sleep.")}</p>
+            </section>}
             {vo2 && <section id="vo2max">
                 <SectionHeader title={t("VO2 max estimate")} />
                 <p>{t("Without a VO2 max from a watch, Bloom estimates it from your running with Daniels and Gilbert's formula (the VDOT tables). It takes your best efforts of 5 km and up from the last 90 days and shows the highest result.")}</p>
@@ -195,6 +238,16 @@ function MethodsPage() {
                 <p>{t("Riegel's formula, from your best efforts of 5 km and up in the last 12 weeks, to at most four times the distance.")}</p>
                 <Formula label={t("Riegel formula")} text={t("time = known time × (distance / known distance)^1.06")} />
                 <p>{t("When two of your own distances show that you slow down more or less than that, Bloom uses your number instead of 1.06.")}</p>
+                <h3 id="critical-speed">{t("Critical speed")}</h3>
+                <p>{t("The pace you can hold steadily, and D′: the distance you can run above it before you're spent. It comes from your best efforts of 2 to 15 minutes in the last 12 weeks (in practice your fastest 1 km, 1 mile, 3 km and 2 mile), with at least two, the longest at least twice as long as the shortest.")}</p>
+                <Formula label={t("Critical speed formula")} text={t("distance = critical speed × time + D′")} />
+                <p>{t("Distance is fitted against time, not the other way round: the time is what you measured exactly, and the distance is what the line has to get right. Some common ways of fitting it don't do this and give different numbers.")}</p>
+                <ul>
+                    <li><b>{t("Provisional")}</b>{" "}{t("when the standard error of critical speed is more than 2%, or when there are only two efforts and so no error to measure.")}</li>
+                    <li><b>{t("How it compares with Riegel:")}</b>{" "}{cs?.data?.comparisons.length
+                        ? cs.data.comparisons.map(c => csComparison(c)).join(" ")
+                        : t("there aren't enough 5 km and 10 km records of yours yet to compare them.")}</li>
+                </ul>
                 <h3>{t("Lifts")}</h3>
                 <p>{t("A line through your last 12 weeks that flattens out over time, as progress does. It takes at least 8 sessions over 8 weeks and never looks further than 12 weeks ahead. The band is where 8 in 10 sessions should land.")}</p>
                 <p>{t("The typical error comes from trying the same prediction on your past and seeing how far off it was.")}</p>
@@ -251,7 +304,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...RECOVERY_REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...RECOVERY_REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>

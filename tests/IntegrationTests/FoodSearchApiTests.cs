@@ -70,6 +70,47 @@ public class FoodSearchApiTests(PostgresFixture db)
     }
 
     [SkippableFact]
+    public async Task Water_found_by_search_can_be_saved_logged_and_counts_toward_the_days_water()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db, b => b.ConfigureTestServices(s =>
+            s.AddScoped<IFoodDatabase>(_ => new OneProductDatabase("9111111111111"))));
+        using var client = await LoggedIn(factory);
+        const string date = "2020-03-03";
+        // Other tests may have made this user's copy of Water already; start without it so search offers the candidate.
+        foreach (var f in (await client.GetFromJsonAsync<JsonElement>("/api/food/foods")).EnumerateArray()
+                     .Where(f => f.GetProperty("externalId").GetString() == "bloom:1").ToList())
+            await client.DeleteAsync($"/api/food/foods/{f.GetProperty("id").GetGuid()}");
+
+        var found = await client.GetFromJsonAsync<JsonElement>("/api/food/search?q=water");
+        var water = found.GetProperty("products")[0];
+        Assert.Equal("Water", water.GetProperty("name").GetString());
+        // Saved exactly as the app sends it: the id the search gave, through the endpoint's own validation.
+        var save = await client.PostAsJsonAsync("/api/food/foods/from-database", new
+        {
+            externalId = water.GetProperty("externalId").GetString(),
+            source = water.GetProperty("source").GetString(),
+            name = water.GetProperty("name").GetString(),
+            per100G = water.GetProperty("per100G"),
+            servings = water.GetProperty("servings"),
+        });
+        save.EnsureSuccessStatusCode();
+        var food = (await save.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("food").GetProperty("id").GetGuid();
+        var entry = await (await client.PostAsJsonAsync($"/api/food/days/{date}/entries", new { foodId = food, grams = 250 })).Content.ReadFromJsonAsync<JsonElement>();
+        var logged = await client.PostAsJsonAsync($"/api/food/days/{date}/water", new { ml = 500 });
+        var total = (await client.GetFromJsonAsync<JsonElement>($"/api/food/days/{date}/water")).GetProperty("water").GetProperty("ml").GetInt32();
+        var again = await client.GetFromJsonAsync<JsonElement>("/api/food/search?q=water");
+        foreach (var e in (await client.GetFromJsonAsync<JsonElement>($"/api/food/days/{date}")).GetProperty("entries").EnumerateArray())
+            await client.DeleteAsync($"/api/food/days/{date}/entries/{e.GetProperty("id").GetGuid()}");
+        await client.DeleteAsync($"/api/food/foods/{food}");
+
+        logged.EnsureSuccessStatusCode();
+        Assert.Equal(750, total);
+        Assert.Equal(0, entry.GetProperty("entry").GetProperty("nutrients").GetProperty("kcal").GetDecimal());
+        Assert.Equal("Water", again.GetProperty("foods").EnumerateArray().Single(f => f.GetProperty("externalId").GetString() == "bloom:1").GetProperty("name").GetString());
+    }
+
+    [SkippableFact]
     public async Task With_the_food_database_off_own_foods_still_come_back_with_a_note()
     {
         db.SkipIfUnavailable();

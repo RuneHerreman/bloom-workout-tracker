@@ -70,9 +70,9 @@ public static class NutritionEndpoints
             .WithName(nameof(GetWaterDayController))
             .WithDescription("Water drunk on a day and the daily goal. Null when Nutrition or Water tracking is off.");
 
-        food.MapPut("/days/{Date}/water", SetWaterDayController.Invoke)
-            .WithName(nameof(SetWaterDayController))
-            .WithDescription("Set the total water drunk on a day, in millilitres.");
+        food.MapPost("/days/{Date}/water", LogWaterController.Invoke)
+            .WithName(nameof(LogWaterController))
+            .WithDescription("Log water drunk: adds millilitres to the day as a Water entry. 400 when Water tracking is off.");
 
         food.MapGet("/recent", GetRecentFoodsController.Invoke)
             .WithName(nameof(GetRecentFoodsController))

@@ -1176,6 +1176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/predictions/critical-speed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Critical speed (as a pace) and D′ from your best efforts of 2 to 15 minutes in the last 12 weeks, how steady the fit is, and how it compared with Riegel on your 5 and 10 km records. Gap says what is missing when there is no fit. Nothing when Predictions or Cardio are switched off. */
+        get: operations["GetCriticalSpeedController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/predictions/lifts/{ExerciseId}": {
         parameters: {
             query?: never;
@@ -1202,6 +1219,23 @@ export interface paths {
         };
         /** @description The authenticated user's body log (weight, body fat), oldest first. Optional from/to dates (inclusive). */
         get: operations["ListBodyMeasurementsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/body/noise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How big a weight change has to be to stand out from the person's day-to-day noise (null when Insights is off or there are fewer than 8 weigh-ins in 90 days). */
+        get: operations["GetWeightNoiseController"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1410,9 +1444,9 @@ export interface paths {
         };
         /** @description Water drunk on a day and the daily goal. Null when Nutrition or Water tracking is off. */
         get: operations["GetWaterDayController"];
-        /** @description Set the total water drunk on a day, in millilitres. */
-        put: operations["SetWaterDayController"];
-        post?: never;
+        put?: never;
+        /** @description Log water drunk: adds millilitres to the day as a Water entry. 400 when Water tracking is off. */
+        post: operations["LogWaterController"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2011,6 +2045,23 @@ export interface paths {
         };
         /** @description The main sleep that ended on this morning, from the preferred source, with its stages over time. Null when nothing was recorded. */
         get: operations["GetSleepNightController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/health/sleep-timing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How regular sleep is (Sleep Regularity Index over the last 14 nights, its 14-day trend and the person's own 60-day mean) and social jetlag over the last 4 weeks. Null when Sleep timing or Health data are switched off. */
+        get: operations["GetSleepTimingController"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2647,6 +2698,38 @@ export interface components {
             /** Format: uuid */
             workoutTemplateId: string;
         };
+        CriticalSpeedComparisonData: {
+            key: string;
+            label: string;
+            /** Format: double */
+            csMissPct: number | string;
+            /** Format: double */
+            riegelMissPct: number | string;
+            /** Format: int32 */
+            checks: number | string;
+            better: string;
+        };
+        CriticalSpeedData: {
+            /** Format: double */
+            paceSecondsPerKm: number | string;
+            /** Format: double */
+            dPrimeM: number | string;
+            /** Format: double */
+            fastSecondsPerKm: null | number | string;
+            /** Format: double */
+            slowSecondsPerKm: null | number | string;
+            /** Format: double */
+            stdErrPct: null | number | string;
+            provisional: boolean;
+            comparisons: components["schemas"]["CriticalSpeedComparisonData"][];
+        };
+        CriticalSpeedEffortData: {
+            label: string;
+            /** Format: double */
+            distanceM: number | string;
+            /** Format: double */
+            seconds: number | string;
+        };
         CustomExerciseBody: {
             name: string;
             description: string;
@@ -2872,6 +2955,7 @@ export interface components {
             vo2MaxEstimate?: null | boolean;
             energyBalance?: null | boolean;
             recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
+            sleepTiming?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2894,6 +2978,7 @@ export interface components {
             vo2MaxEstimate: boolean;
             energyBalance: boolean;
             recoverySpeed: components["schemas"]["RecoverySpeed"];
+            sleepTiming: boolean;
         };
         FoodBody: {
             name: string;
@@ -2962,6 +3047,8 @@ export interface components {
             imported: boolean;
             source?: null | string;
             amount?: null | string;
+            /** @default false */
+            isWater: boolean;
         };
         FoodEntryItem: {
             /** Format: uuid */
@@ -3022,6 +3109,11 @@ export interface components {
             selected: null | string;
             points: components["schemas"]["CardioPoint"][];
             sessions: components["schemas"]["CardioSession"][];
+        };
+        GetCriticalSpeedOutput: {
+            data: null | components["schemas"]["CriticalSpeedData"];
+            gap: null | string;
+            used: components["schemas"]["CriticalSpeedEffortData"][];
         };
         GetEnergyBalanceOutput: {
             balance: null | components["schemas"]["EnergyBalanceData"];
@@ -3176,6 +3268,9 @@ export interface components {
             date: string;
             night: null | components["schemas"]["SleepNightData"];
         };
+        GetSleepTimingOutput: {
+            timing: null | components["schemas"]["SleepTimingData"];
+        };
         GetStravaAuthUrlResponse: {
             url: string;
         };
@@ -3226,6 +3321,10 @@ export interface components {
         GetWeeklyProteinOutput: {
             /** Format: double */
             gramsPerKg: null | number | string;
+        };
+        GetWeightNoiseOutput: {
+            /** Format: double */
+            thresholdKg: null | number | string;
         };
         GetWorkoutHeartRateOutput: {
             /** Format: date-time */
@@ -3381,6 +3480,7 @@ export interface components {
             weightKg: null | number | string;
             /** Format: double */
             weightChangeKg: null | number | string;
+            weightChangeClear?: null | boolean;
         };
         HeartMetricsData: {
             /** Format: date */
@@ -4008,6 +4108,16 @@ export interface components {
             entries: components["schemas"]["FoodEntryData"][];
             day: components["schemas"]["FoodDayData"];
         };
+        LogWaterBody: {
+            /** Format: int32 */
+            ml: number | string;
+            /** Format: uuid */
+            clientId?: null | string;
+        };
+        LogWaterOutput: {
+            entry: components["schemas"]["FoodEntryData"];
+            water: components["schemas"]["WaterDayData"];
+        };
         /** @enum {unknown} */
         MaxHrSource: "Activities" | "Age";
         MealIdeaFood: {
@@ -4372,6 +4482,7 @@ export interface components {
             previousBestKg: number | string;
             /** Format: date */
             date: string;
+            clearChange?: null | boolean;
         };
         PlannedSet: {
             type: string;
@@ -4871,16 +4982,6 @@ export interface components {
             minMinutes: number | string;
             categories: string[];
         };
-        SetWaterDayBody: {
-            /** Format: int32 */
-            ml: number | string;
-        };
-        SetWaterDayOutput: {
-            /** Format: date */
-            date: string;
-            /** Format: int32 */
-            ml: number | string;
-        };
         SharedCatalogExerciseBody: {
             /** Format: uuid */
             id: string;
@@ -4916,6 +5017,24 @@ export interface components {
             /** Format: int32 */
             remMin: null | number | string;
             stages: components["schemas"]["SleepStageSlice"][];
+        };
+        SleepRegularityData: {
+            /** Format: double */
+            sri: null | number | string;
+            /** Format: int32 */
+            nights: number | string;
+            /** Format: int32 */
+            nightsNeeded: number | string;
+            gap: null | string;
+            /** Format: double */
+            mean60: null | number | string;
+            trend: components["schemas"]["SleepRegularityPoint"][];
+        };
+        SleepRegularityPoint: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            value: null | number | string;
         };
         SleepSessionData: {
             /** Format: date */
@@ -4976,6 +5095,22 @@ export interface components {
             startMin: number | string;
             /** Format: int32 */
             endMin: number | string;
+        };
+        SleepTimingData: {
+            regularity: components["schemas"]["SleepRegularityData"];
+            socialJetlag: components["schemas"]["SocialJetlagData"];
+        };
+        SocialJetlagData: {
+            /** Format: int32 */
+            minutes: null | number | string;
+            /** Format: int32 */
+            workdayMid: null | number | string;
+            /** Format: int32 */
+            freeDayMid: null | number | string;
+            /** Format: int32 */
+            workdayNights: number | string;
+            /** Format: int32 */
+            freeNights: number | string;
         };
         SourceToReconnectResponse: {
             source: string;
@@ -7449,6 +7584,28 @@ export interface operations {
             };
         };
     };
+    GetCriticalSpeedController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetCriticalSpeedOutput"];
+                };
+            };
+        };
+    };
     GetLiftPredictionController: {
         parameters: {
             query: {
@@ -7492,6 +7649,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BodyMeasurementData"][];
+                };
+            };
+        };
+    };
+    GetWeightNoiseController: {
+        parameters: {
+            query?: {
+                Today?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWeightNoiseOutput"];
                 };
             };
         };
@@ -7875,7 +8054,7 @@ export interface operations {
             };
         };
     };
-    SetWaterDayController: {
+    LogWaterController: {
         parameters: {
             query?: never;
             header?: never;
@@ -7886,7 +8065,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetWaterDayBody"];
+                "application/json": components["schemas"]["LogWaterBody"];
             };
         };
         responses: {
@@ -7896,7 +8075,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SetWaterDayOutput"];
+                    "application/json": components["schemas"]["LogWaterOutput"];
                 };
             };
         };
@@ -8829,6 +9008,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetSleepNightOutput"];
+                };
+            };
+        };
+    };
+    GetSleepTimingController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSleepTimingOutput"];
                 };
             };
         };

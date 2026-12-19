@@ -25,6 +25,8 @@ public enum FoodSource
 public class Food : AggregateRoot<FoodId>
 {
     public const int MaxNameLength = 120;
+    /// <summary>The one "Water" every kind of drinking water is logged as (a generic food; its copy is how an entry knows it is water).</summary>
+    public const string DrinkingWaterId = "bloom:1";
     public const int MaxBrandLength = 80;
     public const int MaxServings = 10;
     public const int MaxIngredients = 50;
@@ -51,6 +53,8 @@ public class Food : AggregateRoot<FoodId>
     /// <summary>The barcodes that find this food when scanned, before any food database is asked.</summary>
     public IReadOnlyList<Barcode> Barcodes => _barcodes.AsReadOnly();
     public FoodSource Source { get; private set; }
+    /// <summary>This is <see cref="DrinkingWaterId"/>: logging it adds to the day's water.</summary>
+    public bool IsDrinkingWater => Source == FoodSource.Generic && ExternalId == DrinkingWaterId;
     /// <summary>The food's id where it came from (a barcode for Open Food Facts), so a second import reuses this copy.</summary>
     public string? ExternalId { get; private set; }
     public IReadOnlyList<RecipeIngredient> Ingredients => _ingredients.AsReadOnly();

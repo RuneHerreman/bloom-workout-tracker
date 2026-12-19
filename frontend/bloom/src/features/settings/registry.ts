@@ -48,6 +48,8 @@ export const SETTINGS: SettingDef[] = [
     // Feedback
     { group: "feedback", key: "vo2MaxEstimate", label: t("VO2 max estimate"), kind: "switch", available: true, // gitleaks:allow (a setting name, not a key)
       hint: t("From your best runs, without a watch value. Needs Cardio.") },
+    { group: "feedback", key: "sleepTiming", label: t("Sleep timing"), kind: "switch", available: true,
+      hint: t("How regular your sleep is, and how far free days drift from workdays. Needs Health data.") },
     { group: "feedback", key: "lastSessionPlaceholders", label: t("Last session as placeholders"), kind: "switch", available: true,
       hint: t("New sets show last time's numbers.") },
     { group: "feedback", key: "insights", label: t("Insights"), kind: "switch", available: true },
@@ -109,7 +111,7 @@ export const SETTINGS: SettingDef[] = [
       hint: t("Food search lists products sold here first.") },
 
     { group: "loggingAids", key: "waterTracking", label: t("Water tracking"), kind: "switch", available: true,
-      hint: t("Count what you drink on the food page.") },
+      hint: t("Log plain water as one Water from the food search.") },
     { group: "loggingAids", key: "waterGoalMl", label: t("Water goal"), kind: "choice", available: true,
       options: [1500, 2000, 2500, 3000, 3500].map(ml => ({ value: ml, label: `${ml / 1000} L` })) },
 

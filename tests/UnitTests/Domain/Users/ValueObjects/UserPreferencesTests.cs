@@ -28,6 +28,7 @@ public sealed class UserPreferencesTests
         Assert.True(d.SubstituteHeartRate);
         Assert.True(d.Vo2MaxEstimate);
         Assert.Equal(RecoverySpeed.Normal, d.RecoverySpeed);
+        Assert.True(d.SleepTiming);
 
         // The opt-in ones.
         Assert.False(d.WeeklyRecapEmail);

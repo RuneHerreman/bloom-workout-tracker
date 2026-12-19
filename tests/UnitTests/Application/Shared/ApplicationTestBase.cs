@@ -47,6 +47,7 @@ public abstract class ApplicationTestBase
     protected readonly InMemoryNutritionTargetsRepository NutritionTargetsRepository;
     protected readonly InMemoryExpenditureHistoryRepository ExpenditureHistoryRepository;
     protected readonly InMemoryNutritionGoalRepository NutritionGoalRepository;
+    protected readonly InMemoryWaterDayRepository WaterDayRepository = new();
     protected readonly InMemoryCheckInRepository CheckInRepository;
     protected readonly InMemoryGoalRepository GoalRepository = new();
     protected readonly InMemoryInsightFeedbackRepository InsightFeedbackRepository = new();
@@ -88,6 +89,7 @@ public abstract class ApplicationTestBase
         UnitOfWork.RegisterRepository<INutritionTargetsRepository>(NutritionTargetsRepository);
         UnitOfWork.RegisterRepository<IExpenditureHistoryRepository>(ExpenditureHistoryRepository);
         UnitOfWork.RegisterRepository<INutritionGoalRepository>(NutritionGoalRepository);
+        UnitOfWork.RegisterRepository<IWaterDayRepository>(WaterDayRepository);
         UnitOfWork.RegisterRepository<ICheckInRepository>(CheckInRepository);
         UnitOfWork.RegisterRepository<IGoalRepository>(GoalRepository);
         UnitOfWork.RegisterRepository<IInsightFeedbackRepository>(InsightFeedbackRepository);

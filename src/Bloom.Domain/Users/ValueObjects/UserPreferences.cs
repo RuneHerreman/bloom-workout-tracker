@@ -133,6 +133,8 @@ public record UserPreferences : ValueObject
     public bool Vo2MaxEstimate { get; init; } = true;
     /// <summary>How fast your muscles recover: Faster shortens every recovery window by 25%, Slower lengthens it by 25% (#299).</summary>
     public RecoverySpeed RecoverySpeed { get; init; } = RecoverySpeed.Normal;
+    /// <summary>How regular your sleep is and how far free days drift from workdays (#323). Needs the health data module.</summary>
+    public bool SleepTiming { get; init; } = true;
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -239,6 +241,7 @@ public record UserPreferences : ValueObject
             MealIdeas = changes.MealIdeas ?? MealIdeas,
             Vo2MaxEstimate = changes.Vo2MaxEstimate ?? Vo2MaxEstimate,
             RecoverySpeed = changes.RecoverySpeed ?? RecoverySpeed,
+            SleepTiming = changes.SleepTiming ?? SleepTiming,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,

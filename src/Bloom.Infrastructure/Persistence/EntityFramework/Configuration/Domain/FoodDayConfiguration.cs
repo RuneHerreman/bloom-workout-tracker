@@ -19,6 +19,7 @@ public class FoodDayConfiguration : IEntityTypeConfiguration<FoodDay>
         builder.Property(d => d.Date).IsRequired();
         builder.Property(d => d.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
         builder.Ignore(d => d.Totals);
+        builder.Ignore(d => d.WaterMl);
 
         // One day per user and date; also the index every read goes through.
         builder.HasIndex(d => new { d.UserId, d.Date }).IsUnique();
@@ -36,6 +37,7 @@ public class FoodDayConfiguration : IEntityTypeConfiguration<FoodDay>
             e.Property(p => p.ServingCount);
             e.Property(p => p.LoggedAt);
             e.Property(p => p.Imported);
+            e.Property(p => p.IsWater);
             e.Property(p => p.Source);
             e.Property(p => p.ExternalId);
             e.Property(p => p.AmountText);
