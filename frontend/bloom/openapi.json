@@ -957,6 +957,30 @@
         ]
       }
     },
+    "/api/templates/up-next": {
+      "get": {
+        "tags": [
+          "Templates"
+        ],
+        "description": "The template to do next: of those whose muscles are rested, the one done longest ago; else the most rested, with when its muscles are ready. Null when Training science is off or no template has exercises.",
+        "operationId": "GetUpNextController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUpNextOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/templates/{TemplateId}": {
       "get": {
         "tags": [
@@ -9949,6 +9973,24 @@
             "items": {
               "$ref": "#/components/schemas/TrainingPoint"
             }
+          }
+        }
+      },
+      "GetUpNextOutput": {
+        "required": [
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "next": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UpNextData"
+              }
+            ]
           }
         }
       },
@@ -18966,6 +19008,93 @@
           "workoutTemplateId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "UpNextData": {
+        "required": [
+          "templateId",
+          "name",
+          "exercises",
+          "lastDone",
+          "ready",
+          "readyAt",
+          "rested",
+          "recovering"
+        ],
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "exercises": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastDone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "readyAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rested": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpNextMuscle"
+            }
+          },
+          "recovering": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpNextMuscle"
+            }
+          }
+        }
+      },
+      "UpNextMuscle": {
+        "required": [
+          "muscle",
+          "sets",
+          "restedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "muscle": {
+            "type": "string"
+          },
+          "sets": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "restedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

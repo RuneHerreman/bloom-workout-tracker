@@ -77,6 +77,59 @@ export function peekTemplates(): WorkoutTemplate[] | undefined {
 /** Drops the cached templates (e.g. after an import was undone). */
 export function forgetTemplates(): void {
     _templatesCache = null;
+    forgetUpNext();
+}
+
+// ── Up next ───────────────────────────────────────────────────────────────────
+
+/** A muscle in the suggested template; `sets` are fractional (½ where it only helps). */
+export interface UpNextMuscle {
+    muscle: string;
+    sets: number;
+    /** When it's rested after the last session that trained it (UTC); null when no recent one did. */
+    restedAt: string | null;
+}
+
+/** The template to do next, worked out on the server (#300), the same answer the assistant gets. */
+export interface UpNextData {
+    templateId: string;
+    name: string;
+    exercises: number;
+    lastDone: string | null;
+    ready: boolean;
+    /** Not ready: when its recovering muscles are rested again. */
+    readyAt: string | null;
+    rested: UpNextMuscle[];
+    recovering: UpNextMuscle[];
+}
+
+/** Null when Training science is off or no template has exercises. */
+export interface GetUpNextOutput {
+    next: UpNextData | null;
+}
+
+/** Rest moves on by the hour: an answer older than this is asked again (the last one still shows meanwhile). */
+const UP_NEXT_FRESH_MS = 10 * 60_000;
+const upNextStore = persistedPeek<GetUpNextOutput>("up-next");
+let _upNextCache: { at: number; promise: Promise<GetUpNextOutput> } | null = null;
+
+export function getUpNext(): Promise<GetUpNextOutput> {
+    if (!_upNextCache || Date.now() - _upNextCache.at > UP_NEXT_FRESH_MS) {
+        const promise = remember(upNextStore.track(offlineCache.withFallback("up-next", () => fetchFromServer<GetUpNextOutput>("templates/up-next", "GET")))
+            .catch(e => { _upNextCache = null; throw e; }));
+        _upNextCache = { at: Date.now(), promise };
+    }
+    return _upNextCache.promise;
+}
+
+/** The last answer, in memory or from the last visit: the Today card shows it at once (and offline). */
+export function peekUpNext(): GetUpNextOutput | undefined {
+    return peek(_upNextCache?.promise ?? null) ?? upNextStore.read();
+}
+
+/** Drops the cached answer: a workout or template changed. */
+export function forgetUpNext(): void {
+    _upNextCache = null;
 }
 
 export async function getTemplate(templateId: string): Promise<WorkoutTemplate> {
@@ -85,17 +138,17 @@ export async function getTemplate(templateId: string): Promise<WorkoutTemplate> 
 
 export async function createTemplate(name: string, exercises: TemplateExercise[]): Promise<string> {
     const response = await fetchFromServer<{ workoutTemplateId: string }>("templates", "POST", { name, exercises });
-    _templatesCache = null;
+    forgetTemplates();
     return response.workoutTemplateId;
 }
 
 export async function updateTemplate(templateId: string, name: string, exercises: TemplateExercise[]): Promise<string> {
     const response = await fetchFromServer<{ workoutTemplateId: string }>(`templates/${templateId}`, "PUT", { name, exercises });
-    _templatesCache = null;
+    forgetTemplates();
     return response.workoutTemplateId;
 }
 
 export async function deleteTemplate(templateId: string): Promise<void> {
     await fetchFromServer<unknown>(`templates/${templateId}`, "DELETE");
-    _templatesCache = null;
+    forgetTemplates();
 }

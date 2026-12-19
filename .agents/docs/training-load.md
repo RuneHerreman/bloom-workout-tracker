@@ -21,3 +21,6 @@ per muscle per session, fractional sets (main 1, helper ½) and the hardest RIR 
 + 3 h per set over 4 (max +12) + 12 h at RIR ≤ 1; +6 h after a lower-body compound; capped at 60 h; then the `RecoverySpeed` setting
 (Faster × 0.75, Slower × 1.25). `MuscleRecovery.RestedAt(sets, musclesByExercise, speed)` gives each muscle's (and area's) rested-at
 time for Up next (#300). The setting is hidden while Training science is off.
+**Up next** is `GetUpNext` (`GET /api/templates/up-next`), used by the dashboard's Today card (cached `getUpNext`/`peekUpNext`,
+so it shows offline) and the assistant alike: a template's muscles weigh its planned sets (main 1, helper ½); ready at ≥ 90% rested,
+then the one done longest ago by name; otherwise the most rested, with `ReadyAt`. Null when Training science is off.

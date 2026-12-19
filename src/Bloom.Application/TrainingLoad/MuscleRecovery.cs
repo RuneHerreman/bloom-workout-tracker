@@ -127,6 +127,6 @@ public static class MuscleRecovery
     }
 
     /// <summary>The main muscles; an exercise saved before they were marked (none main) counts its first one as main.</summary>
-    private static IReadOnlyList<TargetMuscleData> MainOf(IReadOnlyList<TargetMuscleData> muscles) =>
+    public static IReadOnlyList<TargetMuscleData> MainOf(IReadOnlyList<TargetMuscleData> muscles) =>
         muscles.Any(m => m.IsMain) ? muscles.Where(m => m.IsMain).ToList() : muscles.Take(1).ToList();
 }
