@@ -1,5 +1,6 @@
 import { invalidateSwr } from "../../../utils/swrCache.ts";
 import {t} from "../../../i18n/index.ts";
+import { setServerReachable } from "../../../utils/serverReachability.ts";
 
 export const API_BASE_URL: string =
     import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5080/api/";
@@ -68,11 +69,15 @@ export async function fetchFromServer<T>(
     try {
         response = await fetch(`${API_BASE_URL}${path}`, options);
     } catch {
+        // Offline is its own, existing notice; only a connected browser that can't reach the API is flagged here.
+        if (navigator.onLine) setServerReachable(false);
         // No response at all (server down, offline, blocked): say so, rather than
         // letting callers fall back to "Login failed", which reads as a wrong password.
         const unreachable: ApiError = { failure: true, error: t("Can't reach Bloom right now. Check your connection and try again."), unreachable: true };
         throw unreachable;
     }
+
+    setServerReachable(true);
 
     if (response.status !== 401) {
         serverContactListeners.forEach(listener => listener());

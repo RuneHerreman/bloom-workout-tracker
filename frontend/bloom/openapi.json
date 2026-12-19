@@ -6137,7 +6137,8 @@
           "neededDays",
           "tested",
           "insights",
-          "detectable"
+          "detectable",
+          "runningNeeds"
         ],
         "type": "object",
         "properties": {
@@ -6178,6 +6179,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DetectableInsight"
+            }
+          },
+          "runningNeeds": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -12099,7 +12106,8 @@
           "useful",
           "points",
           "weeks",
-          "steady"
+          "steady",
+          "exaggeration"
         ],
         "type": "object",
         "properties": {
@@ -12214,6 +12222,15 @@
           },
           "steady": {
             "type": "boolean"
+          },
+          "exaggeration": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

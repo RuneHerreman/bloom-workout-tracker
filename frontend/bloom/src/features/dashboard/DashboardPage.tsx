@@ -419,7 +419,7 @@ function DashboardPage() {
                     )}
 
                     {trained && <YearRecapCard now={now} />}
-                    <InsightNotes max={1} />
+                    <InsightNotes page="dashboard" max={1} />
 
                     {pinned.length > 0 && (
                         <DashSection id="dash-pinned" title={t("Pinned")}>{pinned.map(card)}</DashSection>

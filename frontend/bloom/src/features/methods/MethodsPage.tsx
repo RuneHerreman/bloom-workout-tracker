@@ -20,6 +20,8 @@ const INSIGHT_REFERENCES: typeof REFERENCES = [
     { text: "Hopkins W.G. et al. (2009). Progressive statistics for studies in sports medicine and exercise science. Med Sci Sports Exerc 41:3–13.", url: "https://pubmed.ncbi.nlm.nih.gov/19092709/" },
     { text: "Craven J. et al. (2022). Effects of acute sleep loss on physical performance: a systematic review and meta-analysis. Sports Med 52:2669–2690.", url: "https://link.springer.com/article/10.1007/s40279-022-01706-y" },
     { text: "Robinson P.M. (1988). Root-N-consistent semiparametric regression. Econometrica 56:931–954." },
+    { text: "Gelman A., Carlin J. (2014). Beyond power calculations: assessing type S (sign) and type M (magnitude) errors. Perspect Psychol Sci 9:641–651.", url: "https://pubmed.ncbi.nlm.nih.gov/26186114/" },
+    { text: "Zhong H., Prentice R.L. (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics 9:621–634." },
     { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
 ];
 
@@ -34,6 +36,7 @@ function Formula({ text, label }: { text: string; label: string }) {
 const OWN_REFERENCES: typeof REFERENCES = [
     { text: "Epley B. (1985). Poundage chart. Boyd Epley Workout." },
     { text: "Brzycki M. (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. JOPERD 64:88–90." },
+    { text: "Nuzzo J.L. et al. (2024). Maximal number of repetitions at percentages of the one repetition maximum: a meta-regression and moderator analysis of sex, age, training status, and exercise. Sports Med 54:303–321.", url: "https://pubmed.ncbi.nlm.nih.gov/37792272/" },
     { text: "Keytel L.R. et al. (2005). Prediction of energy expenditure from heart rate monitoring during submaximal exercise. J Sports Sci 23:289–297.", url: "https://pubmed.ncbi.nlm.nih.gov/15966347/" },
     { text: "Ainsworth B.E. et al. (2011). Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 43:1575–1581.", url: "https://pubmed.ncbi.nlm.nih.gov/21681120/" },
     { text: "Hall K.D. et al. (2011). Quantification of the effect of energy imbalance on bodyweight. Lancet 378:826–837.", url: "https://pubmed.ncbi.nlm.nih.gov/21872751/" },
@@ -178,10 +181,11 @@ function MethodsPage() {
                 <h3 id="insights-strength">{t("Strength")}</h3>
                 <p>{t("For each lift, the best estimated one rep max of the day: the mean of the Epley and Brzycki formulas, counting your reps in reserve (none filled in counts as none left). Only sets of at most 10 reps count, for lifts you did on at least 8 days. A day more than about 20% away from the weeks around it is left out, as it was a light day or a typo.")}</p>
                 <p>{t("Where you note reps in reserve on at least 8 days of a lift, only sets with at most 3 in reserve count, and a day without one isn't used. A set far from failure says little about what you could lift that day (reps in reserve are misjudged by about a rep, more the further from failure), and an easy day isn't a weak day. Where you rarely note it, every set counts.")}</p>
+                <p>{t("A lift you did on at least 20 days with sets of up to 5 reps and 20 days with 6 to 10 is compared within each of those two: heavy days with heavy days, light with light. The formulas read low and high reps a few percent apart, so a light day would look weaker, and if you go heavy after a good night, sleep would seem to matter when it was only the formula.")}</p>
                 <h3 id="insights-volume">{t("Volume")}</h3>
                 <p>{t("For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.")}</p>
                 <h3 id="insights-running">{t("Running")}</h3>
-                <p>{t("How far you run per heartbeat, shown as seconds per kilometre at the same heart rate. It takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for. Running insights are paused for now: this also rises when you simply run faster, so an easier run looked like a worse day. They come back once effort is accounted for.")}</p>
+                <p>{t("How fast you run for the effort: your speed per share of your heart rate reserve (from your resting to your maximum heart rate), shown as seconds per kilometre at the same heart rate. Just running faster or slower doesn't change it; running faster for the same effort does. It needs a resting heart rate (from your heart-rate zones or a device) and a maximum one, and takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.")}</p>
                 <h3>{t("What it's compared with")}</h3>
                 <ul>
                     <li><b>{t("HRV and resting heart rate:")}</b>{" "}{t("how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.")}</li>
@@ -205,6 +209,8 @@ function MethodsPage() {
                     <li><b>{t("Not a lucky find:")}</b>{" "}{t("who tries many comparisons always finds something. With the Benjamini–Hochberg procedure, at most 1 in 20 insights of a week is expected to be a fluke.")}</li>
                     <li><b>{t("Twice in a row:")}</b>{" "}{t("it passed last week as well, and pointed the same way. Then it's an early sign; after 8 weeks in a row it's steady.")}</li>
                 </ul>
+                <h3 id="insights-too-big">{t("When it's probably smaller")}</h3>
+                <p>{t("A link that only just passed is usually smaller than it looks: only links far enough from zero are shown, so one near the threshold was often helped by chance (Gelman and Carlin 2014). Bloom works out which real size would, among results that pass, give what you saw on average (Zhong and Prentice 2008). When that is at least a fifth smaller, \"How do we know?\" says so. In simulations a real 0.5% per hour sleep link was flagged for 7 in 10 people who saw it, a 1.5% one for none. The number shown stays as it was measured.")}</p>
                 <h3 id="insights-load">{t("Training load")}</h3>
                 <p>{t("Heavy weeks can shorten sleep, lower HRV and weaken lifts all at once. So the training fatigue of the day before is taken out of both the performance and what it is compared with, before the two are compared. It is the only thing taken out, chosen in advance: adjusting for more (check-in answers, other predictors) can hide a real link. Unless training load is known on at least 9 in 10 of the days compared, nothing is taken out, as the other days would have to be left out. When several predictors say about the same, such as last night's and three nights' sleep, only the surest one per topic is shown.")}</p>
                 <h3 id="insights-readiness">{t("Low readiness days")}</h3>

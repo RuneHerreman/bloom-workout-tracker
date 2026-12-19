@@ -3,6 +3,7 @@ using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Health;
 using Bloom.Application.Routes;
 using Bloom.Application.TrainingLoad;
+using Bloom.Application.Users;
 using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Health;
 using Bloom.Domain.Insights;
@@ -25,8 +26,12 @@ public sealed record GetAssociationsOutput(AssociationsData? Associations);
 /// <param name="Tested">How many relationships were looked at.</param>
 /// <param name="Insights">The surest first, without the dismissed ones.</param>
 /// <param name="Detectable">Per pair tested without an insight: how big a link its data could have found. Empty without enough data.</param>
+/// <param name="RunningNeeds">
+/// What running insights still need, RestingHr and/or MaxHr (#313): only when there are enough runs to go by. Empty otherwise.
+/// </param>
 public sealed record AssociationsData(
-    string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights, IReadOnlyList<DetectableInsight> Detectable);
+    string State, int Days, int NeededDays, int Tested, IReadOnlyList<InsightData> Insights, IReadOnlyList<DetectableInsight> Detectable,
+    IReadOnlyList<string> RunningNeeds);
 
 /// <summary>The smallest link a pair's data could have found (80% power, a careful estimate); there was none, or none this size.</summary>
 /// <param name="Effect">Always positive: found in either direction, in <see cref="Unit"/>.</param>
@@ -60,10 +65,11 @@ public sealed record DetectableInsight(
 /// <param name="Points">The days behind it, oldest first.</param>
 /// <param name="Weeks">How many weekly looks in a row it passed, at least 2 and at most 8.</param>
 /// <param name="Steady">It passed 8 weeks in a row; otherwise it's an early sign.</param>
+/// <param name="Exaggeration">It only just passed, so it's probably this many times too big (from 1.25; 3 means 3 or more); null when it's clear.</param>
 public sealed record InsightData(
     string Outcome, string Predictor, double Effect, double Low, double High, string Unit, bool Better,
     double? Step, string? StepUnit, int Days, int? GroupDays, DateOnly From, DateOnly To, string Method,
-    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points, int Weeks, bool Steady);
+    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points, int Weeks, bool Steady, double? Exaggeration);
 
 /// <summary>One training day, with the predictor and the performance.</summary>
 /// <param name="X">Two groups: 1 if the predictor is true that day, else 0. Otherwise how far it was from its own trend, in <see cref="InsightData.StepUnit"/>.</param>
@@ -102,11 +108,17 @@ public class GetAssociations(
     internal const int MaxRir = 3;
     /// <summary>A lift done less often has no trend of its own.</summary>
     private const int MinSeriesDays = 8;
+    /// <summary>Sets of up to this many reps are the heavy band, more the light one (#315).</summary>
+    internal const int HeavyReps = 5;
+    /// <summary>A lift is only split into rep bands when each has this many days.</summary>
+    internal const int MinBandDays = InsightEngine.MinDays;
     /// <summary>A day this far (in ln) from the usual of the weeks around it wasn't an attempt, or is a typo.</summary>
     private const double MaxDeviation = 0.2;
     /// <summary>The heart rate takes a while to settle.</summary>
     private const double MinRunSeconds = 600;
     private const double MinRunMetres = 1000;
+    /// <summary>The least share of the heart rate reserve a day's runs take to count.</summary>
+    private const double MinReserve = 0.2;
 
     public async Task<GetAssociationsOutput> Execute(GetAssociationsInput input, CancellationToken ct = default)
     {
@@ -118,11 +130,13 @@ public class GetAssociations(
         if (!p.TrainingScienceModule || !p.Insights) return new GetAssociationsOutput(null);
 
         var monday = input.Today.AddDays(-(((int)input.Today.DayOfWeek + 6) % 7));
-        var thisWeek = await Analyse(user, monday.AddDays(-1), ct);
+        // One resting and maximum heart rate for every week looked at, so the weeks measure running alike.
+        var effort = p.CardioModule ? await Effort(user, monday.AddDays(-1), ct) : null;
+        var thisWeek = await Analyse(user, monday.AddDays(-1), effort, ct);
         // The newest first; a week further back only while one of this week's insights has passed every week so far.
         List<EngineResult> weeks = [thisWeek.Result];
         while (InsightEngine.StillInARow(weeks))
-            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), ct)).Result);
+            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), effort, ct)).Result);
         var result = InsightEngine.InARow(weeks);
 
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
@@ -130,28 +144,51 @@ public class GetAssociations(
         return new GetAssociationsOutput(new AssociationsData(
             result.Tested == 0 ? "NotEnoughData" : result.Associations.Count == 0 ? "NoneFound" : "Found",
             result.MostDays, InsightEngine.MinDays, result.Tested, insights,
-            [.. (result.Detectable ?? []).Select(d => Detectable(d, thisWeek.Predictors, thisWeek.Pace))]));
+            [.. (result.Detectable ?? []).Select(d => Detectable(d, thisWeek.Predictors, thisWeek.Pace))],
+            thisWeek.RunDays >= MinSeriesDays ? RunningNeeds(effort) : []));
+    }
+
+    /// <summary>The resting and maximum heart rate running is measured against (#313).</summary>
+    private sealed record HeartRateReserve(int? Rest, int? Max)
+    {
+        public bool Known => Rest is { } rest && Max is { } max && rest < max;
     }
 
     /// <summary>
-    /// Metres per heartbeat rises with pace alone, so a run that was just easier read as fitness: with fitness unchanged and
-    /// runs 3% faster per hour slept, 82% of simulated people got a running insight. No running insights until the measure
-    /// accounts for effort (resting and maximum heart rate); the code stays, so they can come back.
+    /// The maximum heart rate of the zones in use (set, or worked out from activities or age); the resting one set there, else
+    /// the median of what devices measured lately, as for training load.
     /// </summary>
-    internal static bool RunningPaused => true;
+    private async Task<HeartRateReserve> Effort(User user, DateOnly to, CancellationToken ct)
+    {
+        var zones = await AutomaticZones.InUse(uow, user, to, ct);
+        var rest = zones.RestingHr ?? (user.Preferences.HealthDataModule ? await AutomaticZones.TypicalRestingHr(uow, user.Id, to, ct) : null);
+        return new HeartRateReserve(rest, zones.MaxHr);
+    }
+
+    /// <summary>What's missing for running insights; a resting heart rate at or above the max is no use either.</summary>
+    private static List<string> RunningNeeds(HeartRateReserve? effort) => effort switch
+    {
+        null or { Known: true } => [],
+        { Rest: null, Max: null } => ["RestingHr", "MaxHr"],
+        { Max: null } => ["MaxHr"],
+        _ => ["RestingHr"],
+    };
 
     /// <summary>The engine on the year up to and including <paramref name="to"/>, as if nothing came after.</summary>
-    private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace)> Analyse(User user, DateOnly to, CancellationToken ct)
+    private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace, int RunDays)> Analyse(User user, DateOnly to, HeartRateReserve? effort, CancellationToken ct)
     {
         var p = user.Preferences;
         var from = to.AddDays(-WindowDays);
         var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
             .Where(s => s.Day <= to).ToList();
         var zone = LocalDays.ZoneOf(user);
-        var runs = p.CardioModule && !RunningPaused ? await Runs(user.Id, from, to, zone, ct) : [];
+        var runs = effort is null ? [] : await Runs(user.Id, from, to, zone, ct);
+        var runDays = runs.Select(r => LocalDays.Of(r.StartedAt, zone)).Distinct().Count();
+        // Without both heart rates there is no telling a fitter run from a harder one: no running insights.
+        if (effort is not { Known: true }) runs = [];
 
         Outcome strength = new(Strength, StrengthSeries(sets));
-        Outcome running = new(RunningPace, RunningSeries(runs, zone));
+        Outcome running = new(RunningPace, RunningSeries(runs, zone, effort));
         var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => LocalDays.ToLocal(s.LoggedAt, zone));
         var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
         var fatigue = days.Count == 0 ? [] : await Fatigue(days, from, to, ct);
@@ -182,7 +219,7 @@ public class GetAssociations(
         var result = InsightEngine.Find(questions, adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
-        return (result, [.. shared, .. food, .. heat], pace);
+        return (result, [.. shared, .. food, .. heat], pace, runDays);
     }
 
     /// <summary>
@@ -225,16 +262,31 @@ public class GetAssociations(
 
     // ── Performance ──
 
-    /// <summary>Per lift: the day's best estimated one rep max.</summary>
+    /// <summary>Per lift (and rep band, where it splits): the day's best estimated one rep max.</summary>
     private static List<PerformanceSeries> StrengthSeries(IEnumerable<TrainingSetData> sets) =>
-        [.. StrengthByLift(sets).Values.Where(d => d.Count >= MinSeriesDays).Select(d => new PerformanceSeries(d))];
+        [.. StrengthByBand(sets).Values.SelectMany(bands => bands).Where(d => d.Count >= MinSeriesDays).Select(d => new PerformanceSeries(d))];
 
-    /// <summary>The ln of each lift's best estimated one rep max per day, without the days that weren't an attempt.</summary>
-    internal static Dictionary<Guid, Dictionary<DateOnly, double>> StrengthByLift(IEnumerable<TrainingSetData> sets) =>
+    /// <summary>
+    /// The ln of each lift's best estimated one rep max per day, without the days that weren't an attempt: one series per rep band (up to <see cref="HeavyReps"/> reps, and more) where each band
+    /// has <see cref="MinBandDays"/> days, else the lift's one series (#315). The formula reads sets of different rep ranges
+    /// a few percent apart (Nuzzo et al. 2024); each band having its own trend takes that out. With heavy days after a good
+    /// night, one series per lift showed a sleep link for 98% of simulated people with the formula 2% apart, per band 1%.
+    /// </summary>
+    internal static Dictionary<Guid, List<Dictionary<DateOnly, double>>> StrengthByBand(IEnumerable<TrainingSetData> sets) =>
+        StrengthSets(sets).ToDictionary(lift => lift.Key, lift =>
+        {
+            var (heavy, light) = (Best(lift.Value.Where(s => s.Reps <= HeavyReps)), Best(lift.Value.Where(s => s.Reps > HeavyReps)));
+            return heavy.Count >= MinBandDays && light.Count >= MinBandDays ? [heavy, light] : new List<Dictionary<DateOnly, double>> { Best(lift.Value) };
+        });
+
+    /// <summary>Per lift, the sets that say something about its strength.</summary>
+    private static Dictionary<Guid, List<TrainingSetData>> StrengthSets(IEnumerable<TrainingSetData> sets) =>
         sets.Where(s => InsightSeries.IsWorking(s) && s.Type != ExerciseType.Cardio && s.TotalKg is > 0 && s.Reps is > 0 and <= MaxReps)
             .GroupBy(s => s.ExerciseId)
-            .ToDictionary(lift => lift.Key, lift => Attempts(NearFailure(lift).GroupBy(s => s.Day)
-                .ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir))))));
+            .ToDictionary(lift => lift.Key, lift => NearFailure(lift).ToList());
+
+    private static Dictionary<DateOnly, double> Best(IEnumerable<TrainingSetData> sets) =>
+        Attempts(sets.GroupBy(s => s.Day).ToDictionary(d => d.Key, d => Math.Log((double)d.Max(s => InsightSeries.E1rm(InsightSeries.Kg(s), s.Reps!.Value, s.Rir)))));
 
     /// <summary>
     /// A set far from failure says little about what someone could lift that day (RIR is misjudged by about a rep, more the
@@ -260,11 +312,27 @@ public class GetAssociations(
             .Where(d => d.Count >= MinSeriesDays)
             .Select(d => new PerformanceSeries(d))];
 
-    /// <summary>Metres per heartbeat: how fast someone runs at a given heart rate.</summary>
-    private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs, TimeZoneInfo zone)
+    /// <summary>
+    /// The ln of the speed (m/min) per heart rate reserve, (HR − rest) / (max − rest) (Vesterinen et al. 2014). The heart
+    /// rate rises with speed in a straight line from about the resting heart rate, so this stays put when someone just runs
+    /// faster or slower, and rises when they run faster for the same effort (#313). Metres per heartbeat rose with pace alone.
+    /// Null below <see cref="MinReserve"/>, where a beat or two either way changes it by a lot.
+    /// </summary>
+    internal static double? RunningEconomy(double metres, double seconds, double avgHr, int restingHr, int maxHr)
     {
-        var byDay = Attempts(runs.GroupBy(r => LocalDays.Of(r.StartedAt, zone)).ToDictionary(g => g.Key,
-            g => Math.Log(g.Sum(r => r.DistanceM) / g.Sum(r => r.AvgHr!.Value * r.MovingSeconds!.Value / 60))));
+        var reserve = (avgHr - restingHr) / (maxHr - restingHr);
+        return reserve < MinReserve ? null : Math.Log(metres / (seconds / 60) / reserve);
+    }
+
+    /// <summary>Per day: the speed of its runs for the share of the heart rate reserve they took (<see cref="RunningEconomy"/>).</summary>
+    private static List<PerformanceSeries> RunningSeries(IEnumerable<RouteEffort> runs, TimeZoneInfo zone, HeartRateReserve? effort)
+    {
+        if (effort is not { Rest: { } rest, Max: { } max }) return [];
+        var byDay = Attempts(runs.GroupBy(r => LocalDays.Of(r.StartedAt, zone))
+            .Select(g => (Day: g.Key, Ln: RunningEconomy(g.Sum(r => r.DistanceM), g.Sum(r => r.MovingSeconds!.Value),
+                // The day's heart rate, weighted by time.
+                g.Sum(r => r.AvgHr!.Value * r.MovingSeconds!.Value) / g.Sum(r => r.MovingSeconds!.Value), rest, max)))
+            .Where(d => d.Ln is not null).ToDictionary(d => d.Day, d => d.Ln!.Value));
         return byDay.Count < MinSeriesDays ? [] : [new PerformanceSeries(byDay)];
     }
 
@@ -300,7 +368,10 @@ public class GetAssociations(
         if (p.HealthDataModule && !muted.Contains(InsightTopic.Sleep))
         {
             var sessions = await uow.Repo<ISleepSessionRepository>().ForUser(user.Id, from.AddDays(-2), to, ct);
-            var hours = HealthSourcePriority.PreferredSleepPerDay(sessions).GroupBy(s => s.Date).ToDictionary(g => g.Key, g => g.Sum(s => s.AsleepMin) / 60.0);
+            // Only the night counts: a sleep that ends after noon is a nap, and a nap after training isn't last night's sleep.
+            var hours = HealthSourcePriority.PreferredSleepPerDay(sessions)
+                .Where(s => s.EndUtc.AddMinutes(s.UtcOffsetMinutes).TimeOfDay < NapFrom)
+                .GroupBy(s => s.Date).ToDictionary(g => g.Key, g => g.Sum(s => s.AsleepMin) / 60.0);
             predictors.Add(Slope("SleepLastNight", hours));
             predictors.Add(Slope("SleepThreeNights", hours.Keys
                 .Where(d => hours.ContainsKey(d.AddDays(-1)) && hours.ContainsKey(d.AddDays(-2)))
@@ -367,12 +438,16 @@ public class GetAssociations(
 
     private static Predictor Slope(string key, Dictionary<DateOnly, double> byDay) => new(key, PredictorKind.Slope, byDay);
 
-    /// <summary>A slope whose effect is given per one rounded SD of it; null when that rounds to nothing.</summary>
+    /// <summary>
+    /// A slope whose effect is given per one rounded SD of it: whole units, or tenths when it's under 1 (a resting heart
+    /// rate that barely moves still has a step); null when even that rounds to nothing.
+    /// </summary>
     private static Predictor? PerStandardDeviation(string key, Dictionary<DateOnly, double> byDay)
     {
         if (byDay.Count < 2) return null;
         var mean = byDay.Values.Average();
-        var sd = Math.Round(Math.Sqrt(byDay.Values.Sum(v => (v - mean) * (v - mean)) / (byDay.Count - 1)));
+        var raw = Math.Sqrt(byDay.Values.Sum(v => (v - mean) * (v - mean)) / (byDay.Count - 1));
+        var sd = raw >= 1 ? Math.Round(raw) : Math.Round(raw, 1);
         return sd > 0 ? new Predictor(key, PredictorKind.Slope, byDay, sd) : null;
     }
 
@@ -400,12 +475,24 @@ public class GetAssociations(
         new(Temperature, PredictorKind.Slope, runs.Where(r => r.Weather is not null).GroupBy(r => LocalDays.Of(r.StartedAt, zone))
             .ToDictionary(g => g.Key, g => g.Average(r => r.Weather!.ApparentTemperatureC)), DegreeStep);
 
-    /// <summary>Whether a day's first session was later than half of them are, on the person's own clock. Exactly midnight is an import without a time.</summary>
+    /// <summary>How much later than the median a session has to start to count as later. A few minutes is the same time.</summary>
+    private const double LaterByHours = 0.5;
+
+    /// <summary>A sleep that ends after this local time is a nap, not the night.</summary>
+    private static readonly TimeSpan NapFrom = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// Whether a day's first session was clearly later than half of them are, on the person's own clock: more than
+    /// <see cref="LaterByHours"/> after the median is later, at or before it is not, and days in between are left out.
+    /// Exactly midnight is an import without a time.
+    /// </summary>
     private static Predictor LaterThanUsual(IEnumerable<DateTime> sessions)
     {
         var hours = sessions.Where(s => s.TimeOfDay != TimeSpan.Zero).GroupBy(DateOnly.FromDateTime).ToDictionary(g => g.Key, g => g.Min(s => s.TimeOfDay.TotalHours));
         var usual = hours.Count == 0 ? 0 : Median(hours.Values);
-        return new Predictor("LaterThanUsual", PredictorKind.Grouped, hours.ToDictionary(h => h.Key, h => h.Value > usual ? 1d : 0));
+        return new Predictor("LaterThanUsual", PredictorKind.Grouped, hours
+            .Where(h => h.Value <= usual || h.Value > usual + LaterByHours)
+            .ToDictionary(h => h.Key, h => h.Value > usual ? 1d : 0));
     }
 
     // ── In words and units ──
@@ -422,7 +509,7 @@ public class GetAssociations(
             slope?.Step, slope is null ? null : StepUnit(slope.Key),
             a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : a.Outcome == Volume ? VolumeMethod : StrengthMethod,
             Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))],
-            a.Weeks, a.Weeks >= InsightEngine.SteadyWeeks);
+            a.Weeks, a.Weeks >= InsightEngine.SteadyWeeks, a.Exaggeration);
 
         static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
         double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);

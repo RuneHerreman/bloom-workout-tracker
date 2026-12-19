@@ -6,6 +6,7 @@ import { shiftDate } from "../../food/timeline.ts";
 import type { FoodDaySummaryData } from "../../food/types.ts";
 import { weightTrend } from "../../../utils/bodyMath.ts";
 import MetricPage from "../metric/MetricPage.tsx";
+import InsightNotes from "../components/InsightNotes.tsx";
 import { loadingModel, signed, type MetricModel } from "../metric/model.ts";
 import { useLoad } from "../metric/useLoad.ts";
 import { bucketize, bucketLabel, toMs } from "../range.ts";
@@ -83,14 +84,14 @@ export function CaloriesMetric({ def }: { def: MetricDef }) {
     const hide = usePreferences().preferences.privacy.hideSensitiveNumbers;
     const r = useFood(p);
     const model = amountModel(p, r, { pick: d => d.totals.kcal, target: d => d.targets?.kcal ?? null, unit: "kcal", color: "var(--chart-1)", label: t("Calories"), hide });
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="calories" topic="Nutrition" max={2} reach />} />;
 }
 
 export function ProteinMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const r = useFood(p);
     const model = amountModel(p, r, { pick: d => d.totals.proteinG, target: d => d.targets?.proteinG ?? null, unit: "g", color: "var(--macro-protein)", label: t("Protein") });
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="protein" topic="Nutrition" max={2} reach />} />;
 }
 
 export function ProteinPerKgMetric({ def }: { def: MetricDef }) {
@@ -109,7 +110,7 @@ export function ProteinPerKgMetric({ def }: { def: MetricDef }) {
         unit: "g/kg", color: "var(--macro-protein)", label: t("Protein per kg"), digits: 1,
     });
     if (body.data && body.data.length === 0) model.empty = t("Log a weigh-in: protein per kg needs your weight.");
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="protein-per-kg" topic="Nutrition" max={2} reach />} />;
 }
 
 const MACROS = [
@@ -151,7 +152,7 @@ export function MacrosMetric({ def }: { def: MetricDef }) {
             rows: [...days].reverse().map(d => ({ key: d.date, label: dayLabel(d.date), value: `${fmt(d.totals.proteinG)} · ${fmt(d.totals.fatG)} · ${fmt(d.totals.carbsG)} g`, sub: `${fmt(d.totals.kcal)} kcal` })),
         };
     }, [r, p.bucket, p.today]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="macros" topic="Nutrition" max={2} reach />} />;
 }
 
 /** Expenditure lives in weeks: the API gives up to 104 of them. */

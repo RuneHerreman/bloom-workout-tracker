@@ -1,12 +1,14 @@
 # Insight engine **(tested: `InsightEngineTests`, `GetAssociationsTests`, `AssociationsApiTests`)**
 
+An experiment with randomly assigned sessions, which may say "caused": [experiments.md](experiments.md) (#316, design only).
+
 `GET /api/insights/associations?today=` (#90): what goes together with how someone performs, in their own last 365 days.
 Worked out on request, nothing stored but what people say about an insight (`InsightFeedback`). Null with Training science or Insights off.
 
 - `Application/Insights/InsightEngine.cs` is the pure statistics, `GetAssociations.cs` gathers the data.
 - **Food** (#134, `NutritionPredictors.cs`, topic Nutrition) is compared with strength and volume; only complete food days count.
-- **Outcomes** are in ln, so effects are percentages: each lift's best estimated 1RM of the day (sets ≤ 10 reps), and metres per
-  heartbeat for runs. A new one needs a section on `/methods` with the id that `InsightData.Method` carries.
+- **Outcomes** are in ln, so effects are percentages: each lift's best estimated 1RM of the day (sets ≤ 10 reps), and for runs the
+  speed per share of the heart rate reserve. A new one needs a section on `/methods` with the id that `InsightData.Method` carries.
 - **Trend**: performance *and* predictor lose their own local line (±28 days) before they are regressed. Detrending only the
   performance would shrink the effect of predictors that come in stretches (HRV) and let creeping ones through.
 - **The weekend** is taken out first: predictor, performance and load each lose the weekend's own mean and the weekdays',
@@ -36,24 +38,51 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   (`NearFailure`); otherwise every set counts. `GetWorkoutInsight` uses the same series.
 - **Low readiness days** (#254): `SessionReadinessLow`, grouped, topic `Readiness`: the `GetSessionReadiness` rule (objective Low
   via `GetReadiness.From`, or the check-in clearly below normal) asked of every training day. Needs 8 low and 8 other days.
+- **Rep bands** (#315): a lift with 20+ days of sets of 1-5 reps and 20+ of 6-10 is two series, each with its own trend
+  (`StrengthByBand`, `HeavyReps`, `MinBandDays`); otherwise one. The formula reads rep ranges a few percent apart (Nuzzo et al.
+  2024). Simulated year, heavy days after a good night, formula 2% apart: a sleep link fooled 98% per lift, 1% per band (4% apart:
+  100% and 1%). Alternating heavy and light, a real 1%/h sleep link was found for 68% per lift and 98% per band (4% apart;
+  2%: 95% and 98%), fooled 0.5% and 0.7%. The cost: with heavy days after a good night and the formula *agreeing*, 77% instead
+  of 99.5% (60 sessions: 54% instead of 92%), as less sleep is left to compare within a band; per lift with a gap finds it
+  with 0% of intervals around the real effect. `GetWorkoutInsight` compares a session within its band too.
 - **Held-back weights**: with weight suggestions on, a low readiness day holds the suggested weight back and the lighter set reads
   as a weaker day (91% of simulated people who followed it got "about 1% weaker", strength unchanged; 0% with RIR logged). So then
   `SessionReadinessLow` is only asked of the lifts with RIR logged (`RirIsLogged`), as a question of its own.
-- **Running is paused** (`GetAssociations.RunningPaused`): metres per heartbeat rises with pace alone, so a run that was just easier
-  read as fitness (82% of simulated people got a running insight with fitness unchanged). Runs aren't fetched and the running
-  tests are skipped; the code stays until the measure accounts for effort (resting and maximum heart rate).
+- **Running by effort** (#313): the day's speed (m/min) per share of the heart rate reserve, (HR − rest) / (max − rest)
+  (Vesterinen et al. 2014; `GetAssociations.RunningEconomy`), time-weighted over the day's runs, days under 20% of the reserve
+  left out. The heart rate rises in a straight line with speed from about the resting rate, so this stays put when someone
+  just runs faster or slower. Metres per heartbeat didn't: with fitness unchanged and runs 3% faster per hour slept, 94% of
+  simulated people got a running insight; with the reserve 0%, and 7% with the line meeting zero speed 10 bpm above the resting
+  rate. A real 2% per hour change in economy is found for 100% with 90% coverage (`InsightEngineTests`).
+- **Rest and max**: the max of the zones in use (set, or from activities or age) and their resting rate, else the 60-day median
+  of what devices measured, once per request so every week looked at measures alike. Without both, runs aren't an outcome and
+  `AssociationsData.RunningNeeds` says what's missing (only with 8+ run days), which the Cardio page's notes show.
+- **Small spreads, steady times, naps** (#317): the SD behind "per one SD" is rounded to whole units, to tenths under 1, so a
+  resting heart rate within half a bpm is still tested. `LaterThanUsual` counts from half an hour past the median start; days in
+  between are left out. A sleep that ends after noon is a nap and doesn't count as the night's sleep.
 - **No time-awake predictor** (#252): hours awake and the time of the session go together with a correlation above 0.7 (when sessions are as steady as the wake time it can drop to 0.6)
   (`HoursAwakeSpikeTests`), so it can't be told apart from `LaterThanUsual`. Don't add it without new evidence.
 - **Detectable effect** (#249): every tested pair without an insight gets the smallest effect it could have found at 80% power,
   `(z(1 − α/2) + z(0.8)) × noise / Sxx × step, the noise growing with the effect`, α = q / tested (so on the careful side; `/methods#insights-detectable`).
-  `AssociationsData.Detectable`, shown per topic on the Training and Cardio pages (`DetectableNotes`); none for NotEnoughData
+  `AssociationsData.Detectable`, shown per outcome and topic on the pages that show notes (`InsightNotes reach`); none for NotEnoughData
   or a pair that has an insight. Tested by `InsightEngineTests` (analytic value, 70-90% power).
+- **Probably smaller** (#314): only what passes is shown, so a size that only just passed is overstated (Gelman and Carlin 2014,
+  type M). `InsightEngine.Exaggeration`: the real z δ with δ + φ(c − δ) / (1 − Φ(c − δ)) = the z seen, c the z of the
+  Benjamini–Hochberg threshold applied (Zhong and Prentice 2008); `InsightData.Exaggeration` = z / δ from 1.25, capped at 3, else null.
+  Only a sentence in "How do we know?" (`tooBigText`); the number shown isn't shrunk. Simulated (`FixedWeek`): a real 0.5%/h sleep
+  link shown is flagged for 70%, 1.5%/h for 0%.
 - Off topics (`MutedInsightTopics`) and modules aren't tested at all, which also leaves the others more power.
 
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**
 
-- `InsightNotes` (a lift's page, cardio, dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
-- **Not enough data yet**: the Training page says how many training days are still needed (`DetectableNotes`, `useDaysNeeded`).
+- `InsightNotes` (a lift's page, cardio, the sleep, HRV, resting HR, nutrition and load pages (`topic`: Sleep, Hrv, Nutrition, Load + CheckIn), dashboard, this and last week's review) and `WorkoutNote` (a logged workout).
+- **One look everywhere** (#309): the cards are the kit's `InsightNote`, `InsightNoteGone`, `InsightReach` and `InsightStack`
+  (`components/ui/InsightNote.tsx`, `/dev/ui`); `InsightNotes` only adds the data and the feedback. No per-page styling.
+- **Per page**: `InsightNotes page outcomes? topic? max reach? daysNeeded?`. `topic` shows only that topic (`/insights/sleep`: `Sleep`),
+  and with the topic muted nothing is fetched. On a metric page it goes in `MetricPage`'s `insights` slot, which is always last.
+- **No layout shift**: `InsightStack` keeps the height the block had on that page last time while it loads (`useRememberedHeight`,
+  `insights.<page>`), nothing when it was empty; last on the page, so what it shows never pushes anything.
+- **Not enough data yet**: the Training page says how many training days are still needed (`InsightNotes daysNeeded`, `useDaysNeeded`).
 - **Copy** lives in `features/insights/insightText.ts` and never says one thing brings about the other; a test checks every
   sentence for causal words. A new predictor needs words there and a topic in `GetAssociations.Topics`.
 - **Dismissed** = hidden until the effect leaves the interval it had then, per unit of the predictor. Filtered on the server.

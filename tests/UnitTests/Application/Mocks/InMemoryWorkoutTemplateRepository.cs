@@ -1,4 +1,5 @@
 using Aornis;
+using Bloom.Domain.Users;
 using Bloom.Domain.WorkoutTemplates;
 
 namespace UnitTests.Application.Mocks;
@@ -12,8 +13,18 @@ public sealed class InMemoryWorkoutTemplateRepository : IWorkoutTemplateReposito
 
     public Task<Optional<WorkoutTemplate>> ById(WorkoutTemplateId id)
     {
+        ByIdCalls++;
         _store.TryGetValue(id, out WorkoutTemplate? entity);
         return Task.FromResult(Optional.Of(entity));
+    }
+
+    public int ByIdCalls { get; private set; }
+    public int ByIdsCalls { get; private set; }
+
+    public Task<IReadOnlyList<WorkoutTemplate>> ByIds(UserId userId, IReadOnlyCollection<WorkoutTemplateId> ids, CancellationToken ct = default)
+    {
+        ByIdsCalls++;
+        return Task.FromResult<IReadOnlyList<WorkoutTemplate>>([.. _store.Values.Where(t => t.UserId == userId && ids.Contains(t.Id))]);
     }
 
     public Task Save(WorkoutTemplate aggregateRoot)

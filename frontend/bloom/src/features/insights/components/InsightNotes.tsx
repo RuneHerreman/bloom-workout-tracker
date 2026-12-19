@@ -1,35 +1,68 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Lightbulb, ThumbsDown, ThumbsUp, X } from "../../../components/icons/index.tsx";
+import { Ruler } from "../../../components/icons/index.tsx";
+import InsightNote, { InsightNoteGone, InsightNoteLink, InsightReach, InsightStack, InsightThumbs } from "../../../components/ui/InsightNote.tsx";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
-import Skeleton from "../../../components/general/Skeleton.tsx";
-import { useRememberedHeight } from "../../../hooks/useRememberedHeight.ts";
 import { saveInsightFeedback, type InsightData } from "../api.ts";
 import type { InsightTopic } from "../../settings/types.ts";
-import { evidence, headline } from "../insightText.ts";
-import { useInsights } from "../useInsights.ts";
+import { detectableText, evidence, headline } from "../insightText.ts";
+import { useDaysNeeded, useDetectable, useInsights, useRunningNeeds, type InsightOutcome } from "../useInsights.ts";
 import InsightEvidence from "./InsightEvidence.tsx";
-import "../insight-notes.css";
-import {t} from "../../../i18n/index.ts";
+import { t, tn } from "../../../i18n/index.ts";
 
 const TOPIC_NAME: Record<InsightTopic, string> = { Sleep: t("sleep"), Hrv: t("HRV and resting heart rate"), CheckIn: t("the check-in"), Weather: t("weather"), Load: t("training load"), Readiness: t("low readiness days"), Nutrition: t("food") };
 
-/** What goes together with how you perform (#91), at most `max` at once; nothing at all without an insight. */
-function InsightNotes({ outcome, max }: { outcome?: "Strength" | "Volume" | "RunningPace"; max: number }) {
-    const { insights: all, loading } = useInsights(outcome);
-    const insights = all.slice(0, max);
-    const { ref, height } = useRememberedHeight<HTMLElement>(`insights.${outcome ?? "all"}.${max}`, !loading);
-    // Keeps the room it took last time; nothing when there was no insight.
-    if (loading && height > 0) return <Skeleton height={height} radius="var(--widget-border-radius)" />;
-    if (insights.length === 0) return null;
+interface InsightNotesProps {
+    /** The page it is on: keeps that page's height while loading. */
+    page: string;
+    /** Only these outcomes; all when left out. */
+    outcomes?: InsightOutcome[];
+    /** Only this topic, or these (the load page: `Load` and `CheckIn`); any when left out. */
+    topic?: InsightTopic | InsightTopic[];
+    /** At most this many, per outcome when `outcomes` is given. */
+    max: number;
+    /** Where nothing was found: the smallest link that could have shown up (#249). */
+    reach?: boolean;
+    /** Before there are enough training days: how many are still needed. */
+    daysNeeded?: boolean;
+}
+
+/**
+ * What goes together with how you perform (#91), as one block. On a metric page pass it as `insights`, so it comes last
+ * and never pushes anything; nothing at all without something to say.
+ */
+function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded }: InsightNotesProps) {
+    const filter = { outcomes, topic };
+    const { insights: all, loading } = useInsights(filter);
+    const detectable = useDetectable(filter);
+    const needed = useDaysNeeded(filter);
+    const runningNeeds = useRunningNeeds(filter);
+    const insights = outcomes ? outcomes.flatMap(o => all.filter(i => i.outcome === o).slice(0, max)) : all.slice(0, max);
+    const waiting = daysNeeded && needed != null;
+    const smallest = reach && !waiting ? detectable : [];
     return (
-        <section ref={ref} className="insight-notes" aria-label={t("What goes together with your performance")}>
-            {insights.map(i => <InsightNote key={`${i.outcome}.${i.predictor}`} insight={i} />)}
-        </section>
+        <InsightStack name={page} loading={loading} empty={insights.length === 0 && !waiting && smallest.length === 0 && runningNeeds.length === 0}
+            label={t("What goes together with your performance")}>
+            {insights.map(i => <Note key={`${i.outcome}.${i.predictor}`} insight={i} />)}
+            {runningNeeds.length > 0 && <InsightReach title={runningNeedsText(runningNeeds)} />}
+            {waiting && <InsightReach title={tn(needed, "Insights can start after {count} more training day.", "Insights can start after {count} more training days.")} />}
+            {smallest.length > 0 && (
+                <InsightReach icon={<Ruler size={16} />} label={t("What your data could have shown")}
+                    title={t("Nothing found yet. The smallest link that would show:")} items={smallest.map(detectableText)} />
+            )}
+        </InsightStack>
     );
 }
 
-function InsightNote({ insight: i }: { insight: InsightData }) {
+/** Running is measured against the heart rate reserve, so without both ends there are no running insights. */
+function runningNeedsText(needs: string[]): string {
+    if (needs.length > 1) return t("Running insights need your resting and maximum heart rate: set them in your heart-rate zones.");
+    return needs[0] === "MaxHr"
+        ? t("Running insights need your maximum heart rate: set it in your heart-rate zones.")
+        : t("Running insights need your resting heart rate: set it in your heart-rate zones or sync it from a device.");
+}
+
+function Note({ insight: i }: { insight: InsightData }) {
     const { preferences, update } = usePreferences();
     const [useful, setUseful] = useState(i.useful);
     const [dismissed, setDismissed] = useState(false);
@@ -61,39 +94,25 @@ function InsightNote({ insight: i }: { insight: InsightData }) {
         }
     }
 
-    const error = failed && <p className="insight-note-error" role="alert">{t("Couldn't save that. Try again.")}</p>;
+    const error = failed ? t("Couldn't save that. Try again.") : null;
 
     if (dismissed) {
         return (
-            <div className="insight-note insight-note-gone" role="status">
-                <p className="insight-note-meta">{t("Hidden until it changes.")}</p>
-                <div className="insight-note-actions">
-                    <button type="button" className="insight-note-link" onClick={() => save(useful, false)}>{t("Undo")}</button>
-                    {i.topic && <button type="button" className="insight-note-link" onClick={mute}>{t("Don't show insights about {value}", { value: TOPIC_NAME[i.topic] })}</button>}
-                </div>
-                {error}
-            </div>
+            <InsightNoteGone error={error} actions={<>
+                <InsightNoteLink onClick={() => save(useful, false)}>{t("Undo")}</InsightNoteLink>
+                {i.topic && <InsightNoteLink onClick={mute}>{t("Don't show insights about {value}", { value: TOPIC_NAME[i.topic] })}</InsightNoteLink>}
+            </>}>{t("Hidden until it changes.")}</InsightNoteGone>
         );
     }
 
     return (
-        <div className="insight-note">
-            <Lightbulb size={16} className="insight-note-icon" aria-hidden />
-            <div className="insight-note-body">
-                <p className="insight-note-text">{headline(i)}</p>
-                <p className="insight-note-meta">{evidence(i)}</p>
-                <div className="insight-note-actions">
-                    <button type="button" className="insight-note-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>{t("How do we know?")}</button>
-                    <span className="insight-note-thumbs" role="group" aria-label={t("Is this useful?")}>
-                        <button type="button" aria-label={t("Useful")} title={t("Useful")} aria-pressed={useful === true} onClick={() => save(useful === true ? null : true, false)}><ThumbsUp size={15} aria-hidden /></button>
-                        <button type="button" aria-label={t("Not useful")} title={t("Not useful")} aria-pressed={useful === false} onClick={() => save(useful === false ? null : false, false)}><ThumbsDown size={15} aria-hidden /></button>
-                    </span>
-                </div>
-                {error}
-            </div>
-            <button type="button" className="insight-note-x" aria-label={t("Dismiss this insight")} title={t("Dismiss")} onClick={() => save(useful, true)}><X size={16} aria-hidden /></button>
+        <>
+            <InsightNote meta={evidence(i)} error={error} onDismiss={() => save(useful, true)} dismissLabel={t("Dismiss this insight")} actions={<>
+                <InsightNoteLink aria-haspopup="dialog" onClick={() => setOpen(true)}>{t("How do we know?")}</InsightNoteLink>
+                <InsightThumbs value={useful} onChange={v => save(v, false)} />
+            </>}>{headline(i)}</InsightNote>
             {open && createPortal(<InsightEvidence insight={i} onClose={() => setOpen(false)} />, document.body)}
-        </div>
+        </>
     );
 }
 

@@ -2381,6 +2381,7 @@ export interface components {
             tested: number | string;
             insights: components["schemas"]["InsightData"][];
             detectable: components["schemas"]["DetectableInsight"][];
+            runningNeeds: string[];
         };
         AutomaticZonesData: {
             /** Format: int32 */
@@ -3708,6 +3709,8 @@ export interface components {
             /** Format: int32 */
             weeks: number | string;
             steady: boolean;
+            /** Format: double */
+            exaggeration: null | number | string;
         };
         InsightDismissalBody: {
             /** Format: double */

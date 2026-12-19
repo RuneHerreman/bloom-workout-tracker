@@ -143,4 +143,21 @@ public sealed class RenameUserGearTests : ApplicationTestBase
         Assert.Equal(0, output.Workouts);
         Assert.Equal(["Pegasus"], (await LoggedWorkoutRepository.ById(theirs.Id)).Value.LoggedExercises[0].Gear);
     }
+
+    [Fact]
+    public async Task Execute_WithManyWorkouts_ShouldLoadThemInOneQuery()
+    {
+        var user = await SeedUser("Pegasus");
+        var logs = new List<LoggedWorkout>();
+        for (var i = 0; i < 300; i++) logs.Add(await SeedLog(user.Id, "Pegasus"));
+        var templates = new List<WorkoutTemplate> { await SeedTemplate(user.Id, "Pegasus"), await SeedTemplate(user.Id, "Pegasus") };
+
+        var output = await CreateUseCase(user.Id, logs, templates).Execute(new RenameUserGearInput("Pegasus", "Pegasus 41"));
+
+        Assert.Equal(new RenameUserGearOutput(300, 2), output);
+        Assert.Equal(1, LoggedWorkoutRepository.ByIdsCalls);
+        Assert.Equal(1, WorkoutTemplateRepository.ByIdsCalls);
+        Assert.Equal(0, WorkoutTemplateRepository.ByIdCalls);
+        Assert.All(logs, l => Assert.Equal(["Pegasus 41"], LoggedWorkoutRepository.ById(l.Id).Result.Value.LoggedExercises[0].Gear));
+    }
 }

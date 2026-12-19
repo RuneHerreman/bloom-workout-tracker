@@ -471,6 +471,184 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         Assert.True(covered >= 0.85, $"{covered:P0} of the intervals contain the effect");
     }
 
+    // ── A size that only just passed (#314) ──
+
+    [Theory]
+    [InlineData(0.005, true)]
+    [InlineData(0.015, false)]
+    public void A_small_real_link_that_is_shown_is_usually_said_to_be_too_big_and_a_clear_one_rarely(double effect, bool usually)
+    {
+        var shown = Enumerable.Range(0, 400).AsParallel().Select(seed => InsightEngine.Find([FixedWeek(seed, effect)]))
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == "SleepLastNight")).ToList();
+        var flagged = shown.Count(a => a.Exaggeration is not null) / (double)shown.Count;
+        output.WriteLine($"{effect:P1}/h: shown {shown.Count} of 400, {shown.Average(a => a.Effect) / effect:F2}× too big on average, flagged {flagged:P0}");
+
+        Assert.True(shown.Count >= 20, $"shown {shown.Count} of 400");
+        if (usually) Assert.True(flagged > 0.6, $"{flagged:P0} flagged");
+        else Assert.True(flagged < 0.15, $"{flagged:P0} flagged");
+    }
+
+    [Theory]
+    [InlineData(2.6, 2.576, 3.0)]
+    [InlineData(3.2, 2.576, 1.6)]
+    [InlineData(3.3, 2.576, 1.4)]
+    [InlineData(3.6, 2.576, null)]
+    [InlineData(5.0, 2.576, null)]
+    public void How_much_too_big_follows_how_far_past_the_threshold_it_is(double z, double threshold, double? expected) =>
+        Assert.Equal(expected, InsightEngine.Exaggeration(z, threshold));
+
+    /// <summary>
+    /// A year of runs, every third day or so, by someone whose heart rate rises in a straight line with speed:
+    /// HR = rest + <paramref name="offset"/> + b × speed, with b (bpm per m/min) their running economy (#313).
+    /// Per hour more sleep the night before they run <paramref name="faster"/> faster (in ln) and their economy is
+    /// <paramref name="fitter"/> better. Gives the engine's question with the measure Bloom uses, and the old metres per heartbeat.
+    /// </summary>
+    private static ((Outcome, List<Predictor>) Economy, (Outcome, List<Predictor>) PerBeat) Runner(int seed, double faster, double fitter, double offset = 0)
+    {
+        var random = new Random(seed);
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+        var (rest, max) = (48 + random.Next(16), 182 + random.Next(16));
+        Dictionary<DateOnly, double> sleep = [], economy = [], perBeat = [];
+        for (var i = 0; i < 364; i++)
+        {
+            if (i % 3 != 0 && random.NextDouble() >= 0.1) continue;
+            var (date, hours) = (Start.AddDays(i), 7 + Normal() * 0.9);
+            var speed = 180 * Math.Exp(0.05 * Normal() + faster * (hours - 7));
+            var hr = rest + offset + 0.5 * speed * Math.Exp(-fitter * (hours - 7) + 0.02 * Normal());
+            var (seconds, metres) = (2400.0, speed * 40);
+            sleep[date] = hours;
+            economy[date] = GetAssociations.RunningEconomy(metres, seconds, hr, rest, max)!.Value;
+            perBeat[date] = Math.Log(metres / (hr * seconds / 60));
+        }
+        List<Predictor> predictors =
+        [
+            new("SleepLastNight", PredictorKind.Slope, sleep),
+            .. Enumerable.Range(0, 15).Select(k => new Predictor($"Item{k}", PredictorKind.Slope, sleep.Keys.ToDictionary(d => d, _ => Normal()))),
+        ];
+        return ((new Outcome("RunningPace", [new(economy)]), predictors), (new Outcome("RunningPace", [new(perBeat)]), predictors));
+    }
+
+    private static double Share(IEnumerable<EngineResult> people) =>
+        people.Select(r => SeesSleep(r) ? 1d : 0).Average();
+
+    [Theory]
+    [InlineData(0.03, 0)]
+    [InlineData(-0.03, 0)]
+    // The line meets zero speed a little above the resting heart rate (standing rather than lying down).
+    [InlineData(0.03, 10)]
+    public void Running_only_faster_or_slower_is_not_a_running_insight(double faster, double offset)
+    {
+        var people = Enumerable.Range(0, 400).AsParallel().Select(seed => Runner(seed, faster, 0, offset)).ToList();
+        var perBeat = Share(people.Select(p => InsightEngine.Find([p.PerBeat])));
+        var economy = Share(people.Select(p => InsightEngine.Find([p.Economy])));
+        output.WriteLine($"fooled: {perBeat:P1} with metres per heartbeat, {economy:P1} with speed for the heart rate reserve");
+
+        Assert.True(perBeat > 0.5, $"{perBeat:P1} fooled by metres per heartbeat: the simulation shows no problem");
+        Assert.True(economy < 0.1, $"{economy:P1} fooled");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.03)] // Fitter and also running faster.
+    public void A_real_change_in_running_economy_is_still_found_and_covered(double faster)
+    {
+        const double fitter = 0.02;
+        var found = Enumerable.Range(0, 400).AsParallel().Select(seed => InsightEngine.Find([Runner(seed, faster, fitter).Economy]))
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == "SleepLastNight")).ToList();
+        var covered = found.Count(a => a.Low <= fitter && fitter <= a.High) / (double)found.Count;
+        output.WriteLine($"found {found.Count} of 400, {covered:P0} of the intervals contain the effect");
+
+        Assert.True(found.Count > 300, $"found {found.Count} of 400");
+        Assert.True(covered >= 0.85, $"{covered:P0} of the intervals contain the effect");
+    }
+
+    // ── Heavy and light days (#315) ──
+
+    /// <summary>
+    /// A year of two lifts every 2 to 3 days, alternating heavy (3-5 reps) and light (8-10 reps) sessions, or, with
+    /// <paramref name="heavyAfterSleep"/>, heavy when they slept well. The 1RM formula reads a light day <paramref name="gap"/>
+    /// (ln) lower than a heavy one of the same strength (estimates from different rep ranges disagree; Nuzzo et al. 2024).
+    /// Sleep has <paramref name="sleepEffect"/> of its own (ln per hour). Gives the question as one series per lift (today)
+    /// and as one per lift and rep band.
+    /// </summary>
+    private static ((Outcome, List<Predictor>) PerLift, (Outcome, List<Predictor>) PerBand) HeavyAndLight(int seed, double sleepEffect, double gap, bool heavyAfterSleep, int sessions = 0)
+    {
+        var random = new Random(seed);
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+        List<DateOnly> dates = [Start];
+        while (sessions > 0 ? dates.Count < sessions : dates[^1].DayNumber - Start.DayNumber < 362) dates.Add(dates[^1].AddDays(random.Next(2, 4)));
+        var sleep = dates.ToDictionary(d => d, _ => 7 + Normal() * 0.8);
+        var heavy = dates.Select((d, i) => (d, i)).ToDictionary(x => x.d, x => heavyAfterSleep ? sleep[x.d] + Normal() * 0.4 > 7 : x.i % 2 == 0);
+        double form = 0;
+        var shared = dates.ToDictionary(d => d, _ => form = 0.4 * form + Normal() * 0.012);
+        var lifts = Enumerable.Range(0, 2).Select(l => dates.ToDictionary(d => d,
+            d => 4.6 + l + sleepEffect * sleep[d] + (heavy[d] ? 0 : -gap) + shared[d] + Normal() * 0.015)).ToList();
+        List<Predictor> predictors =
+        [
+            new("SleepLastNight", PredictorKind.Slope, sleep),
+            .. Enumerable.Range(0, 4).Select(i => new Predictor($"Item{i}", PredictorKind.Slope, dates.ToDictionary(d => d, _ => (double)random.Next(1, 6)))),
+        ];
+        var perBand = lifts.SelectMany(l => new[] { true, false }.Select(band => new PerformanceSeries(l.Where(d => heavy[d.Key] == band).ToDictionary()))).ToList();
+        return ((new Outcome("Strength", [.. lifts.Select(l => new PerformanceSeries(l))]), predictors), (new Outcome("Strength", perBand), predictors));
+    }
+
+    /// <summary>Of 400 such people: how many get a sleep insight, and how many of those intervals contain the real effect.</summary>
+    private static (double Found, double Covered) SleepFound(double sleepEffect, double gap, bool heavyAfterSleep, int sessions, bool perBand)
+    {
+        var found = Enumerable.Range(0, 400).AsParallel().Select(seed => HeavyAndLight(seed, sleepEffect, gap, heavyAfterSleep, sessions))
+            .Select(p => InsightEngine.Find([perBand ? p.PerBand : p.PerLift]))
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == "SleepLastNight")).ToList();
+        return (found.Count / 400.0, found.Count == 0 ? 0 : found.Count(a => a.Low <= sleepEffect && sleepEffect <= a.High) / (double)found.Count);
+    }
+
+    [Theory]
+    [InlineData(0.02, 0)]
+    [InlineData(0.04, 0)]
+    [InlineData(0.04, 60)]
+    public void Heavy_days_after_a_good_night_fool_one_series_per_lift_but_not_one_per_rep_band(double gap, int sessions)
+    {
+        var perLift = SleepFound(0, gap, heavyAfterSleep: true, sessions, perBand: false).Found;
+        var perBand = SleepFound(0, gap, heavyAfterSleep: true, sessions, perBand: true).Found;
+        output.WriteLine($"fooled about sleep, formula {gap:P0} apart: {perLift:P1} per lift, {perBand:P1} per band");
+
+        Assert.True(perLift > 0.9, $"{perLift:P1} fooled per lift: the simulation shows no problem");
+        Assert.True(perBand <= 0.05, $"{perBand:P1} fooled per band");
+    }
+
+    [Theory]
+    [InlineData(0.01, 0.02, 0)]
+    [InlineData(0.01, 0.04, 0)]
+    [InlineData(0.015, 0.04, 60)]
+    public void Alternating_heavy_and_light_days_a_real_link_is_found_more_often_per_rep_band(double effect, double gap, int sessions)
+    {
+        var perLift = SleepFound(effect, gap, heavyAfterSleep: false, sessions, perBand: false);
+        var perBand = SleepFound(effect, gap, heavyAfterSleep: false, sessions, perBand: true);
+        var fooled = (Lift: SleepFound(0, gap, false, sessions, false).Found, Band: SleepFound(0, gap, false, sessions, true).Found);
+        output.WriteLine($"found {perLift.Found:P1} per lift, {perBand.Found:P1} per band ({perBand.Covered:P0} covered); fooled {fooled.Lift:P1} and {fooled.Band:P1}");
+
+        Assert.True(perBand.Found > perLift.Found, $"{perBand.Found:P1} per band, {perLift.Found:P1} per lift");
+        Assert.True(perBand.Covered >= 0.85, $"{perBand.Covered:P0} covered");
+        Assert.True(fooled.Band <= 0.05, $"{fooled.Band:P1} fooled per band");
+    }
+
+    [Theory]
+    [InlineData(0.01, 0, false, 0)]
+    [InlineData(0.01, 0.04, true, 0)]
+    [InlineData(0.01, 0, true, 0)]
+    [InlineData(0.015, 0, true, 60)]
+    public void What_splitting_costs_and_what_one_series_gets_wrong(double effect, double gap, bool heavyAfterSleep, int sessions)
+    {
+        var perLift = SleepFound(effect, gap, heavyAfterSleep, sessions, perBand: false);
+        var perBand = SleepFound(effect, gap, heavyAfterSleep, sessions, perBand: true);
+        output.WriteLine($"found {perLift.Found:P1} per lift ({perLift.Covered:P0} covered), {perBand.Found:P1} per band ({perBand.Covered:P0} covered)");
+
+        // Per band always has intervals around the real effect. With heavy days after a good night it finds less (less sleep
+        // left to compare within a band); one series per lift then mostly finds the formula's gap on top of it.
+        Assert.True(perBand.Covered >= 0.85, $"{perBand.Covered:P0} covered");
+        Assert.True(perBand.Found >= 0.5, $"{perBand.Found:P1} found per band");
+        if (gap > 0) Assert.True(perLift.Covered < 0.1, $"{perLift.Covered:P0} covered per lift");
+    }
+
     [Fact]
     public void The_same_data_gives_the_same_insights() =>
         Assert.Equivalent(new Person(Effect: FourPercent).Run(5).Associations, new Person(Effect: FourPercent).Run(5).Associations, strict: true);
