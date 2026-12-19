@@ -33,6 +33,17 @@ public class LoggedExercise : Entity<LoggedExerciseId>
 
     internal void AttachTrack(string gpxData) => GpxData = gpxData;
 
+    /// <summary>Adds sets after the ones that are there; their order must follow on.</summary>
+    internal void AppendSets(IEnumerable<LoggedSet> sets) => _sets.AddRange(sets);
+
+    /// <summary>Takes the last set off. Only called while another is left.</summary>
+    internal LoggedSet RemoveLastSet()
+    {
+        var last = _sets.MaxBy(s => s.Order)!;
+        _sets.Remove(last);
+        return last;
+    }
+
     /// <summary>Renames a gear item used on this exercise. Returns whether anything changed.</summary>
     internal bool RenameGear(string from, string to)
     {

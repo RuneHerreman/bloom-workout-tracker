@@ -84,6 +84,10 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput>, ListWorkoutSummaries>();
         services.AddScoped<IUseCase<GetExerciseHistoryInput, GetExerciseHistoryOutput>, GetExerciseHistory>();
         services.AddScoped<IUseCase<LogWorkoutByNameInput, LogWorkoutByNameOutput>, LogWorkoutByName>();
+        services.AddScoped<IUseCase<AddSetsToWorkoutInput, AddSetsToWorkoutOutput>, AddSetsToWorkout>();
+        services.AddScoped<IUseCase<UndoLastSetInput, UndoLastSetOutput>, UndoLastSet>();
+        services.AddScoped<IUseCase<EditLoggedWorkoutInput, EditLoggedWorkoutOutput>, EditLoggedWorkout>();
+        services.AddScoped<IUseCase<SaveTemplateByNameInput, SaveTemplateByNameOutput>, SaveTemplateByName>();
         services.AddScoped<IUseCase<AddWorkoutNoteInput, AddWorkoutNoteOutput>, AddWorkoutNote>();
         services.AddScoped<IUseCase<GetMuscleSeriesInput, GetMuscleSeriesOutput>, GetMuscleSeries>();
         services.AddScoped<IUseCase<GetCardioSeriesInput, GetCardioSeriesOutput>, GetCardioSeries>();
@@ -249,6 +253,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<CompletePlateInput, CompletePlateOutput>, CompletePlate>();
         services.AddScoped<IUseCase<GetFoodsGoingWithInput, GetFoodsGoingWithOutput>, GetFoodsGoingWith>();
         services.AddScoped<IUseCase<GetExpenditureInput, GetExpenditureOutput>, GetExpenditure>();
+        services.AddScoped<IUseCase<ProjectWeightInput, ProjectWeightOutput>, ProjectWeight>();
         services.AddScoped<IUseCase<GetEnergyBalanceInput, GetEnergyBalanceOutput>, GetEnergyBalance>();
         services.AddScoped<IUseCase<CopyFoodEntriesInput, CopyFoodEntriesOutput>, CopyFoodEntries>();
         services.AddScoped<IUseCase<CreateSavedMealInput, CreateSavedMealOutput>, CreateSavedMeal>();

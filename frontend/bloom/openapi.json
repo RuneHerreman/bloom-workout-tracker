@@ -3968,6 +3968,40 @@
         ]
       }
     },
+    "/api/food/what-if": {
+      "post": {
+        "tags": [
+          "Food"
+        ],
+        "description": "Weight per week from a steady daily intake, with a range, the expenditure used and what changed training sessions burn. Writes nothing. Null when Nutrition is off.",
+        "operationId": "ProjectWeightController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectWeightBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectWeightOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
     "/api/food/energy-balance": {
       "get": {
         "tags": [
@@ -15620,6 +15654,120 @@
           }
         }
       },
+      "ProjectedWeekData": {
+        "required": [
+          "week",
+          "ends",
+          "weightKg",
+          "lowKg",
+          "highKg",
+          "expenditureKcal"
+        ],
+        "type": "object",
+        "properties": {
+          "week": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ends": {
+            "type": "string",
+            "format": "date"
+          },
+          "weightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "lowKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "highKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "expenditureKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProjectWeightBody": {
+        "required": [
+          "today",
+          "intakeKcal",
+          "weeks"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "intakeKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "weeks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "training": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TrainingChange"
+            }
+          }
+        }
+      },
+      "ProjectWeightOutput": {
+        "required": [
+          "projection"
+        ],
+        "type": "object",
+        "properties": {
+          "projection": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WeightProjectionData"
+              }
+            ]
+          }
+        }
+      },
       "PromptFrequency": {
         "enum": [
           "Always",
@@ -17933,6 +18081,59 @@
           }
         }
       },
+      "TrainingChange": {
+        "required": [
+          "kind",
+          "sessionsPerWeek"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "sessionsPerWeek": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TrainingEffectData": {
+        "required": [
+          "kind",
+          "sessionsPerWeek",
+          "kcalPerSession",
+          "basis"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "sessionsPerWeek": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kcalPerSession": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "basis": {
+            "type": "string"
+          }
+        }
+      },
       "TrainingLoadData": {
         "required": [
           "days",
@@ -18945,6 +19146,62 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "WeightProjectionData": {
+        "required": [
+          "startWeightKg",
+          "expenditureKcal",
+          "expenditureSource",
+          "intakeKcal",
+          "rangeBasis",
+          "weeks",
+          "training"
+        ],
+        "type": "object",
+        "properties": {
+          "startWeightKg": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "expenditureKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "expenditureSource": {
+            "type": "string"
+          },
+          "intakeKcal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rangeBasis": {
+            "type": "string"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectedWeekData"
+            }
+          },
+          "training": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrainingEffectData"
+            }
           }
         }
       },
