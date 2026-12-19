@@ -61,9 +61,11 @@ public class PlanWeek(
         var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
         var sunday = monday.AddDays(6);
         var now = time.GetUtcNow().UtcDateTime;
+        // Days are the person's own, as everywhere else in Bloom.
+        var zone = LocalDays.ZoneOf(user);
 
         var workouts = await workoutsQuery.Fetch(w => w.UserId == userId, ct);
-        var trainedDays = workouts.Select(w => DateOnly.FromDateTime(w.LoggedAt)).Where(d => d >= monday && d <= sunday).ToHashSet();
+        var trainedDays = workouts.Select(w => LocalDays.Of(w.LoggedAt, zone)).Where(d => d >= monday && d <= sunday).ToHashSet();
         var first = trainedDays.Contains(today) ? today.AddDays(1) : today;
         var weekDays = Days(first, sunday);
         var goal = preferences.GoalsModule && user.ActiveDays > 0 ? user.ActiveDays : (int?)null;
@@ -81,7 +83,7 @@ public class PlanWeek(
         var planner = new Planner(
             [.. templates.Select(t => new Candidate(t, GetUpNext.Weights(t, muscles), LowerBody(t, muscles)))],
             new Dictionary<string, DateTime>(MuscleRecovery.RestedAt(sets, muscles, preferences.RecoverySpeed), StringComparer.OrdinalIgnoreCase),
-            lastDone, preferences.RecoverySpeed, now);
+            lastDone, preferences.RecoverySpeed, now, zone);
 
         // A week to plan in: the goal's sessions in the days left, else the next one (which may be next week).
         var planGoal = needed is > 0 && reachable == true;
@@ -129,7 +131,7 @@ public class PlanWeek(
 
     private sealed class Planner(
         IReadOnlyList<Candidate> candidates, Dictionary<string, DateTime> restedAt, Dictionary<string, DateTime> lastDone,
-        Domain.Users.ValueObjects.RecoverySpeed speed, DateTime now)
+        Domain.Users.ValueObjects.RecoverySpeed speed, DateTime now, TimeZoneInfo zone)
     {
         private readonly double _window = MuscleRecovery.BaseHours * MuscleRecovery.SpeedFactor(speed);
 
@@ -158,8 +160,9 @@ public class PlanWeek(
 
         private DateTime At(DateOnly day)
         {
-            var noon = day.ToDateTime(SessionTime, DateTimeKind.Utc);
-            return DateOnly.FromDateTime(now) == day && now > noon ? now : noon;
+            // Noon on the person's own day, in UTC like the rested-at times; today after noon is now.
+            var noon = LocalDays.StartUtc(day, zone) + SessionTime.ToTimeSpan();
+            return LocalDays.Of(now, zone) == day && now > noon ? now : noon;
         }
 
         /// <summary>As Up next ranks: ready and done longest ago, then ready and never done, then the most rested.</summary>
