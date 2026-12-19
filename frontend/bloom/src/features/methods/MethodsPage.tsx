@@ -35,6 +35,10 @@ const CS_REFERENCES: typeof REFERENCES = [
     { text: "Smyth B., Muniz-Pumares D. (2020). Calculation of critical speed from raw training data in recreational marathon runners. Med Sci Sports Exerc 52:2637–2645.", url: "https://uhra.herts.ac.uk/id/eprint/8225/1/Calculation_of_Critical_Speed_from_Raw_Training.96275.pdf" },
 ];
 
+const PEER_REFERENCES: typeof REFERENCES = [
+    { text: "Cooper Institute, VO2 max percentile norms by age and sex (as published in Garmin owner manuals, VO2 Max. Standard Ratings).", url: "https://www8.garmin.com/manuals/webhelp/edge530/EN-US/GUID-1FBCCD9E-19E1-4E4C-BD60-1793B5B97EB3.html" },
+];
+
 const VO2_REFERENCES: typeof REFERENCES = [
     { text: "Daniels J., Gilbert J. (1979). Oxygen Power: Performance Tables for Distance Runners." },
 ];
@@ -60,9 +64,10 @@ function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const nutrition = useFeature("nutrition");
     const health = useFeature("healthData");
-    const { insights, predictions, vo2MaxEstimate, sleepTiming } = usePreferences().preferences.feedback;
+    const { insights, predictions, vo2MaxEstimate, sleepTiming, peerComparison } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
     const cardio = useFeature("cardio");
+    const peers = cardio && peerComparison;
     const { data: cs } = useLoad(enabled && predictions && cardio ? "critical-speed" : null, getCriticalSpeed);
     if (!enabled) return <ModuleOffPage title={t("Training science")} />;
 
@@ -74,6 +79,7 @@ function MethodsPage() {
         ["trimp", t("Cardio load (TRIMP)")],
         ...(insights ? [["change-noise", t("Normal range")] as const] : []),
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
+        ...(peers ? [["peer-norms", t("Compared with others")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(health && sleepTiming ? [["sleep-timing", t("Sleep timing")] as const] : []),
@@ -153,6 +159,16 @@ function MethodsPage() {
                 <p>{t("The difference between the middle of your sleep on free days and on workdays, over the last 4 weeks (Wittmann et al. 2006). Bloom takes Saturday and Sunday mornings as free days, as it has no calendar yet. It uses the main sleep of each night only, so a nap doesn't move it, and it needs at least 3 workday and 2 weekend nights.")}</p>
                 <Formula label={t("Social jetlag formula")} text={t("mid-sleep = halfway between falling asleep and waking\nsocial jetlag = |mean mid-sleep on free days − mean mid-sleep on workdays|")} />
                 <p>{t("Bloom doesn't correct it for catching up on lost sleep, and it doesn't tell you when to sleep.")}</p>
+            </section>}
+            {peers && <section id="peer-norms">
+                <SectionHeader title={t("Compared with others")} />
+                <p>{t("Bloom places your VO2 max in published tables for people of your sex and age, in 10-year bands from 20 to 79. Nothing is sent anywhere: the tables are part of the app.")}</p>
+                <ul>
+                    <li><b>{t("Percentiles")}</b>{" "}{t("The tables give the 40th, 60th, 80th and 95th percentile. Between them Bloom draws a straight line; below the 40th it says so rather than guessing.")}</li>
+                    <li><b>{t("The shaded band")}</b>{" "}{t("on the chart runs from the 40th to the 80th percentile for your age and sex.")}</li>
+                    <li><b>{t("It's a rough guide.")}</b>{" "}{t("The groups are broad, a watch estimate isn't a lab test, and a fit person can still sit low for their age. Compare with your own trend first.")}</li>
+                    <li><b>{t("Off by default.")}</b>{" "}{t("Turn it on or off under Settings, Feedback. It needs your sex and birth date in your profile.")}</li>
+                </ul>
             </section>}
             {vo2 && <section id="vo2max">
                 <SectionHeader title={t("VO2 max estimate")} />
@@ -280,7 +296,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(peers ? PEER_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>
