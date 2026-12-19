@@ -260,6 +260,10 @@ export interface InsightData {
     topic: InsightTopic | null;
     useful: boolean | null;
     points: InsightPoint[];
+    /** Weekly looks in a row it passed, 2 to 8. */
+    weeks: number;
+    /** Passed 8 weeks in a row; otherwise an early sign. */
+    steady: boolean;
 }
 
 export interface AssociationsData {

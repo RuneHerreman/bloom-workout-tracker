@@ -3688,6 +3688,9 @@ export interface components {
             topic: null | components["schemas"]["InsightTopic"];
             useful: null | boolean;
             points: components["schemas"]["InsightPoint"][];
+            /** Format: int32 */
+            weeks: number | string;
+            steady: boolean;
         };
         InsightDismissalBody: {
             /** Format: double */

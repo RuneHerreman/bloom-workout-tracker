@@ -23,6 +23,15 @@ export function useInsights(outcome?: string): { insights: InsightData[]; loadin
     return { insights, loading };
 }
 
+/** Training days still needed before insights can be worked out; null once there are enough, or when switched off (#249). */
+export function useDaysNeeded(): number | null {
+    const on = useInsightsOn();
+    const path = associationsPath(localToday());
+    const { data } = useLoad(on ? path : null, () => getAssociations(localToday()), () => peekSeries<GetAssociationsOutput>(path));
+    const a = data?.associations;
+    return on && a?.state === "NotEnoughData" ? Math.max(1, a.neededDays - a.days) : null;
+}
+
 /**
  * How big a link the data could have found, for what was tested without an insight: the smallest per topic, for one outcome.
  * Not for a topic that has an insight.

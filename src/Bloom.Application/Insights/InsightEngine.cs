@@ -22,9 +22,10 @@ public sealed record Outcome(string Key, IReadOnlyList<PerformanceSeries> Series
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those are in the group; null for a slope.</param>
 /// <param name="Points">Those days, oldest first.</param>
+/// <param name="Weeks">How many weeks in a row it passed, this one included (<see cref="InsightEngine.InARow"/>).</param>
 public sealed record Association(
     string Outcome, string Predictor, double Effect, double Low, double High, int Days, int? GroupDays, DateOnly From, DateOnly To, double PValue,
-    IReadOnlyList<AssociationPoint> Points);
+    IReadOnlyList<AssociationPoint> Points, int Weeks = 1);
 
 /// <param name="X">In the group (1) or not (0); for a slope, how far the predictor was from its own trend.</param>
 /// <param name="Y">How far the performance was from its own trend, in ln.</param>
@@ -61,6 +62,22 @@ public static class InsightEngine
     /// <summary>The chance of finding an effect of the detectable size.</summary>
     public const double Power = 0.8;
 
+    /// <summary>
+    /// The share of a pair's days the load has to be known on before it is taken out. Adjusting drops the days without
+    /// it, and with load only known for the last months that threw most of the year away (a real link was then found for
+    /// 7 in 100 instead of all).
+    /// </summary>
+    public const double LoadCoverage = 0.9;
+
+    /// <summary>
+    /// Weeks in a row before an insight is shown, as an early sign. Every weekly look is another chance for a fluke, and
+    /// two weeks in a row use nearly the same data: in simulations without any real link, 31% saw one within three years.
+    /// </summary>
+    public const int EarlyWeeks = 2;
+
+    /// <summary>Weeks in a row before an insight is steady: 8% fooled within three years, at the cost of finding real links later.</summary>
+    public const int SteadyWeeks = 8;
+
     private const int Resamples = 2000;
     /// <summary>Always the same resamples: the same data always gives the same insights.</summary>
     private const int Seed = 90;
@@ -74,15 +91,17 @@ public static class InsightEngine
     /// A common cause chosen in advance (training fatigue, #250): taken out of every predictor and the performance, after
     /// their own trends, before they're compared. Not for the pair of itself. Null tests everything as it is.
     /// </param>
+    /// <param name="weekdays">Only tests switch it off, to compare: takes the weekend's own level out first.</param>
     public static EngineResult Find(
-        IEnumerable<(Outcome Outcome, List<Predictor> Predictors)> questions, double falseDiscoveryRate = FalseDiscoveryRate, Predictor? adjustment = null)
+        IEnumerable<(Outcome Outcome, List<Predictor> Predictors)> questions, double falseDiscoveryRate = FalseDiscoveryRate, Predictor? adjustment = null,
+        bool weekdays = true)
     {
         var fits = new List<Fit>();
         var mostDays = 0;
         foreach (var (outcome, predictors) in questions)
             foreach (var predictor in predictors)
             {
-                var days = Residuals(outcome, predictor, adjustment, out var used);
+                var days = Residuals(outcome, predictor, adjustment, weekdays, out var used);
                 mostDays = Math.Max(mostDays, days.Count);
                 if (Regress(outcome, predictor, days, used) is { } fit) fits.Add(fit);
             }
@@ -138,11 +157,27 @@ public static class InsightEngine
     /// The insights of this week that passed last week too, in the same direction. A fluke often passes only once; with the
     /// numbers of this week.
     /// </summary>
-    public static EngineResult Confirmed(EngineResult thisWeek, EngineResult lastWeek) => thisWeek with
+    public static EngineResult Confirmed(EngineResult thisWeek, EngineResult lastWeek) => InARow([thisWeek, lastWeek]);
+
+    /// <summary>
+    /// The insights of the newest week that passed at least <see cref="EarlyWeeks"/> weeks in a row in the same direction,
+    /// each with how many (<see cref="Association.Weeks"/>, at most the weeks given). With the numbers of the newest week.
+    /// </summary>
+    /// <param name="weeks">The newest first, one week apart.</param>
+    public static EngineResult InARow(IReadOnlyList<EngineResult> weeks) => weeks[0] with
     {
-        Associations = [.. thisWeek.Associations.Where(a => lastWeek.Associations.Any(b =>
-            b.Outcome == a.Outcome && b.Predictor == a.Predictor && Math.Sign(b.Effect) == Math.Sign(a.Effect)))],
+        Associations = [.. Runs(weeks).Where(a => a.Weeks >= EarlyWeeks)],
     };
+
+    /// <summary>Whether a week further back could still make one of the newest week's runs of weeks longer.</summary>
+    public static bool StillInARow(IReadOnlyList<EngineResult> weeks) => weeks.Count < SteadyWeeks && Runs(weeks).Any(a => a.Weeks == weeks.Count);
+
+    private static IEnumerable<Association> Runs(IReadOnlyList<EngineResult> weeks) => weeks[0].Associations
+        .Select(a => a with
+        {
+            Weeks = weeks.TakeWhile(w => w.Associations.Any(b =>
+            b.Outcome == a.Outcome && b.Predictor == a.Predictor && Math.Sign(b.Effect) == Math.Sign(a.Effect))).Count()
+        });
 
     /// <param name="X">The predictor's value that day, as measured.</param>
     /// <param name="Sxx">Sum of squares of the detrended predictor.</param>
@@ -158,13 +193,15 @@ public static class InsightEngine
     internal sealed record Fit(Outcome Outcome, Predictor Predictor, List<Day> Days, Used Used, double Slope, double PValue, double Inflation, double Noise, double Spread);
 
     /// <summary>One observation after the trends: a lift on a day.</summary>
-    private sealed record Point(DateOnly Date, double X, double Y, double Z);
+    /// <param name="Leverage">What it used up of its own trend.</param>
+    private sealed record Point(DateOnly Date, double X, double Y, double Z, double Leverage);
 
-    private static List<Day> Residuals(Outcome outcome, Predictor predictor, Predictor? adjustment, out Used used)
+    private static List<Day> Residuals(Outcome outcome, Predictor predictor, Predictor? adjustment, bool weekdays, out Used used)
     {
-        // Without enough days of load there is nothing to adjust for, and nothing is thrown away for it.
-        var adjust = adjustment is not null && adjustment.Key != predictor.Key
-            && outcome.Series.SelectMany(s => s.LnByDay.Keys).Distinct().Count(d => predictor.ByDay.ContainsKey(d) && adjustment.ByDay.ContainsKey(d)) >= MinDays;
+        // Without the load on nearly every day there is nothing to adjust for, and nothing is thrown away for it.
+        var pairDays = outcome.Series.SelectMany(s => s.LnByDay.Keys).Distinct().Where(predictor.ByDay.ContainsKey).ToList();
+        var withLoad = adjustment is null ? 0 : pairDays.Count(adjustment.ByDay.ContainsKey);
+        var adjust = adjustment is not null && adjustment.Key != predictor.Key && withLoad >= MinDays && withLoad >= LoadCoverage * pairDays.Count;
 
         double parameters = 0;
         List<Point> points = [];
@@ -176,12 +213,10 @@ public static class InsightEngine
             var y = Detrend(dates, series.LnByDay, out _);
             var z = adjust ? Detrend(dates, adjustment!.ByDay, out _) : new double[dates.Length];
             for (var i = 0; i < dates.Length; i++)
-            {
-                if (leverage[i] > MaxLeverage) continue;
-                parameters += leverage[i];
-                points.Add(new Point(dates[i], x[i], y[i], z[i]));
-            }
+                if (leverage[i] <= MaxLeverage) points.Add(new Point(dates[i], x[i], y[i], z[i], leverage[i]));
         }
+        if (weekdays) points = WithoutWeekdays(points, ref parameters);
+        parameters += points.Sum(p => p.Leverage);
 
         if (adjust && points.Sum(p => p.Z * p.Z) is var szz && szz > Tiny)
         {
@@ -208,6 +243,24 @@ public static class InsightEngine
         }
         used = new Used(points.Count, parameters, points.Sum(p => p.Y * p.Y));
         return [.. days.Values];
+    }
+
+    /// <summary>
+    /// Takes the weekend's own mean and the weekdays' out of the detrended predictor, performance and load. A heavy
+    /// Saturday and a long Friday night's sleep go together without either having to do with the other; taken out, only
+    /// the differences between one weekend and another are left. Weekend or not, rather than each of the seven days, and
+    /// once for the outcome rather than per lift: every group costs a parameter, and seven of them lost a quarter of the
+    /// real effects found in 40 training days (weekend or not: a twentieth). A group with one point is dropped.
+    /// </summary>
+    private static List<Point> WithoutWeekdays(List<Point> points, ref double parameters)
+    {
+        var groups = points.GroupBy(p => p.Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday).Where(g => g.Count() >= 2).ToList();
+        parameters += Math.Max(0, groups.Count - 1);
+        return [.. groups.SelectMany(g =>
+        {
+            var (x, y, z) = (g.Average(p => p.X), g.Average(p => p.Y), g.Average(p => p.Z));
+            return g.Select(p => p with { X = p.X - x, Y = p.Y - y, Z = p.Z - z });
+        })];
     }
 
     /// <summary>Each value minus a local line through the values around it (tricube weights).</summary>

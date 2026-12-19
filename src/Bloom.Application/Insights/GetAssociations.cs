@@ -58,10 +58,12 @@ public sealed record DetectableInsight(
 /// <param name="Topic">The topic that switches it off; null when it has none.</param>
 /// <param name="Useful">What this person said of it; null when they didn't.</param>
 /// <param name="Points">The days behind it, oldest first.</param>
+/// <param name="Weeks">How many weekly looks in a row it passed, at least 2 and at most 8.</param>
+/// <param name="Steady">It passed 8 weeks in a row; otherwise it's an early sign.</param>
 public sealed record InsightData(
     string Outcome, string Predictor, double Effect, double Low, double High, string Unit, bool Better,
     double? Step, string? StepUnit, int Days, int? GroupDays, DateOnly From, DateOnly To, string Method,
-    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points);
+    InsightTopic? Topic, bool? Useful, IReadOnlyList<InsightPoint> Points, int Weeks, bool Steady);
 
 /// <summary>One training day, with the predictor and the performance.</summary>
 /// <param name="X">Two groups: 1 if the predictor is true that day, else 0. Otherwise how far it was from its own trend, in <see cref="InsightData.StepUnit"/>.</param>
@@ -71,7 +73,8 @@ public sealed record InsightPoint(DateOnly Date, double X, double Y);
 /// <summary>
 /// What goes together with how someone performs (#90): gathers the last year and hands it to <see cref="InsightEngine"/>.
 /// Worked out when asked and never stored, so insights change and disappear along with the data. Only data from before this
-/// week's Monday counts, so they stay the same all week, and an insight has to pass with last week's data too (#247).
+/// week's Monday counts, so they stay the same all week, and an insight has to pass with last week's data too (#247): then
+/// it's an early sign, and after 8 weeks in a row steady. Earlier weeks are only worked out while that could still change.
 /// </summary>
 public class GetAssociations(
     IUnitOfWork uow, ICurrentUser currentUser, ITrainingSetsQuery setsQuery,
@@ -116,10 +119,11 @@ public class GetAssociations(
 
         var monday = input.Today.AddDays(-(((int)input.Today.DayOfWeek + 6) % 7));
         var thisWeek = await Analyse(user, monday.AddDays(-1), ct);
-        // Without anything this week there is nothing to confirm.
-        var result = thisWeek.Result.Associations.Count == 0
-            ? thisWeek.Result
-            : InsightEngine.Confirmed(thisWeek.Result, (await Analyse(user, monday.AddDays(-8), ct)).Result);
+        // The newest first; a week further back only while one of this week's insights has passed every week so far.
+        List<EngineResult> weeks = [thisWeek.Result];
+        while (InsightEngine.StillInARow(weeks))
+            weeks.Add((await Analyse(user, monday.AddDays(-1 - 7 * weeks.Count), ct)).Result);
+        var result = InsightEngine.InARow(weeks);
 
         List<InsightData> insights = result.Associations.Count == 0 ? [] : WithFeedback(
             OnePerTopic(result.Associations).Select(a => Describe(a, thisWeek.Predictors, thisWeek.Pace)), await uow.Repo<IInsightFeedbackRepository>().ForUser(user.Id, ct));
@@ -129,6 +133,13 @@ public class GetAssociations(
             [.. (result.Detectable ?? []).Select(d => Detectable(d, thisWeek.Predictors, thisWeek.Pace))]));
     }
 
+    /// <summary>
+    /// Metres per heartbeat rises with pace alone, so a run that was just easier read as fitness: with fitness unchanged and
+    /// runs 3% faster per hour slept, 82% of simulated people got a running insight. No running insights until the measure
+    /// accounts for effort (resting and maximum heart rate); the code stays, so they can come back.
+    /// </summary>
+    internal static bool RunningPaused => true;
+
     /// <summary>The engine on the year up to and including <paramref name="to"/>, as if nothing came after.</summary>
     private async Task<(EngineResult Result, List<Predictor> Predictors, double Pace)> Analyse(User user, DateOnly to, CancellationToken ct)
     {
@@ -137,7 +148,7 @@ public class GetAssociations(
         var sets = (await setsQuery.Fetch(user.Id.Value, from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct))
             .Where(s => s.Day <= to).ToList();
         var zone = LocalDays.ZoneOf(user);
-        var runs = p.CardioModule ? await Runs(user.Id, from, to, zone, ct) : [];
+        var runs = p.CardioModule && !RunningPaused ? await Runs(user.Id, from, to, zone, ct) : [];
 
         Outcome strength = new(Strength, StrengthSeries(sets));
         Outcome running = new(RunningPace, RunningSeries(runs, zone));
@@ -155,13 +166,20 @@ public class GetAssociations(
         // Heat only matters to what is done outside: the runs' own weather (#94).
         List<Predictor> heat = p.MutedInsightTopics.Contains(InsightTopic.Weather) ? [] : [ApparentTemperature(runs, zone)];
 
-        // The usual time differs between lifting and running, so each outcome has its own.
-        var result = InsightEngine.Find(
+        // With weight suggestions on, a low readiness day holds the suggested weight back, and the lighter set then reads as
+        // a weaker day: 91% of simulated people who followed it got "about 1% weaker" with their strength unchanged. Only a
+        // lift with reps in reserve logged tells a held-back set from a weak one, so only those are asked about it.
+        var low = p.AdjustedWeightSuggestions ? shared.Find(x => x.Key == SessionReadinessLow) : null;
+        var rirLogged = sets.GroupBy(s => s.ExerciseId).Where(RirIsLogged).Select(g => g.Key).ToHashSet();
+        List<(Outcome, List<Predictor>)> questions =
         [
-            (strength, [.. shared, .. food, LaterThanUsual(liftedAt)]),
+            // The usual time differs between lifting and running, so each outcome has its own.
+            (strength, [.. shared.Where(x => x != low), .. food, LaterThanUsual(liftedAt)]),
             (running, [.. shared, .. heat, LaterThanUsual(runs.Select(r => LocalDays.ToLocal(r.StartedAt, zone)))]),
             (volume, [.. food.Where(f => f.Key != NutritionPredictors.ProteinWeek)]),
-        ], adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
+        ];
+        if (low is not null) questions.Add((new Outcome(Strength, StrengthSeries(sets.Where(s => rirLogged.Contains(s.ExerciseId)))), [low]));
+        var result = InsightEngine.Find(questions, adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
         return (result, [.. shared, .. food, .. heat], pace);
@@ -227,9 +245,11 @@ public class GetAssociations(
     private static IEnumerable<TrainingSetData> NearFailure(IEnumerable<TrainingSetData> lift)
     {
         var sets = lift.ToList();
-        var logged = sets.Where(s => s.Rir is not null).Select(s => s.Day).Distinct().Count();
-        return logged >= MinSeriesDays ? sets.Where(s => s.Rir is <= MaxRir) : sets;
+        return RirIsLogged(sets) ? sets.Where(s => s.Rir is <= MaxRir) : sets;
     }
+
+    /// <summary>Reps in reserve are logged on enough days of a lift to go by.</summary>
+    private static bool RirIsLogged(IEnumerable<TrainingSetData> lift) => lift.Where(s => s.Rir is not null).Select(s => s.Day).Distinct().Count() >= MinSeriesDays;
 
     /// <summary>Per lift: the day's working weight times reps.</summary>
     private static List<PerformanceSeries> VolumeSeries(IEnumerable<TrainingSetData> sets) =>
@@ -401,7 +421,8 @@ public class GetAssociations(
         return new InsightData(a.Outcome, a.Predictor, effect, low, high, running ? "SecondsPerKm" : "Percent", a.Effect > 0,
             slope?.Step, slope is null ? null : StepUnit(slope.Key),
             a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : a.Outcome == Volume ? VolumeMethod : StrengthMethod,
-            Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))]);
+            Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))],
+            a.Weeks, a.Weeks >= InsightEngine.SteadyWeeks);
 
         static double Percent(double ln) => Math.Round((Math.Exp(ln) - 1) * 100, 1);
         double Pace(double ln) => Math.Round(pace * (Math.Exp(-ln) - 1), 1);

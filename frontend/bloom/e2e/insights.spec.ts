@@ -282,7 +282,7 @@ test.describe("predictions", () => {
 test.describe("insight notes", () => {
     const insight = {
         outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
-        days: 40, groupDays: 20, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "Hrv", useful: null,
+        days: 40, groupDays: 20, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "Hrv", useful: null, weeks: 3, steady: false,
         points: Array.from({ length: 40 }, (_, i) => ({ date: `2026-${String(6 + Math.floor(i / 10)).padStart(2, "0")}-${String(1 + (i % 10) * 2).padStart(2, "0")}`, x: i % 2, y: (i % 2 ? 2 : -2) + (i % 7) - 3 })),
     };
     const slope = { ...insight, predictor: "SleepLastNight", effect: 2, low: 1, high: 3, step: 1, stepUnit: "Hours", groupDays: null, topic: "Sleep",
@@ -312,7 +312,7 @@ test.describe("insight notes", () => {
             }
             await expect(p.locator(".insight-note")).toHaveCount(2);
             await expect(p.locator(".insight-note").first()).toContainText("your lifts were 4% stronger on average");
-            await expect(p.locator(".insight-note").first()).toContainText("90% interval 2.1 to 5.8% stronger · 40 training days");
+            await expect(p.locator(".insight-note").first()).toContainText("Early sign · 90% interval 2.1 to 5.8% stronger · 40 training days");
         });
     });
 
