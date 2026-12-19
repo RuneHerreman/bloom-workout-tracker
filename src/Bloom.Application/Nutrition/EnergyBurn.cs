@@ -22,8 +22,12 @@ public enum EnergyVerdict { Deficit, Maintenance, Surplus }
 /// <list type="number">
 /// <item>Activity is the wearable's active calories when the day has them (they include the workouts). Otherwise the steps
 /// (<see cref="Expenditure.KcalPerStepPerKg"/>) plus each logged workout, with a run's or walk's steps taken off the count.</item>
-/// <item>A workout with heart rate uses Keytel et al. (2005), else METs from the Compendium of Physical Activities
-/// (Ainsworth 2011). Both as energy on top of resting, which the day already counts.</item>
+/// <item>A workout's own figure comes first: the energy its device or app recorded, less the resting energy of that time.
+/// Else heart rate (Keytel et al. 2005), else METs from the Compendium of Physical Activities (Ainsworth 2011), which for
+/// running, walking and cycling follow the speed when distance and time are known. All as energy on top of resting, which
+/// the day already counts.</item>
+/// <item>When the logged workouts add up to more than the wearable's active calories, the wearable missed them and the
+/// workouts count instead.</item>
 /// <item>Digestion is <see cref="DigestionShare"/> of what was eaten.</item>
 /// </list>
 /// </summary>
@@ -63,6 +67,32 @@ public static partial class EnergyBurn
         ActivityKind.Elliptical => 5.0,
         _ => 6.0,
     };
+
+    /// <summary>
+    /// METs from how fast it went (ACSM equations for running and walking, Compendium bands for cycling), or null when
+    /// the speed is missing or implausible for the activity and the type's usual MET is used.
+    /// </summary>
+    public static double? MetAtSpeed(ActivityKind kind, double? distanceM, double? seconds)
+    {
+        if (distanceM is not > 0 || seconds is not > 0) return null;
+        var kmh = distanceM.Value / 1000 / (seconds.Value / 3600);
+        var metresPerMinute = kmh * 1000 / 60;
+        return kind switch
+        {
+            ActivityKind.Running when kmh is >= 7 and <= 25 => (0.2 * metresPerMinute + 3.5) / 3.5,
+            ActivityKind.Walking when kmh is >= 2 and <= 7 => (0.1 * metresPerMinute + 3.5) / 3.5,
+            ActivityKind.Cycling when kmh is >= 8 and <= 60 => kmh switch
+            {
+                < 16 => 4.0,
+                < 19 => 6.8,
+                < 22 => 8.0,
+                < 26 => 10.0,
+                < 32 => 12.0,
+                _ => 15.8,
+            },
+            _ => null,
+        };
+    }
 
     /// <summary>km/h, only to give a distance without a time a duration.</summary>
     private static double UsualSpeed(ActivityKind kind) => kind switch
@@ -108,11 +138,18 @@ public static partial class EnergyBurn
             var minutes = c.Seconds is > 0 and var s ? s / 60
                 : c.DistanceM is > 0 and var d ? d / 1000 / UsualSpeed(kind) * 60
                 : 0;
-            return (Kind: kind, Minutes: minutes, c.AvgHeartRate);
+            var met = c.Seconds is > 0 ? MetAtSpeed(kind, c.DistanceM, c.Seconds) ?? Met(kind) : Met(kind);
+            return (Kind: kind, Minutes: minutes, c.AvgHeartRate, Met: met);
         }).ToList();
-        if (w.StrengthSets > 0) parts.Add((ActivityKind.Strength, w.StrengthSets * minutesPerSet, null));
+        if (w.StrengthSets > 0) parts.Add((ActivityKind.Strength, w.StrengthSets * minutesPerSet, null, Met(ActivityKind.Strength)));
 
         var logged = parts.Sum(p => p.Minutes);
+        // What the device itself measured wins; its figure holds resting energy too, which the day counts already.
+        if (w.RecordedKcal is > 0 and var recordedKcal && w.RecordedSeconds is > 0 and var recordedSeconds)
+        {
+            var steps = parts.Sum(p => StepsIn(p.Kind, p.Minutes * (logged > 0 ? recordedSeconds / 60.0 / logged : 0)));
+            return new(Math.Max(0, recordedKcal - restingKcalPerDay / 86400 * recordedSeconds), steps, false);
+        }
         // A recording without heart rate says nothing more than a file with one.
         if (w.RecordedSeconds is > 0 and var recorded && (w.AvgHeartRate is not null || parts.All(p => p.AvgHeartRate is null)))
         {
@@ -121,19 +158,19 @@ public static partial class EnergyBurn
             var steps = parts.Sum(p => StepsIn(p.Kind, p.Minutes * share));
             if (w.AvgHeartRate is >= MinExerciseHeartRate and var hr)
                 return new(HeartRateKcalPerMinute(hr, person, restingKcalPerDay) * total, steps, false);
-            var met = logged > 0 ? parts.Sum(p => Met(p.Kind) * p.Minutes) / logged : Met(ActivityKind.Other);
+            var met = logged > 0 ? parts.Sum(p => p.Met * p.Minutes) / logged : Met(ActivityKind.Other);
             return new(MetKcal(met, total, person.WeightKg), steps, true);
         }
 
         double kcal = 0;
         var estimated = false;
-        foreach (var (kind, minutes, heartRate) in parts)
+        foreach (var (kind, minutes, heartRate, activityMet) in parts)
         {
             if (heartRate is >= MinExerciseHeartRate and var hr)
                 kcal += HeartRateKcalPerMinute(hr, person, restingKcalPerDay) * minutes;
             else
             {
-                kcal += MetKcal(Met(kind), minutes, person.WeightKg);
+                kcal += MetKcal(activityMet, minutes, person.WeightKg);
                 estimated = true;
             }
         }
@@ -144,9 +181,13 @@ public static partial class EnergyBurn
     public static (double Kcal, bool Estimated) Activity(
         double? wearableKcal, int? steps, IReadOnlyList<WorkoutBurn> workouts, double weightKg)
     {
-        if (wearableKcal is { } measured) return (measured, false);
         var walked = Math.Max(0, (steps ?? 0) - workouts.Sum(w => w.Steps));
-        return (walked * Expenditure.KcalPerStepPerKg * weightKg + workouts.Sum(w => w.Kcal), workouts.Any(w => w.Estimated));
+        var counted = walked * Expenditure.KcalPerStepPerKg * weightKg + workouts.Sum(w => w.Kcal);
+        var estimated = workouts.Any(w => w.Estimated);
+        // The workouts alone beat the wearable's whole day: it missed them (gym work, a watch left at home).
+        if (wearableKcal is { } measured)
+            return workouts.Sum(w => w.Kcal) > measured ? (counted, estimated) : (measured, false);
+        return (counted, estimated);
     }
 
     /// <summary>
