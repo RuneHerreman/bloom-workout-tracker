@@ -164,4 +164,103 @@ public class McpCoachToolsTests(PostgresFixture db)
             (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { nutrition = true } })).EnsureSuccessStatusCode();
         }
     }
+
+    [SkippableTheory]
+    [InlineData("get_goals")]
+    [InlineData("get_training_load")]
+    [InlineData("get_insights")]
+    [InlineData("get_year_in_review")]
+    [InlineData("predict_races")]
+    [InlineData("list_templates")]
+    [InlineData("list_programs")]
+    public async Task The_coach_read_tools_answer_with_a_read_token(string tool)
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var reader = await WithToken(factory, session, "read");
+
+        var result = await Call(reader, "tools/call", new { name = tool, arguments = new { } });
+
+        Assert.False(result.TryGetProperty("isError", out var failed) && failed.GetBoolean(), result.ToString());
+    }
+
+    [SkippableFact]
+    public async Task Goal_and_program_tools_follow_their_modules()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var reader = await WithToken(factory, session, "read");
+        async Task<List<string?>> Names() => (await Tools(reader)).GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
+        Assert.Contains("get_goals", await Names());
+
+        (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { goals = false, programs = false } })).EnsureSuccessStatusCode();
+        try
+        {
+            var off = await Names();
+            Assert.DoesNotContain("get_goals", off);
+            Assert.DoesNotContain("delete_goal", off);
+            Assert.DoesNotContain("list_programs", off);
+            Assert.DoesNotContain("delete_program", off);
+            Assert.Contains("list_templates", off);
+        }
+        finally
+        {
+            (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { goals = true, programs = true } })).EnsureSuccessStatusCode();
+        }
+    }
+
+    [SkippableFact]
+    public async Task A_food_entry_is_deleted_in_two_calls_and_water_is_set()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        await Run(writer, "log_food", new { date = "2020-02-02", items = new[] { new { name = "Mcp snack", kcal = 120 } } });
+        var entry = (await Run(writer, "get_food_day", new { date = "2020-02-02" })).GetProperty("day").GetProperty("entries")[0].GetProperty("id").GetGuid();
+
+        var preview = await Run(writer, "delete_food_entry", new { date = "2020-02-02", entryId = entry });
+        Assert.Contains("Mcp snack", preview.GetProperty("willDelete").GetString());
+        await Run(writer, "delete_food_entry", new { date = "2020-02-02", entryId = entry, confirm = preview.GetProperty("confirmCode").GetString() });
+
+        Assert.Empty((await Run(writer, "get_food_day", new { date = "2020-02-02" })).GetProperty("day").GetProperty("entries").EnumerateArray());
+        Assert.Equal(750, (await Run(writer, "log_water", new { ml = 750, date = "2020-02-02" })).GetProperty("ml").GetInt32());
+    }
+
+    [SkippableFact]
+    public async Task Someone_elses_or_unknown_ids_are_nothing_of_yours()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+
+        foreach (var (tool, arguments) in new (string, object)[]
+        {
+            ("delete_goal", new { goalId = Guid.NewGuid() }),
+            ("delete_template", new { templateId = Guid.NewGuid() }),
+            ("delete_program", new { programId = Guid.NewGuid() }),
+            ("delete_saved_meal", new { savedMealId = Guid.NewGuid() }),
+        })
+        {
+            var refused = await Call(writer, "tools/call", new { name = tool, arguments });
+            Assert.True(refused.GetProperty("isError").GetBoolean(), tool);
+            Assert.Contains("of yours", refused.GetProperty("content")[0].GetProperty("text").GetString());
+        }
+    }
+
+    [SkippableFact]
+    public async Task The_weekly_summary_has_a_row_for_each_day()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var reader = await WithToken(factory, session, "read");
+
+        var week = await Run(reader, "get_weekly_summary", new { });
+
+        Assert.Equal(7, week.GetProperty("days").GetArrayLength());
+    }
 }

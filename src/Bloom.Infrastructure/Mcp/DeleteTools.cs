@@ -1,7 +1,13 @@
 using System.ComponentModel;
 using Bloom.Application.Body;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Exercises;
+using Bloom.Application.Goals;
 using Bloom.Application.LoggedWorkouts;
+using Bloom.Application.Nutrition;
+using Bloom.Application.Programs;
+using Bloom.Application.WorkoutTemplates;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
 namespace Bloom.Infrastructure.Mcp;
@@ -49,9 +55,116 @@ public sealed class DeleteTools
             async () =>
             {
                 var entry = (await list.Execute(new ListBodyMeasurementsInput(day, day), ct)).Entries.FirstOrDefault()
-                    ?? throw new ModelContextProtocol.McpException($"There is no weigh-in on {date}.");
+                    ?? throw new McpException($"There is no weigh-in on {date}.");
                 return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{entry.WeightKg:0.##} kg on {date}");
             },
             () => delete.Execute(new DeleteBodyMeasurementInput(day), ct), ct);
     }
+
+    private const string Intro = " Call it without confirm first: nothing is deleted, you get what would go and a confirm code. " +
+        "Show that to the user and, only after they say yes, call again with the code.";
+
+    private static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    [McpServerTool(Name = "delete_food_entry", Destructive = true), Description("Delete one logged food entry." + Intro)]
+    public static Task<McpDeletion> FoodEntry(
+        McpServer server,
+        IUseCase<GetFoodDayInput, GetFoodDayOutput> day,
+        IUseCase<DeleteFoodEntryInput, DeleteFoodEntryOutput> delete,
+        Deletions deletions,
+        [Description("yyyy-MM-dd, the day it was logged.")] string date,
+        [Description("The entry's id, from get_food_day.")] Guid entryId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default)
+    {
+        var on = McpArguments.Date(date);
+        return deletions.Run(server, "food-entry", $"{on:yyyy-MM-dd}|{entryId:N}", confirm,
+            async () =>
+            {
+                var entry = (await day.Execute(new GetFoodDayInput(on), ct)).Day.Entries.FirstOrDefault(e => e.Id == entryId)
+                    ?? throw new McpException("Nothing of yours has that id.");
+                return string.Create(Invariant, $"{entry.Name} ({entry.Nutrients.Kcal:0} kcal) on {date}");
+            },
+            () => delete.Execute(new DeleteFoodEntryInput(on, entryId), ct), ct);
+    }
+
+    [McpServerTool(Name = "delete_saved_meal", Destructive = true), Description("Delete a saved meal. The food already logged from it stays." + Intro)]
+    public static Task<McpDeletion> SavedMeal(
+        McpServer server,
+        IUseCase<ListSavedMealsInput, ListSavedMealsOutput> list,
+        IUseCase<DeleteSavedMealInput> delete,
+        Deletions deletions,
+        [Description("The saved meal's id, from search_my_foods.")] Guid savedMealId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default) =>
+        deletions.Run(server, "saved-meal", savedMealId.ToString("N"), confirm,
+            async () => (await list.Execute(new ListSavedMealsInput(), ct)).Meals.FirstOrDefault(m => m.Id == savedMealId)?.Name
+                ?? throw new McpException("Nothing of yours has that id."),
+            () => delete.Execute(new DeleteSavedMealInput(savedMealId), ct), ct);
+
+    [McpServerTool(Name = "delete_goal", Destructive = true), Description("Delete a goal. What was logged toward it stays." + Intro)]
+    public static Task<McpDeletion> Goal(
+        McpServer server,
+        IUseCase<GetGoalsInput, GetGoalsOutput> goals,
+        IUseCase<DeleteGoalInput> delete,
+        Deletions deletions,
+        [Description("The goal's id, from get_goals.")] Guid goalId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default) =>
+        deletions.Run(server, "goal", goalId.ToString("N"), confirm,
+            async () =>
+            {
+                var goal = (await goals.Execute(new GetGoalsInput(DateOnly.FromDateTime(DateTime.UtcNow)), ct)).Goals?.FirstOrDefault(g => g.Id == goalId)
+                    ?? throw new McpException("Nothing of yours has that id.");
+                return string.Create(Invariant, $"{goal.Kind} goal, target {goal.Target:0.##}, {goal.Status}");
+            },
+            () => delete.Execute(new DeleteGoalInput(goalId), ct), ct);
+
+    [McpServerTool(Name = "delete_template", Destructive = true), Description("Delete a workout template. Workouts logged from it stay." + Intro)]
+    public static Task<McpDeletion> Template(
+        McpServer server,
+        IUseCase<FindWorkoutTemplateByIdInput, FindWorkoutTemplateByIdOutput> find,
+        IUseCase<DeleteWorkoutTemplateInput> delete,
+        Deletions deletions,
+        [Description("The template's id, from list_templates.")] Guid templateId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default) =>
+        deletions.Run(server, "template", templateId.ToString("N"), confirm,
+            async () =>
+            {
+                var template = (await find.Execute(new FindWorkoutTemplateByIdInput(templateId), ct)).Template;
+                return $"{template.Name}: {template.TemplateExercises.Count} exercises";
+            },
+            () => delete.Execute(new DeleteWorkoutTemplateInput(templateId), ct), ct);
+
+    [McpServerTool(Name = "delete_program", Destructive = true), Description("Delete a training program." + Intro)]
+    public static Task<McpDeletion> Program(
+        McpServer server,
+        IUseCase<ListProgramsInput, ListProgramsOutput> list,
+        IUseCase<DeleteProgramInput, DeleteProgramOutput> delete,
+        Deletions deletions,
+        [Description("The program's id, from list_programs.")] Guid programId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default) =>
+        deletions.Run(server, "program", programId.ToString("N"), confirm,
+            async () =>
+            {
+                var program = (await list.Execute(new ListProgramsInput(), ct)).Programs.FirstOrDefault(p => p.Id == programId)
+                    ?? throw new McpException("Nothing of yours has that id.");
+                return $"{program.Name}: {program.Days.Count} training days a week";
+            },
+            () => delete.Execute(new DeleteProgramInput(programId), ct), ct);
+
+    [McpServerTool(Name = "delete_custom_exercise", Destructive = true), Description("Delete an exercise the user made. Workouts that used it keep their sets." + Intro)]
+    public static Task<McpDeletion> CustomExercise(
+        McpServer server,
+        IUseCase<FindExerciseByIdInput, FindExerciseByIdOutput> find,
+        IUseCase<DeleteCustomExerciseInput> delete,
+        Deletions deletions,
+        [Description("The exercise's id, from search_exercises.")] Guid exerciseId,
+        [Description("The code from the first call.")] string? confirm = null,
+        CancellationToken ct = default) =>
+        deletions.Run(server, "exercise", exerciseId.ToString("N"), confirm,
+            async () => (await find.Execute(new FindExerciseByIdInput(exerciseId), ct)).Exercise.Name,
+            () => delete.Execute(new DeleteCustomExerciseInput(exerciseId), ct), ct);
 }

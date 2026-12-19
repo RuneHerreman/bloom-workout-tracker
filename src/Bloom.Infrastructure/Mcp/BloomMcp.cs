@@ -25,6 +25,17 @@ public static class BloomMcp
         ["search_my_foods"] = Nutrition,
         ["log_food"] = Nutrition,
         ["what_if"] = Nutrition,
+        ["get_goals"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["delete_goal"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["get_training_load"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
+        ["get_insights"] = ("Insights are turned off in Bloom's settings.", p => p.Insights),
+        ["predict_lift"] = ("Predictions are turned off in Bloom's settings.", p => p.Predictions),
+        ["predict_races"] = ("Predictions are turned off in Bloom's settings.", p => p.Predictions),
+        ["list_programs"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
+        ["delete_program"] = ("Programs are turned off in Bloom's settings.", p => p.ProgramsModule),
+        ["log_water"] = Nutrition,
+        ["delete_food_entry"] = Nutrition,
+        ["delete_saved_meal"] = Nutrition,
         ["get_readiness"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
         ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
     };
@@ -41,6 +52,7 @@ public static class BloomMcp
             .WithTools<HealthTools>()
             .WithTools<WriteTools>()
             .WithTools<DeleteTools>()
+            .WithTools<CoachTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters
@@ -81,10 +93,12 @@ public static class BloomMcp
                     {
                         throw new McpException(ex.Message);
                     }
-                    catch (Exception ex) when (ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException)
+                    catch (Exception ex) when (ex.GetType().Name.EndsWith("NotFoundException", StringComparison.Ordinal)
+                        || ex.GetType().Name.EndsWith("AccessDeniedException", StringComparison.Ordinal)
+                        || ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException)
                     {
                         // The same answer for both: whether someone else's workout exists is not ours to tell.
-                        throw new McpException("No workout of yours has that id.");
+                        throw new McpException(ex.GetType().Name.StartsWith("LoggedWorkout", StringComparison.Ordinal) ? "No workout of yours has that id." : "Nothing of yours has that id.");
                     }
                 }));
         return services;

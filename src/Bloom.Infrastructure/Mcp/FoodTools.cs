@@ -58,4 +58,13 @@ public sealed class FoodTools
         [Description("More or fewer sessions a week than now, such as [{kind: 'Running', sessionsPerWeek: 2}]; a negative number is fewer.")] TrainingChange[]? training = null,
         CancellationToken ct = default) =>
         project.Execute(new ProjectWeightInput(DateOnly.FromDateTime(DateTime.UtcNow), intakeKcal, weeks, training), ct);
+
+    [McpServerTool(Name = "log_water", Destructive = true, Idempotent = true), Description(
+        "Set the water drunk on a day, in millilitres. A day has one total, so this replaces the number: add to what get_food_day or the last answer said.")]
+    public static Task<SetWaterDayOutput> Water(
+        IUseCase<SetWaterDayInput, SetWaterDayOutput> water,
+        [Description("The day's total in millilitres.")] int ml,
+        [Description("yyyy-MM-dd; today when left out.")] string? date = null,
+        CancellationToken ct = default) =>
+        water.Execute(new SetWaterDayInput(McpArguments.OptionalDate(date) ?? DateOnly.FromDateTime(DateTime.UtcNow), ml), ct);
 }
