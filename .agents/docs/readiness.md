@@ -39,3 +39,13 @@ Off by default: Feedback → Weight suggestions, Prompts → Readiness check-in.
 - **Back after a break** (a conservative coaching rule, not a research formula): 14+ days without lifting = +1 RIR and one
   set less on exercises with three or more; 28+ days = +2 RIR, and +1 in the session after.
 - Everything is a placeholder (`SetHint`, including the target RIR): a typed value wins, an empty field takes it on save.
+
+## Sleep timing (#323) **(tested: `SleepTimingTests`, `GetSleepTimingTests`, `sleepTimingText.test.ts`)**
+`SleepTiming` (Application/Health, pure) works out two things from each sleep's start, end and stored UTC offset, so local times
+survive a flight or daylight saving: the **Sleep Regularity Index** (share of minutes in the same state, asleep or awake, as 24 h
+earlier, over the last 14 nights, 0 to 100; needs 5 nights and at most 2 missing in a row; naps are sleep, awake stage stretches are
+awake; days with no sleep are skipped, not counted as awake) and **social jetlag** (|mean mid-sleep on free days − on workdays| over
+28 days, free = nights ending on Saturday or Sunday, main night per date only, so naps never move it; needs 3 workday and 2 free
+nights). A sleep ending after local noon is a nap, as in `GetAssociations`. Unscaled SRI: an 8 h sleep moved by 12 h every other
+night scores about 33, not 0, because the awake hours still match. `GET /health/sleep-timing`; Feedback → **Sleep timing**
+(`feedback.sleepTiming`, default on) and Health data off: nothing is worked out. Not an insight predictor yet (follow-up).

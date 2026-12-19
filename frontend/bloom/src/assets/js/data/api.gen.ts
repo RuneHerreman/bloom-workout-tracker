@@ -2019,6 +2019,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/sleep-timing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How regular sleep is (Sleep Regularity Index over the last 14 nights, its 14-day trend and the person's own 60-day mean) and social jetlag over the last 4 weeks. Null when Sleep timing or Health data are switched off. */
+        get: operations["GetSleepTimingController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/readiness": {
         parameters: {
             query?: never;
@@ -2869,6 +2886,7 @@ export interface components {
             setHeartRate?: null | boolean;
             vo2MaxEstimate?: null | boolean;
             energyBalance?: null | boolean;
+            sleepTiming?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2890,6 +2908,7 @@ export interface components {
             setHeartRate: boolean;
             vo2MaxEstimate: boolean;
             energyBalance: boolean;
+            sleepTiming: boolean;
         };
         FoodBody: {
             name: string;
@@ -3173,6 +3192,9 @@ export interface components {
             /** Format: date */
             date: string;
             night: null | components["schemas"]["SleepNightData"];
+        };
+        GetSleepTimingOutput: {
+            timing: null | components["schemas"]["SleepTimingData"];
         };
         GetStravaAuthUrlResponse: {
             url: string;
@@ -4916,6 +4938,24 @@ export interface components {
             remMin: null | number | string;
             stages: components["schemas"]["SleepStageSlice"][];
         };
+        SleepRegularityData: {
+            /** Format: double */
+            sri: null | number | string;
+            /** Format: int32 */
+            nights: number | string;
+            /** Format: int32 */
+            nightsNeeded: number | string;
+            gap: null | string;
+            /** Format: double */
+            mean60: null | number | string;
+            trend: components["schemas"]["SleepRegularityPoint"][];
+        };
+        SleepRegularityPoint: {
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            value: null | number | string;
+        };
         SleepSessionData: {
             /** Format: date */
             date: string;
@@ -4975,6 +5015,22 @@ export interface components {
             startMin: number | string;
             /** Format: int32 */
             endMin: number | string;
+        };
+        SleepTimingData: {
+            regularity: components["schemas"]["SleepRegularityData"];
+            socialJetlag: components["schemas"]["SocialJetlagData"];
+        };
+        SocialJetlagData: {
+            /** Format: int32 */
+            minutes: null | number | string;
+            /** Format: int32 */
+            workdayMid: null | number | string;
+            /** Format: int32 */
+            freeDayMid: null | number | string;
+            /** Format: int32 */
+            workdayNights: number | string;
+            /** Format: int32 */
+            freeNights: number | string;
         };
         SourceToReconnectResponse: {
             source: string;
@@ -8808,6 +8864,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetSleepNightOutput"];
+                };
+            };
+        };
+    };
+    GetSleepTimingController: {
+        parameters: {
+            query: {
+                Today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSleepTimingOutput"];
                 };
             };
         };
