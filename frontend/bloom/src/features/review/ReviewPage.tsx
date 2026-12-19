@@ -15,6 +15,7 @@ import { getPeriodSummary, type PeriodSummary } from "./api.ts";
 import { against, formatKg, formatMinutes, formatNumber, percentChange, signed } from "./format.ts";
 import { addDays, formatWeekRange, isoWeekId, startOfWeek, toIsoDate, weekFromParam, weekName } from "./weeks.ts";
 import "../../assets/css/review-shared.css";
+import ChangeNoiseTag from "../insights/ChangeNoiseTag.tsx";
 import "./review.css";
 import { locale } from "../../i18n/index.ts";
 import {t} from "../../i18n/index.ts";
@@ -86,6 +87,7 @@ function Records({ prs }: { prs: PeriodSummary["prs"] }) {
                                 <span className="review-pr-meta">
                                     {t("{value} kg on {value2} kg · {value3}", { value: signed(p.weightKg - p.previousBestKg), value2: formatNumber(p.previousBestKg), value3: new Date(`${p.date}T00:00:00`).toLocaleDateString(locale(), { weekday: "short" }) })}
                                 </span>
+                                <ChangeNoiseTag clear={p.clearChange} />
                             </li>
                         ))}
                     </ul>
@@ -94,14 +96,14 @@ function Records({ prs }: { prs: PeriodSummary["prs"] }) {
     );
 }
 
-interface Fact { label: string; value: string; caption?: string }
+interface Fact { label: string; value: string; caption?: string; tag?: boolean | null }
 
 function Facts({ title, subtitle, facts, empty }: { title: string; subtitle?: string; facts: Fact[]; empty?: ReactNode }) {
     return (
         <Card as="section" aria-label={title}>
             <CardHeader title={title} subtitle={subtitle} />
             {facts.length > 0 && (
-                <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.caption }))} />
+                <StatGrid stats={facts.map(f => ({ label: f.label, value: f.value, note: f.tag == null ? f.caption : <>{f.caption} <ChangeNoiseTag clear={f.tag} /></> }))} />
             )}
             {empty}
         </Card>
@@ -139,6 +141,7 @@ function ReviewContent({ data, monday }: { data: PeriodSummary; monday: Date }) 
             label: t("Weight"),
             value: `${formatNumber(cur.health.weightKg)} kg`,
             caption: change === null ? t("first weigh-in in a while") : t("{value} kg since the weigh-in before", { value: signed(change, 1) }),
+            tag: change === null ? undefined : cur.health.weightChangeClear,
         });
     }
 

@@ -17,6 +17,7 @@ import FilterMenu from "../../../components/ui/FilterMenu.tsx";
 import { BUCKET_LABEL, bucketLabel, bucketMs, RANGE_LABEL, RANGES, type Bucket, type RangeKey } from "../range.ts";
 import type { DataRow, MetricModel } from "./model.ts";
 import "../../../assets/css/insights-shared.css";
+import ChangeNoiseTag from "../ChangeNoiseTag.tsx";
 import "./metric.css";
 import {t} from "../../../i18n/index.ts";
 
@@ -128,6 +129,8 @@ function MetricPage({ title, model, range, ranges = RANGES, onRange, buckets, on
                             labelOf={i => headAt(i).label} activities={model.activities} step={model.zoomStep ?? 1}
                             min={Math.max(3, (model.zoomStep ?? 1) * 2)} />
                     )}
+
+                    {model.changeClear != null && <ChangeNoiseTag clear={model.changeClear} />}
 
                     {model.legend.length > 0 && (
                         <Legend items={model.legend.map(l => ({ label: l.label, color: l.color, dashed: l.kind === "target", hint: l.note }))} />

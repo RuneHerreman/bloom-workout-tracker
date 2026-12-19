@@ -269,6 +269,48 @@ public sealed class GetPeriodSummaryTests : ApplicationTestBase
         Assert.Single(march.Prs);
     }
 
+    /// <summary>Bench every 5 days, e1RM wobbling ±2 kg around 100 kg, then a PR in the week at <paramref name="prKg"/>.</summary>
+    private async Task<GetPeriodSummaryOutput> WeekWithPr(decimal prKg, bool insights = true)
+    {
+        var user = User.Create("user@example.com", "alice", "hash", "Alice", "Smith", 80m, 180, 3, new DateOnly(1990, 1, 1));
+        if (!insights) user.UpdatePreferences(new PreferenceChanges { Insights = false });
+        await UserRepository.Save(user);
+        for (var i = 1; i <= 14; i++)
+            _workouts.Add(new LoggedWorkoutData
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id.Value,
+                LoggedAt = WeekStart.AddDays(-i * 5).ToDateTime(new TimeOnly(18, 0), DateTimeKind.Utc),
+                Name = "Session",
+                LoggedExercises = [new LoggedExerciseData { Id = Guid.NewGuid(), ExerciseId = _bench, Sets = [Strength(1, i % 2 == 0 ? 102m : 98m)] }],
+            });
+        _workouts.Add(new LoggedWorkoutData
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id.Value,
+            LoggedAt = At(3, 10),
+            Name = "Session",
+            LoggedExercises = [new LoggedExerciseData { Id = Guid.NewGuid(), ExerciseId = _bench, Sets = [Strength(1, prKg)] }],
+        });
+        return await new GetPeriodSummary(StubCurrentUser.With(user.Id), new FakeTrainingHistoryQuery(_workouts, Exercises, 0), UnitOfWork)
+            .Execute(new GetPeriodSummaryInput(WeekStart, WeekEnd));
+    }
+
+    [Fact]
+    public async Task A_pr_barely_above_the_old_best_is_within_the_normal_range() =>
+        Assert.False((await WeekWithPr(103m)).Prs.Single().ClearChange);
+
+    [Fact]
+    public async Task A_pr_far_above_the_old_best_is_a_clear_change() =>
+        Assert.True((await WeekWithPr(110m)).Prs.Single().ClearChange);
+
+    [Fact]
+    public async Task With_insights_off_a_pr_is_still_found_but_not_tagged()
+    {
+        var pr = (await WeekWithPr(110m, insights: false)).Prs.Single();
+        Assert.Null(pr.ClearChange);
+    }
+
     [Fact]
     public async Task A_backwards_or_overlong_period_is_rejected()
     {

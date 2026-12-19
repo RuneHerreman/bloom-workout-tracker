@@ -87,3 +87,10 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   sentence for causal words. A new predictor needs words there and a topic in `GetAssociations.Topics`.
 - **Dismissed** = hidden until the effect leaves the interval it had then, per unit of the predictor. Filtered on the server.
 - `GET /api/insights/workouts/{id}`: the session's main lift against a trend of only the sessions before it, so it never changes.
+
+## Normal range tags (#327) **(tested: `NoiseFloorTests`, `GetPeriodSummaryTests`, `GetWeightNoiseTests`)**
+`NoiseFloor` is the one place that tells a change from day-to-day noise: Hopkins' typical error is the spread of the last
+90 days' readings around a straight trend line (8+ readings, else no tag); a change is **clear** beyond 2 × √2 × that error.
+Used by the weekly review (PRs judged on estimated 1RM against the lift's own noise, measured on what came before the period;
+weight change) and `GET /body/noise` (body page). Feedback → **Insights** (and Training science) off: nothing is worked out
+and the API returns null; PRs are still found and celebrated. The frontend only renders `ChangeNoiseTag`, never judges.
