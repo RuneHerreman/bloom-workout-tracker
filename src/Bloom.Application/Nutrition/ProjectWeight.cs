@@ -22,8 +22,9 @@ public sealed record ProjectWeightOutput(WeightProjectionData? Projection);
 /// <param name="Weeks">Week 0 is where you are now; then one entry per week with the middle line and its band.</param>
 /// <param name="ExpenditureSource">Estimate (measured from your food and weight) or Formula (Expenditure estimate is off, or there is not enough data yet).</param>
 /// <param name="RangeBasis">Why the band is as wide as it is, in words.</param>
+/// <param name="RangeSource">What the band rests on: Formula (no measured expenditure), Short (under two weeks of it) or Measured (your own scatter).</param>
 public sealed record WeightProjectionData(
-    double StartWeightKg, int ExpenditureKcal, string ExpenditureSource, int IntakeKcal, string RangeBasis,
+    double StartWeightKg, int ExpenditureKcal, string ExpenditureSource, int IntakeKcal, string RangeBasis, string RangeSource,
     IReadOnlyList<ProjectedWeekData> Weeks, IReadOnlyList<TrainingEffectData> Training);
 
 public sealed record ProjectedWeekData(int Week, DateOnly Ends, double WeightKg, double LowKg, double HighKg, int ExpenditureKcal);
@@ -70,11 +71,11 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
         var training = await Training(user, inputs, startWeight, expenditure, changes, input.Today, ct);
         var perDay = training.Sum(t => t.SessionsPerWeek * (double)t.KcalPerSession) / 7;
 
-        var (sdE, sdW, basis) = Scatter(inputs, weighIns, trend, useEstimate, input.Today);
+        var (sdE, sdW, basis, rangeSource) = Scatter(inputs, weighIns, trend, useEstimate, input.Today);
         var weeks = WeightProjection.Project(startWeight, expenditure, input.IntakeKcal, input.Weeks, perDay, sdE, sdW);
 
         return new ProjectWeightOutput(new WeightProjectionData(
-            Math.Round(startWeight, 2), Round10(expenditure), useEstimate ? "Estimate" : "Formula", input.IntakeKcal, basis,
+            Math.Round(startWeight, 2), Round10(expenditure), useEstimate ? "Estimate" : "Formula", input.IntakeKcal, basis, rangeSource,
             [new ProjectedWeekData(0, input.Today, Math.Round(startWeight, 2), Math.Round(startWeight, 2), Math.Round(startWeight, 2), Round10(expenditure)),
                 .. weeks.Select(w => new ProjectedWeekData(
                     w.Number, input.Today.AddDays(7 * w.Number), Math.Round(w.WeightKg, 2), Math.Round(w.LowKg, 2), Math.Round(w.HighKg, 2), Round10(w.ExpenditureKcal)))],
@@ -84,7 +85,7 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
     private static int Round10(double kcal) => (int)Math.Round(kcal / 10, MidpointRounding.AwayFromZero) * 10;
 
     /// <summary>How much the person's own numbers scatter, and what that rests on.</summary>
-    private static (double ExpenditureSd, double WeightSd, string Basis) Scatter(
+    private static (double ExpenditureSd, double WeightSd, string Basis, string Source) Scatter(
         ExpenditureSync.Inputs inputs, IReadOnlyList<WeighIn> weighIns, IReadOnlyList<double> trend, bool useEstimate, DateOnly today)
     {
         var since = today.AddDays(-56);
@@ -95,12 +96,12 @@ public class ProjectWeight(IUnitOfWork uow, ICurrentUser currentUser, IEnergyWor
         var recent = weighIns.Select((w, i) => (W: w, Residual: w.Kg - trend[i])).Where(x => x.W.Day >= WeighIn.DayIndex(today.AddDays(-28))).Select(x => x.Residual).ToList();
         var sdW = recent.Count >= 6 ? WeightProjection.Sd(recent) : null;
 
-        var basis = !useEstimate
-            ? "Expenditure comes from the formula (Expenditure estimate is off or there is not enough data yet), so the band is wide."
+        var (source, basis) = !useEstimate
+            ? ("Formula", "Expenditure comes from the formula (Expenditure estimate is off or there is not enough data yet), so the band is wide.")
             : sdE is null
-                ? "Under two weeks of expenditure data: the band is wide until there is more."
-                : "The band is how much your own expenditure estimate and weight trend have scattered lately (about two in three outcomes inside it).";
-        return (sdE ?? WeightProjection.UnknownExpenditureSdKcal, sdW ?? WeightProjection.UnknownWeightSdKg, basis);
+                ? ("Short", "Under two weeks of expenditure data: the band is wide until there is more.")
+                : ("Measured", "The band is how much your own expenditure estimate and weight trend have scattered lately (about two in three outcomes inside it).");
+        return (sdE ?? WeightProjection.UnknownExpenditureSdKcal, sdW ?? WeightProjection.UnknownWeightSdKg, basis, source);
     }
 
     private async Task<List<TrainingEffectData>> Training(

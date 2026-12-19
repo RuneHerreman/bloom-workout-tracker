@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log a set</title>
+<style>
+/*WIDGET_CSS*/
+.exercises { display: grid; gap: 0.625rem; }
+.exercise { display: grid; gap: 0.25rem; }
+.exercise .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sets { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.sets li { background: var(--fill); border-radius: 999px; padding: 0.125rem 0.625rem; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.sets li.new { background: var(--primary-faded); color: var(--ink); font-weight: 600; }
+.logger { display: grid; gap: 0.75rem; background: var(--surface); border-radius: var(--radius-lg); padding: 0.75rem; }
+label.field { display: grid; gap: 0.25rem; font-size: var(--text-sm); color: var(--ink-muted); min-width: 0; }
+select {
+    font: inherit; font-size: 1rem; color: var(--ink); background: var(--fill); border: 0;
+    border-radius: var(--radius-md); min-height: 2.75rem; padding: 0 0.75rem; width: 100%; min-width: 0;
+}
+.steppers { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+.stepper { display: grid; gap: 0.25rem; }
+.stepper > span { font-size: var(--text-sm); color: var(--ink-muted); }
+.stepper .row { display: flex; align-items: center; gap: 0.375rem; }
+.stepper output { min-width: 6.5rem; text-align: center; font-size: var(--text-md); font-weight: 650; font-variant-numeric: tabular-nums; color: var(--heading); }
+.stepper button { font-size: 1.25rem; line-height: 1; }
+.actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.status { margin: 0; margin-right: auto; font-size: var(--text-sm); color: var(--ink-muted); min-width: 0; }
+.status.error { color: var(--danger-text); }
+</style>
+</head>
+<body>
+<main class="card">
+    <p class="message" aria-live="polite">Loading today's workout…</p>
+</main>
+<script>
+/*BRIDGE_JS*/
+const main = document.querySelector("main");
+const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    node.append(...children);
+    return node;
+};
+const number = n => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, "");
+const describe = s => {
+    if (s.reps != null && s.weight) return `${number(s.weight)} ${s.weightUnit ?? "kg"} × ${s.reps}`;
+    if (s.reps != null) return `${s.reps} reps`;
+    if (s.distance != null) return `${number(s.distance)} ${s.distanceUnit ?? "km"}`;
+    if (s.durationSeconds != null) return `${Math.floor(s.durationSeconds / 60)}:${String(s.durationSeconds % 60).padStart(2, "0")}`;
+    return "set";
+};
+
+const state = { workoutId: null, workout: null, exercise: null, weight: 20, unit: "kg", reps: 8, status: "", error: false, busy: false, fresh: null };
+
+function prefill(name) {
+    const sets = state.workout?.exercises.find(e => e.name === name)?.sets ?? [];
+    const last = [...sets].reverse().find(s => s.reps != null);
+    if (last) {
+        state.weight = last.weight ?? 0;
+        state.unit = last.weightUnit ?? "kg";
+        state.reps = last.reps;
+    }
+}
+
+function stepper(label, value, step, min, set) {
+    const out = el("output", { "aria-live": "polite" }, value);
+    return el("div", { class: "stepper", role: "group", "aria-label": label },
+        el("span", {}, label),
+        el("div", { class: "row" },
+            button("−", `Less ${label.toLowerCase()}`, () => set(-step), min),
+            out,
+            button("+", `More ${label.toLowerCase()}`, () => set(step))));
+}
+
+function button(text, name, onClick, disabled = false) {
+    const b = el("button", { type: "button", class: "soft", "aria-label": name }, text);
+    if (disabled) b.disabled = true;
+    b.addEventListener("click", onClick);
+    return b;
+}
+
+function render() {
+    main.replaceChildren();
+    const w = state.workout;
+    if (!w) {
+        main.append(el("h1", {}, "Today's workout"), el("p", { class: state.error ? "error" : "message", role: "status" }, state.status));
+        return;
+    }
+    const total = w.exercises.reduce((n, e) => n + e.sets.length, 0);
+    main.append(el("div", { class: "head" }, el("h1", {}, w.name), el("span", { class: "meta" }, `${total} ${total === 1 ? "set" : "sets"}`)));
+
+    const list = el("ul", { class: "exercises", "aria-label": "Exercises" });
+    w.exercises.forEach((e, i) => {
+        const sets = el("ul", { class: "sets", "aria-label": `${e.name} sets` });
+        e.sets.forEach((s, j) => sets.append(el("li", {
+            class: state.fresh && state.fresh.exercise === e.name && j === e.sets.length - 1 && i === state.fresh.index ? "new" : "",
+        }, describe(s))));
+        list.append(el("li", { class: "exercise" }, el("span", { class: "name" }, e.name), sets));
+    });
+    main.append(list);
+
+    const names = [...new Set(w.exercises.map(e => e.name))];
+    if (!names.length) {
+        main.append(el("p", { class: "message" }, "Nothing in this workout yet: ask the assistant to log the first set."));
+        return;
+    }
+    if (!names.includes(state.exercise)) { state.exercise = names[names.length - 1]; prefill(state.exercise); }
+
+    const select = el("select", { id: "exercise" }, ...names.map(n => {
+        const option = el("option", { value: n }, n);
+        option.selected = n === state.exercise;
+        return option;
+    }));
+    select.addEventListener("change", () => { state.exercise = select.value; prefill(state.exercise); render(); });
+
+    const log = el("button", { type: "button", class: "primary" }, state.busy ? "Logging…" : "Log set");
+    log.disabled = state.busy;
+    log.addEventListener("click", logSet);
+
+    main.append(el("div", { class: "logger" },
+        el("label", { class: "field", for: "exercise" }, "Exercise", select),
+        el("div", { class: "steppers" },
+            stepper("Weight", state.weight ? `${number(state.weight)} ${state.unit}` : "Body weight", 2.5, state.weight <= 0, d => { state.weight = Math.max(0, state.weight + d); render(); }),
+            stepper("Reps", String(state.reps), 1, state.reps <= 1, d => { state.reps = Math.max(1, state.reps + d); render(); })),
+        el("div", { class: "actions" },
+            el("p", { class: state.error ? "status error" : "status", role: "status" }, state.status),
+            log)));
+}
+
+async function load() {
+    try {
+        state.workout = await bloom.callTool("get_workout", { id: state.workoutId });
+    } catch (e) {
+        state.status = e.message;
+        state.error = true;
+    }
+    render();
+}
+
+async function logSet() {
+    const set = { reps: state.reps, weight: state.weight || null, weightUnit: state.unit };
+    state.busy = true; state.status = ""; state.error = false;
+    render();
+    try {
+        const out = await bloom.callTool("log_sets", { workoutId: state.workoutId, exercises: [{ exercise: state.exercise, sets: [set] }] });
+        if (!out.workoutId) throw new Error(`Nothing logged: "${state.exercise}" is unclear.`);
+        state.status = `Logged ${describe(set)}`;
+        state.workout = await bloom.callTool("get_workout", { id: state.workoutId });
+        const index = state.workout.exercises.map(e => e.name).lastIndexOf(state.exercise);
+        state.fresh = { exercise: state.exercise, index };
+    } catch (e) {
+        state.status = e.message;
+        state.error = true;
+    }
+    state.busy = false;
+    render();
+}
+
+bloom.onResult(async result => {
+    try {
+        const out = bloom.data(result);
+        if (!out.workoutId) {
+            const unclear = (out.unclear ?? []).map(u => u.name ?? u.exercise).filter(Boolean);
+            state.status = unclear.length ? `Nothing logged: ${unclear.join(", ")} is unclear.` : "Nothing was logged.";
+            render();
+            return;
+        }
+        state.workoutId = out.workoutId;
+        await load();
+    } catch (e) {
+        state.status = e.message;
+        state.error = true;
+        render();
+    }
+});
+bloom.start("bloom-set-logger");
+</script>
+</body>
+</html>

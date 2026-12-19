@@ -1,4 +1,6 @@
 using Bloom.Domain.ActivitySources;
+using Bloom.Domain.Exercises;
+using Bloom.Domain.Exercises.Enums;
 using Bloom.Domain.Nutrition;
 using Bloom.Domain.Nutrition.ValueObjects;
 using Bloom.Domain.Users;
@@ -116,6 +118,34 @@ public sealed class MigrationTests(PostgresFixture db)
         Assert.False(Assert.Single(loaded!.Entries).Imported);
         Assert.True(loaded.HasOwnEntries);
         Assert.Equal(entry.Id, loaded.Entries[0].Id);
+        await ctx.Database.EnsureDeletedAsync();
+    }
+
+    [SkippableFact]
+    public async Task Existing_custom_exercises_get_their_first_muscle_as_main()
+    {
+        db.SkipIfUnavailable();
+        await using var ctx = await db.NewDomainContextOnDatabase($"main_muscles_{Guid.NewGuid():N}");
+        var migrator = ctx.GetService<IMigrator>();
+        var before = ctx.Database.GetMigrations().Single(m => m.EndsWith("_GenericFoodLocalName", StringComparison.Ordinal));
+        await migrator.MigrateAsync(before);
+
+        var user = TestData.NewUser();
+        await new UserRepository(ctx).Save(user);
+        var exercise = Exercise.CreateCustom(user.Id, "Chest Row", "Pull.", ExerciseType.Strength, ["Mid back", "Lats", "Biceps"]);
+        await new ExerciseRepository(ctx).Save(exercise);
+        await ctx.SaveChangesAsync();
+        // As stored before #298: muscles without a main flag.
+        await ctx.Database.ExecuteSqlRawAsync("""
+            UPDATE "Exercises" SET "TargetMuscles" = (SELECT jsonb_agg(m - 'IsMain') FROM jsonb_array_elements("TargetMuscles") m)
+            """);
+
+        await migrator.MigrateAsync();
+
+        ctx.ChangeTracker.Clear();
+        var loaded = (await new ExerciseRepository(ctx).ById(exercise.Id)).Value;
+        Assert.Equal(["Mid back"], loaded.MainMuscles);
+        Assert.Equal(["Mid back", "Lats", "Biceps"], loaded.TargetMuscles.Select(m => m.Value));
         await ctx.Database.EnsureDeletedAsync();
     }
 

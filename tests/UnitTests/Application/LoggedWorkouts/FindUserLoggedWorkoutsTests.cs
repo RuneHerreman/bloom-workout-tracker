@@ -38,6 +38,9 @@ public sealed class MockFindLoggedWorkoutsQuery(IEnumerable<LoggedWorkoutData> d
 
     private readonly List<LoggedWorkoutData> _data = data.ToList();
 
+    public Task<IReadOnlyList<WorkoutWhenData>> FetchWhen(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<WorkoutWhenData>>([.. _data.Where(w => w.UserId == userId).OrderByDescending(w => w.LoggedAt).Select(w => new WorkoutWhenData(w.Name, w.LoggedAt))]);
+
     public Task<IReadOnlyList<LoggedWorkoutData>> Fetch(Expression<Func<LoggedWorkoutData, bool>> filter, CancellationToken ct = default)
     {
         IReadOnlyList<LoggedWorkoutData> filtered = _data.AsQueryable().Where(filter).ToList();

@@ -110,20 +110,34 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
     }
 
-    public int ExerciseCount => _loggedExercises.Count;
-
-    /// <summary>How many sets the workout has of an exercise, so new ones carry on from there.</summary>
-    public int SetCount(ExerciseId exerciseId) => _loggedExercises.FirstOrDefault(e => e.ExerciseId == exerciseId)?.Sets.Count ?? 0;
+    private LoggedExercise? LastExercise => _loggedExercises.MaxBy(e => e.Order);
 
     /// <summary>
-    /// Adds sets to the workout, after the ones already logged. An exercise that is in the workout gets them on its end;
-    /// a new one goes last. <paramref name="added"/> is built to follow on (see <see cref="ExerciseCount"/> and <see cref="SetCount"/>).
+    /// Where sets of <paramref name="exerciseId"/> logged now go, so they are built to follow on: onto the end of the last
+    /// exercise when it is this one, else as a new exercise after everything (see <see cref="AddSets"/>).
+    /// </summary>
+    public (int ExerciseOrder, int FirstSetOrder) NextSlot(ExerciseId exerciseId) => LastExercise is { } last
+        ? last.ExerciseId == exerciseId
+            ? (last.Order, last.Sets.Count == 0 ? 0 : last.Sets.Max(s => s.Order) + 1)
+            : (last.Order + 1, 0)
+        : (0, 0);
+
+    /// <summary>
+    /// Adds sets after everything logged, in the order they were done: onto the last exercise when it is the same one,
+    /// otherwise as a new exercise at the end (bench, squat, then bench again is three exercises). So the set logged
+    /// last is always the last set of the last exercise, which is what <see cref="RemoveLastSet"/> takes off.
+    /// <paramref name="added"/> must sit where <see cref="NextSlot"/> says.
     /// </summary>
     public void AddSets(LoggedExercise added)
     {
-        var existing = _loggedExercises.FirstOrDefault(e => e.ExerciseId == added.ExerciseId);
-        if (existing is null) _loggedExercises.Add(added);
-        else existing.AppendSets(added.Sets);
+        var (order, firstSet) = NextSlot(added.ExerciseId);
+        if (added.Order != order || added.Group is not null || added.Sets.Count == 0
+            || added.Sets.Select(s => s.Order).Order().Where((o, i) => o != firstSet + i).Any())
+            throw new InvalidOperationException("Added sets must follow on from the last ones logged.");
+
+        var last = LastExercise;
+        if (last is not null && last.ExerciseId == added.ExerciseId) last.AppendSets(added.Sets);
+        else _loggedExercises.Add(added);
 
         ValidateState();
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
@@ -138,7 +152,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     /// </summary>
     public (ExerciseId ExerciseId, LoggedSet Set) RemoveLastSet()
     {
-        var last = _loggedExercises.MaxBy(e => e.Order);
+        var last = LastExercise;
         if (last is null || !CanRemoveLastSet)
             throw new InvalidOperationException("A workout keeps at least one set.");
 

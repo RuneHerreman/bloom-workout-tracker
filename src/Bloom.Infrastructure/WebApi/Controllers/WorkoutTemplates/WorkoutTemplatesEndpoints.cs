@@ -19,6 +19,10 @@ public static class WorkoutTemplatesEndpoints
             .WithName(nameof(GetUserWorkoutTemplatesController))
             .WithDescription("Get workout templates for the authenticated user with optional name search.");
 
+        templateGroup.MapGet("/up-next", GetUpNextController.Invoke)
+            .WithName(nameof(GetUpNextController))
+            .WithDescription("The template to do next: of those whose muscles are rested, the one done longest ago; else the most rested, with when its muscles are ready. Null when Training science is off or no template has exercises.");
+
         templateGroup.MapGet("/{TemplateId:guid}", FindWorkoutTemplateByIdController.Invoke)
             .WithName(nameof(FindWorkoutTemplateByIdController))
             .WithDescription("Find a workout template by its unique identifier.");

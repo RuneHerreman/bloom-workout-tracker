@@ -48,6 +48,7 @@ public sealed record FeedbackPatch(
     bool? SetHeartRate = null,
     bool? Vo2MaxEstimate = null,
     bool? EnergyBalance = null,
+    RecoverySpeed? RecoverySpeed = null,
     bool? SleepTiming = null,
     bool? PeerComparison = null);
 

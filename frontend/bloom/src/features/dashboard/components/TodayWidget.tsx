@@ -17,7 +17,7 @@ import { getHealthDay, getReadiness, type HealthData, type ReadinessData } from 
 import { metricPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
 import { lastDays } from "../useDashboardData.ts";
-import type { UpNext as UpNextData } from "../transforms.ts";
+import type { UpNextData } from "../../templates/api.ts";
 import {t, tn} from "../../../i18n/index.ts";
 
 /** The notes that say nothing is going on: left out, so the ones that matter stand out. */

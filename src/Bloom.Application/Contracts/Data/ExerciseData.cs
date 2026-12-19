@@ -11,7 +11,9 @@ public sealed record ExerciseData
     /// <summary>The share of body weight the exercise moves; null when it isn't a bodyweight exercise.</summary>
     public decimal? BodyweightShare { get; init; }
     public Guid? OwnerUserId { get; init; }
+    /// <summary>The muscles it works, the one or two main ones first (<see cref="TargetMuscleData.IsMain"/>).</summary>
     public IReadOnlyList<TargetMuscleData> TargetMuscles { get; init; } = new List<TargetMuscleData>();
 }
 
-public sealed record TargetMuscleData(string Value);
+/// <summary>A muscle an exercise works; <paramref name="IsMain"/> for what it mainly works, false for a helper.</summary>
+public sealed record TargetMuscleData(string Value, bool IsMain = false);

@@ -81,6 +81,10 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "mealIdeas", label: t("Meal ideas"), kind: "switch", available: true,
       hint: t("Common meals from public eating data among the suggestions.") },
     { group: "feedback", key: "adjustedWeightSuggestions", label: t("Weight suggestions"), kind: "switch", available: true },
+    // Part of Training science: hidden while that module is off (SettingsSection).
+    { group: "feedback", key: "recoverySpeed", label: t("Recovery speed"), kind: "choice", available: true,
+      options: [{ value: "Faster", label: t("Faster") }, { value: "Normal", label: t("Normal") }, { value: "Slower", label: t("Slower") }],
+      hint: t("How soon a trained muscle counts as rested.") },
 
     // Prompts
     { group: "prompts", key: "sessionRpe", label: t("Session effort (RPE)"), kind: "frequency", available: true },

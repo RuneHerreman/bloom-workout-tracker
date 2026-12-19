@@ -47,6 +47,7 @@ public sealed record PreferenceChanges
     public int? WaterGoalMl { get; init; }
     public bool? FoodSuggestions { get; init; }
     public bool? Vo2MaxEstimate { get; init; }
+    public RecoverySpeed? RecoverySpeed { get; init; }
     public bool? SleepTiming { get; init; }
     public bool? PeerComparison { get; init; }
     public bool? MealIdeas { get; init; }

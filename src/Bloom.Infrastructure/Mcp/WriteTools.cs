@@ -26,7 +26,7 @@ public sealed class WriteTools
         CancellationToken ct = default) =>
         log.Execute(new LogWorkoutByNameInput(exercises, name, note, McpArguments.Moment(at)?.UtcDateTime, sessionRpe), ct);
 
-    [McpServerTool(Name = "log_sets", Destructive = false), Description(
+    [McpServerTool(Name = "log_sets", Destructive = false), McpMeta("ui", JsonValue = McpApps.SetLoggerUi), McpMeta("ui/resourceUri", McpApps.SetLogger), Description(
         "Log a few sets at a time while training. They go on the given workout, or on today's workout (started when there is none), " +
         "after the sets already there; an exercise that is already in it gets them on its end. When a name is unclear nothing is logged and the candidates come back.")]
     public static Task<AddSetsToWorkoutOutput> Sets(

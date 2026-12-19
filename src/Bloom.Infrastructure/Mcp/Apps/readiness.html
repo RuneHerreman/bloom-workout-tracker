@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readiness</title>
+<style>
+/*WIDGET_CSS*/
+.gauge { display: grid; justify-items: center; gap: 0.25rem; }
+.gauge svg { width: min(100%, 15rem); height: auto; display: block; }
+.track { fill: none; stroke: var(--fill); stroke-width: 14; stroke-linecap: round; }
+.band { fill: none; stroke-width: 14; }
+.band.low { stroke: var(--danger-text); }
+.band.reduced { stroke: var(--accent); }
+.band.normal { stroke: var(--primary); }
+.needle { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.hub { fill: var(--ink); }
+.state { font-size: var(--text-xl); font-weight: 700; color: var(--heading); }
+.reasons { display: grid; gap: 0.375rem; }
+.reasons li { padding-left: 1rem; position: relative; }
+.reasons li::before { content: ""; position: absolute; left: 0.25rem; top: 0.55em; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--primary); }
+.signals { display: grid; gap: 0.625rem; }
+.signal { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.signal .name { font-weight: 600; }
+.signal .value { color: var(--ink-muted); font-size: var(--text-sm); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.range { position: relative; height: 0.5rem; border-radius: 999px; background: var(--fill); }
+.range .normal { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--primary-faded); }
+.range .dot { position: absolute; top: 50%; width: 0.875rem; height: 0.875rem; margin: -0.4375rem 0 0 -0.4375rem; border-radius: 50%; background: var(--primary); border: 2px solid var(--card); }
+.range .dot.off { background: var(--accent); }
+</style>
+</head>
+<body>
+<main class="card" aria-live="polite">
+    <p class="message">Loading readiness…</p>
+</main>
+<script>
+/*BRIDGE_JS*/
+const main = document.querySelector("main");
+const STATES = {
+    Normal: { label: "Ready", angle: 150 },
+    Reduced: { label: "Take it easier", angle: 90 },
+    Low: { label: "Recover", angle: 30 },
+};
+const SIGNALS = { Hrv: ["HRV", "ms"], RestingHr: ["Resting HR", "bpm"], Sleep: ["Sleep", ""] };
+
+const el = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    node.append(...children);
+    return node;
+};
+const svg = (tag, attrs = {}) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+};
+const point = (angle, r) => [100 - r * Math.cos(angle * Math.PI / 180), 100 - r * Math.sin(angle * Math.PI / 180)];
+const arc = (from, to, r) => {
+    const [x1, y1] = point(from, r), [x2, y2] = point(to, r);
+    return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+};
+const minutes = m => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, "0")}`;
+const reading = (signal, value) => value == null ? "–"
+    : signal === "Sleep" ? minutes(value) : `${Math.round(value)} ${SIGNALS[signal]?.[1] ?? ""}`.trim();
+
+function gauge(state) {
+    const known = STATES[state];
+    const g = svg("svg", { viewBox: "0 0 200 112", role: "img", "aria-label": `Readiness: ${known ? known.label : "not known yet"}` });
+    g.append(svg("path", { class: "track", d: arc(0, 180, 80) }));
+    if (known) {
+        g.append(svg("path", { class: "band low", d: arc(4, 58, 80) }));
+        g.append(svg("path", { class: "band reduced", d: arc(62, 118, 80) }));
+        g.append(svg("path", { class: "band normal", d: arc(122, 176, 80) }));
+        const [x, y] = point(known.angle, 62);
+        g.append(svg("line", { class: "needle", x1: 100, y1: 100, x2: x.toFixed(2), y2: y.toFixed(2) }));
+        g.append(svg("circle", { class: "hub", cx: 100, cy: 100, r: 6 }));
+    }
+    return g;
+}
+
+function signalRow(s) {
+    const [name] = SIGNALS[s.signal] ?? [s.signal];
+    const value = s.weekMean ?? s.latest;
+    const row = el("li", { class: "signal" },
+        el("div", {}, el("span", { class: "name" }, name), el("span", { class: "value" }, reading(s.signal, value))));
+    if (s.low != null && s.high != null && value != null) {
+        const pad = (s.high - s.low) * 0.75 || 1;
+        const min = Math.min(s.low - pad, value), max = Math.max(s.high + pad, value);
+        const at = v => `${((v - min) / (max - min) * 100).toFixed(1)}%`;
+        const range = el("div", { class: "range", role: "img",
+            "aria-label": `${name} ${reading(s.signal, value)}, normal ${reading(s.signal, s.low)} to ${reading(s.signal, s.high)}` });
+        const band = el("span", { class: "normal" });
+        band.style.left = at(s.low);
+        band.style.width = `calc(${at(s.high)} - ${at(s.low)})`;
+        const dot = el("span", { class: s.state && s.state !== "Within" ? "dot off" : "dot" });
+        dot.style.left = at(value);
+        range.append(band, dot);
+        row.append(range);
+    } else {
+        row.append(el("span", { class: "muted" }, s.baseline === "Building" ? `Baseline building (${s.days} days)` : "No readings yet"));
+    }
+    return row;
+}
+
+function render(output) {
+    const r = output?.readiness;
+    main.replaceChildren();
+    if (!r || r.state === "NoData") {
+        main.append(el("h1", {}, "Readiness"), el("p", { class: "message" }, "No readiness yet: it needs HRV, resting heart rate or sleep from a connected source."));
+        return;
+    }
+    const known = STATES[r.state];
+    const date = new Date(r.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+    main.append(
+        el("div", { class: "head" }, el("h1", {}, "Readiness"), el("span", { class: "meta" }, date)),
+        el("div", { class: "gauge" }, gauge(r.state), el("span", { class: "state" }, known ? known.label : "Building your baseline")),
+        el("ul", { class: "reasons", "aria-label": "Why" }, ...r.reasons.map(reason => el("li", {}, reason))));
+    if (r.variation?.state === "Above") main.querySelector(".reasons").append(el("li", {}, r.variation.reason));
+    if (r.signals?.length) main.append(el("ul", { class: "signals", "aria-label": "Signals against your normal range" }, ...r.signals.map(signalRow)));
+}
+
+bloom.onResult(result => {
+    try { render(bloom.data(result)); } catch (e) { main.replaceChildren(el("p", { class: "error" }, e.message)); }
+});
+bloom.start("bloom-readiness");
+</script>
+</body>
+</html>

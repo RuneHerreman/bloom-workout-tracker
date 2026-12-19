@@ -1,7 +1,7 @@
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { fetchFromServer, remember, peek } from "../../assets/js/data/apiClient.ts";
 import type { ExerciseType } from "../../types.ts";
-import { normalizeMuscles } from "./muscles.ts";
+import { mainFirst } from "./muscles.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 
 export interface CustomExerciseBody {
@@ -10,6 +10,8 @@ export interface CustomExerciseBody {
     type: ExerciseType;
     targetMuscles: string[];
     bodyweightShare?: number | null;
+    /** The one or two of `targetMuscles` it mainly works; left out, the first listed. */
+    mainMuscles?: string[] | null;
 }
 
 
@@ -23,8 +25,10 @@ export interface Exercise {
     isCustom?: boolean;
     /** Bodyweight exercises: the share of body weight it moves (1 = all of it). Null for any other. */
     bodyweightShare?: number | null;
-    /** Areas ("Back") or muscles in them ("Lats"), from the muscle tree; each gets a full working set. */
+    /** Areas ("Back") or muscles in them ("Lats"), from the muscle tree; the main ones first. */
     targetMuscles: string[];
+    /** The one or two of `targetMuscles` it mainly works; the others help. */
+    mainMuscles?: string[];
 }
 
 export interface ExerciseFilters {
@@ -72,13 +76,13 @@ export function forgetExercises(): void {
 export async function createCustomExercise(body: CustomExerciseBody): Promise<Exercise> {
     const { exerciseId } = await fetchFromServer<{ exerciseId: string }>("exercises", "POST", body);
     _allExercises = null;
-    return { id: exerciseId, ...body, targetMuscles: normalizeMuscles(body.targetMuscles), isCustom: true };
+    return { id: exerciseId, ...body, ...mainFirst(body.targetMuscles, body.mainMuscles), isCustom: true };
 }
 
 export async function updateCustomExercise(exerciseId: string, body: CustomExerciseBody): Promise<Exercise> {
     await fetchFromServer<unknown>(`exercises/${exerciseId}`, "PUT", body);
     _allExercises = null;
-    return { id: exerciseId, ...body, targetMuscles: normalizeMuscles(body.targetMuscles), isCustom: true };
+    return { id: exerciseId, ...body, ...mainFirst(body.targetMuscles, body.mainMuscles), isCustom: true };
 }
 
 export async function deleteCustomExercise(exerciseId: string): Promise<void> {

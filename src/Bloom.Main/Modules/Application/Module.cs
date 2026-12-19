@@ -84,6 +84,9 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetLiftSeriesInput, GetLiftSeriesOutput>, GetLiftSeries>();
         services.AddScoped<IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput>, ListWorkoutSummaries>();
         services.AddScoped<IUseCase<GetExerciseHistoryInput, GetExerciseHistoryOutput>, GetExerciseHistory>();
+        services.AddScoped<IUseCase<FindWorkoutByDescriptionInput, FindWorkoutByDescriptionOutput>, FindWorkoutByDescription>();
+        services.AddScoped<IUseCase<CompareWorkoutsInput, CompareWorkoutsOutput>, CompareWorkouts>();
+        services.AddScoped<IUseCase<ComparePeriodsInput, ComparePeriodsOutput>, ComparePeriods>();
         services.AddScoped<IUseCase<LogWorkoutByNameInput, LogWorkoutByNameOutput>, LogWorkoutByName>();
         services.AddScoped<IUseCase<AddSetsToWorkoutInput, AddSetsToWorkoutOutput>, AddSetsToWorkout>();
         services.AddScoped<IUseCase<UndoLastSetInput, UndoLastSetOutput>, UndoLastSet>();
@@ -135,6 +138,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetRouteBestEffortsInput, GetRouteBestEffortsOutput>, GetRouteBestEfforts>();
         services.AddScoped<IUseCase<GetBestEffortsInput, GetBestEffortsOutput>, GetBestEfforts>();
         services.AddScoped<IUseCase<GetRouteStreamsInput, GetRouteStreamsOutput>, GetRouteStreams>();
+        services.AddScoped<IUseCase<GetRouteSplitsInput, GetRouteSplitsOutput>, GetRouteSplits>();
         services.AddScoped<IUseCase<SetRouteHeartRateGapFillInput, SetRouteHeartRateGapFillOutput>, SetRouteHeartRateGapFill>();
         services.AddScoped<IUseCase<GetRoutePolylinesInput, GetRoutePolylinesOutput>, GetRoutePolylines>();
         //      EXERCISES
@@ -181,6 +185,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<DeleteLoggedWorkoutsInput, DeleteLoggedWorkoutsOutput>, DeleteLoggedWorkouts>();
         services.AddScoped<IUseCase<GetWorkoutHeartRateInput, GetWorkoutHeartRateOutput>, GetWorkoutHeartRate>();
         services.AddScoped<IUseCase<ConfirmSetHeartRatePeaksInput>, ConfirmSetHeartRatePeaks>();
+        services.AddScoped<IUseCase<GetWorkoutSetHeartRateInput, GetWorkoutSetHeartRateOutput>, GetWorkoutSetHeartRate>();
         //      BODY LOG
         services.AddScoped<IUseCase<LogBodyMeasurementInput, LogBodyMeasurementOutput>, LogBodyMeasurement>();
         services.AddScoped<IUseCase<DeleteBodyMeasurementInput>, DeleteBodyMeasurement>();
@@ -205,6 +210,8 @@ public static class ApplicationModule
         //      TEMPLATES
         services.AddScoped<IUseCase<FindUserWorkoutTemplatesInput, FindUserWorkoutTemplatesOutput>, FindUserWorkoutTemplates>();
         services.AddScoped<IUseCase<FindWorkoutTemplateByIdInput, FindWorkoutTemplateByIdOutput>, FindWorkoutTemplateById>();
+        services.AddScoped<IUseCase<GetUpNextInput, GetUpNextOutput>, GetUpNext>();
+        services.AddScoped<IUseCase<PlanWeekInput, PlanWeekOutput>, PlanWeek>();
         //      LOGS
         services.AddScoped<IUseCase<FindUserLoggedWorkoutsInput, FindUserLoggedWorkoutsOutput>, FindUserLoggedWorkouts>();
         services.AddScoped<IUseCase<FindLoggedWorkoutByIdInput, FindLoggedWorkoutByIdOutput>, FindLoggedWorkoutById>();
@@ -270,6 +277,12 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<LogSavedMealInput, LogSavedMealOutput>, LogSavedMeal>();
         services.AddScoped<IUseCase<CreateRecipeInput, CreateRecipeOutput>, CreateRecipe>();
         services.AddScoped<IUseCase<UpdateRecipeInput, UpdateRecipeOutput>, UpdateRecipe>();
+        services.AddScoped<IUseCase<SaveRecipeInput, SaveRecipeOutput>, SaveRecipe>();
+        services.AddScoped<IUseCase<SaveMealInput, SaveMealOutput>, SaveMeal>();
+        services.AddScoped<IUseCase<ScaleMealInput, ScaleMealOutput>, ScaleMeal>();
+        services.AddScoped<IUseCase<SwapIngredientInput, SwapIngredientOutput>, SwapIngredient>();
+        services.AddScoped<IUseCase<FitMealInput, FitMealOutput>, FitMeal>();
+        services.AddScoped<IUseCase<LogMealOnDaysInput, LogMealOnDaysOutput>, LogMealOnDays>();
         //      LEADERBOARD
         services.AddScoped<IUseCase<GetMonthlyLeaderboardInput, GetMonthlyLeaderboardOutput>, GetMonthlyLeaderboard>();
         //      STRAVA

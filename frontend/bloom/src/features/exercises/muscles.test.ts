@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaOf, covers, normalizeMuscles } from "./muscles.ts";
+import { areaOf, covers, mainFirst, normalizeMuscles } from "./muscles.ts";
 
 describe("muscle tree", () => {
     it("finds the area of a muscle, an area, an old name and a custom name", () => {
@@ -19,5 +19,18 @@ describe("muscle tree", () => {
         expect(covers("Back", "Lats")).toBe(true);
         expect(covers("Lats", "Traps")).toBe(false);
         expect(covers("Chest", "Back")).toBe(false);
+    });
+});
+
+describe("mainFirst", () => {
+    it("puts the one or two main muscles first, in list order", () => {
+        expect(mainFirst(["Biceps", "Mid back", "Lats"], ["Lats", "Mid back"]))
+            .toEqual({ targetMuscles: ["Mid back", "Lats", "Biceps"], mainMuscles: ["Mid back", "Lats"] });
+    });
+
+    it("falls back to the first listed when none of the main muscles is listed", () => {
+        expect(mainFirst(["Chest", "Triceps"], ["Quads"]).mainMuscles).toEqual(["Chest"]);
+        expect(mainFirst(["Chest", "Triceps"]).mainMuscles).toEqual(["Chest"]);
+        expect(mainFirst([], ["Chest"])).toEqual({ targetMuscles: [], mainMuscles: [] });
     });
 });
