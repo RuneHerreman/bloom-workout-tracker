@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -25,6 +25,11 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Changes by name (`ManageTools`, #287/#288): `edit_workout`, `finish_workout`, `check_in`, `suggest_weight`, goals (create/extend/archive),
   templates and programs (`save_template`, `save_program`, `start_program`, `move_program_workout`), `update_food_entry`, `update_food`,
   `update_custom_exercise`, `get_period_summary`. Names that are unclear change nothing and return the candidates; each follows its module.
+- Food by talking (`FoodTools`, #289, tested: `McpFoodToolsTests`), all Nutrition-gated: `describe_meal` (`ParseMealText`, logs nothing; also needs
+  Logging aids → Describe a meal, else empty), `copy_food` (`CopyFoodEntries`: a day, or one meal picked by time window or entry ids),
+  `complete_plate` / `suggest_meal` (`CompletePlate`, `GetNextMeal`, `SuggestNextMeal`, `GetUsualMeals`, `GetFoodsGoingWith`; follow Food suggestions),
+  `close_food_day` (`SetFoodDayStatus`, marks the expenditure stale), `get_nutrients`, `search_food_database` (read, name or barcode) and
+  `save_database_food` (write; saves a found product so `log_food` can use its foodId). Describing and searching never log or save.
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
