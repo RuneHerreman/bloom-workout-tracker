@@ -23,6 +23,7 @@ public static class BloomMcp
     /// <summary>The tools of a module that can be switched off: off = not listed, and calling one anyway says why.</summary>
     private static readonly Dictionary<string, (string Off, Func<UserPreferences, bool> IsOn)> Gated = new()
     {
+        ["get_leaderboard"] = ("The leaderboard is turned off in Bloom's settings.", p => p.LeaderboardModule),
         ["get_food_day"] = Nutrition,
         ["search_my_foods"] = Nutrition,
         ["log_food"] = Nutrition,
@@ -121,6 +122,7 @@ public static class BloomMcp
             .WithTools<HeartTools>()
             .WithTools<RouteTools>()
             .WithTools<InsightTools>()
+            .WithTools<SetupTools>()
             .WithResources<TodayResource>()
             .WithPrompts<CoachPrompts>()
             .WithRequestFilters(filters => filters

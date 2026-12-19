@@ -10,7 +10,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   password, deleting the account) are `.SessionOnly()`: no token may call them, whatever its scopes.
 
 
-## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
+## MCP server **(tested: `McpFoodTests`, `McpFoodToolsTests`, `McpMealToolsTests`, `McpMacroToolsTests`, `McpHeartToolsTests`, `McpRouteToolsTests`, `McpInsightToolsTests`, `McpSetupToolsTests`, `McpReadToolsTests`, `McpWriteToolsTests`, `McpTodayAndPromptsTests`, `AdapterTests.Mcp_tools_only_call_use_cases`)**
 - `POST /api/mcp` (`Infrastructure/Mcp`, official C# SDK, stateful sessions), with a personal access token only. Tools are driving
   adapters: they call use cases, never repositories or queries. Reading needs `read`; any tool not marked
   `ReadOnly` is refused without `write` (the call filter, so a new tool can't forget).
@@ -63,6 +63,12 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   body area returns the candidates; cardio also needs Cardio), `get_workout_insight` (`GetWorkoutInsight`, what the session page shows), `list_insights`
   (`GetAssociations` without the days behind each) and `rate_insight` (write; `SaveInsightFeedback`: `down` is the app's thumbs-down `useful = false`, `up`,
   `none` takes it back; `dismiss` also hides it, needs the insight to be shown right now, leaving it out shows it again).
+- Gear, shared templates, imports, the leaderboard and settings (`SetupTools`, #295, tested: `McpSetupToolsTests`), all through existing use cases: `get_gear`, `update_gear`
+  (add / retire / rename / icon; a name can be part of the item's; unclear or several matches change nothing and return the gear; retiring takes it off the list only, the workouts
+  keep the name so its history stays; rename goes through `RenameUserGear`), `import_template` (the shared file's JSON text, `ImportSharedTemplate`, `preview` saves nothing),
+  `list_imports` and `undo_import` (in `DeleteTools`: two calls through `Deletions`), `get_leaderboard` (Leaderboard-gated; usernames and totals only), `get_settings` and
+  `change_setting` (write; `UpdateUserPreferences`, one setting by its camelCase `PreferenceChanges` name or `showOnLeaderboard`; scalar settings only, the lists on the dashboard stay in the app;
+  answers old → new; an unknown name changes nothing and returns near names). Passwords, tokens and connected sources are not settings and stay in the app **(tested)**.
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
