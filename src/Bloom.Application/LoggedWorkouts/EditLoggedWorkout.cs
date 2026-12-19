@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Shared;
@@ -15,7 +16,7 @@ public sealed record EditLoggedWorkoutInput(Guid LoggedWorkoutId, string? Name =
 public sealed record EditLoggedWorkoutOutput(Guid LoggedWorkoutId, string Name, string? Note, DateTime LoggedAt, int? SessionRpe);
 
 /// <summary>Fixes what is written on a logged workout (#287) without resending its exercises.</summary>
-public class EditLoggedWorkout(IUnitOfWork uow, ICurrentUser currentUser) : IUseCase<EditLoggedWorkoutInput, EditLoggedWorkoutOutput>
+public class EditLoggedWorkout(IUnitOfWork uow, ICurrentUser currentUser, WorkoutRouteSync routes) : IUseCase<EditLoggedWorkoutInput, EditLoggedWorkoutOutput>
 {
     public const int MaxNameLength = 200;
     public const int MaxNoteLength = 2000;
@@ -38,6 +39,8 @@ public class EditLoggedWorkout(IUnitOfWork uow, ICurrentUser currentUser) : IUse
         if (edited || rated)
         {
             await repo.Save(log.Value);
+            // A route is dated by its workout: moving the workout moves its route.
+            await routes.Sync(uow, log.Value, ct);
             await uow.Do(ct);
         }
 

@@ -5282,6 +5282,7 @@ export interface components {
             /** Format: int32 */
             intakeKcal: number | string;
             rangeBasis: string;
+            rangeSource: string;
             weeks: components["schemas"]["ProjectedWeekData"][];
             training: components["schemas"]["TrainingEffectData"][];
         };

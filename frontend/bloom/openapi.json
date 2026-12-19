@@ -19156,6 +19156,7 @@
           "expenditureSource",
           "intakeKcal",
           "rangeBasis",
+          "rangeSource",
           "weeks",
           "training"
         ],
@@ -19189,6 +19190,9 @@
             "format": "int32"
           },
           "rangeBasis": {
+            "type": "string"
+          },
+          "rangeSource": {
             "type": "string"
           },
           "weeks": {

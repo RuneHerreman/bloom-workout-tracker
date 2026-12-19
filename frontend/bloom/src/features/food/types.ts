@@ -803,6 +803,8 @@ export interface WeightProjectionData {
     intakeKcal: number;
     /** Why the band is as wide as it is, in words. */
     rangeBasis: string;
+    /** What the band rests on: Formula, Short (under two weeks of expenditure) or Measured. */
+    rangeSource: string;
     /** Week 0 is where you are now. */
     weeks: ProjectedWeekData[];
     training: TrainingEffectData[];

@@ -1,4 +1,5 @@
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Routes;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.Shared;
 using Bloom.Shared.Exceptions;
@@ -17,7 +18,8 @@ public class UndoLastSet(
     IUnitOfWork uow,
     ICurrentUser currentUser,
     ISearchExerciseCatalogQuery exerciseQuery,
-    IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput> todays
+    IUseCase<ListWorkoutSummariesInput, ListWorkoutSummariesOutput> todays,
+    WorkoutRouteSync routes
 ) : IUseCase<UndoLastSetInput, UndoLastSetOutput>
 {
     public async Task<UndoLastSetOutput> Execute(UndoLastSetInput input, CancellationToken ct = default)
@@ -38,6 +40,8 @@ public class UndoLastSet(
 
         var (exerciseId, set) = log.Value.RemoveLastSet();
         await repo.Save(log.Value);
+        // A cardio exercise that lost its last set takes its route with it.
+        await routes.Sync(uow, log.Value, ct);
         await uow.Do(ct);
 
         var name = (await exerciseQuery.Fetch(e => e.Id == exerciseId.Value, ct)).FirstOrDefault()?.Name ?? "Unknown exercise";

@@ -75,6 +75,26 @@ public class McpCoachToolsTests(PostgresFixture db)
         Assert.Contains("only set", refused.GetProperty("content")[0].GetProperty("text").GetString());
     }
 
+    [SkippableFact]
+    public async Task Undo_takes_the_set_logged_last_after_going_back_to_an_earlier_exercise()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        var logged = await Run(writer, "log_workout", new { name = $"Mcp undo {Guid.NewGuid():N}", exercises = new[] { Sets("Bench Press", 3), Sets("Squat", 3) } });
+        var id = logged.GetProperty("workoutId").GetGuid();
+        await Run(writer, "log_sets", new { workoutId = id, exercises = new[] { Sets("Bench Press", 1, reps: 5) } });
+
+        var undone = await Run(writer, "undo_last_set", new { workoutId = id });
+
+        Assert.Equal("Bench Press", undone.GetProperty("exercise").GetString());
+        Assert.Equal(5, undone.GetProperty("reps").GetInt32());
+        var stored = await session.GetFromJsonAsync<JsonElement>($"/api/logs/{id}");
+        Assert.Equal(2, stored.GetProperty("exercises").GetArrayLength());
+        Assert.All(stored.GetProperty("exercises").EnumerateArray(), e => Assert.Equal(3, e.GetProperty("sets").GetArrayLength()));
+    }
+
     [SkippableTheory]
     [InlineData("log_sets")]
     [InlineData("undo_last_set")]
@@ -92,7 +112,7 @@ public class McpCoachToolsTests(PostgresFixture db)
     }
 
     [SkippableFact]
-    public async Task Readiness_is_listed_and_follows_the_health_module()
+    public async Task Readiness_is_listed_and_follows_the_training_science_module()
     {
         db.SkipIfUnavailable();
         await using var factory = new BloomApiFactory(db);
@@ -100,14 +120,14 @@ public class McpCoachToolsTests(PostgresFixture db)
         using var reader = await WithToken(factory, session, "read");
         Assert.Contains("get_readiness", (await Tools(reader)).GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()));
 
-        (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { healthData = false } })).EnsureSuccessStatusCode();
+        (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { trainingScience = false } })).EnsureSuccessStatusCode();
         try
         {
             Assert.DoesNotContain("get_readiness", (await Tools(reader)).GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()));
         }
         finally
         {
-            (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { healthData = true } })).EnsureSuccessStatusCode();
+            (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { trainingScience = true } })).EnsureSuccessStatusCode();
         }
     }
 

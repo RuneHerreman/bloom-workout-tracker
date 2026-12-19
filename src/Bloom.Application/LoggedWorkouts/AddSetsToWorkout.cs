@@ -68,19 +68,15 @@ public class AddSetsToWorkout(
         }
         if (unclear.Count > 0) return new AddSetsToWorkoutOutput(null, false, [], unclear, 0);
 
-        // The same exercise twice in one call is one run of sets: it goes on the end together.
-        var inputs = found.GroupBy(f => f.Exercise.Id).Select(g => (Exercise: g.First().Exercise, Sets: g.SelectMany(f => f.Asked.Sets).ToList(), Note: g.First().Asked.Note)).ToList();
-        var builder = await LoggedExerciseBuilder.Load(uow, userId, inputs.Select(i => i.Exercise.Id), ct: ct);
-
-        var next = log.Value.ExerciseCount;
-        foreach (var (exercise, sets, note) in inputs)
+        // In the order they were done: onto the last exercise when it is the same one, else a new one at the end.
+        var builder = await LoggedExerciseBuilder.Load(uow, userId, found.Select(f => f.Exercise.Id).Distinct(), ct: ct);
+        foreach (var (asked, exercise) in found)
         {
-            var from = log.Value.SetCount(EntityId.New<Bloom.Domain.Exercises.ExerciseId>(exercise.Id));
+            var (order, from) = log.Value.NextSlot(EntityId.New<Bloom.Domain.Exercises.ExerciseId>(exercise.Id));
             var built = builder.Build(
-                [new LoggedExerciseInput(exercise.Id, next, sets.Select((s, i) => LogWorkoutByName.ToSet(exercise, s, from + i)).ToList(), Note: note)],
+                [new LoggedExerciseInput(exercise.Id, order, asked.Sets.Select((s, i) => LogWorkoutByName.ToSet(exercise, s, from + i)).ToList(), Note: asked.Note)],
                 log.Value.LoggedAt).Single();
             log.Value.AddSets(built);
-            if (from == 0) next++;
         }
 
         await repo.Save(log.Value);

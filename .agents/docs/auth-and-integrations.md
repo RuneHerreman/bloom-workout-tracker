@@ -17,7 +17,9 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Reads: workouts, exercise history, records, exercise search (`WorkoutTools`), body log, health data, weekly summary
   (`HealthTools`), food (`FoodTools`).
 - Writes: `log_workout`, `log_sets` (onto a workout, today's by default), `undo_last_set`, `log_body_weight`, `add_workout_note`
-  (`WriteTools`), `log_food` (#132). An unclear name logs nothing and returns candidates.
+  (`WriteTools`), `log_food` (#132). An unclear name logs nothing and returns candidates. `log_sets` keeps the order sets were
+  done (`LoggedWorkout.NextSlot`/`AddSets`): onto the last exercise when it's the same, else a new exercise at the end, so
+  bench, squat, bench is three exercises and `undo_last_set` (last set of the last exercise) always takes the newest set **(tested)**.
 - Coach reads (`CoachTools`, #287): goals, training load, insights, year in review, lift and race predictions, templates, programs;
   each follows its module (Goals, Training science, Insights, Predictions, Programs). `log_water` follows Nutrition.
 - Changes by name (`ManageTools`, #287/#288): `edit_workout`, `finish_workout`, `check_in`, `suggest_weight`, goals (create/extend/archive),
@@ -26,8 +28,11 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Deletes (`DeleteTools`, #288): workouts, weigh-ins, food entries, own foods, saved meals, goals, templates, programs and own exercises; two calls. Without `confirm` nothing goes and the answer shows what would, with a code
   (`Deletions`: signed for this user and item, ten minutes, nothing stored); with the code it deletes. A client that supports elicitation gets a real yes/no
   dialog from the first call instead and deletes in one call; that is why the server keeps sessions (`HttpServerSessionMode.Stateful`,
-  in memory, so one instance or session affinity). Tests talk to it with the initialize handshake (`McpTestClient`).
-- `get_readiness` follows Health data; `what_if` (`ProjectWeight`, #303/#304) follows Nutrition and says when it used the formula.
+  in memory, so one instance or session affinity; a restart or deploy drops open sessions and clients reconnect). Tests talk to
+  it with the initialize handshake (`McpTestClient`).
+- Errors: the call filter uses `BloomExceptionHandler.Classify`, the table the web API answers with, so the assistant hears
+  the app's words; a 404 (not found or not yours) is "Nothing of yours has that id." Add a new exception there, not in `BloomMcp`.
+- `get_readiness` follows Training science (like the readiness card); `what_if` (`ProjectWeight`, #303/#304) follows Nutrition and says when it used the formula.
 - A tool of a module that can be off goes in `BloomMcp.Gated`: hidden and refused. Figures inside a summary follow the
   module and "hide sensitive numbers" settings like the review page does.
 - Answers are compact (summaries first, `get_workout` for the sets) and never carry GPS tracks.

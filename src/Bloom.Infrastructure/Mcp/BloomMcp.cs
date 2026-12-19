@@ -4,8 +4,10 @@ using Bloom.Application.Users;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.ValueObjects;
 using Bloom.Infrastructure.Auth;
+using Bloom.Infrastructure.ExceptionHandlers;
 using Bloom.Shared.Exceptions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
@@ -47,7 +49,7 @@ public static class BloomMcp
         ["log_water"] = Nutrition,
         ["delete_food_entry"] = Nutrition,
         ["delete_saved_meal"] = Nutrition,
-        ["get_readiness"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
+        ["get_readiness"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
     };
 
@@ -101,16 +103,13 @@ public static class BloomMcp
                     {
                         return await next(request, ct);
                     }
-                    catch (BloomGeneralException ex)
+                    catch (Exception ex) when (BloomExceptionHandler.Classify(ex) is ({ } status and >= 400 and < 500, { } detail))
                     {
-                        throw new McpException(ex.Message);
-                    }
-                    catch (Exception ex) when (ex.GetType().Name.EndsWith("NotFoundException", StringComparison.Ordinal)
-                        || ex.GetType().Name.EndsWith("AccessDeniedException", StringComparison.Ordinal)
-                        || ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException)
-                    {
-                        // The same answer for both: whether someone else's workout exists is not ours to tell.
-                        throw new McpException(ex.GetType().Name.StartsWith("LoggedWorkout", StringComparison.Ordinal) ? "No workout of yours has that id." : "Nothing of yours has that id.");
+                        // Not found and not yours get the same answer, as in the app: whether someone else's item exists
+                        // is not ours to tell. Everything else the app explains, the assistant hears in the same words.
+                        throw new McpException(status != StatusCodes.Status404NotFound ? detail
+                            : ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException ? "No workout of yours has that id."
+                            : "Nothing of yours has that id.");
                     }
                 }));
         return services;

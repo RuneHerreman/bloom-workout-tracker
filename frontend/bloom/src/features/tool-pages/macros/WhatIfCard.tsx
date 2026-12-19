@@ -13,12 +13,20 @@ import Input from "../../../components/ui/Input.tsx";
 import Legend from "../../../components/ui/Legend.tsx";
 import LoadFailed from "../../../components/ui/LoadFailed.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
+import Select from "../../../components/ui/Select.tsx";
 import InfoHint from "../../../components/general/InfoHint.tsx";
 import MethodLink from "../../methods/MethodLink.tsx";
 import { locale, t } from "../../../i18n/index.ts";
 
 const WEEKS = [4, 8, 12, 26];
-const RUNS = [-2, -1, 0, 1, 2, 3];
+const SESSIONS = [-2, -1, 0, 1, 2, 3];
+/** The kinds the server knows (ActivityKind), most asked first. */
+const KINDS = ["Running", "Strength", "Cycling", "Walking", "Swimming", "Rowing", "Hiking", "Elliptical"] as const;
+type Kind = typeof KINDS[number];
+const kindLabel = (k: Kind) => ({
+    Running: t("Running"), Strength: t("Strength"), Cycling: t("Cycling"), Walking: t("Walking"),
+    Swimming: t("Swimming"), Rowing: t("Rowing"), Hiking: t("Hiking"), Elliptical: t("Elliptical"),
+})[k];
 const DEBOUNCE_MS = 400;
 
 const num = (n: number, d = 1) => n.toLocaleString(locale(), { maximumFractionDigits: d });
@@ -31,9 +39,12 @@ interface Row { week: number; ends: string; mid: number; band: [number, number];
  * next to the straight plan line the page already shows. Same answer the assistant gets from `what_if`.
  */
 function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; planKgPerWeek: number }) {
-    const [intake, setIntake] = useState(String(defaultIntake));
+    // The plan's intake until the person types their own: a new goal or rate moves it along.
+    const [typed, setTyped] = useState<string | null>(null);
+    const intake = typed ?? String(defaultIntake);
     const [weeks, setWeeks] = useState(8);
-    const [runs, setRuns] = useState(0);
+    const [kind, setKind] = useState<Kind>("Running");
+    const [sessions, setSessions] = useState(0);
     const [projection, setProjection] = useState<WeightProjectionData | null>(null);
     const [failed, setFailed] = useState(false);
     const [retry, setRetry] = useState(0);
@@ -45,12 +56,12 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
         if (!valid) return;
         let current = true;
         const timer = setTimeout(() => {
-            projectWeight({ today: localToday(), intakeKcal: Math.round(kcal), weeks, training: runs === 0 ? [] : [{ kind: "Running", sessionsPerWeek: runs }] })
+            projectWeight({ today: localToday(), intakeKcal: Math.round(kcal), weeks, training: sessions === 0 ? [] : [{ kind, sessionsPerWeek: sessions }] })
                 .then(p => { if (current) { setProjection(p); setFailed(false); } })
                 .catch(() => { if (current) setFailed(true); });
         }, DEBOUNCE_MS);
         return () => { current = false; clearTimeout(timer); };
-    }, [kcal, valid, weeks, runs, retry]);
+    }, [kcal, valid, weeks, kind, sessions, retry]);
 
     const rows: Row[] = projection?.weeks.map(w => ({
         week: w.week, ends: w.ends, mid: w.weightKg, band: [w.lowKg, w.highKg],
@@ -60,7 +71,12 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
     const values = rows.flatMap(r => [r.band[0], r.band[1], r.plan ?? r.mid]);
     const axis = values.length > 0 ? niceAxis(Math.min(...values), Math.max(...values)) : null;
     const formula = projection?.expenditureSource === "Formula";
-    const run = projection?.training[0];
+    const change = projection?.training[0];
+    const range = projection?.rangeSource === "Measured"
+        ? t("The band is how much your own expenditure estimate and weight trend have scattered lately: about two in three outcomes land inside it.")
+        : projection?.rangeSource === "Short"
+            ? t("Under two weeks of expenditure data: the band is wide until there is more.")
+            : t("With expenditure from the formula the band is wide.");
 
     return (
         <Card as="section" aria-label={t("What if")}>
@@ -72,15 +88,19 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
             } />
             <div className="what-if-controls">
                 <Field label={t("Eat a day")} error={valid || !intake.trim() ? undefined : t("Between 800 and 8,000 kcal.")}>
-                    <Input inputMode="numeric" value={intake} suffix="kcal" onChange={e => setIntake(e.target.value)} />
+                    <Input inputMode="numeric" value={intake} suffix="kcal" onChange={e => setTyped(e.target.value)} />
                 </Field>
                 <Field label={t("For")}>
                     <Segmented label={t("Weeks ahead")} fill value={String(weeks)} onChange={w => setWeeks(Number(w))}
                         options={WEEKS.map(w => ({ value: String(w), label: t("{count} wk", { count: w }) }))} />
                 </Field>
-                <Field label={t("Runs a week, more or fewer")}>
-                    <Segmented label={t("Runs a week, more or fewer")} fill value={String(runs)} onChange={r => setRuns(Number(r))}
-                        options={RUNS.map(r => ({ value: String(r), label: r > 0 ? `+${r}` : r < 0 ? `−${Math.abs(r)}` : "0" }))} />
+                <Field label={t("Training")}>
+                    <Select aria-label={t("Kind of training")} value={kind} onChange={setKind}
+                        options={KINDS.map(k => ({ value: k, label: kindLabel(k) }))} />
+                </Field>
+                <Field label={t("Sessions a week, more or fewer")}>
+                    <Segmented label={t("Sessions a week, more or fewer")} fill value={String(sessions)} onChange={n => setSessions(Number(n))}
+                        options={SESSIONS.map(n => ({ value: String(n), label: n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0" }))} />
                 </Field>
             </div>
 
@@ -129,10 +149,10 @@ function WhatIfCard({ defaultIntake, planKgPerWeek }: { defaultIntake: number; p
                         {formula
                             ? t("Burning about {kcal} kcal a day, from the formula: there is not enough logged data yet, or the expenditure estimate is off.", { kcal: num(projection.expenditureKcal, 0) })
                             : t("Burning about {kcal} kcal a day, measured from your food and weight.", { kcal: num(projection.expenditureKcal, 0) })}
-                        {run && run.sessionsPerWeek !== 0 && " " + (run.basis === "Sessions"
-                            ? t("A run burns about {kcal} kcal, from your own runs.", { kcal: run.kcalPerSession })
-                            : t("A run burns about {kcal} kcal, a standard estimate: you have no runs logged.", { kcal: run.kcalPerSession }))}
-                        {" "}{projection.rangeBasis}
+                        {change && change.sessionsPerWeek !== 0 && " " + (change.basis === "Sessions"
+                            ? t("A session burns about {kcal} kcal, from your own sessions of this kind.", { kcal: change.kcalPerSession })
+                            : t("A session burns about {kcal} kcal, a standard estimate: none of this kind logged.", { kcal: change.kcalPerSession }))}
+                        {" "}{range}
                     </p>
                 </>
             )}
