@@ -13,7 +13,9 @@ public sealed record UpdateCustomExerciseInput(
     string Description,
     string Type,
     List<string> TargetMuscles,
-    decimal? BodyweightShare = null
+    decimal? BodyweightShare = null,
+    // The one or two of TargetMuscles it mainly works; null or empty: the first.
+    List<string>? MainMuscles = null
 );
 
 public sealed record UpdateCustomExerciseOutput(Guid ExerciseId);
@@ -44,13 +46,18 @@ public class UpdateCustomExercise(
         if (existing.HasValue && existing.Value.Id != exercise.Value.Id)
             throw new ExerciseAlreadyExistsException(input.Name);
 
-        exercise.Value.Update(
-            input.Name,
-            input.Description,
-            Enum.Parse<ExerciseType>(input.Type, ignoreCase: true),
-            input.TargetMuscles,
-            bodyweightShare: input.BodyweightShare
-        );
+        try
+        {
+            exercise.Value.Update(
+                input.Name,
+                input.Description,
+                Enum.Parse<ExerciseType>(input.Type, ignoreCase: true),
+                input.TargetMuscles,
+                bodyweightShare: input.BodyweightShare,
+                mainMuscles: input.MainMuscles
+            );
+        }
+        catch (ArgumentException e) { throw new InvalidExerciseException(e.Message); }
 
         await exerciseRepo.Save(exercise.Value);
         await uow.Do(ct);

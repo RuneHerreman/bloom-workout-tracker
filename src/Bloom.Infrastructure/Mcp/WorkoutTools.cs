@@ -15,7 +15,7 @@ public sealed record McpExercise(string Name, string? Note, IReadOnlyList<McpSet
 
 public sealed record McpWorkout(Guid Id, DateTime LoggedAt, string Name, string? Note, int? SessionRpe, IReadOnlyList<McpExercise> Exercises);
 
-public sealed record McpExerciseMatch(Guid Id, string Name, string Type, IReadOnlyList<string> Muscles);
+public sealed record McpExerciseMatch(Guid Id, string Name, string Type, IReadOnlyList<string> Muscles, IReadOnlyList<string> MainMuscles);
 
 public sealed record McpExerciseMatches(IReadOnlyList<McpExerciseMatch> Exercises, int Total);
 
@@ -80,7 +80,7 @@ public sealed class WorkoutTools
         var found = (await catalog.Execute(new SearchExerciseCatalogInput(q, null, null), ct)).Exercises;
         return new McpExerciseMatches(
             found.OrderBy(e => e.Name.Length).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).Take(25)
-                .Select(e => new McpExerciseMatch(e.Id, e.Name, e.Type, e.TargetMuscles.Select(m => m.Value).ToList()))
+                .Select(e => new McpExerciseMatch(e.Id, e.Name, e.Type, e.TargetMuscles.Select(m => m.Value).ToList(), e.TargetMuscles.Where(m => m.IsMain).Select(m => m.Value).ToList()))
                 .ToList(),
             found.Count);
     }

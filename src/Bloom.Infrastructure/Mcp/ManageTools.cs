@@ -236,12 +236,18 @@ public sealed class ManageTools
         string? name = null,
         string? description = null,
         [Description("The muscles it works.")] IReadOnlyList<string>? targetMuscles = null,
+        [Description("The one or two of its muscles it mainly works; the others help. Left out: the main ones it had that are still listed, else the first.")]
+        IReadOnlyList<string>? mainMuscles = null,
         CancellationToken ct = default)
     {
         var current = (await find.Execute(new FindExerciseByIdInput(exerciseId), ct)).Exercise;
+        List<string> muscles = targetMuscles is null ? [.. current.TargetMuscles.Select(m => m.Value)] : [.. targetMuscles];
+        List<string> main = mainMuscles is not null
+            ? [.. mainMuscles]
+            : [.. current.TargetMuscles.Where(m => m.IsMain && muscles.Contains(m.Value, StringComparer.OrdinalIgnoreCase)).Select(m => m.Value)];
         await update.Execute(new UpdateCustomExerciseInput(
             exerciseId, string.IsNullOrWhiteSpace(name) ? current.Name : name, description ?? current.Description, current.Type,
-            targetMuscles is null ? [.. current.TargetMuscles.Select(m => m.Value)] : [.. targetMuscles], current.BodyweightShare), ct);
+            muscles, current.BodyweightShare, main), ct);
         return new McpDone("The exercise is changed.");
     }
 

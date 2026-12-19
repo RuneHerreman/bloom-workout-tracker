@@ -1635,6 +1635,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
+                            b1.Property<bool>("IsMain");
+
                             b1.Property<string>("Value")
                                 .IsRequired();
 

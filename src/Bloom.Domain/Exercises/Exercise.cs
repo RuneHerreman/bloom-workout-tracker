@@ -11,6 +11,9 @@ public class Exercise : AggregateRoot<ExerciseId>
 {
     public const decimal MinBodyweightShare = 0.01m;
 
+    /// <summary>An exercise mainly works one muscle, or two (a row: mid back and lats).</summary>
+    public const int MaxMainMuscles = 2;
+
     private readonly List<TargetMuscle> _targetMuscles = [];
 
     public ExerciseName Name { get; private set; } = null!; // set by EF or the factory
@@ -20,9 +23,12 @@ public class Exercise : AggregateRoot<ExerciseId>
 
     /// <summary>
     /// The muscles the exercise uses, from <see cref="MuscleTree"/>: an area on its own
-    /// ("Back") or muscles in it ("Lats"). Every one gets a full working set.
+    /// ("Back") or muscles in it ("Lats"). The main ones come first, then the helpers.
     /// </summary>
     public IReadOnlyList<TargetMuscle> TargetMuscles => _targetMuscles.AsReadOnly();
+
+    /// <summary>The one or two muscles the exercise mainly works (empty only when it lists none).</summary>
+    public IReadOnlyList<string> MainMuscles => _targetMuscles.Where(m => m.IsMain).Select(m => m.Value).ToList();
 
     /// <summary>
     /// The share of your body weight a bodyweight exercise moves (1 for a pull-up); null for any other exercise.
@@ -55,7 +61,8 @@ public class Exercise : AggregateRoot<ExerciseId>
         ExerciseType type,
         IEnumerable<string> muscleGroups,
         ExerciseId? id = null,
-        decimal? bodyweightShare = null
+        decimal? bodyweightShare = null,
+        IEnumerable<string>? mainMuscles = null
     )
     {
         var muscles = muscleGroups.ToList();
@@ -70,7 +77,7 @@ public class Exercise : AggregateRoot<ExerciseId>
             type,
             ownerUserId: null
         );
-        exercise.SetMuscles(muscles);
+        exercise.SetMuscles(muscles, mainMuscles);
         exercise.BodyweightShare = bodyweightShare;
 
         exercise.ValidateState();
@@ -86,7 +93,8 @@ public class Exercise : AggregateRoot<ExerciseId>
         ExerciseType type,
         IEnumerable<string> muscleGroups,
         ExerciseId? id = null,
-        decimal? bodyweightShare = null
+        decimal? bodyweightShare = null,
+        IEnumerable<string>? mainMuscles = null
     )
     {
         Asserts.EnsureNotEmpty(ownerUserId);
@@ -98,7 +106,7 @@ public class Exercise : AggregateRoot<ExerciseId>
             type,
             ownerUserId
         );
-        exercise.SetMuscles(muscleGroups);
+        exercise.SetMuscles(muscleGroups, mainMuscles);
         exercise.BodyweightShare = bodyweightShare;
 
         exercise.ValidateState();
@@ -111,13 +119,14 @@ public class Exercise : AggregateRoot<ExerciseId>
         string description,
         ExerciseType type,
         IEnumerable<string> muscleGroups,
-        decimal? bodyweightShare = null
+        decimal? bodyweightShare = null,
+        IEnumerable<string>? mainMuscles = null
     )
     {
         Name = ExerciseName.Create(name);
         Description = ExerciseDescription.Create(description);
         Type = type;
-        SetMuscles(muscleGroups);
+        SetMuscles(muscleGroups, mainMuscles);
         BodyweightShare = bodyweightShare;
 
         ValidateState();
@@ -130,11 +139,31 @@ public class Exercise : AggregateRoot<ExerciseId>
         ValidateState();
     }
 
-    /// <summary>Replaces the muscles, tidied by <see cref="MuscleTree.Normalize"/>.</summary>
-    public void SetMuscles(IEnumerable<string> muscles)
+    /// <summary>
+    /// Replaces the muscles, tidied by <see cref="MuscleTree.Normalize"/>, with the one or two of them it
+    /// mainly works first. No main muscles given (null or empty): the first listed is main. A main muscle
+    /// that isn't in the list, or more than <see cref="MaxMainMuscles"/>, is refused.
+    /// </summary>
+    public void SetMuscles(IEnumerable<string> muscles, IEnumerable<string>? mainMuscles = null)
     {
+        var list = MuscleTree.Normalize(muscles);
+        var main = (mainMuscles ?? [])
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Select(m => MuscleTree.Canonical(m)!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var missing = main.Where(m => !list.Contains(m, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (missing.Count > 0)
+            throw new ArgumentException($"A main muscle must be one of the exercise's muscles: {string.Join(", ", missing)}");
+        if (main.Count > MaxMainMuscles)
+            throw new ArgumentException($"An exercise mainly works one or two muscles, not {main.Count}.");
+        if (main.Count == 0 && list.Count > 0) main = [list[0]];
+
+        bool IsMain(string m) => main.Contains(m, StringComparer.OrdinalIgnoreCase);
         _targetMuscles.Clear();
-        _targetMuscles.AddRange(MuscleTree.Normalize(muscles).Select(TargetMuscle.Create));
+        _targetMuscles.AddRange(list.Where(IsMain).Select(m => TargetMuscle.Create(m, isMain: true)));
+        _targetMuscles.AddRange(list.Where(m => !IsMain(m)).Select(m => TargetMuscle.Create(m)));
     }
 
     /// <summary>True when the muscles already equal this list (after tidying), in order.</summary>

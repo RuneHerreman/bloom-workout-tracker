@@ -69,6 +69,17 @@ export function normalizeMuscles(names: string[]): string[] {
     return list.filter(n => !isArea(n) || !list.some(o => !isArea(o) && areaOf(o) === n));
 }
 
+/**
+ * A tidied list with the one or two main muscles first, as the API stores it. Main muscles that
+ * aren't listed are dropped; none left: the first listed is main.
+ */
+export function mainFirst(names: string[], main?: string[] | null): { targetMuscles: string[]; mainMuscles: string[] } {
+    const list = normalizeMuscles(names);
+    const picked = normalizeMuscles(main ?? []).filter(m => list.includes(m)).slice(0, 2);
+    const mainMuscles = picked.length ? list.filter(m => picked.includes(m)) : list.slice(0, 1);
+    return { targetMuscles: [...mainMuscles, ...list.filter(m => !mainMuscles.includes(m))], mainMuscles };
+}
+
 /** The muscles an exercise lists, tidied. Each gets a full working set. */
 export const musclesOf = (ex: { targetMuscles: string[] } | undefined): string[] =>
     ex ? normalizeMuscles(ex.targetMuscles) : [];

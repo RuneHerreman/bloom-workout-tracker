@@ -3,7 +3,7 @@ import { ArrowLeft, Trash2, Check } from "../../../components/icons/index.tsx";
 import type { ExerciseType } from "../../../types.ts";
 import type { Exercise } from "../api.ts";
 import { createCustomExercise, updateCustomExercise, deleteCustomExercise } from "../api.ts";
-import { normalizeMuscles } from "../muscles.ts";
+import { mainFirst, normalizeMuscles } from "../muscles.ts";
 import MuscleTreePicker from "./MuscleTreePicker.tsx";
 import "../exercises.css";
 import Button from "../../../components/ui/Button.tsx";
@@ -11,7 +11,9 @@ import Field from "../../../components/ui/Field.tsx";
 import Input from "../../../components/ui/Input.tsx";
 import Textarea from "../../../components/ui/Textarea.tsx";
 import SettingRow from "../../../components/ui/SettingRow.tsx";
+import Chip from "../../../components/ui/Chip.tsx";
 import Segmented from "../../../components/general/Segmented.tsx";
+import InfoHint from "../../../components/general/InfoHint.tsx";
 import {t} from "../../../i18n/index.ts";
 
 const TYPES: { value: ExerciseType; label: string; hint: string }[] = [
@@ -41,6 +43,7 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
     const [name, setName] = useState(exercise?.name ?? initialName);
     const [type, setType] = useState<ExerciseType>(exercise?.type ?? "Strength");
     const [muscles, setMuscles] = useState<string[]>(() => normalizeMuscles(exercise?.targetMuscles ?? []));
+    const [picked, setPicked] = useState<string[]>(() => exercise?.mainMuscles ?? []);
     const [description, setDescription] = useState(exercise?.description ?? "");
     const [bodyweight, setBodyweight] = useState(exercise?.bodyweightShare != null);
     const [sharePct, setSharePct] = useState(String(Math.round((exercise?.bodyweightShare ?? 1) * 1000) / 10));
@@ -51,6 +54,13 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
     const nameRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => { nameRef.current?.focus(); }, []);
+
+    // What it mainly works: the ticked ones still listed, else the first listed.
+    const main = mainFirst(muscles, picked).mainMuscles;
+    function toggleMain(m: string) {
+        if (main.includes(m)) { if (main.length > 1) setPicked(main.filter(x => x !== m)); }
+        else if (main.length < 2) setPicked([...main, m]);
+    }
 
     const share = Number(sharePct) / 100;
     const isBodyweight = bodyweight && type !== "Cardio";
@@ -68,7 +78,7 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
         if (!valid || saving) return;
         setSaving(true);
         setError(null);
-        const body = { name: name.trim(), type, targetMuscles: muscles, description: description.trim(), bodyweightShare: isBodyweight ? share : null };
+        const body = { name: name.trim(), type, ...mainFirst(muscles, main), description: description.trim(), bodyweightShare: isBodyweight ? share : null };
         try {
             const saved = editing
                 ? await updateCustomExercise(exercise.id, body)
@@ -122,6 +132,20 @@ function ExerciseForm({ exercise, initialName = "", knownMuscles, onSaved, onDel
             )}
 
             <MuscleTreePicker value={muscles} onChange={setMuscles} otherSuggestions={knownMuscles} error={touched ? errors.muscles : null} />
+
+            {muscles.length > 1 && (
+                <div className="ui-field exercise-form-main" role="group" aria-labelledby="exercise-form-main-label">
+                    <span className="ui-field-label">
+                        <span id="exercise-form-main-label">{t("Mainly works")}</span>
+                        <InfoHint title={t("Mainly works")}>{t("Pick the one or two muscles it works most. The others help.")}</InfoHint>
+                    </span>
+                    <div className="exercise-form-main-chips">
+                        {muscles.map(m => (
+                            <Chip key={m} selected={main.includes(m)} disabled={!main.includes(m) && main.length >= 2} onClick={() => toggleMain(m)}>{m}</Chip>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             <Field label={t("Description")} error={touched ? errors.description : null}>
                 <Textarea value={description} maxLength={2000} rows={3} placeholder={t("How to do it, key cues")} onChange={e => setDescription(e.target.value)} />

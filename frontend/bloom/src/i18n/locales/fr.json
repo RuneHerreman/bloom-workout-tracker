@@ -3351,5 +3351,7 @@
   "A session burns about {kcal} kcal, a standard estimate: none of this kind logged.": "Une séance brûle environ {kcal} kcal, une estimation standard : aucune séance de ce type enregistrée.",
   "The band is how much your own expenditure estimate and weight trend have scattered lately: about two in three outcomes land inside it.": "La bande montre à quel point ton estimation de dépense et ta tendance de poids ont varié récemment : environ deux résultats sur trois tombent dedans.",
   "Under two weeks of expenditure data: the band is wide until there is more.": "Moins de deux semaines de données de dépense : la bande reste large jusqu'à ce qu'il y en ait plus.",
-  "With expenditure from the formula the band is wide.": "Avec une dépense issue de la formule, la bande est large."
+  "With expenditure from the formula the band is wide.": "Avec une dépense issue de la formule, la bande est large.",
+  "Mainly works": "Travaille surtout",
+  "Pick the one or two muscles it works most. The others help.": "Choisissez le ou les deux muscles les plus sollicités. Les autres aident."
 }

@@ -7232,6 +7232,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "mainMuscles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -7839,7 +7848,8 @@
           "type",
           "isCustom",
           "targetMuscles",
-          "bodyweightShare"
+          "bodyweightShare",
+          "mainMuscles"
         ],
         "type": "object",
         "properties": {
@@ -7873,6 +7883,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "mainMuscles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -2637,6 +2637,7 @@ export interface components {
             targetMuscles: string[];
             /** Format: double */
             bodyweightShare?: null | number | string;
+            mainMuscles?: null | string[];
         };
         DailyActivityData: {
             /** Format: date */
@@ -2770,6 +2771,7 @@ export interface components {
             targetMuscles: string[];
             /** Format: double */
             bodyweightShare: null | number | string;
+            mainMuscles: string[];
         };
         ExerciseGroup: {
             letter: string;

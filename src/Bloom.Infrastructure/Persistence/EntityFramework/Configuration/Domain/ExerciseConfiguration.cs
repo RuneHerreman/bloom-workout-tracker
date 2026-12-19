@@ -32,6 +32,7 @@ public class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         {
             tmBuilder.ToJson();
             tmBuilder.Property(tm => tm.Value);
+            tmBuilder.Property(tm => tm.IsMain);
         });
     }
 }
