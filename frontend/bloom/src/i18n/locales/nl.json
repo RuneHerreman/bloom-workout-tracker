@@ -3297,5 +3297,6 @@
   "Zoom": "Inzoomen",
   "Zoom start": "Begin van de zoom",
   "Zoom end": "Einde van de zoom",
-  "{name}, {from} to {to}": "{name}, {from} tot {to}"
+  "{name}, {from} to {to}": "{name}, {from} tot {to}",
+  "Can't reach Bloom, showing what's saved on this device. It reconnects by itself.": "Bloom is niet bereikbaar, je ziet wat op dit toestel is bewaard. Het verbindt vanzelf opnieuw."
 }

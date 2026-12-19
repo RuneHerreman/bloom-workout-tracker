@@ -3297,5 +3297,6 @@
   "Zoom": "Zoomen",
   "Zoom start": "Zoom-Anfang",
   "Zoom end": "Zoom-Ende",
-  "{name}, {from} to {to}": "{name}, {from} bis {to}"
+  "{name}, {from} to {to}": "{name}, {from} bis {to}",
+  "Can't reach Bloom, showing what's saved on this device. It reconnects by itself.": "Bloom ist nicht erreichbar, du siehst, was auf diesem Gerät gespeichert ist. Die Verbindung wird automatisch wiederhergestellt."
 }
