@@ -4,6 +4,7 @@ using Xunit.Abstractions;
 namespace UnitTests.Application.Insights;
 
 /// <summary>The insight engine (#90) on made-up data of which the truth is known.</summary>
+[Trait("Category", "Simulation")]
 public sealed class InsightEngineTests(ITestOutputHelper output)
 {
     private static readonly DateOnly Start = new(2026, 1, 5);
