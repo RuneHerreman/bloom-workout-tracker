@@ -25,13 +25,15 @@ interface InsightNotesProps {
     reach?: boolean;
     /** Before there are enough training days: how many are still needed. */
     daysNeeded?: boolean;
+    /** What the block is about, for screen readers. */
+    label?: string;
 }
 
 /**
  * What goes together with how you perform (#91), as one block. On a metric page pass it as `insights`, so it comes last
  * and never pushes anything; nothing at all without something to say.
  */
-function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded }: InsightNotesProps) {
+function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded, label }: InsightNotesProps) {
     const filter = { outcomes, topic };
     const { insights: all, loading } = useInsights(filter);
     const detectable = useDetectable(filter);
@@ -42,7 +44,7 @@ function InsightNotes({ page, outcomes, topic, max, reach, daysNeeded }: Insight
     const smallest = reach && !waiting ? detectable : [];
     return (
         <InsightStack name={page} loading={loading} empty={insights.length === 0 && !waiting && smallest.length === 0 && runningNeeds.length === 0}
-            label={t("What goes together with your performance")}>
+            label={label ?? t("What goes together with your performance")}>
             {insights.map(i => <Note key={`${i.outcome}.${i.predictor}`} insight={i} />)}
             {runningNeeds.length > 0 && <InsightReach title={runningNeedsText(runningNeeds)} />}
             {waiting && <InsightReach title={tn(needed, "Insights can start after {count} more training day.", "Insights can start after {count} more training days.")} />}

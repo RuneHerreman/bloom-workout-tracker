@@ -27,6 +27,8 @@ const INSIGHT_REFERENCES: typeof REFERENCES = [
     { text: "Robinson P.M. (1988). Root-N-consistent semiparametric regression. Econometrica 56:931–954." },
     { text: "Gelman A., Carlin J. (2014). Beyond power calculations: assessing type S (sign) and type M (magnitude) errors. Perspect Psychol Sci 9:641–651.", url: "https://pubmed.ncbi.nlm.nih.gov/26186114/" },
     { text: "Zhong H., Prentice R.L. (2008). Bias-reduced estimators and confidence intervals for odds ratios in genome-wide association studies. Biostatistics 9:621–634." },
+    { text: "Pietilä J. et al. (2018). Acute effect of alcohol intake on cardiovascular autonomic regulation during the first hours of sleep in a large real-world sample of Finnish employees. JMIR Ment Health 5:e23.", url: "https://mental.jmir.org/2018/1/e23" },
+    { text: "Gardiner C. et al. (2023). The effect of caffeine on subsequent sleep: a systematic review and meta-analysis. Sleep Med Rev 69:101764.", url: "https://pubmed.ncbi.nlm.nih.gov/36870101/" },
     { text: "Newey W.K., West K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55:703–708." },
 ];
 
@@ -239,6 +241,15 @@ function MethodsPage() {
                 <p>{t("For each lift, the weight times reps of its working sets that day. Volume is only compared with what you ate.")}</p>
                 <h3 id="insights-running">{t("Running")}</h3>
                 <p>{t("How fast you run for the effort: your speed per share of your heart rate reserve (from your resting to your maximum heart rate), shown as seconds per kilometre at the same heart rate. Just running faster or slower doesn't change it; running faster for the same effort does. It needs a resting heart rate (from your heart-rate zones or a device) and a maximum one, and takes runs of at least 10 minutes and 1 km with a heart rate. Hills and wind aren't accounted for.")}</p>
+                <h3 id="insights-nights">{t("Your nights")}</h3>
+                <p>{t("Bloom also looks at what goes together with your nights, in the same way. The unit is the night, dated by the morning it ends, and it's compared with the day before: the alcohol you logged (per 10 g), caffeine after 14:00 (per 100 mg), the hours between your last food entry and falling asleep, a session that ended within 3 hours of falling asleep, and your steps (per 2,000). Nothing else is tried. Food only counts on complete food days, and the times only when every entry of the day has one.")}</p>
+                <p>{t("The same checks apply, with training fatigue taken out as well. The rate is stricter, at most 1 in 50 instead of 1 in 20: with a night every day, two weeks in a row share nearly all of their data, so asking for them again protects less. In simulations of people without any link, about 1 in 20 saw an insight about their nights in a whole year of weekly looks. An 8% lower HRV for 20 g of alcohol was found for every simulated person, with about 9 in 10 intervals around the real size.")}</p>
+                <h3 id="insights-night-hrv">{t("Night: HRV")}</h3>
+                <p>{t("The natural log of your overnight RMSSD from the device that measured it on most days, so an effect is a percentage. Devices measure on their own scale and aren't mixed. Within the same people, drinking days went with a lower HRV in the first hours of sleep than their sober days (Pietilä et al. 2018).")}</p>
+                <h3 id="insights-night-resting-hr">{t("Night: resting heart rate")}</h3>
+                <p>{t("The natural log of your resting heart rate of the morning, so an effect is a percentage. A lower one counts as the better night.")}</p>
+                <h3 id="insights-night-sleep">{t("Night: sleep")}</h3>
+                <p>{t("The natural log of the minutes you were asleep. A sleep that ends after noon is a nap and doesn't count as the night. In a meta-analysis of 24 studies caffeine went with about 45 minutes less sleep (Gardiner et al. 2023). Sleep stages aren't used: wearables measure them poorly.")}</p>
                 <h3>{t("What it's compared with")}</h3>
                 <ul>
                     <li><b>{t("HRV and resting heart rate:")}</b>{" "}{t("how far your 7-day mean was from your normal, as on the readiness card: per one standard deviation higher, in % for HRV and in bpm for resting heart rate. Days without enough readings for that are left out.")}</li>

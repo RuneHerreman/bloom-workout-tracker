@@ -35,6 +35,22 @@ describe("insights for a page (#309)", () => {
         expect(pickDetectable(answer([sleep], [detectable()]), { topic: "Sleep" }, [])).toEqual([]));
 });
 
+describe("the nights (#322)", () => {
+    const alcohol = insight({ outcome: "NightHrv", predictor: "AlcoholDayBefore", step: 10, stepUnit: "Grams", topic: "Nutrition" });
+    it("only show where they're asked for, not on the pages about training or food", () => {
+        expect(pickInsights(answer([later, alcohol], []), {}, [])).toEqual([later]);
+        expect(pickInsights(answer([later, alcohol], []), { topic: "Nutrition" }, [])).toEqual([]);
+        expect(pickInsights(answer([later, alcohol], []), { outcomes: ["NightHrv"] }, [])).toEqual([alcohol]);
+        expect(pickInsights(answer([later, alcohol], []), { outcomes: ["NightSleep"] }, [])).toEqual([]);
+    });
+    it("leave out a muted topic and show the smallest link per night outcome", () => {
+        expect(pickInsights(answer([alcohol], []), { outcomes: ["NightHrv"] }, ["Nutrition"])).toEqual([]);
+        const steps = detectable({ outcome: "NightSleep", predictor: "StepsDayBefore", step: 2000, stepUnit: "Steps", topic: null });
+        expect(pickDetectable(answer([], [steps, detectable()]), { outcomes: ["NightSleep"] }, [])).toEqual([steps]);
+        expect(pickDetectable(answer([], [steps, detectable()]), {}, [])).toEqual([detectable()]);
+    });
+});
+
 describe("what running insights need (#313)", () => {
     const needs = { ...answer([], []), runningNeeds: ["RestingHr"] };
     it("is said where running insights are shown", () =>

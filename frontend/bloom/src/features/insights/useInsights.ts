@@ -2,10 +2,10 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import type { InsightTopic } from "../settings/types.ts";
 import { localToday } from "../body/api.ts";
 import { associationsPath, getAssociations, peekSeries, type AssociationsData, type GetAssociationsOutput, type DetectableInsight, type InsightData } from "./api.ts";
-import { knows, knowsDetectable } from "./insightText.ts";
+import { isNight, knows, knowsDetectable } from "./insightText.ts";
 import { useLoad } from "./metric/useLoad.ts";
 
-export type InsightOutcome = "Strength" | "Volume" | "RunningPace";
+export type InsightOutcome = "Strength" | "Volume" | "RunningPace" | "NightHrv" | "NightRestingHr" | "NightSleep";
 
 /** What a page shows: these outcomes (all when left out), and only this topic or these topics (any when left out). */
 export interface InsightFilter {
@@ -32,8 +32,12 @@ function useAssociations(filter: InsightFilter) {
     return { associations: live ? data?.associations ?? null : null, loading: live ? loading : waiting, muted };
 }
 
+/**
+ * The nights (#322) are only shown where they're asked for: a page without an outcome filter is about training, and
+ * "after 10 g of alcohol your HRV was lower" has no place on the calories page.
+ */
 const matches = (x: { outcome: string; topic: InsightTopic | null }, f: InsightFilter) =>
-    (!f.outcomes || (f.outcomes as string[]).includes(x.outcome)) && (!f.topic || (x.topic != null && [f.topic].flat().includes(x.topic)));
+    (f.outcomes ? (f.outcomes as string[]).includes(x.outcome) : !isNight(x)) && (!f.topic || (x.topic != null && [f.topic].flat().includes(x.topic)));
 
 /** The insights for a filter, the surest first, without muted topics. */
 export function pickInsights(a: AssociationsData | null, filter: InsightFilter, muted: InsightTopic[]): InsightData[] {
