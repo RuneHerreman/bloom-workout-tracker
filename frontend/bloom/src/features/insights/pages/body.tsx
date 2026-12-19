@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { usePreferences } from "../../../context/PreferencesContext.tsx";
-import { getBody, peekBody, type BodyEntry } from "../../body/api.ts";
+import { getBody, getWeightNoise, peekBody, type BodyEntry } from "../../body/api.ts";
 import LogWeightButton from "../../body/LogWeightButton.tsx";
 import WeighInDialog from "./WeighInDialog.tsx";
 import { weightTrend } from "../../../utils/bodyMath.ts";
@@ -22,6 +22,9 @@ export function WeightMetric({ def }: { def: MetricDef }) {
     const [version, setVersion] = useState(0);
     const [editing, setEditing] = useState<BodyEntry | null>(null);
     const { data, loading, error } = useLoad(`body:${version}`, getBody, peekBody, true);
+
+    const noise = useLoad(`weight-noise:${p.today}:${version}`, () => getWeightNoise(p.today));
+    const threshold = noise.data?.thresholdKg ?? null;
 
     const model = useMemo((): MetricModel => {
         if (!data) return { ...loadingModel(p.bucket), loading, error };
@@ -64,9 +67,10 @@ export function WeightMetric({ def }: { def: MetricDef }) {
                 { label: t("Lowest"), value: kg(Math.min(...kgs)) + (hide ? "" : " kg") },
                 { label: t("Highest"), value: kg(Math.max(...kgs)) + (hide ? "" : " kg") },
             ] : [],
+            changeClear: threshold !== null && first && last && first !== last ? Math.abs(last.trend - first.trend) > threshold : null,
             rows: [...inRange].reverse().map(r => ({ key: r.date, label: dayLabel(r.date), value: hide ? HIDDEN : `${fmt(r.weightKg, 1)} kg`, sub: hide ? undefined : t("Trend {value} kg", { value: fmt(r.trend, 1) }), onOpen: () => setEditing(r), openLabel: t("Edit weigh-in") })),
         };
-    }, [data, loading, error, p.bucket, p.from, p.today, hide]);
+    }, [data, loading, error, p.bucket, p.from, p.today, hide, threshold]);
     return (
         <>
             <MetricPage title={def.title} model={model} {...rangeProps(p)}

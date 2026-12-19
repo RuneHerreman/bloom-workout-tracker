@@ -3342,5 +3342,17 @@
   "1 glass": "1 glas",
   "1 bottle": "1 fles",
   "1 sip": "1 slokje",
-  "Log plain water as one Water from the food search.": "Log gewoon water als één Water via zoeken in eten."
+  "Log plain water as one Water from the food search.": "Log gewoon water als één Water via zoeken in eten.",
+  "a clear change": "een duidelijke verandering",
+  "within your normal range": "binnen je normale bereik",
+  "Normal range": "Normaal bereik",
+  "Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.": "Je cijfers schommelen van dag tot dag. Bloom onderscheidt een echte verandering van die schommeling met de typische fout van Hopkins: hoever je metingen de afgelopen 90 dagen van hun eigen trend afwijken.",
+  "Normal range formula": "Formule normaal bereik",
+  "typical error = spread of your readings around a straight trend line\nclear change  = bigger than 2 × √2 × typical error": "typische fout    = spreiding van je metingen rond een rechte trendlijn\nduidelijke verandering = groter dan 2 × √2 × typische fout",
+  "The √2 is there because a change is the difference of two noisy readings. Beyond that size, chance alone would produce it about 1 time in 20.": "De √2 staat er omdat een verandering het verschil is tussen twee schommelende metingen. Groter dan dat komt door puur toeval ongeveer 1 keer op 20 voor.",
+  "It needs 8 readings": "Er zijn 8 metingen nodig",
+  "in the last 90 days. With fewer, Bloom doesn't tag a change.": "in de afgelopen 90 dagen. Met minder zet Bloom geen label bij een verandering.",
+  "are judged on the gain in estimated one rep max, against that lift's own noise.": "worden beoordeeld op de winst in geschatte eenherhalingsmaximum, tegen de eigen schommeling van die oefening.",
+  "Within your normal range": "Binnen je normale bereik",
+  "doesn't mean nothing happened. It means one change alone can't tell it apart from a normal wobble; a trend over weeks can.": "betekent niet dat er niets gebeurd is. Het betekent dat één verandering alleen niet te onderscheiden is van een normale schommeling; een trend over weken wel."
 }

@@ -1193,6 +1193,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/body/noise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How big a weight change has to be to stand out from the person's day-to-day noise (null when Insights is off or there are fewer than 8 weigh-ins in 90 days). */
+        get: operations["GetWeightNoiseController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/body/{Date}": {
         parameters: {
             query?: never;
@@ -3205,6 +3222,10 @@ export interface components {
             /** Format: double */
             gramsPerKg: null | number | string;
         };
+        GetWeightNoiseOutput: {
+            /** Format: double */
+            thresholdKg: null | number | string;
+        };
         GetWorkoutHeartRateOutput: {
             /** Format: date-time */
             startedAt: null | string;
@@ -3359,6 +3380,7 @@ export interface components {
             weightKg: null | number | string;
             /** Format: double */
             weightChangeKg: null | number | string;
+            weightChangeClear?: null | boolean;
         };
         HeartMetricsData: {
             /** Format: date */
@@ -4360,6 +4382,7 @@ export interface components {
             previousBestKg: number | string;
             /** Format: date */
             date: string;
+            clearChange?: null | boolean;
         };
         PlannedSet: {
             type: string;
@@ -7426,6 +7449,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BodyMeasurementData"][];
+                };
+            };
+        };
+    };
+    GetWeightNoiseController: {
+        parameters: {
+            query?: {
+                Today?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetWeightNoiseOutput"];
                 };
             };
         };

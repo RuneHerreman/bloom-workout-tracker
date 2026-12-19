@@ -210,6 +210,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetLoggedExerciseVolumeInput, GetLoggedExerciseVolumeOutput>, GetLoggedExerciseVolume>();
         //      BODY LOG
         services.AddScoped<IUseCase<ListBodyMeasurementsInput, ListBodyMeasurementsOutput>, ListBodyMeasurements>();
+        services.AddScoped<IUseCase<GetWeightNoiseInput, GetWeightNoiseOutput>, GetWeightNoise>();
         services.AddScoped<IUseCase<ListFoodsInput, ListFoodsOutput>, ListFoods>();
         services.AddScoped<IUseCase<CreateFoodInput, CreateFoodOutput>, CreateFood>();
         services.AddScoped<IUseCase<UpdateFoodInput, UpdateFoodOutput>, UpdateFood>();

@@ -71,3 +71,7 @@
     color: var(--ink-muted);
     cursor: pointer;
 }
+
+/* "within your normal range" / "a clear change" (#327) */
+.change-noise { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.change-noise-link { display: inline-block; padding: 0.4rem 0; margin: -0.4rem 0; font-size: var(--text-xs); color: var(--ink-muted); text-decoration: underline; }

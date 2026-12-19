@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts;
 using Bloom.Application.Contracts.Ports;
+using Bloom.Application.Insights;
 using Bloom.Domain.Body;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Health;
@@ -24,12 +25,14 @@ public sealed record CardioSummary(decimal Sessions, decimal DistanceKm, decimal
 /// <param name="AvgSleepMinutes">Average time asleep per night (naps count towards their wake date).</param>
 /// <param name="WeightKg">Last weigh-in in the period.</param>
 /// <param name="WeightChangeKg">Last weigh-in in the period minus the one before the period (or the first in the period).</param>
+/// <param name="WeightChangeClear">Whether that change is bigger than the person's day-to-day noise (#327): true clear, false within it, null when there is no tag (Insights off or too few weigh-ins).</param>
 public sealed record HealthSummary(
     decimal? AvgSleepMinutes,
     decimal? AvgRestingHr,
     decimal? AvgSteps,
     decimal? WeightKg,
-    decimal? WeightChangeKg
+    decimal? WeightChangeKg,
+    bool? WeightChangeClear = null
 );
 
 /// <summary>
@@ -48,7 +51,8 @@ public sealed record PeriodMetrics(
 );
 
 /// <summary>An exercise whose best working weight in the period beat everything logged before it.</summary>
-public sealed record PeriodPr(Guid ExerciseId, string ExerciseName, decimal WeightKg, decimal PreviousBestKg, DateOnly Date);
+/// <param name="ClearChange">Whether the gain in estimated 1RM is bigger than the lift's day-to-day noise (#327): null when there is no tag.</param>
+public sealed record PeriodPr(Guid ExerciseId, string ExerciseName, decimal WeightKg, decimal PreviousBestKg, DateOnly Date, bool? ClearChange = null);
 
 /// <param name="WeeklyActiveDays">The user's goal: workout days per week.</param>
 /// <param name="PeriodTarget">The goal scaled to the period's length (at least 1).</param>
@@ -103,6 +107,8 @@ public class GetPeriodSummary(
 
         var user = await uow.Repo<IUserRepository>().ById(userId);
         var zone = user.HasValue ? LocalDays.ZoneOf(user.Value) : TimeZoneInfo.Utc;
+        // Insights off: nothing about noise is worked out.
+        var noise = user.HasValue && user.Value.Preferences is { TrainingScienceModule: true, Insights: true };
         var history = await trainingQuery.Fetch(userId.Value, ToUtc(input.To.AddDays(1), zone), ct);
         var exercises = history.Exercises.ToDictionary(e => e.Id);
 
@@ -118,7 +124,7 @@ public class GetPeriodSummary(
             var from = input.From.AddDays(-back * days);
             var to = input.To.AddDays(-back * days);
             var workouts = history.Workouts.Where(w => InRange(w.LoggedAt, from, to, zone)).ToList();
-            return BuildMetrics(workouts, exercises, zone, from, to, activity, heart, sleepNights, weighIns);
+            return BuildMetrics(workouts, exercises, zone, from, to, activity, heart, sleepNights, weighIns, noise);
         }
 
         var current = Metrics(0);
@@ -137,7 +143,7 @@ public class GetPeriodSummary(
         return new GetPeriodSummaryOutput(
             input.From, input.To, days,
             current, previous, Average(averaged), averaged.Count,
-            FindPrs(inPeriod, before, exercises, zone),
+            FindPrs(inPeriod, before, exercises, zone, noise ? history.Workouts : null, input.From, input.To),
             BuildGoal(history.WeeklyActiveDaysGoal, days, (int)current.ActiveDays));
     }
 
@@ -150,7 +156,8 @@ public class GetPeriodSummary(
         IReadOnlyList<DailyActivity> activity,
         IReadOnlyList<HeartMetrics> heart,
         Dictionary<DateOnly, int> sleepNights,
-        IReadOnlyList<BodyMeasurement> weighIns)
+        IReadOnlyList<BodyMeasurement> weighIns,
+        bool noise)
     {
         var workingSets = workouts
             .SelectMany(w => w.LoggedExercises)
@@ -186,10 +193,16 @@ public class GetPeriodSummary(
         var inPeriod = weighIns.Where(b => b.Date >= from && b.Date <= to).OrderBy(b => b.Date).ToList();
         decimal? weight = inPeriod.Count == 0 ? null : inPeriod[^1].WeightKg;
         decimal? change = null;
+        bool? changeClear = null;
         if (inPeriod.Count > 0)
         {
             var baseline = weighIns.LastOrDefault(b => b.Date < from) ?? inPeriod[0];
-            if (baseline != inPeriod[^1]) change = decimal.Round(inPeriod[^1].WeightKg - baseline.WeightKg, 2);
+            if (baseline != inPeriod[^1])
+            {
+                change = decimal.Round(inPeriod[^1].WeightKg - baseline.WeightKg, 2);
+                if (noise)
+                    changeClear = ToTag(NoiseFloor.Judge((double)change.Value, weighIns.Where(b => b.Date < from).Select(b => new NoiseReading(b.Date, (double)b.WeightKg)), from.AddDays(-1)));
+            }
         }
 
         return new PeriodMetrics(
@@ -199,12 +212,14 @@ public class GetPeriodSummary(
             decimal.Round(volume, 1),
             bySetsByGroup,
             cardio,
-            new HealthSummary(MeanOrNull(nights), MeanOrNull(restingHr), MeanOrNull(steps), weight, change));
+            new HealthSummary(MeanOrNull(nights), MeanOrNull(restingHr), MeanOrNull(steps), weight, change, changeClear));
     }
 
     private static IReadOnlyList<PeriodPr> FindPrs(
-        List<LoggedWorkoutData> inPeriod, List<LoggedWorkoutData> before, Dictionary<Guid, ExerciseData> exercises, TimeZoneInfo zone)
+        List<LoggedWorkoutData> inPeriod, List<LoggedWorkoutData> before, Dictionary<Guid, ExerciseData> exercises, TimeZoneInfo zone,
+        IReadOnlyList<LoggedWorkoutData>? noiseHistory, DateOnly from, DateOnly to)
     {
+        var sessions = noiseHistory is null ? null : E1rmSessions(noiseHistory, zone);
         var bestBefore = BestKgPerExercise(before);
 
         return inPeriod
@@ -217,10 +232,32 @@ public class GetPeriodSummary(
             .Where(x => bestBefore.TryGetValue(x.Id, out var prev) && x.Best.Kg > prev)
             .Select(x => (x.Id, x.Best, Prev: bestBefore[x.Id], Date: x.Rows.First(r => r.Kg == x.Best.Kg).Date))
             .Where(x => exercises.ContainsKey(x.Id))
-            .Select(x => new PeriodPr(x.Id, exercises[x.Id].Name, decimal.Round(x.Best.Kg, 2), decimal.Round(x.Prev, 2), x.Date))
+            .Select(x => new PeriodPr(x.Id, exercises[x.Id].Name, decimal.Round(x.Best.Kg, 2), decimal.Round(x.Prev, 2), x.Date, ClearGain(sessions, x.Id, from, to)))
             .OrderBy(p => p.Date).ThenBy(p => p.ExerciseName, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    /// <summary>The best estimated 1RM of every session, per exercise (#327).</summary>
+    private static Dictionary<Guid, List<NoiseReading>> E1rmSessions(IReadOnlyList<LoggedWorkoutData> workouts, TimeZoneInfo zone) =>
+        workouts
+            .SelectMany(w => w.LoggedExercises.Select(e => (e.ExerciseId, Date: LocalDays.Of(w.LoggedAt, zone), Best: e.Sets
+                .Where(s => s is { Weight: not null, Reps: > 0 } && s.Marker != SetMarker.WarmUp && s.Type != ExerciseType.Cardio)
+                .Select(s => (double)InsightSeries.E1rm(s.TotalKg!.Value, s.Reps!.Value, s.Rir))
+                .DefaultIfEmpty(0).Max())))
+            .Where(x => x.Best > 0)
+            .GroupBy(x => x.ExerciseId)
+            .ToDictionary(g => g.Key, g => g.GroupBy(x => x.Date).Select(d => new NoiseReading(d.Key, d.Max(x => x.Best))).ToList());
+
+    private static bool? ClearGain(Dictionary<Guid, List<NoiseReading>>? sessions, Guid exerciseId, DateOnly from, DateOnly to)
+    {
+        if (sessions is null || !sessions.TryGetValue(exerciseId, out var readings)) return null;
+        var now = readings.Where(r => r.Date >= from && r.Date <= to).Select(r => r.Value).DefaultIfEmpty(0).Max();
+        var before = readings.Where(r => r.Date < from).Select(r => r.Value).DefaultIfEmpty(0).Max();
+        // The wobble is measured on what came before, so the change being judged can't widen its own yardstick.
+        return now <= 0 || before <= 0 ? null : ToTag(NoiseFloor.Judge(now - before, readings.Where(r => r.Date < from), from.AddDays(-1)));
+    }
+
+    private static bool? ToTag(ChangeVerdict verdict) => verdict == ChangeVerdict.Unknown ? null : verdict == ChangeVerdict.Clear;
 
     private static Dictionary<Guid, decimal> BestKgPerExercise(IEnumerable<LoggedWorkoutData> logs) =>
         logs

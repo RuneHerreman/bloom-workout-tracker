@@ -3342,5 +3342,17 @@
   "1 glass": "1 verre",
   "1 bottle": "1 bouteille",
   "1 sip": "1 gorgée",
-  "Log plain water as one Water from the food search.": "Enregistre l'eau nature comme une seule Eau via la recherche d'aliments."
+  "Log plain water as one Water from the food search.": "Enregistre l'eau nature comme une seule Eau via la recherche d'aliments.",
+  "a clear change": "un changement net",
+  "within your normal range": "dans votre plage normale",
+  "Normal range": "Plage normale",
+  "Your numbers wobble from day to day. Bloom tells a real change from that wobble with Hopkins' typical error: how far your readings stray from their own trend over the last 90 days.": "Vos chiffres fluctuent d'un jour à l'autre. Bloom distingue un vrai changement de ces fluctuations avec l'erreur typique de Hopkins : l'écart de vos mesures par rapport à leur propre tendance sur les 90 derniers jours.",
+  "Normal range formula": "Formule de la plage normale",
+  "typical error = spread of your readings around a straight trend line\nclear change  = bigger than 2 × √2 × typical error": "erreur typique = dispersion de vos mesures autour d'une droite de tendance\nchangement net = supérieur à 2 × √2 × erreur typique",
+  "The √2 is there because a change is the difference of two noisy readings. Beyond that size, chance alone would produce it about 1 time in 20.": "Le √2 est là parce qu'un changement est la différence de deux mesures bruitées. Au-delà de cette taille, le hasard seul le produirait environ 1 fois sur 20.",
+  "It needs 8 readings": "Il faut 8 mesures",
+  "in the last 90 days. With fewer, Bloom doesn't tag a change.": "sur les 90 derniers jours. Avec moins, Bloom n'étiquette pas un changement.",
+  "are judged on the gain in estimated one rep max, against that lift's own noise.": "sont jugés sur le gain de répétition maximale estimée, par rapport au bruit propre à ce mouvement.",
+  "Within your normal range": "Dans votre plage normale",
+  "doesn't mean nothing happened. It means one change alone can't tell it apart from a normal wobble; a trend over weeks can.": "ne veut pas dire que rien ne s'est passé. Cela veut dire qu'un seul changement ne se distingue pas d'une fluctuation normale ; une tendance sur des semaines, si."
 }
