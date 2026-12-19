@@ -204,6 +204,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<FindUserWorkoutTemplatesInput, FindUserWorkoutTemplatesOutput>, FindUserWorkoutTemplates>();
         services.AddScoped<IUseCase<FindWorkoutTemplateByIdInput, FindWorkoutTemplateByIdOutput>, FindWorkoutTemplateById>();
         services.AddScoped<IUseCase<GetUpNextInput, GetUpNextOutput>, GetUpNext>();
+        services.AddScoped<IUseCase<PlanWeekInput, PlanWeekOutput>, PlanWeek>();
         //      LOGS
         services.AddScoped<IUseCase<FindUserLoggedWorkoutsInput, FindUserLoggedWorkoutsOutput>, FindUserLoggedWorkouts>();
         services.AddScoped<IUseCase<FindLoggedWorkoutByIdInput, FindLoggedWorkoutByIdOutput>, FindLoggedWorkoutById>();

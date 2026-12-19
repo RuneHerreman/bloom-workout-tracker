@@ -32,13 +32,17 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   it with the initialize handshake (`McpTestClient`).
 - Errors: the call filter uses `BloomExceptionHandler.Classify`, the table the web API answers with, so the assistant hears
   the app's words; a 404 (not found or not yours) is "Nothing of yours has that id." Add a new exception there, not in `BloomMcp`.
+- `get_up_next` (`GetUpNext`, the dashboard card's answer, #301) and `plan_week` (`PlanWeek`) follow Training science. `plan_week` spreads
+  the sessions still needed for the weekly goal (`User.ActiveDays`, Monday to Sunday) over the days left: each on the earliest day a template's
+  muscles are rested by (noon UTC, or now for today), picked like Up next with the planned sessions counted as trained; low readiness
+  (`GetSessionReadiness`) puts the first one a day later when the week leaves room; an unreachable goal is said plainly. Without a goal
+  (Goals off or `ActiveDays` 0) only the next session **(tested: `PlanWeekTests`)**.
 - `get_readiness` follows Training science (like the readiness card); `what_if` (`ProjectWeight`, #303/#304) follows Nutrition and says when it used the formula.
 - A tool of a module that can be off goes in `BloomMcp.Gated`: hidden and refused. Figures inside a summary follow the
   module and "hide sensitive numbers" settings like the review page does.
 - Answers are compact (summaries first, `get_workout` for the sets) and never carry GPS tracks.
-- `bloom://today` (`TodayResource`) is one resource of what the user stands on today; parts of an off module are null. Four prompts
-  (`CoachPrompts`) only name the tools to use; the meal prompt follows Nutrition. Elicitation for deletes, Up next and widgets
-  wait for the delete tools, Up next and `log_sets` (#288, #297, #287).
+- `bloom://today` (`TodayResource`) is one resource of what the user stands on today, Up next included; parts of an off module are null. Four prompts
+  (`CoachPrompts`) only name the tools to use; the meal prompt follows Nutrition.
 - How to connect a client is on the in-app API reference (`/docs/api`, "AI assistants").
 
 ## Signing in and resetting a password **(tested: `PasswordResetTests`, `PasswordResetApiTests`, `e2e/password-reset.spec.ts`)**

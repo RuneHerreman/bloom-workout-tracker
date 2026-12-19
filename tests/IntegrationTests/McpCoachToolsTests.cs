@@ -372,4 +372,49 @@ public class McpCoachToolsTests(PostgresFixture db)
             Assert.True(refused.GetProperty("isError").GetBoolean(), tool);
         }
     }
+
+    [SkippableFact]
+    public async Task Up_next_gives_the_same_template_as_the_dashboard_and_plan_week_plans_with_it()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var writer = await WithToken(factory, session, "read", "write");
+        await Run(writer, "save_template", new { name = $"Mcp up next {Guid.NewGuid():N}", exercises = new[] { Sets("Squat", 3) } });
+
+        var tool = await Run(writer, "get_up_next", new { });
+        var card = await session.GetFromJsonAsync<JsonElement>("/api/templates/up-next");
+        var plan = await Run(writer, "plan_week", new { });
+
+        var id = tool.GetProperty("next").GetProperty("templateId").GetGuid();
+        Assert.Equal(card.GetProperty("next").GetProperty("templateId").GetGuid(), id);
+        Assert.False(string.IsNullOrEmpty(plan.GetProperty("plan").GetProperty("summary").GetString()));
+        Assert.NotEmpty(plan.GetProperty("plan").GetProperty("sessions").EnumerateArray());
+    }
+
+    [SkippableFact]
+    public async Task Up_next_and_plan_week_follow_the_training_science_module_and_today_leaves_up_next_out()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var session = await SignedIn(factory);
+        using var reader = await WithToken(factory, session, "read");
+        static IEnumerable<string?> Names(JsonElement tools) => tools.GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString());
+        Assert.Contains("plan_week", Names(await Tools(reader)));
+
+        (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { trainingScience = false } })).EnsureSuccessStatusCode();
+        try
+        {
+            var names = Names(await Tools(reader)).ToList();
+            Assert.DoesNotContain("get_up_next", names);
+            Assert.DoesNotContain("plan_week", names);
+            var read = await Call(reader, "resources/read", new { uri = "bloom://today" });
+            var today = JsonElement.Parse(read.GetProperty("contents")[0].GetProperty("text").GetString()!);
+            Assert.Equal(JsonValueKind.Null, today.GetProperty("upNext").ValueKind);
+        }
+        finally
+        {
+            (await session.PatchAsJsonAsync("/api/users/me/preferences", new { modules = new { trainingScience = true } })).EnsureSuccessStatusCode();
+        }
+    }
 }

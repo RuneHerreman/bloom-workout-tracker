@@ -49,6 +49,8 @@ public static class BloomMcp
         ["log_water"] = Nutrition,
         ["delete_food_entry"] = Nutrition,
         ["delete_saved_meal"] = Nutrition,
+        ["get_up_next"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
+        ["plan_week"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_readiness"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_health_metrics"] = ("Health data is turned off in Bloom's settings.", p => p.HealthDataModule),
     };

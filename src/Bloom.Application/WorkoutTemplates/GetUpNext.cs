@@ -107,10 +107,10 @@ public class GetUpNext(
             [.. best.Rested.OrderByDescending(m => m.Sets)], [.. best.Recovering.OrderByDescending(m => m.Sets)]));
     }
 
-    private static string Key(string name) => name.Trim().ToLowerInvariant();
+    internal static string Key(string name) => name.Trim().ToLowerInvariant();
 
     /// <summary>Fractional sets per muscle (tree spelling): every planned set (at least one per exercise) 1 for a main muscle, ½ for a helper.</summary>
-    private static Dictionary<string, double> Weights(WorkoutTemplateData template, IReadOnlyDictionary<Guid, IReadOnlyList<TargetMuscleData>> muscles)
+    internal static Dictionary<string, double> Weights(WorkoutTemplateData template, IReadOnlyDictionary<Guid, IReadOnlyList<TargetMuscleData>> muscles)
     {
         var weights = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         foreach (var exercise in template.TemplateExercises)
