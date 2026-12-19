@@ -2956,6 +2956,7 @@ export interface components {
             energyBalance?: null | boolean;
             recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
             sleepTiming?: null | boolean;
+            peerComparison?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -2979,6 +2980,7 @@ export interface components {
             energyBalance: boolean;
             recoverySpeed: components["schemas"]["RecoverySpeed"];
             sleepTiming: boolean;
+            peerComparison: boolean;
         };
         FoodBody: {
             name: string;

@@ -7,6 +7,7 @@
 .tchart-grid { stroke: var(--chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
 .tchart-axis { fill: var(--ink-muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .tchart-cursor { stroke: var(--ink-muted); stroke-width: 1; shape-rendering: crispEdges; }
+.tchart-refband { fill: var(--chart-1-wash); }
 .tchart-target { stroke: var(--chart-target); stroke-width: 1.25; stroke-dasharray: 5 4; }
 .tchart-line { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .tchart-dashed { stroke-dasharray: 5 4; }

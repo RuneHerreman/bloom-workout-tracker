@@ -8555,6 +8555,12 @@
               "null",
               "boolean"
             ]
+          },
+          "peerComparison": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -8581,7 +8587,8 @@
           "vo2MaxEstimate",
           "energyBalance",
           "recoverySpeed",
-          "sleepTiming"
+          "sleepTiming",
+          "peerComparison"
         ],
         "type": "object",
         "properties": {
@@ -8649,6 +8656,9 @@
             "$ref": "#/components/schemas/RecoverySpeed"
           },
           "sleepTiming": {
+            "type": "boolean"
+          },
+          "peerComparison": {
             "type": "boolean"
           }
         }

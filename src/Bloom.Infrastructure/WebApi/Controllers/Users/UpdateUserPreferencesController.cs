@@ -46,6 +46,7 @@ public static class UpdateUserPreferencesController
             EnergyBalance = b.Feedback?.EnergyBalance,
             RecoverySpeed = b.Feedback?.RecoverySpeed,
             SleepTiming = b.Feedback?.SleepTiming,
+            PeerComparison = b.Feedback?.PeerComparison,
             SessionRpePrompt = b.Prompts?.SessionRpe,
             ReadinessCheckIn = b.Prompts?.ReadinessCheckIn,
             QuickLog = b.LoggingAids?.QuickLog,

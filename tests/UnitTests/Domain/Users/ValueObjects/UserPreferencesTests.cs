@@ -39,6 +39,7 @@ public sealed class UserPreferencesTests
         Assert.False(d.AdjustedWeightSuggestions);
         Assert.False(d.FillHeartRateGaps);
         Assert.False(d.SetHeartRate);
+        Assert.False(d.PeerComparison);
         Assert.Equal((6, 23), (d.FoodTimelineFrom, d.FoodTimelineTo));
     }
 

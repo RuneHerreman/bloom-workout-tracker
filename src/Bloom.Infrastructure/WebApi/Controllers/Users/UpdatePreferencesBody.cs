@@ -49,7 +49,8 @@ public sealed record FeedbackPatch(
     bool? Vo2MaxEstimate = null,
     bool? EnergyBalance = null,
     RecoverySpeed? RecoverySpeed = null,
-    bool? SleepTiming = null);
+    bool? SleepTiming = null,
+    bool? PeerComparison = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(

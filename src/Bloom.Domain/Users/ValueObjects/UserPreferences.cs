@@ -135,6 +135,8 @@ public record UserPreferences : ValueObject
     public RecoverySpeed RecoverySpeed { get; init; } = RecoverySpeed.Normal;
     /// <summary>How regular your sleep is and how far free days drift from workdays (#323). Needs the health data module.</summary>
     public bool SleepTiming { get; init; } = true;
+    /// <summary>Where your numbers sit against people of your age and sex, from published reference tables. Opt-in: not everyone wants to compare.</summary>
+    public bool PeerComparison { get; init; }
 
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
@@ -242,6 +244,7 @@ public record UserPreferences : ValueObject
             Vo2MaxEstimate = changes.Vo2MaxEstimate ?? Vo2MaxEstimate,
             RecoverySpeed = changes.RecoverySpeed ?? RecoverySpeed,
             SleepTiming = changes.SleepTiming ?? SleepTiming,
+            PeerComparison = changes.PeerComparison ?? PeerComparison,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,
