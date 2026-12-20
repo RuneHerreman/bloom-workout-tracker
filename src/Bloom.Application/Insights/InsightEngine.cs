@@ -15,7 +15,11 @@ public enum PredictorKind
 /// <param name="Step">How much more the effect is for; 1 for a group.</param>
 public sealed record Predictor(string Key, PredictorKind Kind, IReadOnlyDictionary<DateOnly, double> ByDay, double Step = 1);
 
-public sealed record Outcome(string Key, IReadOnlyList<PerformanceSeries> Series);
+/// <param name="CountsDays">
+/// Its days count towards <see cref="EngineResult.MostDays"/>, the training days the page says are still needed. False for
+/// the nights (#322): a person with a year of nights and three sessions still needs training days.
+/// </param>
+public sealed record Outcome(string Key, IReadOnlyList<PerformanceSeries> Series, bool CountsDays = true);
 
 /// <summary>An effect that passed every check. Effect, Low and High are differences in ln performance.</summary>
 /// <param name="Low">Bottom of the 90% confidence interval.</param>
@@ -57,6 +61,12 @@ public static class InsightEngine
     /// as insights are worked out again every week and each time is another chance for a fluke (#247).
     /// </summary>
     public const double FalseDiscoveryRate = 0.05;
+    /// <summary>
+    /// The rate for the nights (#322), stricter as they're daily: two weeks in a row then share nearly all of their data, so
+    /// asking for them again protects little. A year of weekly looks at 0.05 with two weeks in a row fooled 15% of simulated
+    /// people, at 0.03 9%, at 0.02 5% (`InsightEngineTests`).
+    /// </summary>
+    public const double NightFalseDiscoveryRate = 0.02;
     /// <summary>The smallest worthwhile change, in within-person SDs of the outcome.</summary>
     public const double SwcFactor = 0.2;
 
@@ -108,7 +118,7 @@ public static class InsightEngine
             foreach (var predictor in predictors)
             {
                 var days = Residuals(outcome, predictor, adjustment, weekdays, out var used);
-                mostDays = Math.Max(mostDays, days.Count);
+                if (outcome.CountsDays) mostDays = Math.Max(mostDays, days.Count);
                 if (Regress(outcome, predictor, days, used) is { } fit) fits.Add(fit);
             }
 
@@ -126,6 +136,11 @@ public static class InsightEngine
             .ToList();
         return new EngineResult(found, fits.Count, mostDays, detectable);
     }
+
+    /// <summary>Two engine runs as one: what each found and tested.</summary>
+    public static EngineResult Combine(EngineResult a, EngineResult b) => new(
+        a.Associations.Concat(b.Associations).OrderBy(x => x.PValue).ToList(), a.Tested + b.Tested, Math.Max(a.MostDays, b.MostDays),
+        a.Detectable is null && b.Detectable is null ? null : (IReadOnlyList<DetectableEffect>)[.. a.Detectable ?? [], .. b.Detectable ?? []]);
 
     /// <summary>
     /// The smallest slope that is found with <see cref="Power"/>. With k = z(1 − α/2) + z(power) it is k × noise / Sxx, where

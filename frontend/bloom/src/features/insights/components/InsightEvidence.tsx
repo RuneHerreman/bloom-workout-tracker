@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Overlay from "../../../components/general/OverlayComponent.tsx";
 import type { InsightData } from "../api.ts";
-import { CAVEAT, evidence, EXPLANATION, groups, headline, inGroup, outcomeAxis, predictorText, signedValue, standingText, tooBigText } from "../insightText.ts";
+import { CAVEAT, evidence, explanation, groups, headline, inGroup, isNight, outcomeAxis, predictorText, signedValue, standingText, tooBigText } from "../insightText.ts";
 import { locale } from "../../../i18n/index.ts";
 import {t} from "../../../i18n/index.ts";
 import "../../../components/ui/ui.css";
@@ -28,7 +28,7 @@ function InsightEvidence({ insight: i, onClose }: { insight: InsightData; onClos
                         </div>
                     ))}
                 </dl>
-                <p className="insight-evidence-text">{EXPLANATION}</p>
+                <p className="insight-evidence-text">{explanation(i)}</p>
                 <p className="insight-evidence-text">{standingText(i)}</p>
                 {i.exaggeration != null && <p className="insight-evidence-text">{tooBigText(i)}</p>}
                 <p className="insight-evidence-text">{CAVEAT}</p>
@@ -58,9 +58,12 @@ function EvidenceChart({ insight: i }: { insight: InsightData }) {
     const slope = grouped ? 0 : i.effect / i.step!;
     // Where the line leaves the chart, at the top or at the side.
     const xEnd = Math.min(xMax, slope === 0 ? xMax : yMax / Math.abs(slope));
+    const night = isNight(i);
     const label = grouped
-        ? t("{value}: {more} against {value2}, one dot per training day.", { value: outcomeAxis(i), more: text.more, value2: text.less.toLowerCase() })
-        : t("{value}, against {value2}, one dot per training day.", { value: outcomeAxis(i), value2: text.axis!.toLowerCase() });
+        ? night ? t("{value}: {more} against {value2}, one dot per night.", { value: outcomeAxis(i), more: text.more, value2: text.less.toLowerCase() })
+            : t("{value}: {more} against {value2}, one dot per training day.", { value: outcomeAxis(i), more: text.more, value2: text.less.toLowerCase() })
+        : night ? t("{value}, against {value2}, one dot per night.", { value: outcomeAxis(i), value2: text.axis!.toLowerCase() })
+            : t("{value}, against {value2}, one dot per training day.", { value: outcomeAxis(i), value2: text.axis!.toLowerCase() });
 
     return (
         <figure className="insight-chart">

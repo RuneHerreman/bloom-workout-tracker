@@ -650,6 +650,123 @@ public sealed class InsightEngineTests(ITestOutputHelper output)
         if (gap > 0) Assert.True(perLift.Covered < 0.1, $"{perLift.Covered:P0} covered per lift");
     }
 
+    // ── The nights (#322) ──
+
+    private static readonly double EightPercentPer20G = Math.Log(0.92) / 2;
+
+    /// <summary>
+    /// One made-up person's year of nights: ln RMSSD that drifts and carries over from night to night, with five things from the
+    /// day before: alcohol (more at the weekend), caffeine in the afternoon, hours since the last meal, a late session and steps.
+    /// </summary>
+    /// <param name="AlcoholEffect">ln RMSSD per 10 g of alcohol.</param>
+    /// <param name="LoadDrives">Hard weeks bring late sessions, more alcohol and a lower HRV, with no effect of those on it.</param>
+    private sealed record Sleeper(double AlcoholEffect = 0, bool LoadDrives = false)
+    {
+        public (Outcome Hrv, List<Predictor> Predictors, Predictor Load) Data(int seed)
+        {
+            var random = new Random(seed);
+            double Normal() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            var dates = Enumerable.Range(0, 364).Select(i => Start.AddDays(i)).ToList();
+            double hardness = 0, noise = 0;
+            var load = dates.ToDictionary(d => d, _ => hardness = 0.9 * hardness + Normal() * 0.4);
+            var alcohol = dates.ToDictionary(d => d, d =>
+                random.NextDouble() < (d.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday ? 0.6 : 0.2) + (LoadDrives ? 0.15 * load[d] : 0) ? 10.0 + random.Next(0, 6) * 10 : 0);
+            var late = dates.ToDictionary(d => d, d => random.NextDouble() < 0.3 + (LoadDrives ? 0.25 * load[d] : 0) ? 1d : 0);
+            var hrv = dates.ToDictionary(d => d, d =>
+                4.1 + 0.1 * Math.Sin(d.DayNumber / 40.0) + AlcoholEffect * alcohol[d] / 10 - (LoadDrives ? 0.05 * load[d] : 0) + (noise = 0.5 * noise + Normal() * 0.07));
+            List<Predictor> predictors =
+            [
+                new(NightInsights_Alcohol, PredictorKind.Slope, alcohol, 10),
+                new("CaffeineAfternoon", PredictorKind.Slope, dates.ToDictionary(d => d, _ => Math.Max(0, 60 + Normal() * 60)), 100),
+                new("HoursSinceLastMeal", PredictorKind.Slope, dates.ToDictionary(d => d, _ => Math.Clamp(3 + Normal(), 0.5, 8)), 1),
+                new("SessionBeforeBed", PredictorKind.Grouped, late),
+                new("StepsDayBefore", PredictorKind.Slope, dates.ToDictionary(d => d, _ => 8000 + Normal() * 2500), 2000),
+            ];
+            return (new Outcome("NightHrv", [new PerformanceSeries(hrv)], false), predictors, new Predictor("TrainingFatigue", PredictorKind.Slope, load));
+        }
+
+        public EngineResult Run(int seed, bool adjust = true, double rate = InsightEngine.NightFalseDiscoveryRate)
+        {
+            var (outcome, predictors, load) = Data(seed);
+            return InsightEngine.Find([(outcome, predictors)], rate, adjust ? load : null);
+        }
+
+        /// <summary>What's shown at each weekly look of a year, with only the data from before it.</summary>
+        public IEnumerable<EngineResult> Weekly(int seed, double rate = InsightEngine.NightFalseDiscoveryRate)
+        {
+            var (outcome, predictors, load) = Data(seed);
+            for (var week = 5; week <= 52; week++)
+            {
+                var monday = Start.AddDays(7 * week);
+                Dictionary<DateOnly, double> Before(IReadOnlyDictionary<DateOnly, double> byDay) => byDay.Where(d => d.Key < monday).ToDictionary();
+                yield return InsightEngine.Find([(
+                    outcome with { Series = [new PerformanceSeries(Before(outcome.Series[0].LnByDay))] },
+                    [.. predictors.Select(p => p with { ByDay = Before(p.ByDay) })])], rate, load with { ByDay = Before(load.ByDay) });
+            }
+        }
+    }
+
+    private const string NightInsights_Alcohol = "AlcoholDayBefore";
+
+    [Fact]
+    public void Without_a_link_to_the_nights_fewer_than_1_in_10_people_get_an_insight_in_a_year_of_weekly_looks()
+    {
+        // Two weeks in a row, as what is shown (an early sign).
+        var fooled = Enumerable.Range(0, 300).AsParallel().Count(seed =>
+        {
+            EngineResult? last = null;
+            foreach (var week in new Sleeper().Weekly(seed))
+            {
+                if (last is not null && InsightEngine.Confirmed(week, last).Associations.Count > 0) return true;
+                last = week;
+            }
+            return false;
+        });
+        output.WriteLine($"fooled about the nights: {fooled} of 300");
+        Assert.True(fooled < 30, $"{fooled} of 300");
+    }
+
+    [Fact]
+    public void A_year_of_nights_without_a_link_fools_fewer_than_1_in_10_at_one_look()
+    {
+        var fooled = Enumerable.Range(0, 400).AsParallel().Count(seed => new Sleeper().Run(seed).Associations.Count > 0);
+        output.WriteLine($"fooled at one look: {fooled} of 400");
+        Assert.True(fooled < 40, $"{fooled} of 400");
+    }
+
+    [Fact]
+    public void Eight_percent_lower_HRV_for_20_g_of_alcohol_is_found_and_covered()
+    {
+        var found = Enumerable.Range(0, 300).AsParallel().Select(seed => new Sleeper(EightPercentPer20G).Run(seed))
+            .SelectMany(r => r.Associations.Where(a => a.Predictor == NightInsights_Alcohol)).ToList();
+
+        Assert.True(found.Count > 270, $"found {found.Count} of 300");
+        var covered = found.Count(a => a.Low <= EightPercentPer20G && EightPercentPer20G <= a.High) / (double)found.Count;
+        output.WriteLine($"found {found.Count} of 300, {covered:P0} covered");
+        Assert.True(covered >= 0.85, $"{covered:P0} of the intervals contain the effect");
+        Assert.All(found, a => Assert.True(a.Effect < 0));
+    }
+
+    [Fact]
+    public void Hard_weeks_that_bring_late_sessions_and_a_lower_HRV_are_a_link_only_with_the_load_left_in()
+    {
+        bool SeesLate(EngineResult r) => r.Associations.Any(a => a.Predictor is "SessionBeforeBed" or NightInsights_Alcohol);
+        var people = Enumerable.Range(0, 300).AsParallel().Select(seed => (Adjusted: new Sleeper(LoadDrives: true).Run(seed), Plain: new Sleeper(LoadDrives: true).Run(seed, adjust: false))).ToList();
+        var (adjusted, plain) = (people.Count(p => SeesLate(p.Adjusted)) / 300.0, people.Count(p => SeesLate(p.Plain)) / 300.0);
+        output.WriteLine($"fooled: {plain:P1} without the load, {adjusted:P1} with it");
+
+        Assert.True(plain > 0.1, $"{plain:P1} fooled without adjusting: the simulation shows no problem");
+        Assert.True(adjusted <= 0.1, $"{adjusted:P1} fooled");
+    }
+
+    [Fact]
+    public void The_nights_do_not_count_as_training_days()
+    {
+        var (outcome, predictors, _) = new Sleeper().Data(1);
+        Assert.Equal(0, InsightEngine.Find([(outcome, predictors)]).MostDays);
+        Assert.True(InsightEngine.Find([(outcome with { CountsDays = true }, predictors)]).MostDays > 300);
+    }
+
     [Fact]
     public void The_same_data_gives_the_same_insights() =>
         Assert.Equivalent(new Person(Effect: FourPercent).Run(5).Associations, new Person(Effect: FourPercent).Run(5).Associations, strict: true);

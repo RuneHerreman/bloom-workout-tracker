@@ -35,26 +35,41 @@ const PREDICTORS: Record<string, (step: number | null) => PredictorText> = {
     ProteinWeek: step => ({ when: t("With {value} g per kg more protein a day over the week before", { value: num(step ?? 0.2) }), more: t("More protein than usual"), less: t("Less protein"), axis: t("Protein over the week before compared with your usual, in g per kg") }),
     DeficitWeek: () => ({ when: t("After a week of eating below your expenditure"), more: t("After a week in a deficit"), less: t("Other days"), axis: null }),
     Temperature: step => ({ when: t("With runs that felt {value} °C warmer", { value: num(step ?? 5) }), more: t("Warmer than usual"), less: t("Cooler"), axis: t("How warm it felt compared with your usual, in °C") }),
+    AlcoholDayBefore: step => ({ when: t("With {value} g more alcohol the day before", { value: num(step ?? 10) }), more: t("More alcohol than usual"), less: t("Less alcohol"), axis: t("Alcohol the day before compared with your usual, in grams") }),
+    CaffeineAfternoon: step => ({ when: t("With {value} mg more caffeine after 14:00 the day before", { value: num(step ?? 100) }), more: t("More caffeine than usual"), less: t("Less caffeine"), axis: t("Caffeine after 14:00 compared with your usual, in mg") }),
+    HoursSinceLastMeal: () => ({ when: t("With each extra hour between your last food entry and falling asleep"), more: t("Longer since your last meal than usual"), less: t("Shorter"), axis: t("Hours from your last food entry to sleep, compared with your usual") }),
+    SessionBeforeBed: () => ({ when: t("On days a session ended within 3 hours of falling asleep"), more: t("Session within 3 hours of bed"), less: t("Other days"), axis: null }),
+    StepsDayBefore: step => ({ when: t("With {value} more steps the day before", { value: num(step ?? 2000) }), more: t("More steps than usual"), less: t("Fewer steps"), axis: t("Steps the day before compared with your usual") }),
     TrainingFatigue: step => ({ when: t("With training fatigue {value} points higher", { value: num(step ?? 1) }), more: t("More fatigue than usual"), less: t("Less fatigue"), axis: t("Training fatigue compared with your usual") }),
 };
 
 const num = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
 const running = (i: InsightData) => i.outcome === "RunningPace";
+/** A night's HRV, resting heart rate or sleep (#322): the unit is the night, not the training day. */
+export const isNight = (i: { outcome: string }) => i.outcome === "NightHrv" || i.outcome === "NightRestingHr" || i.outcome === "NightSleep";
 const unit = (i: InsightData) => (running(i) ? " s/km" : "%");
 
 /** Whether this version of the app has words for it. */
-export const knows = (i: InsightData) => i.predictor in PREDICTORS && (running(i) || i.outcome === "Strength" || i.outcome === "Volume");
+export const knows = (i: InsightData) => i.predictor in PREDICTORS && (running(i) || isNight(i) || i.outcome === "Strength" || i.outcome === "Volume");
 export const predictorText = (i: InsightData) => PREDICTORS[i.predictor](i.step);
 
 /** "On days with HRV above your normal, your lifts were 4% stronger." */
 export function headline(i: InsightData): string {
     const size = `${num(Math.abs(i.effect))}${unit(i)}`;
-    const what = running(i)
+    const what = isNight(i) ? nightWhat(i, size) : running(i)
         ? t("you ran {size} {value} at the same heart rate", { size, value: i.better ? t("faster") : t("slower") })
         : i.outcome === "Volume"
             ? t("your lifts had {size} {value} volume", { size, value: i.better ? t("more") : t("less") })
             : t("your lifts were {size} {value}", { size, value: i.better ? t("stronger") : t("weaker") });
     return t("{when}, {what} on average.", { when: predictorText(i).when, what });
+}
+
+/** "your HRV that night was 8% lower" */
+function nightWhat(i: InsightData, size: string): string {
+    const up = i.effect > 0;
+    if (i.outcome === "NightHrv") return t("your HRV that night was {size} {value}", { size, value: up ? t("higher") : t("lower") });
+    if (i.outcome === "NightRestingHr") return t("your resting heart rate that night was {size} {value}", { size, value: up ? t("higher") : t("lower") });
+    return t("you slept {size} {value} that night", { size, value: up ? t("longer") : t("shorter") });
 }
 
 /** "Early sign" or "Steady": how many weeks in a row it stood out. */
@@ -75,6 +90,10 @@ export function tooBigText(i: InsightData): string | null {
 /** "Early sign · 90% interval 2.1 to 5.8% stronger · 60 training days" */
 export function evidence(i: InsightData): string {
     const [from, to] = [Math.abs(i.low), Math.abs(i.high)].sort((a, b) => a - b);
+    if (isNight(i)) {
+        const word = i.outcome === "NightSleep" ? (i.effect > 0 ? t("longer") : t("shorter")) : i.effect > 0 ? t("higher") : t("lower");
+        return t("{standing} · 90% interval {value} to {value2}{value3} {word} · {days} nights", { standing: standing(i), value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
+    }
     const word = running(i) ? (i.better ? t("faster") : t("slower"))
         : i.outcome === "Volume" ? (i.better ? t("more volume") : t("less volume")) : i.better ? t("stronger") : t("weaker");
     return t("{standing} · 90% interval {value} to {value2}{value3} {word} · {days} training days", { standing: standing(i), value: num(from), value2: num(to), value3: unit(i), word, days: i.days });
@@ -86,10 +105,12 @@ export function detectableText(d: DetectableInsight): string {
     return t("{when}: about {size}", { when: PREDICTORS[d.predictor](d.step).when, size });
 }
 
-export const knowsDetectable = (d: DetectableInsight) => d.predictor in PREDICTORS && (d.outcome === "RunningPace" || d.outcome === "Strength");
+export const knowsDetectable = (d: DetectableInsight) => d.predictor in PREDICTORS && (d.outcome === "RunningPace" || d.outcome === "Strength" || isNight(d));
 
 export const outcomeAxis = (i: InsightData) =>
-    running(i) ? t("Pace compared with your trend, in s/km (lower is faster)")
+    i.outcome === "NightHrv" ? t("HRV compared with your trend, in %")
+        : i.outcome === "NightRestingHr" ? t("Resting heart rate compared with your trend, in %")
+            : i.outcome === "NightSleep" ? t("Sleep compared with your trend, in %") : running(i) ? t("Pace compared with your trend, in s/km (lower is faster)")
         : i.outcome === "Volume" ? t("Volume compared with your trend, in %") : t("Strength compared with your trend, in %");
 
 /** A day's value: "+2.1%", "−4 s/km". */
@@ -97,6 +118,10 @@ export const signedValue = (i: InsightData, v: number) => `${v < 0 ? "−" : "+"
 
 export const EXPLANATION = t("Each dot is one training day, compared with your own trend of the weeks around it, so your progress over time doesn't count. ")
     + t("Bloom only shows what stands out from chance after everything it looked at.");
+export const NIGHT_EXPLANATION = t("Each dot is one night, compared with your own trend of the weeks around it, so slow changes in your HRV, heart rate or sleep don't count. ")
+    + t("Bloom only shows what stands out from chance after everything it looked at.");
+/** What the dots are, for this insight. */
+export const explanation = (i: InsightData) => isNight(i) ? NIGHT_EXPLANATION : EXPLANATION;
 export const CAVEAT = t("This is an association in your own data. Other things that changed at the same time may explain it.");
 
 export interface GroupStats { label: string; days: number; q1: number; median: number; q3: number }

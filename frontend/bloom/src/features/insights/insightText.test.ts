@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { InsightData } from "./api.ts";
-import { CAVEAT, detectableText, evidence, EXPLANATION, groups, headline, knows, outcomeAxis, predictorText, tooBigText, workoutNote } from "./insightText.ts";
+import { CAVEAT, detectableText, evidence, EXPLANATION, explanation, groups, headline, knows, outcomeAxis, predictorText, tooBigText, workoutNote } from "./insightText.ts";
 
 const insight = (o: Partial<InsightData> = {}): InsightData => ({
     outcome: "Strength", predictor: "LaterThanUsual", effect: 4, low: 2.1, high: 5.8, unit: "Percent", better: true, step: null, stepUnit: null,
     days: 60, groupDays: 24, from: "2026-06-01", to: "2026-12-10", method: "insights-strength", topic: "Hrv", useful: null,
     points: [{ date: "2026-12-01", x: 1, y: 3 }, { date: "2026-12-04", x: 1, y: 1 }, { date: "2026-12-07", x: 0, y: -1 }], weeks: 8, steady: true, exaggeration: null, ...o,
 });
+
+const NIGHT_PREDICTORS = ["AlcoholDayBefore", "CaffeineAfternoon", "HoursSinceLastMeal", "SessionBeforeBed", "StepsDayBefore"];
+const NIGHTS = ["NightHrv", "NightRestingHr", "NightSleep"];
 
 const PREDICTORS = ["HrvVsNormal", "RestingHrVsNormal", "SleepLastNight", "SleepThreeNights", "CheckInFatigue", "CheckInSleepQuality",
     "CheckInSoreness", "CheckInStress", "CheckInMood", "TrainingFatigue", "SessionReadinessLow", "LaterThanUsual", "Temperature"];
@@ -30,6 +33,20 @@ describe("insight copy", () => {
             .toBe("With HRV over the week 6% higher against your normal, your lifts were 4% stronger on average.");
         expect(headline(insight({ predictor: "RestingHrVsNormal", step: 2, stepUnit: "Bpm", effect: -3, better: false })))
             .toBe("With resting heart rate over the week 2 bpm higher against your normal, your lifts were 3% weaker on average.");
+    });
+    it("says what went with the night, in the night's own words", () => {
+        const alcohol = insight({ outcome: "NightHrv", predictor: "AlcoholDayBefore", effect: -4.1, low: -6, high: -2, step: 10, stepUnit: "Grams", days: 160, groupDays: null, method: "insights-night-hrv", topic: "Nutrition", better: false });
+        expect(headline(alcohol)).toBe("With 10 g more alcohol the day before, your HRV that night was 4.1% lower on average.");
+        expect(evidence(alcohol)).toBe("Steady · 90% interval 2 to 6% lower · 160 nights");
+        expect(outcomeAxis(alcohol)).toBe("HRV compared with your trend, in %");
+        expect(explanation(alcohol)).toContain("Each dot is one night");
+        expect(explanation(insight())).toBe(EXPLANATION);
+        expect(headline(insight({ outcome: "NightRestingHr", predictor: "SessionBeforeBed", effect: 2, better: false })))
+            .toBe("On days a session ended within 3 hours of falling asleep, your resting heart rate that night was 2% higher on average.");
+        expect(headline(insight({ outcome: "NightSleep", predictor: "CaffeineAfternoon", effect: -3, step: 100, stepUnit: "Milligrams", better: false })))
+            .toBe("With 100 mg more caffeine after 14:00 the day before, you slept 3% shorter that night on average.");
+        expect(detectableText({ outcome: "NightHrv", predictor: "StepsDayBefore", effect: 3, unit: "Percent", step: 2000, stepUnit: "Steps", topic: null }))
+            .toBe("With 2,000 more steps the day before: about ±3%");
     });
     it("leaves out what it has no words for", () => {
         expect(knows(insight({ predictor: "Moon" }))).toBe(false);
@@ -57,6 +74,14 @@ describe("insight copy", () => {
             expect(knows(i), predictor).toBe(true);
             const t = predictorText(i);
             copy.push(headline(i), evidence(i), outcomeAxis(i), t.more, t.less, t.axis ?? "");
+        }
+        copy.push(explanation(insight({ outcome: "NightHrv" })));
+        for (const predictor of NIGHT_PREDICTORS) for (const outcome of NIGHTS) for (const effect of [3, -3]) {
+            const i = insight({ predictor, outcome, effect, better: effect > 0, step: 1 });
+            expect(knows(i), predictor).toBe(true);
+            const t = predictorText(i);
+            copy.push(headline(i), evidence(i), outcomeAxis(i), t.more, t.less, t.axis ?? "");
+            copy.push(detectableText({ outcome, predictor, effect: 3, unit: "Percent", step: 1, stepUnit: null, topic: null }));
         }
         for (const predictor of PREDICTORS) for (const outcome of ["Strength", "RunningPace"])
             copy.push(detectableText({ outcome, predictor, effect: 3, unit: "Percent", step: 1, stepUnit: null, topic: null }));

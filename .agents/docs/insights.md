@@ -71,6 +71,22 @@ Worked out on request, nothing stored but what people say about an insight (`Ins
   Benjamini–Hochberg threshold applied (Zhong and Prentice 2008); `InsightData.Exaggeration` = z / δ from 1.25, capped at 3, else null.
   Only a sentence in "How do we know?" (`tooBigText`); the number shown isn't shrunk. Simulated (`FixedWeek`): a real 0.5%/h sleep
   link shown is flagged for 70%, 1.5%/h for 0%.
+- **The nights** (#322, `NightInsights.cs`, tested by `InsightEngineTests` "nights" and `GetNightInsightsTests`): outcomes `NightHrv`,
+  `NightRestingHr`, `NightSleep` (ln RMSSD, ln resting HR, ln minutes asleep, one per night, dated by the wake-up date; a sleep ending after noon is
+  a nap), against what the day before held, chosen in advance: `AlcoholDayBefore` (10 g), `CaffeineAfternoon` (caffeine eaten from 14:00, 100 mg),
+  `HoursSinceLastMeal` (last food entry to falling asleep, entries after midnight on the morning's own day count), `SessionBeforeBed` (grouped:
+  a session ended within 3 h before falling asleep) and `StepsDayBefore` (2,000). Needs Health data; food predictors need Nutrition on and not
+  muted, only **complete** food days, and the times only on days where every entry has one (not midnight, on its own day); alcohol and caffeine
+  need 8 days with and 8 without. Outcomes follow the Hrv (HRV, resting HR) and Sleep topics, predictors their own (food: Nutrition,
+  session: Load, steps: none). The unit is the night, so `Outcome.CountsDays` is false: nights never count towards the training days the page asks for.
+  Training fatigue (the evening's, so the day's own session included) is adjusted for like for lifts, over the nights too: in simulation, hard weeks
+  bringing late sessions, alcohol and a lower HRV fooled 24% without it, 0.3% with it.
+  **Own family at q = 0.02** (`InsightEngine.NightFalseDiscoveryRate`, `Combine`): daily data makes two weeks in a row share nearly all their data, so the
+  early sign protects little. A year of weekly looks with two weeks in a row at q = 0.05 fooled 15% of simulated people (a single look 4.5%), at 0.03 9%,
+  at 0.02 5.7%. A real 8% lower HRV per 20 g of alcohol was found for 300 of 300 with 91% coverage. Change neither without the simulation.
+  Shown on `/insights/sleep`, `/hrv` and `/resting-hr` (`InsightNotes outcomes`), never on a page without an outcome filter (`useInsights.matches`);
+  one insight per night outcome *and predictor* (`OnePerTopic`), as these predictors don't say the same. Methods: `insights-night-hrv`,
+  `-resting-hr`, `-sleep`. Not sleep stages (wearables measure them poorly, #318).
 - Off topics (`MutedInsightTopics`) and modules aren't tested at all, which also leaves the others more power.
 
 ## Showing them (#91) **(tested: `InsightFeedbackTests`, `InsightFeedbackApiTests`, `insightText.test.ts`, `e2e/insights.spec.ts`)**

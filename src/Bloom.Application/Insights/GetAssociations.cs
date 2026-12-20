@@ -42,11 +42,11 @@ public sealed record DetectableInsight(
     string Outcome, string Predictor, double Effect, string Unit, double? Step, string? StepUnit, InsightTopic? Topic);
 
 /// <summary>Something that goes together with how this person performs; not necessarily its cause.</summary>
-/// <param name="Outcome">Strength, Volume or RunningPace.</param>
+/// <param name="Outcome">Strength, Volume, RunningPace, or a night: NightHrv, NightRestingHr or NightSleep (#322).</param>
 /// <param name="Predictor">
 /// HrvVsNormal, RestingHrVsNormal, SleepLastNight, SleepThreeNights, CheckInFatigue, CheckInSleepQuality,
 /// CheckInSoreness, CheckInStress, CheckInMood, Temperature (runs only), TrainingFatigue, SessionReadinessLow, LaterThanUsual, CarbsDayBefore, KcalDayBefore, ProteinWeek or
-/// DeficitWeek.
+/// DeficitWeek; for the nights AlcoholDayBefore, CaffeineAfternoon, HoursSinceLastMeal, SessionBeforeBed or StepsDayBefore.
 /// </param>
 /// <param name="Effect">How much the outcome differs, in <see cref="Unit"/>.</param>
 /// <param name="Low">Bottom of the 90% confidence interval.</param>
@@ -54,7 +54,7 @@ public sealed record DetectableInsight(
 /// <param name="Unit">Percent (of the estimated one rep max) or SecondsPerKm (negative is faster).</param>
 /// <param name="Better">The effect is an improvement.</param>
 /// <param name="Step">What the effect is for: this much more of the predictor; null when it compares two groups of days.</param>
-/// <param name="StepUnit">Percent (HRV), Bpm, Hours, Points, Load, Grams, Kcal, GramsPerKg or Degrees; null when it compares two groups of days.</param>
+/// <param name="StepUnit">Percent (HRV), Bpm, Hours, Points, Load, Grams, Milligrams, Steps, Kcal, GramsPerKg or Degrees; null when it compares two groups of days.</param>
 /// <param name="Days">Training days it's based on.</param>
 /// <param name="GroupDays">How many of those the predictor is true for; null without groups.</param>
 /// <param name="From">The first of those days.</param>
@@ -183,6 +183,8 @@ public class GetAssociations(
             .Where(s => s.Day <= to).ToList();
         var zone = LocalDays.ZoneOf(user);
         var runs = effort is null ? [] : await Runs(user.Id, from, to, zone, ct);
+        // Where a session ended, for the nights: before heart rates are required of the runs.
+        var sessionEnds = SessionEnds(sets, runs);
         var runDays = runs.Select(r => LocalDays.Of(r.StartedAt, zone)).Distinct().Count();
         // Without both heart rates there is no telling a fitter run from a harder one: no running insights.
         if (effort is not { Known: true }) runs = [];
@@ -191,7 +193,8 @@ public class GetAssociations(
         Outcome running = new(RunningPace, RunningSeries(runs, zone, effort));
         var liftedAt = sets.Where(s => s.Type != ExerciseType.Cardio).Select(s => LocalDays.ToLocal(s.LoggedAt, zone));
         var days = strength.Series.Concat(running.Series).SelectMany(s => s.LnByDay.Keys).ToHashSet();
-        var fatigue = days.Count == 0 ? [] : await Fatigue(days, from, to, ct);
+        var (night, nightPredictors, nightDates) = await Nights(user, sessionEnds, zone, from, to, ct);
+        var fatigue = days.Count == 0 && nightDates.Count == 0 ? [] : await Fatigue([.. days, .. nightDates], from, to, ct);
         var shared = days.Count == 0 ? [] : await Predictors(user, days, fatigue, from, to, ct);
 
         var food = days.Count > 0 && p.NutritionModule && !p.MutedInsightTopics.Contains(InsightTopic.Nutrition)
@@ -216,10 +219,33 @@ public class GetAssociations(
             (volume, [.. food.Where(f => f.Key != NutritionPredictors.ProteinWeek)]),
         ];
         if (low is not null) questions.Add((new Outcome(Strength, StrengthSeries(sets.Where(s => rirLogged.Contains(s.ExerciseId)))), [low]));
-        var result = InsightEngine.Find(questions, adjustment: fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue));
+        var load = fatigue.Count == 0 ? null : new Predictor("TrainingFatigue", PredictorKind.Slope, fatigue);
+        // The nights are their own family at a stricter rate (see NightFalseDiscoveryRate).
+        var result = InsightEngine.Find(questions, adjustment: load);
+        if (night.Count > 0) result = InsightEngine.Combine(result, InsightEngine.Find(night, InsightEngine.NightFalseDiscoveryRate, load));
 
         var pace = runs.Count == 0 ? 0 : Median(runs.Select(r => r.MovingSeconds!.Value / (r.DistanceM / 1000)));
-        return (result, [.. shared, .. food, .. heat], pace, runDays);
+        return (result, [.. shared, .. food, .. heat, .. nightPredictors], pace, runDays);
+    }
+
+    /// <summary>When each session ended (UTC): the last set of a workout plus how long it took, and a run's start plus its moving time.</summary>
+    private static List<DateTime> SessionEnds(IEnumerable<TrainingSetData> sets, IEnumerable<RouteEffort> runs) =>
+    [
+        .. sets.GroupBy(s => s.WorkoutId).Select(w => w.Max(s => s.LoggedAt + (s.Duration ?? TimeSpan.Zero))),
+        .. runs.Where(r => r.MovingSeconds is not null).Select(r => r.StartedAt.AddSeconds(r.MovingSeconds!.Value)),
+    ];
+
+    /// <summary>The nights as outcomes (#322), with the predictors for them and the dates they cover; nothing without Health data.</summary>
+    private async Task<(List<(Outcome, List<Predictor>)> Questions, List<Predictor> Predictors, HashSet<DateOnly> Dates)> Nights(
+        User user, List<DateTime> sessionEnds, TimeZoneInfo zone, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var p = user.Preferences;
+        var muted = p.MutedInsightTopics;
+        var (hrvOn, sleepOn) = (!muted.Contains(InsightTopic.Hrv), !muted.Contains(InsightTopic.Sleep));
+        if (!p.HealthDataModule || !(hrvOn || sleepOn)) return ([], [], []);
+        var food = p.NutritionModule && !muted.Contains(InsightTopic.Nutrition);
+        var data = await NightInsights.Load(uow, user, from, to, food, sessionEnds, ct);
+        return NightInsights.Questions(data, zone, food, !muted.Contains(InsightTopic.Load), hrvOn, sleepOn);
     }
 
     /// <summary>
@@ -227,7 +253,8 @@ public class GetAssociations(
     /// lowest p-value per outcome and topic (#250). All were tested, so the false discovery rate stays as it was.
     /// </summary>
     internal static IEnumerable<Association> OnePerTopic(IEnumerable<Association> found) =>
-        found.GroupBy(a => (a.Outcome, Topic: Topics[a.Predictor]?.ToString() ?? a.Predictor)).Select(g => g.MinBy(a => a.PValue)!).OrderBy(a => a.PValue);
+        // The night's predictors don't say the same: alcohol and caffeine are each shown (#322).
+        found.GroupBy(a => (a.Outcome, Topic: NightInsights.IsNight(a.Outcome) ? a.Predictor : Topics[a.Predictor]?.ToString() ?? a.Predictor)).Select(g => g.MinBy(a => a.PValue)!).OrderBy(a => a.PValue);
 
     private static List<InsightData> WithFeedback(IEnumerable<InsightData> insights, IReadOnlyList<InsightFeedback> feedback) =>
         [.. insights
@@ -256,9 +283,15 @@ public class GetAssociations(
         [NutritionPredictors.KcalDayBefore] = InsightTopic.Nutrition,
         [NutritionPredictors.ProteinWeek] = InsightTopic.Nutrition,
         [NutritionPredictors.DeficitWeek] = InsightTopic.Nutrition,
+        [NightInsights.Alcohol] = InsightTopic.Nutrition,
+        [NightInsights.Caffeine] = InsightTopic.Nutrition,
+        [NightInsights.LastMeal] = InsightTopic.Nutrition,
+        [NightInsights.LateSession] = InsightTopic.Load,
+        [NightInsights.Steps] = null,
     };
 
-    internal static bool IsInsight(string outcome, string predictor) => outcome is Strength or RunningPace or Volume && Topics.ContainsKey(predictor);
+    internal static bool IsInsight(string outcome, string predictor) =>
+        (outcome is Strength or RunningPace or Volume || NightInsights.IsNight(outcome)) && Topics.ContainsKey(predictor);
 
     // ── Performance ──
 
@@ -505,9 +538,12 @@ public class GetAssociations(
         var (effect, low, high) = running
             ? (Pace(a.Effect), Pace(a.High), Pace(a.Low))
             : (Percent(a.Effect), Percent(a.Low), Percent(a.High));
-        return new InsightData(a.Outcome, a.Predictor, effect, low, high, running ? "SecondsPerKm" : "Percent", a.Effect > 0,
+        // A lower resting heart rate is the better night.
+        var better = a.Outcome == NightInsights.RestingHr ? a.Effect < 0 : a.Effect > 0;
+        return new InsightData(a.Outcome, a.Predictor, effect, low, high, running ? "SecondsPerKm" : "Percent", better,
             slope?.Step, slope is null ? null : StepUnit(slope.Key),
-            a.Days, a.GroupDays, a.From, a.To, running ? RunningMethod : a.Outcome == Volume ? VolumeMethod : StrengthMethod,
+            a.Days, a.GroupDays, a.From, a.To,
+            NightInsights.IsNight(a.Outcome) ? NightInsights.MethodOf(a.Outcome) : running ? RunningMethod : a.Outcome == Volume ? VolumeMethod : StrengthMethod,
             Topics[a.Predictor], null, [.. a.Points.Select(p => new InsightPoint(p.Date, Math.Round(p.X, 2), running ? Pace(p.Y) : Percent(p.Y)))],
             a.Weeks, a.Weeks >= InsightEngine.SteadyWeeks, a.Exaggeration);
 
@@ -531,6 +567,10 @@ public class GetAssociations(
         NutritionPredictors.CarbsDayBefore => "Grams",
         NutritionPredictors.KcalDayBefore => "Kcal",
         NutritionPredictors.ProteinWeek => "GramsPerKg",
+        NightInsights.Alcohol => "Grams",
+        NightInsights.Caffeine => "Milligrams",
+        NightInsights.LastMeal => "Hours",
+        NightInsights.Steps => "Steps",
         "TrainingFatigue" => "Load",
         Temperature => "Degrees",
         _ when predictor.StartsWith("Sleep", StringComparison.Ordinal) => "Hours",

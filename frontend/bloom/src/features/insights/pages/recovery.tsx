@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import PageHeader from "../../../components/ui/PageHeader.tsx";
 import Vo2EstimateCard from "../components/Vo2EstimateCard.tsx";
 import InsightNotes from "../components/InsightNotes.tsx";
+import type { InsightOutcome } from "../useInsights.ts";
 import SleepTimingCard from "../components/SleepTimingCard.tsx";
 import { PeerCard } from "../components/PeerChip.tsx";
 import { usePeerBand } from "../usePeer.ts";
@@ -156,12 +157,16 @@ function sleepModel(p: Period, health: HealthData | undefined, loading: boolean,
     };
 }
 
+/** What goes together with this page's night (#322), under what goes together with performance. */
+const nights = (page: string, outcome: InsightOutcome) =>
+    <InsightNotes page={page} outcomes={[outcome]} max={3} reach label={t("What goes together with your nights")} />;
+
 export function SleepMetric({ def }: { def: MetricDef }) {
     const p = usePeriod(def);
     const { data, loading, error, from } = useHealth(p);
     const model = useMemo(() => sleepModel(p, data, loading, error, from), [p, data, loading, error, from]);
     return (
-        <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="sleep" topic="Sleep" max={2} reach />}>
+        <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<><InsightNotes page="sleep" topic="Sleep" max={2} reach />{nights("sleep-nights", "NightSleep")}</>}>
             <SleepTimingCard />
         </MetricPage>
     );
@@ -175,7 +180,7 @@ export function HrvMetric({ def }: { def: MetricDef }) {
         kind: "line", format: v => fmt(v), unit: "ms", upIsGood: true,
         legend: "HRV (RMSSD)", note: t("Higher than your normal usually means you've recovered well."), empty: noSource,
     }), [p, data, loading, error, from]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="hrv" topic="Hrv" max={2} reach />} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<><InsightNotes page="hrv" topic="Hrv" max={2} reach />{nights("hrv-nights", "NightHrv")}</>} />;
 }
 
 export function RestingHrMetric({ def }: { def: MetricDef }) {
@@ -186,7 +191,7 @@ export function RestingHrMetric({ def }: { def: MetricDef }) {
         kind: "line", format: v => fmt(v), unit: "bpm", upIsGood: false,
         legend: t("Resting heart rate"), note: t("Lower than your normal usually means good fitness and recovery."), empty: noSource,
     }), [p, data, loading, error, from]);
-    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<InsightNotes page="resting-hr" topic="Hrv" max={2} reach />} />;
+    return <MetricPage title={def.title} model={model} {...rangeProps(p)} insights={<><InsightNotes page="resting-hr" topic="Hrv" max={2} reach />{nights("resting-hr-nights", "NightRestingHr")}</>} />;
 }
 
 export function HeartRateMetric({ def }: { def: MetricDef }) {

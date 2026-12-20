@@ -117,7 +117,7 @@ public sealed class InsightTools
         insight.Execute(new GetWorkoutInsightInput(id), ct);
 
     [McpServerTool(Name = "list_insights", ReadOnly = true), Description(
-        "What goes together with the user's performance: each insight with its outcome and predictor (use them with rate_insight), the effect and its interval, " +
+        "What goes together with the user's performance and nights (HRV, resting heart rate, sleep): each insight with its outcome and predictor (use them with rate_insight), the effect and its interval, " +
         "how many weeks it held, and whether the user rated it. Without the days behind it.")]
     public static async Task<McpInsights> Insights(
         IUseCase<GetAssociationsInput, GetAssociationsOutput> associations,
@@ -135,7 +135,7 @@ public sealed class InsightTools
     public static async Task<McpInsightRating> Rate(
         IUseCase<SaveInsightFeedbackInput, SaveInsightFeedbackOutput> save,
         IUseCase<GetAssociationsInput, GetAssociationsOutput> associations,
-        [Description("The insight's outcome: Strength, Volume or RunningPace.")] string outcome,
+        [Description("The insight's outcome: Strength, Volume, RunningPace, NightHrv, NightRestingHr or NightSleep.")] string outcome,
         [Description("The insight's predictor, e.g. SleepLastNight or HrvVsNormal.")] string predictor,
         [Description("down, up or none.")] string rating,
         [Description("Also hide the insight.")] bool dismiss = false,
