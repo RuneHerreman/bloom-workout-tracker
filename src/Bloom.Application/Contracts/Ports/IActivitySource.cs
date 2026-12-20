@@ -53,6 +53,9 @@ public interface IActivitySource
     /// <summary>Stable key ("strava"): names the connection and prefixes the external ids of imported workouts.</summary>
     string Name { get; }
 
+    /// <summary>The app's name as people know it ("Strava").</summary>
+    string DisplayName { get; }
+
     /// <summary>True while the source pushes new activities to Bloom (webhooks), so polling is only a safety net.</summary>
     bool PushesActivities { get; }
 
@@ -65,7 +68,8 @@ public interface IActivitySource
 
     string BuildAuthUrl(string state);
     Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default);
-    /// <summary>Null when the source refused the refresh token.</summary>
+    /// <summary>New tokens, or null when the app refuses the refresh token (reconnecting is the only fix). Anything else that
+    /// goes wrong throws.</summary>
     Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default);
 
     /// <summary>Activities that started after <paramref name="since"/> (all of them when null), a page at a time.</summary>

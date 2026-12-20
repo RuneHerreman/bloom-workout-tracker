@@ -6,6 +6,7 @@ using Bloom.Domain.ActivitySources;
 using Bloom.Domain.LoggedWorkouts;
 using Bloom.Domain.LoggedWorkouts.ValueObjects;
 using Bloom.Domain.Users;
+using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.ActivitySources;
@@ -34,7 +35,7 @@ public class ActivityImporter(
 
         logger.LogInformation("Refreshing {Source} token for user {UserId}", source.Name, conn.UserId);
         var refreshed = await source.TryRefreshToken(conn.RefreshToken, ct)
-            ?? throw new InvalidOperationException($"Failed to refresh the {source.Name} token");
+            ?? throw new ActivitySourceAccessRevokedException($"{source.DisplayName} no longer accepts Bloom's access. Connect it again in Profile → Connected apps.");
 
         conn.UpdateTokens(refreshed.AccessToken, refreshed.RefreshToken, refreshed.ExpiresAt);
         await uow.Repo<IActivitySourceConnectionRepository>().Save(conn);

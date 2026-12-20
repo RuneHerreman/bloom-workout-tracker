@@ -39,6 +39,7 @@ public class ActivitySourceConnectionConfiguration(IDataProtector? tokenProtecto
         builder.Property(c => c.ConnectedAt).IsRequired();
         builder.Property(c => c.LastSyncedAt).IsRequired(false);
         builder.Property(c => c.HealthSyncedAt).IsRequired(false);
+        builder.Property(c => c.ReconnectEmailSentAt).IsRequired(false);
         builder.Property(c => c.SleepStagesBackfilled).HasDefaultValue(false);
         builder.Property(c => c.SyncedThrough).IsRequired(false);
         builder.Property(c => c.SubscriptionId).IsRequired(false).HasMaxLength(64);

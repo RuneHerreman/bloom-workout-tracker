@@ -8,7 +8,7 @@ namespace Bloom.Application.Users;
 
 /// <param name="ShowOnLeaderboard">Null keeps the current visibility.</param>
 /// <param name="TimeZone">The device's IANA time zone, so recap emails arrive in the person's morning; null keeps it.</param>
-public sealed record UpdateUserPreferencesInput(PreferenceChanges Changes, bool? ShowOnLeaderboard, string? TimeZone = null);
+public sealed record UpdateUserPreferencesInput(PreferenceChanges Changes, bool? ShowOnLeaderboard, string? TimeZone = null, string? Language = null);
 
 public sealed record UpdateUserPreferencesOutput(UserPreferences Preferences, bool ShowOnLeaderboard);
 
@@ -30,6 +30,7 @@ public class UpdateUserPreferences(
 
         user.Value.UpdatePreferences(input.Changes);
         user.Value.SetTimeZone(input.TimeZone);
+        user.Value.SetLanguage(input.Language);
         if (input.ShowOnLeaderboard is { } show)
             user.Value.SetLeaderboardVisibility(show);
 

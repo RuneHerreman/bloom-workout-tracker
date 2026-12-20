@@ -48,4 +48,14 @@ public sealed class StravaActivitySourceTests
         Assert.Empty(await Answering(HttpStatusCode.NotFound).GetTrack("token", activity));
         await Assert.ThrowsAsync<HttpRequestException>(() => Answering(HttpStatusCode.BadGateway).GetTrack("token", activity));
     }
+
+    [Fact]
+    public async Task Only_a_refused_refresh_is_null_an_outage_throws()
+    {
+        StravaActivitySource Answering(HttpStatusCode status) =>
+            new(new HttpClient(new StubStrava("{}", status)), Options.Create(new StravaOptions()), new StravaWebhookState(), new TestLogger<StravaActivitySource>());
+
+        Assert.Null(await Answering(HttpStatusCode.BadRequest).TryRefreshToken("stale"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Answering(HttpStatusCode.BadGateway).TryRefreshToken("fine"));
+    }
 }

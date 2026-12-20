@@ -18,6 +18,9 @@ public interface IAppLinks
     /// <summary>Absolute link to the food log, or null when <see cref="IsConfigured"/> is false.</summary>
     string? Food();
 
+    /// <summary>Absolute link to Profile → Connected apps, or null when <see cref="IsConfigured"/> is false.</summary>
+    string? ConnectedApps();
+
     /// <summary>Absolute link to the weekly review page, or null when <see cref="IsConfigured"/> is false.</summary>
     string? WeeklyReview();
 
