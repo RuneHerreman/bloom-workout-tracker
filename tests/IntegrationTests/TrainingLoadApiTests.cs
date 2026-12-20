@@ -50,7 +50,7 @@ public class TrainingLoadApiTests(PostgresFixture db)
             [
                 LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 5, 100m, WeightUnit.Kg, 1), LoggedSet.CreateStrength(1, 5, 100m, WeightUnit.Kg, 1)]),
                 LoggedExercise.Create(exercise.Id, 1, [LoggedSet.CreateCardio(0, new TimeSpan(1, 2, 30), null, null), LoggedSet.CreateCardio(1, null, 5m, DistanceUnit.Km)]),
-            ], loggedAt: at, sessionRpe: SessionRpe.Create(7));
+            ], loggedAt: at, sessionRpe: SessionRpe.Create(7), startedAt: at, endedAt: at.AddMinutes(80));
         var later = LoggedWorkout.Create(user.Id, "Later", [LoggedExercise.Create(exercise.Id, 0, [LoggedSet.CreateStrength(0, 5, 100m, WeightUnit.Kg, 1)])], loggedAt: at.AddDays(1));
         await TestData.Save(db, async ctx =>
         {
@@ -64,6 +64,31 @@ public class TrainingLoadApiTests(PostgresFixture db)
         Assert.Equal((7, 2, 62.5, 1), (sessions[0].SessionRpe!.Value, sessions[0].StrengthSets, sessions[0].CardioMinutes, sessions[0].UntimedCardioSets));
         Assert.Equal((null, 1, 0.0, 0), (sessions[1].SessionRpe, sessions[1].StrengthSets, sessions[1].CardioMinutes, sessions[1].UntimedCardioSets));
         Assert.Single(await new TrainingSessionsQuery(ctx).Fetch(user.Id.Value, at.AddDays(1)));
+        Assert.Equal([TimeSpan.FromMinutes(80), null], sessions.Select(s => s.Length));
+        var energy = await new EnergyWorkoutsQuery(ctx).Fetch(user.Id.Value, at, at.AddDays(2));
+        Assert.Equal(TimeSpan.FromMinutes(80), energy.Single(w => w.WorkoutId == mixed.Id.Value).Length);
+    }
+
+    [SkippableFact]
+    public async Task A_sessions_times_are_saved_read_back_and_editable()
+    {
+        db.SkipIfUnavailable();
+        await using var factory = new BloomApiFactory(db);
+        using var client = factory.NewClient();
+        (await client.PostAsJsonAsync("/api/users/login",
+            new { email = BloomApiFactory.SeedEmail, password = BloomApiFactory.SeedPassword })).EnsureSuccessStatusCode();
+        var at = new DateTime(2001, 3, 1, 18, 0, 0, DateTimeKind.Utc);
+        var created = await client.PostAsJsonAsync("/api/logs",
+            new { name = "Timed", exercises = Array.Empty<object>(), loggedAt = at, startedAt = at, endedAt = at.AddMinutes(50) });
+        created.EnsureSuccessStatusCode();
+        var url = $"/api/logs/{(await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("loggedWorkoutId").GetGuid()}";
+
+        Assert.Equal(at.AddMinutes(50), (await client.GetFromJsonAsync<JsonElement>(url)).GetProperty("endedAt").GetDateTime());
+
+        (await client.PutAsJsonAsync(url, new { name = "Timed", loggedAt = at, exercises = Array.Empty<object>(), sessionMinutes = 75 })).EnsureSuccessStatusCode();
+        var listed = (await client.GetFromJsonAsync<JsonElement>("/api/logs?tracks=false")).EnumerateArray().Single(l => l.GetProperty("name").GetString() == "Timed");
+        Assert.Equal(at.AddMinutes(75), listed.GetProperty("endedAt").GetDateTime());
+        (await client.DeleteAsync(url)).EnsureSuccessStatusCode();
     }
 
     [SkippableFact]

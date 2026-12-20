@@ -110,12 +110,16 @@ public class GetYearInReview(
             GoalWeeks(history.WeeklyActiveDaysGoal, first, last, perDay));
     }
 
-    /// <summary>Warm-ups count: they take time too.</summary>
+    /// <summary>Warm-ups count: they take time too. A strength session's recorded length covers all of it.</summary>
     private int TrainingMinutes(List<LoggedWorkoutData> workouts) =>
-        (int)Math.Round(workouts
-            .SelectMany(w => w.LoggedExercises)
-            .SelectMany(e => e.Sets)
-            .Sum(s => s.Duration?.TotalMinutes ?? (s.Type == Domain.Exercises.Enums.ExerciseType.Cardio ? 0 : loadOptions.MinutesPerSet)));
+        (int)Math.Round(workouts.Sum(w =>
+        {
+            var sets = w.LoggedExercises.SelectMany(e => e.Sets).ToList();
+            var cardio = sets.Where(s => s.Type == Domain.Exercises.Enums.ExerciseType.Cardio).ToList();
+            return cardio.Count < sets.Count && w is { StartedAt: { } start, EndedAt: { } end }
+                ? Math.Max(cardio.Sum(s => s.Duration?.TotalMinutes ?? 0), (end - start).TotalMinutes)
+                : sets.Sum(s => s.Duration?.TotalMinutes ?? (s.Type == Domain.Exercises.Enums.ExerciseType.Cardio ? 0 : loadOptions.MinutesPerSet));
+        }));
 
     private static IReadOnlyList<YearTopExercise> TopExercises(List<LoggedWorkoutData> workouts, Dictionary<Guid, ExerciseData> exercises) =>
         workouts

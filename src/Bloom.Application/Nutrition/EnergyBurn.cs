@@ -144,7 +144,11 @@ public static partial class EnergyBurn
             var met = c.Seconds is > 0 ? MetAtSpeed(kind, c.DistanceM, c.Seconds, c.ElevationGainM) ?? Met(kind) : Met(kind);
             return (Kind: kind, Minutes: minutes, c.AvgHeartRate, Met: met);
         }).ToList();
-        if (w.StrengthSets > 0) parts.Add((ActivityKind.Strength, w.StrengthSets * minutesPerSet, null, Met(ActivityKind.Strength)));
+        // A recorded length is the whole session: what the cardio didn't take was strength work.
+        var timed = w.Length is not null;
+        if (w.StrengthSets > 0)
+            parts.Add((ActivityKind.Strength, w.Length is { } length ? Math.Max(0, length.TotalMinutes - parts.Sum(p => p.Minutes)) : w.StrengthSets * minutesPerSet,
+                null, Met(ActivityKind.Strength)));
 
         var logged = parts.Sum(p => p.Minutes);
         // What the device itself measured wins; its figure holds resting energy too, which the day counts already.
@@ -174,7 +178,7 @@ public static partial class EnergyBurn
             else
             {
                 kcal += MetKcal(activityMet, minutes, person.WeightKg);
-                estimated = true;
+                estimated |= !(timed && kind == ActivityKind.Strength);
             }
         }
         return new(kcal, parts.Sum(p => StepsIn(p.Kind, p.Minutes)), estimated);

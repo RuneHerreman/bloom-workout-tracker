@@ -25,7 +25,10 @@ public sealed record UpdateLoggedWorkoutBody(
     [MaxLength(2000)] string? Note = null,
 
     [Range(0, 10, ErrorMessage = "Session RPE must be between 0 and 10")]
-    int? SessionRpe = null
+    int? SessionRpe = null,
+
+    // The session's length. Left out keeps it; under 5 minutes or over 4 hours clears it.
+    int? SessionMinutes = null
 );
 
 public sealed record UpdateLoggedWorkoutResponse(Guid LoggedWorkoutId);
@@ -43,7 +46,8 @@ public static class UpdateLoggedWorkoutController
             request.Body.LoggedAt,
             request.Body.Exercises.Select(e => e.ToInput()).ToList(),
             request.Body.Note,
-            request.Body.SessionRpe
+            request.Body.SessionRpe,
+            request.Body.SessionMinutes
         ), ct);
 
         return TypedResults.Ok(new UpdateLoggedWorkoutResponse(output.LoggedWorkoutId));

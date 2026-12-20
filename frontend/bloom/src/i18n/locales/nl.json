@@ -3595,5 +3595,8 @@
   "Turn it on or off under Settings, Feedback.": "Zet het aan of uit onder Instellingen, Feedback.",
   "Weight step": "Gewichtsstap",
   "Learned ({value})": "Geleerd ({value})",
-  "Couldn't save the weight step.": "Kon de gewichtsstap niet opslaan."
+  "Couldn't save the weight step.": "Kon de gewichtsstap niet opslaan.",
+  "Length": "Duur",
+  "Session length in minutes": "Duur van de sessie in minuten",
+  "min": "min"
 }

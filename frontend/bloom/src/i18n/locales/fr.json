@@ -3595,5 +3595,8 @@
   "Turn it on or off under Settings, Feedback.": "Activez-le ou désactivez-le dans Réglages, Retours.",
   "Weight step": "Pas de charge",
   "Learned ({value})": "Appris ({value})",
-  "Couldn't save the weight step.": "Impossible d'enregistrer le pas de charge."
+  "Couldn't save the weight step.": "Impossible d'enregistrer le pas de charge.",
+  "Length": "Durée",
+  "Session length in minutes": "Durée de la séance en minutes",
+  "min": "min"
 }

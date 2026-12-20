@@ -1,3 +1,4 @@
+import type { SessionTimes } from "./sessionLength.ts";
 import { persistedPeek } from "../../utils/persistedPeek.ts";
 import { forgetBody } from "../body/api.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
@@ -112,6 +113,9 @@ export interface LoggedWorkout {
     advice?: SessionAdvice | null;
     /** The template the session started from: a swap can change it too, and a program counts it as done. */
     templateId?: string;
+    /** When it started and finished; null or absent when its length wasn't recorded. A draft has its start only. */
+    startedAt?: string | null;
+    endedAt?: string | null;
 }
 
 export interface SessionAdvice {
@@ -133,6 +137,9 @@ export interface CreateLoggedWorkoutBody {
     clientId?: string | null;
     /** The template the session was started from. */
     templateId?: string | null;
+    /** A session logged live; the server ignores a length under 5 minutes or over 4 hours. */
+    startedAt?: string | null;
+    endedAt?: string | null;
 }
 
 export interface CreateLoggedWorkoutResponse {
@@ -145,6 +152,8 @@ export interface UpdateLoggedWorkoutBody {
     exercises: LoggedExerciseBody[];
     note?: string | null;
     sessionRpe?: number | null;
+    /** Left out keeps the recorded length. */
+    sessionMinutes?: number | null;
 }
 
 export interface UpdateLoggedWorkoutResponse {
@@ -306,7 +315,8 @@ export async function buildCreateLogRequest(
     note?: string | null,
     loggedAt?: string,
     sessionRpe?: number | null,
-    templateId?: string | null
+    templateId?: string | null,
+    times?: SessionTimes
 ): Promise<CreateLogRequest> {
     return {
         path: "logs",
@@ -318,6 +328,7 @@ export async function buildCreateLogRequest(
             ...(loggedAt ? { loggedAt } : {}),
             ...(sessionRpe != null ? { sessionRpe } : {}),
             ...(templateId ? { templateId } : {}),
+            ...(times?.startedAt && times.endedAt ? { startedAt: times.startedAt, endedAt: times.endedAt } : {}),
             clientId,
         },
     };
@@ -336,9 +347,10 @@ export async function createLog(
     note?: string | null,
     loggedAt?: string,
     sessionRpe?: number | null,
-    templateId?: string | null
+    templateId?: string | null,
+    times?: SessionTimes
 ): Promise<string> {
-    return sendCreateLog(await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, sessionRpe, templateId));
+    return sendCreateLog(await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, sessionRpe, templateId, times));
 }
 
 export interface ImportWorkoutBody {
@@ -418,13 +430,16 @@ export async function updateLog(
     exercises: LoggedExercise[],
     note?: string | null,
     /** The PUT is a full overwrite: leaving this out clears the rating, so always pass the current one. */
-    sessionRpe?: number | null
+    sessionRpe?: number | null,
+    /** Only when the length was changed: left out, the recorded one stays. */
+    sessionMinutes?: number
 ): Promise<string> {
     const response = await fetchFromServer<{ loggedWorkoutId: string }>(`logs/${logId}`, "PUT", {
         name, loggedAt,
         exercises: await encodeExercises(exercises),
         ...(note != null ? { note } : {}),
         ...(sessionRpe != null ? { sessionRpe } : {}),
+        ...(sessionMinutes != null ? { sessionMinutes } : {}),
     });
     forgetLogs();
     return response.loggedWorkoutId;

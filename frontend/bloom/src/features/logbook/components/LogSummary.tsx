@@ -29,6 +29,8 @@ function readView(): "body" | "list" {
 interface LogSummaryProps {
     name: string;
     loggedAt: string;
+    /** The recorded session length; null when there is none. */
+    minutes?: number | null;
     exercises: LoggedExercise[];
     exerciseInfo: Record<string, Exercise>;
     /** Every other log, for "vs last time" and records. */
@@ -65,7 +67,7 @@ const kg = (n: number) => `${n.toLocaleString("en-GB", { maximumFractionDigits: 
  * with last time, and which muscles took the work. Follows the edits as you type
  * (empty fields count as last time's numbers, as they save).
  */
-function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraStat, extraRows, draft = false, routeTiles, routeLoading = false }: LogSummaryProps) {
+function LogSummary({ name, loggedAt, minutes = null, exercises, exerciseInfo, history, extraStat, extraRows, draft = false, routeTiles, routeLoading = false }: LogSummaryProps) {
     const [active, setActive] = useState<string | null>(null);
     const [showAll, setShowAll] = useState(false);
     // Closed until asked for, so the sets are near the top; stays how you left it.
@@ -140,6 +142,12 @@ function LogSummary({ name, loggedAt, exercises, exerciseInfo, history, extraSta
                     <div className="ui-stat">
                         <dt>{t("Sets")}</dt>
                         <dd>{draft ? `${s.workingSets} / ${plan.workingSets}` : s.workingSets}</dd>
+                    </div>
+                )}
+                {hasStrength && minutes !== null && (
+                    <div className="ui-stat">
+                        <dt>{t("Length")}</dt>
+                        <dd className="log-summary-text">{formatDuration(minutes)}</dd>
                     </div>
                 )}
                 {routeTiles?.map(entry => (

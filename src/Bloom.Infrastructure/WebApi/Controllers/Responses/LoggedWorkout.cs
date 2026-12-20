@@ -13,7 +13,10 @@ public record LoggedWorkout(
     /// <summary>The activity source that brought it in ("google-health", "strava"); null when it was logged in Bloom.</summary>
     string? Source = null,
     /// <summary>The device recording linked to it (merged from the inbox); null when there is none.</summary>
-    WorkoutRecording? Recording = null
+    WorkoutRecording? Recording = null,
+    /// <summary>When the session started and finished; both null when its length wasn't recorded.</summary>
+    DateTime? StartedAt = null,
+    DateTime? EndedAt = null
 );
 
 /// <summary>When a device recorded the workout and what it measured; the trace comes from <c>/logs/{id}/heart-rate</c>.</summary>
@@ -62,7 +65,9 @@ public static class LoggedWorkoutExtensions
             data.ExternalId is { } ext && ext.IndexOf(':') is > 0 and var colon ? ext[..colon] : null,
             data.Activity is { } a ? new WorkoutRecording(a.Source, DateTime.SpecifyKind(a.StartedAtUtc, DateTimeKind.Utc), a.ElapsedSeconds, a.AvgHeartRate, a.Kcal,
                 // A recording saved before peaks existed reads its lists back as null.
-                (a.PeakSeconds ?? []).Select((s, i) => new SetPeak(a.PeakExerciseOrders[i], a.PeakSetOrders[i], s)).ToList()) : null
+                (a.PeakSeconds ?? []).Select((s, i) => new SetPeak(a.PeakExerciseOrders[i], a.PeakSetOrders[i], s)).ToList()) : null,
+            data.StartedAt,
+            data.EndedAt
         );
 
     public static LoggedExercise ToResponse(this LoggedExerciseData data, bool tracks = true) =>

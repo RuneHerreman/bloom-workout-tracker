@@ -18,6 +18,11 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
     public string? Note { get; private set; }
     /// <summary>How hard the whole session felt (Foster CR-10). Null = not rated; never 0 by default.</summary>
     public SessionRpe? SessionRpe { get; private set; }
+    /// <summary>When the session started and finished, in UTC: both or neither. Null = not recorded, so its length is estimated.</summary>
+    public DateTime? StartedAt { get; private set; }
+    public DateTime? EndedAt { get; private set; }
+    public static readonly TimeSpan MinSessionLength = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan MaxSessionLength = TimeSpan.FromHours(4);
     public IReadOnlyList<LoggedExercise> LoggedExercises => _loggedExercises.AsReadOnly();
     /// <summary>The device recording that goes with this workout (its time and heart rate); null when there is none.</summary>
     public WorkoutActivity? Activity { get; private set; }
@@ -59,7 +64,9 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         string? externalId = null,
         SessionRpe? sessionRpe = null,
         Guid? clientId = null,
-        Guid? templateId = null)
+        Guid? templateId = null,
+        DateTime? startedAt = null,
+        DateTime? endedAt = null)
     {
         var loggedWorkout = new LoggedWorkout(
             EntityId.New<LoggedWorkoutId>(),
@@ -73,6 +80,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         loggedWorkout.ClientId = clientId;
         loggedWorkout.TemplateId = templateId;
         loggedWorkout.SessionRpe = sessionRpe;
+        loggedWorkout.TimeSession(startedAt, endedAt);
 
         loggedWorkout.ValidateState();
         loggedWorkout.RaiseDomainEvent(new WorkoutLogged(loggedWorkout.Id));
@@ -91,8 +99,13 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         return cardio.Count == 1 && cardio[0].TakeTrackDistance(km);
     }
 
-    public void Update(string name, string? note, DateTime loggedAt, List<LoggedExercise> loggedExercises, SessionRpe? sessionRpe = null)
+    public void Update(string name, string? note, DateTime loggedAt, List<LoggedExercise> loggedExercises, SessionRpe? sessionRpe = null,
+        int? sessionMinutes = null)
     {
+        MoveSession(loggedAt);
+        // Null keeps what was recorded; a length of its own starts where the recorded one did, else when it was logged.
+        if (sessionMinutes is { } minutes)
+            TimeSession(StartedAt ?? loggedAt, (StartedAt ?? loggedAt).AddMinutes(Math.Clamp(minutes, 0, 24 * 60)));
         Name = name;
         SessionRpe = sessionRpe;
         Note = note;
@@ -179,6 +192,7 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         var newAt = loggedAt ?? LoggedAt;
         if (newName == Name && newNote == Note && newAt == LoggedAt) return false;
 
+        MoveSession(newAt);
         Name = newName;
         Note = newNote;
         LoggedAt = newAt;
@@ -186,6 +200,25 @@ public class LoggedWorkout : AggregateRoot<LoggedWorkoutId>
         RaiseDomainEvent(new LoggedWorkoutUpdated(Id));
         return true;
     }
+
+    /// <summary>An implausible length (under 5 minutes, over 4 hours) is ignored: nothing is recorded.</summary>
+    private void TimeSession(DateTime? start, DateTime? end)
+    {
+        var plausible = start is { } s && end is { } e && e - s >= MinSessionLength && e - s <= MaxSessionLength;
+        StartedAt = plausible ? Utc(start!.Value) : null;
+        EndedAt = plausible ? Utc(end!.Value) : null;
+    }
+
+    /// <summary>A workout moved to another date takes its recorded times along.</summary>
+    private void MoveSession(DateTime loggedAt)
+    {
+        var shift = loggedAt - LoggedAt;
+        StartedAt += shift;
+        EndedAt += shift;
+    }
+
+    private static DateTime Utc(DateTime at) =>
+        at.Kind == DateTimeKind.Local ? at.ToUniversalTime() : DateTime.SpecifyKind(at, DateTimeKind.Utc);
 
     /// <summary>Rates the whole session (null clears the rating). Returns whether anything changed.</summary>
     public bool RateSession(SessionRpe? sessionRpe)

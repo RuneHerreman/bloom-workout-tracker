@@ -14,10 +14,13 @@ export function isDraftId(id: string | null | undefined): boolean {
 }
 
 export function createDraft(name: string, exercises: LoggedExercise[], advice: SessionAdvice | null = null, templateId?: string): LoggedWorkout {
+    // Pressing Start is when the session starts.
+    const startedAt = new Date().toISOString();
     return {
         id: DRAFT_ID,
         userId: "",
-        loggedAt: new Date().toISOString(),
+        loggedAt: startedAt,
+        startedAt,
         name,
         note: null,
         exercises,

@@ -53,6 +53,18 @@ public sealed class GetTrainingLoadTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task A_recorded_length_replaces_the_estimate_from_the_sets()
+    {
+        var timed = Session(0, 6, sets: 10, cardio: 10, untimed: 1) with { Length = TimeSpan.FromMinutes(55) };
+
+        var load = (await Get(timed, Session(1, 6, sets: 10)))!;
+
+        Assert.Equal(55 * 6, load.Days[^1].Load);
+        Assert.Equal(30 * 6, load.Days[^2].Load);
+        Assert.Equal(new LoadCoverage(2, 0, 0, 1), load.Coverage);
+    }
+
+    [Fact]
     public async Task Without_a_time_zone_the_same_session_counts_on_its_utc_day()
     {
         var late = new TrainingSessionData(Guid.NewGuid(), Today.AddDays(-1).ToDateTime(new TimeOnly(23, 30), DateTimeKind.Utc), 6, 0, 50, 0);

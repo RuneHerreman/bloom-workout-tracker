@@ -3595,5 +3595,8 @@
   "Turn it on or off under Settings, Feedback.": "Ein- oder ausschalten unter Einstellungen, Feedback.",
   "Weight step": "Gewichtsschritt",
   "Learned ({value})": "Gelernt ({value})",
-  "Couldn't save the weight step.": "Der Gewichtsschritt konnte nicht gespeichert werden."
+  "Couldn't save the weight step.": "Der Gewichtsschritt konnte nicht gespeichert werden.",
+  "Length": "Dauer",
+  "Session length in minutes": "Dauer der Einheit in Minuten",
+  "min": "Min."
 }

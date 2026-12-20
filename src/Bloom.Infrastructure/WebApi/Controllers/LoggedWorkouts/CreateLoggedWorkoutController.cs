@@ -28,7 +28,11 @@ public sealed record CreateLoggedWorkoutBody(
     Guid? ClientId = null,
 
     // The template the session was started from.
-    Guid? TemplateId = null
+    Guid? TemplateId = null,
+
+    // When a session logged live started and was saved; a length under 5 minutes or over 4 hours is ignored.
+    DateTime? StartedAt = null,
+    DateTime? EndedAt = null
 );
 
 public sealed record CreateLoggedWorkoutResponse(Guid LoggedWorkoutId);
@@ -47,7 +51,9 @@ public static class CreateLoggedWorkoutController
             request.Body.LoggedAt,
             SessionRpe: request.Body.SessionRpe,
             ClientId: request.Body.ClientId,
-            TemplateId: request.Body.TemplateId
+            TemplateId: request.Body.TemplateId,
+            StartedAt: request.Body.StartedAt,
+            EndedAt: request.Body.EndedAt
         ), ct);
 
         return TypedResults.Ok(new CreateLoggedWorkoutResponse(output.LoggedWorkoutId));
