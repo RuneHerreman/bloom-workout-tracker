@@ -7,7 +7,19 @@ namespace UnitTests.Application.ActivitySources;
 public sealed class AutoSyncActivitiesTests : ActivitySourceTestBase
 {
     private AutoSyncActivities Job(params IActivitySource[] sources) =>
-        new(UnitOfWork, sources.Length > 0 ? sources : Sources, Importer(), CreateLogger<AutoSyncActivities>());
+        new(UnitOfWork, sources.Length > 0 ? sources : Sources, Importer(),
+            new ReconnectEmails(UnitOfWork, new UnitTests.Application.Mocks.FakeEmailSender(), new NoLinks(), CreateLogger<ReconnectEmails>()), CreateLogger<AutoSyncActivities>());
+
+    private sealed class NoLinks : IAppLinks
+    {
+        public bool IsConfigured => false;
+        public string? ConnectedApps() => null;
+        public string? YearInReview(int year) => null;
+        public string? PasswordReset(string secret) => null;
+        public string? Food() => null;
+        public string? WeeklyReview() => null;
+        public string? Unsubscribe(string token) => null;
+    }
 
     [Fact]
     public async Task A_new_activity_lands_in_cardio_without_opening_the_app()

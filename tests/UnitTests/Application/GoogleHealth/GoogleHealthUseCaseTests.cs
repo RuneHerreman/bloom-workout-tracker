@@ -64,7 +64,36 @@ public sealed class GoogleHealthUseCaseTests : ApplicationTestBase
     }
     private HandleHealthChange Notify() => new(UnitOfWork, [_google], Import(), _inbox, CreateLogger<HandleHealthChange>());
     private DisconnectHealthSource Disconnect(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), [_google], CreateLogger<DisconnectHealthSource>());
-    private AutoSyncHealthSources AutoSync() => new(UnitOfWork, [_google], Import(), CreateLogger<AutoSyncHealthSources>());
+    private AutoSyncHealthSources AutoSync() => new(UnitOfWork, [_google], Import(),
+        new ReconnectEmails(UnitOfWork, _sender, new Links(), CreateLogger<ReconnectEmails>()), CreateLogger<AutoSyncHealthSources>());
+
+    private readonly FakeEmailSender _sender = new();
+
+    private sealed class Links : IAppLinks
+    {
+        public bool IsConfigured => true;
+        public string? ConnectedApps() => "https://bloom.example.test/profile/apps";
+        public string? YearInReview(int year) => null;
+        public string? PasswordReset(string secret) => null;
+        public string? Food() => null;
+        public string? WeeklyReview() => null;
+        public string? Unsubscribe(string token) => null;
+    }
+
+    [Fact]
+    public async Task The_auto_sync_mails_once_about_a_refused_token()
+    {
+        _google.WebhooksEnabled = false;
+        var user = await SeedUser();
+        user.UpdatePreferences(new PreferenceChanges { ConnectionProblemNotification = true });
+        await Synced(user, TimeSpan.FromHours(1), tokenExpires: DateTime.UtcNow.AddHours(-1));
+        _google.RefreshFails = true;
+
+        await AutoSync().SyncAll(CancellationToken.None);
+        await AutoSync().SyncAll(CancellationToken.None);
+
+        Assert.Equal("Reconnect Google Health to Bloom", Assert.Single(_sender.Sent).Subject);
+    }
     private SyncConnectedSources SyncOnOpen(User u) => new(UnitOfWork, StubCurrentUser.With(u.Id), [], [_google],
         CreateActivityImporter(), Import(), CreateLogger<SyncConnectedSources>());
 

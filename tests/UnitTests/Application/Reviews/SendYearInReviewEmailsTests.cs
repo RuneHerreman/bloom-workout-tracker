@@ -19,6 +19,7 @@ public sealed class SendYearInReviewEmailsTests : ApplicationTestBase
     private sealed class FixedLinks(string? baseUrl) : IAppLinks
     {
         public bool IsConfigured => baseUrl is not null;
+        public string? ConnectedApps() => null;
         public string? YearInReview(int year) => baseUrl is null ? null : $"{baseUrl}/year/{year}";
         public string? PasswordReset(string secret) => null;
         public string? WeeklyReview() => null;

@@ -18,7 +18,8 @@ public sealed class UserPreferencesTests
         Assert.True(d.Insights && d.Predictions && d.PrCelebrations && d.ReadinessCard && d.LastSessionPlaceholders);
         Assert.Empty(d.MutedInsightTopics);
         Assert.True(d.QuickLog && d.VoiceInput && d.RecentFoodsFirst && d.DetailedNutrients);
-        Assert.True(d.GoalReachedNotification && d.ConnectionProblemNotification);
+        Assert.True(d.GoalReachedNotification);
+        Assert.False(d.ConnectionProblemNotification);
         Assert.Equal(PromptFrequency.Always, d.SessionRpePrompt);
         Assert.False(d.HideSensitiveNumbers);
         Assert.True(d.ExpenditureEstimate);

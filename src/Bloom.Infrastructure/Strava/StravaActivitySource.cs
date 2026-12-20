@@ -22,6 +22,7 @@ public class StravaActivitySource(
     private const string BaseUrl = "https://www.strava.com/api/v3";
     private const int PageSize = 100;
 
+    public string DisplayName => "Strava";
     public string Name => SourceName;
 
     public bool PushesActivities => webhookState.SubscriptionId.HasValue;
@@ -69,36 +70,30 @@ public class StravaActivitySource(
     public async Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default)
     {
         var opts = options.Value;
-        try
-        {
-            var response = await http.PostAsync("https://www.strava.com/oauth/token",
-                new FormUrlEncodedContent(new Dictionary<string, string>
-                {
-                    ["client_id"] = opts.ClientId,
-                    ["client_secret"] = opts.ClientSecret,
-                    ["refresh_token"] = refreshToken,
-                    ["grant_type"] = "refresh_token",
-                }), ct);
+        var response = await http.PostAsync("https://www.strava.com/oauth/token",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["client_id"] = opts.ClientId,
+                ["client_secret"] = opts.ClientSecret,
+                ["refresh_token"] = refreshToken,
+                ["grant_type"] = "refresh_token",
+            }), ct);
 
-            response.EnsureSuccessStatusCode();
-            var raw = await response.Content.ReadFromJsonAsync<StravaRefreshResponse>(JsonOpts, ct)
-                      ?? throw new InvalidOperationException("Strava refresh response was null");
-
-            return new SourceTokens(
-                raw.AccessToken,
-                raw.RefreshToken,
-                DateTimeOffset.FromUnixTimeSeconds(raw.ExpiresAt).UtcDateTime
-            );
-        }
-        catch (OperationCanceledException)
+        // Only a refusal is null; an outage throws, so nobody is told to reconnect for it.
+        if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized)
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to refresh Strava token");
+            logger.LogWarning("Strava refused the refresh token with {Status}", (int)response.StatusCode);
             return null;
         }
+        response.EnsureSuccessStatusCode();
+        var raw = await response.Content.ReadFromJsonAsync<StravaRefreshResponse>(JsonOpts, ct)
+                  ?? throw new InvalidOperationException("Strava refresh response was null");
+
+        return new SourceTokens(
+            raw.AccessToken,
+            raw.RefreshToken,
+            DateTimeOffset.FromUnixTimeSeconds(raw.ExpiresAt).UtcDateTime
+        );
     }
 
     public async IAsyncEnumerable<IReadOnlyList<SourceActivity>> Activities(string accessToken, DateTime? since, [EnumeratorCancellation] CancellationToken ct = default)

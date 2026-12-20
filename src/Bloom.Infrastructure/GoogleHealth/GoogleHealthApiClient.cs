@@ -107,11 +107,13 @@ public class GoogleHealthApiClient(
             ["refresh_token"] = refreshToken,
             ["grant_type"] = "refresh_token",
         }), ct);
-        if (!response.IsSuccessStatusCode)
+        // Only a refusal (invalid_grant) is null; an outage throws, so nobody is told to reconnect for it.
+        if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
         {
             logger.LogWarning("Google refused the refresh token with {Status}: {Body}", (int)response.StatusCode, await response.Content.ReadAsStringAsync(ct));
             return null;
         }
+        response.EnsureSuccessStatusCode();
         // Google usually doesn't send a new refresh token on a refresh: the one we have stays valid.
         var refreshed = ToTokens(await Read<GoogleTokenResponse>(response, ct));
         return new SourceTokens(refreshed.AccessToken, refreshed.RefreshToken ?? refreshToken, refreshed.ExpiresAt);

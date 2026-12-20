@@ -198,7 +198,7 @@ public record UserPreferences : ValueObject
     /// <summary>"Your weekly check-in is ready" (#111).</summary>
     public bool CheckInEmail { get; init; }
     public bool GoalReachedNotification { get; init; } = true;
-    public bool ConnectionProblemNotification { get; init; } = true;
+    public bool ConnectionProblemNotification { get; init; }
 
     // ── Privacy ──
     /// <summary>Hide body weight, body fat and calories on overview screens and recaps; they're still tracked.</summary>

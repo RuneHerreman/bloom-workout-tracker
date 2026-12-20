@@ -137,7 +137,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "notifications", key: "yearInReviewEmail", label: t("Year in review email"), kind: "switch", available: true, hint: t("On 1 January, with a link to your year.") },
     { group: "notifications", key: "checkInEmail", label: t("Check-in email"), kind: "switch", available: true },
     { group: "notifications", key: "goalReached", label: t("Goal reached"), kind: "switch", available: true },
-    { group: "notifications", key: "connectionProblems", label: t("Connection problems"), kind: "switch", available: false, hint: t("When a connected app needs reconnecting.") },
+    { group: "notifications", key: "connectionProblems", label: t("Connection problems"), kind: "switch", available: true, hint: t("When a connected app needs reconnecting.") },
 
     // Privacy
     { group: "privacy", key: "showOnLeaderboard", label: t("Show me on the leaderboard"), kind: "switch", available: true },

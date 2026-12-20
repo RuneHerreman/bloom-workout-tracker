@@ -32,6 +32,9 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     /// <summary>Older nights were read again once for their stage timelines (stored since the hypnogram; nights imported
     /// before it had only stage totals). Done once per connection.</summary>
     public bool SleepStagesBackfilled { get; private set; }
+    /// <summary>When the person was mailed that this app needs reconnecting; cleared once a sync works again, so a broken app is
+    /// mailed about once.</summary>
+    public DateTime? ReconnectEmailSentAt { get; private set; }
     /// <summary>Our id for this person's webhook subscription at the source, for sources that push notifications.</summary>
     public string? SubscriptionId { get; private set; }
 
@@ -110,6 +113,7 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
     public void MarkSynced(DateTime syncedAt, DateTime? newestActivityStart)
     {
         LastSyncedAt = syncedAt;
+        ReconnectEmailSentAt = null;
         if (newestActivityStart > SyncedThrough || SyncedThrough is null) SyncedThrough = newestActivityStart;
     }
 
@@ -121,7 +125,13 @@ public class ActivitySourceConnection : AggregateRoot<ActivitySourceConnectionId
         ExpiresAt = expiresAt;
     }
 
-    public void MarkHealthSynced(DateTime syncedAt) => HealthSyncedAt = syncedAt;
+    public void MarkHealthSynced(DateTime syncedAt)
+    {
+        HealthSyncedAt = syncedAt;
+        ReconnectEmailSentAt = null;
+    }
+
+    public void MarkReconnectEmailSent(DateTime sentAt) => ReconnectEmailSentAt = sentAt;
 
     public void MarkSleepStagesBackfilled() => SleepStagesBackfilled = true;
 

@@ -131,7 +131,7 @@ public sealed class MigrationTests(PostgresFixture db)
         await migrator.MigrateAsync(before);
 
         var user = TestData.NewUser();
-        await new UserRepository(ctx).Save(user);
+        await SaveUserBeforeLanguages(ctx, user);
         var exercise = Exercise.CreateCustom(user.Id, "Chest Row", "Pull.", ExerciseType.Strength, ["Mid back", "Lats", "Biceps"]);
         await new ExerciseRepository(ctx).Save(exercise);
         await ctx.SaveChangesAsync();
@@ -190,14 +190,22 @@ public sealed class MigrationTests(PostgresFixture db)
     }
 
     /// <summary>
-    /// Saves a user into a schema from before "Users"."TimeZone": today's model writes that column, so it exists just
-    /// for the insert and is gone again when the migrations run.
+    /// Saves a user into a schema from before "Users"."TimeZone" (and so before "Language"): today's model writes both
+    /// columns, so they exist just for the insert and are gone again when the migrations run.
     /// </summary>
     private static async Task SaveUserBeforeTimeZones(DbContext ctx, User user)
     {
         await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" ADD COLUMN "TimeZone" character varying(64)""");
+        await SaveUserBeforeLanguages(ctx, user);
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "TimeZone" """);
+    }
+
+    /// <summary>The same for a schema that has time zones but no "Users"."Language" yet.</summary>
+    private static async Task SaveUserBeforeLanguages(DbContext ctx, User user)
+    {
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" ADD COLUMN "Language" character varying(8)""");
         await new UserRepository((DomainDbContext)ctx).Save(user);
         await ctx.SaveChangesAsync();
-        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "TimeZone" """);
+        await ctx.Database.ExecuteSqlRawAsync("""ALTER TABLE "Users" DROP COLUMN "Language" """);
     }
 }

@@ -13,7 +13,7 @@ export const DEFAULT_PREFERENCES: PreferencesResponse = {
     },
     prompts: { sessionRpe: "Always", readinessCheckIn: "Never" },
     loggingAids: { quickLog: true, voiceInput: true, recentFoodsFirst: true, detailedNutrients: true, foodTimelineFrom: 6, foodTimelineTo: 23, mealsPerDay: 0, foodCountry: "", describeMeal: false, trackDistance: true, waterTracking: true, waterGoalMl: 2000, loadStyle: "TopSetBackOff", backOffPercent: 10, warmUpSets: "Auto" },
-    notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, checkInEmail: false, goalReached: true, connectionProblems: true },
+    notifications: { weeklyRecapEmail: false, monthlyRecapEmail: false, yearInReviewEmail: false, checkInEmail: false, goalReached: true, connectionProblems: false },
     privacy: { hideSensitiveNumbers: false, showOnLeaderboard: true },
     dashboard: { hiddenCards: ["KeyLifts", "TrainingFocus"], pinnedCards: [], rings: ["Calories", "Training", "Sleep"], todayStyle: "Rings" },
 };
