@@ -51,6 +51,7 @@ public sealed record FeedbackPatch(
     bool? EnergyBalance = null,
     RecoverySpeed? RecoverySpeed = null,
     bool? SleepTiming = null,
+    bool? UnusualNights = null,
     bool? PeerComparison = null,
     bool? TemplateWeightSuggestions = null,
     bool? CardioFuel = null);

@@ -3072,6 +3072,7 @@ export interface components {
             energyBalance?: null | boolean;
             recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
             sleepTiming?: null | boolean;
+            unusualNights?: null | boolean;
             peerComparison?: null | boolean;
             templateWeightSuggestions?: null | boolean;
             cardioFuel?: null | boolean;
@@ -3101,6 +3102,7 @@ export interface components {
             peerComparison: boolean;
             templateWeightSuggestions: boolean;
             cardioFuel: boolean;
+            unusualNights: boolean;
         };
         FoodBody: {
             name: string;
@@ -3358,6 +3360,7 @@ export interface components {
         };
         GetReadinessOutput: {
             readiness: null | components["schemas"]["ReadinessData"];
+            unusualNights: null | components["schemas"]["UnusualNightsData"];
         };
         GetRecentFoodsOutput: {
             foods: components["schemas"]["RecentFoodData"][];
@@ -5547,6 +5550,9 @@ export interface components {
              * @default 0
              */
             expenditureDays: number | string;
+        };
+        UnusualNightsData: {
+            signals: string[];
         };
         UpdateCustomExerciseResponse: {
             /** Format: uuid */

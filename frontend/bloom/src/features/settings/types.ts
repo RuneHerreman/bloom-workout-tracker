@@ -35,6 +35,7 @@ export interface PreferencesResponse {
         setHeartRate: boolean;
         vo2MaxEstimate: boolean;
         sleepTiming: boolean;
+        unusualNights: boolean;
         peerComparison: boolean;
         foodSuggestions: boolean;
         cardioFuel: boolean;

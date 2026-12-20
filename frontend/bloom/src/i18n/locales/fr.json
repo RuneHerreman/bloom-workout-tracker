@@ -3579,5 +3579,18 @@
   "Fine": "Bien",
   "A bit off": "Un peu gêné",
   "Bad": "Mauvais",
-  "Use your predicted time {time}": "Utiliser votre temps prévu {time}"
+  "Use your predicted time {time}": "Utiliser votre temps prévu {time}",
+  "breathing rate": "fréquence respiratoire",
+  "skin temperature": "température de la peau",
+  "Two unusual nights: {signals} higher than usual": "Deux nuits inhabituelles : {signals} plus haut que d'habitude",
+  "Unusual nights": "Nuits inhabituelles",
+  "Says when overnight numbers are far off your normal. Needs Health data.": "Signale quand vos chiffres de la nuit s'écartent fort de votre normale. Nécessite Données de santé.",
+  "Bloom looks at three things your watch or ring measures overnight: resting heart rate, breathing rate and skin temperature. When at least two are far above your own normal, two nights in a row, the Today card says so. It doesn't say why, and it doesn't count towards readiness.": "Bloom regarde trois choses que votre montre ou bague mesure la nuit : la fréquence cardiaque au repos, la fréquence respiratoire et la température de la peau. Quand au moins deux sont bien au-dessus de votre propre normale, deux nuits de suite, la carte Aujourd'hui le signale. Elle ne dit pas pourquoi, et cela ne compte pas dans la forme du jour.",
+  "Far above:": "Bien au-dessus :",
+  "more than 2 robust standard deviations above the median of the 60 nights before. Very steady numbers get a smallest spread, so a tiny change never counts.": "plus de 2 écarts types robustes au-dessus de la médiane des 60 nuits précédentes. Des chiffres très stables reçoivent une dispersion minimale, pour qu'un tout petit changement ne compte jamais.",
+  "It needs 30 nights": "Il faut 30 nuits",
+  "of a signal before it counts, and at least two signals. A new app or watch starts that signal over.": "d'un signal avant qu'il compte, et au moins deux signaux. Une nouvelle application ou montre fait repartir ce signal de zéro.",
+  "False alarms:": "Fausses alertes :",
+  "in simulations of people whose numbers only vary by chance, the notice appeared about once in 50 years when signals and nights are independent, and about once a year when they move together. Real nights are more like the second, so now and then it means nothing.": "dans des simulations de personnes dont les chiffres ne varient que par hasard, l'avis est apparu environ une fois en 50 ans quand les signaux et les nuits sont indépendants, et environ une fois par an quand ils évoluent ensemble. Les vraies nuits ressemblent plutôt au second cas : de temps en temps, il ne veut rien dire.",
+  "Turn it on or off under Settings, Feedback.": "Activez-le ou désactivez-le dans Réglages, Retours."
 }
