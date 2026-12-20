@@ -37,6 +37,7 @@ export interface PreferencesResponse {
         sleepTiming: boolean;
         peerComparison: boolean;
         foodSuggestions: boolean;
+        cardioFuel: boolean;
         mealIdeas: boolean;
         recoverySpeed: RecoverySpeed;
         templateWeightSuggestions: boolean;

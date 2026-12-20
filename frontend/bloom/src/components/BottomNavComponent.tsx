@@ -55,7 +55,7 @@ export default function MobileNavComponent() {
         ? { to: "/food", label: t("Food"), icon: Utensils }
         : { to: "/insights", label: t("Insights"), icon: TrendingUp };
     const tabs = ["/dashboard", "/logbook", fourth.to];
-    const groups = visibleGroups(m => preferences.modules[m], tabs);
+    const groups = visibleGroups(preferences, tabs);
     const moreActive = !tabs.some(entry => pathname.startsWith(entry)) && pathname !== "/";
 
     const go = (to: string, state?: unknown) => () => { close(); navigate(to, { state }); };

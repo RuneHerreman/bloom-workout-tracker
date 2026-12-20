@@ -52,7 +52,8 @@ public sealed record FeedbackPatch(
     RecoverySpeed? RecoverySpeed = null,
     bool? SleepTiming = null,
     bool? PeerComparison = null,
-    bool? TemplateWeightSuggestions = null);
+    bool? TemplateWeightSuggestions = null,
+    bool? CardioFuel = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PromptPatch(

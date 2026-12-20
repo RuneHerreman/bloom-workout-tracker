@@ -24,7 +24,7 @@ public enum EnergyVerdict { Deficit, Maintenance, Surplus }
 /// (<see cref="Expenditure.KcalPerStepPerKg"/>) plus each logged workout, with a run's or walk's steps taken off the count.</item>
 /// <item>A workout's own figure comes first: the energy its device or app recorded, less the resting energy of that time.
 /// Else heart rate (Keytel et al. 2005), else METs from the Compendium of Physical Activities (Ainsworth 2011), which for
-/// running, walking and cycling follow the speed when distance and time are known. All as energy on top of resting, which
+/// running, walking, hiking and cycling follow the speed when distance and time are known (walks and hikes the climb in their file too). All as energy on top of resting, which
 /// the day already counts.</item>
 /// <item>When the logged workouts add up to more than the wearable's active calories, the wearable missed them and the
 /// workouts count instead.</item>
@@ -72,15 +72,18 @@ public static partial class EnergyBurn
     /// METs from how fast it went (ACSM equations for running and walking, Compendium bands for cycling), or null when
     /// the speed is missing or implausible for the activity and the type's usual MET is used.
     /// </summary>
-    public static double? MetAtSpeed(ActivityKind kind, double? distanceM, double? seconds)
+    public static double? MetAtSpeed(ActivityKind kind, double? distanceM, double? seconds, double? elevationGainM = null)
     {
         if (distanceM is not > 0 || seconds is not > 0) return null;
         var kmh = distanceM.Value / 1000 / (seconds.Value / 3600);
         var metresPerMinute = kmh * 1000 / 60;
+        // The climb spread over the whole distance; capped, as a file's raw gain can be all GPS noise.
+        var grade = Math.Clamp((elevationGainM ?? 0) / distanceM.Value, 0, 0.3);
         return kind switch
         {
-            ActivityKind.Running when kmh is >= 7 and <= 25 => (0.2 * metresPerMinute + 3.5) / 3.5,
-            ActivityKind.Walking when kmh is >= 2 and <= 7 => (0.1 * metresPerMinute + 3.5) / 3.5,
+            ActivityKind.Running when kmh is >= 5 and <= 25 => (0.2 * metresPerMinute + 3.5) / 3.5,
+            ActivityKind.Walking or ActivityKind.Hiking when kmh is >= 2 and <= 7 =>
+                (0.1 * metresPerMinute + 1.8 * metresPerMinute * grade + 3.5) / 3.5,
             ActivityKind.Cycling when kmh is >= 8 and <= 60 => kmh switch
             {
                 < 16 => 4.0,
@@ -138,7 +141,7 @@ public static partial class EnergyBurn
             var minutes = c.Seconds is > 0 and var s ? s / 60
                 : c.DistanceM is > 0 and var d ? d / 1000 / UsualSpeed(kind) * 60
                 : 0;
-            var met = c.Seconds is > 0 ? MetAtSpeed(kind, c.DistanceM, c.Seconds) ?? Met(kind) : Met(kind);
+            var met = c.Seconds is > 0 ? MetAtSpeed(kind, c.DistanceM, c.Seconds, c.ElevationGainM) ?? Met(kind) : Met(kind);
             return (Kind: kind, Minutes: minutes, c.AvgHeartRate, Met: met);
         }).ToList();
         if (w.StrengthSets > 0) parts.Add((ActivityKind.Strength, w.StrengthSets * minutesPerSet, null, Met(ActivityKind.Strength)));

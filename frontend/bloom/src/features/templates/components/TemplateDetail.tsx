@@ -1,3 +1,4 @@
+import SessionFuelCard from "../../cardio-fuel/SessionFuelCard.tsx";
 import { useState, useEffect, useRef } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -279,6 +280,8 @@ function TemplateDetail({ template, exercises, onDelete, onSave, pendingExercise
                     onClose={() => setSwapId(null)}
                 />
             )}
+
+            {!isDraft && <SessionFuelCard templateId={template.id} />}
 
             {compact ? (
                 <LogReadView exercises={templateExercises.map(asRead)} exerciseInfo={exercises} onEditExercise={() => showCompact(false)} />

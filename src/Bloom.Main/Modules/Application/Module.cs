@@ -1,6 +1,7 @@
 using Bloom.Application.AccessTokens;
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Body;
+using Bloom.Application.CardioFueling;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
@@ -66,6 +67,12 @@ public static class ApplicationModule
         //      EMAIL
         services.AddScoped<IUseCase<SendTestEmailInput, SendTestEmailOutput>, SendTestEmail>();
         //      HEALTH DATA
+        services.AddScoped<IUseCase<GetCardioFuelInput, GetCardioFuelOutput>, GetCardioFuel>();
+        services.AddScoped<IUseCase<SaveRaceInput, SaveRaceOutput>, SaveRace>();
+        services.AddScoped<IUseCase<DeleteRaceInput, DeleteRaceOutput>, DeleteRace>();
+        services.AddScoped<IUseCase<SetGutLimitInput, SetGutLimitOutput>, SetGutLimit>();
+        services.AddScoped<IUseCase<LogFuelIntakeInput, LogFuelIntakeOutput>, LogFuelIntake>();
+
         services.AddScoped<IUseCase<GetHealthDataInput, GetHealthDataOutput>, GetHealthData>();
         services.AddScoped<IUseCase<GetHeartRateDayInput, GetHeartRateDayOutput>, GetHeartRateDay>();
         services.AddScoped<IUseCase<GetSleepNightInput, GetSleepNightOutput>, GetSleepNight>();
