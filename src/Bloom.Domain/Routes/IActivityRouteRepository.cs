@@ -13,7 +13,7 @@ public sealed record RoutePolyline(Guid WorkoutId, int ExerciseOrder, DateTime S
 public sealed record RouteBestEfforts(Guid WorkoutId, int ExerciseOrder, DateTime StartedAt, string Sport, IReadOnlyList<BestEffort> Efforts);
 
 /// <summary>How far, how long and how hard one processed route was, without its streams.</summary>
-public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes, RouteWeather? Weather = null);
+public sealed record RouteEffort(Guid WorkoutId, DateTime StartedAt, string Sport, double DistanceM, double? MovingSeconds, double? ElapsedSeconds, double? AvgHr, ZoneTimes? ZoneTimes, RouteWeather? Weather = null, double? ElevationGainM = null);
 
 public interface IActivityRouteRepository : IRepository<ActivityRoute, ActivityRouteId>
 {

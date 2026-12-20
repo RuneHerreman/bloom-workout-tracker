@@ -134,14 +134,20 @@ public class GetEnergyBalance(IUnitOfWork uow, ICurrentUser currentUser, IEnergy
         return result;
     }
 
-    /// <summary>A cardio exercise's file fills in the time and heart rate the sets don't have.</summary>
+    /// <summary>A cardio exercise's file fills in the time, distance and heart rate the sets don't have, and the climb.</summary>
     private static EnergyWorkoutData WithFiles(EnergyWorkoutData workout, IReadOnlyList<RouteEffort> efforts)
     {
         if (efforts.Count == 0) return workout;
         return workout with
         {
             Cardio = [.. workout.Cardio.Select(c => efforts.FirstOrDefault(e => e.Sport == c.Exercise) is { } e
-                ? c with { Seconds = c.Seconds ?? e.MovingSeconds ?? e.ElapsedSeconds, AvgHeartRate = e.AvgHr }
+                ? c with
+                {
+                    Seconds = c.Seconds ?? e.MovingSeconds ?? e.ElapsedSeconds,
+                    DistanceM = c.DistanceM ?? (e.DistanceM > 0 ? e.DistanceM : null),
+                    AvgHeartRate = e.AvgHr,
+                    ElevationGainM = e.ElevationGainM,
+                }
                 : c)],
         };
     }
