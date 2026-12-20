@@ -10,8 +10,9 @@ import Segmented from "../../components/general/Segmented.tsx";
 import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { localToday } from "../body/api.ts";
-import { deleteSession, listSessions, saveSession, type Session, type Sport } from "./api.ts";
-import { rememberSessions } from "./guide.ts";
+import { deleteSession, listSessions, type Session, type Sport } from "./api.ts";
+import { flushOutbox, pending, saveOrQueue } from "./outbox.ts";
+import { cachedSessions, rememberSessions } from "./guide.ts";
 import { getLogs, peekLogs } from "../logbook/api.ts";
 import { getZones } from "../zones/api.ts";
 import { formatRange, zoneRanges } from "../zones/zones.ts";
@@ -68,7 +69,7 @@ function StepList({ session, bounds }: { session: Session; bounds: number[] | nu
     );
 }
 
-function QuickLog({ onSave }: { onSave: (s: Session) => Promise<void> }) {
+function QuickLog({ onSave }: { onSave: (s: Session) => Promise<unknown> }) {
     const [sport, setSport] = useState<Sport>("Run");
     const [distance, setDistance] = useState("");
     const [time, setTime] = useState("");
@@ -109,7 +110,16 @@ function CardioSessionsContent() {
         getLogs().then(setLogs, () => { /* no history: no pace fallback, nothing done */ });
         getZones().then(z => setBounds((z.zones ?? z.automatic).upperBounds), () => { /* no bpm ranges */ });
     }, []);
-    useEffect(() => { listSessions().then(list => { rememberSessions(list); setSessions(list); }, () => setFailed(true)); }, []);
+    useEffect(() => {
+        const merge = (list: Session[]) => [...pending().filter(q => !list.some(s => s.id === q.id)), ...list];
+        const load = () => flushOutbox().then(() => listSessions()).then(list => { rememberSessions(list); setSessions(merge(list)); },
+            // Offline: what was seen last time plus what is waiting to be sent.
+            () => { const kept = cachedSessions(); if (kept.length || pending().length) setSessions(merge(kept)); else setFailed(true); });
+        void load();
+        // Back online: send what was kept offline.
+        window.addEventListener("online", load);
+        return () => window.removeEventListener("online", load);
+    }, []);
 
     const upsert = (s: Session) => setSessions(list => [s, ...(list ?? []).filter(x => x.id !== s.id)]
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")));
@@ -147,12 +157,12 @@ function CardioSessionsContent() {
                 </Card>
                 <Card as="section" aria-label={t("Quick log")}>
                     <CardHeader title={t("Quick log")} />
-                    <QuickLog onSave={async s => upsert(await saveSession(s))} />
+                    <QuickLog onSave={async s => upsert((await saveOrQueue(s)).session)} />
                 </Card>
             </div>
             {editing && (
                 <SessionEditor session={sessions?.find(s => s.id === editing) ?? null} anchor={anchor} onClose={() => setEditing(null)}
-                    onSave={async s => upsert(await saveSession(s))}
+                    onSave={async s => upsert((await saveOrQueue(s)).session)}
                     onDelete={async id => { await deleteSession(id); setSessions(list => (list ?? []).filter(x => x.id !== id)); }} />
             )}
         </div>
