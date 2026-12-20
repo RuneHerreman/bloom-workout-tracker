@@ -88,3 +88,14 @@ export function sugarPlan(minutes: number, limit: number, bottleMl: number): Sug
         sipAt: Array.from({ length: Math.max(0, Math.floor((minutes - 10) / 15)) }, (_, i) => 15 * (i + 1)),
     };
 }
+
+export interface PlannedUnit { label: string; grams: number }
+
+/** What the plan had you take, one line each, for the check-in: bottles of sugar water, or gels. */
+export function plannedUnits(minutes: number, limit: number, bottleMl: number | null, gelG: number): PlannedUnit[] {
+    if (bottleMl) {
+        const plan = sugarPlan(minutes, limit, bottleMl);
+        return plan ? plan.bottleStarts.map((_, i) => ({ label: `bottle:${i + 1}`, grams: plan.gramsPerBottle })) : [];
+    }
+    return fuelBlock(minutes, carbRate(minutes, limit), gelG).takeAt.map(at => ({ label: `gel:${at}`, grams: gelG }));
+}

@@ -9,8 +9,10 @@ import { usePreferences } from "../../context/PreferencesContext.tsx";
 import { cardioFuelOn } from "../../components/navigation.ts";
 import { getCardioFuel, logIntake, type CardioFuel } from "./api.ts";
 import { sessionMinutes, type CardioExercise } from "./sessionMinutes.ts";
+import { readGel, readBottle } from "./gel.ts";
+import { formatMinutes } from "./duration.ts";
 import LimitSuggestion from "./LimitSuggestion.tsx";
-import type { Intake } from "./fuelMath.ts";
+import { plannedUnits, type Intake } from "./fuelMath.ts";
 import { t } from "../../i18n/index.ts";
 import "./cardio-fuel.css";
 
@@ -23,7 +25,8 @@ interface Props { workoutId: string; loggedAt: string; exercises: CardioExercise
 function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt: string; minutes: number }) {
     const [fuel, setFuel] = useState<CardioFuel | null>(null);
     const [skipped, setSkipped] = useState(() => { try { return !!localStorage.getItem(skipKey(workoutId)); } catch { return false; } });
-    const [grams, setGrams] = useState("");
+    const [typed, setTyped] = useState<string | null>(null);
+    const [taken, setTaken] = useState<boolean[]>([]);
     const [stomach, setStomach] = useState<Intake["stomach"]>("Fine");
     const [saved, setSaved] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -32,7 +35,14 @@ function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt
     if (!fuel || skipped) return null;
     if (saved) return <LimitSuggestion fuel={fuel} onChange={setFuel} />;
     if (fuel.intakes.some(i => i.workoutId === workoutId)) return null;
+    const units = plannedUnits(minutes, fuel.limitGramsPerHour, readBottle(), readGel());
+    const marked = units.reduce((sum, u, i) => sum + (taken[i] ? u.grams : 0), 0);
+    const grams = typed ?? (units.length ? String(marked) : "");
     const amount = /^\d{1,4}$/.test(grams.trim()) ? Number(grams) : null;
+    const unitLabel = (label: string) => {
+        const [kind, n] = label.split(":");
+        return kind === "bottle" ? t("Bottle {n}", { n }) : t("Gel at {time}", { time: formatMinutes(Number(n)) });
+    };
 
     function skip() {
         setSkipped(true);
@@ -42,7 +52,18 @@ function Content({ workoutId, loggedAt, minutes }: { workoutId: string; loggedAt
     return (
         <Card as="section" className="fuel-card" aria-label={t("How did fueling go?")}>
             <CardHeader title={t("How did fueling go?")} as="h3" />
-            <Field label={t("Carbs you took")}><Input value={grams} suffix="g" inputMode="numeric" onChange={e => setGrams(e.target.value)} /></Field>
+            {units.length > 0 && (
+                <fieldset className="fuel-units">
+                    <legend>{t("What you took")}</legend>
+                    {units.map((u, i) => (
+                        <label key={u.label} className="fuel-unit">
+                            <input type="checkbox" checked={!!taken[i]} onChange={e => { setTyped(null); setTaken(units.map((_, j) => (j === i ? e.target.checked : !!taken[j]))); }} />
+                            {unitLabel(u.label)} · {u.grams} g
+                        </label>
+                    ))}
+                </fieldset>
+            )}
+            <Field label={t("Carbs you took")}><Input value={grams} suffix="g" inputMode="numeric" onChange={e => setTyped(e.target.value)} /></Field>
             <Segmented label={t("Stomach")} fill value={stomach} onChange={setStomach}
                 options={[{ value: "Fine", label: t("Fine") }, { value: "Off", label: t("A bit off") }, { value: "Bad", label: t("Bad") }]} />
             {failed && <p role="alert" className="ui-field-hint error">{t("Couldn't save this. Try again.")}</p>}
