@@ -1,7 +1,7 @@
-using Bloom.Domain.WorkoutTemplates;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using Bloom.Domain.Users.ValueObjects;
+using Bloom.Domain.WorkoutTemplates;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.Users;
 

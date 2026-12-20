@@ -31,6 +31,15 @@ test.describe("readiness", () => {
             exercises: [{ exerciseId, order: 1, note: null, gear: [], group: null,
                 sets: [1, 2, 3].map(order => ({ type: "Strength", order, reps: 5, rir: 2, duration: null, distance: null, distanceUnit: null })) }],
         }] }));
+        // The server works the session out (weights included); the mock answers with what it would for this history.
+        await page.route(url => /\/api\/templates\/[^/]+\/plan$/.test(url.pathname), route => route.fulfill({ json: {
+            templateId: "00000000-0000-0000-0000-0000000000a1", name: TEMPLATE, date: day(0).slice(0, 10), weights: true,
+            programWeek: null, deload: false, advice: null,
+            exercises: [{ exerciseId, name: "E2E", order: 1, note: null, gear: [], group: null, loadStyle: "SameRir", backOffPercent: 0,
+                weightUnit: "Kg", missing: null, repsFactor: 1, calibrationSets: 0,
+                sets: [1, 2, 3].map(order => ({ order, marker: null, type: "Strength", reps: 5, rir: 2, weight: readiness.low ? 97.5 : 100,
+                    duration: null, distance: null, distanceUnit: null })) }],
+        } }));
         let answers: unknown = null;
         await page.route(url => url.pathname.endsWith("/api/health/session-readiness"), route =>
             route.fulfill({ json: { ...readiness, checkedIn: answers !== null } }));

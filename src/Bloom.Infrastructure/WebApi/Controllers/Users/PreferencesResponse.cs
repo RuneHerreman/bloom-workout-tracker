@@ -1,5 +1,5 @@
-using Bloom.Domain.WorkoutTemplates;
 using Bloom.Domain.Users.ValueObjects;
+using Bloom.Domain.WorkoutTemplates;
 
 namespace Bloom.Infrastructure.WebApi.Controllers.Users;
 
