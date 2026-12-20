@@ -3,6 +3,7 @@ using Bloom.Infrastructure.WebApi.Controllers.AccessTokens;
 using Bloom.Infrastructure.WebApi.Controllers.ActivityInbox;
 using Bloom.Infrastructure.WebApi.Controllers.Body;
 using Bloom.Infrastructure.WebApi.Controllers.CardioFuel;
+using Bloom.Infrastructure.WebApi.Controllers.CardioSessions;
 using Bloom.Infrastructure.WebApi.Controllers.Emailing;
 using Bloom.Infrastructure.WebApi.Controllers.Exercises;
 using Bloom.Infrastructure.WebApi.Controllers.Goals;
@@ -58,6 +59,7 @@ public static class Routes
         webApi.MapGoalsEndpoints();
         webApi.MapProgramsEndpoints();
         webApi.MapCardioFuelEndpoints();
+        webApi.MapCardioSessionEndpoints();
         webApi.MapBloomMcp();
 
         app.MapWebhooksEndpoints();

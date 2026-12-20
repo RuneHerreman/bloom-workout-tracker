@@ -2,6 +2,7 @@ using Bloom.Application.AccessTokens;
 using Bloom.Application.ActivitySources;
 using Bloom.Application.Body;
 using Bloom.Application.CardioFueling;
+using Bloom.Application.CardioSessions;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
@@ -69,6 +70,9 @@ public static class ApplicationModule
         //      HEALTH DATA
         services.AddScoped<IUseCase<GetCardioFuelInput, GetCardioFuelOutput>, GetCardioFuel>();
         services.AddScoped<IUseCase<SaveRaceInput, SaveRaceOutput>, SaveRace>();
+        services.AddScoped<IUseCase<ListCardioSessionsInput, ListCardioSessionsOutput>, ListCardioSessions>();
+        services.AddScoped<IUseCase<SaveCardioSessionInput, SaveCardioSessionOutput>, SaveCardioSession>();
+        services.AddScoped<IUseCase<DeleteCardioSessionInput, DeleteCardioSessionOutput>, DeleteCardioSession>();
         services.AddScoped<IUseCase<DeleteRaceInput, DeleteRaceOutput>, DeleteRace>();
         services.AddScoped<IUseCase<SetGutLimitInput, SetGutLimitOutput>, SetGutLimit>();
         services.AddScoped<IUseCase<LogFuelIntakeInput, LogFuelIntakeOutput>, LogFuelIntake>();

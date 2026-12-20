@@ -3,6 +3,7 @@ using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.CardioFueling;
+using Bloom.Domain.CardioSessions;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Health;
@@ -106,6 +107,7 @@ public static class EFCoreServices
                 uow.RegisterRepository(savedMealRepository);
                 uow.RegisterRepository(trainingProgramRepository);
                 uow.RegisterRepository(cardioFuelRepository);
+                uow.RegisterRepository(sp.GetRequiredService<ICardioSessionRepository>());
                 uow.RegisterRepository(expenditureHistoryRepository);
                 uow.RegisterRepository(nutritionGoalRepository);
                 uow.RegisterRepository(checkInRepository);
@@ -144,6 +146,7 @@ public static class EFCoreServices
             .AddScoped<ISavedMealRepository, SavedMealRepository>()
             .AddScoped<ITrainingProgramRepository, TrainingProgramRepository>()
             .AddScoped<ICardioFuelRepository, CardioFuelRepository>()
+            .AddScoped<ICardioSessionRepository, CardioSessionRepository>()
             .AddScoped<IExpenditureHistoryRepository, ExpenditureHistoryRepository>()
             .AddScoped<INutritionGoalRepository, NutritionGoalRepository>()
             .AddScoped<ICheckInRepository, CheckInRepository>()

@@ -2,6 +2,7 @@ using Bloom.Domain.AccessTokens;
 using Bloom.Domain.ActivitySources;
 using Bloom.Domain.Body;
 using Bloom.Domain.CardioFueling;
+using Bloom.Domain.CardioSessions;
 using Bloom.Domain.Exercises;
 using Bloom.Domain.Goals;
 using Bloom.Domain.Health;
@@ -54,6 +55,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
     public DbSet<SavedMeal> SavedMeals { get; set; } = null!;
     public DbSet<TrainingProgram> TrainingPrograms { get; set; } = null!;
     public DbSet<CardioFuel> CardioFuel { get; set; } = null!;
+    public DbSet<CardioSession> CardioSessions { get; set; } = null!;
     public DbSet<ExpenditureHistory> ExpenditureHistories { get; set; } = null!;
     public DbSet<NutritionGoal> NutritionGoals { get; set; } = null!;
     public DbSet<CheckIn> CheckIns { get; set; } = null!;
@@ -108,6 +110,7 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
             .ApplyConfiguration(new SavedMealConfiguration())
             .ApplyConfiguration(new TrainingProgramConfiguration())
             .ApplyConfiguration(new CardioFuelConfiguration())
+            .ApplyConfiguration(new CardioSessionConfiguration())
             .ApplyConfiguration(new GoalConfiguration())
             .ApplyConfiguration(new GenericFoodConfiguration())
             .ApplyConfiguration(new GenericFoodImportConfiguration())
