@@ -54,6 +54,12 @@ public static class BloomMcp
         ["suggest_meal"] = Nutrition,
         ["close_food_day"] = Nutrition,
         ["get_nutrients"] = Nutrition,
+        ["get_food_days"] = Nutrition,
+        ["export_food_log"] = Nutrition,
+        ["get_recent_foods"] = Nutrition,
+        ["list_nutrient_keys"] = Nutrition,
+        ["get_sleep_timing"] = Health,
+        ["get_critical_speed"] = ("Predictions are turned off in Bloom's settings (or Cardio & routes is).", p => p.Predictions && p.CardioModule),
         ["search_food_database"] = Nutrition,
         ["save_database_food"] = Nutrition,
         ["delete_food_entry"] = Nutrition,
@@ -131,6 +137,7 @@ public static class BloomMcp
             .WithTools<SetupTools>()
             .WithTools<InboxTools>()
             .WithTools<SourceTools>()
+            .WithTools<TrendTools>()
             .WithResources<TodayResource>()
             .WithResources<McpApps>()
             .WithPrompts<CoachPrompts>()
