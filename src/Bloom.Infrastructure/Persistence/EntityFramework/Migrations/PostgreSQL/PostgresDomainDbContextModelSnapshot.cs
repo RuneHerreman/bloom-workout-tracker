@@ -2581,12 +2581,16 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
+                            b1.Property<int?>("BackOffPercent");
+
                             b1.Property<Guid>("ExerciseId");
 
                             b1.PrimitiveCollection<string>("Gear")
                                 .IsRequired();
 
                             b1.Property<Guid>("Id");
+
+                            b1.Property<string>("LoadStyle");
 
                             b1.Property<string>("Note");
 
@@ -2615,6 +2619,8 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                                     b2.Property<TimeSpan?>("Duration");
 
                                     b2.Property<Guid>("Id");
+
+                                    b2.Property<string>("Marker");
 
                                     b2.Property<int>("Order");
 

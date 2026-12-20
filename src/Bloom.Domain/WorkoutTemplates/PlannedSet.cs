@@ -1,4 +1,5 @@
 using Bloom.Domain.Exercises.Enums;
+using Bloom.Domain.LoggedWorkouts.Enums;
 using Bloom.Domain.Shared;
 using Bloom.Domain.WorkoutTemplates.ValueObjects;
 
@@ -12,6 +13,8 @@ public class PlannedSet : Entity<PlannedSetId>
 
     public ExerciseType Type { get; private set; }
     public int Order { get; private set; }
+    /// <summary>Warm-up, drop set or to failure, as a logged set has it; null = a working set.</summary>
+    public SetMarker? Marker { get; private set; }
     // Cardio
     public PlannedDuration? Duration { get; private set; }
     public PlannedDistance? Distance { get; private set; }
@@ -29,19 +32,20 @@ public class PlannedSet : Entity<PlannedSetId>
         Order = order;
     }
 
-    public static PlannedSet CreateCardio(int order, TimeSpan duration, decimal distance, PlannedDistanceUnit unit)
+    public static PlannedSet CreateCardio(int order, TimeSpan duration, decimal distance, PlannedDistanceUnit unit, SetMarker? marker = null)
     {
         var set = new PlannedSet(EntityId.New<PlannedSetId>(), ExerciseType.Cardio, order)
         {
             Duration = PlannedDuration.Create(duration),
             Distance = PlannedDistance.Create(distance, unit),
-            Reps = null
+            Reps = null,
+            Marker = marker
         };
         set.ValidateState();
         return set;
     }
 
-    public static PlannedSet CreateStrengthLike(ExerciseType type, int order, int reps, int? rir = null)
+    public static PlannedSet CreateStrengthLike(ExerciseType type, int order, int reps, int? rir = null, SetMarker? marker = null)
     {
         if (type is not (ExerciseType.Strength or ExerciseType.Plyometric))
             throw new ArgumentOutOfRangeException(nameof(type), type, "Type must be Strength or Plyometric.");
@@ -50,6 +54,7 @@ public class PlannedSet : Entity<PlannedSetId>
         {
             Reps = PlannedReps.Create(reps),
             Rir = rir,
+            Marker = marker,
             Duration = null,
             Distance = null
         };

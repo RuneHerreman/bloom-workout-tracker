@@ -6,6 +6,7 @@ using Bloom.Application.Emailing;
 using Bloom.Application.Exercises;
 using Bloom.Application.Goals;
 using Bloom.Application.Health;
+using Bloom.Application.SessionPlans;
 using Bloom.Application.HealthSources;
 using Bloom.Application.Insights;
 using Bloom.Application.Leaderboard;
@@ -72,6 +73,8 @@ public static class ApplicationModule
         services.AddSingleton(new ReadinessOptions(configuration.GetValue("Readiness:SwcFactor", 0.5)));
         services.AddScoped<IUseCase<GetReadinessInput, GetReadinessOutput>, GetReadiness>();
         services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();
+        services.AddScoped<IUseCase<GetSessionPlanInput, GetSessionPlanOutput>, GetSessionPlan>();
+        services.AddScoped<IUseCase<GetExercisePlanInput, GetExercisePlanOutput>, GetExercisePlan>();
         services.AddScoped<IUseCase<SaveWellnessCheckInInput, SaveWellnessCheckInOutput>, SaveWellnessCheckIn>();
         services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();

@@ -44,8 +44,8 @@ public class SaveTemplateByName(
             f.Exercise.Id, order,
             [.. f.Asked.Sets.Select((s, i) => new PlannedSetInput(
                 f.Exercise.Type, i, s.Reps, s.DurationSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : null,
-                s.Distance, s.DistanceUnit, s.Rir))],
-            f.Asked.Note)).ToList();
+                s.Distance, s.DistanceUnit, s.Rir, s.Marker))],
+            f.Asked.Note, LoadStyle: f.Asked.LoadStyle, BackOffPercent: f.Asked.BackOffPercent)).ToList();
 
         var name = input.Name.Trim();
         Guid id = input.TemplateId is { } existing

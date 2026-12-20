@@ -11,7 +11,10 @@ public sealed record NamedSetRequest(
     int? Reps = null, decimal? Weight = null, string? WeightUnit = null, int? Rir = null, string? Marker = null,
     decimal? Distance = null, string? DistanceUnit = null, int? DurationSeconds = null);
 
-public sealed record NamedExerciseRequest(string Exercise, IReadOnlyList<NamedSetRequest> Sets, string? Note = null);
+/// <param name="LoadStyle">Templates only: TopSetBackOff or SameRir for its suggested weights; null = the user's default.</param>
+/// <param name="BackOffPercent">Templates only: how much lighter the back-off sets are (0-40); null = the user's default.</param>
+public sealed record NamedExerciseRequest(string Exercise, IReadOnlyList<NamedSetRequest> Sets, string? Note = null,
+    string? LoadStyle = null, int? BackOffPercent = null);
 
 public sealed record LogWorkoutByNameInput(
     IReadOnlyList<NamedExerciseRequest> Exercises, string? Name = null, string? Note = null,

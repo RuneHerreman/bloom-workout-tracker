@@ -7,6 +7,7 @@ using Bloom.Application.LoggedWorkouts;
 using Bloom.Application.Nutrition;
 using Bloom.Application.Programs;
 using Bloom.Application.Reviews;
+using Bloom.Application.SessionPlans;
 using Bloom.Application.WorkoutTemplates;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -83,10 +84,46 @@ public sealed class ManageTools
         checkIn.Execute(new SaveWellnessCheckInInput(McpArguments.OptionalDate(date) ?? Today, fatigue, sleepQuality, soreness, stress, mood), ct);
 
     [McpServerTool(Name = "suggest_weight", ReadOnly = true), Description(
-        "Whether to hold the weights in today's session: low when the measurements or the check-in are clearly below the user's own normal, with the reasons.")]
+        "Whether to hold the weights in today's session: low when the measurements or the check-in are clearly below the user's own normal, with the reasons. The weights themselves: get_session_plan.")]
     public static Task<GetSessionReadinessOutput> SuggestWeight(
         IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput> readiness, CancellationToken ct) =>
         readiness.Execute(new GetSessionReadinessInput(Today), ct);
+
+    [McpServerTool(Name = "get_session_plan", ReadOnly = true), Description(
+        "A template as a session on a day, set by set: warm-ups, then each working set's reps, RIR and suggested weight from the user's logs " +
+        "(top set and back-offs, or the same RIR every set), with the running program's week and deload applied, and easing after a break or " +
+        "on a low-readiness day. Weights is false when weight suggestions are off. Missing says why an exercise has no weights.")]
+    public static async Task<GetSessionPlanOutput> SessionPlan(
+        IUseCase<GetSessionPlanInput, GetSessionPlanOutput> plan,
+        IUseCase<FindUserWorkoutTemplatesInput, FindUserWorkoutTemplatesOutput> templates,
+        IUseCase<ListProgramsInput, ListProgramsOutput> programs,
+        IUseCase<GetUpNextInput, GetUpNextOutput> upNext,
+        [Description("The template's name, from list_templates. Left out: what the running program has on that day, else what's up next.")] string? template = null,
+        [Description("yyyy-MM-dd; today when left out.")] string? date = null,
+        CancellationToken ct = default)
+    {
+        var day = McpArguments.OptionalDate(date) ?? Today;
+        Guid id;
+        if (template is not null)
+        {
+            var all = (await templates.Execute(new FindUserWorkoutTemplatesInput(null), ct)).Templates;
+            var hits = all.Where(t => string.Equals(t.Name, template, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (hits.Count == 0) hits = [.. all.Where(t => t.Name.Contains(template, StringComparison.OrdinalIgnoreCase))];
+            if (hits.Count != 1)
+                throw new McpException(hits.Count == 0
+                    ? $"No template is called '{template}'. Try list_templates."
+                    : $"'{template}' could be: {string.Join(", ", hits.Select(t => t.Name).Take(10))}. Use the full name.");
+            id = hits[0].Id;
+        }
+        else
+        {
+            var running = (await programs.Execute(new ListProgramsInput(), ct)).Programs.FirstOrDefault(p => p.StartDate is not null);
+            var onDay = running?.Days.FirstOrDefault(d => d.Weekday == day.DayOfWeek.ToString())?.TemplateId;
+            id = onDay ?? (await upNext.Execute(new GetUpNextInput(), ct)).Next?.TemplateId
+                ?? throw new McpException("Nothing is planned that day and there is no template to do next. Name a template.");
+        }
+        return await plan.Execute(new GetSessionPlanInput(id, day), ct);
+    }
 
     // ---- goals
 
@@ -132,7 +169,8 @@ public sealed class ManageTools
     // ---- templates and programs
 
     [McpServerTool(Name = "save_template", Destructive = true), Description(
-        "Create a workout template from exercise names, or replace one (pass its id). The sets are the plan: reps, or distance and time for cardio. " +
+        "Create a workout template from exercise names, or replace one (pass its id). The sets are the plan: reps, or distance and time for cardio; " +
+        "a set can be marked W (warm-up), D (drop set) or F (to failure), and an exercise can say how its weights are suggested (loadStyle, backOffPercent). " +
         "An unclear exercise name saves nothing and returns the candidates.")]
     public static Task<SaveTemplateByNameOutput> SaveTemplate(
         IUseCase<SaveTemplateByNameInput, SaveTemplateByNameOutput> save,

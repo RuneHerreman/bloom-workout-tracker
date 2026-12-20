@@ -1,4 +1,5 @@
 using Bloom.Domain.Shared;
+using Bloom.Domain.WorkoutTemplates;
 
 namespace Bloom.Domain.Users.ValueObjects;
 
@@ -73,6 +74,17 @@ public enum RecoverySpeed
     Slower,
 }
 
+/// <summary>Warm-up sets in a suggested session plan.</summary>
+public enum WarmUpSets
+{
+    /// <summary>Barbell lifts get a ramp from the empty bar, unless the template has its own warm-up sets.</summary>
+    Auto,
+    /// <summary>Only the warm-up sets the template has.</summary>
+    TemplateOnly,
+    /// <summary>No warm-up sets.</summary>
+    Off,
+}
+
 /// <summary>How the Today card shows its numbers.</summary>
 public enum DashboardTodayStyle
 {
@@ -107,6 +119,8 @@ public record UserPreferences : ValueObject
     public bool ReadinessCard { get; init; } = true;
     public bool LastSessionPlaceholders { get; init; } = true;
     public bool AdjustedWeightSuggestions { get; init; }
+    /// <summary>The template page shows the suggested weight of every set (needs weight suggestions). Opt-in.</summary>
+    public bool TemplateWeightSuggestions { get; init; }
     /// <summary>Bloom estimates what you burn from your intake and weight trend (#110).</summary>
     public bool ExpenditureEstimate { get; init; } = true;
     /// <summary>Burn, intake and balance per day and week (#260).</summary>
@@ -166,6 +180,12 @@ public record UserPreferences : ValueObject
     public bool WaterTracking { get; init; } = true;
     public int WaterGoalMl { get; init; } = 2000;
 
+    /// <summary>How working sets are loaded when an exercise doesn't say: a top set and lighter back-offs, or the same RIR every set.</summary>
+    public LoadStyle LoadStyle { get; init; } = LoadStyle.TopSetBackOff;
+    /// <summary>How much lighter back-off sets are than the top set, in percent, when an exercise doesn't say.</summary>
+    public int BackOffPercent { get; init; } = 10;
+    public WarmUpSets WarmUpSets { get; init; } = WarmUpSets.Auto;
+
     // ── Notifications ──
     public bool WeeklyRecapEmail { get; init; }
     public bool MonthlyRecapEmail { get; init; }
@@ -212,6 +232,9 @@ public record UserPreferences : ValueObject
             Asserts.EnsureTrue(rings.Count >= 1 && rings.Distinct().Count() == rings.Count && rings.All(Enum.IsDefined));
         if (changes.RecoverySpeed is { } speed) Asserts.EnsureTrue(Enum.IsDefined(speed));
         if (changes.DashboardTodayStyle is { } style) Asserts.EnsureTrue(Enum.IsDefined(style));
+        if (changes.LoadStyle is { } load) Asserts.EnsureTrue(Enum.IsDefined(load));
+        if (changes.WarmUpSets is { } warmUps) Asserts.EnsureTrue(Enum.IsDefined(warmUps));
+        if (changes.BackOffPercent is { } backOff) Asserts.EnsureTrue(backOff is >= 0 and <= TemplateExercise.MaxBackOffPercent);
 
         return this with
         {
@@ -230,6 +253,7 @@ public record UserPreferences : ValueObject
             ReadinessCard = changes.ReadinessCard ?? ReadinessCard,
             LastSessionPlaceholders = changes.LastSessionPlaceholders ?? LastSessionPlaceholders,
             AdjustedWeightSuggestions = changes.AdjustedWeightSuggestions ?? AdjustedWeightSuggestions,
+            TemplateWeightSuggestions = changes.TemplateWeightSuggestions ?? TemplateWeightSuggestions,
             ExpenditureEstimate = changes.ExpenditureEstimate ?? ExpenditureEstimate,
             EnergyBalance = changes.EnergyBalance ?? EnergyBalance,
             WeeklyCheckIn = changes.WeeklyCheckIn ?? WeeklyCheckIn,
@@ -259,6 +283,9 @@ public record UserPreferences : ValueObject
             FoodCountry = changes.FoodCountry ?? FoodCountry,
             WaterTracking = changes.WaterTracking ?? WaterTracking,
             WaterGoalMl = changes.WaterGoalMl ?? WaterGoalMl,
+            LoadStyle = changes.LoadStyle ?? LoadStyle,
+            BackOffPercent = changes.BackOffPercent ?? BackOffPercent,
+            WarmUpSets = changes.WarmUpSets ?? WarmUpSets,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
             MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
             YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,

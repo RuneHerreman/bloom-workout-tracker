@@ -45,6 +45,10 @@ public sealed record PreferenceChanges
     public string? FoodCountry { get; init; }
     public bool? WaterTracking { get; init; }
     public int? WaterGoalMl { get; init; }
+    public Bloom.Domain.WorkoutTemplates.LoadStyle? LoadStyle { get; init; }
+    public int? BackOffPercent { get; init; }
+    public WarmUpSets? WarmUpSets { get; init; }
+    public bool? TemplateWeightSuggestions { get; init; }
     public bool? FoodSuggestions { get; init; }
     public bool? Vo2MaxEstimate { get; init; }
     public RecoverySpeed? RecoverySpeed { get; init; }

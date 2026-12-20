@@ -16,7 +16,13 @@ public class TemplateExercise : Entity<TemplateExerciseId>
     public List<string> Gear { get; private set; } = [];
     /// <summary>Superset/circuit membership (A1, A2...). Null = a normal exercise.</summary>
     public ExerciseGroup? Group { get; private set; }
+    /// <summary>How its working sets are loaded; null = the user's default.</summary>
+    public LoadStyle? LoadStyle { get; private set; }
+    /// <summary>With a top set: how much lighter the back-off sets are, in percent; null = the user's default.</summary>
+    public int? BackOffPercent { get; private set; }
     public IReadOnlyList<PlannedSet> Sets => _sets.AsReadOnly();
+
+    public const int MaxBackOffPercent = 40;
 
     private TemplateExercise() { }
 
@@ -35,7 +41,9 @@ public class TemplateExercise : Entity<TemplateExerciseId>
         string? note,
         List<string> gear,
         ExerciseGroup? group,
-        List<PlannedSet> sets) : base(id)
+        List<PlannedSet> sets,
+        LoadStyle? loadStyle,
+        int? backOffPercent) : base(id)
     {
         ExerciseId = exerciseId;
         Order = order;
@@ -43,6 +51,8 @@ public class TemplateExercise : Entity<TemplateExerciseId>
         Gear = gear;
         Group = group;
         _sets = sets;
+        LoadStyle = loadStyle;
+        BackOffPercent = backOffPercent;
     }
 
     public static TemplateExercise Create(
@@ -52,9 +62,11 @@ public class TemplateExercise : Entity<TemplateExerciseId>
         TemplateExerciseId? id = null,
         string? note = null,
         List<string>? gear = null,
-        ExerciseGroup? group = null)
+        ExerciseGroup? group = null,
+        LoadStyle? loadStyle = null,
+        int? backOffPercent = null)
     {
-        var te = new TemplateExercise(id ?? EntityId.New<TemplateExerciseId>(), exerciseId, order, note, gear ?? [], group, sets);
+        var te = new TemplateExercise(id ?? EntityId.New<TemplateExerciseId>(), exerciseId, order, note, gear ?? [], group, sets, loadStyle, backOffPercent);
         te.ValidateState();
         return te;
     }
@@ -64,5 +76,7 @@ public class TemplateExercise : Entity<TemplateExerciseId>
         Asserts.EnsureNotEmpty(ExerciseId);
         Asserts.EnsureNotNegative(Order);
         Asserts.EnsureNotEmpty(_sets);
+        if (BackOffPercent is < 0 or > MaxBackOffPercent)
+            throw new ArgumentException($"Back-off sets are 0 to {MaxBackOffPercent}% lighter than the top set.");
     }
 }

@@ -13,7 +13,9 @@ public sealed record TemplateExerciseInput(
     List<PlannedSetInput> Sets,
     string? Note = null,
     List<string>? Gear = null,
-    ExerciseGroupInput? Group = null
+    ExerciseGroupInput? Group = null,
+    string? LoadStyle = null,
+    int? BackOffPercent = null
 );
 
 public sealed record PlannedSetInput(
@@ -23,7 +25,8 @@ public sealed record PlannedSetInput(
     TimeSpan? Duration,
     decimal? Distance,
     string? DistanceUnit,
-    int? Rir = null
+    int? Rir = null,
+    string? Marker = null
 );
 
 internal static class TemplateExerciseInputExtensions
@@ -37,13 +40,16 @@ internal static class TemplateExerciseInputExtensions
             sets,
             note: input.Note,
             gear: input.Gear,
-            group: input.Group?.ToDomain()
+            group: input.Group?.ToDomain(),
+            loadStyle: input.LoadStyle is { } style ? Enum.Parse<LoadStyle>(style, ignoreCase: true) : null,
+            backOffPercent: input.BackOffPercent
         );
     }
 
     internal static PlannedSet ToPlannedSet(this PlannedSetInput input)
     {
         var type = Enum.Parse<ExerciseType>(input.Type, ignoreCase: true);
+        var marker = LoggedWorkouts.LoggedExerciseInputExtensions.ParseMarker(input.Marker);
 
         return type switch
         {
@@ -51,13 +57,15 @@ internal static class TemplateExerciseInputExtensions
                 input.Order,
                 input.Duration ?? throw new ArgumentException("Duration required for Cardio set"),
                 input.Distance ?? throw new ArgumentException("Distance required for Cardio set"),
-                Enum.Parse<PlannedDistanceUnit>(input.DistanceUnit ?? throw new ArgumentException("DistanceUnit required for Cardio set"), ignoreCase: true)
+                Enum.Parse<PlannedDistanceUnit>(input.DistanceUnit ?? throw new ArgumentException("DistanceUnit required for Cardio set"), ignoreCase: true),
+                marker
             ),
             ExerciseType.Strength or ExerciseType.Plyometric => PlannedSet.CreateStrengthLike(
                 type,
                 input.Order,
                 input.Reps ?? throw new ArgumentException("Reps required for Strength/Plyometric set"),
-                input.Rir
+                input.Rir,
+                marker
             ),
             _ => throw new ArgumentOutOfRangeException(nameof(input), input.Type, "Unsupported exercise type")
         };

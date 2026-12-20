@@ -18,7 +18,11 @@ public record TemplateExercise(
     string? Note,
     IReadOnlyList<string> Gear,
     ExerciseGroup? Group,
-    IReadOnlyList<PlannedSet> Sets
+    IReadOnlyList<PlannedSet> Sets,
+    /// <summary>TopSetBackOff or SameRir; null = the user's default.</summary>
+    string? LoadStyle = null,
+    /// <summary>Null = the user's default.</summary>
+    int? BackOffPercent = null
 );
 
 public record PlannedSet(
@@ -28,7 +32,9 @@ public record PlannedSet(
     TimeSpan? Duration,
     decimal? Distance,
     string? DistanceUnit,
-    int? Rir
+    int? Rir,
+    /// <summary>WarmUp, DropSet or Failure; null = a working set.</summary>
+    string? Marker = null
 );
 
 public static class WorkoutTemplateExtensions
@@ -48,7 +54,9 @@ public static class WorkoutTemplateExtensions
             data.Note,
             data.Gear,
             data.Group?.ToResponse(),
-            data.Sets.Select(s => s.ToResponse()).ToList()
+            data.Sets.Select(s => s.ToResponse()).ToList(),
+            data.LoadStyle?.ToString(),
+            data.BackOffPercent
         );
 
     public static ExerciseGroup ToResponse(this ExerciseGroupData data) => new(data.Letter, data.Position);
@@ -61,6 +69,7 @@ public static class WorkoutTemplateExtensions
             data.Duration,
             data.Distance?.Value,
             data.Distance?.Unit.ToString(),
-            data.Rir
+            data.Rir,
+            data.Marker?.ToString()
         );
 }
