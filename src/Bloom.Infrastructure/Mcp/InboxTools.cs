@@ -3,8 +3,6 @@ using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Application.HealthSources;
 using Bloom.Domain.ActivitySources;
-using Bloom.Infrastructure.GoogleHealth;
-using Bloom.Infrastructure.Strava;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -72,12 +70,7 @@ public sealed class InboxTools
         [Description("With Auto: the kinds logged at once (running, cycling, walking, swimming, strength, other); left out means all.")] IReadOnlyList<string>? categories = null,
         CancellationToken ct = default)
     {
-        var name = source.Trim().ToLowerInvariant() switch
-        {
-            StravaActivitySource.SourceName => StravaActivitySource.SourceName,
-            GoogleHealthApiClient.SourceName or "google" or "google health" => GoogleHealthApiClient.SourceName,
-            _ => throw new McpException("The source is strava or google-health."),
-        };
+        var name = SourceTools.Source(source);
         if (!Enum.TryParse<InboxMode>(mode, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed))
             throw new McpException("The mode is Inbox, Auto or Off.");
         await rules.Execute(new SetSourceInboxRulesInput(name, parsed, minMinutes, categories ?? []), ct);

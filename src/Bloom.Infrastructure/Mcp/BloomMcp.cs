@@ -130,6 +130,7 @@ public static class BloomMcp
             .WithTools<InsightTools>()
             .WithTools<SetupTools>()
             .WithTools<InboxTools>()
+            .WithTools<SourceTools>()
             .WithResources<TodayResource>()
             .WithResources<McpApps>()
             .WithPrompts<CoachPrompts>()
