@@ -64,6 +64,7 @@ internal static class PreferencesJson
         WarmUpSets = p.WarmUpSets,
         TemplateWeightSuggestions = p.TemplateWeightSuggestions,
         FoodSuggestions = p.FoodSuggestions,
+        CardioFuel = p.CardioFuel,
         MealIdeas = p.MealIdeas,
         Vo2MaxEstimate = p.Vo2MaxEstimate,
         RecoverySpeed = p.RecoverySpeed,

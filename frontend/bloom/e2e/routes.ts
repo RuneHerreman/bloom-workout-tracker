@@ -38,6 +38,7 @@ export const appRoutes = [
     "/docs/api",
     "/methods",
     "/tools/one-rep-max",
+    "/tools/cardio-fuel",
     "/tools/macro-calculator",
     // No such workout: the page shows its "no route" state. The page with data is covered in layout.spec.ts.
     "/activities/00000000-0000-4000-8000-000000000000",
