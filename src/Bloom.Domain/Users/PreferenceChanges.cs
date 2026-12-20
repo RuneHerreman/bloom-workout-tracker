@@ -50,6 +50,7 @@ public sealed record PreferenceChanges
     public WarmUpSets? WarmUpSets { get; init; }
     public bool? TemplateWeightSuggestions { get; init; }
     public bool? FoodSuggestions { get; init; }
+    public bool? CardioFuel { get; init; }
     public bool? Vo2MaxEstimate { get; init; }
     public RecoverySpeed? RecoverySpeed { get; init; }
     public bool? SleepTiming { get; init; }

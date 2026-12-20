@@ -4,6 +4,7 @@ import Button from "../../components/ui/Button.tsx";
 import Menu, { type MenuAction } from "../../components/ui/Menu.tsx";
 import Overlay from "../../components/general/OverlayComponent.tsx";
 import { getSessionPlan, peekSessionPlan, type GetSessionPlanOutput } from "../templates/api.ts";
+import SessionFuelCard from "../cardio-fuel/SessionFuelCard.tsx";
 import SessionPlanList from "./SessionPlanList.tsx";
 import { t } from "../../i18n/index.ts";
 
@@ -42,6 +43,7 @@ function DayPlanSheet({ templateId, name, date, subtitle, moves, onStart, onLogP
     return (
         <Overlay title={name} subtitle={subtitle} onClose={onClose}>
             <div className="plan-sheet">
+                <SessionFuelCard templateId={templateId} />
                 {plan ? <SessionPlanList plan={plan} />
                     : <p className="program-muted">{failed ? t("Can't load the sets right now.") : t("Loading…")}</p>}
                 {(onStart || moves.length > 0) && (

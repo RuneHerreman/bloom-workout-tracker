@@ -264,6 +264,28 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("BodyMeasurements", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.CardioFueling.CardioFuel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LimitGramsPerHour")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LimitSetAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("CardioFuel", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Exercises.Exercise", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1619,6 +1641,86 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Bloom.Domain.CardioFueling.CardioFuel", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Bloom.Domain.CardioFueling.ValueObjects.FuelIntake", "Intakes", b1 =>
+                        {
+                            b1.Property<Guid>("CardioFuelId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("At");
+
+                            b1.Property<int>("Grams");
+
+                            b1.Property<int>("Minutes");
+
+                            b1.Property<int>("Stomach");
+
+                            b1.Property<Guid>("WorkoutId");
+
+                            b1.HasKey("CardioFuelId", "__synthesizedOrdinal");
+
+                            b1.ToTable("CardioFuel");
+
+                            b1
+                                .ToJson("Intakes")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CardioFuelId");
+                        });
+
+                    b.OwnsMany("Bloom.Domain.CardioFueling.ValueObjects.Race", "Races", b1 =>
+                        {
+                            b1.Property<Guid>("CardioFuelId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int?>("BikeMinutes");
+
+                            b1.Property<DateOnly>("Date");
+
+                            b1.Property<decimal?>("DistanceKm");
+
+                            b1.Property<Guid>("Id");
+
+                            b1.Property<int>("Minutes");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<int>("Sport");
+
+                            b1.Property<TimeOnly>("StartTime");
+
+                            b1.Property<int?>("SwimMinutes");
+
+                            b1.HasKey("CardioFuelId", "__synthesizedOrdinal");
+
+                            b1.ToTable("CardioFuel");
+
+                            b1
+                                .ToJson("Races")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CardioFuelId");
+                        });
+
+                    b.Navigation("Intakes");
+
+                    b.Navigation("Races");
                 });
 
             modelBuilder.Entity("Bloom.Domain.Exercises.Exercise", b =>
