@@ -3592,5 +3592,8 @@
   "of a signal before it counts, and at least two signals. A new app or watch starts that signal over.": "van een signaal voor het meetelt, en minstens twee signalen. Een nieuwe app of horloge begint dat signaal opnieuw.",
   "False alarms:": "Vals alarm:",
   "in simulations of people whose numbers only vary by chance, the notice appeared about once in 50 years when signals and nights are independent, and about once a year when they move together. Real nights are more like the second, so now and then it means nothing.": "in simulaties van mensen bij wie de cijfers alleen door toeval schommelen, verscheen de melding ongeveer eens in de 50 jaar als signalen en nachten los van elkaar staan, en ongeveer eens per jaar als ze samen bewegen. Echte nachten lijken meer op het tweede, dus af en toe betekent ze niets.",
-  "Turn it on or off under Settings, Feedback.": "Zet het aan of uit onder Instellingen, Feedback."
+  "Turn it on or off under Settings, Feedback.": "Zet het aan of uit onder Instellingen, Feedback.",
+  "Weight step": "Gewichtsstap",
+  "Learned ({value})": "Geleerd ({value})",
+  "Couldn't save the weight step.": "Kon de gewichtsstap niet opslaan."
 }

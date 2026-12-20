@@ -47,6 +47,7 @@ public class GetExercisePlan(
         return new GetExercisePlanOutput(settings.Weights, new SessionPlanExerciseData(
             exercise.Id, exercise.Name, 1, null, [], null, plan.LoadStyle, plan.BackOffPercent, plan.WeightUnit, plan.Missing,
             plan.Calibration.Factor, plan.Calibration.Sets,
-            [.. plan.Sets.Select((s, j) => new SessionPlanSetData(j + 1, s.Marker?.ToString(), s.Type, s.Reps, s.Rir, s.Weight, s.Duration, s.Distance, s.DistanceUnit))]));
+            [.. plan.Sets.Select((s, j) => new SessionPlanSetData(j + 1, s.Marker?.ToString(), s.Type, s.Reps, s.Rir, s.Weight, s.Duration, s.Distance, s.DistanceUnit))],
+            plan.WeightStep, plan.LearnedWeightStep, plan.ChosenWeightStep));
     }
 }

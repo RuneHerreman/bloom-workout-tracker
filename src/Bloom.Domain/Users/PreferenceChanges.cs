@@ -47,6 +47,8 @@ public sealed record PreferenceChanges
     public int? WaterGoalMl { get; init; }
     public Bloom.Domain.WorkoutTemplates.LoadStyle? LoadStyle { get; init; }
     public int? BackOffPercent { get; init; }
+    /// <summary>Replaces the whole map.</summary>
+    public IReadOnlyDictionary<Guid, double>? ExerciseWeightSteps { get; init; }
     public WarmUpSets? WarmUpSets { get; init; }
     public bool? TemplateWeightSuggestions { get; init; }
     public bool? FoodSuggestions { get; init; }

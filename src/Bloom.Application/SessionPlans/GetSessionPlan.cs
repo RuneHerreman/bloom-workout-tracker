@@ -26,11 +26,15 @@ public sealed record GetSessionPlanOutput(
 public sealed record SessionAdviceData(bool Low, IReadOnlyList<string> Reasons, int ExtraRir, int BreakDays);
 
 /// <param name="Missing">Why some sets have no weight: NoHistory or TooManyReps; null when all have one (or weights are off).</param>
+/// <param name="WeightStep">What the weights are rounded down to, in <paramref name="WeightUnit"/>; null when weights are off.</param>
+/// <param name="LearnedWeightStep">The step learned from recent logs; null when they can't say.</param>
+/// <param name="ChosenWeightStep">The step set for this exercise by the user; null = learned, else 2.5 kg / 5 lb.</param>
 /// <param name="CalibrationSets">How many of your own sets tuned the formula for this exercise; 0 = the average formula.</param>
 public sealed record SessionPlanExerciseData(
     Guid ExerciseId, string Name, int Order, string? Note, IReadOnlyList<string> Gear, PlanGroup? Group,
     LoadStyle LoadStyle, int BackOffPercent, string WeightUnit, string? Missing, double RepsFactor, int CalibrationSets,
-    IReadOnlyList<SessionPlanSetData> Sets);
+    IReadOnlyList<SessionPlanSetData> Sets,
+    double? WeightStep = null, double? LearnedWeightStep = null, double? ChosenWeightStep = null);
 
 /// <summary>A superset or circuit the exercise is part of: its letter and place (A1, A2, …).</summary>
 public sealed record PlanGroup(string Letter, int Position);
@@ -82,7 +86,8 @@ public class GetSessionPlan(
             var plan = SessionPlanner.Exercise(e, name, sets, Past(allSets.Where(s => s.ExerciseId == e.ExerciseId)), settings, easing, input.Date);
             return new SessionPlanExerciseData(e.ExerciseId, name, i + 1, e.Note, e.Gear, e.Group is { } g ? new PlanGroup(g.Letter, g.Position) : null, plan.LoadStyle, plan.BackOffPercent,
                 plan.WeightUnit, plan.Missing, plan.Calibration.Factor, plan.Calibration.Sets,
-                [.. plan.Sets.Select((s, j) => new SessionPlanSetData(j + 1, s.Marker?.ToString(), s.Type, s.Reps, s.Rir, s.Weight, s.Duration, s.Distance, s.DistanceUnit))]);
+                [.. plan.Sets.Select((s, j) => new SessionPlanSetData(j + 1, s.Marker?.ToString(), s.Type, s.Reps, s.Rir, s.Weight, s.Duration, s.Distance, s.DistanceUnit))],
+                plan.WeightStep, plan.LearnedWeightStep, plan.ChosenWeightStep);
         }).ToList();
 
         var advice = easing.Low || easing.BreakDays > 0 ? new SessionAdviceData(easing.Low, easing.Reasons, easing.ExtraRir, easing.BreakDays) : null;
@@ -98,7 +103,7 @@ public class GetSessionPlan(
         var user = await uow.Repo<IUserRepository>().ById(userId);
         if (!user.HasValue) throw new UserNotFoundException($"User not found | Id: {userId.Value}");
         var p = user.Value.Preferences;
-        var settings = new PlanSettings(p.TrainingScienceModule && p.AdjustedWeightSuggestions, p.LoadStyle, p.BackOffPercent, p.WarmUpSets);
+        var settings = new PlanSettings(p.TrainingScienceModule && p.AdjustedWeightSuggestions, p.LoadStyle, p.BackOffPercent, p.WarmUpSets, p.ExerciseWeightSteps);
         var cutoff = date.AddDays(1);
         var sets = (await setsQuery.Fetch(userId.Value, null, ct)).Where(s => s.Day < cutoff).ToList();
         var easing = SessionEasing.None;
@@ -130,6 +135,11 @@ public class GetSessionPlan(
         var strength = sessions.Select(g => (IReadOnlyList<StrengthSet>)[.. g.Select(s => new StrengthSet(s.Day, InUnit(s.TotalKg!.Value), s.Reps!.Value, s.Rir))]).ToList();
         var own = newest.LoadKg is { } load ? (double?)InUnit(load - (newest.Weight?.Kg ?? 0)) : null;
         var calibration = Calibration.Fit(strength.Select(s => s[0]));
-        return new ExercisePast(unit, strength, own, calibration);
+        // What was typed in this unit: a converted weight says nothing about the steps you can load.
+        var recent = sessions.Take(SessionPlanner.StepSessions).SelectMany(g => g)
+            .Where(s => s.Weight is { } w && (w.Unit == WeightUnit.Lbs) == (unit == "lbs"))
+            .Select(s => (double)s.Weight!.Value)
+            .ToList();
+        return new ExercisePast(unit, strength, own, calibration, recent);
     }
 }

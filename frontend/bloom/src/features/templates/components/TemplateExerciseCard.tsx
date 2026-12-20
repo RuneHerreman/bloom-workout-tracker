@@ -177,7 +177,7 @@ function TemplateExerciseCard({ id, exercise, exerciseInfo, onSetsChange, onDele
                     />
                 )}
                 {showLoad && (
-                    <ExerciseLoadButton loadStyle={exercise.loadStyle} backOffPercent={exercise.backOffPercent}
+                    <ExerciseLoadButton exerciseId={exercise.exerciseId} loadStyle={exercise.loadStyle} backOffPercent={exercise.backOffPercent}
                         onChange={(style, percent) => onLoadChange!(exercise.exerciseId, style, percent)} />
                 )}
                 {groupFlags?.canLinkNext && !groupFlags.linkedNext && onLinkNext && (
