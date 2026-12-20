@@ -2,6 +2,7 @@ using System.Reflection;
 using Bloom.Domain.Users;
 using Bloom.Domain.Users.DomainEvents;
 using Bloom.Domain.Users.ValueObjects;
+using Bloom.Domain.WorkoutTemplates;
 
 namespace UnitTests.Domain.Users.ValueObjects;
 
@@ -192,6 +193,8 @@ public sealed class UserPreferencesTests
             IReadOnlyList<DashboardRing> => new List<DashboardRing> { DashboardRing.Protein },
             DashboardTodayStyle => DashboardTodayStyle.Bars,
             RecoverySpeed => RecoverySpeed.Faster,
+            LoadStyle => LoadStyle.SameRir,
+            WarmUpSets => WarmUpSets.Off,
             _ => throw new InvalidOperationException($"Add a case for {name} ({before.GetType().Name}) to this test."),
         };
         var change = new PreferenceChanges();
