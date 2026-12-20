@@ -55,7 +55,8 @@ export const NAV_GROUPS: NavGroup[] = [
         title: t("Tools"),
         pages: [
             { to: "/tools/one-rep-max", label: "1RM calculator", short: "1RM", icon: Dumbbell },
-            { to: "/tools/cardio-fuel", label: t("Cardio fuel"), short: t("Fuel"), icon: Activity, when: cardioFuelOn }],
+            { to: "/tools/cardio-fuel", label: t("Cardio fuel"), short: t("Fuel"), icon: Activity, when: cardioFuelOn },
+            { to: "/cardio-sessions", label: t("Cardio sessions"), short: t("Cardio"), icon: Activity, module: "cardio" }],
     },
 ];
 

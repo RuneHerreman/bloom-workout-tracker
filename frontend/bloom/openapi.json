@@ -6508,6 +6508,108 @@
           {}
         ]
       }
+    },
+    "/api/cardio-sessions": {
+      "get": {
+        "tags": [
+          "CardioSessions"
+        ],
+        "description": "Your run, ride and swim sessions built from steps.",
+        "operationId": "ListCardioSessionsController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListCardioSessionsOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/cardio-sessions/{Id}": {
+      "put": {
+        "tags": [
+          "CardioSessions"
+        ],
+        "description": "Add a cardio session under an id of your own, or change it. Saving the same id again never duplicates.",
+        "operationId": "SaveCardioSessionController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCardioSessionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveCardioSessionOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "CardioSessions"
+        ],
+        "description": "Remove a cardio session.",
+        "operationId": "DeleteCardioSessionController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteCardioSessionOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
     }
   },
   "components": {
@@ -7031,6 +7133,52 @@
           }
         }
       },
+      "CardioBlockBody": {
+        "required": [
+          "repeats",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "repeats": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardioStepBody"
+            }
+          }
+        }
+      },
+      "CardioBlockData": {
+        "required": [
+          "repeats",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "repeats": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardioStepData"
+            }
+          }
+        }
+      },
       "CardioFuelData": {
         "required": [
           "limitGramsPerHour",
@@ -7165,6 +7313,116 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "CardioSessionData": {
+        "required": [
+          "id",
+          "name",
+          "sport",
+          "date",
+          "blocks"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardioBlockData"
+            }
+          }
+        }
+      },
+      "CardioStepBody": {
+        "required": [
+          "kind",
+          "endsBy",
+          "amount",
+          "target"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "endsBy": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "target": {
+            "type": "string"
+          },
+          "targetValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "CardioStepData": {
+        "required": [
+          "kind",
+          "endsBy",
+          "amount",
+          "target",
+          "targetValue"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "endsBy": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "target": {
+            "type": "string"
+          },
+          "targetValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -8198,6 +8456,9 @@
             ]
           }
         }
+      },
+      "DeleteCardioSessionOutput": {
+        "type": "object"
       },
       "DeleteLoggedWorkoutsBody": {
         "required": [
@@ -13592,6 +13853,20 @@
           }
         }
       },
+      "ListCardioSessionsOutput": {
+        "required": [
+          "sessions"
+        ],
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardioSessionData"
+            }
+          }
+        }
+      },
       "ListNutrientsOutput": {
         "required": [
           "nutrients"
@@ -17954,6 +18229,47 @@
           }
         }
       },
+      "SaveCardioSessionBody": {
+        "required": [
+          "name",
+          "sport",
+          "date",
+          "blocks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardioBlockBody"
+            }
+          }
+        }
+      },
+      "SaveCardioSessionOutput": {
+        "required": [
+          "session"
+        ],
+        "type": "object",
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/CardioSessionData"
+          }
+        }
+      },
       "SaveDatabaseFoodOutput": {
         "required": [
           "food",
@@ -21463,6 +21779,9 @@
     },
     {
       "name": "CardioFuel"
+    },
+    {
+      "name": "CardioSessions"
     }
   ]
 }

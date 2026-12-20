@@ -1,0 +1,22 @@
+/* Layout only: the look comes from the ui kit. */
+.cs-page { display: flex; flex-direction: column; gap: 1rem; }
+.cs-body { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; align-items: start; }
+.cs-body > * { min-width: 0; }
+.cs-muted { color: var(--ink-muted); font-size: var(--text-sm); }
+.cs-list { display: flex; flex-direction: column; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+.cs-item { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.cs-item-head { display: flex; align-items: center; gap: 0.75rem; }
+.cs-item-title { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; overflow-wrap: anywhere; }
+.cs-bar { display: flex; align-items: flex-end; gap: 2px; height: 2.5rem; }
+.cs-bar-step { min-width: 2px; border-radius: 2px; background: var(--accent); }
+.cs-bar-step.Recovery, .cs-bar-step.WarmUp, .cs-bar-step.CoolDown { background: var(--surface-less-light); }
+.cs-steps { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.cs-form, .cs-step { display: flex; flex-direction: column; gap: 0.75rem; }
+.cs-block { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0.75rem; border: 0; border-radius: var(--radius-lg); background: var(--surface-less-light); min-width: 0; }
+.cs-block legend { padding: 0; font-weight: 600; }
+.cs-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.cs-actions > .danger-ghost:first-child { margin-right: auto; }
+
+@media (max-width: 1024px) {
+    .cs-body { grid-template-columns: minmax(0, 1fr); }
+}

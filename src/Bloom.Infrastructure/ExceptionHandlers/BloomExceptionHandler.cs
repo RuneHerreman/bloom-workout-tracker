@@ -70,6 +70,7 @@ public sealed class BloomExceptionHandler : IExceptionHandler
             or FoodEntryNotFoundException
             or SavedMealNotFoundException
             or TrainingProgramNotFoundException
+            or CardioSessionNotFoundException
             or CheckInNotFoundException
             or GoalNotFoundException => (StatusCodes.Status404NotFound, "Resource not found."),
 

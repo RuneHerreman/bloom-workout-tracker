@@ -23,6 +23,7 @@ const RecipeEditorPage = lazy(() => import("./features/food/RecipeEditorPage.tsx
 const MacroPage       = lazy(routeLoaders["/tools/macro-calculator"]);
 const OneRepMaxPage   = lazy(routeLoaders["/tools/one-rep-max"]);
 const CardioFuelPage  = lazy(routeLoaders["/tools/cardio-fuel"]);
+const CardioSessionsPage = lazy(routeLoaders["/cardio-sessions"]);
 const ProfilePage     = lazy(routeLoaders["/profile"]);
 const InsightsPage    = lazy(routeLoaders["/insights"]);
 const MetricRoute     = lazy(routeLoaders["/insights/metric"]);
@@ -79,6 +80,7 @@ function App() {
                     <Route path="/food/:kind/:id" element={<RecipeEditorPage/>}/>
                     <Route path="/tools/one-rep-max" element={<OneRepMaxPage/>}/>
                     <Route path="/tools/cardio-fuel" element={<CardioFuelPage/>}/>
+                    <Route path="/cardio-sessions" element={<CardioSessionsPage/>}/>
                     <Route path="/tools/macro-calculator" element={<MacroPage/>}/>
                     <Route path="/profile/:section?" element={<ProfilePage/>}/>
                     <Route path="/insights" element={<InsightsPage/>}/>
