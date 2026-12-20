@@ -2464,6 +2464,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cardio-fuel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your races, gut limit and how fueling went. */
+        get: operations["GetCardioFuelController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cardio-fuel/races/{Id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Add a race under an id of your own, or change it. */
+        put: operations["SaveRaceController"];
+        post?: never;
+        /** @description Remove a race. */
+        delete: operations["DeleteRaceController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cardio-fuel/limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Set the grams of carbs per hour your stomach takes (30 to 90). */
+        put: operations["SetGutLimitController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cardio-fuel/intakes/{WorkoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Record what you took during a workout and how your stomach was. */
+        put: operations["LogFuelIntakeController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2592,6 +2661,14 @@ export interface components {
             distanceKm: number | string;
             /** Format: double */
             minutes: number | string;
+        };
+        CardioFuelData: {
+            /** Format: int32 */
+            limitGramsPerHour: number | string;
+            /** Format: date-time */
+            limitSetAt: null | string;
+            races: components["schemas"]["RaceData"][];
+            intakes: components["schemas"]["FuelIntakeData"][];
         };
         CardioPoint: {
             /** Format: date */
@@ -2854,6 +2931,9 @@ export interface components {
             /** Format: int32 */
             deleted: number | string;
         };
+        DeleteRaceOutput: {
+            fuel: components["schemas"]["CardioFuelData"];
+        };
         DetectableInsight: {
             outcome: string;
             predictor: string;
@@ -3011,6 +3091,7 @@ export interface components {
             sleepTiming?: null | boolean;
             peerComparison?: null | boolean;
             templateWeightSuggestions?: null | boolean;
+            cardioFuel?: null | boolean;
         };
         FeedbackPreferences: {
             insights: boolean;
@@ -3036,6 +3117,7 @@ export interface components {
             sleepTiming: boolean;
             peerComparison: boolean;
             templateWeightSuggestions: boolean;
+            cardioFuel: boolean;
         };
         FoodBody: {
             name: string;
@@ -3146,6 +3228,17 @@ export interface components {
             /** Format: int32 */
             expenditureKcal: null | number | string;
         };
+        FuelIntakeData: {
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: int32 */
+            minutes: number | string;
+            /** Format: int32 */
+            grams: number | string;
+            stomach: string;
+        };
         GetActivityInboxOutput: {
             items: components["schemas"]["InboxActivityData"][];
         };
@@ -3154,6 +3247,9 @@ export interface components {
         };
         GetBestEffortsOutput: {
             records: components["schemas"]["BestEffortRecordData"][];
+        };
+        GetCardioFuelOutput: {
+            fuel: components["schemas"]["CardioFuelData"];
         };
         GetCardioSeriesOutput: {
             /** Format: date */
@@ -4057,6 +4153,18 @@ export interface components {
             entry: components["schemas"]["FoodEntryData"];
             day: components["schemas"]["FoodDayData"];
         };
+        LogFuelIntakeBody: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int32 */
+            minutes: number | string;
+            /** Format: int32 */
+            grams: number | string;
+            stomach: string;
+        };
+        LogFuelIntakeOutput: {
+            fuel: components["schemas"]["CardioFuelData"];
+        };
         LoggedExercise: {
             /** Format: uuid */
             exerciseId: string;
@@ -4718,6 +4826,24 @@ export interface components {
             sessionRpe: components["schemas"]["PromptFrequency"];
             readinessCheckIn: components["schemas"]["PromptFrequency"];
         };
+        RaceData: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date */
+            date: string;
+            /** Format: time */
+            startTime: string;
+            sport: string;
+            /** Format: double */
+            distanceKm: null | number | string;
+            /** Format: int32 */
+            minutes: number | string;
+            /** Format: int32 */
+            swimMinutes: null | number | string;
+            /** Format: int32 */
+            bikeMinutes: null | number | string;
+        };
         RacePredictionData: {
             key: string;
             label: string;
@@ -4966,6 +5092,25 @@ export interface components {
         SaveProgramOutput: {
             program: components["schemas"]["ProgramData"];
         };
+        SaveRaceBody: {
+            name: string;
+            /** Format: date */
+            date: string;
+            /** Format: time */
+            startTime: string;
+            sport: string;
+            /** Format: double */
+            distanceKm: null | number | string;
+            /** Format: int32 */
+            minutes: number | string;
+            /** Format: int32 */
+            swimMinutes?: null | number | string;
+            /** Format: int32 */
+            bikeMinutes?: null | number | string;
+        };
+        SaveRaceOutput: {
+            fuel: components["schemas"]["CardioFuelData"];
+        };
         SaveWellnessCheckInBody: {
             /** Format: date */
             date: null | string;
@@ -5055,6 +5200,13 @@ export interface components {
             /** Format: int32 */
             minMinutes: number | string;
             categories: string[];
+        };
+        SetGutLimitBody: {
+            /** Format: int32 */
+            gramsPerHour: number | string;
+        };
+        SetGutLimitOutput: {
+            fuel: components["schemas"]["CardioFuelData"];
         };
         SetNutrientTargetsBody: {
             nutrients: components["schemas"]["NutrientTargetBody"][];
@@ -9787,6 +9939,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoveProgramWorkoutOutput"];
+                };
+            };
+        };
+    };
+    GetCardioFuelController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetCardioFuelOutput"];
+                };
+            };
+        };
+    };
+    SaveRaceController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRaceBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveRaceOutput"];
+                };
+            };
+        };
+    };
+    DeleteRaceController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteRaceOutput"];
+                };
+            };
+        };
+    };
+    SetGutLimitController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetGutLimitBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetGutLimitOutput"];
+                };
+            };
+        };
+    };
+    LogFuelIntakeController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                WorkoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFuelIntakeBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogFuelIntakeOutput"];
                 };
             };
         };

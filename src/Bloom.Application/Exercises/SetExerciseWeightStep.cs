@@ -16,7 +16,7 @@ public class SetExerciseWeightStep(IUnitOfWork uow, ICurrentUser currentUser, IS
     public async Task<SetExerciseWeightStepOutput> Execute(SetExerciseWeightStepInput input, CancellationToken ct = default)
     {
         var userId = currentUser.UserId;
-        if (!(await catalog.Fetch(e => e.Id == input.ExerciseId && (e.OwnerUserId == null || e.OwnerUserId == userId.Value), ct)).Any())
+        if ((await catalog.Fetch(e => e.Id == input.ExerciseId && (e.OwnerUserId == null || e.OwnerUserId == userId.Value), ct)).FirstOrDefault() is null)
             throw new ExerciseNotFoundException(input.ExerciseId);
         var repo = uow.Repo<IUserRepository>();
         var user = await repo.ById(userId);

@@ -152,6 +152,9 @@ public record UserPreferences : ValueObject
     /// <summary>Where your numbers sit against people of your age and sex, from published reference tables. Opt-in: not everyone wants to compare.</summary>
     public bool PeerComparison { get; init; }
 
+    /// <summary>The Cardio fuel tool: race-day plans and carb suggestions for long sessions (#341). Needs the cardio and nutrition modules.</summary>
+    public bool CardioFuel { get; init; } = true;
+
     // ── Prompts ──
     public PromptFrequency SessionRpePrompt { get; init; } = PromptFrequency.Always;
     public PromptFrequency ReadinessCheckIn { get; init; } = PromptFrequency.Never;
@@ -272,6 +275,7 @@ public record UserPreferences : ValueObject
             RecoverySpeed = changes.RecoverySpeed ?? RecoverySpeed,
             SleepTiming = changes.SleepTiming ?? SleepTiming,
             PeerComparison = changes.PeerComparison ?? PeerComparison,
+            CardioFuel = changes.CardioFuel ?? CardioFuel,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
             ReadinessCheckIn = changes.ReadinessCheckIn ?? ReadinessCheckIn,
             DescribeMeal = changes.DescribeMeal ?? DescribeMeal,

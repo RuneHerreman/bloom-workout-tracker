@@ -65,6 +65,7 @@ internal static class PreferencesJson
         ExerciseWeightSteps = p.ExerciseWeightSteps.OrderBy(s => s.Key).ToDictionary(s => s.Key, s => s.Value),
         TemplateWeightSuggestions = p.TemplateWeightSuggestions,
         FoodSuggestions = p.FoodSuggestions,
+        CardioFuel = p.CardioFuel,
         MealIdeas = p.MealIdeas,
         Vo2MaxEstimate = p.Vo2MaxEstimate,
         RecoverySpeed = p.RecoverySpeed,

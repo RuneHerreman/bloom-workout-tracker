@@ -43,6 +43,7 @@ public static class UpdateUserPreferencesController
             FillHeartRateGaps = b.Feedback?.FillHeartRateGaps,
             SetHeartRate = b.Feedback?.SetHeartRate,
             Vo2MaxEstimate = b.Feedback?.Vo2MaxEstimate,
+            CardioFuel = b.Feedback?.CardioFuel,
             EnergyBalance = b.Feedback?.EnergyBalance,
             RecoverySpeed = b.Feedback?.RecoverySpeed,
             SleepTiming = b.Feedback?.SleepTiming,

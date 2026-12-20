@@ -1,0 +1,57 @@
+// The numbers behind Cardio fuel (#341). General sports-nutrition guidance, not medical advice.
+
+export type FuelSport = "Running" | "Cycling" | "Triathlon";
+
+export const DEFAULT_GEL_G = 25;
+const MIN_LIMIT = 30;
+const MAX_LIMIT = 90;
+
+/** Grams of carbs per hour; 0 = water is enough. `limit` is what your stomach takes. */
+export const carbRate = (minutes: number, limit: number): number =>
+    minutes < 60 ? 0 : minutes < 75 ? 30 : Math.min(minutes <= 150 ? 60 : 90, limit);
+
+export interface FuelBlock {
+    gramsPerHour: number;
+    /** Minutes into this block at which to take a whole gel (or bottle). */
+    takeAt: number[];
+    /** What those add up to. */
+    grams: number;
+}
+
+/** Whole units spread from 20 minutes in, none in the last 10. */
+export function fuelBlock(minutes: number, gramsPerHour: number, unitG: number = DEFAULT_GEL_G): FuelBlock {
+    const units = gramsPerHour > 0 && minutes >= 30 ? Math.max(1, Math.round(gramsPerHour * minutes / 60 / unitG)) : 0;
+    const step = units > 1 ? (minutes - 30) / (units - 1) : 0;
+    const takeAt = Array.from({ length: units }, (_, i) => Math.round(20 + i * step));
+    return { gramsPerHour: Math.round(gramsPerHour), takeAt, grams: units * unitG };
+}
+
+/** Nothing while swimming; the total time sets the rate, the run gets two thirds of it. */
+export function triathlonBlocks(swim: number, bike: number, run: number, limit: number, unitG?: number) {
+    const rate = carbRate(swim + bike + run, limit);
+    return { bike: fuelBlock(bike, rate, unitG), run: fuelBlock(run, rate * 2 / 3, unitG) };
+}
+
+/** The meals around a race, in grams; without a body weight there are none. */
+export const raceMeals = (minutes: number, weightKg: number) => ({
+    dayBeforeCarbs: minutes > 90 ? Math.round(8 * weightKg) : null,
+    breakfastCarbs: Math.round(2 * weightKg),
+    afterCarbs: Math.round(weightKg),
+    afterProtein: Math.round(0.3 * weightKg),
+});
+
+export interface Intake {
+    /** When the session was, ISO. */
+    at: string;
+    minutes: number;
+    grams: number;
+    stomach: "Fine" | "Off" | "Bad";
+}
+
+/** A new limit worth proposing from the sessions since it was last set, or null. */
+export function suggestedLimit(limit: number, since: string | null, intakes: Intake[]): number | null {
+    const recent = intakes.filter(i => !since || Date.parse(i.at) > Date.parse(since)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    if (recent[0]?.stomach === "Bad") return limit > MIN_LIMIT ? Math.max(MIN_LIMIT, limit - 10) : null;
+    const fine = (i?: Intake) => i?.stomach === "Fine" && i.grams * 60 / i.minutes >= limit;
+    return fine(recent[0]) && fine(recent[1]) && limit < MAX_LIMIT ? Math.min(MAX_LIMIT, limit + 10) : null;
+}

@@ -76,6 +76,8 @@ export const SETTINGS: SettingDef[] = [
       hint: t("Patches gaps in an activity's own heart rate. Each activity can turn it off.") },
     { group: "feedback", key: "setHeartRate", label: t("Heart rate per set"), kind: "switch", available: true,
       hint: t("Matches the peaks of a recorded workout to its sets.") },
+    { group: "feedback", key: "cardioFuel", label: t("Cardio fuel"), kind: "switch", available: true,
+      hint: t("Race-day plans and carbs for long sessions. Needs Cardio and Nutrition.") },
     { group: "feedback", key: "foodSuggestions", label: t("Food suggestions"), kind: "switch", available: true,
       hint: t("What's left per meal, and meals that fit it.") },
     { group: "feedback", key: "mealIdeas", label: t("Meal ideas"), kind: "switch", available: true,

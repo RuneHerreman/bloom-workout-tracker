@@ -19,7 +19,7 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   calories win and hold the workouts, unless the logged workouts alone add up to more (the wearable missed them); else
   steps plus each workout, a run's or walk's steps taken off the count. A workout uses, in order: the kcal its device or
   app recorded (less resting energy for that time), Keytel with heart rate, else MET, which follows speed for running,
-  walking and cycling when distance and time are known. With a medium or high quality estimate (and `feedback.expenditureEstimate` on), each week's
+  walking, hiking and cycling when distance and time are known (walks and hikes add the climb from the file). With a medium or high quality estimate (and `feedback.expenditureEstimate` on), each week's
   days are shifted so their 21-day average over complete days matches it. Today and incomplete days get no balance.
 
 ## Goal and weekly check-in **(tested: `CheckInMathTests`, `WeeklyCheckInTests`, `CheckInApiTests`, `e2e/food.spec.ts`)**

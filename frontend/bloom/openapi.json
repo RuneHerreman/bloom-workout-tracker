@@ -6327,6 +6327,187 @@
           {}
         ]
       }
+    },
+    "/api/cardio-fuel": {
+      "get": {
+        "tags": [
+          "CardioFuel"
+        ],
+        "description": "Your races, gut limit and how fueling went.",
+        "operationId": "GetCardioFuelController",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCardioFuelOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/cardio-fuel/races/{Id}": {
+      "put": {
+        "tags": [
+          "CardioFuel"
+        ],
+        "description": "Add a race under an id of your own, or change it.",
+        "operationId": "SaveRaceController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRaceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveRaceOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "CardioFuel"
+        ],
+        "description": "Remove a race.",
+        "operationId": "DeleteRaceController",
+        "parameters": [
+          {
+            "name": "Id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteRaceOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/cardio-fuel/limit": {
+      "put": {
+        "tags": [
+          "CardioFuel"
+        ],
+        "description": "Set the grams of carbs per hour your stomach takes (30 to 90).",
+        "operationId": "SetGutLimitController",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGutLimitBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetGutLimitOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    },
+    "/api/cardio-fuel/intakes/{WorkoutId}": {
+      "put": {
+        "tags": [
+          "CardioFuel"
+        ],
+        "description": "Record what you took during a workout and how your stomach was.",
+        "operationId": "LogFuelIntakeController",
+        "parameters": [
+          {
+            "name": "WorkoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFuelIntakeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogFuelIntakeOutput"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
     }
   },
   "components": {
@@ -6847,6 +7028,44 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "CardioFuelData": {
+        "required": [
+          "limitGramsPerHour",
+          "limitSetAt",
+          "races",
+          "intakes"
+        ],
+        "type": "object",
+        "properties": {
+          "limitGramsPerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limitSetAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "races": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RaceData"
+            }
+          },
+          "intakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuelIntakeData"
+            }
           }
         }
       },
@@ -7999,6 +8218,17 @@
           }
         }
       },
+      "DeleteRaceOutput": {
+        "required": [
+          "fuel"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "$ref": "#/components/schemas/CardioFuelData"
+          }
+        }
+      },
       "DetectableInsight": {
         "required": [
           "outcome",
@@ -8729,6 +8959,12 @@
               "null",
               "boolean"
             ]
+          },
+          "cardioFuel": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -8757,7 +8993,8 @@
           "recoverySpeed",
           "sleepTiming",
           "peerComparison",
-          "templateWeightSuggestions"
+          "templateWeightSuggestions",
+          "cardioFuel"
         ],
         "type": "object",
         "properties": {
@@ -8831,6 +9068,9 @@
             "type": "boolean"
           },
           "templateWeightSuggestions": {
+            "type": "boolean"
+          },
+          "cardioFuel": {
             "type": "boolean"
           }
         }
@@ -9340,6 +9580,45 @@
           }
         }
       },
+      "FuelIntakeData": {
+        "required": [
+          "workoutId",
+          "at",
+          "minutes",
+          "grams",
+          "stomach"
+        ],
+        "type": "object",
+        "properties": {
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stomach": {
+            "type": "string"
+          }
+        }
+      },
       "GetActivityInboxOutput": {
         "required": [
           "items"
@@ -9383,6 +9662,17 @@
             "items": {
               "$ref": "#/components/schemas/BestEffortRecordData"
             }
+          }
+        }
+      },
+      "GetCardioFuelOutput": {
+        "required": [
+          "fuel"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "$ref": "#/components/schemas/CardioFuelData"
           }
         }
       },
@@ -13514,6 +13804,51 @@
           }
         }
       },
+      "LogFuelIntakeBody": {
+        "required": [
+          "at",
+          "minutes",
+          "grams",
+          "stomach"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "grams": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stomach": {
+            "type": "string"
+          }
+        }
+      },
+      "LogFuelIntakeOutput": {
+        "required": [
+          "fuel"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "$ref": "#/components/schemas/CardioFuelData"
+          }
+        }
+      },
       "LoggedExercise": {
         "required": [
           "exerciseId",
@@ -16604,6 +16939,75 @@
           }
         }
       },
+      "RaceData": {
+        "required": [
+          "id",
+          "name",
+          "date",
+          "startTime",
+          "sport",
+          "distanceKm",
+          "minutes",
+          "swimMinutes",
+          "bikeMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "swimMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bikeMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "RacePredictionData": {
         "required": [
           "key",
@@ -17678,6 +18082,79 @@
           }
         }
       },
+      "SaveRaceBody": {
+        "required": [
+          "name",
+          "date",
+          "startTime",
+          "sport",
+          "distanceKm",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "distanceKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "swimMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bikeMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SaveRaceOutput": {
+        "required": [
+          "fuel"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "$ref": "#/components/schemas/CardioFuelData"
+          }
+        }
+      },
       "SaveWellnessCheckInBody": {
         "required": [
           "date",
@@ -18092,6 +18569,33 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SetGutLimitBody": {
+        "required": [
+          "gramsPerHour"
+        ],
+        "type": "object",
+        "properties": {
+          "gramsPerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SetGutLimitOutput": {
+        "required": [
+          "fuel"
+        ],
+        "type": "object",
+        "properties": {
+          "fuel": {
+            "$ref": "#/components/schemas/CardioFuelData"
           }
         }
       },
@@ -20884,6 +21388,9 @@
     },
     {
       "name": "Programs"
+    },
+    {
+      "name": "CardioFuel"
     }
   ]
 }

@@ -178,11 +178,11 @@ export interface SessionPlanExerciseData {
     calibrationSets: number;
     sets: SessionPlanSetData[];
     /** What the weights are rounded down to, in weightUnit; null when weights are off. */
-    weightStep: number | null;
+    weightStep?: number | null;
     /** The step learned from recent logs; null when they can't say. */
-    learnedWeightStep: number | null;
+    learnedWeightStep?: number | null;
     /** The step set for this exercise; null = learned, else 2.5 kg / 5 lb. */
-    chosenWeightStep: number | null;
+    chosenWeightStep?: number | null;
 }
 
 export interface SessionAdviceData {
