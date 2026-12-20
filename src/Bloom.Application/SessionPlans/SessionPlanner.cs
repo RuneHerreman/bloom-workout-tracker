@@ -190,7 +190,8 @@ public static class SessionPlanner
             {
                 var shares = Shares(templateWarmUps.Count);
                 planned.AddRange(templateWarmUps.Select((s, i) => new PlanSet(SetMarker.WarmUp, s.Type, s.Reps, null,
-                    (decimal)Math.Max(IsBarbell(name) ? Bar(unit) : step, LoadMath.RoundNearest(first * shares[i], step)), null, null, null)));
+                    (decimal)(IsBarbell(name) ? Math.Max(Bar(unit), LoadMath.RoundNearest(first * shares[i], CleanStep(unit)))
+                        : Math.Max(step, LoadMath.RoundNearest(first * shares[i], step))), null, null, null)));
             }
             else if (settings.WarmUps == WarmUpSets.Auto && IsBarbell(name))
                 planned.AddRange(AutoRamp(first, unit));
@@ -205,22 +206,36 @@ public static class SessionPlanner
     public static double[] Shares(int count) => count == 1 ? [0.6]
         : [.. Enumerable.Range(0, count).Select(i => 0.4 + 0.4 * i / (count - 1))];
 
-    /// <summary>The empty bar, then 40, 60 and 80% of the first working set, leaving out steps that land on the bar, each other or the set itself.</summary>
+    /// <summary>
+    /// Barbell warm-ups land on round numbers (20, 40, 60 kg), not 47.5: easy to load and to remember, and a warm-up
+    /// doesn't need the precision of a working set.
+    /// </summary>
+    public static double CleanStep(string unit) => unit == "lbs" ? 20 : 10;
+
+    /// <summary>
+    /// The empty bar, then 40, 60 and 80% of the first working set on round numbers, leaving out steps closer than two
+    /// round steps to the one before or closer than one to the set itself, and a single near 90% when the last step is
+    /// still far below it (70 kg: 20, 40, 60; 80 kg: 20, 50, 70 × 1).
+    /// </summary>
     public static IReadOnlyList<PlanSet> AutoRamp(double firstSet, string unit)
     {
-        var step = Step(unit);
+        var clean = CleanStep(unit);
         var bar = Bar(unit);
         var ramp = new List<PlanSet>();
-        if (firstSet < bar + 2 * step) return ramp;
+        if (firstSet < bar + clean) return ramp;
         ramp.Add(new PlanSet(SetMarker.WarmUp, ExerciseType.Strength, 10, null, (decimal)bar, null, null, null));
         var last = bar;
         foreach (var (share, reps) in Ramp)
         {
-            var w = LoadMath.RoundNearest(firstSet * share, step);
-            if (w < last + 2 * step || w > firstSet - 2 * step) continue;
+            var w = LoadMath.RoundNearest(firstSet * share, clean);
+            if (w < last + 2 * clean || w > firstSet - clean) continue;
             ramp.Add(new PlanSet(SetMarker.WarmUp, ExerciseType.Strength, reps, null, (decimal)w, null, null, null));
             last = w;
         }
+        // No jump of more than a quarter onto the first set (80 kg straight after 50 is a lot): one more single near 90%.
+        var single = LoadMath.RoundNearest(firstSet * 0.9, clean);
+        if (last < firstSet * 0.75 && single > last && single <= firstSet - clean)
+            ramp.Add(new PlanSet(SetMarker.WarmUp, ExerciseType.Strength, 1, null, (decimal)single, null, null, null));
         return ramp;
     }
 
