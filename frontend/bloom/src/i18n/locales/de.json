@@ -3593,6 +3593,9 @@
   "False alarms:": "Fehlalarme:",
   "in simulations of people whose numbers only vary by chance, the notice appeared about once in 50 years when signals and nights are independent, and about once a year when they move together. Real nights are more like the second, so now and then it means nothing.": "in Simulationen von Menschen, deren Werte nur zufällig schwanken, erschien der Hinweis etwa einmal in 50 Jahren, wenn Signale und Nächte unabhängig sind, und etwa einmal im Jahr, wenn sie sich gemeinsam bewegen. Echte Nächte ähneln eher dem zweiten Fall, also bedeutet er ab und zu nichts.",
   "Turn it on or off under Settings, Feedback.": "Ein- oder ausschalten unter Einstellungen, Feedback.",
+  "Weight step": "Gewichtsschritt",
+  "Learned ({value})": "Gelernt ({value})",
+  "Couldn't save the weight step.": "Der Gewichtsschritt konnte nicht gespeichert werden.",
   "Length": "Dauer",
   "Session length in minutes": "Dauer der Einheit in Minuten",
   "min": "Min."

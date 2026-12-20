@@ -3593,6 +3593,9 @@
   "False alarms:": "Fausses alertes :",
   "in simulations of people whose numbers only vary by chance, the notice appeared about once in 50 years when signals and nights are independent, and about once a year when they move together. Real nights are more like the second, so now and then it means nothing.": "dans des simulations de personnes dont les chiffres ne varient que par hasard, l'avis est apparu environ une fois en 50 ans quand les signaux et les nuits sont indépendants, et environ une fois par an quand ils évoluent ensemble. Les vraies nuits ressemblent plutôt au second cas : de temps en temps, il ne veut rien dire.",
   "Turn it on or off under Settings, Feedback.": "Activez-le ou désactivez-le dans Réglages, Retours.",
+  "Weight step": "Pas de charge",
+  "Learned ({value})": "Appris ({value})",
+  "Couldn't save the weight step.": "Impossible d'enregistrer le pas de charge.",
   "Length": "Durée",
   "Session length in minutes": "Durée de la séance en minutes",
   "min": "min"

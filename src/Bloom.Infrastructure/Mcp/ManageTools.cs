@@ -92,7 +92,7 @@ public sealed class ManageTools
     [McpServerTool(Name = "get_session_plan", ReadOnly = true), Description(
         "A template as a session on a day, set by set: warm-ups, then each working set's reps, RIR and suggested weight from the user's logs " +
         "(top set and back-offs, or the same RIR every set), with the running program's week and deload applied, and easing after a break or " +
-        "on a low-readiness day. Weights is false when weight suggestions are off. Missing says why an exercise has no weights.")]
+        "on a low-readiness day. Weights are rounded down to each exercise's weightStep (chosen or learned from the logs). Weights is false when weight suggestions are off. Missing says why an exercise has no weights.")]
     public static async Task<GetSessionPlanOutput> SessionPlan(
         IUseCase<GetSessionPlanInput, GetSessionPlanOutput> plan,
         IUseCase<FindUserWorkoutTemplatesInput, FindUserWorkoutTemplatesOutput> templates,

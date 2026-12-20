@@ -177,6 +177,12 @@ export interface SessionPlanExerciseData {
     /** How many of your own sets tuned the formula; 0 = the average one. */
     calibrationSets: number;
     sets: SessionPlanSetData[];
+    /** What the weights are rounded down to, in weightUnit; null when weights are off. */
+    weightStep?: number | null;
+    /** The step learned from recent logs; null when they can't say. */
+    learnedWeightStep?: number | null;
+    /** The step set for this exercise; null = learned, else 2.5 kg / 5 lb. */
+    chosenWeightStep?: number | null;
 }
 
 export interface SessionAdviceData {
@@ -231,6 +237,12 @@ export function getExercisePlan(exerciseId: string, date: string, reps?: number[
     if (rir != null) query.set("rir", String(rir));
     return offlineCache.withFallback(`exercise-plan:${exerciseId}|${query}`,
         () => fetchFromServer<GetExercisePlanOutput>(`exercises/${exerciseId}/plan?${query}`, "GET"));
+}
+
+/** The step an exercise's suggested weights are rounded to, everywhere; null = learned from your logs. */
+export async function setExerciseWeightStep(exerciseId: string, step: number | null): Promise<void> {
+    await fetchFromServer<unknown>(`exercises/${exerciseId}/weight-step`, "PUT", { step });
+    forgetSessionPlans();
 }
 
 /** Drops the plans: a workout, template or setting changed what they'd say. */

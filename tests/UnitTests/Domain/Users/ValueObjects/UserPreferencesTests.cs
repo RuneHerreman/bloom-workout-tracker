@@ -197,6 +197,7 @@ public sealed class UserPreferencesTests
             RecoverySpeed => RecoverySpeed.Faster,
             LoadStyle => LoadStyle.SameRir,
             WarmUpSets => WarmUpSets.Off,
+            IReadOnlyDictionary<Guid, double> => new Dictionary<Guid, double> { [Guid.Empty] = 2 },
             _ => throw new InvalidOperationException($"Add a case for {name} ({before.GetType().Name}) to this test."),
         };
         var change = new PreferenceChanges();

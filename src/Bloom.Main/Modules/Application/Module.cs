@@ -82,6 +82,7 @@ public static class ApplicationModule
         services.AddScoped<IUseCase<GetSessionReadinessInput, GetSessionReadinessOutput>, GetSessionReadiness>();
         services.AddScoped<IUseCase<GetSessionPlanInput, GetSessionPlanOutput>, GetSessionPlan>();
         services.AddScoped<IUseCase<GetExercisePlanInput, GetExercisePlanOutput>, GetExercisePlan>();
+        services.AddScoped<IUseCase<SetExerciseWeightStepInput, SetExerciseWeightStepOutput>, SetExerciseWeightStep>();
         services.AddScoped<IUseCase<SaveWellnessCheckInInput, SaveWellnessCheckInOutput>, SaveWellnessCheckIn>();
         services.AddScoped<IUseCase<IngestDailyActivityInput, IngestDailyActivityOutput>, IngestDailyActivity>();
         services.AddScoped<IUseCase<IngestSleepSessionsInput, IngestSleepSessionsOutput>, IngestSleepSessions>();
