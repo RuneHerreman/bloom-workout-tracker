@@ -3671,5 +3671,6 @@
   "When to start each bottle": "Wanneer je elk bidon begint",
   "When to sip": "Wanneer je drinkt",
   "Bottle {n} at {time}": "Bidon {n} om {time}",
-  "A few sips every 15 minutes, none in the last 10:": "Elke 15 minuten een paar slokken, niet in de laatste 10:"
+  "A few sips every 15 minutes, none in the last 10:": "Elke 15 minuten een paar slokken, niet in de laatste 10:",
+  "bpm": "slagen/min"
 }

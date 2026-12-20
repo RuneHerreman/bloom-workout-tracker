@@ -3671,5 +3671,6 @@
   "When to start each bottle": "Wann du jede Flasche beginnst",
   "When to sip": "Wann du trinkst",
   "Bottle {n} at {time}": "Flasche {n} bei {time}",
-  "A few sips every 15 minutes, none in the last 10:": "Alle 15 Minuten ein paar Schlucke, keine in den letzten 10:"
+  "A few sips every 15 minutes, none in the last 10:": "Alle 15 Minuten ein paar Schlucke, keine in den letzten 10:",
+  "bpm": "bpm"
 }
