@@ -1,6 +1,8 @@
 import { atTime, isoDate, mondayOf, shiftDate } from "../food/timeline.ts";
 import type { WorkoutTemplate } from "../templates/api.ts";
 import type { ProgramData, ProgramWeekData } from "./types.ts";
+import type { Race } from "../cardio-fuel/api.ts";
+import { t } from "../../i18n/index.ts";
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -10,7 +12,7 @@ export const activeProgram = (programs: ProgramData[]) => programs.find(p => p.s
 export function weekOf(program: ProgramData, date: string): { number: number; plan: ProgramWeekData } | null {
     if (!program.startDate) return null;
     const passed = Math.round((atTime(mondayOf(date), 12).getTime() - atTime(mondayOf(program.startDate), 12).getTime()) / (7 * 864e5));
-    if (passed < 0 || (!program.repeats && passed >= program.weeks.length)) return null;
+    if (passed < 0 || (!program.repeats && passed >= program.weeks.length) || (program.endDate && mondayOf(date) > program.endDate)) return null;
     const index = passed % program.weeks.length;
     return { number: index + 1, plan: program.weeks[index]! };
 }
@@ -22,7 +24,10 @@ export interface Slot {
     plannedOn: string;
     /** The day it's on now. */
     date: string;
-    templateId: string;
+    templateId: string | null;
+    cardioSessionId: string | null;
+    longRun: boolean;
+    fuelRehearsal: boolean;
     status: SlotStatus;
 }
 
@@ -35,9 +40,12 @@ export function weekSlots(program: ProgramData, date: string, logs: Done[], toda
     const slots = WEEKDAYS.flatMap((weekday, i) => {
         const plannedOn = shiftDate(monday, i);
         const day = program.days.find(d => d.weekday === weekday);
-        if (!day || plannedOn < program.startDate!) return [];
+        if (!day || plannedOn < program.startDate! || (program.endDate && plannedOn > program.endDate)) return [];
         const change = program.changes.find(c => c.date === plannedOn);
-        return [{ plannedOn, date: change?.to ?? plannedOn, templateId: day.templateId, skipped: !!change && !change.to }];
+        return [{
+            plannedOn, date: change?.to ?? plannedOn, templateId: day.templateId, cardioSessionId: day.cardioSessionId,
+            longRun: day.longRun, fuelRehearsal: day.fuelRehearsal, skipped: !!change && !change.to,
+        }];
     }).sort((a, b) => a.date.localeCompare(b.date));
 
     const open = logs.map(l => ({ templateId: l.templateId, date: isoDate(new Date(l.loggedAt)) })).filter(l => mondayOf(l.date) === monday);
@@ -45,7 +53,8 @@ export function weekSlots(program: ProgramData, date: string, logs: Done[], toda
     for (const sameDay of [true, false])
         for (const slot of slots) {
             if (done.has(slot.plannedOn) || slot.skipped) continue;
-            const at = open.findIndex(l => l.templateId === slot.templateId && (!sameDay || l.date === slot.date));
+            // shortcut: a cardio-only day counts as done by any workout logged that day (an imported run has no template); refine when sessions link to logs.
+            const at = open.findIndex(l => (slot.templateId ? l.templateId === slot.templateId : l.date === slot.date) && (!sameDay || l.date === slot.date));
             if (at >= 0) { done.add(slot.plannedOn); open.splice(at, 1); }
         }
 
@@ -83,4 +92,31 @@ export function adjustTemplate(template: WorkoutTemplate, week: ProgramWeekData)
             };
         }),
     };
+}
+
+/** The most a week may ask after one of `previousKm`: 10% more, rounded down to 0.1 km (mirrors the server). */
+export const maxNextKm = (previousKm: number) => Math.floor(Math.round(previousKm * 1.1 * 1e6) / 1e6 * 10) / 10;
+
+/**
+ * The first week asking for more than 10% over the last non-recovery week before it, with the most it may be;
+ * null when the cardio grows within the cap.
+ */
+export function cardioGrowthIssue(weeks: ProgramWeekData[]): { week: number; max: number } | null {
+    let previous: number | null = null;
+    for (const [i, w] of weeks.entries()) {
+        if (w.cardioKm == null) continue;
+        if (previous != null && w.cardioKm > maxNextKm(previous)) return { week: i + 1, max: maxNextKm(previous) };
+        if (!w.deload) previous = w.cardioKm;
+    }
+    return null;
+}
+
+/** Whole days from `today` to `date` (0 on the day itself). */
+export const daysUntil = (date: string, today: string) =>
+    Math.round((atTime(date, 12).getTime() - atTime(today, 12).getTime()) / 864e5);
+
+/** "12 days to Half", "Half is tomorrow". */
+export function countdown(race: Pick<Race, "name" | "date">, today: string): string {
+    const days = Math.max(0, daysUntil(race.date, today));
+    return days === 0 ? t("{name} is today", { name: race.name }) : days === 1 ? t("{name} is tomorrow", { name: race.name }) : t("{days} days to {name}", { days, name: race.name });
 }

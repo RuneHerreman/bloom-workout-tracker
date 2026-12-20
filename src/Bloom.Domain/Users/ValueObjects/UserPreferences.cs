@@ -151,6 +151,8 @@ public record UserPreferences : ValueObject
     public bool SleepTiming { get; init; } = true;
     /// <summary>Says when overnight signals are unusual two nights in a row (#324). Opt-in, needs the health data module.</summary>
     public bool UnusualNights { get; init; }
+    /// <summary>On a low-readiness day with a hard cardio session planned, suggests an easy swap; you decide (#352).</summary>
+    public bool ReadinessSwaps { get; init; } = true;
     /// <summary>Where your numbers sit against people of your age and sex, from published reference tables. Opt-in: not everyone wants to compare.</summary>
     public bool PeerComparison { get; init; }
 
@@ -277,6 +279,7 @@ public record UserPreferences : ValueObject
             RecoverySpeed = changes.RecoverySpeed ?? RecoverySpeed,
             SleepTiming = changes.SleepTiming ?? SleepTiming,
             UnusualNights = changes.UnusualNights ?? UnusualNights,
+            ReadinessSwaps = changes.ReadinessSwaps ?? ReadinessSwaps,
             PeerComparison = changes.PeerComparison ?? PeerComparison,
             CardioFuel = changes.CardioFuel ?? CardioFuel,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,

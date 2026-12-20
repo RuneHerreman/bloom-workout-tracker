@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5181/"
+      "url": "https://localhost/"
     }
   ],
   "paths": {
@@ -9229,6 +9229,12 @@
               "boolean"
             ]
           },
+          "readinessSwaps": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "peerComparison": {
             "type": [
               "null",
@@ -9276,7 +9282,8 @@
           "peerComparison",
           "templateWeightSuggestions",
           "cardioFuel",
-          "unusualNights"
+          "unusualNights",
+          "readinessSwaps"
         ],
         "type": "object",
         "properties": {
@@ -9356,6 +9363,9 @@
             "type": "boolean"
           },
           "unusualNights": {
+            "type": "boolean"
+          },
+          "readinessSwaps": {
             "type": "boolean"
           }
         }
@@ -15772,6 +15782,15 @@
                 "$ref": "#/components/schemas/AverageTargetsData"
               }
             ]
+          },
+          "breakfastCarbsG": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -17005,7 +17024,9 @@
           "weeks",
           "changes",
           "startDate",
-          "repeats"
+          "repeats",
+          "raceId",
+          "endDate"
         ],
         "type": "object",
         "properties": {
@@ -17043,13 +17064,30 @@
           },
           "repeats": {
             "type": "boolean"
+          },
+          "raceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "endDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
       "ProgramDayData": {
         "required": [
           "weekday",
-          "templateId"
+          "templateId",
+          "cardioSessionId",
+          "longRun",
+          "fuelRehearsal"
         ],
         "type": "object",
         "properties": {
@@ -17057,8 +17095,24 @@
             "type": "string"
           },
           "templateId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
+          },
+          "cardioSessionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "longRun": {
+            "type": "boolean"
+          },
+          "fuelRehearsal": {
+            "type": "boolean"
           }
         }
       },
@@ -17067,7 +17121,8 @@
           "rir",
           "repsDelta",
           "setDelta",
-          "deload"
+          "deload",
+          "cardioKm"
         ],
         "type": "object",
         "properties": {
@@ -17098,6 +17153,15 @@
           },
           "deload": {
             "type": "boolean"
+          },
+          "cardioKm": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -19184,6 +19248,13 @@
           "repeats": {
             "type": "boolean",
             "default": false
+          },
+          "raceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

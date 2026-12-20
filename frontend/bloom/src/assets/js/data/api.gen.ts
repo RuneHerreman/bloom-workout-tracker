@@ -3167,6 +3167,7 @@ export interface components {
             recoverySpeed?: null | components["schemas"]["RecoverySpeed"];
             sleepTiming?: null | boolean;
             unusualNights?: null | boolean;
+            readinessSwaps?: null | boolean;
             peerComparison?: null | boolean;
             templateWeightSuggestions?: null | boolean;
             cardioFuel?: null | boolean;
@@ -3197,6 +3198,7 @@ export interface components {
             templateWeightSuggestions: boolean;
             cardioFuel: boolean;
             unusualNights: boolean;
+            readinessSwaps: boolean;
         };
         FoodBody: {
             name: string;
@@ -4613,6 +4615,8 @@ export interface components {
             fatG: number | string;
             dayKind?: null | string;
             average?: null | components["schemas"]["AverageTargetsData"];
+            /** Format: int32 */
+            breakfastCarbsG?: null | number | string;
         };
         OverviewBodyStats: {
             /** Format: double */
@@ -4862,11 +4866,19 @@ export interface components {
             /** Format: date */
             startDate: null | string;
             repeats: boolean;
+            /** Format: uuid */
+            raceId: null | string;
+            /** Format: date */
+            endDate: null | string;
         };
         ProgramDayData: {
             weekday: string;
             /** Format: uuid */
-            templateId: string;
+            templateId: null | string;
+            /** Format: uuid */
+            cardioSessionId: null | string;
+            longRun: boolean;
+            fuelRehearsal: boolean;
         };
         ProgramWeekData: {
             /** Format: int32 */
@@ -4876,6 +4888,8 @@ export interface components {
             /** Format: int32 */
             setDelta: number | string;
             deload: boolean;
+            /** Format: double */
+            cardioKm: null | number | string;
         };
         ProjectedWeekData: {
             /** Format: int32 */
@@ -5358,6 +5372,8 @@ export interface components {
             startDate?: null | string;
             /** @default false */
             repeats: boolean;
+            /** Format: uuid */
+            raceId?: null | string;
         };
         SetProgramStartOutput: {
             program: components["schemas"]["ProgramData"];

@@ -26,6 +26,10 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
     /// <summary>Null = not running.</summary>
     public DateOnly? StartDate { get; private set; }
     public bool Repeats { get; private set; }
+    /// <summary>The race (from Cardio fuel) the program is aimed at; it ends on <see cref="EndDate"/> (#352).</summary>
+    public Guid? RaceId { get; private set; }
+    /// <summary>Race day: the last day of a program aimed at a race; null = it runs its weeks.</summary>
+    public DateOnly? EndDate { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     private readonly List<ProgramDay> _days = [];
@@ -61,15 +65,23 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
         ValidateState();
     }
 
-    public void Start(DateOnly date, bool repeats)
+    public void Start(DateOnly date, bool repeats, Guid? raceId = null, DateOnly? raceDate = null)
     {
+        if (raceId is not null && (raceDate is not { } race || race <= date)) throw new ArgumentException("Race day comes after the start.");
+        RaceId = raceId;
+        EndDate = raceDate;
         // Starting over forgets what was moved or skipped the last time.
         if (StartDate != date) _changes.Clear();
         StartDate = date;
-        Repeats = repeats;
+        Repeats = repeats && raceId is null;
     }
 
-    public void Stop() => StartDate = null;
+    public void Stop()
+    {
+        StartDate = null;
+        RaceId = null;
+        EndDate = null;
+    }
 
     /// <summary>
     /// Moves the workout planned on <paramref name="date"/> to another day of that week, or skips it
@@ -90,6 +102,23 @@ public class TrainingProgram : AggregateRoot<TrainingProgramId>
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > MaxNameLength)
             throw new ArgumentException($"A program needs a name of at most {MaxNameLength} characters.");
         if (_weeks.Count is < 1 or > MaxWeeks) throw new ArgumentException($"A program lasts 1 to {MaxWeeks} weeks.");
+        CheckCardioGrowth();
+    }
+
+    /// <summary>A week may ask at most 10% more cardio than the last non-recovery week before it; the message offers the most it may be.</summary>
+    private void CheckCardioGrowth()
+    {
+        decimal? previous = null;
+        var previousWeek = 0;
+        for (var i = 0; i < _weeks.Count; i++)
+        {
+            if (_weeks[i].CardioKm is not { } km) continue;
+            if (previous is { } before && km > ProgramWeek.MaxNextKm(before))
+                throw new ArgumentException($"Week {i + 1}: {km:0.#} km is more than 10% over week {previousWeek} ({before:0.#} km). The most is {ProgramWeek.MaxNextKm(before):0.#} km.");
+            if (_weeks[i].Deload) continue;
+            previous = km;
+            previousWeek = i + 1;
+        }
     }
 
     private static DateOnly Monday(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));

@@ -133,6 +133,7 @@ Feature-specific rules live in `.agents/docs/`, so they're only loaded when you 
 - `insights.md`: the insight engine (what goes together with performance) and its statistics.
 - `experiments.md`: try it yourself, an n-of-1 experiment with randomly assigned sessions (design, not built).
 - `nutrition.md`: food log and the expenditure estimate.
+- `hybrid-plans.md`: cardio days in plans, the +10% cap, races as plan end and goal, carb loading.
 - `readiness.md`: HRV, resting heart rate and sleep against a personal baseline; the check-in and suggested weights.
 - `auth-and-integrations.md`: signing in, password resets and rate limits, personal access tokens and scopes, webhooks, email, scheduled jobs (`IScheduledJob`),
   adding a health data source.

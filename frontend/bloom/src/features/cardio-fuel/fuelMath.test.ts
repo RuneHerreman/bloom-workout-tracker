@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carbRate, fuelBlock, raceMeals, sugarPlan, suggestedLimit, triathlonBlocks, type Intake } from "./fuelMath.ts";
+import { carbRate, rehearsalRate, fuelBlock, raceMeals, sugarPlan, suggestedLimit, triathlonBlocks, type Intake } from "./fuelMath.ts";
 
 describe("cardio fuel maths", () => {
     it("picks the rate by duration, capped by the gut limit", () => {
@@ -48,5 +48,14 @@ describe("sugarPlan", () => {
     it("sips every 15 minutes, none in the last 10, and nothing under an hour", () => {
         expect(sugarPlan(65, 60, 500)!.sipAt).toEqual([15, 30, 45]);
         expect(sugarPlan(40, 60, 500)).toBeNull();
+    });
+
+    it("a fuel rehearsal for a race at 70 g/h plans 70 g/h, however short the session", () => {
+        const race = { minutes: 180 };
+
+        expect(rehearsalRate(race, 70)).toBe(70);
+        expect(sugarPlan(105, 70, 500, rehearsalRate(race, 70))!.gramsPerHour).toBe(70);
+        expect(sugarPlan(105, 70, 500)!.gramsPerHour).toBe(60);
+        expect(fuelBlock(105, rehearsalRate(race, 70)).gramsPerHour).toBe(70);
     });
 });

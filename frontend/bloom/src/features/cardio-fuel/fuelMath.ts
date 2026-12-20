@@ -10,6 +10,9 @@ const MAX_LIMIT = 90;
 export const carbRate = (minutes: number, limit: number): number =>
     minutes < 60 ? 0 : minutes < 75 ? 30 : Math.min(minutes <= 150 ? 60 : 90, limit);
 
+/** A fuel rehearsal practises the race: the rate the race itself would get (#352). */
+export const rehearsalRate = (race: { minutes: number }, limit: number): number => carbRate(race.minutes, limit);
+
 export interface FuelBlock {
     gramsPerHour: number;
     /** Minutes into this block at which to take a whole gel (or bottle). */
@@ -73,8 +76,7 @@ export interface SugarPlan {
  * Sugar water (table sugar is half glucose, half fructose, fine for 60 to 90 g/h): the strongest mix is the gut limit ÷ 6 %
  * (60 g/h → 10 %), so a bottle holds at most ml × that; when the grams don't fit, add a bottle.
  */
-export function sugarPlan(minutes: number, limit: number, bottleMl: number): SugarPlan | null {
-    const rate = carbRate(minutes, limit);
+export function sugarPlan(minutes: number, limit: number, bottleMl: number, rate: number = carbRate(minutes, limit)): SugarPlan | null {
     if (rate === 0) return null;
     const totalGrams = Math.round(rate * minutes / 60);
     const capacity = bottleMl * (limit / 6) / 100;

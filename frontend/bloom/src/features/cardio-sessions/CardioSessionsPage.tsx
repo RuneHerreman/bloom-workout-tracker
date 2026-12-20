@@ -132,7 +132,7 @@ function CardioSessionsContent() {
                                             </div>
                                             <IntensityBar session={s} />
                                             <StepList session={s} />
-                                            <CardioSessionFuel sport={s.sport} seconds={totals(s, RECENT_PACE).seconds} />
+                                            <CardioSessionFuel sport={s.sport} seconds={totals(s, RECENT_PACE).seconds} sessionId={s.id} />
                                         </li>
                                     ))}
                                 </ul>

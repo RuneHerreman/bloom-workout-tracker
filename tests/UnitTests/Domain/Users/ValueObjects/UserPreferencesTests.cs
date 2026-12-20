@@ -34,6 +34,7 @@ public sealed class UserPreferencesTests
 
         // The opt-in ones.
         Assert.False(d.UnusualNights);
+        Assert.True(d.ReadinessSwaps);
         Assert.False(d.WeeklyRecapEmail);
         Assert.False(d.MonthlyRecapEmail);
         Assert.False(d.YearInReviewEmail);
