@@ -10,7 +10,13 @@ namespace Bloom.Application.Health;
 public sealed record GetReadinessInput(DateOnly Date);
 
 /// <param name="Readiness">Null when Training science, Health data or the Readiness card is switched off.</param>
-public sealed record GetReadinessOutput(ReadinessData? Readiness);
+/// <param name="UnusualNights">
+/// Null unless the last two nights were unusual, and when Unusual nights or Health data are switched off (#324).
+/// </param>
+public sealed record GetReadinessOutput(ReadinessData? Readiness, UnusualNightsData? UnusualNights);
+
+/// <param name="Signals">RestingHr, RespiratoryRate and/or SkinTemperature: higher than usual on those nights.</param>
+public sealed record UnusualNightsData(IReadOnlyList<string> Signals);
 
 /// <param name="State">NoData, Building (the baseline), Normal, Reduced (one signal is off) or Low (two or more are).</param>
 /// <param name="Baseline">NoData, Building, Provisional or Stable: the least settled baseline that counts.</param>
@@ -54,16 +60,37 @@ public class GetReadiness(IUnitOfWork uow, ICurrentUser currentUser, ReadinessOp
 
     public async Task<GetReadinessOutput> Execute(GetReadinessInput input, CancellationToken ct = default)
     {
-        if (input.Date < DateOnly.MinValue.AddDays(ReadinessMath.WindowDays))
+        if (input.Date < DateOnly.MinValue.AddDays(ReadinessMath.WindowDays + UnusualNights.NightsInARow))
             throw new InvalidHealthRecordException("That date is too early.");
         var found = await uow.Repo<IUserRepository>().ById(currentUser.UserId);
         if (!found.HasValue)
             throw new UserNotFoundException($"User not found | Id: {currentUser.UserId.Value}");
         var p = found.Value.Preferences;
-        if (!p.TrainingScienceModule || !p.HealthDataModule || !p.ReadinessCard)
-            return new GetReadinessOutput(null);
+        var readiness = p is { TrainingScienceModule: true, HealthDataModule: true, ReadinessCard: true }
+            ? await For(uow, currentUser.UserId, input.Date, options, ct)
+            : null;
+        var unusual = p is { HealthDataModule: true, UnusualNights: true } ? await Unusual(input.Date, ct) : null;
+        return new GetReadinessOutput(readiness, unusual);
+    }
 
-        return new GetReadinessOutput(await For(uow, currentUser.UserId, input.Date, options, ct));
+    private async Task<UnusualNightsData?> Unusual(DateOnly date, CancellationToken ct)
+    {
+        var from = date.AddDays(-(UnusualNights.BaselineNights + UnusualNights.NightsInARow));
+        var heart = await uow.Repo<IHeartMetricsRepository>().ForUser(currentUser.UserId, from, date, ct);
+        var signals = new Dictionary<NightSignal, List<Reading>>();
+        void Add(NightSignal signal, Func<HeartMetrics, double?> value)
+        {
+            var bySource = BySource(heart, value);
+            if (Preferred(bySource, date) is { } source) signals[signal] = bySource[source];
+        }
+        Add(NightSignal.RestingHr, h => h.RestingHr);
+        Add(NightSignal.RespiratoryRate, h => (double?)h.RespiratoryRate);
+        Add(NightSignal.SkinTemperature, h => (double?)h.SkinTempDeltaC);
+
+        // Before today's night is in, the two nights up to yesterday.
+        var last = signals.Values.Any(r => r.Any(x => x.Date == date)) ? date : date.AddDays(-1);
+        var high = UnusualNights.Find(signals, last);
+        return high.Count == 0 ? null : new UnusualNightsData([.. high.Select(s => s.ToString())]);
     }
 
     /// <summary>Readiness from the measurements, whatever is switched on: the caller checks that.</summary>

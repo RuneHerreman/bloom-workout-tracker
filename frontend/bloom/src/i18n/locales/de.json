@@ -3579,5 +3579,18 @@
   "Fine": "Gut",
   "A bit off": "Etwas flau",
   "Bad": "Schlecht",
-  "Use your predicted time {time}": "Vorhergesagte Zeit {time} nutzen"
+  "Use your predicted time {time}": "Vorhergesagte Zeit {time} nutzen",
+  "breathing rate": "Atemfrequenz",
+  "skin temperature": "Hauttemperatur",
+  "Two unusual nights: {signals} higher than usual": "Zwei ungewöhnliche Nächte: {signals} höher als sonst",
+  "Unusual nights": "Ungewöhnliche Nächte",
+  "Says when overnight numbers are far off your normal. Needs Health data.": "Meldet, wenn deine Nachtwerte weit von deinem Normalwert abweichen. Benötigt Gesundheitsdaten.",
+  "Bloom looks at three things your watch or ring measures overnight: resting heart rate, breathing rate and skin temperature. When at least two are far above your own normal, two nights in a row, the Today card says so. It doesn't say why, and it doesn't count towards readiness.": "Bloom betrachtet drei Dinge, die deine Uhr oder dein Ring nachts misst: Ruhepuls, Atemfrequenz und Hauttemperatur. Liegen zwei Nächte nacheinander mindestens zwei weit über deinem eigenen Normalwert, sagt das die Heute-Karte. Sie sagt nicht warum, und es zählt nicht für die Bereitschaft.",
+  "Far above:": "Weit darüber:",
+  "more than 2 robust standard deviations above the median of the 60 nights before. Very steady numbers get a smallest spread, so a tiny change never counts.": "mehr als 2 robuste Standardabweichungen über dem Median der 60 Nächte davor. Sehr stabile Werte bekommen eine Mindeststreuung, damit eine winzige Änderung nie zählt.",
+  "It needs 30 nights": "Es braucht 30 Nächte",
+  "of a signal before it counts, and at least two signals. A new app or watch starts that signal over.": "eines Signals, bevor es zählt, und mindestens zwei Signale. Eine neue App oder Uhr beginnt dieses Signal von vorn.",
+  "False alarms:": "Fehlalarme:",
+  "in simulations of people whose numbers only vary by chance, the notice appeared about once in 50 years when signals and nights are independent, and about once a year when they move together. Real nights are more like the second, so now and then it means nothing.": "in Simulationen von Menschen, deren Werte nur zufällig schwanken, erschien der Hinweis etwa einmal in 50 Jahren, wenn Signale und Nächte unabhängig sind, und etwa einmal im Jahr, wenn sie sich gemeinsam bewegen. Echte Nächte ähneln eher dem zweiten Fall, also bedeutet er ab und zu nichts.",
+  "Turn it on or off under Settings, Feedback.": "Ein- oder ausschalten unter Einstellungen, Feedback."
 }

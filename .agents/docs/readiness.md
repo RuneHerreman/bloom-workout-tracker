@@ -49,3 +49,11 @@ awake; days with no sleep are skipped, not counted as awake) and **social jetlag
 nights). A sleep ending after local noon is a nap, as in `GetAssociations`. Unscaled SRI: an 8 h sleep moved by 12 h every other
 night scores about 33, not 0, because the awake hours still match. `GET /health/sleep-timing`; Feedback → **Sleep timing**
 (`feedback.sleepTiming`, default on) and Health data off: nothing is worked out. Not an insight predictor yet (follow-up).
+
+## Unusual nights (#324) **(tested: `UnusualNightsTests`, `GetReadinessTests`, `unusualNightsText.test.ts`)**
+`UnusualNights` (Application/Health, pure): resting heart rate, breathing rate and skin temperature change. A night is off for
+a signal when it is more than 2 robust SDs (with a smallest SD per signal) above the median of the 60 nights before the pair;
+two signals off on two nights in a row is reported as `GetReadinessOutput.UnusualNights`, also when readiness itself is off.
+30 baseline nights per signal, one source per signal. Feedback → **Unusual nights** (default off) and Health data off: not
+worked out. The copy says "unusual" and names the signals, never a cause (EU MDR); a test checks every language. The
+false-alarm rates on `/methods` are the ones `UnusualNightsTests` simulates. Not part of Normal / Reduced / Low.
