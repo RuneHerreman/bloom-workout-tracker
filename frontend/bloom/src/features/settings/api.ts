@@ -1,6 +1,6 @@
 import { forgetSessionPlans } from "../templates/api.ts";
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import { timeZone } from "../../i18n/index.ts";
+import { currentLanguage, timeZone } from "../../i18n/index.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import type { Preferences, PreferencesPatch } from "./types.ts";
 import { DEFAULT_PREFERENCES } from "./defaults.ts";
