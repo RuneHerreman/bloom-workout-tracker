@@ -39,3 +39,9 @@ Read this when you touch the logbook, drafts, sync, templates or exercise groups
 - Drafts and the template editor only (`SwapExerciseDialog`, ranking in `exercises/similar.ts`). A done set (something
   typed) stays with the old exercise; the new one gets the plan (reps, RIR) and its own history's placeholders.
 - "Also in the template" reuses the template update (`LoggedWorkout.templateId`, client-only) and needs a connection.
+
+## Session length (#272) **(tested: `LoggedWorkoutSessionLengthTests`, `sessionLength.test.ts`)**
+- A draft's start is when it was started, its end when Save was pressed; both go with the create (the outbox too). Changing
+  the draft's date or time means it is back-dated, and no times are sent. Under 5 minutes or over 4 hours is ignored.
+- Training load, energy burn and the year's training time use the recorded length for a session with strength sets, else
+  `MinutesPerSet` per set. Editing it: `sessionMinutes` on the update (left out keeps it).

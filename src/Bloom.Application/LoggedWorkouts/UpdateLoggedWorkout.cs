@@ -14,7 +14,8 @@ public sealed record UpdateLoggedWorkoutInput(
     DateTime LoggedAt,
     List<LoggedExerciseInput> Exercises,
     string? Note = null,
-    int? SessionRpe = null
+    int? SessionRpe = null,
+    int? SessionMinutes = null
 );
 
 public sealed record UpdateLoggedWorkoutOutput(Guid LoggedWorkoutId);
@@ -43,7 +44,8 @@ public class UpdateLoggedWorkout(
         var exercises = (await LoggedExerciseBuilder.Load(uow, userId, input.Exercises.Select(e => e.ExerciseId), ct: ct))
             .Build(input.Exercises, input.LoggedAt);
         log.Value.Update(input.Name, input.Note, input.LoggedAt, exercises,
-            input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null);
+            input.SessionRpe.HasValue ? SessionRpe.Create(input.SessionRpe.Value) : null,
+            input.SessionMinutes);
 
         await logRepo.Save(log.Value);
         await routes.Sync(uow, log.Value, ct);

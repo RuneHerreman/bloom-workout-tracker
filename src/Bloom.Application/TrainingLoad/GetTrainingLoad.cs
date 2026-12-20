@@ -127,16 +127,18 @@ public class GetTrainingLoad(IUnitOfWork uow, ICurrentUser currentUser, ITrainin
     {
         var date = LocalDays.Of(s.LoggedAt, zone);
         var cardio = s.CardioMinutes;
-        if (s.UntimedCardioSets > 0)
+        // A strength session's recorded length covers all of it, its cardio included.
+        var length = s.StrengthSets > 0 ? s.Length?.TotalMinutes : null;
+        if (s.UntimedCardioSets > 0 && length is null)
         {
             // The activity's own clock stands in for a time that wasn't filled in.
             if (Sum(efforts.Select(e => e.MovingSeconds ?? e.ElapsedSeconds)) is { } seconds) cardio = Math.Max(cardio, seconds / 60);
             else return new Session(date, null, s.SessionRpe is null ? Gap.NotRated : Gap.NoLength, false, efforts);
         }
-        var minutes = cardio + s.StrengthSets * options.MinutesPerSet;
+        var minutes = length is { } l ? Math.Max(cardio, l) : cardio + s.StrengthSets * options.MinutesPerSet;
         if (s.SessionRpe is not { } rpe) return new Session(date, null, Gap.NotRated, false, efforts);
         if (minutes <= 0) return new Session(date, null, Gap.NoLength, false, efforts);
-        return new Session(date, TrainingLoadMath.SessionRpeLoad(rpe, minutes), Gap.None, s.StrengthSets > 0, efforts);
+        return new Session(date, TrainingLoadMath.SessionRpeLoad(rpe, minutes), Gap.None, s.StrengthSets > 0 && length is null, efforts);
     }
 
     private sealed record Average(double Fitness, double Fatigue, bool Settled);

@@ -33,6 +33,7 @@ import { useBodyWeight } from "../body/useBodyWeight.ts";
 import { sessionAdvice } from "./suggestions.ts";
 import { getSessionReadiness, saveCheckIn, type CheckInAnswers, type GetSessionReadinessOutput } from "../health/api.ts";
 import { entryToLog, logOutbox, useOutboxEntries } from "./outbox.ts";
+import type { SessionTimes } from "./sessionLength.ts";
 import type { OutboxEntry } from "./outboxCore.ts";
 import { withLoads } from "../../utils/bodyweight.ts";
 import type { SyncState } from "./components/SyncBadge.tsx";
@@ -215,8 +216,8 @@ const LogbookPage = () => {
         setLogs(prev => prev.map(l => l.id === id ? { ...l, sessionRpe } : l));
     };
 
-    const handleSave = (id: string, name: string, loggedAt: string, note: string | null, exercises: LoggedExercise[]) => {
-        setLogs(prev => prev.map(l => l.id === id ? { ...l, name, loggedAt, note, exercises } : l).sort(newestFirst));
+    const handleSave = (id: string, name: string, loggedAt: string, note: string | null, exercises: LoggedExercise[], times: SessionTimes) => {
+        setLogs(prev => prev.map(l => l.id === id ? { ...l, name, loggedAt, note, exercises, ...times } : l).sort(newestFirst));
     };
 
     // ── Drafts ────────────────────────────────────────────────────────────────
@@ -381,7 +382,7 @@ const LogbookPage = () => {
             actionLabel: t("Undo"),
             onAction: async () => {
                 // The server copy is gone, so undo re-creates it with the same content.
-                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe, removed.templateId);
+                const newId = await createLog(removed.name, removed.exercises, removed.note, removed.loggedAt, removed.sessionRpe, removed.templateId, removed);
                 const restored = { ...removed, id: newId };
                 setLogs(prev => [restored, ...prev].sort(newestFirst));
                 showLog(newId);

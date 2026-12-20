@@ -4,10 +4,11 @@ namespace Bloom.Application.Contracts;
 /// <param name="StrengthSets">Sets that aren't cardio, warm-ups included.</param>
 /// <param name="RecordedSeconds">How long the linked device recording ran; null without one.</param>
 /// <param name="AvgHeartRate">The recording's average heart rate.</param>
+/// <param name="Length">The session's recorded length (start to save); null when it wasn't recorded.</param>
 /// <param name="RecordedKcal">The energy the device or app itself reported for the recording (all of it, resting included).</param>
 public sealed record EnergyWorkoutData(
     Guid WorkoutId, DateTime LoggedAt, int StrengthSets, IReadOnlyList<EnergyCardioData> Cardio,
-    int? RecordedSeconds, int? AvgHeartRate, int? RecordedKcal = null);
+    int? RecordedSeconds, int? AvgHeartRate, int? RecordedKcal = null, TimeSpan? Length = null);
 
 /// <summary>One cardio exercise of a workout.</summary>
 public sealed record EnergyCardioData(string Exercise, double? Seconds, double? DistanceM, double? AvgHeartRate = null);

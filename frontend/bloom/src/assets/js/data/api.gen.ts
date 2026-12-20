@@ -2705,6 +2705,10 @@ export interface components {
             clientId?: null | string;
             /** Format: uuid */
             templateId?: null | string;
+            /** Format: date-time */
+            startedAt?: null | string;
+            /** Format: date-time */
+            endedAt?: null | string;
         };
         CreateLoggedWorkoutResponse: {
             /** Format: uuid */
@@ -4114,6 +4118,10 @@ export interface components {
             exercises: components["schemas"]["LoggedExercise"][];
             source?: null | string;
             recording?: null | components["schemas"]["WorkoutRecording"];
+            /** Format: date-time */
+            startedAt?: null | string;
+            /** Format: date-time */
+            endedAt?: null | string;
         };
         LoggingAidPatch: {
             quickLog?: null | boolean;
@@ -5443,6 +5451,8 @@ export interface components {
             note?: null | string;
             /** Format: int32 */
             sessionRpe?: null | number | string;
+            /** Format: int32 */
+            sessionMinutes?: null | number | string;
         };
         UpdateLoggedWorkoutResponse: {
             /** Format: uuid */

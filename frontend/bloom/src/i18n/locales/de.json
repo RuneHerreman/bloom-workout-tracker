@@ -3526,5 +3526,8 @@
   "Back-offs -{value}%": "Back-offs -{value} %",
   "Suggested weights": "Vorgeschlagene Gewichte",
   "Default ({value})": "Standard ({value})",
-  "Over 15 reps to failure: no weight to suggest.": "Über 15 Wiederholungen bis zum Versagen: kein Gewicht vorzuschlagen."
+  "Over 15 reps to failure: no weight to suggest.": "Über 15 Wiederholungen bis zum Versagen: kein Gewicht vorzuschlagen.",
+  "Length": "Dauer",
+  "Session length in minutes": "Dauer der Einheit in Minuten",
+  "min": "Min."
 }

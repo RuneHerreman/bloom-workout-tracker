@@ -4,6 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import type { LoggedWorkout, LoggedExercise, LoggedSet } from "../api.ts";
 import { updateLog, rateLogSession } from "../api.ts";
 import { saveNewLog } from "../outbox.ts";
+import { sessionMinutes, sessionTimes, withLength, type SessionTimes } from "../sessionLength.ts";
 import SyncBadge, { type SyncState } from "./SyncBadge.tsx";
 import type { Exercise } from "../../exercises/api.ts";
 import { toDateInputValue, withDate, formatDate, prefilledFirstSet, resolveHints, findMissingReps, workingSetNumbers, plannedToLogged, planToSets, untouched, type PreviousSetsLookup } from "../logbookUtils.ts";
@@ -51,7 +52,7 @@ const NO_LOGS: LoggedWorkout[] = [];
 interface LogDetailProps {
     log: LoggedWorkout;
     exercises: Record<string, Exercise>;
-    onSave: (id: string, name: string, loggedAt: string, note: string | null, exercises: LoggedExercise[]) => void;
+    onSave: (id: string, name: string, loggedAt: string, note: string | null, exercises: LoggedExercise[], times: SessionTimes) => void;
     onDelete: (id: string) => void;
     onCreateTemplate: (name: string, exercises: LoggedExercise[]) => void;
     onDirtyChange?: (isDirty: boolean, save: () => Promise<void>) => void;
@@ -121,6 +122,8 @@ function LogDetail({
     const [date, setDate] = useState(initialDate);
     const [time, setTime] = useState(initialTime);
     const [timeOpen, setTimeOpen] = useState(false);
+    const initialLength = String(sessionMinutes(log) ?? "");
+    const [length, setLength] = useState(initialLength);
     // True while the date input holds an impossible day/month (31 November mid-typing).
     const [dateIncomplete, setDateIncomplete] = useState(false);
     // Compact read-only view: per log, starts on when the "open logs read-only" setting is on.
@@ -250,6 +253,7 @@ function LogDetail({
         || date !== initialDate
         || time !== initialTime
         || note !== (log.note ?? "")
+        || length !== initialLength
         || JSON.stringify(normalize(logExercises)) !== JSON.stringify(normalize(savedExercises));
     // A draft is always saveable, but never "unsaved": it is kept locally on every edit.
     const canSave = !dateIncomplete && (isDraft ? logExercises.length > 0 || name.trim() !== "" : hasChanges);
@@ -440,14 +444,24 @@ function LogDetail({
             const loaded = withLoads(cleaned, exercises, bodyKg);
             const finalName = name.trim() || t("Untitled workout");
             if (isDraft) {
-                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt, log.templateId);
+                // Live only while it keeps the date and time it was started at: a back-dated session has no length to record.
+                const times = log.startedAt === loggedAt ? sessionTimes(loggedAt, new Date().toISOString()) : {};
+                const result = await saveNewLog(finalName, cleaned, note || null, loggedAt, log.templateId, times);
                 const id = result.status === "synced" ? result.id : result.entry.clientId;
-                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: loaded, advice: null }, result.status);
+                onDraftSaved?.({ ...log, id, name: finalName, loggedAt, note: note || null, exercises: loaded, advice: null, startedAt: null, endedAt: null, ...times }, result.status);
                 return;
             }
-            await updateLog(log.id, finalName, loggedAt, cleaned, note || null, sessionRpe);
+            const minutes = length === initialLength ? undefined : Number(length);
+            await updateLog(log.id, finalName, loggedAt, cleaned, note || null, sessionRpe, minutes);
+            // As the server does it: a moved workout takes its times along.
+            const shift = Date.parse(loggedAt) - Date.parse(log.loggedAt);
+            const moved = (at?: string | null) => (at ? new Date(Date.parse(at) + shift).toISOString() : null);
+            const times = minutes === undefined
+                ? { startedAt: moved(log.startedAt), endedAt: moved(log.endedAt) }
+                : withLength(moved(log.startedAt), loggedAt, minutes);
+            setLength(String(sessionMinutes(times) ?? ""));
             setLogExercises(cleaned);
-            onSave(log.id, finalName, loggedAt, note || null, loaded);
+            onSave(log.id, finalName, loggedAt, note || null, loaded, times);
         } catch (e) {
             setError(e instanceof Error ? e.message : t("Failed to save log"));
         } finally {
@@ -514,6 +528,14 @@ function LogDetail({
                         ) : (
                             <UiButton variant="ghost" size="sm" icon={<Clock aria-hidden />} onClick={() => setTimeOpen(true)}>{t("Time")}</UiButton>
                         ))}
+                        {!readOnly && !isDraft && logExercises.some(ex => ex.sets.some(s => s.type !== "Cardio")) && (
+                            <label className="log-length">
+                                <input type="number" inputMode="numeric" min={5} max={240} className="log-date-input log-length-input"
+                                    aria-label={t("Session length in minutes")} value={length} placeholder="–"
+                                    onChange={e => setLength(e.target.value)} />
+                                {t("min")}
+                            </label>
+                        )}
                         {isDraft && (
                             <span className="draft-badge" title={t("Kept on this device until you save")}>
                                 {t("Draft · not saved yet")}
@@ -550,7 +572,7 @@ function LogDetail({
                         </div>
                     )}
 
-                    <LogSummary name={name} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
+                    <LogSummary name={name} minutes={isDraft ? null : Number(length) || null} loggedAt={currentLoggedAt()} exercises={logExercises} exerciseInfo={exercises} history={history} draft={isDraft}
                         routeTiles={routeTiles}
                         routeLoading={route.loading}
                         extraStat={rpeEnabled ? (

@@ -18,6 +18,8 @@ public sealed record LoggedWorkoutData
     /// <summary>The device recording linked to the workout (merged from the inbox), or null.</summary>
     public WorkoutActivityData? Activity { get; init; }
     public Guid? TemplateId { get; init; }
+    public DateTime? StartedAt { get; init; }
+    public DateTime? EndedAt { get; init; }
     public List<LoggedExerciseData> LoggedExercises { get; init; } = [];
 }
 

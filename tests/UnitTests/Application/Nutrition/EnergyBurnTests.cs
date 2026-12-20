@@ -44,6 +44,17 @@ public sealed class EnergyBurnTests
     }
 
     [Fact]
+    public void A_recorded_length_replaces_the_sets_and_is_no_estimate()
+    {
+        var lift = new EnergyWorkoutData(Guid.NewGuid(), DateTime.UtcNow, 20, [], null, null, Length: TimeSpan.FromMinutes(45));
+
+        var burn = Burn(lift);
+
+        Assert.Equal(2.5 * 80 * 0.75, burn.Kcal, 3);
+        Assert.False(burn.Estimated);
+    }
+
+    [Fact]
     public void A_runs_steps_are_counted_once()
     {
         var run = Burn(Run(30));

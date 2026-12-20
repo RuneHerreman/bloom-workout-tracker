@@ -17,6 +17,7 @@ public class TrainingSessionsQuery(QueryDbContext context) : ITrainingSessionsQu
                 l.Id, l.LoggedAt, l.SessionRpe,
                 l.LoggedExercises.SelectMany(e => e.Sets).Count(s => s.Type != ExerciseType.Cardio),
                 l.LoggedExercises.SelectMany(e => e.Sets).Where(s => s.Type == ExerciseType.Cardio && s.Duration != null).Sum(s => s.Duration!.Value.TotalSeconds) / 60,
-                l.LoggedExercises.SelectMany(e => e.Sets).Count(s => s.Type == ExerciseType.Cardio && s.Duration == null)))
+                l.LoggedExercises.SelectMany(e => e.Sets).Count(s => s.Type == ExerciseType.Cardio && s.Duration == null),
+                l.EndedAt - l.StartedAt))
             .ToListAsync(ct);
 }

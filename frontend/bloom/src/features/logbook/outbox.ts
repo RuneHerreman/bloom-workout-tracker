@@ -1,3 +1,4 @@
+import type { SessionTimes } from "./sessionLength.ts";
 import { useSyncExternalStore } from "react";
 import { isUnreachable, type ApiError } from "../../assets/js/data/apiClient.ts";
 import { offlineStore } from "../../offline/offlineStore.ts";
@@ -40,8 +41,9 @@ export async function saveNewLog(
     note: string | null,
     loggedAt: string,
     templateId?: string,
+    times?: SessionTimes,
 ): Promise<SubmitResult> {
-    const request = await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, undefined, templateId);
+    const request = await buildCreateLogRequest(newId(), name, exercises, note, loggedAt, undefined, templateId, times);
     const result = await logOutbox.submit({ ...request, clientId: request.body.clientId });
     if (result.status === "queued") requestBackgroundSync();
     return result;
@@ -58,6 +60,8 @@ export function entryToLog(entry: OutboxEntry): LoggedWorkout {
         note: body.note ?? null,
         sessionRpe: body.sessionRpe ?? null,
         templateId: body.templateId ?? undefined,
+        startedAt: body.startedAt,
+        endedAt: body.endedAt,
         exercises: (body.exercises as LoggedExercise[]).map(e => ({ ...e, gpxData: null })),
     };
 }

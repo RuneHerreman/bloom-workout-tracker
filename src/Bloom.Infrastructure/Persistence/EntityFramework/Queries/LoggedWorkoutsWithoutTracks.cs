@@ -10,7 +10,7 @@ internal static class LoggedWorkoutsWithoutTracksExtensions
     // gains HasTrack. Order is kept, as EF tells owned JSON entries apart by position. A column added to
     // LoggedWorkoutData has to be added here too.
     private const string Sql = """
-        SELECT l."Id", l."UserId", l."LoggedAt", l."Name", l."Note", l."SessionRpe", l."ExternalId", l."Activity", l."TemplateId",
+        SELECT l."Id", l."UserId", l."LoggedAt", l."Name", l."Note", l."SessionRpe", l."ExternalId", l."Activity", l."TemplateId", l."StartedAt", l."EndedAt",
             (SELECT coalesce(jsonb_agg((x.exercise - 'GpxData')
                         || jsonb_build_object('HasTrack', coalesce(x.exercise ->> 'GpxData', '') <> '') ORDER BY x.position), '[]'::jsonb)
              FROM jsonb_array_elements(l."LoggedExercises") WITH ORDINALITY AS x(exercise, position)) AS "LoggedExercises"
