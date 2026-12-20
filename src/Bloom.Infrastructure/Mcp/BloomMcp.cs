@@ -204,9 +204,12 @@ public static class BloomMcp
                     {
                         // Not found and not yours get the same answer, as in the app: whether someone else's item exists
                         // is not ours to tell. Everything else the app explains, the assistant hears in the same words.
-                        throw new McpException(status != StatusCodes.Status404NotFound ? detail
+                        // Answered as a failed result, not thrown: an McpException thrown after the tool ran reaches the
+                        // assistant as the SDK's "An error occurred invoking …", without the reason.
+                        var message = status != StatusCodes.Status404NotFound ? detail
                             : ex is LoggedWorkoutNotFoundException or LoggedWorkoutAccessDeniedException ? "No workout of yours has that id."
-                            : "Nothing of yours has that id.");
+                            : "Nothing of yours has that id.";
+                        return new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = message }] };
                     }
                 }));
         return services;
