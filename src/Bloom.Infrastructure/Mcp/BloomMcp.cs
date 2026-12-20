@@ -40,6 +40,8 @@ public static class BloomMcp
         ["update_food"] = Nutrition,
         ["delete_food"] = Nutrition,
         ["get_goals"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["mark_goal_seen"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
+        ["set_leaderboard_visibility"] = ("The leaderboard is turned off in Bloom's settings.", p => p.LeaderboardModule),
         ["delete_goal"] = ("Goals are turned off in Bloom's settings.", p => p.GoalsModule),
         ["get_training_load"] = ("Training science is turned off in Bloom's settings.", p => p.TrainingScienceModule),
         ["get_insights"] = ("Insights are turned off in Bloom's settings.", p => p.Insights),
@@ -138,6 +140,7 @@ public static class BloomMcp
             .WithTools<InboxTools>()
             .WithTools<SourceTools>()
             .WithTools<TrendTools>()
+            .WithTools<ProfileTools>()
             .WithResources<TodayResource>()
             .WithResources<McpApps>()
             .WithPrompts<CoachPrompts>()
