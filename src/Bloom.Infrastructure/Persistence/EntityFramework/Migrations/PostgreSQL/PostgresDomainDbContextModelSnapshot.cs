@@ -290,6 +290,32 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.ToTable("CardioFuel", (string)null);
                 });
 
+            modelBuilder.Entity("Bloom.Domain.CardioSessions.CardioSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Sport")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date");
+
+                    b.ToTable("CardioSessions", (string)null);
+                });
+
             modelBuilder.Entity("Bloom.Domain.Exercises.Exercise", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1745,6 +1771,67 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Navigation("Intakes");
 
                     b.Navigation("Races");
+                });
+
+            modelBuilder.Entity("Bloom.Domain.CardioSessions.CardioSession", b =>
+                {
+                    b.HasOne("Bloom.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Bloom.Domain.CardioSessions.ValueObjects.CardioBlock", "Blocks", b1 =>
+                        {
+                            b1.Property<Guid>("CardioSessionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Repeats");
+
+                            b1.HasKey("CardioSessionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("CardioSessions");
+
+                            b1
+                                .ToJson("Blocks")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CardioSessionId");
+
+                            b1.OwnsMany("Bloom.Domain.CardioSessions.ValueObjects.CardioStep", "Steps", b2 =>
+                                {
+                                    b2.Property<Guid>("CardioBlockCardioSessionId");
+
+                                    b2.Property<int>("CardioBlock__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<int>("Amount");
+
+                                    b2.Property<int>("EndsBy");
+
+                                    b2.Property<int>("Kind");
+
+                                    b2.Property<int>("Target");
+
+                                    b2.Property<int?>("TargetValue");
+
+                                    b2.HasKey("CardioBlockCardioSessionId", "CardioBlock__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("CardioSessions");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("CardioBlockCardioSessionId", "CardioBlock__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Steps");
+                        });
+
+                    b.Navigation("Blocks");
                 });
 
             modelBuilder.Entity("Bloom.Domain.Exercises.Exercise", b =>

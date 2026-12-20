@@ -2533,6 +2533,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cardio-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Your run, ride and swim sessions built from steps. */
+        get: operations["ListCardioSessionsController"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cardio-sessions/{Id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Add a cardio session under an id of your own, or change it. Saving the same id again never duplicates. */
+        put: operations["SaveCardioSessionController"];
+        post?: never;
+        /** @description Remove a cardio session. */
+        delete: operations["DeleteCardioSessionController"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2662,6 +2697,16 @@ export interface components {
             /** Format: double */
             minutes: number | string;
         };
+        CardioBlockBody: {
+            /** Format: int32 */
+            repeats: number | string;
+            steps: components["schemas"]["CardioStepBody"][];
+        };
+        CardioBlockData: {
+            /** Format: int32 */
+            repeats: number | string;
+            steps: components["schemas"]["CardioStepData"][];
+        };
         CardioFuelData: {
             /** Format: int32 */
             limitGramsPerHour: number | string;
@@ -2695,6 +2740,33 @@ export interface components {
             minutes: number | string;
             /** Format: double */
             paceSecPerKm: null | number | string;
+        };
+        CardioSessionData: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sport: string;
+            /** Format: date */
+            date: null | string;
+            blocks: components["schemas"]["CardioBlockData"][];
+        };
+        CardioStepBody: {
+            kind: string;
+            endsBy: string;
+            /** Format: int32 */
+            amount: number | string;
+            target: string;
+            /** Format: int32 */
+            targetValue?: null | number | string;
+        };
+        CardioStepData: {
+            kind: string;
+            endsBy: string;
+            /** Format: int32 */
+            amount: number | string;
+            target: string;
+            /** Format: int32 */
+            targetValue: null | number | string;
         };
         CardioSummary: {
             /** Format: double */
@@ -2928,6 +3000,7 @@ export interface components {
             servings?: null | components["schemas"]["ServingSizeData"][];
             source?: null | string;
         };
+        DeleteCardioSessionOutput: Record<string, never>;
         DeleteLoggedWorkoutsBody: {
             ids: string[];
         };
@@ -4101,6 +4174,9 @@ export interface components {
             changePct: null | number | string;
             spark: (number | string)[];
         };
+        ListCardioSessionsOutput: {
+            sessions: components["schemas"]["CardioSessionData"][];
+        };
         ListNutrientsOutput: {
             nutrients: components["schemas"]["NutrientData"][];
         };
@@ -5060,6 +5136,16 @@ export interface components {
             windFromDeg: number | string;
             /** Format: double */
             precipitationMm: number | string;
+        };
+        SaveCardioSessionBody: {
+            name: string;
+            sport: string;
+            /** Format: date */
+            date: null | string;
+            blocks: components["schemas"]["CardioBlockBody"][];
+        };
+        SaveCardioSessionOutput: {
+            session: components["schemas"]["CardioSessionData"];
         };
         SaveDatabaseFoodOutput: {
             food: components["schemas"]["FoodData"];
@@ -10073,6 +10159,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogFuelIntakeOutput"];
+                };
+            };
+        };
+    };
+    ListCardioSessionsController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListCardioSessionsOutput"];
+                };
+            };
+        };
+    };
+    SaveCardioSessionController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCardioSessionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveCardioSessionOutput"];
+                };
+            };
+        };
+    };
+    DeleteCardioSessionController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                Id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteCardioSessionOutput"];
                 };
             };
         };
