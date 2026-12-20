@@ -36,7 +36,7 @@ test.describe("readiness", () => {
             templateId: "00000000-0000-0000-0000-0000000000a1", name: TEMPLATE, date: day(0).slice(0, 10), weights: true,
             programWeek: null, deload: false, advice: null,
             exercises: [{ exerciseId, name: "E2E", order: 1, note: null, gear: [], group: null, loadStyle: "SameRir", backOffPercent: 0,
-                weightUnit: "Kg", missing: null, repsFactor: 1, calibrationSets: 0,
+                weightUnit: "Kg", missing: null, repsFactor: 1, calibrationSets: 0, weightStep: 2.5, learnedWeightStep: null, chosenWeightStep: null,
                 // A break of 2 weeks or more: one set less (the server eases the session).
                 sets: (lastSession >= 14 ? [1, 2] : [1, 2, 3]).map(order => ({ order, marker: null, type: "Strength", reps: 5, rir: 2, weight: readiness.low ? 97.5 : 100,
                     duration: null, distance: null, distanceUnit: null })) }],

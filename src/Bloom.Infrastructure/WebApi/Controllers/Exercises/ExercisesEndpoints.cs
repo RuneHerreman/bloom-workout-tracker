@@ -22,6 +22,10 @@ public static class ExercisesEndpoints
             .WithName(nameof(GetExercisePlanController))
             .WithDescription("One exercise planned for a session under way: warm-ups and a suggested weight per set from your logs.");
 
+        exerciseGroup.MapPut("/{ExerciseId:guid}/weight-step", SetExerciseWeightStepController.Invoke)
+            .WithName(nameof(SetExerciseWeightStepController))
+            .WithDescription("Set the step this exercise's suggested weights are rounded to, or null to learn it from your logs.");
+
         exerciseGroup.MapGet("", SearchExerciseCatalogController.Invoke)
             .WithName(nameof(SearchExerciseCatalogController))
             .WithDescription("Search for exercises based on specified criteria.");

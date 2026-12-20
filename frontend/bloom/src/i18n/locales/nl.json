@@ -3526,5 +3526,8 @@
   "Back-offs -{value}%": "Back-offs -{value}%",
   "Suggested weights": "Voorgestelde gewichten",
   "Default ({value})": "Standaard ({value})",
-  "Over 15 reps to failure: no weight to suggest.": "Meer dan 15 herhalingen tot falen: geen gewicht voor te stellen."
+  "Over 15 reps to failure: no weight to suggest.": "Meer dan 15 herhalingen tot falen: geen gewicht voor te stellen.",
+  "Weight step": "Gewichtsstap",
+  "Learned ({value})": "Geleerd ({value})",
+  "Couldn't save the weight step.": "Kon de gewichtsstap niet opslaan."
 }

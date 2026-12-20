@@ -353,6 +353,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exercises/{ExerciseId}/weight-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Set the step this exercise's suggested weights are rounded to, or null to learn it from your logs. */
+        put: operations["SetExerciseWeightStepController"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exercises": {
         parameters: {
             query?: never;
@@ -5003,6 +5020,12 @@ export interface components {
             /** Format: int32 */
             calibrationSets: number | string;
             sets: components["schemas"]["SessionPlanSetData"][];
+            /** Format: double */
+            weightStep?: null | number | string;
+            /** Format: double */
+            learnedWeightStep?: null | number | string;
+            /** Format: double */
+            chosenWeightStep?: null | number | string;
         };
         SessionPlanSetData: {
             /** Format: int32 */
@@ -5019,6 +5042,10 @@ export interface components {
             /** Format: double */
             distance: null | number | string;
             distanceUnit: null | string;
+        };
+        SetExerciseWeightStepBody: {
+            /** Format: double */
+            step: null | number | string;
         };
         SetFoodDayStatusBody: {
             status: string;
@@ -6366,6 +6393,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GetExercisePlanOutput"];
                 };
+            };
+        };
+    };
+    SetExerciseWeightStepController: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ExerciseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetExerciseWeightStepBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

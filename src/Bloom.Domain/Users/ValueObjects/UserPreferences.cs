@@ -185,6 +185,8 @@ public record UserPreferences : ValueObject
     /// <summary>How much lighter back-off sets are than the top set, in percent, when an exercise doesn't say.</summary>
     public int BackOffPercent { get; init; } = 10;
     public WarmUpSets WarmUpSets { get; init; } = WarmUpSets.Auto;
+    /// <summary>The weight step chosen per exercise (#340); an exercise that isn't here learns it from the logs.</summary>
+    public IReadOnlyDictionary<Guid, double> ExerciseWeightSteps { get; init; } = new Dictionary<Guid, double>();
 
     // ── Notifications ──
     public bool WeeklyRecapEmail { get; init; }
@@ -234,6 +236,7 @@ public record UserPreferences : ValueObject
         if (changes.DashboardTodayStyle is { } style) Asserts.EnsureTrue(Enum.IsDefined(style));
         if (changes.LoadStyle is { } load) Asserts.EnsureTrue(Enum.IsDefined(load));
         if (changes.WarmUpSets is { } warmUps) Asserts.EnsureTrue(Enum.IsDefined(warmUps));
+        if (changes.ExerciseWeightSteps is { } steps) Asserts.EnsureTrue(steps.Values.All(ValueObjects.ExerciseWeightSteps.IsKnown));
         if (changes.BackOffPercent is { } backOff) Asserts.EnsureTrue(backOff is >= 0 and <= TemplateExercise.MaxBackOffPercent);
 
         return this with
@@ -286,6 +289,7 @@ public record UserPreferences : ValueObject
             LoadStyle = changes.LoadStyle ?? LoadStyle,
             BackOffPercent = changes.BackOffPercent ?? BackOffPercent,
             WarmUpSets = changes.WarmUpSets ?? WarmUpSets,
+            ExerciseWeightSteps = changes.ExerciseWeightSteps is { } chosen ? new Dictionary<Guid, double>(chosen) : ExerciseWeightSteps,
             WeeklyRecapEmail = changes.WeeklyRecapEmail ?? WeeklyRecapEmail,
             MonthlyRecapEmail = changes.MonthlyRecapEmail ?? MonthlyRecapEmail,
             YearInReviewEmail = changes.YearInReviewEmail ?? YearInReviewEmail,

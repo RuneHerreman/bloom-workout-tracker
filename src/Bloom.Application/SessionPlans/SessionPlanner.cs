@@ -10,7 +10,8 @@ namespace Bloom.Application.SessionPlans;
 /// <summary>What one exercise's past says: its sets per session (newest first), the unit and the person's own reps factor.</summary>
 /// <param name="Sessions">Working sets per session, newest first, each in the order done.</param>
 /// <param name="OwnKg">For a bodyweight exercise: the body weight the last sets carried, else null.</param>
-public sealed record ExercisePast(string Unit, IReadOnlyList<IReadOnlyList<StrengthSet>> Sessions, double? OwnKg, Calibration.Result Calibration);
+public sealed record ExercisePast(string Unit, IReadOnlyList<IReadOnlyList<StrengthSet>> Sessions, double? OwnKg, Calibration.Result Calibration,
+    IReadOnlyList<double>? RecentWeights = null);
 
 /// <summary>What changes the session as a whole: low readiness holds the weights, a break adds reps in reserve.</summary>
 public sealed record SessionEasing(bool Low, IReadOnlyList<string> Reasons, int ExtraRir, int BreakDays)
@@ -20,7 +21,9 @@ public sealed record SessionEasing(bool Low, IReadOnlyList<string> Reasons, int 
 }
 
 /// <param name="Weights">False: weight suggestions are off, so the plan has the sets without weights.</param>
-public sealed record PlanSettings(bool Weights, LoadStyle LoadStyle, int BackOffPercent, WarmUpSets WarmUps);
+/// <param name="ChosenSteps">The weight step the person chose per exercise (#340).</param>
+public sealed record PlanSettings(bool Weights, LoadStyle LoadStyle, int BackOffPercent, WarmUpSets WarmUps,
+    IReadOnlyDictionary<Guid, double>? ChosenSteps = null);
 
 /// <summary>
 /// Works out a session from a template (#89, per set): this program week's sets, warm-ups, and a weight for every set
@@ -42,6 +45,28 @@ public static class SessionPlanner
 
     public static double Step(string unit) => unit == "lbs" ? 5 : 2.5;
     public static double Bar(string unit) => unit == "lbs" ? 45 : 20;
+
+    /// <summary>Sessions of an exercise the weight step is learned from: few, so a new gym shows within weeks.</summary>
+    public const int StepSessions = 5;
+    /// <summary>This share of the recent distinct weights has to be a multiple of a step: one odd log doesn't spoil it.</summary>
+    public const double StepFit = 0.75;
+    /// <summary>A back-off isn't forced a step lighter when one step is more than this share of the top set.</summary>
+    public const double CoarseStep = 0.15;
+
+    /// <summary>
+    /// The largest common step most of the recently logged weights are a multiple of; null with fewer than two distinct
+    /// weights or when none fits. Only common steps, so a gap like 0.5 kg is never learned.
+    /// </summary>
+    public static double? LearnStep(IReadOnlyList<double>? weights, string unit)
+    {
+        var distinct = (weights ?? []).Select(Math.Abs).Where(w => w > 0).Distinct().ToList();
+        if (distinct.Count < 2) return null;
+        double[] candidates = unit == "lbs" ? [10, 5, 2.5] : [5, 2.5, 2, 1.25];
+        foreach (var step in candidates)
+            if (distinct.Count(w => Math.Abs(w / step - Math.Round(w / step)) < 1e-6) >= StepFit * distinct.Count)
+                return step;
+        return null;
+    }
 
     /// <summary>The automatic ramp: share of the first working set and reps. A coaching convention ending near 80%, the warm-up load with the best (if small) evidence.</summary>
     public static readonly IReadOnlyList<(double Share, int Reps)> Ramp = [(0.4, 5), (0.6, 3), (0.8, 2)];
@@ -129,7 +154,11 @@ public static class SessionPlanner
         if (easing.Eased && working.Count >= 3) working.RemoveAt(working.Count - 1);
 
         var unit = past?.Unit ?? "kg";
-        var step = Step(unit);
+        double? learned = settings.Weights ? LearnStep(past?.RecentWeights, unit) : null;
+        // A step chosen in the other unit (2 kg, now logging in lb) isn't on this unit's list, so it's left alone.
+        double? chosen = settings.Weights && settings.ChosenSteps?.TryGetValue(exercise.ExerciseId, out var picked) == true
+            && ExerciseWeightSteps.For(unit).Contains(picked) ? picked : null;
+        var step = chosen ?? learned ?? Step(unit);
         var own = past?.OwnKg;
         var factor = past?.Calibration.Factor ?? 1;
         var (recent, lastMax) = past is null ? (0d, 0d) : Maxes(past, today);
@@ -160,7 +189,7 @@ public static class SessionPlanner
                 total = before * (1 - DropSetDrop);
             else if (style == LoadStyle.TopSetBackOff && top is { } t)
             {
-                total = t * (1 - backOff / 100d);
+                total = backOff > 0 ? BackOff(t, t * (1 - backOff / 100d), own ?? 0, step) : t;
                 // Lighter on purpose: the plan's RIR doesn't apply to a back-off set, so it names none.
                 rirs[j] = null;
             }
@@ -199,7 +228,22 @@ public static class SessionPlanner
         else planned.AddRange(templateWarmUps.Select(s => new PlanSet(SetMarker.WarmUp, s.Type, s.Reps, null, null, null, null, null)));
 
         planned.AddRange(working.Select((s, j) => new PlanSet(s.Marker, s.Type, s.Reps, rirs[j], Logged(totals[j]) is { } w ? (decimal)w : null, null, null, null)));
-        return new PlannedExercisePlan(style, backOff, unit, missing, past?.Calibration ?? Calibration.None, planned);
+        return new PlannedExercisePlan(style, backOff, unit, missing, past?.Calibration ?? Calibration.None, planned,
+            settings.Weights ? step : null, learned, chosen);
+    }
+
+    /// <summary>
+    /// A back-off in loadable steps, as a total: at least one step under the top set as it's loaded. When one step is a
+    /// big share of the top set and the back-off asks for less than that, it stays at the top set instead. Rounding is
+    /// on the added weight (<paramref name="own"/>: the body weight counted in), and never goes to nothing.
+    /// </summary>
+    private static double BackOff(double top, double wanted, double own, double step)
+    {
+        var loaded = LoadMath.RoundDown(top - own, step);
+        if (step > CoarseStep * (loaded + own) && top - wanted < step) return loaded + own;
+        var added = Math.Min(LoadMath.RoundDown(wanted - own, step), loaded - step);
+        if (own == 0) added = Math.Max(added, step);
+        return added + own;
     }
 
     /// <summary>The template's own warm-ups as shares of the first working set: 40% to 80%, evenly (one alone at 60%).</summary>
@@ -251,4 +295,5 @@ public static class SessionPlanner
 public sealed record PlanSet(SetMarker? Marker, ExerciseType Type, int? Reps, int? Rir, decimal? Weight, TimeSpan? Duration, decimal? Distance, string? DistanceUnit);
 
 /// <param name="Missing">Why some sets have no weight: NoHistory (never logged) or TooManyReps (past the formulas); null when all do.</param>
-public sealed record PlannedExercisePlan(LoadStyle LoadStyle, int BackOffPercent, string WeightUnit, string? Missing, Calibration.Result Calibration, IReadOnlyList<PlanSet> Sets);
+public sealed record PlannedExercisePlan(LoadStyle LoadStyle, int BackOffPercent, string WeightUnit, string? Missing, Calibration.Result Calibration, IReadOnlyList<PlanSet> Sets,
+    double? WeightStep = null, double? LearnedWeightStep = null, double? ChosenWeightStep = null);

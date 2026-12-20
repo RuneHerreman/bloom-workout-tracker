@@ -53,7 +53,7 @@ describe("the target RIR of a template", () => {
 describe("the server's plan in a draft", () => {
     const plan: SessionPlanExerciseData = {
         exerciseId: "bench", name: "Bench Press", order: 1, note: null, gear: [], group: null, loadStyle: "TopSetBackOff",
-        backOffPercent: 10, weightUnit: "kg", missing: null, repsFactor: 1, calibrationSets: 0,
+        backOffPercent: 10, weightUnit: "kg", missing: null, repsFactor: 1, calibrationSets: 0, weightStep: null, learnedWeightStep: null, chosenWeightStep: null,
         sets: [
             { order: 1, marker: "WarmUp", type: "Strength", reps: 10, rir: null, weight: 20, duration: null, distance: null, distanceUnit: null },
             { order: 2, marker: null, type: "Strength", reps: 5, rir: 2, weight: 97.5, duration: null, distance: null, distanceUnit: null },

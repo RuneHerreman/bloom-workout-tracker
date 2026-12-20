@@ -29,13 +29,18 @@ Off by default: Feedback → Weight suggestions, Prompts → Readiness check-in.
   normal. One signal off isn't low, but it is named when the check-in is. Skipped check-in = objective data only.
 - **Suggested weight** (`features/logbook/suggestions.ts`, in the frontend so it works offline): the best RIR-adjusted one
   rep max of the last 6 weeks (else the last session's) ÷ the mean of Epley and Brzycki at reps + RIR (`bodyMath.ts`),
-  rounded down to 2.5 kg (5 lbs). The RIR is the template's target, else last time's. As % of the one rep max:
+  rounded down to the exercise's weight step (below). The RIR is the template's target, else last time's. As % of the one rep max:
 
   | Reps + RIR | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 12 | 15 |
   |---|---|---|---|---|---|---|---|---|---|---|---|---|
   | % | 100 | 95.5 | 92.6 | 89.9 | 87.3 | 84.7 | 82.2 | 79.7 | 77.3 | 75 | 70.4 | 63.8 |
 
-- **Low readiness** holds the weight at last time's, never more than one plate step under the normal suggestion.
+- **Weight step** (#340, `SessionPlanner`, tested in `WeightStepTests`): the user's choice for the exercise
+  (`ExerciseWeightSteps` in the preferences JSON), else the largest of 5/2.5/2/1.25 kg (10/5/2.5 lb) that at least 75% of
+  the distinct weights logged in its last 5 sessions are a multiple of, else 2.5 kg (5 lb). Rounding is down, on the added
+  weight for bodyweight exercises. A back-off is at least a step under the loaded top set, unless a step is over 15% of it
+  and the back-off asks for less than a step. Barbell warm-ups keep their own round numbers.
+- **Low readiness** holds the weight at last time's, never more than one weight step under the normal suggestion.
 - **Back after a break** (a conservative coaching rule, not a research formula): 14+ days without lifting = +1 RIR and one
   set less on exercises with three or more; 28+ days = +2 RIR, and +1 in the session after.
 - Everything is a placeholder (`SetHint`, including the target RIR): a typed value wins, an empty field takes it on save.

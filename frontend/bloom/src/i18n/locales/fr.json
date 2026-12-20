@@ -3526,5 +3526,8 @@
   "Back-offs -{value}%": "Allégées -{value} %",
   "Suggested weights": "Charges suggérées",
   "Default ({value})": "Par défaut ({value})",
-  "Over 15 reps to failure: no weight to suggest.": "Plus de 15 répétitions jusqu'à l'échec : pas de charge à suggérer."
+  "Over 15 reps to failure: no weight to suggest.": "Plus de 15 répétitions jusqu'à l'échec : pas de charge à suggérer.",
+  "Weight step": "Pas de charge",
+  "Learned ({value})": "Appris ({value})",
+  "Couldn't save the weight step.": "Impossible d'enregistrer le pas de charge."
 }
