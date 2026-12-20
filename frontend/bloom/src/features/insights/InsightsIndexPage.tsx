@@ -4,6 +4,7 @@ import MetricTile, { SkeletonTile } from "../../components/ui/MetricTile.tsx";
 import TileGrid from "../../components/ui/TileGrid.tsx";
 import SectionHeader from "../../components/ui/SectionHeader.tsx";
 import GoalsSection from "../goals/GoalsSection.tsx";
+import HowYouCompare from "./components/HowYouCompare.tsx";
 import Sparkline from "../../components/viz/Sparkline.tsx";
 import MiniBars from "../../components/viz/MiniBars.tsx";
 import DivergingBars from "../../components/viz/DivergingBars.tsx";
@@ -241,6 +242,7 @@ function InsightsIndexPage() {
                         </TileGrid>
                     </section>
                 ))}
+                {preferences.feedback.peerComparison && <HowYouCompare />}
                 {/* Goals come after the charts: they're checked now and then, the charts every visit. */}
                 {preferences.modules.goals && <GoalsSection />}
             </div>

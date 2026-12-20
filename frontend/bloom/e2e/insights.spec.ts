@@ -574,3 +574,22 @@ test.describe("VO2 max estimate", () => {
         await expect(page.locator(".vo2-estimate")).toHaveCount(0);
     });
 });
+
+// #326: the card is off by default; here it's switched on, in dark mode (the phone projects cover the narrow widths).
+test.describe("how you compare", () => {
+    test("/insights (how you compare, dark)", async ({ page }, info) => {
+        test.skip(allOff(info.project.name), "off with everything off");
+        await page.route(url => url.pathname.endsWith("/api/users/me/preferences"), async route => {
+            const prefs = await (await route.fetch()).json();
+            prefs.feedback.peerComparison = true;
+            return route.fulfill({ json: prefs });
+        });
+        await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+        await checkPage(page, "/insights", info, async p => {
+            const card = p.getByRole("region", { name: "How you compare" });
+            await expect(card).toContainText("Strength training");
+            await expect(card).toContainText("Steps");
+            await expect(card).toContainText("averages");
+        });
+    });
+});
