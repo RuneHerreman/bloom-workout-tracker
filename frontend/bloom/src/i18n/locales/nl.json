@@ -3647,5 +3647,19 @@
   "Remove step": "Stap verwijderen",
   "Add a step": "Stap toevoegen",
   "Remove block": "Blok verwijderen",
-  "Add a block": "Blok toevoegen"
+  "Add a block": "Blok toevoegen",
+  "Guide": "Gids",
+  "Run guide": "Looplgids",
+  "The current step and a timer": "De huidige stap en een timer",
+  "/km": "/km",
+  "/100 m": "/100 m",
+  "Zone {zone}": "Zone {zone}",
+  "Done!": "Klaar!",
+  "Back to sessions": "Terug naar sessies",
+  "Rep {n} of {total}": "Herhaling {n} van {total}",
+  "{length}: tap next when you're there": "{length}: tik op volgende als je er bent",
+  "Next: {step}": "Daarna: {step}",
+  "Resume": "Hervatten",
+  "Pause": "Pauze",
+  "Couldn't load this session.": "Deze sessie laden is mislukt."
 }

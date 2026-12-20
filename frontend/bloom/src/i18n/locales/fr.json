@@ -3647,5 +3647,19 @@
   "Remove step": "Supprimer l'étape",
   "Add a step": "Ajouter une étape",
   "Remove block": "Supprimer le bloc",
-  "Add a block": "Ajouter un bloc"
+  "Add a block": "Ajouter un bloc",
+  "Guide": "Guide",
+  "Run guide": "Guide de course",
+  "The current step and a timer": "L'étape en cours et un minuteur",
+  "/km": "/km",
+  "/100 m": "/100 m",
+  "Zone {zone}": "Zone {zone}",
+  "Done!": "Terminé !",
+  "Back to sessions": "Retour aux séances",
+  "Rep {n} of {total}": "Répétition {n} sur {total}",
+  "{length}: tap next when you're there": "{length} : touche suivant quand tu y es",
+  "Next: {step}": "Ensuite : {step}",
+  "Resume": "Reprendre",
+  "Pause": "Pause",
+  "Couldn't load this session.": "Impossible de charger cette séance."
 }

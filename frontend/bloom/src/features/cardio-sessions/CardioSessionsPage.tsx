@@ -11,6 +11,7 @@ import ModuleOffPage from "../../components/general/ModuleOffPage.tsx";
 import { useFeature } from "../../context/PreferencesContext.tsx";
 import { localToday } from "../body/api.ts";
 import { deleteSession, listSessions, saveSession, type Session, type Sport } from "./api.ts";
+import { rememberSessions } from "./guide.ts";
 import SessionEditor from "./SessionEditor.tsx";
 import { SPORTS } from "./sports.ts";
 import { formatClock, intensity, parseClock, quickSession, totals, unroll } from "./stepMath.ts";
@@ -100,7 +101,7 @@ function CardioSessionsContent() {
     const [editing, setEditing] = useState<string | null>(null);
     const anchor = useRef<HTMLElement | null>(null);
 
-    useEffect(() => { listSessions().then(setSessions, () => setFailed(true)); }, []);
+    useEffect(() => { listSessions().then(list => { rememberSessions(list); setSessions(list); }, () => setFailed(true)); }, []);
 
     const upsert = (s: Session) => setSessions(list => [s, ...(list ?? []).filter(x => x.id !== s.id)]
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")));
@@ -125,6 +126,7 @@ function CardioSessionsContent() {
                                                     <span className="cs-muted">{SPORTS.find(x => x.value === s.sport)?.label}{s.date ? ` · ${fmtDate(s.date)}` : ""}</span>
                                                     <Summary session={s} />
                                                 </div>
+                                                <Button variant="soft" size="sm" to={`/cardio-sessions/${s.id}/guide`}>{t("Guide")}</Button>
                                                 <Button variant="soft" size="sm" onClick={e => edit(s.id, e.currentTarget as HTMLElement)}>{t("Edit")}</Button>
                                             </div>
                                             <IntensityBar session={s} />
