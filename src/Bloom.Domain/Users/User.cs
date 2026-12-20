@@ -35,6 +35,7 @@ public class User : AggregateRoot<UserId>
 
     /// <summary>The IANA time zone ("Europe/Brussels") of the device that last changed the settings; null means UTC.</summary>
     public string? TimeZone { get; private set; }
+    public string? Language { get; private set; }
 
     private User() { }
 
@@ -165,6 +166,15 @@ public class User : AggregateRoot<UserId>
     }
 
     public const int MaxTimeZoneLength = 64;
+    public const int MaxLanguageLength = 8;
+
+    /// <summary>Remembers the language the person uses Bloom in ("nl", "fr", "de", "en"), for emails. Blank or oversized is ignored.</summary>
+    public void SetLanguage(string? language)
+    {
+        if (string.IsNullOrWhiteSpace(language) || language.Length > MaxLanguageLength || Language == language) return;
+        Language = language;
+        RaiseDomainEvent(new UserUpdated(Id));
+    }
 
     /// <summary>Remembers where the user is, for emails due at a local time. Blank or oversized ids are ignored.</summary>
     public void SetTimeZone(string? timeZone)

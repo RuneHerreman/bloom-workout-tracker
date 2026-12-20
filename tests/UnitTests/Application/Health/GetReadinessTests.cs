@@ -35,8 +35,47 @@ public sealed class GetReadinessTests : ApplicationTestBase
         }
     }
 
-    private async Task<ReadinessData?> Get(User user) =>
-        (await new GetReadiness(UnitOfWork, StubCurrentUser.With(user.Id), new ReadinessOptions()).Execute(new GetReadinessInput(Today))).Readiness;
+    private Task<GetReadinessOutput> Output(User user) =>
+        new GetReadiness(UnitOfWork, StubCurrentUser.With(user.Id), new ReadinessOptions()).Execute(new GetReadinessInput(Today));
+
+    private async Task<ReadinessData?> Get(User user) => (await Output(user)).Readiness;
+
+    /// <summary>40 usual nights, then resting heart rate and breathing rate high on the last two; <paramref name="ago"/> shifts them.</summary>
+    private async Task UnusualHeart(User user, int ago = 0)
+    {
+        for (var day = 41; day >= ago; day--)
+        {
+            var high = day < ago + 2;
+            await HeartMetricsRepository.Save(HeartMetrics.Create(user.Id, Today.AddDays(-day), HealthDataSource.Oura, $"u-{day}",
+                restingHr: high ? 62 : 50 + day % 3, respiratoryRate: high ? 18m : 14m + day % 3 * 0.2m));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)] // Today's night isn't in yet: the two up to yesterday.
+    public async Task Two_unusual_nights_are_reported_when_switched_on_even_without_readiness(int ago)
+    {
+        var user = await SeedUser(new PreferenceChanges { UnusualNights = true, ReadinessCard = false });
+        await UnusualHeart(user, ago);
+
+        var output = await Output(user);
+
+        Assert.Null(output.Readiness);
+        Assert.Equal(["RestingHr", "RespiratoryRate"], output.UnusualNights!.Signals);
+    }
+
+    [Fact]
+    public async Task Unusual_nights_are_off_by_default_and_without_health_data()
+    {
+        var user = await SeedUser();
+        await UnusualHeart(user);
+        Assert.Null((await Output(user)).UnusualNights);
+
+        user.UpdatePreferences(new PreferenceChanges { UnusualNights = true, HealthDataModule = false });
+        await UserRepository.Save(user);
+        Assert.Null((await Output(user)).UnusualNights);
+    }
 
     private static ReadinessSignalData Signal(ReadinessData r, string key) => r.Signals.Single(s => s.Signal == key);
 

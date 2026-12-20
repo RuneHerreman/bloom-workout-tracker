@@ -1,5 +1,6 @@
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.ActivitySources;
+using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.ActivitySources;
@@ -14,6 +15,7 @@ public sealed class AutoSyncActivities(
     IUnitOfWork uow,
     IEnumerable<IActivitySource> sources,
     ActivityImporter importer,
+    ReconnectEmails reconnectEmails,
     ILogger<AutoSyncActivities> logger
 ) : IScheduledJob
 {
@@ -41,6 +43,11 @@ public sealed class AutoSyncActivities(
             try
             {
                 imported += await importer.CatchUp(source, conn, uow, ct);
+            }
+            catch (ActivitySourceAccessRevokedException ex)
+            {
+                logger.LogWarning(ex, "{Source} refused access for user {UserId}", conn.Source, conn.UserId);
+                await reconnectEmails.Send(conn, source.DisplayName, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

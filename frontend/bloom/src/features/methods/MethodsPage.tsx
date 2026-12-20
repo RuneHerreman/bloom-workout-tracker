@@ -6,6 +6,7 @@ import DocsPage, { type DocsSection } from "../docs/DocsPage.tsx";
 import { useLoad } from "../insights/metric/useLoad.ts";
 import { getCriticalSpeed } from "../predictions/api.ts";
 import { csComparison } from "../predictions/predictionText.ts";
+import UnusualNightsSection from "./UnusualNightsSection.tsx";
 import { SLEEP_TIMING_REFERENCES } from "./sleepTimingReferences.ts";
 import "./methods.css";
 import {t} from "../../i18n/index.ts";
@@ -76,7 +77,7 @@ function MethodsPage() {
     const enabled = useFeature("trainingScience");
     const nutrition = useFeature("nutrition");
     const health = useFeature("healthData");
-    const { insights, predictions, vo2MaxEstimate, sleepTiming, peerComparison } = usePreferences().preferences.feedback;
+    const { insights, predictions, vo2MaxEstimate, sleepTiming, unusualNights, peerComparison } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
     const cardio = useFeature("cardio");
     const peers = cardio && peerComparison;
@@ -95,6 +96,7 @@ function MethodsPage() {
         ...(peers ? [["peer-norms", t("Compared with others")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
+        ...(health && unusualNights ? [["unusual-nights", t("Unusual nights")] as const] : []),
         ...(health && sleepTiming ? [["sleep-timing", t("Sleep timing")] as const] : []),
         ...(predictions ? [["predictions", "Predictions"] as const] : []),
         ...(insights ? [["insights", "Insights"] as const] : []),
@@ -170,6 +172,7 @@ function MethodsPage() {
                     <li><b>{t("Within your normal range")}</b>{" "}{t("doesn't mean nothing happened. It means one change alone can't tell it apart from a normal wobble; a trend over weeks can.")}</li>
                 </ul>
             </section>}
+            {health && unusualNights && <UnusualNightsSection />}
             {health && sleepTiming && <section id="sleep-timing">
                 <SectionHeader title={t("Sleep timing")} />
                 <p>{t("Two ways to look at when you sleep, not just how long. Both use the start and end of each sleep on your own clock, with the time zone it was recorded in.")}</p>

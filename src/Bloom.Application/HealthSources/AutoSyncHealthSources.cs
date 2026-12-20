@@ -1,5 +1,7 @@
+using Bloom.Application.ActivitySources;
 using Bloom.Application.Contracts.Ports;
 using Bloom.Domain.ActivitySources;
+using Bloom.Shared.Exceptions;
 using Microsoft.Extensions.Logging;
 
 namespace Bloom.Application.HealthSources;
@@ -17,6 +19,7 @@ public sealed class AutoSyncHealthSources(
     IUnitOfWork uow,
     IEnumerable<IHealthDataSource> sources,
     HealthDataImporter importService,
+    ReconnectEmails reconnectEmails,
     ILogger<AutoSyncHealthSources> logger
 ) : IScheduledJob
 {
@@ -46,6 +49,12 @@ public sealed class AutoSyncHealthSources(
                     if (!HealthSync.Due(conn, DateTime.UtcNow)) continue;
                     await HealthSync.CatchUp(conn, importService, uow, ct);
                     synced++;
+                }
+                catch (HealthSourceReconnectRequiredException ex)
+                {
+                    failed++;
+                    logger.LogWarning(ex, "{Source} refused access | User: {UserId}", conn.Source, conn.UserId);
+                    await reconnectEmails.Send(conn, source.DisplayName, ct);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

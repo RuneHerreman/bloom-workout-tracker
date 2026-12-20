@@ -21,6 +21,7 @@ public sealed class SendRecapEmailsTests : ApplicationTestBase
     private sealed class Links : IAppLinks
     {
         public bool IsConfigured => true;
+        public string? ConnectedApps() => null;
         public string? YearInReview(int year) => null;
         public string? PasswordReset(string secret) => null;
         public string? Food() => null;

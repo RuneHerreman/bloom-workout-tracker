@@ -70,6 +70,7 @@ internal static class PreferencesJson
         Vo2MaxEstimate = p.Vo2MaxEstimate,
         RecoverySpeed = p.RecoverySpeed,
         SleepTiming = p.SleepTiming,
+        UnusualNights = p.UnusualNights,
         PeerComparison = p.PeerComparison,
         WeeklyRecapEmail = p.WeeklyRecapEmail,
         MonthlyRecapEmail = p.MonthlyRecapEmail,

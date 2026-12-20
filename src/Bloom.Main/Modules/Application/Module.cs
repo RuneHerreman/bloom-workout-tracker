@@ -141,6 +141,7 @@ public static class ApplicationModule
         services.AddScoped<IScheduledJob, RecalculateBestEfforts>();
         services.AddScoped<IScheduledJob, RecalculateExpenditure>();
         services.AddScoped<IScheduledJob, RunWeeklyCheckIns>();
+        services.AddScoped<ReconnectEmails>();
         services.AddScoped<IScheduledJob, AutoSyncActivities>();
         services.AddScoped<IScheduledJob, AttachInboxTracks>();
         services.AddScoped<IScheduledJob, AutoSyncHealthSources>();
