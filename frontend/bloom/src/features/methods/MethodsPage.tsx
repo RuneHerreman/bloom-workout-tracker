@@ -39,6 +39,8 @@ const CS_REFERENCES: typeof REFERENCES = [
 
 const PEER_REFERENCES: typeof REFERENCES = [
     { text: "Cooper Institute, VO2 max percentile norms by age and sex (as published in Garmin owner manuals, VO2 Max. Standard Ratings).", url: "https://www8.garmin.com/manuals/webhelp/edge530/EN-US/GUID-1FBCCD9E-19E1-4E4C-BD60-1793B5B97EB3.html" },
+    { text: "Paluch A.E. et al. (2022). Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts. Lancet Public Health 7:e219–e228.", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9289978" },
+    { text: "Momma H. et al. (2022). Muscle-strengthening activities are associated with lower risk and mortality in major non-communicable diseases: a systematic review and meta-analysis of cohort studies. Br J Sports Med 56:755–763.", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9209691" },
 ];
 
 const VO2_REFERENCES: typeof REFERENCES = [
@@ -79,7 +81,6 @@ function MethodsPage() {
     const { insights, predictions, vo2MaxEstimate, sleepTiming, peerComparison } = usePreferences().preferences.feedback;
     const vo2 = useFeature("cardio") && vo2MaxEstimate;
     const cardio = useFeature("cardio");
-    const peers = cardio && peerComparison;
     const { data: cs } = useLoad(enabled && predictions && cardio ? "critical-speed" : null, getCriticalSpeed);
     if (!enabled) return <ModuleOffPage title={t("Training science")} />;
 
@@ -92,7 +93,7 @@ function MethodsPage() {
         ["recovery", t("Muscle recovery")],
         ...(insights ? [["change-noise", t("Normal range")] as const] : []),
         ...(vo2 ? [["vo2max", t("VO2 max estimate")] as const] : []),
-        ...(peers ? [["peer-norms", t("Compared with others")] as const] : []),
+        ...(peerComparison ? [["peer-norms", t("Compared with others")] as const] : []),
         ...(nutrition ? [["expenditure", "Expenditure"] as const, ["what-if", t("What if")] as const, ["energy-balance", t("Energy balance")] as const] : []),
         ...(health ? [["readiness", "Readiness"] as const] : []),
         ...(health && sleepTiming ? [["sleep-timing", t("Sleep timing")] as const] : []),
@@ -188,14 +189,16 @@ function MethodsPage() {
                 <Formula label={t("Social jetlag formula")} text={t("mid-sleep = halfway between falling asleep and waking\nsocial jetlag = |mean mid-sleep on free days − mean mid-sleep on workdays|")} />
                 <p>{t("Bloom doesn't correct it for catching up on lost sleep, and it doesn't tell you when to sleep.")}</p>
             </section>}
-            {peers && <section id="peer-norms">
+            {peerComparison && <section id="peer-norms">
                 <SectionHeader title={t("Compared with others")} />
-                <p>{t("Bloom places your VO2 max in published tables for people of your sex and age, in 10-year bands from 20 to 79. Nothing is sent anywhere: the tables are part of the app.")}</p>
+                <p>{t("Bloom places your VO2 max in published tables for people of your sex and age, in 10-year bands from 20 to 79, and sets your steps and strength training beside large studies. Nothing is sent anywhere: the figures are part of the app.")}</p>
                 <ul>
                     <li><b>{t("Percentiles")}</b>{" "}{t("The tables give the 40th, 60th, 80th and 95th percentile. Between them Bloom draws a straight line; below the 40th it says so rather than guessing.")}</li>
                     <li><b>{t("The shaded band")}</b>{" "}{t("on the chart runs from the 40th to the 80th percentile for your age and sex.")}</li>
                     <li><b>{t("It's a rough guide.")}</b>{" "}{t("The groups are broad, a watch estimate isn't a lab test, and a fit person can still sit low for their age. Compare with your own trend first.")}</li>
                     <li><b>{t("Off by default.")}</b>{" "}{t("Turn it on or off under Settings, Feedback. It needs your sex and birth date in your profile.")}</li>
+                    <li><b>{t("Steps")}</b>{" "}{t("The card averages the days with steps in the last 4 weeks. In a meta-analysis of 15 cohorts, the lower risk of death seen with more steps levelled off at about 8,000 to 10,000 a day under age 60, and 6,000 to 8,000 from 60 on. These studies observed people, so they can't show that steps made the difference.")}</li>
+                    <li><b>{t("Strength training")}</b>{" "}{t("The card counts 3 minutes for every set of the last 4 weeks. In a meta-analysis of 16 studies, 30 to 60 minutes a week went with about 10 to 20% lower risk of death, heart disease and cancer, and above an hour the picture is unclear. The studies relied on what people reported themselves, and their authors rate the certainty of the evidence very low.")}</li>
                 </ul>
             </section>}
             {vo2 && <section id="vo2max">
@@ -336,7 +339,7 @@ function MethodsPage() {
             <section id="references">
                 <SectionHeader title={t("References")} />
                 <ul className="methods-refs">
-                    {[...REFERENCES, ...RECOVERY_REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(peers ? PEER_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
+                    {[...REFERENCES, ...RECOVERY_REFERENCES, ...OWN_REFERENCES, ...(vo2 ? VO2_REFERENCES : []), ...(peerComparison ? PEER_REFERENCES : []), ...(predictions && cardio ? CS_REFERENCES : []), ...(health && sleepTiming ? SLEEP_TIMING_REFERENCES : []), ...(insights ? INSIGHT_REFERENCES : [])].map(r => <li key={r.text}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.text}</a> : r.text}</li>)}
                 </ul>
             </section>
         </DocsPage>

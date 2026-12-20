@@ -51,7 +51,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "feedback", key: "sleepTiming", label: t("Sleep timing"), kind: "switch", available: true,
       hint: t("How regular your sleep is, and how far free days drift from workdays. Needs Health data.") },
     { group: "feedback", key: "peerComparison", label: t("Compare with others"), kind: "switch", available: true,
-      hint: t("Shows where you sit for your age and sex, from published tables.") },
+      hint: t("Fitness, steps and strength against large studies.") },
     { group: "feedback", key: "lastSessionPlaceholders", label: t("Last session as placeholders"), kind: "switch", available: true,
       hint: t("New sets show last time's numbers.") },
     { group: "feedback", key: "insights", label: t("Insights"), kind: "switch", available: true },
