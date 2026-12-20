@@ -12,6 +12,7 @@ import { useFeature } from "../../context/PreferencesContext.tsx";
 import { localToday } from "../body/api.ts";
 import { deleteSession, listSessions, saveSession, type Session, type Sport } from "./api.ts";
 import { rememberSessions } from "./guide.ts";
+import CardioSessionFuel from "../cardio-fuel/CardioSessionFuel.tsx";
 import SessionEditor from "./SessionEditor.tsx";
 import { SPORTS } from "./sports.ts";
 import { formatClock, intensity, parseClock, quickSession, totals, unroll } from "./stepMath.ts";
@@ -131,6 +132,7 @@ function CardioSessionsContent() {
                                             </div>
                                             <IntensityBar session={s} />
                                             <StepList session={s} />
+                                            <CardioSessionFuel sport={s.sport} seconds={totals(s, RECENT_PACE).seconds} />
                                         </li>
                                     ))}
                                 </ul>

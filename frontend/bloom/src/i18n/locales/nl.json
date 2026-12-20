@@ -3661,5 +3661,15 @@
   "Next: {step}": "Daarna: {step}",
   "Resume": "Hervatten",
   "Pause": "Pauze",
-  "Couldn't load this session.": "Deze sessie laden is mislukt."
+  "Couldn't load this session.": "Deze sessie laden is mislukt.",
+  "Fuel with": "Brandstof",
+  "Gels": "Gels",
+  "Sugar water 500 ml": "Suikerwater 500 ml",
+  "Sugar water 750 ml": "Suikerwater 750 ml",
+  "{bottles} × {ml} ml bottles of {grams} g sugar": "{bottles} × bidon van {ml} ml met {grams} g suiker",
+  "Add a pinch of salt.": "Voeg een snuifje zout toe.",
+  "When to start each bottle": "Wanneer je elk bidon begint",
+  "When to sip": "Wanneer je drinkt",
+  "Bottle {n} at {time}": "Bidon {n} om {time}",
+  "A few sips every 15 minutes, none in the last 10:": "Elke 15 minuten een paar slokken, niet in de laatste 10:"
 }

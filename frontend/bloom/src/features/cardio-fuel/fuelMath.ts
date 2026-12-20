@@ -55,3 +55,36 @@ export function suggestedLimit(limit: number, since: string | null, intakes: Int
     const fine = (i?: Intake) => i?.stomach === "Fine" && i.grams * 60 / i.minutes >= limit;
     return fine(recent[0]) && fine(recent[1]) && limit < MAX_LIMIT ? Math.min(MAX_LIMIT, limit + 10) : null;
 }
+
+export interface SugarPlan {
+    gramsPerHour: number;
+    /** What the whole session needs. */
+    totalGrams: number;
+    bottles: number;
+    /** Grams of table sugar per bottle, evenly split and rounded up to 5. */
+    gramsPerBottle: number;
+    /** Minutes in at which each bottle is started. */
+    bottleStarts: number[];
+    /** A few sips every 15 minutes from 0:15, none in the last 10. */
+    sipAt: number[];
+}
+
+/**
+ * Sugar water (table sugar is half glucose, half fructose, fine for 60 to 90 g/h): the strongest mix is the gut limit ÷ 6 %
+ * (60 g/h → 10 %), so a bottle holds at most ml × that; when the grams don't fit, add a bottle.
+ */
+export function sugarPlan(minutes: number, limit: number, bottleMl: number): SugarPlan | null {
+    const rate = carbRate(minutes, limit);
+    if (rate === 0) return null;
+    const totalGrams = Math.round(rate * minutes / 60);
+    const capacity = bottleMl * (limit / 6) / 100;
+    const bottles = Math.max(1, Math.ceil(totalGrams / capacity));
+    return {
+        gramsPerHour: rate,
+        totalGrams,
+        bottles,
+        gramsPerBottle: Math.ceil(totalGrams / bottles / 5) * 5,
+        bottleStarts: Array.from({ length: bottles }, (_, i) => Math.round(i * minutes / bottles)),
+        sipAt: Array.from({ length: Math.max(0, Math.floor((minutes - 10) / 15)) }, (_, i) => 15 * (i + 1)),
+    };
+}

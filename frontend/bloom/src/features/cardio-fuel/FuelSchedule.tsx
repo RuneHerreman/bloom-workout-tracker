@@ -1,5 +1,6 @@
 import { carbRate, fuelBlock, triathlonBlocks, type FuelBlock, type FuelSport } from "./fuelMath.ts";
 import { formatMinutes } from "./duration.ts";
+import SugarWater from "./SugarWater.tsx";
 import { t } from "../../i18n/index.ts";
 
 export interface Session {
@@ -27,9 +28,10 @@ function Block({ label, block }: { label?: string; block: FuelBlock }) {
 }
 
 /** What to take during a session, and when. */
-export default function FuelSchedule({ session, limit, gelG }: { session: Session; limit: number; gelG: number }) {
+export default function FuelSchedule({ session, limit, gelG, bottleMl }: { session: Session; limit: number; gelG: number; /** Sugar water in a bottle of this size instead of gels (not for a triathlon). */ bottleMl?: number | null }) {
     const { sport, minutes, swimMinutes, bikeMinutes } = session;
     if (carbRate(minutes, limit) === 0) return <p>{t("Under an hour: water is enough.")}</p>;
+    if (bottleMl && sport !== "Triathlon") return <SugarWater minutes={minutes} limit={limit} bottleMl={bottleMl} />;
     const tri = sport === "Triathlon" && swimMinutes != null && bikeMinutes != null
         ? triathlonBlocks(swimMinutes, bikeMinutes, minutes - swimMinutes - bikeMinutes, limit, gelG)
         : null;

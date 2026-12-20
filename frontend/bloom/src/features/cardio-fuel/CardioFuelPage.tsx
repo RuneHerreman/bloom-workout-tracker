@@ -21,6 +21,8 @@ import { formatMinutes, parseMinutes } from "./duration.ts";
 import LimitSuggestion from "./LimitSuggestion.tsx";
 import MealPicks from "./MealPicks.tsx";
 import GelSelect from "./GelSelect.tsx";
+import FuelChoice from "./FuelChoice.tsx";
+import { useFuelChoice } from "./useFuelChoice.ts";
 import FuelSchedule from "./FuelSchedule.tsx";
 import RaceForm from "./RaceForm.tsx";
 import { SPORTS } from "./sports.ts";
@@ -34,7 +36,7 @@ const fmtDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(loca
 const before = (start: string, hours: number) => `${String((Number(start.slice(0, 2)) + 24 - hours) % 24).padStart(2, "0")}${start.slice(2, 5)}`;
 
 /** The meals around a race plus the in-race schedule. */
-function Plan({ race, weightKg, limit, gelG }: { race: Race; weightKg: number | null; limit: number; gelG: number }) {
+function Plan({ race, weightKg, limit, gelG, bottleMl }: { race: Race; weightKg: number | null; limit: number; gelG: number; bottleMl: number | null }) {
     const meals = weightKg ? raceMeals(race.minutes, weightKg) : null;
     return (
         <div className="fuel-plan">
@@ -53,7 +55,7 @@ function Plan({ race, weightKg, limit, gelG }: { race: Race; weightKg: number | 
                 { label: t("After the race"), carbs: meals.afterCarbs },
             ]} />}
             <h3 className="fuel-during">{t("During the race")}</h3>
-            <FuelSchedule session={race} limit={limit} gelG={gelG} />
+            <FuelSchedule session={race} limit={limit} gelG={gelG} bottleMl={bottleMl} />
         </div>
     );
 }
@@ -64,6 +66,7 @@ function CardioFuelContent() {
     const [sport, setSport] = useState<FuelSport>("Running");
     const [time, setTime] = useState("1:30");
     const [gel, setGel] = useState(() => String(readGel()));
+    const [bottle, setBottle] = useFuelChoice();
     const [openId, setOpenId] = useState<string | null>(null);
     /** `"new"`, a race id, or closed. */
     const [editing, setEditing] = useState<string | null>(null);
@@ -106,7 +109,7 @@ function CardioFuelContent() {
                         </button>
                         <Button variant="soft" size="sm" onClick={e => edit(r.id, e.currentTarget as HTMLElement)}>{t("Edit")}</Button>
                     </div>
-                    {shown === r.id && <Plan race={r} weightKg={weightKg} limit={limit} gelG={gelG} />}
+                    {shown === r.id && <Plan race={r} weightKg={weightKg} limit={limit} gelG={gelG} bottleMl={bottle} />}
                 </li>
             ))}
         </ul>
@@ -139,8 +142,9 @@ function CardioFuelContent() {
                                 onChange={v => { setGutLimit(Number(v)).then(setFuel, () => setFailed(true)); }} />
                         </Field>
                     </FieldGrid>
-                    <GelSelect onPick={g => changeGel(String(g))} />
-                    {minutes ? <FuelSchedule session={{ sport, minutes }} limit={limit} gelG={gelG} />
+                    <FuelChoice bottle={bottle} onChange={setBottle} />
+                    {!bottle && <GelSelect onPick={g => changeGel(String(g))} />}
+                    {minutes ? <FuelSchedule session={{ sport, minutes }} limit={limit} gelG={gelG} bottleMl={bottle} />
                         : <p className="fuel-muted">{t("Type a time like 1:30.")}</p>}
                 </Card>
             </div>

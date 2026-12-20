@@ -3661,5 +3661,15 @@
   "Next: {step}": "Ensuite : {step}",
   "Resume": "Reprendre",
   "Pause": "Pause",
-  "Couldn't load this session.": "Impossible de charger cette séance."
+  "Couldn't load this session.": "Impossible de charger cette séance.",
+  "Fuel with": "Carburant",
+  "Gels": "Gels",
+  "Sugar water 500 ml": "Eau sucrée 500 ml",
+  "Sugar water 750 ml": "Eau sucrée 750 ml",
+  "{bottles} × {ml} ml bottles of {grams} g sugar": "{bottles} × bidon de {ml} ml avec {grams} g de sucre",
+  "Add a pinch of salt.": "Ajoute une pincée de sel.",
+  "When to start each bottle": "Quand entamer chaque bidon",
+  "When to sip": "Quand boire",
+  "Bottle {n} at {time}": "Bidon {n} à {time}",
+  "A few sips every 15 minutes, none in the last 10:": "Quelques gorgées toutes les 15 minutes, aucune dans les 10 dernières :"
 }

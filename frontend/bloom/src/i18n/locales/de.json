@@ -3661,5 +3661,15 @@
   "Next: {step}": "Danach: {step}",
   "Resume": "Fortsetzen",
   "Pause": "Pause",
-  "Couldn't load this session.": "Diese Einheit konnte nicht geladen werden."
+  "Couldn't load this session.": "Diese Einheit konnte nicht geladen werden.",
+  "Fuel with": "Verpflegung",
+  "Gels": "Gels",
+  "Sugar water 500 ml": "Zuckerwasser 500 ml",
+  "Sugar water 750 ml": "Zuckerwasser 750 ml",
+  "{bottles} × {ml} ml bottles of {grams} g sugar": "{bottles} × {ml}-ml-Flasche mit {grams} g Zucker",
+  "Add a pinch of salt.": "Gib eine Prise Salz dazu.",
+  "When to start each bottle": "Wann du jede Flasche beginnst",
+  "When to sip": "Wann du trinkst",
+  "Bottle {n} at {time}": "Flasche {n} bei {time}",
+  "A few sips every 15 minutes, none in the last 10:": "Alle 15 Minuten ein paar Schlucke, keine in den letzten 10:"
 }
