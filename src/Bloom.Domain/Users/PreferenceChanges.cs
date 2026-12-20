@@ -54,6 +54,7 @@ public sealed record PreferenceChanges
     public bool? Vo2MaxEstimate { get; init; }
     public RecoverySpeed? RecoverySpeed { get; init; }
     public bool? SleepTiming { get; init; }
+    public bool? UnusualNights { get; init; }
     public bool? PeerComparison { get; init; }
     public bool? MealIdeas { get; init; }
     public bool? WeeklyRecapEmail { get; init; }

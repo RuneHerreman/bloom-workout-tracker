@@ -54,6 +54,8 @@ public sealed class FakeActivitySource(string name = "test") : IActivitySource
     public string BuildAuthUrl(string state) => "https://source.test/authorize";
     public Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default) =>
         Task.FromResult(new SourceAccount("42", "Athlete", new SourceTokens("access", "refresh", DateTime.UtcNow.AddHours(6))));
+    public string DisplayName => Name;
+
     public Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default) => Task.FromResult<SourceTokens?>(null);
     public async Task<IReadOnlyList<ActivityTrackPoint>> GetTrack(string accessToken, SourceActivity activity, CancellationToken ct = default)
     {

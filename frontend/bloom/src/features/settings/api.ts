@@ -1,6 +1,6 @@
 import { forgetSessionPlans } from "../templates/api.ts";
 import { fetchFromServer } from "../../assets/js/data/apiClient.ts";
-import { timeZone } from "../../i18n/index.ts";
+import { currentLanguage, timeZone } from "../../i18n/index.ts";
 import { offlineCache } from "../../offline/offlineCache.ts";
 import type { Preferences, PreferencesPatch } from "./types.ts";
 import { DEFAULT_PREFERENCES } from "./defaults.ts";
@@ -27,8 +27,8 @@ export function withDefaults(prefs: Preferences): Preferences {
 
 /** Changes only the settings in `patch`; resolves with every setting as saved. */
 export async function updatePreferences(patch: PreferencesPatch): Promise<Preferences> {
-    // The time zone goes along so recap emails arrive in this device's morning.
-    const headers = { "X-Time-Zone": timeZone() };
+    // The time zone and language go along so emails arrive in this device's morning and language.
+    const headers = { "X-Time-Zone": timeZone(), "Accept-Language": currentLanguage() };
     const saved = withDefaults(await fetchFromServer<Preferences>("users/me/preferences", "PATCH", patch, { headers }));
     // Suggested weights follow the settings (load style, warm-ups, …).
     forgetSessionPlans();

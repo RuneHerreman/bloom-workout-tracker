@@ -50,6 +50,8 @@ export const SETTINGS: SettingDef[] = [
       hint: t("From your best runs, without a watch value. Needs Cardio.") },
     { group: "feedback", key: "sleepTiming", label: t("Sleep timing"), kind: "switch", available: true,
       hint: t("How regular your sleep is, and how far free days drift from workdays. Needs Health data.") },
+    { group: "feedback", key: "unusualNights", label: t("Unusual nights"), kind: "switch", available: true,
+      hint: t("Says when overnight numbers are far off your normal. Needs Health data.") },
     { group: "feedback", key: "peerComparison", label: t("Compare with others"), kind: "switch", available: true,
       hint: t("Fitness, steps and strength against large studies.") },
     { group: "feedback", key: "lastSessionPlaceholders", label: t("Last session as placeholders"), kind: "switch", available: true,
@@ -135,7 +137,7 @@ export const SETTINGS: SettingDef[] = [
     { group: "notifications", key: "yearInReviewEmail", label: t("Year in review email"), kind: "switch", available: true, hint: t("On 1 January, with a link to your year.") },
     { group: "notifications", key: "checkInEmail", label: t("Check-in email"), kind: "switch", available: true },
     { group: "notifications", key: "goalReached", label: t("Goal reached"), kind: "switch", available: true },
-    { group: "notifications", key: "connectionProblems", label: t("Connection problems"), kind: "switch", available: false, hint: t("When a connected app needs reconnecting.") },
+    { group: "notifications", key: "connectionProblems", label: t("Connection problems"), kind: "switch", available: true, hint: t("When a connected app needs reconnecting.") },
 
     // Privacy
     { group: "privacy", key: "showOnLeaderboard", label: t("Show me on the leaderboard"), kind: "switch", available: true },

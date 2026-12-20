@@ -172,6 +172,10 @@ export interface ReadinessData {
     variation: ReadinessVariationData | null;
 }
 
+export interface UnusualNightsData {
+    signals: ("RestingHr" | "RespiratoryRate" | "SkinTemperature")[];
+}
+
 export interface ReadinessVariationData {
     state: "Below" | "Within" | "Above";
     /** Coefficient of variation of lnRMSSD over the last 7 days, in %. */
@@ -184,13 +188,13 @@ export interface ReadinessVariationData {
 export interface GetReadinessOutput {
     /** Null when Training science, Health data or the Readiness card is switched off. */
     readiness: ReadinessData | null;
+    unusualNights: UnusualNightsData | null;
 }
 
 /** How recovered you look on a day. Kept on the device, so the Today card opens offline. */
-export async function getReadiness(date: string): Promise<ReadinessData | null> {
-    const out = await offlineCache.withFallback(`health:readiness:${date}`,
+export function getReadiness(date: string): Promise<GetReadinessOutput> {
+    return offlineCache.withFallback(`health:readiness:${date}`,
         () => fetchFromServer<GetReadinessOutput>(`health/readiness?date=${date}`, "GET"));
-    return out.readiness;
 }
 
 /** One day's numbers as they are now: unlike `getHealth` asked again every time, because steps keep counting. */

@@ -86,7 +86,8 @@ public interface IHealthDataSource
     string BuildAuthUrl(string state);
     /// <summary>Links the account; <see cref="SourceAccount.MissingPermissions"/> when the person unticked something Bloom needs (nothing else is read then).</summary>
     Task<SourceAccount> ExchangeCode(string code, CancellationToken ct = default);
-    /// <summary>Null when the source refused the refresh token (revoked, or expired in testing mode).</summary>
+    /// <summary>New tokens, or null when the app refuses the refresh token (reconnecting is the only fix). Anything else that
+    /// goes wrong throws.</summary>
     Task<SourceTokens?> TryRefreshToken(string refreshToken, CancellationToken ct = default);
 
     /// <summary>Daily step totals for local dates in [from, to).</summary>

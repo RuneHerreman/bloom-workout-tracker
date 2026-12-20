@@ -137,6 +137,10 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
   memory, so a job makes its own work idempotent. Jobs must also honour the feature toggle (off = no background work).
 - Feature folders named `Email` clash with the `Email` value object, so the namespaces are `Emailing`.
 
+- Reconnect email (`ReconnectEmails`, tested: `ReconnectEmailsTests`): the two auto-sync jobs call it when a source refuses
+  access (opt-in: Connection problems). Once per breakage (`ReconnectEmailSentAt`, cleared by the next successful sync). A
+  source's `TryRefreshToken` returns null only for a refusal; outages throw. Its language is `User.Language`, sent as
+  `Accept-Language` when settings change.
 - Recap emails (`SendRecapEmails`, tested: `SendRecapEmailsTests`): due at 07:00 in `User.TimeZone`, which the app sends
   as `X-Time-Zone` when settings change. Each period is marked in `RecapDelivery`, so it goes out once. Their unsubscribe
   link is a signed token (`IUnsubscribeTokens`, data protection keys) posted to an endpoint kept out of OpenAPI.

@@ -19,6 +19,7 @@ public sealed class PasswordResetTests : ApplicationTestBase
     private sealed class Links(bool configured = true) : IAppLinks
     {
         public bool IsConfigured => configured;
+        public string? ConnectedApps() => null;
         public string? YearInReview(int year) => null;
         public string? WeeklyReview() => null;
         public string? Unsubscribe(string token) => null;

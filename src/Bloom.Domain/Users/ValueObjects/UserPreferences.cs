@@ -149,6 +149,8 @@ public record UserPreferences : ValueObject
     public RecoverySpeed RecoverySpeed { get; init; } = RecoverySpeed.Normal;
     /// <summary>How regular your sleep is and how far free days drift from workdays (#323). Needs the health data module.</summary>
     public bool SleepTiming { get; init; } = true;
+    /// <summary>Says when overnight signals are unusual two nights in a row (#324). Opt-in, needs the health data module.</summary>
+    public bool UnusualNights { get; init; }
     /// <summary>Where your numbers sit against people of your age and sex, from published reference tables. Opt-in: not everyone wants to compare.</summary>
     public bool PeerComparison { get; init; }
 
@@ -196,7 +198,7 @@ public record UserPreferences : ValueObject
     /// <summary>"Your weekly check-in is ready" (#111).</summary>
     public bool CheckInEmail { get; init; }
     public bool GoalReachedNotification { get; init; } = true;
-    public bool ConnectionProblemNotification { get; init; } = true;
+    public bool ConnectionProblemNotification { get; init; }
 
     // ── Privacy ──
     /// <summary>Hide body weight, body fat and calories on overview screens and recaps; they're still tracked.</summary>
@@ -271,6 +273,7 @@ public record UserPreferences : ValueObject
             Vo2MaxEstimate = changes.Vo2MaxEstimate ?? Vo2MaxEstimate,
             RecoverySpeed = changes.RecoverySpeed ?? RecoverySpeed,
             SleepTiming = changes.SleepTiming ?? SleepTiming,
+            UnusualNights = changes.UnusualNights ?? UnusualNights,
             PeerComparison = changes.PeerComparison ?? PeerComparison,
             CardioFuel = changes.CardioFuel ?? CardioFuel,
             SessionRpePrompt = changes.SessionRpePrompt ?? SessionRpePrompt,
