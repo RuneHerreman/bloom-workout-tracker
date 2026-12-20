@@ -21,6 +21,13 @@ public sealed class ManageTools
         [property: Description("Monday to Sunday.")] string Weekday,
         [property: Description("The template's name, from list_templates.")] string Template);
 
+    /// <summary>One progression week, the same four knobs as the program editor's week rows.</summary>
+    public sealed record McpProgramWeek(
+        [property: Description("Reps in reserve for every working set that week, 0 to 5; left out keeps each template's own.")] int? Rir = null,
+        [property: Description("Reps added (or, negative, taken off) every working set, -5 to 5.")] int RepsDelta = 0,
+        [property: Description("Working sets added (or, negative, taken off) every exercise, -5 to 5.")] int SetDelta = 0,
+        [property: Description("A lighter week: fewer sets.")] bool Deload = false);
+
     public sealed record McpDone(string Message);
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
@@ -136,36 +143,54 @@ public sealed class ManageTools
         save.Execute(new SaveTemplateByNameInput(templateId, name, exercises), ct);
 
     [McpServerTool(Name = "save_program", Destructive = true), Description(
-        "Create a training program from templates, or replace one (pass its id): which template falls on which weekday. Its progression weeks are kept when changing one; a new one starts without.")]
+        "Create a training program from templates, or change one (pass its id): which template falls on which weekday and what each week asks " +
+        "(RIR, reps and sets up or down, deload), like the program editor. Changing one, what is left out stays: pass only weekPlan to change the weeks. " +
+        "The editor's starting points, week by week as (rir, repsDelta, setDelta, deload): Hypertrophy (3), (2), (1,0,+1), (0,0,+1), deload (4); " +
+        "Strength (2), (2,-1), (1,-2), (1,-3), deload (4); Peak (1,-3,-1), (0,-4,-1), deload (4).")]
     public static async Task<SaveProgramOutput> SaveProgram(
         IUseCase<SaveProgramInput, SaveProgramOutput> save,
         IUseCase<ListProgramsInput, ListProgramsOutput> programs,
         IUseCase<FindUserWorkoutTemplatesInput, FindUserWorkoutTemplatesOutput> templates,
-        string name,
-        IReadOnlyList<McpProgramDay> days,
-        [Description("The program to replace, from list_programs; a new program when left out.")] Guid? programId = null,
-        [Description("How many weeks it lasts (1 to 16), as plain weeks without progression. A changed program keeps its own weeks when left out; a new one gets 4.")] int? weeks = null,
+        [Description("Needed for a new program; a changed one keeps its name when left out.")] string? name = null,
+        [Description("Needed for a new program; a changed one keeps its days when left out. One template per weekday.")] IReadOnlyList<McpProgramDay>? days = null,
+        [Description("The program to change, from list_programs; a new program when left out.")] Guid? programId = null,
+        [Description("Plain weeks without progression (1 to 16), when weekPlan is left out. A changed program keeps its own weeks when both are left out; a new one gets 4.")] int? weeks = null,
+        [Description("Every week of the program in order (1 to 16), replacing its weeks. Takes the place of weeks.")] IReadOnlyList<McpProgramWeek>? weekPlan = null,
         CancellationToken ct = default)
     {
-        if (weeks is < 1 or > 16) throw new McpException("A program lasts 1 to 16 weeks.");
-        var all = (await templates.Execute(new FindUserWorkoutTemplatesInput(null), ct)).Templates;
-        var resolved = new List<ProgramDayData>();
-        foreach (var day in days)
+        if (weeks is not null && weekPlan is not null) throw new McpException("Pass weeks or weekPlan, not both.");
+        if (weeks is < 1 or > 16 || weekPlan?.Count is < 1 or > 16) throw new McpException("A program lasts 1 to 16 weeks.");
+
+        var existing = programId is { } id
+            ? (await programs.Execute(new ListProgramsInput(), ct)).Programs.FirstOrDefault(p => p.Id == id)
+                ?? throw new McpException("Nothing of yours has that id.")
+            : null;
+        if (existing is null && (string.IsNullOrWhiteSpace(name) || days is not { Count: > 0 }))
+            throw new McpException("A new program needs a name and its days.");
+
+        IReadOnlyList<ProgramDayData> resolved = existing?.Days ?? [];
+        if (days is not null)
         {
-            var hits = all.Where(t => string.Equals(t.Name, day.Template, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (hits.Count == 0) hits = [.. all.Where(t => t.Name.Contains(day.Template, StringComparison.OrdinalIgnoreCase))];
-            if (hits.Count != 1)
-                throw new McpException(hits.Count == 0
-                    ? $"No template is called '{day.Template}'. Try list_templates."
-                    : $"'{day.Template}' could be: {string.Join(", ", hits.Select(t => t.Name).Take(10))}. Use the full name.");
-            resolved.Add(new ProgramDayData(day.Weekday, hits[0].Id));
+            var all = (await templates.Execute(new FindUserWorkoutTemplatesInput(null), ct)).Templates;
+            var picked = new List<ProgramDayData>();
+            foreach (var day in days)
+            {
+                var hits = all.Where(t => string.Equals(t.Name, day.Template, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (hits.Count == 0) hits = [.. all.Where(t => t.Name.Contains(day.Template, StringComparison.OrdinalIgnoreCase))];
+                if (hits.Count != 1)
+                    throw new McpException(hits.Count == 0
+                        ? $"No template is called '{day.Template}'. Try list_templates."
+                        : $"'{day.Template}' could be: {string.Join(", ", hits.Select(t => t.Name).Take(10))}. Use the full name.");
+                picked.Add(new ProgramDayData(day.Weekday, hits[0].Id));
+            }
+            resolved = picked;
         }
 
-        IReadOnlyList<ProgramWeekData> plan = [.. Enumerable.Range(0, weeks ?? 4).Select(_ => new ProgramWeekData(null, 0, 0, false))];
-        if (programId is { } id && weeks is null)
-            plan = (await programs.Execute(new ListProgramsInput(), ct)).Programs.FirstOrDefault(p => p.Id == id)?.Weeks
-                ?? throw new McpException("Nothing of yours has that id.");
-        return await save.Execute(new SaveProgramInput(programId, name, resolved, plan), ct);
+        IReadOnlyList<ProgramWeekData> plan =
+            weekPlan is not null ? [.. weekPlan.Select(w => new ProgramWeekData(w.Rir, w.RepsDelta, w.SetDelta, w.Deload))]
+            : weeks is not null || existing is null ? [.. Enumerable.Range(0, weeks ?? 4).Select(_ => new ProgramWeekData(null, 0, 0, false))]
+            : existing.Weeks;
+        return await save.Execute(new SaveProgramInput(programId, name ?? existing!.Name, resolved, plan), ct);
     }
 
     [McpServerTool(Name = "start_program", Destructive = true, Idempotent = true), Description("Start a program on a date, or stop it (leave the date out). It can repeat when it ends.")]

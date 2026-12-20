@@ -335,6 +335,23 @@ public class McpCoachToolsTests(PostgresFixture db)
         var goalId = goal.GetProperty("id").GetGuid();
         await Run(writer, "archive_goal", new { goalId });
 
+        var planned = await Run(writer, "save_program", new
+        {
+            programId,
+            weekPlan = new object[] { new { rir = 3 }, new { rir = 1, repsDelta = -2, setDelta = 1 }, new { rir = 4, deload = true } },
+        });
+        var weeks = planned.GetProperty("program").GetProperty("weeks");
+        Assert.Equal(3, weeks.GetArrayLength());
+        Assert.Equal(1, weeks[1].GetProperty("rir").GetInt32());
+        Assert.Equal(-2, weeks[1].GetProperty("repsDelta").GetInt32());
+        Assert.Equal(1, weeks[1].GetProperty("setDelta").GetInt32());
+        Assert.True(weeks[2].GetProperty("deload").GetBoolean());
+        Assert.Equal("Mcp plan", planned.GetProperty("program").GetProperty("name").GetString());
+        Assert.Equal(1, planned.GetProperty("program").GetProperty("days").GetArrayLength());
+
+        var tooHard = await Call(writer, "tools/call", new { name = "save_program", arguments = new { programId, weekPlan = new[] { new { rir = 9 } } } });
+        Assert.True(tooHard.GetProperty("isError").GetBoolean());
+
         var unclear = await Call(writer, "tools/call", new { name = "save_program", arguments = new { name = "Bad", days = new[] { new { weekday = "Friday", template = "No such template" } } } });
         Assert.True(unclear.GetProperty("isError").GetBoolean());
     }

@@ -23,7 +23,7 @@ Read this when you touch auth, provider callbacks, emails or background jobs. Pa
 - Coach reads (`CoachTools`, #287): goals, training load, insights, year in review, lift and race predictions, templates, programs;
   each follows its module (Goals, Training science, Insights, Predictions, Programs). `log_water` follows Nutrition.
 - Changes by name (`ManageTools`, #287/#288): `edit_workout`, `finish_workout`, `check_in`, `suggest_weight`, goals (create/extend/archive),
-  templates and programs (`save_template`, `save_program`, `start_program`, `move_program_workout`), `update_food_entry`, `update_food`,
+  templates and programs (`save_template`, `save_program`, `start_program`, `move_program_workout`); `save_program` takes a `weekPlan` (RIR, reps/sets delta, deload per week, like the editor) and, given an id, changes only what is passed, `update_food_entry`, `update_food`,
   `update_custom_exercise`, `get_period_summary`. Names that are unclear change nothing and return the candidates; each follows its module.
 - Food by talking (`FoodTools`, #289, tested: `McpFoodToolsTests`), all Nutrition-gated: `describe_meal` (`ParseMealText`, logs nothing; also needs
   Logging aids → Describe a meal, else empty), `copy_food` (`CopyFoodEntries`: a day, or one meal picked by time window or entry ids),
