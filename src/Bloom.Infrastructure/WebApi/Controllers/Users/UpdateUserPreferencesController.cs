@@ -47,6 +47,7 @@ public static class UpdateUserPreferencesController
             EnergyBalance = b.Feedback?.EnergyBalance,
             RecoverySpeed = b.Feedback?.RecoverySpeed,
             SleepTiming = b.Feedback?.SleepTiming,
+            UnusualNights = b.Feedback?.UnusualNights,
             PeerComparison = b.Feedback?.PeerComparison,
             TemplateWeightSuggestions = b.Feedback?.TemplateWeightSuggestions,
             SessionRpePrompt = b.Prompts?.SessionRpe,
@@ -81,7 +82,8 @@ public static class UpdateUserPreferencesController
             DashboardTodayStyle = b.Dashboard?.TodayStyle,
         };
         var output = await request.UseCase.Execute(new UpdateUserPreferencesInput(
-            changes, b.Privacy?.ShowOnLeaderboard, request.Context.Request.Headers["X-Time-Zone"].FirstOrDefault()), ct);
+            changes, b.Privacy?.ShowOnLeaderboard, request.Context.Request.Headers["X-Time-Zone"].FirstOrDefault(),
+            AppLanguage.From(request.Context.Request.Headers.AcceptLanguage)), ct);
         return TypedResults.Ok(PreferencesMapping.ToResponse(output.Preferences, output.ShowOnLeaderboard));
     }
 }

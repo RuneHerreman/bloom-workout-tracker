@@ -24,6 +24,7 @@ public sealed class WeeklyCheckInTests : ApplicationTestBase
     private sealed class FixedLinks(string? baseUrl) : IAppLinks
     {
         public bool IsConfigured => baseUrl is not null;
+        public string? ConnectedApps() => null;
         public string? YearInReview(int year) => null;
         public string? PasswordReset(string secret) => null;
         public string? WeeklyReview() => null;

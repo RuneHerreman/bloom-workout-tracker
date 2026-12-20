@@ -24,8 +24,8 @@ const day = {
 };
 const nothing = { activity: [], sleep: [], heart: [] };
 
-async function mockToday(page: Page, readiness: unknown, health: unknown) {
-    await page.route(url => url.pathname.endsWith("/api/health/readiness"), route => route.fulfill({ json: { readiness } }));
+async function mockToday(page: Page, readiness: unknown, health: unknown, unusualNights: unknown = null) {
+    await page.route(url => url.pathname.endsWith("/api/health/readiness"), route => route.fulfill({ json: { readiness, unusualNights } }));
     await page.route(url => url.pathname.endsWith("/api/health"), route => route.fulfill({ json: health }));
 }
 
@@ -50,6 +50,14 @@ test.describe("today card", () => {
         await checkPage(page, "/dashboard", info, async p => {
             await card(p).getByRole("button", { name: "Why?" }).click();
             await expect(p.getByRole("dialog")).toContainText("HRV is more up and down than usual");
+        });
+    });
+
+    test("/dashboard (today, two unusual nights)", async ({ page }, info) => {
+        test.skip(off(info.project.name), "health data is off for this user");
+        await mockToday(page, reduced, day, { signals: ["RestingHr", "RespiratoryRate"] });
+        await checkPage(page, "/dashboard", info, async p => {
+            await expect(card(p)).toContainText("Two unusual nights: resting heart rate and breathing rate higher than usual");
         });
     });
 

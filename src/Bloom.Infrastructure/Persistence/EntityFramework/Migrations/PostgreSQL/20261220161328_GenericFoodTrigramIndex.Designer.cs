@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 {
     [DbContext(typeof(PostgresDomainDbContext))]
-    [Migration("20261220162815_AddSessionTimes")]
-    partial class AddSessionTimes
+    [Migration("20261220161328_GenericFoodTrigramIndex")]
+    partial class GenericFoodTrigramIndex
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,6 +24,7 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                 .HasAnnotation("ProductVersion", "10.0.5")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Bloom.Domain.AccessTokens.AccessToken", b =>
@@ -265,28 +266,6 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .IsUnique();
 
                     b.ToTable("BodyMeasurements", (string)null);
-                });
-
-            modelBuilder.Entity("Bloom.Domain.CardioFueling.CardioFuel", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("LimitGramsPerHour")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("LimitSetAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("CardioFuel", (string)null);
                 });
 
             modelBuilder.Entity("Bloom.Domain.Exercises.Exercise", b =>
@@ -740,9 +719,6 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime?>("EndedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<string>("ExternalId")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -759,9 +735,6 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.Property<int?>("SessionRpe")
                         .HasColumnType("integer");
-
-                    b.Property<DateTime?>("StartedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("TemplateId")
                         .HasColumnType("uuid");
@@ -1571,6 +1544,16 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
 
                     b.HasIndex("Dataset");
 
+                    b.HasIndex("LocalName");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("LocalName"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("LocalName"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("Name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
+
                     b.ToTable("GenericFoods", (string)null);
                 });
 
@@ -1650,86 +1633,6 @@ namespace Bloom.Infrastructure.Persistence.EntityFramework.Migrations.PostgreSQL
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("Bloom.Domain.CardioFueling.CardioFuel", b =>
-                {
-                    b.HasOne("Bloom.Domain.Users.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsMany("Bloom.Domain.CardioFueling.ValueObjects.FuelIntake", "Intakes", b1 =>
-                        {
-                            b1.Property<Guid>("CardioFuelId");
-
-                            b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd();
-
-                            b1.Property<DateTime>("At");
-
-                            b1.Property<int>("Grams");
-
-                            b1.Property<int>("Minutes");
-
-                            b1.Property<int>("Stomach");
-
-                            b1.Property<Guid>("WorkoutId");
-
-                            b1.HasKey("CardioFuelId", "__synthesizedOrdinal");
-
-                            b1.ToTable("CardioFuel");
-
-                            b1
-                                .ToJson("Intakes")
-                                .HasColumnType("jsonb");
-
-                            b1.WithOwner()
-                                .HasForeignKey("CardioFuelId");
-                        });
-
-                    b.OwnsMany("Bloom.Domain.CardioFueling.ValueObjects.Race", "Races", b1 =>
-                        {
-                            b1.Property<Guid>("CardioFuelId");
-
-                            b1.Property<int>("__synthesizedOrdinal")
-                                .ValueGeneratedOnAdd();
-
-                            b1.Property<int?>("BikeMinutes");
-
-                            b1.Property<DateOnly>("Date");
-
-                            b1.Property<decimal?>("DistanceKm");
-
-                            b1.Property<Guid>("Id");
-
-                            b1.Property<int>("Minutes");
-
-                            b1.Property<string>("Name")
-                                .IsRequired();
-
-                            b1.Property<int>("Sport");
-
-                            b1.Property<TimeOnly>("StartTime");
-
-                            b1.Property<int?>("SwimMinutes");
-
-                            b1.HasKey("CardioFuelId", "__synthesizedOrdinal");
-
-                            b1.ToTable("CardioFuel");
-
-                            b1
-                                .ToJson("Races")
-                                .HasColumnType("jsonb");
-
-                            b1.WithOwner()
-                                .HasForeignKey("CardioFuelId");
-                        });
-
-                    b.Navigation("Intakes");
-
-                    b.Navigation("Races");
                 });
 
             modelBuilder.Entity("Bloom.Domain.Exercises.Exercise", b =>

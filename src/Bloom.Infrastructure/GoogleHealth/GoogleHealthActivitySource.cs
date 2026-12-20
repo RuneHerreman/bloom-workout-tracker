@@ -16,6 +16,7 @@ public sealed class GoogleHealthActivitySource(IHealthDataSource client, IGoogle
     /// <summary>A watch uploads late: every sync re-reads this many days before the newest workout it has seen.</summary>
     public const int OverlapDays = 3;
 
+    public string DisplayName => client.DisplayName;
     public string Name => GoogleHealthApiClient.SourceName;
     /// <summary>Google pushes per person: a connection with a webhook subscription counts as pushed (<c>SyncActivities.Due</c>).</summary>
     public bool PushesActivities => false;

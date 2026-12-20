@@ -13,7 +13,8 @@ import { lastUser } from "../../auth/api.ts";
 import { localToday } from "../../body/api.ts";
 import { createSwrCache } from "../../../utils/swrCache.ts";
 import { useSwr } from "../../../utils/useSwr.ts";
-import { getHealthDay, getReadiness, type HealthData, type ReadinessData } from "../../health/api.ts";
+import { getHealthDay, getReadiness, type GetReadinessOutput, type HealthData } from "../../health/api.ts";
+import { unusualNightsText } from "../../health/unusualNightsText.ts";
 import { metricPath } from "../../insights/metrics.ts";
 import { HEADLINES, hasToday, readinessReasons, todayFacts } from "../today.ts";
 import { lastDays } from "../useDashboardData.ts";
@@ -25,7 +26,7 @@ const QUIET = new Set(["normal", t("week normal"), t("last night"), t("so far")]
 /** The direction that's bad news for recovery, per number. */
 const WORSE: Record<string, string> = { Sleep: "below", HRV: "below", "Resting heart rate": "above" };
 
-interface TodayHealthData { day: HealthData | null; readiness: ReadinessData | null; before: HealthData | null }
+interface TodayHealthData { day: HealthData | null; answer: GetReadinessOutput | null; before: HealthData | null }
 
 /** The last answer per user: shown at once on a return visit, refreshed behind it, dropped by any write. */
 const todayCache = createSwrCache<TodayHealthData>("dashboard-today-health");
@@ -36,9 +37,9 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     const today = localToday();
     // The server answers null for readiness when a setting hides it. One failing doesn't take the other along.
     const { data, failed } = useSwr<TodayHealthData>(todayCache, lastUser()?.id, async () => {
-        const [day, readiness, before] = await Promise.allSettled([getHealthDay(today), getReadiness(today), getHealthDay(lastDays(2, today)[0])]);
-        if (day.status === "rejected" && readiness.status === "rejected") throw new Error("health");
-        return { day: day.status === "fulfilled" ? day.value : null, readiness: readiness.status === "fulfilled" ? readiness.value : null, before: before.status === "fulfilled" ? before.value : null };
+        const [day, answer, before] = await Promise.allSettled([getHealthDay(today), getReadiness(today), getHealthDay(lastDays(2, today)[0])]);
+        if (day.status === "rejected" && answer.status === "rejected") throw new Error("health");
+        return { day: day.status === "fulfilled" ? day.value : null, answer: answer.status === "fulfilled" ? answer.value : null, before: before.status === "fulfilled" ? before.value : null };
     }, [today]);
 
     const ready = !!data || failed;
@@ -47,10 +48,13 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
     if (!data && !failed) return <div className="today-health today-bones"><Skeleton width="11rem" height="1rem" /><Skeleton width="min(22rem, 100%)" height="0.8rem" /></div>;
     if (!data) return <p className="today-empty">{t("Couldn't load today's health data.")}</p>;
 
-    const { readiness } = data;
+    const readiness = data.answer?.readiness ?? null;
+    // An answer kept from before #324 has no unusualNights.
+    const nights = data.answer?.unusualNights;
+    const unusual = nights && <p className="today-unusual">{unusualNightsText(nights)}</p>;
     const facts = todayFacts(data.day, readiness, data.before);
     const anything = hasToday(facts);
-    if (!anything && (!readiness || readiness.state === "NoData")) {
+    if (!anything && !unusual && (!readiness || readiness.state === "NoData")) {
         return (
             <p className="today-empty">
                 {t("No sleep, recovery or steps yet.")}{" "}<Link to="/profile/connections" className="widget-link">{t("Connect an app")}</Link>
@@ -66,6 +70,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
         const known = facts.filter(f => f.value != null);
         return (
             <div className="today-health">
+                {unusual}
                 <p className="today-building">
                     <span className="today-building-when">{tn(left, "Readiness in {count} day", "Readiness in {count} days")}</span>
                     {known.map(f => (
@@ -80,6 +85,7 @@ function TodayHealth({ onReady }: { onReady: () => void }) {
 
     return (
         <div className="today-health">
+            {unusual}
             {readiness && (
                 <div className="today-readiness">
                     <p className={`today-state ${readiness.state.toLowerCase()}`}>

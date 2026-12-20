@@ -8924,6 +8924,12 @@
               "boolean"
             ]
           },
+          "unusualNights": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "peerComparison": {
             "type": [
               "null",
@@ -8970,7 +8976,8 @@
           "sleepTiming",
           "peerComparison",
           "templateWeightSuggestions",
-          "cardioFuel"
+          "cardioFuel",
+          "unusualNights"
         ],
         "type": "object",
         "properties": {
@@ -9047,6 +9054,9 @@
             "type": "boolean"
           },
           "cardioFuel": {
+            "type": "boolean"
+          },
+          "unusualNights": {
             "type": "boolean"
           }
         }
@@ -10275,7 +10285,8 @@
       },
       "GetReadinessOutput": {
         "required": [
-          "readiness"
+          "readiness",
+          "unusualNights"
         ],
         "type": "object",
         "properties": {
@@ -10286,6 +10297,16 @@
               },
               {
                 "$ref": "#/components/schemas/ReadinessData"
+              }
+            ]
+          },
+          "unusualNights": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnusualNightsData"
               }
             ]
           }
@@ -20073,6 +20094,20 @@
             ],
             "format": "int32",
             "default": 0
+          }
+        }
+      },
+      "UnusualNightsData": {
+        "required": [
+          "signals"
+        ],
+        "type": "object",
+        "properties": {
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -78,6 +78,8 @@ public abstract class DomainDbContext(IDataProtectionProvider? dataProtectionPro
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasPostgresExtension("pg_trgm");   // trigram indexes for food search (#273)
+
         modelBuilder
             .ApplyConfiguration(new ExerciseConfiguration())
             .ApplyConfiguration(new LoggedWorkoutConfiguration())
