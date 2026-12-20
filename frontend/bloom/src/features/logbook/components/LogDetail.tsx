@@ -1,3 +1,5 @@
+import SessionFuelCard from "../../cardio-fuel/SessionFuelCard.tsx";
+import FuelCheckIn from "../../cardio-fuel/FuelCheckIn.tsx";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -590,6 +592,8 @@ function LogDetail({
                 <div className="log-main">
                     {/* What the session said (the insight line) and what you said about it, above the exercises. */}
                     {!isDraft && !unsynced && <WorkoutNote key={log.id} workoutId={log.id} exercises={exercises} />}
+                    {isDraft && log.templateId && <SessionFuelCard templateId={log.templateId} />}
+                    {!isDraft && !unsynced && <FuelCheckIn workoutId={log.id} loggedAt={log.loggedAt} exercises={logExercises} />}
 
                     {readOnly
                         ? note.trim() && <p className="log-read-workout-note">{note}</p>

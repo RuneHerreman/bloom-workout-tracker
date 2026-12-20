@@ -11,4 +11,4 @@ public sealed record EnergyWorkoutData(
     int? RecordedSeconds, int? AvgHeartRate, int? RecordedKcal = null, TimeSpan? Length = null);
 
 /// <summary>One cardio exercise of a workout.</summary>
-public sealed record EnergyCardioData(string Exercise, double? Seconds, double? DistanceM, double? AvgHeartRate = null);
+public sealed record EnergyCardioData(string Exercise, double? Seconds, double? DistanceM, double? AvgHeartRate = null, double? ElevationGainM = null);

@@ -21,7 +21,7 @@ function SidebarComponent() {
     const { dark, toggle } = useDarkModeContext();
     const { logout } = useAuth();
     const { preferences } = usePreferences();
-    const groups = visibleGroups(m => preferences.modules[m]);
+    const groups = visibleGroups(preferences);
 
     useEffect(() => {
         getMe().then(setUser).catch(() => null);

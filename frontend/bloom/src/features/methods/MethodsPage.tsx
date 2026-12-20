@@ -62,6 +62,8 @@ const OWN_REFERENCES: typeof REFERENCES = [
     { text: "Brzycki M. (1993). Strength testing: predicting a one-rep max from reps-to-fatigue. JOPERD 64:88–90." },
     { text: "Nuzzo J.L. et al. (2024). Maximal number of repetitions at percentages of the one repetition maximum: a meta-regression and moderator analysis of sex, age, training status, and exercise. Sports Med 54:303–321.", url: "https://pubmed.ncbi.nlm.nih.gov/37792272/" },
     { text: "Keytel L.R. et al. (2005). Prediction of energy expenditure from heart rate monitoring during submaximal exercise. J Sports Sci 23:289–297.", url: "https://pubmed.ncbi.nlm.nih.gov/15966347/" },
+    { text: "American College of Sports Medicine (2018). ACSM's Guidelines for Exercise Testing and Prescription, 10th ed. Metabolic equations for walking and running." },
+    { text: "Margaria R. et al. (1963). Energy cost of running. J Appl Physiol 18:367–370." },
     { text: "Ainsworth B.E. et al. (2011). Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc 43:1575–1581.", url: "https://pubmed.ncbi.nlm.nih.gov/21681120/" },
     { text: "Hall K.D. et al. (2011). Quantification of the effect of energy imbalance on bodyweight. Lancet 378:826–837.", url: "https://pubmed.ncbi.nlm.nih.gov/21872751/" },
     { text: "Mifflin M.D. et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 51:241–247." },
@@ -235,7 +237,10 @@ function MethodsPage() {
                 <Formula label={t("Daily burn formula")} text={t("burned = resting energy + 10% of what you ate + activity")} />
                 <ul>
                     <li>{t("Activity is your wearable's active calories. Without them: your steps plus each logged workout, with a run's or walk's steps counted once.")}</li>
-                    <li>{t("A workout with heart rate uses Keytel's equation; without it, its type (MET), duration and your weight.")}</li>
+                    <li>{t("A workout with heart rate uses Keytel's equation; without it, its MET, duration and your weight.")}</li>
+                    <li>{t("Running follows your speed (ACSM): about 1 kcal per kg for every km, at any pace.")}</li>
+                    <li>{t("Walking and hiking follow your speed and the climb in the GPS file (ACSM walking equation). Cycling uses the Compendium's MET for your speed.")}</li>
+                    <li>{t("Other activities, or no distance or time: one usual MET for the activity.")}</li>
                     <li>{t("When the expenditure estimate is reliable enough, every day is shifted so the average matches it.")}</li>
                     <li>{t("A week is a deficit below −100 kcal a day, a surplus above +100. It needs 4 days with complete food.")}</li>
                 </ul>

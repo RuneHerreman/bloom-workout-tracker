@@ -97,6 +97,30 @@ public sealed class EnergyBurnTests
         Assert.Equal(8.0, EnergyBurn.MetAtSpeed(ActivityKind.Cycling, 20_000, 3600));
     }
 
+    private static double Cardio(string exercise, double minutes, double metres, double? climb = null) =>
+        Burn(new EnergyWorkoutData(Guid.NewGuid(), DateTime.UtcNow, 0,
+            [new EnergyCardioData(exercise, minutes * 60, metres, ElevationGainM: climb)], null, null)).Kcal;
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(50)]
+    [InlineData(65)]
+    [InlineData(100)]
+    public void Ten_km_of_running_costs_about_one_kcal_per_kg_per_km_at_any_pace(double minutes) =>
+        Assert.InRange(Cardio("Outdoor Run", minutes, 10_000), 0.9 * 80 * 10, 1.05 * 80 * 10);
+
+    [Theory]
+    [InlineData("Outdoor Walk")]
+    [InlineData("Hiking")]
+    public void Climbing_costs_more_than_the_same_walk_on_the_flat(string exercise)
+    {
+        var flat = Cardio(exercise, 60, 5_000);
+        var hilly = Cardio(exercise, 60, 5_000, climb: 250);
+
+        // ACSM: 1.8 ml/kg/min per m/min of speed and unit of grade.
+        Assert.Equal(1.8 * (5_000 / 60.0) * 0.05 / 3.5 * 80, hilly - flat, 3);
+    }
+
     [Fact]
     public void Workouts_that_beat_the_wearable_count_instead()
     {
