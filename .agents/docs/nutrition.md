@@ -106,6 +106,8 @@ Read this when you touch the food log, food search, weigh-ins or the expenditure
   copy's `ExternalId` with `FoodSource.Generic`, so saving twice reuses the copy. Ranking (`GenericFoodDatabase.Rank`):
   whole words (plurals too) before prefixes, plain before ALL-CAPS restaurant/brand entries, the word leading the name
   (or after a USDA category like "Fish,") before later, raw before prepared. A word only found inside another ("kip" in "skipjack") doesn't match.
+- The words as typed are matched with `ILIKE '%word%'` on `Name` or `LocalName`; both have a `pg_trgm` GIN index (#273,
+  tested: `GenericFoodsTests`). The extension is only for those indexes.
 - **Forgiving search**: only when the words as typed find nothing, own and generic foods are matched with typos
   (`FuzzyWords`, in memory; no `pg_trgm`), ranked like the words that were probably meant. In the sheet your foods are
   ordered whole word, prefix, inside, typo, then by what you usually eat (`food/foodSearch.ts`); typo-only guesses you
