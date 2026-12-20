@@ -2,8 +2,8 @@ import type { GetSessionPlanOutput, SessionPlanSetData } from "../templates/api.
 import { adviceLines } from "../logbook/suggestions.ts";
 import { displayDuration } from "../../utils/workoutUtils.ts";
 import { t } from "../../i18n/index.ts";
+import "../logbook/log-read.css";
 
-const SHORT: Record<string, string> = { WarmUp: "W", DropSet: "D", Failure: "F" };
 const weightText = (n: number) => Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
 
 const unitText = (unit: string) => unit.toLowerCase();
@@ -29,61 +29,63 @@ function runs(sets: SessionPlanSetData[]): SetRun[] {
     return out;
 }
 
+const MARKER: Record<string, { short: string; cls: string; title: string }> = {
+    WarmUp: { short: "W", cls: "marker-w", title: t("Warm-up") },
+    DropSet: { short: "D", cls: "marker-d", title: t("Drop set") },
+    Failure: { short: "F", cls: "marker-f", title: t("To failure") },
+};
+
+/** One chip's two parts: the weight to load (bold) and how many reps (muted): "70 kg" "3 × 6", "80 kg" "× 6". */
+function chipText({ first, count }: SetRun, unit: string): { main: string; side: string } {
+    if (first.type === "Cardio") return { main: cardioText(first), side: count > 1 ? `× ${count}` : "" };
+    const reps = first.reps != null ? String(first.reps) : "—";
+    const sets = count > 1 ? `${count} × ${reps}` : `× ${reps}`;
+    if (first.weight == null) return { main: count > 1 ? `${count} × ${reps}` : reps, side: t("reps") };
+    return { main: `${weightText(first.weight)} ${unit}`, side: sets };
+}
+
 /**
- * A session plan as a list to read in the gym (#89). Each exercise is a header (with its RIR when every working set
- * shares it) and as few lines as it takes: warm-ups on one muted line, identical sets folded into "3 × 6  62.5 kg".
- * The numbers come from the server; this only shows them.
+ * A session plan to read in the gym (#89), in the compact view's shape (the logbook's and templates'): one line per
+ * exercise, its sets as chips, warm-ups marked W, identical sets folded into one ("70 kg 3 × 6"). The RIR sits beside
+ * the name when every working set shares it. The numbers come from the server; this only shows them.
  */
 function SessionPlanList({ plan }: { plan: GetSessionPlanOutput }) {
     const notes = plan.advice ? adviceLines(plan.advice) : [];
     return (
         <div className="plan-list">
             {notes.length > 0 && <p className="plan-note">{notes[0]}</p>}
-            {plan.exercises.map(ex => {
-                const unit = unitText(ex.weightUnit);
-                const warmUps = ex.sets.filter(s => s.marker === "WarmUp");
-                const working = ex.sets.filter(s => s.marker !== "WarmUp");
-                const rirs = [...new Set(working.map(s => s.rir).filter(r => r != null))];
-                const headerRir = rirs.length === 1 ? rirs[0] : null;
-                return (
-                    <section key={`${ex.order}-${ex.exerciseId}`} className="plan-exercise" aria-label={ex.name}>
-                        <header className="plan-exercise-head">
-                            <h3 className="plan-exercise-name">{ex.name}</h3>
-                            {headerRir != null && <span className="plan-rir">{t("RIR {value}", { value: headerRir })}</span>}
-                        </header>
-                        <ul className="plan-sets">
-                            {warmUps.length > 0 && (
-                                <li className="is-warmup">
-                                    <span className="set-marker-chip marker-w" aria-label={t("Warm-up")}>W</span>
-                                    <span className="plan-warmups">
-                                        {warmUps.map((w, i) => w.weight != null ? `${weightText(w.weight)}${i === 0 ? ` ${unit}` : ""} × ${w.reps ?? ""}` : `× ${w.reps ?? ""}`).join(" · ")}
-                                    </span>
-                                </li>
-                            )}
-                            {runs(working).map(({ first, count }) => {
-                                const short = first.marker ? SHORT[first.marker] : null;
-                                const cardio = first.type === "Cardio";
-                                return (
-                                    <li key={first.order}>
-                                        {short
-                                            ? <span className={`set-marker-chip marker-${short.toLowerCase()}`} aria-label={short === "D" ? t("Drop set") : t("Failure")}>{short}</span>
-                                            : <span className="plan-count" aria-hidden />}
-                                        <span className="plan-sets-reps">
-                                            {cardio ? (count > 1 ? `${count} ×` : "") : `${count} × ${first.reps ?? "—"}`}
-                                        </span>
-                                        <span className="plan-set-load">
-                                            {cardio ? cardioText(first) : first.weight != null ? `${weightText(first.weight)} ${unit}` : ""}
-                                        </span>
-                                        {headerRir == null && first.rir != null && <span className="plan-rir">{t("RIR {value}", { value: first.rir })}</span>}
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                        {plan.weights && ex.missing === "NoHistory" && <p className="plan-missing">{t("Log it once to get weights.")}</p>}
-                        {plan.weights && ex.missing === "TooManyReps" && <p className="plan-missing">{t("Over 15 reps to failure: no weight to suggest.")}</p>}
-                    </section>
-                );
-            })}
+            <ol className="plan-exercises">
+                {plan.exercises.map(ex => {
+                    const unit = unitText(ex.weightUnit);
+                    const working = ex.sets.filter(s => s.marker !== "WarmUp");
+                    const rirs = [...new Set(working.map(s => s.rir).filter(r => r != null))];
+                    const headerRir = rirs.length === 1 ? rirs[0] : null;
+                    return (
+                        <li key={`${ex.order}-${ex.exerciseId}`} className="plan-exercise">
+                            <div className="plan-exercise-head">
+                                <span className="plan-exercise-name">{ex.name}</span>
+                                {headerRir != null && <span className="plan-rir">{t("RIR {value}", { value: headerRir })}</span>}
+                            </div>
+                            <ul className="plan-chips" aria-label={t("{name} sets", { name: ex.name })}>
+                                {runs(ex.sets).map(run => {
+                                    const m = run.first.marker ? MARKER[run.first.marker] : undefined;
+                                    const { main, side } = chipText(run, unit);
+                                    return (
+                                        <li key={run.first.order} className={`log-read-set${m ? ` ${m.cls}` : ""}`} title={m?.title}>
+                                            {m && <b className="log-read-marker">{m.short}</b>}
+                                            <span className="log-read-value">{main}</span>
+                                            {side && <span className="log-read-unit">{side}</span>}
+                                            {headerRir == null && run.first.rir != null && <span className="log-read-unit">{t("RIR {value}", { value: run.first.rir })}</span>}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                            {plan.weights && ex.missing === "NoHistory" && <p className="plan-missing">{t("Log it once to get weights.")}</p>}
+                            {plan.weights && ex.missing === "TooManyReps" && <p className="plan-missing">{t("Over 15 reps to failure: no weight to suggest.")}</p>}
+                        </li>
+                    );
+                })}
+            </ol>
         </div>
     );
 }
